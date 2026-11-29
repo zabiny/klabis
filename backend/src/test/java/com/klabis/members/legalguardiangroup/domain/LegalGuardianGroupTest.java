@@ -48,11 +48,13 @@ class LegalGuardianGroupTest {
     class DelegatedAuthorities {
 
         @Test
-        @DisplayName("guardians always hold profile editing over the minors")
-        void delegatesProfileEditing() {
+        @DisplayName("guardians always hold profile editing, account viewing, event registration and fee type selection over the minors")
+        void delegatesProfileEditingFinanceViewAndEventRegistration() {
             LegalGuardianGroup group = LegalGuardianGroup.create(Set.of(NOVAK), MINOR_A);
 
-            assertThat(group.delegatedAuthorities()).containsExactly(Authority.MEMBERS_EDIT_PROFILE);
+            assertThat(group.delegatedAuthorities())
+                    .containsExactlyInAnyOrder(Authority.MEMBERS_EDIT_PROFILE, Authority.FINANCE_VIEW,
+                            Authority.EVENTS_REGISTER_MEMBER, Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE);
         }
     }
 

@@ -1,7 +1,9 @@
 package com.klabis.members.legalguardiangroup.infrastructure.restapi;
 
+import com.klabis.common.HalShape;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.common.TargetGrant;
+import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.groups.domain.GroupMembership;
@@ -146,7 +148,7 @@ class LegalGuardianGroupControllerTest {
             when(legalGuardianGroupService.getGroup(new LegalGuardianGroupId(GROUP_UUID)))
                     .thenReturn(groupOfMinor(GROUP_UUID, "Novák", GUARDIAN_ID, MINOR_ID));
 
-            mockMvc.perform(get("/api/legal-guardian-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+            String body = mockMvc.perform(get("/api/legal-guardian-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(GROUP_UUID.toString()))
                     .andExpect(jsonPath("$.name").value("Novák"))
@@ -158,8 +160,9 @@ class LegalGuardianGroupControllerTest {
                     .andExpect(jsonPath("$.minors[0].lastName").value("Novák"))
                     .andExpect(jsonPath("$.minors[0].registrationNumber").value("ZBM1501"))
                     .andExpect(jsonPath("$.minors[0].joinedAt").exists())
-                    .andExpect(jsonPath("$.minors[0]._links.member.href")
-                            .value(containsString("/api/members/" + MINOR_ID)));
+                    .andReturn().getResponse().getContentAsString();
+
+            assertThat(HalShape.of(body, "$.minors[0]")).isEqualTo(List.of("link member -> /api/members/" + MINOR_ID));
         }
 
         @Test
@@ -190,6 +193,20 @@ class LegalGuardianGroupControllerTest {
                     .andExpect(jsonPath("$._templates.default").doesNotExist())
                     .andExpect(jsonPath("$._links.collection.href").exists())
                     .andExpect(jsonPath("$._links.self.href").exists());
+        }
+
+        @Test
+        @DisplayName("admin without MEMBERS:READ: minor rows carry no links")
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void minorRowsWithoutMembersRead() throws Exception {
+            when(legalGuardianGroupService.getGroup(new LegalGuardianGroupId(GROUP_UUID)))
+                    .thenReturn(groupOfMinor(GROUP_UUID, "Novák", GUARDIAN_ID, MINOR_ID));
+
+            String body = mockMvc.perform(get("/api/legal-guardian-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+
+            assertThat(HalShape.of(body, "$.minors[0]")).isEmpty();
         }
 
         @Test
@@ -357,7 +374,7 @@ class LegalGuardianGroupControllerTest {
 
         @Test
         @DisplayName("is visible to a minor of the group without MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = MINOR_ID, authorities = {Authority.MEMBERS_READ})
+        @WithKlabisMockUser(memberId = MINOR_ID, authorities = {Authority.MEMBERS_READ}, selfGrants = SelfGrants.MINOR_MEMBER)
         void listsGuardiansForMinorOfTheGroup() throws Exception {
             stubGroupWithContacts();
 
@@ -394,7 +411,7 @@ class LegalGuardianGroupControllerTest {
 
         @Test
         @DisplayName("returns 403 to a member who is not a minor of the group and lacks MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = OTHER_GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
+        @WithKlabisMockUser(memberId = OTHER_GUARDIAN_ID, authorities = {Authority.MEMBERS_READ}, selfGrants = SelfGrants.MEMBER)
         void forbiddenForOtherMember() throws Exception {
             stubGroupWithContacts();
 

@@ -34,14 +34,17 @@ public enum Authority {
     MEMBERS_READ("MEMBERS:READ", TargetType.MEMBER, GrantForm.ALL),
     MEMBERS_PERMISSIONS("MEMBERS:PERMISSIONS", TargetType.MEMBER, GrantForm.ALL),
     MEMBERS_EDIT_PROFILE("MEMBERS:EDIT_PROFILE", TargetType.MEMBER, GrantForm.SPECIFIC),
+    MEMBERS_VIEW_PROFILE("MEMBERS:VIEW_PROFILE", TargetType.MEMBER, GrantForm.SPECIFIC),
+    MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE("MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE", TargetType.MEMBER, GrantForm.SPECIFIC),
     EVENTS_READ("EVENTS:READ", TargetType.EVENT, GrantForm.ALL),
     EVENTS_MANAGE("EVENTS:MANAGE", TargetType.EVENT, GrantForm.ALL),
-    EVENTS_REGISTRATIONS("EVENTS:REGISTRATIONS", TargetType.EVENT, GrantForm.ALL),
+    EVENTS_REGISTER_MEMBER("EVENTS:REGISTER_MEMBER", TargetType.MEMBER, GrantForm.ALL, GrantForm.SPECIFIC),
     EVENTS_EDIT("EVENTS:EDIT", TargetType.EVENT, GrantForm.SPECIFIC),
-    EVENTS_REGISTRATIONS_READ("EVENTS:REGISTRATIONS_READ", TargetType.EVENT, GrantForm.SPECIFIC),
+    EVENTS_REGISTRATIONS_OVERVIEW("EVENTS:REGISTRATIONS_OVERVIEW", TargetType.EVENT, GrantForm.SPECIFIC),
     GROUPS_TRAINING("GROUPS:TRAINING", TargetType.NONE, GrantForm.ALL),
     GROUPS_OWNER("GROUPS:OWNER", TargetType.GROUP, GrantForm.SPECIFIC),
     FINANCE_MANAGE("FINANCE:MANAGE", TargetType.NONE, GrantForm.ALL),
+    FINANCE_VIEW("FINANCE:VIEW", TargetType.MEMBER, GrantForm.SPECIFIC),
     SYNC_MANAGE("SYNC:MANAGE", TargetType.NONE, GrantForm.ALL),
     DEVELOPER("DEVELOPER", TargetType.NONE, GrantForm.ALL);
 
@@ -152,7 +155,8 @@ public enum Authority {
     /**
      * Authorities that may be held over specific targets, i.e. derived from relationships. Administrator
      * authorities are {@link GrantForm#ALL}-only and therefore never held over targets only. Not every one of
-     * them is delegatable to others (e.g. the event coordinator authorities).
+     * them is delegatable to others: what each kind of group delegates is defined explicitly by
+     * the group itself (see {@code FreeGroup} and {@code LegalGuardianGroup}).
      */
     public static Set<Authority> holdableOverTargets() {
         EnumSet<Authority> holdable = EnumSet.noneOf(Authority.class);
