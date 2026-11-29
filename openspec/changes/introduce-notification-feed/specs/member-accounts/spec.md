@@ -48,3 +48,10 @@ When a member's balance drops from zero or above to below zero, the system SHALL
 - **GIVEN** a member with push switched on for negative balance notifications
 - **WHEN** the member's balance drops below zero
 - **THEN** the push notification says that the balance is negative without stating the amount
+
+#### Scenario: Guardian is notified about their child's negative balance
+
+- **GIVEN** a minor member with a balance of 50 CZK and a legal guardian
+- **WHEN** a finance manager records a charge of 80 CZK for the minor
+- **THEN** the guardian's feed shows a "Záporný zůstatek" notification naming the child and stating the balance of -30 CZK
+- **AND** clicking it opens the child's financial account

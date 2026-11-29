@@ -68,9 +68,9 @@ Clicking a notification in the feed SHALL mark it read and open the page the not
 
 #### Scenario: User opens an unread notification
 
-- **GIVEN** the user has an unread notification about their financial account
+- **GIVEN** the user has an unread notification that refers to a page in the application
 - **WHEN** the user clicks the notification on the "Notifikace" page
-- **THEN** the "Finance" page with the user's account opens
+- **THEN** the page the notification refers to opens
 - **AND** the notification is shown as read when the user returns to the feed
 - **AND** the number on the bell decreases by one
 
@@ -121,20 +121,40 @@ Every notification addressed to a user SHALL appear in the user's feed, regardle
 
 #### Scenario: Notification with push and e-mail switched off
 
-- **GIVEN** the user has switched off both push and e-mail for negative balance notifications
-- **WHEN** the user's balance drops below zero
+- **GIVEN** the user has switched off both push and e-mail for a notification type
+- **WHEN** a notification of that type is created for the user
 - **THEN** the user receives no push notification and no e-mail
 - **AND** the notification appears in the user's feed
 
+### Requirement: Notification Types In The Settings
+
+The "Nastavení notifikací" tab SHALL offer every notification type the system sends, with the defaults below. A new type is added to this list only; all other settings requirements apply to it unchanged.
+
+| Type | Sent when | Push by default | E-mail by default |
+|------|-----------|-----------------|-------------------|
+| Záporný zůstatek | the balance drops below zero (`member-accounts`) | on | on |
+
+#### Scenario: Settings list every notification type
+
+- **WHEN** the user opens the "Nastavení notifikací" tab
+- **THEN** each type from the list above is shown as its own row with its name
+
 ### Requirement: Notification Settings Per Type And Channel
 
-The "Nastavení notifikací" tab SHALL show a table with one row per notification type and one column per delivery channel, push and e-mail. The user SHALL be able to switch each channel on or off for each type. The settings SHALL apply to all of the user's devices and SHALL take effect for the next notification.
+The "Nastavení notifikací" tab SHALL show a table with one row per notification type and one column per delivery channel, push and e-mail. The user SHALL be able to switch each channel on or off for each type independently. The settings SHALL apply to all of the user's devices and SHALL take effect for the next notification.
 
 #### Scenario: User switches off e-mail for a type
 
-- **GIVEN** e-mail is on for negative balance notifications
-- **WHEN** the user switches off e-mail in the "Záporný zůstatek" row and saves
-- **THEN** the next negative balance notification reaches the user in the feed and by push, but not by e-mail
+- **GIVEN** e-mail is on for a notification type
+- **WHEN** the user switches off e-mail in that type's row and saves
+- **THEN** the next notification of that type reaches the user in the feed and by push, but not by e-mail
+- **AND** notifications of the other types are still delivered by e-mail according to their own rows
+
+#### Scenario: Setting persists
+
+- **GIVEN** the user switched off push for a notification type and saved
+- **WHEN** the user opens the "Nastavení notifikací" tab again later
+- **THEN** push is shown switched off for that type
 
 #### Scenario: Settings are shown even without push devices
 
@@ -144,19 +164,26 @@ The "Nastavení notifikací" tab SHALL show a table with one row per notificatio
 
 ### Requirement: Default Notification Settings
 
-Until a user changes a setting, each notification type SHALL use its default per channel, the same for adults and minors. For the negative balance notification the defaults SHALL be: e-mail on, push on.
+Until a user changes a setting, each notification type SHALL use the defaults given for it in the list of notification types, the same for adults and minors. A newly introduced notification type SHALL start with its defaults for every user, including users who changed other settings before.
 
-#### Scenario: New adult member
+#### Scenario: Member who never changed the settings
 
 - **GIVEN** an adult member who never changed their notification settings
 - **WHEN** the member opens the "Nastavení notifikací" tab
-- **THEN** push and e-mail are shown switched on in the "Záporný zůstatek" row
+- **THEN** every notification type shows push and e-mail as given by its defaults
 
-#### Scenario: New minor member
+#### Scenario: Minor who never changed the settings
 
 - **GIVEN** a minor member whose settings were never changed
 - **WHEN** a legal guardian views the minor's notification settings
-- **THEN** push and e-mail are shown switched on in the "Záporný zůstatek" row
+- **THEN** every notification type shows push and e-mail as given by its defaults
+
+#### Scenario: New notification type added later
+
+- **GIVEN** a member who switched off e-mail for an existing notification type
+- **WHEN** a new notification type is introduced
+- **THEN** the new type is shown with its defaults
+- **AND** the existing type keeps e-mail switched off
 
 ### Requirement: Push Delivery Follows The Settings
 
@@ -164,14 +191,14 @@ When a notification is created for a user and the user has push switched on for 
 
 #### Scenario: Push is on
 
-- **GIVEN** the user has push switched on for negative balance notifications and has a phone with notifications enabled
-- **WHEN** the user's balance drops below zero
-- **THEN** the phone shows a notification that the balance is negative, without the amount
+- **GIVEN** the user has push switched on for a notification type and has a phone with notifications enabled
+- **WHEN** a notification of that type is created for the user
+- **THEN** the phone shows the notification
 
 #### Scenario: Push is off
 
-- **GIVEN** the user has push switched off for negative balance notifications
-- **WHEN** the user's balance drops below zero
+- **GIVEN** the user has push switched off for a notification type
+- **WHEN** a notification of that type is created for the user
 - **THEN** none of the user's devices shows a notification
 
 ### Requirement: E-mail Delivery Follows The Settings
@@ -180,9 +207,15 @@ When a notification is created and e-mail is switched on for its type, the syste
 
 #### Scenario: E-mail is on
 
-- **GIVEN** the member has e-mail switched on for negative balance notifications
-- **WHEN** the member's balance drops below zero
-- **THEN** the member receives an e-mail stating the new balance with a link to their financial account
+- **GIVEN** the member has e-mail switched on for a notification type
+- **WHEN** a notification of that type is created for the member
+- **THEN** the member receives an e-mail with the notification's title, text and a link to the page it refers to
+
+#### Scenario: E-mail is off
+
+- **GIVEN** the member has e-mail switched off for a notification type
+- **WHEN** a notification of that type is created for the member
+- **THEN** no e-mail is sent
 
 #### Scenario: Member without an e-mail address
 
@@ -194,9 +227,9 @@ When a notification is created and e-mail is switched on for its type, the syste
 #### Scenario: Mail server is unavailable
 
 - **GIVEN** the mail server is unavailable
-- **WHEN** a finance manager records a charge that drops a member's balance below zero
-- **THEN** the charge is recorded
-- **AND** the notification appears in the member's feed
+- **WHEN** a change is saved that creates a notification with e-mail switched on
+- **THEN** the change is saved
+- **AND** the notification appears in the recipient's feed
 
 ### Requirement: Notifications About A Minor Are Routed To Their Guardians
 
@@ -219,16 +252,16 @@ A notification about a minor SHALL appear in the feed of the minor and of every 
 
 #### Scenario: Guardian's own settings do not apply to their child's notifications
 
-- **GIVEN** a guardian who switched off e-mail for negative balance notifications in their own settings
-- **AND** their minor child has e-mail switched on
-- **WHEN** the child's balance drops below zero
-- **THEN** the guardian receives an e-mail about the child's negative balance
+- **GIVEN** a guardian who switched off e-mail for a notification type in their own settings
+- **AND** their minor child has e-mail switched on for that type
+- **WHEN** a notification of that type is created about the child
+- **THEN** the guardian receives the e-mail about the child
 
 #### Scenario: Guardian sees which child the notification is about
 
 - **WHEN** a guardian opens a notification about their minor child in the feed
-- **THEN** the notification names the child, in the same wording the child sees
-- **AND** clicking it opens the child's detail page
+- **THEN** the notification names the child
+- **AND** clicking it opens the page the notification refers to for the child
 
 ### Requirement: Guardians Manage A Minor's Notification Settings
 
@@ -264,8 +297,8 @@ Each legal guardian SHALL see, on their own "Nastavení notifikací" tab, a sepa
 
 A member whose membership is suspended SHALL keep receiving notifications in the feed and over the channels switched on in their settings.
 
-#### Scenario: Suspended member with a negative balance
+#### Scenario: Suspended member receives a notification
 
 - **GIVEN** a member whose membership is suspended
-- **WHEN** a finance manager records a charge that drops the member's balance below zero
-- **THEN** the member receives the negative balance notification as any other member would
+- **WHEN** a notification is created for the member
+- **THEN** the member receives it in the feed and by the channels switched on in their settings, as any other member would
