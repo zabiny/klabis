@@ -43,3 +43,14 @@ rules:
   proposal:
     - "Use Mermaid diagrams in proposal.md to visualize concepts if applicable"
 
+
+operations:
+  apply:
+    guidance:
+      - "Act as team leader. Do not edit code yourself - delegate implementation, fixes and test repairs to the appropriate subagent (backend-developer, frontend-developer, ...)."
+      - "Implement by task groups as planned in tasks.md (one group = one iteration), not task by task. Before starting, create a TODO plan covering all remaining groups."
+      - "Per iteration: (1) delegate the group's tasks to a subagent, telling it to read design.md and the related specs; (2) run the tests and, if anything fails, resume the SAME subagent to fix it; (3) mark completed tasks in tasks.md; (4) commit to git only after all tests compile and pass."
+      - "Fix failing tests iteratively, at most 5 per subagent request. Never hand broken tests to a new subagent instance - resume the one that implemented the change."
+      - "After all groups: run the simplify skill over all commits of this change, have subagents fix medium and higher findings, run the full test suite, commit the fixes."
+      - "Decisions: check the proposal artifacts first and follow them. Ask the user about design-level decisions. Decide only minor implementation details yourself."
+      - "Never implement work unrelated to the current change - suggest a new proposal instead."
