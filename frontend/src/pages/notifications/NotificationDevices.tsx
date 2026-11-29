@@ -14,7 +14,6 @@ import {setRegisteredEndpoint} from '../../pwa/pushSubscriptionStore';
 import {getServiceWorkerRegistration} from '../../pwa/registerServiceWorker';
 import {formatDateTime} from '../../utils/dateUtils';
 import {type BrowserNotificationState, useDeviceNotificationState} from './useDeviceNotificationState';
-import {HalPageGate} from '../HalPageGate.tsx';
 
 type NotificationSettings = components['schemas']['EntityModelNotificationSettings'];
 type Device = NonNullable<NotificationSettings['devices']>[number];
@@ -27,7 +26,7 @@ const BROWSER_STATE_MESSAGES: Record<Exclude<BrowserNotificationState, 'loading'
     denied: {text: labels.notifications.stateDenied, severity: 'warning'},
 };
 
-const NotificationSettingsContent = ({resourceData}: {resourceData: NotificationSettings & HalEnvelope}): ReactElement => {
+export const NotificationDevices = ({settings: resourceData}: {settings: NotificationSettings & HalEnvelope}): ReactElement => {
     const devices = resourceData.devices ?? [];
     const {state, browserEndpoint, refresh} = useDeviceNotificationState();
     const [feedback, setFeedback] = useState<Feedback>(null);
@@ -112,8 +111,6 @@ const NotificationSettingsContent = ({resourceData}: {resourceData: Notification
 
     return (
         <div className="flex flex-col gap-6">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.notifications.pageTitle}</h1>
-
             {stateMessage && <Alert severity={stateMessage.severity}>{stateMessage.text}</Alert>}
             {feedback && <Alert severity={feedback.severity}>{feedback.text}</Alert>}
 
@@ -179,9 +176,3 @@ const NotificationSettingsContent = ({resourceData}: {resourceData: Notification
         </div>
     );
 };
-
-export const NotificationSettingsPage = (): ReactElement => (
-    <HalPageGate<NotificationSettings & HalEnvelope>>
-        {(resourceData) => <NotificationSettingsContent resourceData={resourceData}/>}
-    </HalPageGate>
-);

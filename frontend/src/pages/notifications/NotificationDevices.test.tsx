@@ -2,16 +2,11 @@ import '@testing-library/jest-dom';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
-import {ApiError} from '../../api/apiError';
-import {useHalPageData} from '../../hooks/useHalPageData';
-import {makePageData} from '../../__mocks__/pageData';
-import type {HalResponse} from '../../api';
 import {getServiceWorkerRegistration} from '../../pwa/registerServiceWorker';
 import {getRegisteredEndpoint, setRegisteredEndpoint} from '../../pwa/pushSubscriptionStore';
 import {labels} from '../../localization';
-import {NotificationSettingsPage} from './NotificationSettingsPage';
+import {NotificationDevices} from './NotificationDevices';
 
-vi.mock('../../hooks/useHalPageData', () => ({useHalPageData: vi.fn()}));
 vi.mock('../../pwa/registerServiceWorker', () => ({getServiceWorkerRegistration: vi.fn()}));
 vi.mock('../../hooks/useAuthorizedFetch', () => ({useAuthorizedMutation: vi.fn()}));
 
@@ -62,12 +57,11 @@ const withTemplate = {
     _templates: {registerNotificationDevice: {method: 'POST' as const, target: TEMPLATE_TARGET, properties: []}},
 };
 
-const renderPage = (resourceData: HalResponse = settings) => {
-    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData}));
-    return render(<NotificationSettingsPage/>);
+const renderPage = (resourceData: object = settings) => {
+    return render(<NotificationDevices settings={resourceData as never}/>);
 };
 
-describe('NotificationSettingsPage', () => {
+describe('NotificationDevices', () => {
     beforeEach(() => {
         localStorage.clear();
         unsubscribe.mockResolvedValue(true);
@@ -86,18 +80,6 @@ describe('NotificationSettingsPage', () => {
         if (original.userAgent) Object.defineProperty(window.navigator, 'userAgent', original.userAgent);
         window.matchMedia = original.matchMedia;
         vi.clearAllMocks();
-    });
-
-    it('shows the page-level error when the settings cannot be loaded', () => {
-        vi.mocked(useHalPageData).mockReturnValue(makePageData({
-            resourceData: null,
-            error: new ApiError(500, {type: '/errors/internal', detail: 'Boom'}),
-            queryState: 'error',
-        }));
-        render(<NotificationSettingsPage/>);
-
-        expect(screen.getByText('Něco se pokazilo')).toBeInTheDocument();
-        expect(screen.queryByText(labels.notifications.pageTitle)).not.toBeInTheDocument();
     });
 
     it('shows unsupported message when browser lacks push support', async () => {

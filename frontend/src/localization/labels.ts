@@ -406,6 +406,9 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/sync-record-not-found': () => 'Záznam synchronizace nebyl nalezen.',
     '/errors/sync-record-not-enrolled': () => 'Záznam není zařazen do synchronizace.',
     '/errors/notification-device-not-found': () => 'Zařízení pro notifikace nebylo nalezeno.',
+    '/errors/notification-not-found': () => 'Notifikace nebyla nalezena.',
+    '/errors/unknown-notification-type': () => 'Neznámý typ notifikace.',
+    '/errors/duplicate-notification-type': () => 'Typ notifikace je uveden vícekrát.',
     '/errors/field-authorization': () => 'Toto pole nemáte oprávnění měnit.',
     '/errors/authority-not-grantable-over-all': ({authorities}) => {
         const names = Array.isArray(authorities)
@@ -455,6 +458,13 @@ export const labels = {
         'membership-fees': 'Členské příspěvky',
         admin: 'Přehled administrace',
         syncOverview: 'Synchronizace',
+        settings: 'Nastavení',
+    },
+
+    settings: {
+        title: 'Nastavení',
+        tabNotifications: 'Nastavení notifikací',
+        unavailable: 'Nastavení není k dispozici.',
     },
 
     buttons: {
@@ -1064,6 +1074,13 @@ export const labels = {
         stateDenied: 'Notifikace jsou v tomto prohlížeči zablokované. Povolte je v nastavení prohlížeče u oprávnění webu a stránku načtěte znovu.',
         stateOff: 'Notifikace na tomto zařízení jsou vypnuté.',
         stateOn: 'Notifikace na tomto zařízení jsou zapnuté.',
+        settingsLink: 'Nastavení notifikací',
+        preferencesHeading: 'Kdy chcete být upozorněni',
+        typeColumn: 'Typ notifikace',
+        channelPush: 'Push',
+        channelEmail: 'E-mail',
+        preferencesSaved: 'Nastavení notifikací bylo uloženo.',
+        preferencesSaveFailed: 'Nastavení notifikací se nepodařilo uložit. Zkuste to prosím znovu.',
     },
 
     dashboard: {
@@ -1082,8 +1099,6 @@ export const labels = {
         browseClubEvents: 'Prohlédnout nadcházející akce klubu',
         eventsPanelTitle: 'Akce',
         eventsPanelSubtitle: 'Všechny nadcházející akce',
-        notificationsPanelTitle: 'Notifikace',
-        notificationsPanelSubtitle: 'Nastavit upozornění na tomto zařízení',
         upcomingDeadlinesTitle: 'Končící přihlášky tento týden',
         deadlinePrefix: 'Uzávěrka:',
         registerForEvent: 'Přihlásit se',
@@ -1101,6 +1116,7 @@ export const labels = {
         'GROUPS:TRAINING': {label: 'Správa tréninkových skupin', description: 'Umožňuje vytvářet a spravovat tréninkové skupiny a jejich členy.'},
         'EVENTS:REGISTER_MEMBER': {label: 'Správa přihlášek člena', description: 'Přihlašování, úprava a odhlašování člena z akcí'},
         'FINANCE:VIEW': {label: 'Zobrazení financí člena', description: 'Zobrazení zůstatku a historie transakcí finančního účtu konkrétního člena'},
+        'NOTIFICATIONS:MANAGE_SETTINGS': {label: 'Nastavení notifikací člena', description: 'Změna nastavení notifikací konkrétního člena'},
         'FINANCE:MANAGE': {label: 'Správa financí', description: 'Vklady, strhávání a storno transakcí na účtech členů'},
         'SYNC:MANAGE': {label: 'Správa synchronizace', description: 'Řešení konfliktů a řízení synchronizace s externími systémy'},
     },

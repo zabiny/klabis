@@ -1248,6 +1248,28 @@ COMMENT ON COLUMN notifications.notification.attributes IS 'JSON of the subtype-
 COMMENT ON COLUMN notifications.notification.occurred_at IS 'When the notification was created; retention is counted from it';
 
 -- ============================================================================
+-- NOTIFICATIONS.NOTIFICATION_PREFERENCES TABLE
+-- A user's changed channel settings per notification type. Only overrides are stored;
+-- values not set here fall back to the defaults declared by the type's handler.
+-- ============================================================================
+
+CREATE TABLE notifications.notification_preferences
+(
+    user_id     UUID         NOT NULL PRIMARY KEY REFERENCES common.users (id) ON DELETE CASCADE,
+    overrides   TEXT         NOT NULL,
+
+    -- Audit fields
+    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by  VARCHAR(100) NOT NULL,
+    modified_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_by VARCHAR(100) NOT NULL,
+    version     BIGINT       NOT NULL DEFAULT 0
+);
+
+COMMENT ON TABLE notifications.notification_preferences IS 'Channel settings a user (or a guardian) changed; identity is the user id';
+COMMENT ON COLUMN notifications.notification_preferences.overrides IS 'JSON map of notification type key to {push, email}; null values mean use the type default';
+
+-- ============================================================================
 -- BOOTSTRAP DATA NOTE
 -- Bootstrap data (admin user and OAuth2 client) is managed by
 -- BootstrapDataLoader component which reads credentials from environment variables.

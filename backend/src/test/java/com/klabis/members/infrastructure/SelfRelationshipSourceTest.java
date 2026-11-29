@@ -46,7 +46,8 @@ class SelfRelationshipSourceTest {
         var grants = source().grantsOf(userId);
 
         assertThat(grants).containsOnlyKeys(Authority.MEMBERS_EDIT_PROFILE, Authority.MEMBERS_VIEW_PROFILE,
-                Authority.EVENTS_REGISTER_MEMBER, Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE);
+                Authority.EVENTS_REGISTER_MEMBER, Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE,
+                Authority.NOTIFICATIONS_MANAGE_SETTINGS);
         assertThat(grants.get(Authority.MEMBERS_EDIT_PROFILE)).containsExactly(TargetRef.member(userId.uuid()));
     }
 
@@ -65,10 +66,12 @@ class SelfRelationshipSourceTest {
             "30, MEMBERS_VIEW_PROFILE, true",
             "30, EVENTS_REGISTER_MEMBER, true",
             "30, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, true",
+            "30, NOTIFICATIONS_MANAGE_SETTINGS, true",
             "15, MEMBERS_EDIT_PROFILE, false",
             "15, MEMBERS_VIEW_PROFILE, true",
             "15, EVENTS_REGISTER_MEMBER, true",
-            "15, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, false"
+            "15, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, false",
+            "15, NOTIFICATIONS_MANAGE_SETTINGS, false"
     })
     void shouldGrantMemberAuthorityOverSelfByAge(int age, Authority authority, boolean granted) {
         UserId userId = givenMemberBornOn(LocalDate.now().minusYears(age));
@@ -80,6 +83,14 @@ class SelfRelationshipSourceTest {
         } else {
             assertThat(grants).doesNotContainKey(authority);
         }
+    }
+
+    @Test
+    @DisplayName("grants a member turning 18 today notification settings management")
+    void shouldGrantNotificationSettingsToMemberTurningEighteenToday() {
+        UserId userId = givenMemberBornOn(LocalDate.now().minusYears(18));
+
+        assertThat(source().grantsOf(userId)).containsKey(Authority.NOTIFICATIONS_MANAGE_SETTINGS);
     }
 
     @Test
@@ -106,7 +117,9 @@ class SelfRelationshipSourceTest {
 
         var grants = source().grantsOf(new UserId(id));
 
-        assertThat(grants).containsOnlyKeys(Authority.MEMBERS_VIEW_PROFILE, Authority.MEMBERS_EDIT_PROFILE);
+        assertThat(grants).containsOnlyKeys(Authority.MEMBERS_VIEW_PROFILE, Authority.MEMBERS_EDIT_PROFILE,
+                Authority.NOTIFICATIONS_MANAGE_SETTINGS);
+        assertThat(grants.get(Authority.NOTIFICATIONS_MANAGE_SETTINGS)).containsExactly(TargetRef.member(id));
         assertThat(grants.get(Authority.MEMBERS_VIEW_PROFILE)).containsExactly(TargetRef.member(id));
         assertThat(grants.get(Authority.MEMBERS_EDIT_PROFILE)).containsExactly(TargetRef.member(id));
     }

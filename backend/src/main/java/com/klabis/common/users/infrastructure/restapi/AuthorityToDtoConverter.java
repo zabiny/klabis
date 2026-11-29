@@ -30,5 +30,6 @@ interface AuthorityToDtoConverter extends Converter<com.klabis.common.users.Auth
     @ValueMapping(source = "MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "GROUPS_OWNER", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "FINANCE_VIEW", target = MappingConstants.THROW_EXCEPTION)
+    @ValueMapping(source = "NOTIFICATIONS_MANAGE_SETTINGS", target = MappingConstants.THROW_EXCEPTION)
     Authority convert(com.klabis.common.users.Authority source);
 }

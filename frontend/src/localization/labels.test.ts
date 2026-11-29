@@ -205,6 +205,10 @@ describe('getPermissionInfo()', () => {
         expect(getPermissionInfo('FINANCE:VIEW')?.label).toBe('Zobrazení financí člena');
     });
 
+    it('labels NOTIFICATIONS:MANAGE_SETTINGS as "Nastavení notifikací člena"', () => {
+        expect(getPermissionInfo('NOTIFICATIONS:MANAGE_SETTINGS')?.label).toBe('Nastavení notifikací člena');
+    });
+
     it('labels EVENTS:REGISTER_MEMBER as "Správa přihlášek člena" with description', () => {
         const info = getPermissionInfo('EVENTS:REGISTER_MEMBER');
         expect(info?.label).toBe('Správa přihlášek člena');
@@ -424,6 +428,9 @@ describe('labels.errorTypes finance, groups, users, sync and notifications', () 
         ['/errors/sync-record-not-found', 'Záznam synchronizace nebyl nalezen.'],
         ['/errors/sync-record-not-enrolled', 'Záznam není zařazen do synchronizace.'],
         ['/errors/notification-device-not-found', 'Zařízení pro notifikace nebylo nalezeno.'],
+        ['/errors/notification-not-found', 'Notifikace nebyla nalezena.'],
+        ['/errors/unknown-notification-type', 'Neznámý typ notifikace.'],
+        ['/errors/duplicate-notification-type', 'Typ notifikace je uveden vícekrát.'],
         ['/errors/field-authorization', 'Toto pole nemáte oprávnění měnit.'],
     ] as const)('has a fixed text for %s', (type, expected) => {
         expect(text(type)).toBe(expected);

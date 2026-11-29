@@ -7,6 +7,9 @@ import com.klabis.notifications.NotificationsWebMvcTest;
 import com.klabis.notifications.PushMessage;
 import com.klabis.notifications.PushNotifications;
 import com.klabis.notifications.application.NotificationDevicesPort;
+import com.klabis.notifications.application.NotificationPreferencesPort;
+import com.klabis.notifications.domain.NotificationPreferences;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +59,15 @@ class NotificationControllerTest {
 
     @Autowired
     private PushNotifications pushNotifications;
+
+    @Autowired
+    private NotificationPreferencesPort preferencesPort;
+
+    @BeforeEach
+    void stubPreferences() {
+        when(preferencesPort.preferencesOf(any()))
+                .thenAnswer(i -> NotificationPreferences.forUser(i.getArgument(0)));
+    }
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
@@ -247,7 +259,7 @@ class NotificationControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(pushNotifications).send(currentUser, new PushMessage("Notifikace fungují",
-                "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/notifications"));
+                "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/settings/notifications"));
     }
 
     @Test

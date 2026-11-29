@@ -106,6 +106,8 @@ paths:
     $ref: './calendar.yaml#/paths/~1ical~1my-schedule.ics'
   /api/notifications:
     $ref: './notifications.yaml#/paths/~1api~1notifications'
+  /api/notifications/preferences/{memberId}:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1preferences~1{memberId}'
   /api/notifications/devices:
     $ref: './notifications.yaml#/paths/~1api~1notifications~1devices'
   /api/notifications/devices/{deviceId}:

@@ -1,7 +1,9 @@
-# Notifications module — web push notification settings of the current user.
+# Notifications module — notification feed, push devices and notification settings.
 #
-# Any authenticated user may use these endpoints (notifications target a user, not a member);
-# there is no x-klabis-authority. Devices are always resolved through the caller's own user id.
+# Any authenticated user may use the feed and device endpoints (notifications target a user, not a
+# member); they have no x-klabis-authority and always resolve through the caller's own user id.
+# Changing preferences is guarded by NOTIFICATIONS_MANAGE_SETTINGS over the member identified by the
+# path (the user's own id, which is also their member id; guardians hold it over their minors).
 
 openapi: 3.1.0
 
@@ -24,9 +26,12 @@ paths:
       tags: [Notifications]
       summary: Get notification settings of the current user
       description: |
-        Returns the VAPID public key needed to subscribe the browser to push notifications and the
+        Returns the effective notification preferences (one row per registered notification type,
+        in display order, the user's override or the type's default), whether push is configured on
+        the server, and, when it is, the VAPID public key needed to subscribe the browser and the
         devices the current user has enabled notifications on. Devices of other users are never
-        included.
+        included. `managedByGuardians` is true when the user does not hold the right to change their
+        own settings (a minor member).
       security:
         - KlabisAuth: [openid]
       x-spring-provide-args:
@@ -42,10 +47,50 @@ paths:
             self:
               description: This notification settings resource
           x-hal-templates:
+            updateNotificationPreferences:
+              operation: updateNotificationPreferences
+              description: Present only where the user holds NOTIFICATIONS_MANAGE_SETTINGS over themself (not for a minor member)
             registerNotificationDevice:
               operation: registerNotificationDevice
+              description: Present only when push notifications are configured on the server
             sendTestNotification:
               operation: sendTestNotification
+              description: Present only when push is configured and the user has at least one device
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+  /api/notifications/preferences/{memberId}:
+    put:
+      operationId: updateNotificationPreferences
+      tags: [Notifications]
+      summary: Change the notification preferences of a member
+      description: |
+        Sets the push and e-mail choice of each listed notification type for the given member; types
+        not listed keep their current values. `memberId` is the user's id, which is also their member
+        id, so it works for a user who is not a member as well. Requires NOTIFICATIONS_MANAGE_SETTINGS
+        over that member: held by every user over themself except a minor member. A type without a
+        registered handler is rejected with 400 and nothing is changed.
+      security:
+        - KlabisAuth: [openid]
+      x-klabis-authority: [NOTIFICATIONS_MANAGE_SETTINGS]
+      parameters:
+        - $ref: '#/components/parameters/NotificationsMemberIdParam'
+      requestBody:
+        required: true
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNotificationPreferencesRequest'
+      responses:
+        '204':
+          description: Preferences changed
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
@@ -300,20 +345,80 @@ components:
             EVENTS: Events
             SYNC: Synchronisation
 
+  parameters:
+    NotificationsMemberIdParam:
+      name: memberId
+      in: path
+      required: true
+      description: Member UUID; equals the user id of the same person
+      schema:
+        type: string
+        format: uuid
+      x-klabis-target-id: MEMBER
+
   schemas:
 
     NotificationSettings:
       type: object
-      description: Push notification settings of the current user.
+      description: Notification settings of the current user.
+      required: [pushAvailable, managedByGuardians, preferences]
       properties:
         vapidPublicKey:
           type: string
-          description: Base64url VAPID public key to pass to pushManager.subscribe.
+          description: Base64url VAPID public key to pass to pushManager.subscribe. Absent when push is not configured.
+        pushAvailable:
+          type: boolean
+          description: Whether the server is configured to send push notifications.
+        managedByGuardians:
+          type: boolean
+          description: True when the user may not change their own preferences (a minor member); they are read-only.
+        preferences:
+          type: array
+          description: One row per registered notification type, in display order.
+          items:
+            $ref: '#/components/schemas/NotificationPreference'
         devices:
           type: array
           x-hal-entity-items: true
           items:
             $ref: '#/components/schemas/NotificationDevice'
+
+    NotificationPreference:
+      type: object
+      description: Effective channel choices for one notification type (the override or the type's default).
+      required: [type, label, push, email]
+      properties:
+        type:
+          type: string
+          description: Notification type key, e.g. negative-balance.
+        label:
+          type: string
+          description: Czech name of the type shown in the settings table.
+        push:
+          type: boolean
+        email:
+          type: boolean
+
+    UpdateNotificationPreferencesRequest:
+      type: object
+      required: [preferences]
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationPreferenceChange'
+
+    NotificationPreferenceChange:
+      type: object
+      required: [type, push, email]
+      properties:
+        type:
+          type: string
+          description: Notification type key; must belong to a registered type.
+        push:
+          type: boolean
+        email:
+          type: boolean
 
     NotificationDevice:
       type: object

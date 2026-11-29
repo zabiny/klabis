@@ -18,10 +18,10 @@ import java.util.Set;
 /**
  * Grants a user permissions over themself, replacing the former hard-wired owner rule. Every user may view their
  * own profile; every user except a minor member may edit it (a minor's data is maintained by guardians and
- * administrators), which also covers a non-member legal guardian's own profile. Only a member may register
- * themself for events, and only an adult member chooses their own membership fee type (a minor's is chosen by
- * guardians). Age is evaluated against today, so the edit grant starts on the 18th birthday
- * without any intervention.
+ * administrators), which also covers a non-member legal guardian's own profile. Notification settings follow the
+ * same rule as profile editing. Only a member may register themself for events, and only an adult member chooses
+ * their own membership fee type (a minor's is chosen by guardians). Age is evaluated against today, so the edit
+ * grant starts on the 18th birthday without any intervention.
  */
 @Component
 class SelfRelationshipSource implements RelationshipSource {
@@ -46,6 +46,7 @@ class SelfRelationshipSource implements RelationshipSource {
         }
         if (!minor) {
             grants.put(Authority.MEMBERS_EDIT_PROFILE, self);
+            grants.put(Authority.NOTIFICATIONS_MANAGE_SETTINGS, self);
         }
         if (isMember && !minor) {
             grants.put(Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, self);

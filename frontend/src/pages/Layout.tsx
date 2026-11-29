@@ -7,7 +7,7 @@ import {ThemeToggle} from '../components/ThemeToggle/ThemeToggle'
 import {RawDataViewToggle} from '../components/AdminToggle/RawDataViewToggle.tsx'
 import type {AuthUserDetails} from '../contexts/authContext'
 import {useAuth} from '../contexts/authContext'
-import {useRootNavigation} from '../hooks/useRootNavigation'
+import {useRootLinkHref, useRootNavigation} from '../hooks/useRootNavigation'
 import {NotificationBell} from '../components/notifications/NotificationBell'
 import {usePushReregistration} from '../pwa/usePushReregistration'
 import {HalFormsPageLayout} from "../components/HalNavigator2/HalFormsPageLayout.tsx"
@@ -43,6 +43,7 @@ const navIcons: Record<string, LucideIcon> = {
     syncOverview: RefreshCw,
     account: Banknote,
     admin: LayoutDashboard,
+    settings: Settings,
 }
 
 const getNavIcon = (rel: string): LucideIcon => navIcons[rel] ?? Layers
@@ -75,12 +76,13 @@ const Layout = () => {
     const isLargeScreen = useMediaQuery('(min-width: 768px)')
     const {data: menuItems = [], isLoading: menuLoading, error: menuError} = useRootNavigation()
     const mainItems = menuItems.filter(item => item.section === 'main')
+    const bottomNavItems = mainItems.filter(item => item.bottomNav !== false)
     const adminItems = menuItems.filter(item => item.section === 'admin')
     const profileHref = menuItems.find(item => item.rel === 'profile')?.href
     const notificationFeedHref = menuItems.find(item => item.rel === 'notificationFeed')?.href
     const unreadNotificationCountHref = menuItems.find(item => item.rel === 'unreadNotificationCount')?.href
-    const notificationsHref = menuItems.find(item => item.rel === 'notifications')?.href
-    usePushReregistration(notificationsHref)
+    const {data: settingsApiHref} = useRootLinkHref('settings')
+    usePushReregistration(settingsApiHref)
 
     useEffect(() => {
         if (isAuthenticated) {
@@ -214,7 +216,7 @@ const Layout = () => {
                                     <Home className="w-5 h-5" />
                                     <span>{labels.nav.home}</span>
                                 </NavLink>
-                                {mainItems.map((item) => {
+                                {bottomNavItems.map((item) => {
                                     const Icon = getNavIcon(item.rel)
                                     return (
                                         <NavLink key={item.rel} to={item.href} className={bottomNavClassName}>

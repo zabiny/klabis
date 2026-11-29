@@ -1,5 +1,5 @@
 import type {ReactElement} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {Link, useNavigate} from 'react-router-dom';
 import type {GetNotificationFeedItemResource, GetNotificationFeedResource} from '../../api';
 import {halResource} from '../../api/halResource';
 import {Button, Card} from '../../components/UI';
@@ -10,6 +10,7 @@ import {useRootNavigation} from '../../hooks/useRootNavigation';
 import {labels} from '../../localization';
 import {formatDateTime} from '../../utils/dateUtils';
 import {HalPageGate} from '../HalPageGate';
+import {NOTIFICATION_SETTINGS_ROUTE} from './settingsRoutes';
 
 const NotificationRow = ({notification, onOpen}: {
     notification: GetNotificationFeedItemResource;
@@ -70,11 +71,18 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
         <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between gap-4">
                 <h1 className="text-3xl font-bold text-text-primary">{labels.notifications.pageTitle}</h1>
-                {markAllReadTarget && (
-                    <Button variant="secondary" size="sm" onClick={() => mutate({url: markAllReadTarget})}>
-                        {labels.notifications.markAllRead}
-                    </Button>
-                )}
+                <div className="flex items-center gap-4">
+                    {feed._links?.notificationSettings && (
+                        <Link to={NOTIFICATION_SETTINGS_ROUTE} className="text-sm text-primary hover:underline">
+                            {labels.notifications.settingsLink}
+                        </Link>
+                    )}
+                    {markAllReadTarget && (
+                        <Button variant="secondary" size="sm" onClick={() => mutate({url: markAllReadTarget})}>
+                            {labels.notifications.markAllRead}
+                        </Button>
+                    )}
+                </div>
             </div>
 
             {notifications.length === 0 ? (

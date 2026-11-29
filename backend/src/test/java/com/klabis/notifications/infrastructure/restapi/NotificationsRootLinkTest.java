@@ -32,11 +32,12 @@ class NotificationsRootLinkTest {
 
         @Test
         @WithKlabisMockUser
-        @DisplayName("links the notification settings")
+        @DisplayName("links the settings page and no longer the notifications link")
         void linksSettings() throws Exception {
             mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.notifications.href", endsWith("/api/notifications")));
+                    .andExpect(jsonPath("$._links.settings.href", endsWith("/api/notifications")))
+                    .andExpect(jsonPath("$._links.notifications").doesNotExist());
         }
     }
 
@@ -54,10 +55,11 @@ class NotificationsRootLinkTest {
 
         @Test
         @WithKlabisMockUser
-        @DisplayName("omits the notifications link")
-        void omitsLink() throws Exception {
+        @DisplayName("still links the settings page")
+        void linksSettings() throws Exception {
             mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                     .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.settings.href", endsWith("/api/notifications")))
                     .andExpect(jsonPath("$._links.notifications").doesNotExist());
         }
     }

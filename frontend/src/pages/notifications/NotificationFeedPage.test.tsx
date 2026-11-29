@@ -75,6 +75,22 @@ describe('NotificationFeedPage', () => {
         expect(screen.getAllByText(/20\. 11\. 2026/)).toHaveLength(2);
     });
 
+    it('links to the notification settings when the feed offers them', () => {
+        renderFeed({
+            ...feed([]),
+            _links: {notificationSettings: {href: '/api/notifications'}},
+        } as unknown as GetNotificationFeedResource);
+
+        expect(screen.getByRole('link', {name: labels.notifications.settingsLink}))
+            .toHaveAttribute('href', '/settings/notifications');
+    });
+
+    it('has no settings link without the notificationSettings link', () => {
+        renderFeed(feed([]));
+
+        expect(screen.queryByRole('link', {name: labels.notifications.settingsLink})).not.toBeInTheDocument();
+    });
+
     it('marks only unread notifications', () => {
         renderFeed(feed([
             item({id: 'a'}),

@@ -141,13 +141,15 @@ class NotificationRepositoryTest {
     @Test
     @DisplayName("orders notifications with equal occurredAt deterministically by id")
     void tiebreaksByIdDescending() {
-        Notification a = repository.save(TestNotification.forSelf(USER_A, NOW));
-        Notification b = repository.save(TestNotification.forSelf(USER_A, NOW));
+        Notification first = repository.save(TestNotification.forSelf(USER_A, NOW));
+        Notification second = repository.save(TestNotification.forSelf(USER_A, NOW));
+        UUID lowId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID highId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        jdbcTemplate.update("UPDATE notifications.notification SET id = ? WHERE id = ?", lowId, first.getId().value());
+        jdbcTemplate.update("UPDATE notifications.notification SET id = ? WHERE id = ?", highId, second.getId().value());
 
         var page = repository.findAll(NotificationFilter.all().withRecipient(USER_A), PageRequest.of(0, 20));
 
-        var expected = java.util.Comparator.comparing((Notification n) -> n.getId().value()).reversed();
-        assertThat(page.getContent()).isSortedAccordingTo(expected);
-        assertThat(page.getContent()).hasSize(2).extracting(Notification::getId).contains(a.getId(), b.getId());
+        assertThat(page.getContent()).extracting(n -> n.getId().value()).containsExactly(highId, lowId);
     }
 }
