@@ -31,6 +31,10 @@ public class NotificationMessageFactory {
     }
 
     public Map<String, Object> templateContext(Notification notification) {
+        return templateContext(notification, "");
+    }
+
+    public Map<String, Object> templateContext(Notification notification, String linkPrefix) {
         NotificationTypeHandler<Notification, Object> handler = registry.handlerFor(notification);
         UserId recipient = notification.getRecipient();
         UserId addressee = notification.addressee();
@@ -44,7 +48,7 @@ public class NotificationMessageFactory {
         context.put("recipient", person(recipient, names));
         context.put("addressee", person(addressee, names));
         context.put("forGuardian", notification.isForGuardian());
-        context.put("link", targetPath(notification).orElse(null));
+        context.put("link", targetPath(notification).map(path -> linkPrefix + path).orElse(null));
         return context;
     }
 

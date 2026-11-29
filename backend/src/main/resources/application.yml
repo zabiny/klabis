@@ -173,6 +173,7 @@ klabis:
       future: ${KLABIS_ICAL_WINDOW_FUTURE:P12M}
 
   notifications:
+    base-url: ${KLABIS_BASE_URL:https://localhost:8443}
     vapid:
       public-key: ${KLABIS_VAPID_PUBLIC_KEY:}
       private-key: ${KLABIS_VAPID_PRIVATE_KEY:}

@@ -27,7 +27,11 @@ public class NotificationRenderer {
     }
 
     public RenderedNotification render(Notification notification, NotificationChannel channel) {
-        Map<String, Object> context = messageFactory.templateContext(notification);
+        return render(notification, channel, "");
+    }
+
+    public RenderedNotification render(Notification notification, NotificationChannel channel, String linkPrefix) {
+        Map<String, Object> context = messageFactory.templateContext(notification, linkPrefix);
         NotificationType type = notification.getType();
         String title = templateRenderer.render(new Template(resource(type, channel, Part.TITLE), context));
         String text = templateRenderer.render(new Template(resource(type, channel, Part.TEXT), context));

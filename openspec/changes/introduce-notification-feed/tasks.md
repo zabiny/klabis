@@ -21,9 +21,9 @@ Slices 1 to 4 set the module up (feed, settings, delivery, minors) and are exerc
 
 ## 3. Delivery by push and e-mail
 
-- [ ] 3.1 `PushDeliveryListener` (`@ApplicationModuleListener` on `NotificationCreated`) sends push rendered from the `push-*` templates to an adult addressee per their settings; verify with unit tests (push on, push off, no devices)
-- [ ] 3.2 `EmailDeliveryListener` sends the e-mail rendered from `email-title.txt`/`email-text.html` (absolute link from the base URL) per the addressee's settings, skips recipients without an e-mail, swallows SMTP failures; verify with unit tests incl. a failing `EmailService` leaving the stored notification intact
-- [ ] 3.3 Modulith scenario test: `NotificationService.notify` → stored record → push and e-mail sent after commit; verify the test passes
+- [x] 3.1 `PushDeliveryListener` (`@ApplicationModuleListener` on `NotificationCreated`) sends push rendered from the `push-*` templates to an adult addressee per their settings; verify with unit tests (push on, push off, no devices)
+- [x] 3.2 `EmailDeliveryListener` sends the e-mail rendered from `email-title.txt`/`email-text.html` (absolute link from the base URL) per the addressee's settings, skips recipients without an e-mail, swallows SMTP failures; verify with unit tests incl. a failing `EmailService` leaving the stored notification intact
+- [x] 3.3 Modulith scenario test: `NotificationService.notify` → stored record → push and e-mail sent after commit; verify the test passes
 
 ## 4. Notifications about a minor reach the guardians
 

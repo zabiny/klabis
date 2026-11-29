@@ -95,6 +95,14 @@ class NotificationRendererTest {
     }
 
     @Test
+    @DisplayName("prefixes the link with the given base URL for the e-mail")
+    void prefixesLink() {
+        RenderedNotification rendered = renderer.render(guardianCopy(), NotificationChannel.EMAIL, "https://klabis.example.org");
+
+        assertThat(rendered.text()).contains("href=\"https://klabis.example.org/test-targets/" + MINOR.uuid() + "\"");
+    }
+
+    @Test
     @DisplayName("template context holds the common attributes with recipient and addressee names")
     void contextHoldsCommonAttributes() {
         TestNotification notification = guardianCopy();
