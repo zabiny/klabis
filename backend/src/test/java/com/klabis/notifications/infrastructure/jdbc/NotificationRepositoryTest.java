@@ -1,0 +1,153 @@
+package com.klabis.notifications.infrastructure.jdbc;
+
+import com.klabis.CleanupTestData;
+import com.klabis.common.users.UserId;
+import com.klabis.notifications.TestNotificationConfiguration;
+import com.klabis.notifications.domain.Notification;
+import com.klabis.notifications.domain.NotificationFilter;
+import com.klabis.notifications.domain.NotificationRepository;
+import com.klabis.notifications.domain.TestNotification;
+import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
+import org.jmolecules.ddd.annotation.Repository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+@DisplayName("Notification persistence")
+@DataJdbcTest(includeFilters = @ComponentScan.Filter(
+        type = FilterType.ANNOTATION,
+        value = {Repository.class}))
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
+@CleanupTestData
+@Import({NotificationTypeRegistry.class, TestNotificationConfiguration.class})
+@Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, statements = {
+        "INSERT INTO common.users (id, user_name, password_hash, account_status, created_at, modified_at, version) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'ZBM0001', 'hash', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+        "INSERT INTO common.users (id, user_name, password_hash, account_status, created_at, modified_at, version) VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'ZBM0002', 'hash', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)"
+})
+class NotificationRepositoryTest {
+
+    private static final UserId USER_A = new UserId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+    private static final UserId USER_B = new UserId(UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
+    private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
+
+    @Autowired
+    private NotificationRepository repository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Test
+    @DisplayName("round-trips the test subtype through its attributes DTO")
+    void roundTrip() {
+        TestNotification notification = new TestNotification(USER_A, NOW, USER_B, "hello");
+
+        TestNotification saved = (TestNotification) repository.save(notification);
+        TestNotification loaded = (TestNotification) repository
+                .findOne(NotificationFilter.all().withId(notification.getId())).orElseThrow();
+
+        assertThat(saved.getAuditMetadata()).isNotNull();
+        assertThat(loaded.getId()).isEqualTo(notification.getId());
+        assertThat(loaded.getRecipient()).isEqualTo(USER_A);
+        assertThat(loaded.getSubject()).isEqualTo(USER_B);
+        assertThat(loaded.getLabel()).isEqualTo("hello");
+        assertThat(loaded.addressee()).isEqualTo(USER_B);
+        assertThat(loaded.getType()).isEqualTo(TestNotification.TYPE);
+        assertThat(loaded.getOccurredAt()).isCloseTo(NOW, within(1, ChronoUnit.MILLIS));
+        assertThat(loaded.isRead()).isFalse();
+    }
+
+    @Test
+    @DisplayName("stores the type as discriminator and the attributes as JSON")
+    void storedColumns() {
+        repository.save(new TestNotification(USER_A, NOW, USER_B, "hello"));
+
+        assertThat(jdbcTemplate.queryForObject("SELECT type FROM notifications.notification", String.class))
+                .isEqualTo("test-notification");
+        assertThat(jdbcTemplate.queryForObject("SELECT attributes FROM notifications.notification", String.class))
+                .contains("\"label\":\"hello\"")
+                .contains(USER_B.uuid().toString());
+    }
+
+    @Test
+    @DisplayName("persists the read state")
+    void persistsReadState() {
+        Notification saved = repository.save(TestNotification.forSelf(USER_A, NOW));
+        saved.markRead(NOW.plusSeconds(30));
+        repository.save(saved);
+
+        Notification loaded = repository.findOne(NotificationFilter.all().withId(saved.getId())).orElseThrow();
+
+        assertThat(loaded.isRead()).isTrue();
+        assertThat(repository.count(NotificationFilter.all().withRecipient(USER_A).withUnread(true))).isZero();
+    }
+
+    @Test
+    @DisplayName("filters by recipient and returns newest first")
+    void filtersAndOrders() {
+        Notification older = repository.save(TestNotification.forSelf(USER_A, NOW.minusSeconds(100)));
+        Notification newer = repository.save(TestNotification.forSelf(USER_A, NOW));
+        repository.save(TestNotification.forSelf(USER_B, NOW));
+
+        var page = repository.findAll(NotificationFilter.all().withRecipient(USER_A), PageRequest.of(0, 20));
+
+        assertThat(page.getContent()).extracting(Notification::getId).containsExactly(newer.getId(), older.getId());
+        assertThat(page.getTotalElements()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("deletes notifications occurred before the threshold")
+    void deletesOld() {
+        repository.save(TestNotification.forSelf(USER_A, NOW.minus(100, ChronoUnit.DAYS)));
+        Notification recent = repository.save(TestNotification.forSelf(USER_A, NOW));
+
+        int deleted = repository.deleteOccurredBefore(NOW.minus(90, ChronoUnit.DAYS));
+
+        assertThat(deleted).isEqualTo(1);
+        assertThat(repository.findAll(NotificationFilter.all())).extracting(Notification::getId)
+                .containsExactly(recent.getId());
+    }
+
+    @Test
+    @DisplayName("markAllRead updates only the recipient's unread rows")
+    void marksAllRead() {
+        Notification mine = repository.save(TestNotification.forSelf(USER_A, NOW));
+        Notification others = repository.save(TestNotification.forSelf(USER_B, NOW));
+
+        int updated = repository.markAllRead(USER_A, NOW.plusSeconds(5));
+
+        assertThat(updated).isEqualTo(1);
+        assertThat(repository.findOne(NotificationFilter.all().withId(mine.getId())).orElseThrow().isRead()).isTrue();
+        assertThat(repository.findOne(NotificationFilter.all().withId(others.getId())).orElseThrow().isRead()).isFalse();
+        assertThat(repository.markAllRead(USER_A, NOW.plusSeconds(9))).isZero();
+    }
+
+    @Test
+    @DisplayName("orders notifications with equal occurredAt deterministically by id")
+    void tiebreaksByIdDescending() {
+        Notification a = repository.save(TestNotification.forSelf(USER_A, NOW));
+        Notification b = repository.save(TestNotification.forSelf(USER_A, NOW));
+
+        var page = repository.findAll(NotificationFilter.all().withRecipient(USER_A), PageRequest.of(0, 20));
+
+        var expected = java.util.Comparator.comparing((Notification n) -> n.getId().value()).reversed();
+        assertThat(page.getContent()).isSortedAccordingTo(expected);
+        assertThat(page.getContent()).hasSize(2).extracting(Notification::getId).contains(a.getId(), b.getId());
+    }
+}

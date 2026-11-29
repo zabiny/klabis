@@ -19,7 +19,7 @@ const ADMIN_RELS = new Set(['admin', 'training-groups', 'legalGuardianGroups', '
 export const EVENT_SETTINGS_TAB_RELS = ['disciplines', 'event-types', 'category-presets'] as const;
 const EVENT_SETTINGS_REL = 'event-settings';
 
-const PERSONAL_RELS = new Set(['profile', 'notifications']);
+const PERSONAL_RELS = new Set(['profile', 'notifications', 'notificationFeed', 'unreadNotificationCount']);
 
 const navLabels = labels.nav as Record<string, string>;
 

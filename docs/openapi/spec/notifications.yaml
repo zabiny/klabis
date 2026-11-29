@@ -146,6 +146,144 @@ paths:
         '403':
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
 
+  /api/notifications/feed:
+    get:
+      operationId: getNotificationFeed
+      tags: [Notifications]
+      summary: List the notifications of the current user
+      description: |
+        The feed of the current user, newest first. Notifications of other users are never included.
+        `title` and `text` are rendered from the type's `feed-*` templates when the feed is read, and
+        `targetPath` is the application page the notification refers to (absent when it has none).
+        Notifications disappear 90 days after they were created.
+      security:
+        - KlabisAuth: [openid]
+      x-spring-paginated: true
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.common.users.UserId currentUserId'
+      parameters:
+        - $ref: './_shared/pagination.yaml#/components/parameters/PageParam'
+        - name: size
+          in: query
+          description: The size of the page to be returned
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Page of the user's notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationFeedItem'
+          x-hal-links:
+            self:
+              description: This collection, with the current paging parameters
+            first:
+              description: First page (present when the result is paged)
+            last:
+              description: Last page (present when the result is paged)
+            next:
+              description: Next page (present when one exists)
+            prev:
+              description: Previous page (present when one exists)
+            notificationSettings:
+              operation: getNotificationSettings
+              description: Notification settings of the current user
+          x-hal-templates:
+            markAllNotificationsRead:
+              operation: markAllNotificationsRead
+              description: Present only while the user has at least one unread notification
+          x-hal-item-templates:
+            markNotificationRead:
+              operation: markNotificationRead
+              description: Present only while the notification is unread
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+  /api/notifications/feed/unread-count:
+    get:
+      operationId: getUnreadNotificationCount
+      tags: [Notifications]
+      summary: Count the unread notifications of the current user
+      description: The number shown on the bell in the top bar.
+      security:
+        - KlabisAuth: [openid]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.common.users.UserId currentUserId'
+      responses:
+        '200':
+          description: Number of unread notifications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadNotificationCount'
+          x-hal-links:
+            self:
+              description: This resource
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+  /api/notifications/feed/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [Notifications]
+      summary: Mark all notifications of the current user read
+      security:
+        - KlabisAuth: [openid]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.common.users.UserId currentUserId'
+      responses:
+        '204':
+          description: All notifications of the user are read
+          content:
+            application/prs.hal-forms+json: {}
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+  /api/notifications/feed/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [Notifications]
+      summary: Mark a notification read
+      description: |
+        Idempotent. A notification that does not exist or belongs to another user is answered as not
+        found.
+      security:
+        - KlabisAuth: [openid]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.common.users.UserId currentUserId'
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          description: Notification UUID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Notification is read
+          content:
+            application/prs.hal-forms+json: {}
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
 components:
   securitySchemes:
     KlabisAuth:
@@ -212,3 +350,40 @@ components:
           type: string
           maxLength: 100
           description: Auth secret of the subscription (base64url).
+
+    NotificationFeedItem:
+      type: object
+      description: One notification in the feed of the current user.
+      x-klabis-relation:
+        collectionRelation: notifications
+        itemRelation: notification
+      required: [id, type, title, text, createdAt, read]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: Notification type key, e.g. negative-balance.
+        title:
+          type: string
+          description: Title rendered from the feed template of the type.
+        text:
+          type: string
+          description: Text rendered from the feed template of the type.
+        createdAt:
+          type: string
+          format: date-time
+        read:
+          type: boolean
+        targetPath:
+          type: string
+          description: Application page the notification refers to; absent when it has none.
+
+    UnreadNotificationCount:
+      type: object
+      required: [unreadCount]
+      properties:
+        unreadCount:
+          type: integer
+          format: int64

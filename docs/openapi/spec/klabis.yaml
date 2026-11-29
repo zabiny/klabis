@@ -112,6 +112,14 @@ paths:
     $ref: './notifications.yaml#/paths/~1api~1notifications~1devices~1{deviceId}'
   /api/notifications/test:
     $ref: './notifications.yaml#/paths/~1api~1notifications~1test'
+  /api/notifications/feed:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1feed'
+  /api/notifications/feed/unread-count:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1feed~1unread-count'
+  /api/notifications/feed/read-all:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1feed~1read-all'
+  /api/notifications/feed/{notificationId}/read:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1feed~1{notificationId}~1read'
   /api/membership-fee-types:
     $ref: './membershipfees.yaml#/paths/~1api~1membership-fee-types'
   /api/membership-fee-types/{id}:

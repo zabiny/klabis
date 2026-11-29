@@ -1217,6 +1217,37 @@ COMMENT ON COLUMN notifications.notification_device.auth IS 'Client auth secret 
 COMMENT ON COLUMN notifications.notification_device.description IS 'Device label derived from the User-Agent at registration';
 
 -- ============================================================================
+-- NOTIFICATIONS.NOTIFICATION TABLE
+-- One notification for one recipient (fan-out on write). All notification types share the table:
+-- `type` discriminates the subtype, `attributes` holds the subtype's own attributes as JSON.
+-- ============================================================================
+
+CREATE TABLE notifications.notification
+(
+    id           UUID         NOT NULL PRIMARY KEY,
+    recipient_id UUID         NOT NULL REFERENCES common.users (id) ON DELETE CASCADE,
+    type         VARCHAR(100) NOT NULL,
+    attributes   TEXT         NOT NULL,
+    occurred_at  TIMESTAMP    NOT NULL,
+    read_at      TIMESTAMP,
+
+    -- Audit fields
+    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by   VARCHAR(100) NOT NULL,
+    modified_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_by  VARCHAR(100) NOT NULL,
+    version      BIGINT       NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_notification_recipient ON notifications.notification (recipient_id, occurred_at);
+CREATE INDEX idx_notification_occurred_at ON notifications.notification (occurred_at);
+
+COMMENT ON TABLE notifications.notification IS 'Notification shown in the feed of one recipient';
+COMMENT ON COLUMN notifications.notification.type IS 'Notification type key; selects the subtype handler and the template directory';
+COMMENT ON COLUMN notifications.notification.attributes IS 'JSON of the subtype-specific attributes (handler attributes DTO)';
+COMMENT ON COLUMN notifications.notification.occurred_at IS 'When the notification was created; retention is counted from it';
+
+-- ============================================================================
 -- BOOTSTRAP DATA NOTE
 -- Bootstrap data (admin user and OAuth2 client) is managed by
 -- BootstrapDataLoader component which reads credentials from environment variables.

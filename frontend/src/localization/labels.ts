@@ -1041,6 +1041,10 @@ export const labels = {
 
     notifications: {
         pageTitle: 'Notifikace',
+        unread: 'Nepřečtené',
+        unreadCount: 'nepřečtené',
+        markAllRead: 'Označit vše jako přečtené',
+        feedEmpty: 'Nemáte žádné notifikace.',
         devicesHeading: 'Zařízení s povolenými notifikacemi',
         noDevices: 'Zatím nemáte povolené notifikace na žádném zařízení.',
         currentDevice: 'Toto zařízení',

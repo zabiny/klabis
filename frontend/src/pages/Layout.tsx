@@ -8,6 +8,7 @@ import {RawDataViewToggle} from '../components/AdminToggle/RawDataViewToggle.tsx
 import type {AuthUserDetails} from '../contexts/authContext'
 import {useAuth} from '../contexts/authContext'
 import {useRootNavigation} from '../hooks/useRootNavigation'
+import {NotificationBell} from '../components/notifications/NotificationBell'
 import {usePushReregistration} from '../pwa/usePushReregistration'
 import {HalFormsPageLayout} from "../components/HalNavigator2/HalFormsPageLayout.tsx"
 import {HalFormProvider} from '../contexts/HalFormContext.tsx'
@@ -76,6 +77,8 @@ const Layout = () => {
     const mainItems = menuItems.filter(item => item.section === 'main')
     const adminItems = menuItems.filter(item => item.section === 'admin')
     const profileHref = menuItems.find(item => item.rel === 'profile')?.href
+    const notificationFeedHref = menuItems.find(item => item.rel === 'notificationFeed')?.href
+    const unreadNotificationCountHref = menuItems.find(item => item.rel === 'unreadNotificationCount')?.href
     const notificationsHref = menuItems.find(item => item.rel === 'notifications')?.href
     usePushReregistration(notificationsHref)
 
@@ -152,6 +155,8 @@ const Layout = () => {
                                 </span>
                             )
                         )}
+
+                        {notificationFeedHref && <NotificationBell unreadCountHref={unreadNotificationCountHref}/>}
 
                         {/* Theme toggle */}
                         <ThemeToggle className="border border-zinc-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800" />

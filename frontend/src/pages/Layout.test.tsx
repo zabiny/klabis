@@ -174,6 +174,31 @@ describe('Layout - Responsive Sidebar', () => {
         })
     })
 
+    describe('Notification bell', () => {
+        beforeEach(() => {
+            mockMatchMedia(true)
+        })
+
+        it('is shown when the root carries the notification feed', async () => {
+            useRootNavigation.mockReturnValue(
+                createMockQueryResult([
+                    {rel: 'members', href: '/members', label: 'Members', section: 'main'},
+                    {rel: 'notificationFeed', href: '/notifications/feed', label: 'notificationFeed', section: 'personal'},
+                ])
+            )
+            renderLayout()
+
+            expect(await screen.findByRole('link', {name: 'Notifikace'})).toHaveAttribute('href', '/notifications')
+        })
+
+        it('is hidden without the notification feed link', async () => {
+            renderLayout()
+
+            await screen.findByText('Members')
+            expect(screen.queryByRole('link', {name: 'Notifikace'})).not.toBeInTheDocument()
+        })
+    })
+
     describe('Mobile bottom navigation', () => {
         beforeEach(() => {
             mockMatchMedia(false)
