@@ -12,7 +12,13 @@ public class TestNotification extends Notification {
     private final String label;
 
     public TestNotification(UserId recipient, Instant occurredAt, UserId subject, String label) {
-        super(recipient, occurredAt);
+        super(recipient, subject, occurredAt);
+        this.subject = subject;
+        this.label = label;
+    }
+
+    private TestNotification(NewNotificationData common, UserId subject, String label) {
+        super(common);
         this.subject = subject;
         this.label = label;
     }
@@ -33,13 +39,8 @@ public class TestNotification extends Notification {
     }
 
     @Override
-    public UserId addressee() {
-        return subject;
-    }
-
-    @Override
-    public TestNotification copyFor(UserId newRecipient) {
-        return new TestNotification(newRecipient, getOccurredAt(), subject, label);
+    protected TestNotification copyWith(NewNotificationData common) {
+        return new TestNotification(common, subject, label);
     }
 
     public UserId getSubject() {

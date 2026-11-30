@@ -2,6 +2,8 @@ package com.klabis.notifications.infrastructure.delivery;
 
 import com.klabis.common.email.EmailMessage;
 import com.klabis.common.email.EmailService;
+import com.klabis.members.LegalGuardianContactDto;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -30,16 +32,18 @@ class EmailDeliveryListener {
     private final DeliveryPolicy deliveryPolicy;
     private final NotificationRenderer renderer;
     private final Members members;
+    private final LegalGuardians legalGuardians;
     private final EmailService emailService;
     private final String baseUrl;
 
     EmailDeliveryListener(NotificationRepository notificationRepository, DeliveryPolicy deliveryPolicy,
-                          NotificationRenderer renderer, Members members, EmailService emailService,
-                          NotificationProperties properties) {
+                          NotificationRenderer renderer, Members members, LegalGuardians legalGuardians,
+                          EmailService emailService, NotificationProperties properties) {
         this.notificationRepository = notificationRepository;
         this.deliveryPolicy = deliveryPolicy;
         this.renderer = renderer;
         this.members = members;
+        this.legalGuardians = legalGuardians;
         this.emailService = emailService;
         this.baseUrl = properties.baseUrl();
     }
@@ -67,8 +71,18 @@ class EmailDeliveryListener {
     }
 
     private Optional<String> emailOf(Notification notification) {
-        return members.findById(MemberId.fromUserId(notification.getRecipient()))
-                .map(MemberDto::email)
+        return (notification.isForGuardian() ? guardianEmail(notification) : ownEmail(notification))
                 .filter(StringUtils::hasText);
+    }
+
+    private Optional<String> ownEmail(Notification notification) {
+        return members.findById(MemberId.fromUserId(notification.getRecipient())).map(MemberDto::email);
+    }
+
+    private Optional<String> guardianEmail(Notification notification) {
+        return legalGuardians.guardiansOf(MemberId.fromUserId(notification.addressee())).stream()
+                .filter(guardian -> guardian.userId().equals(notification.getRecipient().uuid()))
+                .findFirst()
+                .map(LegalGuardianContactDto::email);
     }
 }

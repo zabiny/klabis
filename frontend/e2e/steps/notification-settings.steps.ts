@@ -10,7 +10,7 @@ const channelLabels = {push: 'Push', email: 'E-mail'} as const;
 type Channel = keyof typeof channelLabels;
 
 const channelSwitch = (page: Page, type: string, channel: Channel) =>
-    page.getByRole('switch', {name: `${type}: ${channelLabels[channel]}`, exact: true});
+    page.getByRole('region', {name: 'Kdy chcete být upozorněni'}).getByRole('switch', {name: `${type}: ${channelLabels[channel]}`, exact: true});
 
 const openSettings = async (page: Page, persona: Persona, actAs: (persona: Persona) => Promise<void>) => {
     await actAs(persona);

@@ -30,8 +30,10 @@ paths:
         in display order, the user's override or the type's default), whether push is configured on
         the server, and, when it is, the VAPID public key needed to subscribe the browser and the
         devices the current user has enabled notifications on. Devices of other users are never
-        included. `managedByGuardians` is true when the user does not hold the right to change their
-        own settings (a minor member).
+        included. `minors` holds a section with the preferences of each member, other than the user,
+        over whom the user holds NOTIFICATIONS_MANAGE_SETTINGS (legal guardian's children).
+        `managedByGuardians` is true when the user does not hold the right to change their own
+        settings (a minor member).
       security:
         - KlabisAuth: [openid]
       x-spring-provide-args:
@@ -382,6 +384,33 @@ components:
           x-hal-entity-items: true
           items:
             $ref: '#/components/schemas/NotificationDevice'
+        minors:
+          type: array
+          x-hal-entity-items: true
+          description: |
+            One section per member the user may change notification settings of, other than themself
+            (the children of a legal guardian). Each carries the updateNotificationPreferences template
+            targeting that member.
+          items:
+            $ref: '#/components/schemas/NotificationMinorSettings'
+
+    NotificationMinorSettings:
+      type: object
+      description: Effective notification preferences of a member whose settings the current user manages.
+      required: [memberId, firstName, lastName, preferences]
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        preferences:
+          type: array
+          description: One row per registered notification type, in display order.
+          items:
+            $ref: '#/components/schemas/NotificationPreference'
 
     NotificationPreference:
       type: object

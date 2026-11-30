@@ -17,7 +17,7 @@ const preferences = [
 ];
 
 const renderTable = (editable = true) =>
-    render(<NotificationPreferencesTable preferences={preferences} updateTarget={editable ? TARGET : undefined}/>);
+    render(<NotificationPreferencesTable heading={labels.notifications.preferencesHeading} preferences={preferences} updateTarget={editable ? TARGET : undefined}/>);
 
 describe('NotificationPreferencesTable', () => {
     beforeEach(() => {

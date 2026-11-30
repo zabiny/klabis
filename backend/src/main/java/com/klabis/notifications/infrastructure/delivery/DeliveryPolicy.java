@@ -1,5 +1,7 @@
 package com.klabis.notifications.infrastructure.delivery;
 
+import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
@@ -18,12 +20,19 @@ class DeliveryPolicy {
     private final NotificationTypeRegistry registry;
     private final NotificationPreferencesRepository preferencesRepository;
 
-    DeliveryPolicy(NotificationTypeRegistry registry, NotificationPreferencesRepository preferencesRepository) {
+    private final Members members;
+
+    DeliveryPolicy(NotificationTypeRegistry registry, NotificationPreferencesRepository preferencesRepository,
+                   Members members) {
         this.registry = registry;
         this.preferencesRepository = preferencesRepository;
+        this.members = members;
     }
 
     boolean isDeliveredBy(Notification notification, NotificationChannel channel) {
+        if (isPushToMinor(notification, channel)) {
+            return false;
+        }
         return registry.findHandler(notification.getType())
                 .map(handler -> isEnabledBySettings(notification, channel, handler))
                 .orElseGet(() -> {
@@ -31,6 +40,12 @@ class DeliveryPolicy {
                             notification.getId().value(), notification.getType().key());
                     return false;
                 });
+    }
+
+    private boolean isPushToMinor(Notification notification, NotificationChannel channel) {
+        return channel == NotificationChannel.PUSH
+                && !notification.isForGuardian()
+                && members.isMinor(MemberId.fromUserId(notification.addressee()));
     }
 
     private boolean isEnabledBySettings(Notification notification, NotificationChannel channel,

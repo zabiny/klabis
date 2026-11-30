@@ -27,11 +27,11 @@ Slices 1 to 4 set the module up (feed, settings, delivery, minors) and are exerc
 
 ## 4. Notifications about a minor reach the guardians
 
-- [ ] 4.1 Members public API: `LegalGuardians.guardiansOf(MemberId)` returning `LegalGuardianContactDto` (members and non-members) and `Members.isMinor(MemberId)`; verify with application-service tests and the Modulith module structure test
-- [ ] 4.2 Add `NOTIFICATIONS_MANAGE_SETTINGS` to `LegalGuardianGroup.delegatedAuthorities()` (not to `FreeGroup.delegatableAuthorities()`); verify with relationship-source tests and `@WebMvcTest` (guardian ok, other member 403, former guardian after the minor left the group 403)
-- [ ] 4.3 Service routing: for a minor addressee store `copyFor(guardian)` per guardian; listeners apply design D4 (minor: no push, own e-mail if set; guardians: push and e-mail per the minor's settings; guardians' own settings ignored); verify with unit tests for each row of the D4 table
-- [ ] 4.4 Settings API: embedded `minors` (`targetIdsOf(NOTIFICATIONS_MANAGE_SETTINGS, MEMBER)` minus the user) with their preferences and the update template per child, `managedByGuardians` = no grant over oneself; verify with `@WebMvcTest`
-- [ ] 4.5 Frontend: per-child section on the settings tab, read-only own settings with the note for a minor; verify with component tests
+- [x] 4.1 Members public API: `LegalGuardians.guardiansOf(MemberId)` returning `LegalGuardianContactDto` (members and non-members) and `Members.isMinor(MemberId)`; verify with application-service tests and the Modulith module structure test
+- [x] 4.2 Add `NOTIFICATIONS_MANAGE_SETTINGS` to `LegalGuardianGroup.delegatedAuthorities()` (not to `FreeGroup.delegatableAuthorities()`); verify with relationship-source tests and `@WebMvcTest` (guardian ok, other member 403, former guardian after the minor left the group 403)
+- [x] 4.3 Service routing: for a minor addressee store `copyFor(guardian)` per guardian; listeners apply design D4 (minor: no push, own e-mail if set; guardians: push and e-mail per the minor's settings; guardians' own settings ignored); verify with unit tests for each row of the D4 table
+- [x] 4.4 Settings API: embedded `minors` (`targetIdsOf(NOTIFICATIONS_MANAGE_SETTINGS, MEMBER)` minus the user) with their preferences and the update template per child, `managedByGuardians` = no grant over oneself; verify with `@WebMvcTest`
+- [x] 4.5 Frontend: per-child section on the settings tab, read-only own settings with the note for a minor; verify with component tests
 
 ## 5. Negative balance notification (first producer)
 

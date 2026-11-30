@@ -1226,6 +1226,7 @@ CREATE TABLE notifications.notification
 (
     id           UUID         NOT NULL PRIMARY KEY,
     recipient_id UUID         NOT NULL REFERENCES common.users (id) ON DELETE CASCADE,
+    addressee_id UUID         NOT NULL REFERENCES common.users (id) ON DELETE CASCADE,
     type         VARCHAR(100) NOT NULL,
     attributes   TEXT         NOT NULL,
     occurred_at  TIMESTAMP    NOT NULL,
@@ -1243,6 +1244,7 @@ CREATE INDEX idx_notification_recipient ON notifications.notification (recipient
 CREATE INDEX idx_notification_occurred_at ON notifications.notification (occurred_at);
 
 COMMENT ON TABLE notifications.notification IS 'Notification shown in the feed of one recipient';
+COMMENT ON COLUMN notifications.notification.addressee_id IS 'User the notification is about; differs from recipient_id in a guardian copy. Its settings decide delivery';
 COMMENT ON COLUMN notifications.notification.type IS 'Notification type key; selects the subtype handler and the template directory';
 COMMENT ON COLUMN notifications.notification.attributes IS 'JSON of the subtype-specific attributes (handler attributes DTO)';
 COMMENT ON COLUMN notifications.notification.occurred_at IS 'When the notification was created; retention is counted from it';

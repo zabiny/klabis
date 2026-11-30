@@ -6,6 +6,7 @@ import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.email.EmailMessage;
 import com.klabis.common.email.EmailService;
 import com.klabis.common.users.UserId;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
@@ -59,6 +60,8 @@ class NotificationDeliveryScenarioTest {
 
     @MockitoBean
     private Members members;
+    @MockitoBean
+    private LegalGuardians legalGuardians;
     @MockitoBean
     private EmailService emailService;
     @MockitoBean

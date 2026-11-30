@@ -108,7 +108,11 @@ public final class PersonalInformation {
     }
 
     public static boolean isMinor(LocalDate dateOfBirth) {
-        return ageOn(dateOfBirth, LocalDate.now()) < ADULT_AGE;
+        return isMinor(dateOfBirth, LocalDate.now());
+    }
+
+    public static boolean isMinor(LocalDate dateOfBirth, LocalDate today) {
+        return ageOn(dateOfBirth, today) < ADULT_AGE;
     }
 
     private static int ageOn(LocalDate dateOfBirth, LocalDate day) {

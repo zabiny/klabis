@@ -32,6 +32,9 @@ class NotificationMemento implements Persistable<UUID> {
     @Column("recipient_id")
     private UUID recipientId;
 
+    @Column("addressee_id")
+    private UUID addresseeId;
+
     @Column("type")
     private String type;
 
@@ -77,6 +80,7 @@ class NotificationMemento implements Persistable<UUID> {
         NotificationMemento memento = new NotificationMemento();
         memento.id = notification.getId().value();
         memento.recipientId = notification.getRecipient().uuid();
+        memento.addresseeId = notification.addressee().uuid();
         memento.type = notification.getType().key();
         memento.attributes = objectMapper.writeValueAsString(handler.attributesOf(notification));
         memento.occurredAt = notification.getOccurredAt();
@@ -102,6 +106,7 @@ class NotificationMemento implements Persistable<UUID> {
         return handler.restore(new NotificationData(
                 new NotificationId(id),
                 new UserId(recipientId),
+                new UserId(addresseeId),
                 occurredAt,
                 readAt,
                 new AuditMetadata(createdAt, createdBy, lastModifiedAt, lastModifiedBy, version)), attributeValues);

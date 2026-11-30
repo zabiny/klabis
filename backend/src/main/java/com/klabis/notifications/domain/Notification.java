@@ -16,14 +16,25 @@ public abstract class Notification extends KlabisAggregateRoot<Notification, Not
     @Identity
     private final NotificationId id;
     private final UserId recipient;
+    private final UserId addressee;
     private final Instant occurredAt;
     private Instant readAt;
 
     protected Notification(UserId recipient, Instant occurredAt) {
+        this(recipient, recipient, occurredAt);
+    }
+
+    protected Notification(NewNotificationData data) {
+        this(data.recipient(), data.addressee(), data.occurredAt());
+    }
+
+    protected Notification(UserId recipient, UserId addressee, Instant occurredAt) {
         Assert.notNull(recipient, "Recipient is required");
+        Assert.notNull(addressee, "Addressee is required");
         Assert.notNull(occurredAt, "Occurrence time is required");
         this.id = NotificationId.generate();
         this.recipient = recipient;
+        this.addressee = addressee;
         this.occurredAt = occurredAt;
         registerEvent(new NotificationCreated(UUID.randomUUID(), id, occurredAt));
     }
@@ -31,6 +42,7 @@ public abstract class Notification extends KlabisAggregateRoot<Notification, Not
     protected Notification(NotificationData data) {
         this.id = data.id();
         this.recipient = data.recipient();
+        this.addressee = data.addressee();
         this.occurredAt = data.occurredAt();
         this.readAt = data.readAt();
         updateAuditMetadata(data.auditMetadata());
@@ -38,10 +50,14 @@ public abstract class Notification extends KlabisAggregateRoot<Notification, Not
 
     public abstract NotificationType getType();
 
-    public abstract Notification copyFor(UserId newRecipient);
+    public final Notification copyFor(UserId newRecipient) {
+        return copyWith(new NewNotificationData(newRecipient, addressee, occurredAt));
+    }
+
+    protected abstract Notification copyWith(NewNotificationData common);
 
     public UserId addressee() {
-        return recipient;
+        return addressee;
     }
 
     public boolean isForGuardian() {
@@ -76,7 +92,10 @@ public abstract class Notification extends KlabisAggregateRoot<Notification, Not
         return readAt;
     }
 
-    public record NotificationData(NotificationId id, UserId recipient, Instant occurredAt, Instant readAt,
-                                   AuditMetadata auditMetadata) {
+    public record NewNotificationData(UserId recipient, UserId addressee, Instant occurredAt) {
+    }
+
+    public record NotificationData(NotificationId id, UserId recipient, UserId addressee, Instant occurredAt,
+                                   Instant readAt, AuditMetadata auditMetadata) {
     }
 }

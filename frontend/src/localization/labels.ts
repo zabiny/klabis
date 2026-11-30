@@ -1079,6 +1079,7 @@ export const labels = {
         typeColumn: 'Typ notifikace',
         channelPush: 'Push',
         channelEmail: 'E-mail',
+        managedByGuardiansNote: 'Nastavení notifikací za vás spravují vaši zákonní zástupci.',
         preferencesSaved: 'Nastavení notifikací bylo uloženo.',
         preferencesSaveFailed: 'Nastavení notifikací se nepodařilo uložit. Zkuste to prosím znovu.',
     },

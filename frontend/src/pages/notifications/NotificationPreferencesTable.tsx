@@ -1,4 +1,4 @@
-import {type ReactElement, useState} from 'react';
+import {type ReactElement, useId, useState} from 'react';
 import type {components} from '../../api/klabisApi';
 import {Alert, Button, Card} from '../../components/UI';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
@@ -10,6 +10,8 @@ type Channel = 'push' | 'email';
 interface Props {
     preferences: Preference[];
     updateTarget: string | undefined;
+    heading: string;
+    note?: string;
 }
 
 const CHANNELS: {channel: Channel; label: string}[] = [
@@ -17,14 +19,26 @@ const CHANNELS: {channel: Channel; label: string}[] = [
     {channel: 'email', label: labels.notifications.channelEmail},
 ];
 
-export const NotificationPreferencesTable = ({preferences, updateTarget}: Props): ReactElement => {
+export const NotificationPreferencesTable = ({preferences, updateTarget, heading, note}: Props): ReactElement => {
+    const headingId = useId();
     const [draft, setDraft] = useState<Preference[]>(preferences);
     const [feedback, setFeedback] = useState<{severity: 'success' | 'error'; text: string} | null>(null);
     const {mutate, isPending} = useAuthorizedMutation({method: 'PUT'});
 
+    const differs = (rows: Preference[], base: Preference[]) => rows.some((row, index) =>
+        row.push !== base[index]?.push || row.email !== base[index]?.email);
+
+    const [synced, setSynced] = useState(preferences);
+    if (synced !== preferences && JSON.stringify(synced) !== JSON.stringify(preferences)) {
+        const hasUnsavedEdits = differs(draft, synced);
+        setSynced(preferences);
+        if (!hasUnsavedEdits) {
+            setDraft(preferences);
+        }
+    }
+
     const editable = !!updateTarget;
-    const dirty = draft.some((row, index) =>
-        row.push !== preferences[index]?.push || row.email !== preferences[index]?.email);
+    const dirty = differs(draft, preferences);
 
     const toggle = (type: string, channel: Channel, value: boolean) =>
         setDraft(rows => rows.map(row => row.type === type ? {...row, [channel]: value} : row));
@@ -38,14 +52,18 @@ export const NotificationPreferencesTable = ({preferences, updateTarget}: Props)
             url: updateTarget,
             data: {preferences: draft.map(({type, push, email}) => ({type, push, email}))},
         }, {
-            onSuccess: () => setFeedback({severity: 'success', text: labels.notifications.preferencesSaved}),
+            onSuccess: () => {
+                setSynced(draft);
+                setFeedback({severity: 'success', text: labels.notifications.preferencesSaved});
+            },
             onError: () => setFeedback({severity: 'error', text: labels.notifications.preferencesSaveFailed}),
         });
     };
 
     return (
-        <div className="flex flex-col gap-3">
-            <h2 className="text-xl font-bold text-text-primary">{labels.notifications.preferencesHeading}</h2>
+        <section aria-labelledby={headingId} className="flex flex-col gap-3">
+            <h2 id={headingId} className="text-xl font-bold text-text-primary">{heading}</h2>
+            {note && <Alert severity="info">{note}</Alert>}
             {feedback && <Alert severity={feedback.severity}>{feedback.text}</Alert>}
             <Card className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -84,6 +102,6 @@ export const NotificationPreferencesTable = ({preferences, updateTarget}: Props)
                     <Button onClick={save} disabled={!dirty || isPending}>{labels.buttons.save}</Button>
                 </div>
             )}
-        </div>
+        </section>
     );
 };

@@ -15,10 +15,20 @@ type TabId = 'notifications';
 const NotificationSettingsTab = ({settings}: {settings: GetNotificationSettingsResource}): ReactElement => (
     <div className="flex flex-col gap-8">
         <NotificationPreferencesTable
-            key={JSON.stringify(settings.preferences)}
+            key="own"
+            heading={labels.notifications.preferencesHeading}
             preferences={settings.preferences ?? []}
             updateTarget={halResource(settings).template('updateNotificationPreferences')?.href}
+            note={settings.managedByGuardians ? labels.notifications.managedByGuardiansNote : undefined}
         />
+        {(settings.minors ?? []).map(minor => (
+            <NotificationPreferencesTable
+                key={minor.memberId}
+                heading={`${minor.firstName} ${minor.lastName}`}
+                preferences={minor.preferences ?? []}
+                updateTarget={halResource(minor).template('updateNotificationPreferences')?.href}
+            />
+        ))}
         {settings.pushAvailable && <NotificationDevices settings={settings}/>}
     </div>
 );

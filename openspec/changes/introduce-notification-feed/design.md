@@ -72,7 +72,7 @@ The service resolves recipients when the event happens and stores a `Notificatio
 
 ### D4: Routing rules in code, minors redirected by the service
 
-The addressee is not stored: each subtype derives it from its own source attributes (`addressee()`; for `negative-balance` the owner of `accountId`). When the addressee is a minor, the service adds a record for each legal guardian. All channel decisions use the **addressee's** settings:
+The addressee is set when the notification is created and stored with it: a subtype derives it from its own source attributes (for `negative-balance` the owner of `accountId`), otherwise it is the recipient. `copyFor(guardian)` keeps it. When the addressee is a minor, the service adds a record for each legal guardian. All channel decisions use the **addressee's** settings:
 
 | Recipient | Feed | Push | E-mail |
 |-----------|------|------|--------|
@@ -80,7 +80,7 @@ The addressee is not stored: each subtype derives it from its own source attribu
 | Minor addressee | always | **never** | own e-mail if set, per minor's settings |
 | Each legal guardian of a minor addressee | always | per **minor's** settings | guardian's e-mail, per **minor's** settings |
 
-By default `addressee()` is the recipient, which fits future management types (event managers, trainers of a group): their recipients' own settings apply. The guardian redirection applies whenever an addressee is a minor.
+By default the addressee is the recipient, which fits future management types (event managers, trainers of a group): their recipients' own settings apply. The guardian redirection applies whenever an addressee is a minor. Because the addressee is stored rather than recomputed, a guardian's copy keeps the minor as addressee for every type, including default-addressee ones (decided during implementation, 2026-11-30).
 
 ### D5: Settings stored as overrides on top of per-type defaults
 
@@ -108,11 +108,11 @@ The settings update operation declares `memberId` as `x-klabis-target-id: MEMBER
 
 ### D8: A notification subtype per notification type, stored in one table
 
-`Notification` is an abstract aggregate root with the attributes every notification has (id, recipient, type, created and read time). `NotificationType` is a value object holding the type key (for example `negative-balance`); each subtype returns its constant. The addressee is derived by the subtype from its source attributes (`addressee()`, D4), never stored. Each notification type has its own subtype carrying what that type needs for its texts and its link, for example `NegativeBalanceNotification` with `accountId` (finance identifies an account by its owner's `MemberId`) and `newBalance` at the time of the change. No title, text or link is stored: they are rendered when the notification is sent or shown (D11).
+`Notification` is an abstract aggregate root with the attributes every notification has (id, recipient, type, created and read time). `NotificationType` is a value object holding the type key (for example `negative-balance`); each subtype returns its constant. The addressee (D4) is set at creation, derived by the subtype from its source attributes or defaulting to the recipient, and stored. Each notification type has its own subtype carrying what that type needs for its texts and its link, for example `NegativeBalanceNotification` with `accountId` (finance identifies an account by its owner's `MemberId`) and `newBalance` at the time of the change. No title, text or link is stored: they are rendered when the notification is sent or shown (D11).
 
 The aggregate knows nothing about links, templates or storage formats; those are adapter-layer knowledge of the type's handler (D12). The guardian copies are made by `copyFor(guardian)`, which keeps every attribute and changes only the recipient.
 
-Persistence: one table `notifications` with the common columns, `type` (the type key) as discriminator and `attributes` (JSON in a TEXT column). The handler converts the subtype's own attributes to an attributes DTO (a record, for example `NegativeBalanceAttributes(UUID accountId, BigDecimal newBalance)`) and back; `NotificationMemento` alone turns that DTO into JSON and back, using the DTO class the handler declares for the stored `type`.
+Persistence: one table `notifications` with the common columns (including `addressee_id`), `type` (the type key) as discriminator and `attributes` (JSON in a TEXT column). The handler converts the subtype's own attributes to an attributes DTO (a record, for example `NegativeBalanceAttributes(UUID accountId, BigDecimal newBalance)`) and back; `NotificationMemento` alone turns that DTO into JSON and back, using the DTO class the handler declares for the stored `type`.
 
 - **Why:** each type keeps its own typed attributes without a generic source reference; a new type adds a subtype, its handler and templates, and nothing in the schema or the memento. The domain stays free of JSON.
 - **Alternatives rejected:** a generic `NotificationSource(type, id)` reference (loses typed attributes the templates need); a table per subtype (a table and a join for every new type); a closed `NotificationType` enum (every new type would edit the enum and the memento's switch).
@@ -272,7 +272,7 @@ classDiagram
 
 | Element | Module | Status | Description |
 |---------|--------|--------|-------------|
-| `Notification` | notifications | added | Abstract aggregate root: one notification for one recipient with type and read state; `addressee()` is derived by the subtype (default: the recipient). A guardian's copy has `recipient` ≠ `addressee()`. No stored title, text or link (D8, D11). |
+| `Notification` | notifications | added | Abstract aggregate root: one notification for one recipient with type and read state; the addressee is set at creation by the subtype (default: the recipient) and stored. A guardian's copy has `recipient` ≠ `addressee()`. No stored title, text or link (D8, D11). |
 | `NegativeBalanceNotification` | notifications | added | Subtype for `negative-balance`: `accountId`, `newBalance`; addressee = owner of `accountId`. |
 | `NotificationId` | notifications | added | Identity of a notification. |
 | `NotificationCreated` | notifications (domain) | added | Registered on creation; consumed by the delivery listeners inside the module. |
@@ -313,14 +313,12 @@ Existing device endpoints are unchanged. All endpoints resolve the feed through 
   "preferences": [
     { "type": "negative-balance", "label": "Záporný zůstatek", "push": true, "email": true }
   ],
-  "_embedded": {
-    "devices": [ { "id": "…", "description": "Chrome, Android", "enabledAt": "…", "endpoint": "…" } ],
-    "minors": [
-      { "memberId": "…", "firstName": "Jan", "lastName": "Novák",
-        "preferences": [ { "type": "negative-balance", "label": "Záporný zůstatek", "push": false, "email": true } ],
-        "_templates": { "updateNotificationPreferences": "PUT …/preferences/{child id}" } }
-    ]
-  },
+  "devices": [ { "id": "…", "description": "Chrome, Android", "enabledAt": "…", "endpoint": "…" } ],
+  "minors": [                           // entity items, empty when the user manages no child
+    { "memberId": "…", "firstName": "Jan", "lastName": "Novák",
+      "preferences": [ { "type": "negative-balance", "label": "Záporný zůstatek", "push": false, "email": true } ],
+      "_templates": { "updateNotificationPreferences": "PUT …/preferences/{child id}" } }
+  ],
   "_links": { "self": "…", "notificationFeed": "…" },
   "_templates": {
     "updateNotificationPreferences": "PUT …/preferences/{own id} (absent for a minor)",
@@ -365,7 +363,7 @@ Existing device endpoints are unchanged. All endpoints resolve the feed through 
 | Notification | One message for one recipient, shown in their feed and possibly sent by push or e-mail. |
 | Feed ("Notifikace") | The list of a user's notifications in the app, opened from the bell. |
 | Recipient | The user whose feed holds the notification. |
-| Addressee | The user the notification is for and whose settings decide the channels. Derived by the subtype from its source (not stored); equals the recipient, except for a guardian's copy of a minor's notification. |
+| Addressee | The user the notification is for and whose settings decide the channels. Set at creation by the subtype from its source (default: the recipient) and stored; equals the recipient, except for a guardian's copy of a minor's notification. |
 | Notification subtype | The aggregate class for one notification type, carrying the attributes its templates and link need (first: `NegativeBalanceNotification`). |
 | Notification type | A kind of notification with its own subtype, handler, templates, addressee rule and default channels, identified by a key (first: `negative-balance`). |
 | Notification type handler | The bean that makes a type known to the module: label, defaults, producer listener, stored attributes, template variables and link. |

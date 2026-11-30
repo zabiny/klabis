@@ -78,6 +78,8 @@ class NotificationRepositoryTest {
     void storedColumns() {
         repository.save(new TestNotification(USER_A, NOW, USER_B, "hello"));
 
+        assertThat(jdbcTemplate.queryForObject("SELECT addressee_id FROM notifications.notification", UUID.class))
+                .isEqualTo(USER_B.uuid());
         assertThat(jdbcTemplate.queryForObject("SELECT type FROM notifications.notification", String.class))
                 .isEqualTo("test-notification");
         assertThat(jdbcTemplate.queryForObject("SELECT attributes FROM notifications.notification", String.class))

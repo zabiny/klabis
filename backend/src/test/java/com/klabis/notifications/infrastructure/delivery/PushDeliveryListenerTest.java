@@ -1,6 +1,10 @@
 package com.klabis.notifications.infrastructure.delivery;
 
 import com.klabis.common.users.UserId;
+import com.klabis.members.LegalGuardianContactDto;
+import com.klabis.members.LegalGuardians;
+import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import com.klabis.notifications.PushMessage;
 import com.klabis.notifications.PushNotifications;
 import com.klabis.notifications.domain.NotificationChannel;
@@ -54,6 +58,10 @@ class PushDeliveryListenerTest {
     private NotificationMessageFactory messageFactory;
     @Mock
     private PushNotifications pushNotifications;
+    @Mock
+    private Members members;
+    @Mock
+    private LegalGuardians legalGuardians;
 
     private TestNotification notification;
     private PushDeliveryListener listener;
@@ -64,7 +72,7 @@ class PushDeliveryListenerTest {
         lenient().when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(notification));
         NotificationTypeRegistry registry = new NotificationTypeRegistry(List.of(new TestNotificationHandler()));
         listener = new PushDeliveryListener(notificationRepository,
-                new DeliveryPolicy(registry, preferencesRepository), renderer, messageFactory, pushNotifications);
+                new DeliveryPolicy(registry, preferencesRepository, members), renderer, messageFactory, pushNotifications, legalGuardians);
     }
 
     private NotificationCreated event() {
@@ -99,11 +107,56 @@ class PushDeliveryListenerTest {
     }
 
     @Test
+    @DisplayName("sends nothing to a minor addressee's own devices")
+    void minorGetsNoPush() {
+        when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
+
+        listener.on(event());
+
+        verifyNoInteractions(pushNotifications, renderer);
+    }
+
+    @Test
+    @DisplayName("sends a guardian copy to the guardian per the minor's settings, ignoring the guardian's own")
+    void guardianCopyPushedPerMinorsSettings() {
+        UserId guardian = new UserId(UUID.randomUUID());
+        TestNotification copy = (TestNotification) notification.copyFor(guardian);
+        when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(copy));
+        lenient().when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
+        NotificationPreferences guardianPreferences = NotificationPreferences.forUser(guardian);
+        guardianPreferences.change(TestNotification.TYPE, NotificationChannel.PUSH, false);
+        lenient().when(preferencesRepository.findByUser(guardian)).thenReturn(Optional.of(guardianPreferences));
+        when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
+        when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
+                new LegalGuardianContactDto(guardian.uuid(), "Eva", "Svobodová", "eva@example.org")));
+        when(renderer.render(copy, NotificationChannel.PUSH)).thenReturn(new RenderedNotification("T", "X"));
+        when(messageFactory.targetPath(copy)).thenReturn(Optional.empty());
+
+        listener.on(new NotificationCreated(UUID.randomUUID(), copy.getId(), copy.getOccurredAt()));
+
+        verify(pushNotifications).send(org.mockito.ArgumentMatchers.eq(guardian), any());
+    }
+
+    @Test
+    @DisplayName("sends a guardian copy to nobody when the recipient is no longer a guardian of the addressee")
+    void formerGuardianGetsNoPush() {
+        UserId former = new UserId(UUID.randomUUID());
+        TestNotification copy = (TestNotification) notification.copyFor(former);
+        when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(copy));
+        when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
+        when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of());
+
+        listener.on(new NotificationCreated(UUID.randomUUID(), copy.getId(), copy.getOccurredAt()));
+
+        verifyNoInteractions(pushNotifications, renderer);
+    }
+
+    @Test
     @DisplayName("skips a notification whose type has no registered handler")
     void unknownType() {
         PushDeliveryListener withoutHandlers = new PushDeliveryListener(notificationRepository,
-                new DeliveryPolicy(new NotificationTypeRegistry(List.of()), preferencesRepository), renderer,
-                messageFactory, pushNotifications);
+                new DeliveryPolicy(new NotificationTypeRegistry(List.of()), preferencesRepository, members), renderer,
+                messageFactory, pushNotifications, legalGuardians);
 
         withoutHandlers.on(event());
 

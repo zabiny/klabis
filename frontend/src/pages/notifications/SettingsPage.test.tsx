@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
@@ -70,6 +71,88 @@ describe('SettingsPage', () => {
 
         expect(screen.getByRole('switch', {name: 'Záporný zůstatek: Push'})).toBeDisabled();
         expect(screen.queryByRole('button', {name: labels.buttons.save})).not.toBeInTheDocument();
+    });
+});
+
+describe('SettingsPage minors and managed settings', () => {
+    const mutate = vi.fn();
+    const child = (id: string, firstName: string, lastName: string) => ({
+        memberId: id,
+        firstName,
+        lastName,
+        preferences: [{type: 'negative-balance', label: 'Záporný zůstatek', push: true, email: true}],
+        _templates: {
+            updateNotificationPreferences: {method: 'PUT', target: `/api/notifications/preferences/${id}`, properties: []},
+        },
+    });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useAuthorizedMutation).mockReturnValue({mutate, isPending: false} as never);
+    });
+
+    it('shows a section per child and saves only the changed child to its own url', async () => {
+        renderView(settings({minors: [child('c1', 'Adam', 'Dlouhý'), child('c2', 'Klára', 'Dlouhá')]}));
+
+        const adam = screen.getByRole('region', {name: 'Adam Dlouhý'});
+        const klara = screen.getByRole('region', {name: 'Klára Dlouhá'});
+        await userEvent.click(within(adam).getByRole('switch', {name: 'Záporný zůstatek: E-mail'}));
+
+        expect(within(klara).getByRole('switch', {name: 'Záporný zůstatek: E-mail'})).toBeChecked();
+        await userEvent.click(within(adam).getByRole('button', {name: labels.buttons.save}));
+
+        expect(mutate).toHaveBeenCalledTimes(1);
+        expect(mutate.mock.calls[0][0]).toMatchObject({
+            url: '/api/notifications/preferences/c1',
+            data: {preferences: [{type: 'negative-balance', push: true, email: false}]},
+        });
+    });
+
+    it('keeps the own switches unambiguous when children are shown', () => {
+        renderView(settings({minors: [child('c1', 'Adam', 'Dlouhý')]}));
+
+        expect(screen.getAllByRole('switch', {name: 'Záporný zůstatek: Push'})).toHaveLength(2);
+        const own = screen.getByRole('region', {name: labels.notifications.preferencesHeading});
+        expect(within(own).getAllByRole('switch')).toHaveLength(2);
+    });
+
+    it('keeps the saved message when refetched data arrives and shows the new data', async () => {
+        mutate.mockImplementation((_vars, options) => options.onSuccess());
+        const {rerender} = renderView(settings({minors: [child('c1', 'Adam', 'Dlouhý')]}));
+        const adam = () => screen.getByRole('region', {name: 'Adam Dlouhý'});
+
+        await userEvent.click(within(adam()).getByRole('switch', {name: 'Záporný zůstatek: E-mail'}));
+        await userEvent.click(within(adam()).getByRole('button', {name: labels.buttons.save}));
+        expect(within(adam()).getByText(labels.notifications.preferencesSaved)).toBeInTheDocument();
+
+        const refetched = {...child('c1', 'Adam', 'Dlouhý'),
+            preferences: [{type: 'negative-balance', label: 'Záporný zůstatek', push: false, email: false}]};
+        vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: settings({minors: [refetched]}) as never}));
+        rerender(<MemoryRouter><SettingsView/></MemoryRouter>);
+
+        expect(within(adam()).getByText(labels.notifications.preferencesSaved)).toBeInTheDocument();
+        expect(within(adam()).getByRole('switch', {name: 'Záporný zůstatek: Push'})).not.toBeChecked();
+    });
+
+    it('shows no child sections for an adult without children', () => {
+        renderView(settings({minors: []}));
+
+        expect(screen.queryByRole('region', {name: /Dlouh/})).not.toBeInTheDocument();
+        expect(screen.getAllByRole('region')).toHaveLength(1);
+    });
+
+    it('shows own settings read-only with a note for a minor', () => {
+        renderView(settings({managedByGuardians: true, _templates: {}}));
+
+        expect(screen.getByText(labels.notifications.managedByGuardiansNote)).toBeInTheDocument();
+        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: Push'})).toBeDisabled();
+        expect(screen.queryByRole('button', {name: labels.buttons.save})).not.toBeInTheDocument();
+    });
+
+    it('shows no note for an adult', () => {
+        renderView(settings());
+
+        expect(screen.queryByText(labels.notifications.managedByGuardiansNote)).not.toBeInTheDocument();
     });
 });
 

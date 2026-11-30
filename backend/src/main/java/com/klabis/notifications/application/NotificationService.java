@@ -1,5 +1,9 @@
 package com.klabis.notifications.application;
 
+import com.klabis.common.users.UserId;
+import com.klabis.members.LegalGuardians;
+import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationRepository;
 import org.springframework.stereotype.Service;
@@ -9,14 +13,26 @@ import org.springframework.transaction.annotation.Transactional;
 class NotificationService implements NotificationPort {
 
     private final NotificationRepository notificationRepository;
+    private final Members members;
+    private final LegalGuardians legalGuardians;
 
-    NotificationService(NotificationRepository notificationRepository) {
+    NotificationService(NotificationRepository notificationRepository, Members members,
+                        LegalGuardians legalGuardians) {
         this.notificationRepository = notificationRepository;
+        this.members = members;
+        this.legalGuardians = legalGuardians;
     }
 
     @Transactional
     @Override
     public void notify(Notification notification) {
         notificationRepository.save(notification);
+        MemberId addressee = MemberId.fromUserId(notification.addressee());
+        if (members.isMinor(addressee)) {
+            legalGuardians.guardiansOf(addressee).stream()
+                    .map(guardian -> new UserId(guardian.userId()))
+                    .map(notification::copyFor)
+                    .forEach(notificationRepository::save);
+        }
     }
 }

@@ -74,7 +74,7 @@ class NotificationTest {
         TestNotification original = TestNotification.forSelf(MINOR, OCCURRED);
         original.markRead(OCCURRED.plusSeconds(5));
 
-        TestNotification copy = original.copyFor(GUARDIAN);
+        TestNotification copy = (TestNotification) original.copyFor(GUARDIAN);
 
         assertThat(copy.getId()).isNotEqualTo(original.getId());
         assertThat(copy.getRecipient()).isEqualTo(GUARDIAN);
@@ -83,6 +83,20 @@ class NotificationTest {
         assertThat(copy.getOccurredAt()).isEqualTo(OCCURRED);
         assertThat(copy.getLabel()).isEqualTo("label");
         assertThat(copy.isRead()).isFalse();
+        assertThat(copy.isForGuardian()).isTrue();
+    }
+
+    @Test
+    @DisplayName("a type with the default addressee keeps the original recipient as addressee in guardian copies")
+    void defaultAddresseeSurvivesCopy() {
+        DefaultAddresseeNotification original = new DefaultAddresseeNotification(MINOR, OCCURRED);
+
+        DefaultAddresseeNotification copy = (DefaultAddresseeNotification) original.copyFor(GUARDIAN);
+
+        assertThat(original.addressee()).isEqualTo(MINOR);
+        assertThat(original.isForGuardian()).isFalse();
+        assertThat(copy.getRecipient()).isEqualTo(GUARDIAN);
+        assertThat(copy.addressee()).isEqualTo(MINOR);
         assertThat(copy.isForGuardian()).isTrue();
     }
 }

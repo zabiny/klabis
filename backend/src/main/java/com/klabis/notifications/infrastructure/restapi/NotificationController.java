@@ -2,6 +2,7 @@ package com.klabis.notifications.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.authorization.TargetType;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -9,6 +10,9 @@ import com.klabis.common.ui.RootModel;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
+import com.klabis.members.MemberDto;
+import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import com.klabis.notifications.PushMessage;
 import com.klabis.notifications.PushNotifications;
 import com.klabis.notifications.application.NotificationDevicesPort;
@@ -51,10 +55,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
@@ -77,12 +83,13 @@ class NotificationController implements NotificationsApi {
     private final NotificationPreferencesPort preferencesPort;
     private final NotificationTypeRegistry registry;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final Members members;
 
     NotificationController(NotificationDevicesPort devicesPort, VapidProperties vapidProperties,
                            PushNotifications pushNotifications, NotificationFeedPort feedPort,
                            NotificationRenderer renderer, NotificationMessageFactory messageFactory,
                            NotificationPreferencesPort preferencesPort, NotificationTypeRegistry registry,
-                           AuthorizationEvaluator authorizationEvaluator) {
+                           AuthorizationEvaluator authorizationEvaluator, Members members) {
         this.devicesPort = devicesPort;
         this.pushNotifications = pushNotifications;
         this.vapidProperties = vapidProperties;
@@ -92,6 +99,7 @@ class NotificationController implements NotificationsApi {
         this.preferencesPort = preferencesPort;
         this.registry = registry;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.members = members;
     }
 
     @Override
@@ -115,11 +123,39 @@ class NotificationController implements NotificationsApi {
                         TargetRef.member(currentUserId.uuid())))
                 .preferences(registry.all().stream().map(handler -> toRow(handler, preferences)).toList())
                 .devices(devices)
+                .minors(managedMinors(currentUserId))
                 .build();
 
         HalResponseContext.setDomain(settings);
         HalResponseContext.setContext(new SettingsState(currentUserId.uuid()));
         return ResponseEntity.ok(settings);
+    }
+
+    private List<EntityModel<NotificationMinorSettings>> managedMinors(UserId currentUserId) {
+        Set<MemberId> managed = authorizationEvaluator.targetIdsOf(Authority.NOTIFICATIONS_MANAGE_SETTINGS, TargetType.MEMBER)
+                .stream()
+                .filter(id -> !id.equals(currentUserId.uuid()))
+                .map(id -> MemberId.fromUserId(new UserId(id)))
+                .filter(members::isMinor)
+                .collect(Collectors.toSet());
+        if (managed.isEmpty()) {
+            return List.of();
+        }
+        return members.findByIds(managed).values().stream()
+                .sorted(Comparator.comparing(MemberDto::lastName).thenComparing(MemberDto::firstName))
+                .map(this::toMinorSettings)
+                .map(EntityModel::of)
+                .toList();
+    }
+
+    private NotificationMinorSettings toMinorSettings(MemberDto member) {
+        NotificationPreferences preferences = preferencesPort.preferencesOf(new UserId(member.memberId()));
+        return NotificationMinorSettingsBuilder.builder()
+                .memberId(member.memberId())
+                .firstName(member.firstName())
+                .lastName(member.lastName())
+                .preferences(registry.all().stream().map(handler -> toRow(handler, preferences)).toList())
+                .build();
     }
 
     @Override
@@ -293,6 +329,19 @@ class NotificationSettingsPostprocessor implements RepresentationModelProcessor<
                     }
                     model.add(link.withSelfRel().andAffordances(affordances));
                 });
+        return model;
+    }
+}
+
+@MvcComponent
+class NotificationMinorSettingsPostprocessor
+        implements RepresentationModelProcessor<EntityModel<NotificationMinorSettings>> {
+
+    @Override
+    public EntityModel<NotificationMinorSettings> process(EntityModel<NotificationMinorSettings> model) {
+        UUID memberId = model.getContent().memberId();
+        var update = methodOn(NotificationsApi.class).updateNotificationPreferences(memberId, null);
+        klabisLinkTo(update).ifPresent(link -> model.add(link.withSelfRel().andAffordances(klabisAfford(update))));
         return model;
     }
 }
