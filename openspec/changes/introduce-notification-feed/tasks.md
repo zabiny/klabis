@@ -42,7 +42,7 @@ Slices 1 to 4 set the module up (feed, settings, delivery, minors) and are exerc
 ## 6. Finishing
 
 - [x] 6.1 Add an ADR to `docs/design-decisions.md` for event-based notification integration, fan-out on write and auto-registered type handlers; update the authorization reference in the `backend-patterns` skill and `backend/CLAUDE.md` for `NOTIFICATIONS_MANAGE_SETTINGS`; add a short "how to add a notification type" reference to the `backend-patterns` skill; verify they read correctly
-- [ ] 6.2 Run the full backend test suite, frontend tests and the E2E suite against a local environment; verify all pass and `openspec validate introduce-notification-feed --strict` is clean
+- [x] 6.2 Run the full backend test suite, frontend tests and the E2E suite against a local environment; verify all pass and `openspec validate introduce-notification-feed --strict` is clean
 - [ ] 6.3 Add label `BackendCompleted` to [#28](https://github.com/zabiny/klabis/issues/28), [#354](https://github.com/zabiny/klabis/issues/354) and [#27](https://github.com/zabiny/klabis/issues/27) once the backend part is merged
 
 ## Workflow follow-up

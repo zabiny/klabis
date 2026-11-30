@@ -23,9 +23,11 @@ const recordTransaction = async (page: Page, lastName: string, tab: string, amou
     await searchMembers(page, lastName);
     const row = namedMemberRow(page, firstName, lastName);
     await expect(row).toHaveCount(1);
-    await row.getByRole('button', {name: 'Provést finanční transakci'}).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(lastName)).toBeVisible();
+    await expect(async () => {
+        await row.getByRole('button', {name: 'Provést finanční transakci'}).click();
+        await expect(dialog.getByText(lastName)).toBeVisible({timeout: 2000});
+    }).toPass();
     await dialog.getByRole('tab', {name: tab}).click();
     await dialog.getByLabel('Částka *').fill(String(amount));
     const answered = page.waitForResponse((response) => response.url().includes('/api/') && response.request().method() === 'POST');

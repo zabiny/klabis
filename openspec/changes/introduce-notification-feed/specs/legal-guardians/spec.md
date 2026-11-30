@@ -4,7 +4,7 @@
 
 ### Requirement: Notifications About A Minor Reach Their Guardians
 
-Any notification the system sends about a minor member SHALL appear in the feed of the minor and of every legal guardian. E-mail, when switched on in the minor's notification settings, SHALL be sent to all of the minor's legal guardians and, if the minor has an own e-mail, also to the minor. Push, when switched on in the minor's notification settings, SHALL be sent to all of the minor's legal guardians and never to the minor. Notifications about an adult member SHALL reach only the member, by the channels switched on in the member's own settings.
+Any notification about a minor member SHALL appear in the feed of the minor and of every legal guardian. E-mail and push SHALL follow the minor's notification settings: e-mail goes to all guardians and, if the minor has an own e-mail, to the minor; push goes to all guardians and never to the minor. A notification about an adult member SHALL reach only that member, by the channels in the member's own settings.
 
 #### Scenario: Notification about a minor with two guardians
 
