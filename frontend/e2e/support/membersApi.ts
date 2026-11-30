@@ -66,6 +66,19 @@ export const depositTo = async (admin: ApiClient, memberPath: string, amount: nu
     await admin.post(admin.templateTarget(account, 'deposit'), {amount});
 };
 
+// Deposits or charges the difference; a charge down to a non-negative target never crosses zero, so it notifies nobody.
+export const setBalance = async (admin: ApiClient, memberPath: string, target: number) => {
+    const account = await memberAccount(admin, memberPath);
+    const difference = target - (account.balance as number);
+    if (difference > 0) await admin.post(admin.templateTarget(account, 'deposit'), {amount: difference});
+    if (difference < 0) await admin.post(admin.templateTarget(account, 'charge'), {amount: -difference});
+};
+
+export const chargeTo = async (admin: ApiClient, memberPath: string, amount: number) => {
+    const account = await memberAccount(admin, memberPath);
+    await admin.post(admin.templateTarget(account, 'charge'), {amount});
+};
+
 // Age ranges of training groups must not overlap and nothing is cleaned up, so every group gets a one-year range
 // no real age reaches that is unique per call.
 let ageSequence = 0;

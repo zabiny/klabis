@@ -1,7 +1,7 @@
 import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test} from '../support/fixtures';
-import type {Persona} from '../support/personas';
+import {expectActing, type Persona} from '../support/personas';
 import {openFromMenu, submitWith, action} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
@@ -49,7 +49,8 @@ When('{persona} opens the notification settings', async ({page, actAs}, persona:
     await openSettings(page, persona, actAs);
 });
 
-Then('e-mail is shown switched off for the notification type {string} after {persona} reloads the page', async ({page}, type: string) => {
+Then('e-mail is shown switched off for the notification type {string} after {persona} reloads the page', async ({page, currentRole}, type: string, persona: Persona) => {
+    expectActing(currentRole, persona);
     await page.reload();
     await expect(channelSwitch(page, type, 'email')).not.toBeChecked();
 });

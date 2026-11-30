@@ -1,0 +1,1 @@
+Záporný zůstatek: [(${addressee.name})]

@@ -376,6 +376,7 @@ Existing device endpoints are unchanged. All endpoints resolve the feed through 
 
 - [Yearly fee run creates many notifications and e-mails at once] → Expected and approved (step 2 discussion, point 5). Delivery runs in asynchronous listeners; at 300 members the SMTP load is small.
 - [Push or e-mail fails and is never retried] → Accepted; the feed always has the notification. Revisit with the digest.
+- [The producer event publication is redelivered after a crash between handling and completion] → The type handler runs again and the notification is stored and delivered twice. Accepted as a rare at-least-once duplicate; a dedup on the producer `eventId` can be added if it is ever observed.
 - [Unread count is stale until navigation or focus] → Acceptable for the club's usage; push covers urgency.
 - [A new type ships without templates or with a duplicate key] → The registry refuses a duplicate key at startup and a test checks all six templates of every registered handler.
 - [Stored notifications of a type whose handler was removed] → Feed and delivery skip them; retention deletes them within 90 days.
