@@ -2,7 +2,7 @@
 name: backend-patterns
 description: This skill should be used when implementing, modifying or fixing any backend Java code in the Klabis project — e.g. "add an aggregate", "new REST endpoint", "implement the generated *Api interface", "add a postprocessor / affordance / HAL-FORMS options", "PATCH endpoint with JsonNullable", "map DTO to domain", "add a memento / repository adapter", "publish or listen to a domain event", "hide a field for non-admins", "write a @WebMvcTest", "add a sync adapter", or "create a new module". It is the authoritative source for Klabis-specific backend structure (HalResponseContext, klabisAfford, ConversionService converters, @HasAuthority/@TargetId and AuthorizationEvaluator, memento pattern).
 user-invocable: false
-version: 0.15.0
+version: 0.16.0
 ---
 
 # Klabis Backend Patterns
@@ -26,6 +26,7 @@ The layer being changed decides what to load. Read the matching file **before** 
 | Who may do what: `@HasAuthority`/`@TargetId`, `AuthorizationEvaluator`, imperative checks, `RelationshipSource` | `references/authorization.md` |
 | Hiding/masking response fields, authorizing PATCH request fields, `@ReadAuthority` | `references/field-security.md` |
 | Adding a whole new aggregate end-to-end | `references/aggregate-checklist.md` (walks every layer in order) |
+| Adding a notification type (feed, push, e-mail) | `references/notification-types.md` |
 | Plugging a new entity into the `sync` engine (`SynchronizationAdapter`, projections) | `references/synchronization-adapter.md` |
 | Writing tests for any of the above | `references/testing-guide.md` |
 

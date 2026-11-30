@@ -449,3 +449,32 @@ ADR-010 left one hard-wired relation outside the relationship model: "the target
 - An operation's declared authorities can be too broad for part of what it does. `EventRegistrationController.getRegistration` with `newRegistration=true` therefore also checks `has(EVENTS_REGISTER_MEMBER, member)` inline: the declared `EVENTS_REGISTRATIONS_OVERVIEW` over the event admits coordinators, but the defaults expose the name and SI card of any member, so registering rights over that member are required.
 
 **References:** OpenSpec change `replace-owner-visible-with-contextual-authorities` (`design.md` D1, D2, D6), ADR-008, ADR-010.
+
+## ADR-014: Notifications are integrated through domain events, fanned out on write, with auto-registered type handlers
+
+**Status:** Accepted
+
+**Context:**
+
+Several modules will want to tell users something (a balance drops below zero, later event or group news), by feed, push and e-mail, honouring per-user settings and redirecting a minor's notifications to their legal guardians. The `notifications` module has to learn about these happenings without every producing module learning about notifications, and a new notification type must not mean editing shared code.
+
+**Decision:**
+
+1. **Event-based integration.** A producing module publishes a plain domain event about its own domain (`finance.MemberAccountBalanceChanged`). The `notifications` module depends on the producer: a listener (`@ApplicationModuleListener`) inside the type's handler decides whether a notification is due and calls `NotificationPort.notify`. Producers never call a notifications API and never see the notification types.
+2. **Fan-out on write.** One stored `Notification` per recipient, created when the event happens. The addressee (whom the notification is about) is set at creation and stored; when it is a minor, `NotificationService` stores a `copyFor(guardian)` per legal guardian, which keeps the minor as the addressee. Channel decisions use the addressee's settings; read state lives on the record. Delivery (push, e-mail) runs in separate listeners reacting to `NotificationCreated`.
+3. **Auto-registered type handlers.** A notification type is one `NotificationTypeHandler` bean (`notifications.infrastructure.types`) plus a domain subtype of `Notification` plus six templates in `templates/notifications/{type key}/`. `NotificationTypeRegistry` collects the beans and fails the start on a duplicate type key; feed, settings, delivery, persistence and REST pick the type up through it. The memento stores one table with a `type` discriminator and the subtype's attributes as JSON.
+
+**Consequences:**
+
+- A new type touches no shared code and no schema; `NotificationTemplatesTest` fails when a registered type lacks a template.
+- The notifications module depends on the producers' events and on the owning module's generated `*Api` (for links), so that module's `infrastructure.restapi` needs a `@NamedInterface` (`finance.rest`).
+- A user who gains a role later does not see older notifications; with 200 to 300 users the storage volume is negligible.
+- Listeners run after the producer commits, so a failing or slow handler or SMTP server never holds the producer's transaction.
+
+**Alternatives considered:**
+
+- A notifications API called by producers: couples every producer to notifications and to the recipient rules.
+- A global event log filtered at read time: needs separate per-user read state and shows old events to users who gain a role later.
+- A closed `NotificationType` enum or a table per subtype: every new type would edit shared code or the schema.
+
+**References:** OpenSpec change `introduce-notification-feed` (`design.md` D1, D3, D4, D8, D12), ADR-001, `backend-patterns` skill (`references/notification-types.md`).

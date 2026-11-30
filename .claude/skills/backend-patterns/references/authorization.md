@@ -173,7 +173,7 @@ Existing sources (`SPECIFIC` authorities are not implied by `MEMBERS_MANAGE`, so
 
 | Source | Module | Grants |
 |---|---|---|
-| `SelfRelationshipSource` | `members.infrastructure` | the self-grant, over own `MemberId`: `MEMBERS_VIEW_PROFILE` always, `EVENTS_REGISTER_MEMBER` for a member, `MEMBERS_EDIT_PROFILE` unless a minor, `MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE` for an adult member — evaluated against today (replaces the former owner rule) |
+| `SelfRelationshipSource` | `members.infrastructure` | the self-grant, over own `MemberId`: `MEMBERS_VIEW_PROFILE` always, `EVENTS_REGISTER_MEMBER` for a member, `MEMBERS_EDIT_PROFILE` unless a minor, `MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE` for an adult member, `NOTIFICATIONS_MANAGE_SETTINGS` unless a minor — evaluated against today (replaces the former owner rule) |
 | `LegalGuardianGroupRelationshipSource` | `members.legalguardiangroup.infrastructure` | for each group where the user is a guardian: the group's `delegatedAuthorities()` over each minor member (age not checked; the minor leaves the group in the daily run after turning 18), plus `GROUPS_OWNER` over each guarded group |
 | `FreeGroupRelationshipSource` | `groups.freegroup.infrastructure` | for each free group the user owns: its `delegatedAuthorities()` over each member (not over co-owners; follows membership), plus `GROUPS_OWNER` over each owned group (all three group sources build their grants with `DelegatedGrants.of` / `DelegatedGrants.ownershipOf(groups, idToUuid)`) |
 | `EventCoordinatorRelationshipSource` | `events.infrastructure` | `EVENTS_EDIT` and `EVENTS_REGISTRATIONS_OVERVIEW` (`SPECIFIC`, target `EVENT`) over every event the user coordinates, read through `EventRepository.findIdsCoordinatedBy` (ids only, no aggregates) |
@@ -188,7 +188,13 @@ TargetRef.event(id))` answers "may this caller read the event's registrations" f
 cancelling stay `EVENTS_MANAGE`-only, which is why the coordinator holds narrower authorities rather than `EVENTS_MANAGE`
 over specific events.
 
-Delegation is modelled by `MemberGroup.delegatedAuthorities()`: `LegalGuardianGroup` = `{MEMBERS_EDIT_PROFILE}`,
+`NOTIFICATIONS_MANAGE_SETTINGS` (`SPECIFIC`, target `MEMBER`, "may change this member's notification settings") is
+self-granted to everyone except a minor member and delegated by `LegalGuardianGroup`, so a guardian holds it over each
+child. It is not in `FreeGroup.delegatableAuthorities()` (free groups cannot hand it out), never assignable and not held
+by administrators; the settings operation declares it on the `x-klabis-target-id: MEMBER` path parameter.
+
+Delegation is modelled by `MemberGroup.delegatedAuthorities()`: `LegalGuardianGroup` = `{MEMBERS_EDIT_PROFILE, FINANCE_VIEW,
+EVENTS_REGISTER_MEMBER, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, NOTIFICATIONS_MANAGE_SETTINGS}`,
 `TrainingGroup` = `∅` (no source — delegating nothing is the absence of a source), `FreeGroup` = the set chosen at
 creation (immutable; the aggregate rejects authorities without `SPECIFIC` or with a non-`MEMBER` target with
 `InvalidDelegatedAuthorityException`). Grants of all sources are unioned.
