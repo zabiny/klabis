@@ -5,7 +5,7 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.Notification;
-import com.klabis.notifications.infrastructure.types.NotificationTypeHandler;
+import com.klabis.notifications.infrastructure.types.NotificationTypeMapper;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
@@ -32,13 +32,13 @@ public class NotificationMessageFactory {
     }
 
     public Map<String, Object> templateContext(Notification notification, String linkPrefix) {
-        NotificationTypeHandler<Notification, Object> handler = registry.handlerFor(notification);
+        NotificationTypeMapper<Notification, Object> mapper = registry.mapperFor(notification);
         UserId recipient = notification.getRecipient();
         UserId addressee = notification.addressee();
         Map<MemberId, MemberDto> names = members.findByIds(
                 List.of(MemberId.fromUserId(recipient), MemberId.fromUserId(addressee)));
 
-        Map<String, Object> context = new HashMap<>(handler.templateVariables(notification));
+        Map<String, Object> context = new HashMap<>(mapper.templateVariables(notification));
         context.put("notificationId", notification.getId().value());
         context.put("type", notification.getType().key());
         context.put("createdAt", notification.getOccurredAt());
@@ -52,11 +52,11 @@ public class NotificationMessageFactory {
     }
 
     /**
-     * The page the notification refers to: the handler's API link without the {@code /api} prefix, the same
+     * The page the notification refers to: the mapper's API link without the {@code /api} prefix, the same
      * rule the frontend applies when it turns an API link into a route.
      */
     public Optional<String> targetPath(Notification notification) {
-        return registry.handlerFor(notification).link(notification)
+        return registry.mapperFor(notification).link(notification)
                 .map(Link::getHref)
                 .map(href -> URI.create(href).getPath())
                 .map(path -> path.startsWith(API_PREFIX) ? path.substring(API_PREFIX.length()) : path);

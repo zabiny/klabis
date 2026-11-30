@@ -18,7 +18,8 @@ import com.klabis.notifications.domain.TestNotification;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
-import com.klabis.notifications.infrastructure.types.TestNotificationHandler;
+import com.klabis.notifications.domain.TestNotificationHandler;
+import com.klabis.notifications.infrastructure.types.TestNotificationMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -68,7 +69,7 @@ class PushDeliveryListenerTest {
     void setUp() {
         notification = TestNotification.forSelf(USER, Instant.parse("2026-03-01T10:00:00Z"));
         lenient().when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(notification));
-        NotificationTypeRegistry registry = new NotificationTypeRegistry(List.of(new TestNotificationHandler()));
+        NotificationTypeRegistry registry = new NotificationTypeRegistry(List.of(new TestNotificationHandler()), List.of(new TestNotificationMapper()));
         listener = new PushDeliveryListener(notificationRepository,
                 new DeliveryPolicy(registry, preferencesRepository, members), renderer, pushNotifications,
                 new GuardianContacts(legalGuardians));
@@ -152,7 +153,7 @@ class PushDeliveryListenerTest {
     @DisplayName("skips a notification whose type has no registered handler")
     void unknownType() {
         PushDeliveryListener withoutHandlers = new PushDeliveryListener(notificationRepository,
-                new DeliveryPolicy(new NotificationTypeRegistry(List.of()), preferencesRepository, members), renderer,
+                new DeliveryPolicy(new NotificationTypeRegistry(List.of(), List.of()), preferencesRepository, members), renderer,
                 pushNotifications, new GuardianContacts(legalGuardians));
 
         withoutHandlers.on(event());

@@ -6,7 +6,7 @@ import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationId;
 import com.klabis.notifications.domain.NotificationType;
-import com.klabis.notifications.infrastructure.types.NotificationTypeHandler;
+import com.klabis.notifications.infrastructure.types.NotificationTypeMapper;
 import org.springframework.data.annotation.*;
 import org.springframework.data.domain.AfterDomainEventPublication;
 import org.springframework.data.domain.DomainEvents;
@@ -76,13 +76,13 @@ class NotificationMemento implements Persistable<UUID> {
     protected NotificationMemento() {
     }
 
-    static NotificationMemento from(Notification notification, NotificationTypeHandler<Notification, Object> handler) {
+    static NotificationMemento from(Notification notification, NotificationTypeMapper<Notification, Object> mapper) {
         NotificationMemento memento = new NotificationMemento();
         memento.id = notification.getId().value();
         memento.recipientId = notification.getRecipient().uuid();
         memento.addresseeId = notification.addressee().uuid();
         memento.type = notification.getType().key();
-        memento.attributes = objectMapper.writeValueAsString(handler.attributesOf(notification));
+        memento.attributes = objectMapper.writeValueAsString(mapper.attributesOf(notification));
         memento.occurredAt = notification.getOccurredAt();
         memento.readAt = notification.getReadAt();
 
@@ -101,9 +101,9 @@ class NotificationMemento implements Persistable<UUID> {
         return new NotificationType(type);
     }
 
-    Notification toNotification(NotificationTypeHandler<Notification, Object> handler) {
-        Object attributeValues = objectMapper.readValue(attributes, handler.attributesClass());
-        return handler.restore(new NotificationData(
+    Notification toNotification(NotificationTypeMapper<Notification, Object> mapper) {
+        Object attributeValues = objectMapper.readValue(attributes, mapper.attributesClass());
+        return mapper.restore(new NotificationData(
                 new NotificationId(id),
                 new UserId(recipientId),
                 new UserId(addresseeId),

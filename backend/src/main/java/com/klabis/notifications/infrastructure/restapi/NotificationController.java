@@ -33,7 +33,7 @@ import com.klabis.notifications.domain.PushEndpoint;
 import com.klabis.notifications.domain.PushKeys;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
-import com.klabis.notifications.infrastructure.types.NotificationTypeHandler;
+import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.data.domain.Page;
@@ -167,7 +167,7 @@ class NotificationController implements NotificationsApi {
                 throw new DuplicateNotificationTypeException(change.type());
             }
             NotificationType type = new NotificationType(change.type());
-            NotificationTypeHandler<?, ?> handler = registry.findHandler(type)
+            NotificationTypeHandler<?> handler = registry.findHandler(type)
                     .orElseThrow(() -> new UnknownNotificationTypeException(change.type()));
             choices.add(new PreferenceChoice(type, handler.defaults(), change.push(), change.email()));
         }

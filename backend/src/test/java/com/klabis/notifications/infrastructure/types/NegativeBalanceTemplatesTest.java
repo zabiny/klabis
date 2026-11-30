@@ -6,7 +6,7 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.notifications.application.NotificationPort;
+import com.klabis.notifications.domain.NegativeBalanceHandler;
 import com.klabis.notifications.domain.NegativeBalanceNotification;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
@@ -41,7 +41,7 @@ class NegativeBalanceTemplatesTest {
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
     @TestConfiguration
-    @Import({NegativeBalanceHandler.class, NotificationTypeRegistry.class, NotificationMessageFactory.class,
+    @Import({NegativeBalanceMapper.class, NotificationTypeRegistry.class, NotificationMessageFactory.class,
             NotificationRenderer.class})
     static class Config {
         @Bean
@@ -50,9 +50,8 @@ class NegativeBalanceTemplatesTest {
         }
 
         @Bean
-        NotificationPort notificationPort() {
-            return notification -> {
-            };
+        NegativeBalanceHandler negativeBalanceHandler() {
+            return new NegativeBalanceHandler();
         }
     }
 

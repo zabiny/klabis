@@ -4,7 +4,7 @@ import com.klabis.common.users.UserId;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationRepository;
-import com.klabis.notifications.infrastructure.types.NotificationTypeHandler;
+import com.klabis.notifications.infrastructure.types.NotificationTypeMapper;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.jmolecules.ddd.annotation.Repository;
@@ -46,7 +46,7 @@ class NotificationRepositoryAdapter implements NotificationRepository {
     @Override
     public Notification save(Notification notification) {
         NotificationMemento saved = jdbcRepository.save(
-                NotificationMemento.from(notification, registry().handlerFor(notification)));
+                NotificationMemento.from(notification, registry().mapperFor(notification)));
         return restore(saved).orElseThrow();
     }
 
@@ -90,15 +90,15 @@ class NotificationRepositoryAdapter implements NotificationRepository {
         return registryProvider.getObject();
     }
 
-    // A type whose handler was removed is skipped rather than failing the whole read; retention deletes it later.
+    // A type whose mapper was removed is skipped rather than failing the whole read; retention deletes it later.
     private Optional<Notification> restore(NotificationMemento memento) {
-        Optional<NotificationTypeHandler<?, ?>> handler = registry().findHandler(memento.notificationType());
-        if (handler.isEmpty()) {
+        Optional<NotificationTypeMapper<?, ?>> mapper = registry().findMapper(memento.notificationType());
+        if (mapper.isEmpty()) {
             log.warn("Skipping notification of unknown type '{}'", memento.notificationType());
             return Optional.empty();
         }
         @SuppressWarnings("unchecked")
-        var typed = (NotificationTypeHandler<Notification, Object>) handler.get();
+        var typed = (NotificationTypeMapper<Notification, Object>) mapper.get();
         return Optional.of(memento.toNotification(typed));
     }
 

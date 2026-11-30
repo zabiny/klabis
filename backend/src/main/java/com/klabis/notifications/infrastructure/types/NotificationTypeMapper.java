@@ -1,6 +1,5 @@
 package com.klabis.notifications.infrastructure.types;
 
-import com.klabis.notifications.domain.ChannelDefaults;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationType;
@@ -10,20 +9,14 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Everything type-specific outside the domain, one bean per notification type.
+ * Adapter-side knowledge of one notification type: stored attributes, template variables and link.
  *
  * @param <N> the notification subtype
  * @param <A> attributes DTO the memento stores as JSON
  */
-public interface NotificationTypeHandler<N extends Notification, A> {
+public interface NotificationTypeMapper<N extends Notification, A> {
 
     NotificationType type();
-
-    String label();
-
-    int displayOrder();
-
-    ChannelDefaults defaults();
 
     Class<A> attributesClass();
 

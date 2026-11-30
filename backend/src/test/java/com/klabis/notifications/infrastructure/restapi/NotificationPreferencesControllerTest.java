@@ -19,7 +19,7 @@ import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.TestNotification;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
-import com.klabis.notifications.infrastructure.types.TestNotificationHandler;
+import com.klabis.notifications.domain.TestNotificationHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

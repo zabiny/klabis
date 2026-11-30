@@ -4,8 +4,9 @@ import com.klabis.common.users.UserId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.TestNotification;
+import com.klabis.notifications.domain.TestNotificationHandler;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
-import com.klabis.notifications.infrastructure.types.TestNotificationHandler;
+import com.klabis.notifications.infrastructure.types.TestNotificationMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.hateoas.Link;
@@ -22,13 +23,13 @@ import static org.mockito.Mockito.mock;
 class NotificationMessageFactoryTest {
 
     private static NotificationMessageFactory factoryWithLink(String href) {
-        TestNotificationHandler handler = new TestNotificationHandler() {
+        TestNotificationMapper mapper = new TestNotificationMapper() {
             @Override
             public Optional<Link> link(TestNotification notification) {
                 return href == null ? Optional.empty() : Optional.of(Link.of(href));
             }
         };
-        return new NotificationMessageFactory(new NotificationTypeRegistry(List.of(handler)), mock(Members.class));
+        return new NotificationMessageFactory(new NotificationTypeRegistry(List.of(new TestNotificationHandler()), List.of(mapper)), mock(Members.class));
     }
 
     private static Notification notification() {

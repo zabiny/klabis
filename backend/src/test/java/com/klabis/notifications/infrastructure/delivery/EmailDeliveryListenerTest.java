@@ -21,7 +21,8 @@ import com.klabis.notifications.domain.TestNotification;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
-import com.klabis.notifications.infrastructure.types.TestNotificationHandler;
+import com.klabis.notifications.domain.TestNotificationHandler;
+import com.klabis.notifications.infrastructure.types.TestNotificationMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -74,7 +75,7 @@ class EmailDeliveryListenerTest {
         notification = TestNotification.forSelf(USER, Instant.parse("2026-03-01T10:00:00Z"));
         lenient().when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(notification));
         lenient().when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
-        NotificationTypeRegistry registry = new NotificationTypeRegistry(List.of(new TestNotificationHandler()));
+        NotificationTypeRegistry registry = new NotificationTypeRegistry(List.of(new TestNotificationHandler()), List.of(new TestNotificationMapper()));
         listener = new EmailDeliveryListener(notificationRepository, new DeliveryPolicy(registry, preferencesRepository, members),
                 renderer, members, new GuardianContacts(legalGuardians), emailService,
                 new NotificationProperties(BASE_URL + "/", Duration.ofDays(90)));
@@ -137,7 +138,7 @@ class EmailDeliveryListenerTest {
     @DisplayName("skips a notification whose type has no registered handler")
     void unknownType() {
         EmailDeliveryListener withoutHandlers = new EmailDeliveryListener(notificationRepository,
-                new DeliveryPolicy(new NotificationTypeRegistry(List.of()), preferencesRepository, members), renderer,
+                new DeliveryPolicy(new NotificationTypeRegistry(List.of(), List.of()), preferencesRepository, members), renderer,
                 members, new GuardianContacts(legalGuardians), emailService,
                 new NotificationProperties(BASE_URL, Duration.ofDays(90)));
 

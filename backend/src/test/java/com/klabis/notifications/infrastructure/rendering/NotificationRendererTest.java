@@ -66,7 +66,7 @@ class NotificationRendererTest {
     }
 
     @Test
-    @DisplayName("renders the feed title and text with the addressee name, the handler variables and the link")
+    @DisplayName("renders the feed title and text with the addressee name, the mapper variables and the link")
     void rendersFeed() {
         TestNotification notification = guardianCopy();
 

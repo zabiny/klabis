@@ -2,7 +2,7 @@ package com.klabis.notifications;
 
 import com.klabis.KlabisModuleTest;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
-import com.klabis.notifications.infrastructure.types.NotificationTypeHandler;
+import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class NotificationTemplatesTest {
     @Test
     @DisplayName("every registered handler has all six templates, so a new type cannot ship without its texts")
     void everyHandlerHasAllTemplates() {
-        for (NotificationTypeHandler<?, ?> handler : registry.all()) {
+        for (NotificationTypeHandler<?> handler : registry.all()) {
             assertThat(NotificationRenderer.missingTemplates(handler.type()))
                     .as("missing templates of type %s", handler.type())
                     .isEmpty();

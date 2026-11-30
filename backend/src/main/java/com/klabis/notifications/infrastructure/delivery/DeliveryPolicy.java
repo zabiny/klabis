@@ -6,7 +6,7 @@ import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
-import com.klabis.notifications.infrastructure.types.NotificationTypeHandler;
+import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,7 +49,7 @@ class DeliveryPolicy {
     }
 
     private boolean isEnabledBySettings(Notification notification, NotificationChannel channel,
-                                        NotificationTypeHandler<?, ?> handler) {
+                                        NotificationTypeHandler<?> handler) {
         NotificationPreferences preferences = preferencesRepository.findByUser(notification.addressee())
                 .orElseGet(() -> NotificationPreferences.forUser(notification.addressee()));
         return preferences.isEnabled(notification.getType(), channel, handler.defaults());

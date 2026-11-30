@@ -32,7 +32,7 @@ Current state:
 
 ### D1: Integration through domain events, the notification module depends on producers
 
-The producing module publishes a plain domain event about its own domain (here: "balance changed", with previous and new balance). The handler of the notification type in `notifications` (D12) listens to it: decides whether a notification is due and creates the notification subtype for it (for example `NegativeBalanceNotification` with the account and the new balance) addressed to the user it is for (the addressee), then hands it to the notification service. The service stores the feed records and publishes `NotificationCreated` for each; delivery listeners send push and e-mail (D7).
+The producing module publishes a plain domain event about its own domain (here: "balance changed", with previous and new balance). The listener of the notification type in `notifications` (D12) receives it; the type's domain handler decides whether a notification is due and creates the notification subtype for it (for example `NegativeBalanceNotification` with the account and the new balance) addressed to the user it is for (the addressee), then hands it to the notification service. The service stores the feed records and publishes `NotificationCreated` for each; delivery listeners send push and e-mail (D7).
 
 ```mermaid
 sequenceDiagram
@@ -112,9 +112,9 @@ The settings update operation declares `memberId` as `x-klabis-target-id: MEMBER
 
 The aggregate knows nothing about links, templates or storage formats; those are adapter-layer knowledge of the type's handler (D12). The guardian copies are made by `copyFor(guardian)`, which keeps every attribute and changes only the recipient.
 
-Persistence: one table `notifications` with the common columns (including `addressee_id`), `type` (the type key) as discriminator and `attributes` (JSON in a TEXT column). The handler converts the subtype's own attributes to an attributes DTO (a record, for example `NegativeBalanceAttributes(UUID accountId, BigDecimal newBalance)`) and back; `NotificationMemento` alone turns that DTO into JSON and back, using the DTO class the handler declares for the stored `type`.
+Persistence: one table `notifications` with the common columns (including `addressee_id`), `type` (the type key) as discriminator and `attributes` (JSON in a TEXT column). The type's mapper converts the subtype's own attributes to an attributes DTO (a record, for example `NegativeBalanceAttributes(UUID accountId, BigDecimal newBalance)`) and back; `NotificationMemento` alone turns that DTO into JSON and back, using the DTO class the mapper declares for the stored `type`.
 
-- **Why:** each type keeps its own typed attributes without a generic source reference; a new type adds a subtype, its handler and templates, and nothing in the schema or the memento. The domain stays free of JSON.
+- **Why:** each type keeps its own typed attributes without a generic source reference; a new type adds a subtype, its handler, mapper, listener and templates, and nothing in the schema or the memento. The domain stays free of JSON.
 - **Alternatives rejected:** a generic `NotificationSource(type, id)` reference (loses typed attributes the templates need); a table per subtype (a table and a join for every new type); a closed `NotificationType` enum (every new type would edit the enum and the memento's switch).
 
 ### D9: Retention by a daily `@Scheduled` job
@@ -145,16 +145,28 @@ The template context holds the common attributes (`notificationId`, `type`, `cre
 - A test iterates over all registered handlers and fails when any of the six templates is missing, so a new type cannot ship without its texts.
 - **Trade-off:** changing a template also changes how older notifications read in the feed. Accepted.
 
-### D12: One handler class per notification type, registered automatically
+### D12: A type is a domain handler, a mapper and a listener, registered automatically
 
-Everything type-specific outside the domain lives in one Spring bean per type implementing `NotificationTypeHandler`, in `notifications.infrastructure.types` (for example `NegativeBalanceHandler`). `NotificationTypeRegistry` collects all handler beans at startup, fails the start on a duplicate type key and answers `handlerFor(type)` and `all()` (ordered by `displayOrder`). Adding a notification type means: a domain subtype, a handler class and six templates. Feed, settings, delivery, persistence and the REST API pick it up through the registry.
+A notification type is split by who knows what:
+
+- **Domain handler** (`notifications.domain`, e.g. `NegativeBalanceHandler`): implements `NotificationTypeHandler<N>` with the type metadata and owns the business rule deciding when a notification of the type is due (`negative-balance`: previous balance >= 0 and new balance < 0). It is a plain class with no Spring, no HATEOAS and no dependency on the producer's event class; it is registered as a bean by `NotificationsConfiguration` in `notifications.application`.
+- **Listener** (`notifications.infrastructure.types`, e.g. `NegativeBalanceListener`, `@PrimaryAdapter`): the only place that knows the producer event. It receives it with `@ApplicationModuleListener`, passes the values to the domain handler and, when the handler returns a notification, calls `NotificationPort.notify`.
+- **Mapper** (`notifications.infrastructure.types`, e.g. `NegativeBalanceMapper`, `@Component`): implements `NotificationTypeMapper<N, A>` with everything the adapter layer needs: stored attributes DTO, template variables and link.
+
+`NotificationTypeRegistry` collects all handler and mapper beans at startup, fails the start on a duplicate type key and on a handler without a mapper (or the reverse). It is the single lookup point: `handlerFor(type)` / `all()` (ordered by `displayOrder`) and `mapperFor(type)`. Adding a notification type means: a domain subtype, a handler, a mapper, a listener and six templates. Feed, settings, delivery, persistence and the REST API pick it up through the registry.
 
 ```java
-public interface NotificationTypeHandler<N extends Notification, A> {
+// notifications.domain
+public interface NotificationTypeHandler<N extends Notification> {
     NotificationType type();                 // key: template directory, stored discriminator, settings row
     String label();                          // "Záporný zůstatek", shown on the settings page
     int displayOrder();                      // row order on the settings page
     ChannelDefaults defaults();              // push and e-mail default
+}
+
+// notifications.infrastructure.types
+public interface NotificationTypeMapper<N extends Notification, A> {
+    NotificationType type();
     Class<A> attributesClass();              // attributes DTO, turned into JSON by the memento (D8)
     A attributesOf(N notification);
     N restore(NotificationData common, A attributes);
@@ -163,15 +175,15 @@ public interface NotificationTypeHandler<N extends Notification, A> {
 }
 ```
 
-The same class also holds the listener(s) for the producer event(s) (`@ApplicationModuleListener`), which create the subtype and call `NotificationService.notify`. One class per type keeps a type readable in one place; the listener method, the metadata and the presentation change together.
+The per-type business rule is not part of the interface: its shape depends on the producer's data (`NegativeBalanceHandler.onBalanceChanged(member, previous, current, occurredAt)` returns `Optional<NegativeBalanceNotification>`), so each handler declares its own method and its listener calls it.
 
-**Link.** The handler builds the link itself with plain Spring HATEOAS `linkTo(methodOn(<generated *Api>)…)`. `klabisLinkTo` is not used: it adds an authorization check, and delivery runs in a listener with no logged-in user, so it would return nothing. The page the user lands on checks access itself. Outside an HTTP request `linkTo` yields a relative path (`/api/members/{id}/account`; to be confirmed by a test in the implementation). The page path comes from it by the same rule the frontend applies in `toRoutePath`: drop the `/api` prefix. Push opens `/members/{id}/account`, e-mail prefixes the configured base URL, the feed returns the path as `targetPath`.
+**Link.** The type's mapper builds the link itself with plain Spring HATEOAS `linkTo(methodOn(<generated *Api>)…)`. `klabisLinkTo` is not used: it adds an authorization check, and delivery runs in a listener with no logged-in user, so it would return nothing. The page the user lands on checks access itself. Outside an HTTP request `linkTo` yields a relative path (`/api/members/{id}/account`; to be confirmed by a test in the implementation). The page path comes from it by the same rule the frontend applies in `toRoutePath`: drop the `/api` prefix. Push opens `/members/{id}/account`, e-mail prefixes the configured base URL, the feed returns the path as `targetPath`.
 
 For `negative-balance` the link is `linkTo(methodOn(FinanceApi.class).getAccount(accountId, null))` for the owner and for the guardians alike: `accountId` is the child's, and guardians may open it through `FINANCE_VIEW` ([#451](https://github.com/zabiny/klabis/issues/451)).
 
 - **Why:** no new URL engine and no change in the modules that own the resources; the generated `*Api` interfaces stay the single source of the paths. A registry of beans instead of an enum means a new type touches no shared code.
-- **Consequence:** the notifications adapter layer depends on the owning module's generated `*Api`. `finance.infrastructure.restapi` needs a one-line `@NamedInterface("finance.rest")` (as `members.rest` has) so the Modulith structure test accepts the dependency. This is the only touch in finance's web layer.
-- **Alternatives rejected:** a separate listener and message builder per type (two classes always changed together); a link port in each owning module (like `FinanceAccountLinkSupport`), since a new notification would change that module; a link computed by the aggregate (domain layer must not know URLs); a link template part (logic in templates).
+- **Consequence:** the notifications adapter layer (the mapper) depends on the owning module's generated `*Api`. `finance.infrastructure.restapi` needs a one-line `@NamedInterface("finance.rest")` (as `members.rest` has) so the Modulith structure test accepts the dependency. This is the only touch in finance's web layer.
+- **Alternatives rejected:** a separate listener and message builder per type (two classes always changed together); a link port in each owning module (like `FinanceAccountLinkSupport`), since a new notification would change that module; a link computed by the aggregate or the domain handler (domain layer must not know URLs); a link template part (logic in templates).
 
 ## Domain Model
 
@@ -217,24 +229,36 @@ classDiagram
         boolean email
     }
     class NotificationTypeHandler {
-        <<interface, adapter>>
+        <<interface, domain>>
         type() NotificationType
         label() String
         displayOrder() int
         defaults() ChannelDefaults
+    }
+    class NegativeBalanceHandler {
+        <<domain>>
+        onBalanceChanged(member, previous, current, occurredAt) Optional
+    }
+    class NegativeBalanceListener {
+        <<adapter>>
+        on(MemberAccountBalanceChanged)
+    }
+    class NotificationTypeMapper {
+        <<interface, adapter>>
+        type() NotificationType
         attributesClass()
         attributesOf(notification)
         restore(common, attributes)
         templateVariables(notification) Map
         link(notification) Optional~Link~
     }
-    class NegativeBalanceHandler {
+    class NegativeBalanceMapper {
         <<adapter>>
-        on(MemberAccountBalanceChanged)
     }
     class NotificationTypeRegistry {
         <<adapter>>
         handlerFor(type) NotificationTypeHandler
+        mapperFor(type) NotificationTypeMapper
         all() List
     }
     class NotificationChannel {
@@ -265,9 +289,12 @@ classDiagram
     NotificationPreferences ..> ChannelDefaults
     ChannelSetting ..> NotificationChannel
     NotificationTypeHandler <|.. NegativeBalanceHandler
+    NotificationTypeMapper <|.. NegativeBalanceMapper
     NotificationTypeRegistry o-- NotificationTypeHandler
+    NotificationTypeRegistry o-- NotificationTypeMapper
     NegativeBalanceHandler ..> NegativeBalanceNotification : creates
-    NegativeBalanceHandler ..> MemberAccountBalanceChanged : listens
+    NegativeBalanceListener ..> NegativeBalanceHandler : calls
+    NegativeBalanceListener ..> MemberAccountBalanceChanged : listens
 ```
 
 | Element | Module | Status | Description |
@@ -280,9 +307,12 @@ classDiagram
 | `ChannelSetting` | notifications | added | Push and e-mail values set for one type; an unset value means "use the default". |
 | `NotificationType` | notifications | added | Value object with the type key (`negative-balance`): template directory, stored discriminator, settings row. |
 | `ChannelDefaults` | notifications | added | A type's default for push and e-mail, declared by its handler. |
-| `NotificationTypeHandler` | notifications (adapter) | added | Everything type-specific outside the domain: metadata, producer listener, attributes DTO, template variables, link (D12). |
-| `NegativeBalanceHandler` | notifications (adapter) | added | Handler of `negative-balance`: label "Záporný zůstatek", push on, e-mail on; listens to `MemberAccountBalanceChanged`; link to the account in `FinanceApi`. |
-| `NotificationTypeRegistry` | notifications (adapter) | added | Collects all handler beans; unique keys; lookup by type and ordered list for the settings page. |
+| `NotificationTypeHandler` | notifications (domain) | added | Domain knowledge of one type: metadata (type key, label, order, channel defaults) and, in implementations, the rule deciding when a notification is due (D12). |
+| `NegativeBalanceHandler` | notifications (domain) | added | Handler of `negative-balance`: label "Záporný zůstatek", push on, e-mail on; creates `NegativeBalanceNotification` when the balance crosses from zero or above to below zero. |
+| `NegativeBalanceListener` | notifications (adapter) | added | Listens to `MemberAccountBalanceChanged`, calls the handler and `NotificationPort.notify`. |
+| `NotificationTypeMapper` | notifications (adapter) | added | Adapter-side knowledge of one type: attributes DTO, template variables, link (D12). |
+| `NegativeBalanceMapper` | notifications (adapter) | added | Mapper of `negative-balance`: `NegativeBalanceAttributes`, template variables, link to the account in `FinanceApi`. |
+| `NotificationTypeRegistry` | notifications (adapter) | added | Collects all handler and mapper beans; unique keys, every handler has a mapper; lookup by type and ordered list for the settings page. |
 | `NotificationChannel` | notifications | added | `FEED`, `PUSH`, `EMAIL`: selects the templates. Settings apply only to `PUSH` and `EMAIL`; the feed always receives everything. |
 | `MemberAccountBalanceChanged` | finance (public) | added | Published by `MemberAccount` on every balance change. |
 | `MemberAccount` | finance | changed | Registers `MemberAccountBalanceChanged` in deposit, charge, registration charge and reversal. |
@@ -366,7 +396,7 @@ Existing device endpoints are unchanged. All endpoints resolve the feed through 
 | Addressee | The user the notification is for and whose settings decide the channels. Set at creation by the subtype from its source (default: the recipient) and stored; equals the recipient, except for a guardian's copy of a minor's notification. |
 | Notification subtype | The aggregate class for one notification type, carrying the attributes its templates and link need (first: `NegativeBalanceNotification`). |
 | Notification type | A kind of notification with its own subtype, handler, templates, addressee rule and default channels, identified by a key (first: `negative-balance`). |
-| Notification type handler | The bean that makes a type known to the module: label, defaults, producer listener, stored attributes, template variables and link. |
+| Notification type handler | The domain bean that makes a type known to the module: label, defaults and the rule deciding when a notification is due. Its mapper holds stored attributes, template variables and link; its listener receives the producer event. |
 | Channel | Where a notification is shown or sent: feed, push or e-mail. Users choose push and e-mail; the feed always receives everything. |
 | Template context | The values a template can use: common notification attributes plus the subtype's own. |
 | Notification preferences | A user's per-type channel choices; unset choices use the type's defaults. |
@@ -376,7 +406,7 @@ Existing device endpoints are unchanged. All endpoints resolve the feed through 
 
 - [Yearly fee run creates many notifications and e-mails at once] → Expected and approved (step 2 discussion, point 5). Delivery runs in asynchronous listeners; at 300 members the SMTP load is small.
 - [Push or e-mail fails and is never retried] → Accepted; the feed always has the notification. Revisit with the digest.
-- [The producer event publication is redelivered after a crash between handling and completion] → The type handler runs again and the notification is stored and delivered twice. Accepted as a rare at-least-once duplicate; a dedup on the producer `eventId` can be added if it is ever observed.
+- [The producer event publication is redelivered after a crash between handling and completion] → The type listener runs again and the notification is stored and delivered twice. Accepted as a rare at-least-once duplicate; a dedup on the producer `eventId` can be added if it is ever observed.
 - [Unread count is stale until navigation or focus] → Acceptable for the club's usage; push covers urgency.
 - [A new type ships without templates or with a duplicate key] → The registry refuses a duplicate key at startup and a test checks all six templates of every registered handler.
 - [Stored notifications of a type whose handler was removed] → Feed and delivery skip them; retention deletes them within 90 days.

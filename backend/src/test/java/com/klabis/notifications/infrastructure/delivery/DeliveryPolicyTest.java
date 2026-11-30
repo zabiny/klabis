@@ -9,7 +9,8 @@ import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
 import com.klabis.notifications.domain.TestNotification;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
-import com.klabis.notifications.infrastructure.types.TestNotificationHandler;
+import com.klabis.notifications.domain.TestNotificationHandler;
+import com.klabis.notifications.infrastructure.types.TestNotificationMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class DeliveryPolicyTest {
     @BeforeEach
     void setUp() {
         lenient().when(preferencesRepository.findByUser(org.mockito.ArgumentMatchers.any())).thenReturn(Optional.empty());
-        policy = new DeliveryPolicy(new NotificationTypeRegistry(List.of(new TestNotificationHandler())),
+        policy = new DeliveryPolicy(new NotificationTypeRegistry(List.of(new TestNotificationHandler()), List.of(new TestNotificationMapper())),
                 preferencesRepository, members);
     }
 

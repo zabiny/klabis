@@ -1,7 +1,6 @@
 package com.klabis.notifications.infrastructure.types;
 
 import com.klabis.common.users.UserId;
-import com.klabis.notifications.domain.ChannelDefaults;
 import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.TestNotification;
@@ -11,11 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
-
-public class TestNotificationHandler
-        implements NotificationTypeHandler<TestNotification, TestNotificationHandler.Attributes> {
+public class TestNotificationMapper
+        implements NotificationTypeMapper<TestNotification, TestNotificationMapper.Attributes> {
 
     public record Attributes(UUID subject, String label) {
     }
@@ -23,21 +19,6 @@ public class TestNotificationHandler
     @Override
     public NotificationType type() {
         return TestNotification.TYPE;
-    }
-
-    @Override
-    public String label() {
-        return "Testovací";
-    }
-
-    @Override
-    public int displayOrder() {
-        return 100;
-    }
-
-    @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, true);
     }
 
     @Override
