@@ -22,6 +22,15 @@ Feature: Notification feed
   #   `NotificationFeedServiceTest` "markAllRead marks every unread notification of the user with one bulk update" and
   #   `NotificationRepositoryTest` "markAllRead updates only the recipient's unread rows" - the operation takes only the recipient,
   #   no type; `NotificationFeedPage.test` "marks all read through the unchanged template while a type filter is active".
+  # - "Unread filter combined with the type filter": `NotificationFeedPage.test` "combines with the type" and
+  #   "keeps the selected type when toggled"; `NotificationFeedControllerTest` "GET feed with unread=true lists only unread,
+  #   combines with type and its paging links keep both"; `NotificationFeedServiceTest` "listFeed with unreadOnly restricts to
+  #   unread notifications, combined with the type"; `NotificationRepositoryTest` "filters unread combined with type and counts
+  #   only the filtered set".
+  # - "No unread notifications": `NotificationFeedPage.test` "explains an empty unread feed".
+  # - "Switching the filter returns to the first page": `NotificationFeedPage.test` "puts unread into the URL and returns to
+  #   the first page" (the filter lives in the address, which also keeps it on reload and back navigation; "removes unread
+  #   from the URL when switched off").
 
   Rule: The notification feed is paged
 
@@ -39,6 +48,23 @@ Feature: Notification feed
       When Tomáš shows only notifications of the type "Záporný zůstatek"
       Then Tomáš sees only notifications of the type "Záporný zůstatek"
       And Tomáš can choose between "Vše" and "Záporný zůstatek"
+
+  Rule: The notification feed can be narrowed to unread notifications
+
+    Scenario: User shows only unread notifications
+      Given Tomáš has at least 3 notifications
+      And Tomáš has read all notifications
+      And Tomáš receives 2 new notifications
+      And Tomáš has the notification feed open
+      When Tomáš shows only unread notifications
+      Then Tomáš sees only the 2 unread notifications
+
+    Scenario: Opened notification leaves the unread list
+      Given Tomáš has read all notifications
+      And Tomáš receives 2 new notifications
+      And Tomáš has the notification feed open showing only unread notifications
+      When Tomáš opens a listed notification and returns with the back button
+      Then Tomáš still sees only unread notifications, now 1 of them
 
   Rule: The feed links to the notification settings
 

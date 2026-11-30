@@ -1056,6 +1056,8 @@ export const labels = {
         markAllRead: 'Označit vše jako přečtené',
         feedEmpty: 'Nemáte žádné notifikace.',
         feedEmptyForType: 'Nemáte žádné notifikace tohoto typu.',
+        feedEmptyUnread: 'Nemáte žádné nepřečtené notifikace.',
+        unreadOnly: 'Jen nepřečtené',
         typeFilter: 'Typ notifikace',
         typeFilterAll: 'Vše',
         rowsPerPage: 'Notifikací na stránku:',

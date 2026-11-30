@@ -27,8 +27,10 @@ class NotificationFeedService implements NotificationFeedPort {
 
     @Transactional(readOnly = true)
     @Override
-    public Page<Notification> listFeed(UserId recipient, @Nullable NotificationType type, Pageable pageable) {
-        return notificationRepository.findAll(NotificationFilter.all().withRecipient(recipient).withType(type), pageable);
+    public Page<Notification> listFeed(UserId recipient, @Nullable NotificationType type, boolean unreadOnly,
+                                       Pageable pageable) {
+        NotificationFilter filter = NotificationFilter.all().withRecipient(recipient).withType(type);
+        return notificationRepository.findAll(unreadOnly ? filter.withUnread(true) : filter, pageable);
     }
 
     @Transactional(readOnly = true)

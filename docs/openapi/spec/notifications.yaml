@@ -227,6 +227,15 @@ paths:
           required: false
           schema:
             type: string
+        - name: unread
+          in: query
+          description: |
+            `true` restricts the feed to unread notifications. `false` or absent does not restrict it
+            (it does not mean "read only"). Combines with `type` and the paging parameters, which the
+            paging links keep.
+          required: false
+          schema:
+            type: boolean
       responses:
         '200':
           description: Page of the user's notifications

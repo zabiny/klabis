@@ -204,10 +204,12 @@ class NotificationController implements NotificationsApi {
 
     @Override
     public ResponseEntity<Page<NotificationFeedItem>> getNotificationFeed(
-            String type, @PageableDefault(size = 20) Pageable pageable, @ActingUser UserId currentUserId) {
+            String type, Boolean unread, @PageableDefault(size = 20) Pageable pageable,
+            @ActingUser UserId currentUserId) {
         // The feed is always newest first, so a client-supplied sort is dropped rather than passed to the query.
         Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
-        Page<Notification> page = feedPort.listFeed(currentUserId, hasText(type) ? new NotificationType(type) : null, newestFirst);
+        Page<Notification> page = feedPort.listFeed(currentUserId, hasText(type) ? new NotificationType(type) : null,
+                Boolean.TRUE.equals(unread), newestFirst);
 
         HalResponseContext.setContext(new FeedState(feedPort.unreadCount(currentUserId) > 0));
         List<Notification> renderable = new ArrayList<>();
@@ -374,7 +376,7 @@ class NotificationsRootPostprocessor implements RepresentationModelProcessor<Ent
     public EntityModel<RootModel> process(EntityModel<RootModel> model) {
         klabisLinkTo(methodOn(NotificationsApi.class).getNotificationSettings(null))
                 .ifPresent(link -> model.add(link.withRel("settings")));
-        klabisLinkTo(methodOn(NotificationsApi.class).getNotificationFeed(null, Pageable.unpaged(), null))
+        klabisLinkTo(methodOn(NotificationsApi.class).getNotificationFeed(null, null, Pageable.unpaged(), null))
                 .ifPresent(link -> model.add(link.withRel("notificationFeed")));
         klabisLinkTo(methodOn(NotificationsApi.class).getUnreadNotificationCount(null))
                 .ifPresent(link -> model.add(link.withRel("unreadNotificationCount")));

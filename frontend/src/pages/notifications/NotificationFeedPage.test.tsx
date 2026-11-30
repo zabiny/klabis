@@ -289,6 +289,83 @@ describe('NotificationFeedPage', () => {
         });
     });
 
+    describe('unread filter', () => {
+        const checkbox = () => screen.getByRole('checkbox', {name: labels.notifications.unreadOnly});
+        const renderPage = (url: string) => {
+            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed{?type,unread}'} as never);
+            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
+            render(<MemoryRouter initialEntries={[url]}><NotificationFeedPage/></MemoryRouter>);
+        };
+        const requestedHref = () => vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink;
+
+        it('is off by default and not sent to the request', () => {
+            renderPage('/notifications');
+
+            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
+        });
+
+        it('requests unread=true when restored from the URL', () => {
+            renderPage('/notifications?unread=true');
+
+            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20&unread=true'});
+        });
+
+        it('combines with the type', () => {
+            renderPage('/notifications?unread=true&type=event-created');
+
+            expect(requestedHref())
+                .toEqual({href: '/api/notifications/feed?page=0&size=20&type=event-created&unread=true'});
+        });
+
+        it('shows the checkbox checked when restored from the URL', () => {
+            renderFeed(feed([item()]), '/notifications?unread=true');
+
+            expect(checkbox()).toBeChecked();
+        });
+
+        it('puts unread into the URL and returns to the first page', async () => {
+            renderFeed(feed([item()], true, {size: 20, totalElements: 45, totalPages: 3, number: 2}),
+                '/notifications?page=2');
+
+            await userEvent.click(checkbox());
+
+            const search = screen.getByTestId('search').textContent ?? '';
+            expect(search).toContain('unread=true');
+            expect(search).toContain('page=0');
+        });
+
+        it('removes unread from the URL when switched off', async () => {
+            renderFeed(feed([item()]), '/notifications?unread=true');
+
+            await userEvent.click(checkbox());
+
+            expect(screen.getByTestId('search').textContent).not.toContain('unread');
+        });
+
+        it('keeps the selected type when toggled', async () => {
+            renderFeed(feed([item()]), '/notifications?type=event-created');
+
+            await userEvent.click(checkbox());
+
+            const search = screen.getByTestId('search').textContent ?? '';
+            expect(search).toContain('type=event-created');
+            expect(search).toContain('unread=true');
+        });
+
+        it('explains an empty unread feed', () => {
+            renderFeed(feed([]), '/notifications?unread=true');
+
+            expect(screen.getByText(labels.notifications.feedEmptyUnread)).toBeInTheDocument();
+        });
+
+        it('shows the unread text when both filters are on', () => {
+            renderFeed(feed([]), '/notifications?unread=true&type=event-created');
+
+            expect(screen.getByText(labels.notifications.feedEmptyUnread)).toBeInTheDocument();
+            expect(screen.queryByText(labels.notifications.feedEmptyForType)).not.toBeInTheDocument();
+        });
+    });
+
     it('marks only unread notifications', () => {
         renderFeed(feed([
             item({id: 'a'}),

@@ -49,7 +49,19 @@ class NotificationFeedServiceTest {
         when(repository.findAll(NotificationFilter.all().withRecipient(USER).withType(TestNotification.TYPE), pageable))
                 .thenReturn(expected);
 
-        assertThat(service().listFeed(USER, TestNotification.TYPE, pageable)).isSameAs(expected);
+        assertThat(service().listFeed(USER, TestNotification.TYPE, false, pageable)).isSameAs(expected);
+    }
+
+    @Test
+    @DisplayName("listFeed with unreadOnly restricts to unread notifications, combined with the type")
+    void listsUnreadFeedOfType() {
+        var pageable = PageRequest.of(0, 20);
+        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
+        when(repository.findAll(
+                NotificationFilter.all().withRecipient(USER).withType(TestNotification.TYPE).withUnread(true), pageable))
+                .thenReturn(expected);
+
+        assertThat(service().listFeed(USER, TestNotification.TYPE, true, pageable)).isSameAs(expected);
     }
 
     @Test
@@ -59,7 +71,7 @@ class NotificationFeedServiceTest {
         var expected = new PageImpl<Notification>(List.of(), pageable, 0);
         when(repository.findAll(NotificationFilter.all().withRecipient(USER), pageable)).thenReturn(expected);
 
-        assertThat(service().listFeed(USER, null, pageable)).isSameAs(expected);
+        assertThat(service().listFeed(USER, null, false, pageable)).isSameAs(expected);
     }
 
     @Test

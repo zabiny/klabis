@@ -12,7 +12,8 @@ import org.springframework.data.domain.Pageable;
 @PrimaryPort
 public interface NotificationFeedPort {
 
-    Page<Notification> listFeed(UserId recipient, @Nullable NotificationType type, Pageable pageable);
+    Page<Notification> listFeed(UserId recipient, @Nullable NotificationType type, boolean unreadOnly,
+                                Pageable pageable);
 
     long unreadCount(UserId recipient);
 

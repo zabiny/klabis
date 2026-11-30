@@ -132,6 +132,22 @@ class NotificationRepositoryTest {
     }
 
     @Test
+    @DisplayName("filters unread combined with type and counts only the filtered set")
+    void filtersUnreadWithType() {
+        Notification read = TestNotification.forSelf(USER_A, NOW.minusSeconds(10));
+        read.markRead(NOW);
+        repository.save(read);
+        Notification unread = repository.save(TestNotification.forSelf(USER_A, NOW));
+
+        var page = repository.findAll(
+                NotificationFilter.all().withRecipient(USER_A).withType(TestNotification.TYPE).withUnread(true),
+                PageRequest.of(0, 20));
+
+        assertThat(page.getContent()).extracting(Notification::getId).containsExactly(unread.getId());
+        assertThat(page.getTotalElements()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("deletes notifications occurred before the threshold")
     void deletesOld() {
         repository.save(TestNotification.forSelf(USER_A, NOW.minus(100, ChronoUnit.DAYS)));

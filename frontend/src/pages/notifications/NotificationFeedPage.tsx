@@ -5,7 +5,7 @@ import type {GetNotificationFeedItemResource, GetNotificationFeedResource, GetNo
 import {toHref} from '../../api/hateoas';
 import {halResource} from '../../api/halResource';
 import {Pagination} from '../../components/KlabisTable/Pagination';
-import {Button, Card, FilterSelect} from '../../components/UI';
+import {Button, Card, FilterCheckbox, FilterSelect} from '../../components/UI';
 import {HalRouteProvider} from '../../contexts/HalRouteContext';
 import {embeddedItems, useHalCollection} from '../../hooks/useHalCollection';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
@@ -23,6 +23,7 @@ const feedFilterSchema = {
     page: {type: 'string', default: '0'},
     size: {type: 'string', default: String(DEFAULT_PAGE_SIZE)},
     type: {type: 'string'},
+    unread: {type: 'boolean'},
 } as const;
 
 const toNonNegativeInt = (value: string, fallback: number): number => {
@@ -35,10 +36,10 @@ const useFeedPaging = () => {
     const page = toNonNegativeInt(values.page, 0);
     const requestedSize = toNonNegativeInt(values.size, DEFAULT_PAGE_SIZE);
     const size = PAGE_SIZES.includes(requestedSize) ? requestedSize : DEFAULT_PAGE_SIZE;
-    return {page, size, type: values.type, setValues};
+    return {page, size, type: values.type, unread: values.unread, setValues};
 };
 
-const buildFeedHref = (href: string, params: Record<string, string | number>): string => {
+const buildFeedHref = (href: string, params: Record<string, string | number | boolean>): string => {
     const url = new URL(href.replace(/\{[^}]*\}/g, ''), 'http://placeholder');
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
     return `${url.pathname}${url.search}`;
@@ -105,7 +106,7 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
     const navigate = useNavigate();
     const {mutate} = useAuthorizedMutation({method: 'POST'});
     const notifications = embeddedItems<GetNotificationFeedItemResource>(feed);
-    const {page, size, type, setValues} = useFeedPaging();
+    const {page, size, type, unread, setValues} = useFeedPaging();
     const typesLink = feed._links?.notificationTypes;
     const markAllReadTarget = halResource(feed).template('markAllNotificationsRead')?.href;
 
@@ -121,6 +122,13 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
             goToTarget();
         }
     };
+
+    let emptyText: string = labels.notifications.feedEmpty;
+    if (unread) {
+        emptyText = labels.notifications.feedEmptyUnread;
+    } else if (type) {
+        emptyText = labels.notifications.feedEmptyForType;
+    }
 
     return (
         <div className="flex flex-col gap-6">
@@ -140,16 +148,18 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
                 )}
             </div>
 
-            {typesLink && (
-                <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+                {typesLink && (
                     <NotificationTypeFilter typesHref={toHref(typesLink)} value={type}
                                             onChange={newType => setValues({type: newType, page: '0'})}/>
-                </div>
-            )}
+                )}
+                <FilterCheckbox label={labels.notifications.unreadOnly} checked={unread}
+                                onChange={checked => setValues({unread: checked, page: '0'})}/>
+            </div>
 
             {notifications.length === 0 ? (
                 <p className="text-sm text-text-secondary">
-                    {type ? labels.notifications.feedEmptyForType : labels.notifications.feedEmpty}
+                    {emptyText}
                 </p>
             ) : (
                 <ul className="flex flex-col gap-3">
@@ -184,13 +194,13 @@ export const NotificationFeedView = (): ReactElement => (
 
 export const NotificationFeedPage = (): ReactElement | null => {
     const {data: feedHref} = useRootLinkHref('notificationFeed');
-    const {page, size, type} = useFeedPaging();
+    const {page, size, type, unread} = useFeedPaging();
 
     if (!feedHref) {
         return null;
     }
 
-    const pagedHref = buildFeedHref(feedHref, type ? {page, size, type} : {page, size});
+    const pagedHref = buildFeedHref(feedHref, {page, size, ...(type && {type}), ...(unread && {unread: true})});
 
     return (
         <HalRouteProvider routeLink={{href: pagedHref}} keepPreviousData>
