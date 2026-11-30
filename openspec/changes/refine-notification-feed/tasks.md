@@ -32,10 +32,21 @@
   Verify with unit tests for the options, the filtered request, the page reset and the empty state. Run `npm run build`.
 - [ ] 2.4 Add an E2E scenario "User shows only one type" and list the remaining filter scenarios as "Not automated" with their covering tests. Verify against the local environment.
 
-## 3. Verification
+## 3. Filter unread notifications
 
-- [ ] 3.1 Run the full backend suite, the frontend unit tests with `npm run build`, the full E2E suite against the local environment, and `openspec validate refine-notification-feed --strict`. All must pass.
+- [ ] 3.1 Add the optional `unread` query parameter to `getNotificationFeed` in the spec, then regenerate the bundle and the frontend types. On the backend, pass it from the controller through `NotificationFeedService` to the existing `NotificationFilter.unread`, combined with `type`. Verify with controller tests for the unread-only page, the combination with `type`, `unread=false` meaning no restriction, and the paging links carrying `unread`.
+- [ ] 3.2 Add the checkbox "Jen nepřečtené" to the feed filter bar:
+  - the value lives in the URL, and changing it resets the page to 0,
+  - it combines with the type filter,
+  - there is an empty-state text for unread.
+
+  Verify with unit tests for the request parameters, the page reset, the combination with the type and the empty state. Run `npm run build`.
+- [ ] 3.3 Add an E2E scenario for showing only unread notifications and list the remaining unread scenarios as "Not automated" with their covering tests. Verify against the local environment.
+
+## 4. Verification
+
+- [ ] 4.1 Run the full backend suite, the frontend unit tests with `npm run build`, the full E2E suite against the local environment, and `openspec validate refine-notification-feed --strict`. All must pass.
 
 ## Workflow follow-up
 
-- Archive `introduce-notification-feed` before archiving this change. This change modifies the `notifications` spec that change creates.
+- `introduce-notification-feed` is already archived, so this change can be archived once it is implemented.

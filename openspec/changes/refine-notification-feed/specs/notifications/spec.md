@@ -65,6 +65,40 @@ The "Notifikace" page SHALL offer a filter "Typ notifikace" with the option "Vš
 - **WHEN** the user chooses "Označit vše jako přečtené"
 - **THEN** the unread notifications of both types are marked read
 
+### Requirement: Notification Feed Filters Unread Notifications
+
+The "Notifikace" page SHALL offer a filter "Jen nepřečtené" that, when switched on, lists only the user's unread notifications. It SHALL combine with the "Typ notifikace" filter, SHALL return the feed to its first page when changed, and SHALL be kept when the user reloads the page or returns to it with the browser's back button. It is off by default.
+
+#### Scenario: User shows only unread notifications
+
+- **GIVEN** the user has two unread and three read notifications
+- **WHEN** the user switches on "Jen nepřečtené"
+- **THEN** only the two unread notifications are listed
+
+#### Scenario: Unread filter combined with the type filter
+
+- **GIVEN** the user has unread notifications of the type "Záporný zůstatek" and of another type
+- **WHEN** the user switches on "Jen nepřečtené" and chooses "Záporný zůstatek" in the "Typ notifikace" filter
+- **THEN** only the unread "Záporný zůstatek" notifications are listed
+
+#### Scenario: No unread notifications
+
+- **GIVEN** the user has read all their notifications
+- **WHEN** the user switches on "Jen nepřečtené"
+- **THEN** the page states that there are no unread notifications
+
+#### Scenario: Opened notification leaves the unread list
+
+- **GIVEN** "Jen nepřečtené" is switched on and an unread notification is listed
+- **WHEN** the user opens that notification and returns with the browser's back button
+- **THEN** "Jen nepřečtené" is still switched on and the opened notification is no longer listed
+
+#### Scenario: Switching the filter returns to the first page
+
+- **GIVEN** the user is on the second page of the feed
+- **WHEN** the user switches on "Jen nepřečtené"
+- **THEN** the first page of unread notifications is shown
+
 ## MODIFIED Requirements
 
 ### Requirement: Feed Links To Notification Settings
