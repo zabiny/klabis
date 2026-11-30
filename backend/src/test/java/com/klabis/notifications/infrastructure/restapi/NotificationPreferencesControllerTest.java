@@ -14,6 +14,7 @@ import com.klabis.notifications.NotificationsWebMvcTest;
 import com.klabis.notifications.application.NotificationDevicesPort;
 import com.klabis.notifications.application.NotificationPreferencesPort;
 import com.klabis.notifications.application.NotificationPreferencesPort.PreferenceChoice;
+import com.klabis.notifications.domain.ChannelDefaults;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.TestNotification;
@@ -95,7 +96,7 @@ class NotificationPreferencesControllerTest {
     @DisplayName("GET /api/notifications lists effective preferences: override over the type default, in registry order")
     void listsEffectivePreferences() throws Exception {
         NotificationPreferences stored = NotificationPreferences.forUser(USER);
-        stored.change(TestNotification.TYPE, NotificationChannel.PUSH, false);
+        stored.apply(TestNotification.TYPE, new ChannelDefaults(true, true), false, true);
         when(preferencesPort.preferencesOf(USER)).thenReturn(stored);
 
         mockMvc.perform(get("/api/notifications").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -255,7 +256,7 @@ class NotificationPreferencesControllerTest {
                     .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         });
         NotificationPreferences klaraPrefs = NotificationPreferences.forUser(new UserId(UUID.fromString(CHILD_TWO)));
-        klaraPrefs.change(TestNotification.TYPE, NotificationChannel.PUSH, false);
+        klaraPrefs.apply(TestNotification.TYPE, new ChannelDefaults(true, true), false, true);
         when(preferencesPort.preferencesOf(new UserId(UUID.fromString(CHILD_TWO)))).thenReturn(klaraPrefs);
     }
 

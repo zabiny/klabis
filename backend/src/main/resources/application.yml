@@ -174,6 +174,7 @@ klabis:
 
   notifications:
     base-url: ${KLABIS_BASE_URL:https://localhost:8443}
+    retention: 90d
     vapid:
       public-key: ${KLABIS_VAPID_PUBLIC_KEY:}
       private-key: ${KLABIS_VAPID_PRIVATE_KEY:}

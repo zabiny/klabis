@@ -21,6 +21,17 @@ class NotificationPreferencesTest {
     private static final ChannelDefaults PUSH_AND_EMAIL_ON = new ChannelDefaults(true, true);
     private static final ChannelDefaults ALL_OFF = new ChannelDefaults(false, false);
 
+    private static void override(NotificationPreferences preferences, NotificationType type,
+                                 NotificationChannel channel, boolean enabled) {
+        ChannelSetting current = preferences.overrides().getOrDefault(type, new ChannelSetting(null, null));
+        boolean push = channel == NotificationChannel.PUSH ? enabled : current.push() != null && current.push();
+        boolean email = channel == NotificationChannel.EMAIL ? enabled : current.email() != null && current.email();
+        ChannelDefaults defaults = new ChannelDefaults(
+                channel == NotificationChannel.PUSH ? !enabled : current.push() == null ? push : !push,
+                channel == NotificationChannel.EMAIL ? !enabled : current.email() == null ? email : !email);
+        preferences.apply(type, defaults, push, email);
+    }
+
     @Nested
     @DisplayName("forUser()")
     class ForUser {
@@ -61,8 +72,8 @@ class NotificationPreferencesTest {
         @DisplayName("an override wins over the default in both directions")
         void overrideWinsOverDefault() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.EMAIL, true);
+            override(preferences, NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
+            override(preferences, NEGATIVE_BALANCE, NotificationChannel.EMAIL, true);
 
             assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.PUSH, PUSH_AND_EMAIL_ON)).isFalse();
             assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, ALL_OFF)).isTrue();
@@ -72,7 +83,7 @@ class NotificationPreferencesTest {
         @DisplayName("overriding one channel leaves the other on its default")
         void overrideIsPerChannel() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
+            override(preferences, NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
 
             assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, PUSH_AND_EMAIL_ON)).isTrue();
             assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, ALL_OFF)).isFalse();
@@ -82,7 +93,7 @@ class NotificationPreferencesTest {
         @DisplayName("overrides of one type do not affect another type added later")
         void typeAddedLaterStartsWithItsDefaults() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
+            override(preferences, NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
 
             assertThat(preferences.isEnabled(LATER_TYPE, NotificationChannel.PUSH, PUSH_AND_EMAIL_ON)).isTrue();
             assertThat(preferences.isEnabled(LATER_TYPE, NotificationChannel.EMAIL, ALL_OFF)).isFalse();
@@ -98,54 +109,11 @@ class NotificationPreferencesTest {
     }
 
     @Nested
-    @DisplayName("change()")
-    class Change {
+    @DisplayName("overrides()")
+    class Overrides {
 
         @Test
-        @DisplayName("stores the override of the channel only")
-        void storesOverride() {
-            NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.EMAIL, false);
-
-            assertThat(preferences.overrides()).containsExactly(
-                    Map.entry(NEGATIVE_BALANCE, new ChannelSetting(null, false)));
-        }
-
-        @Test
-        @DisplayName("replaces an earlier override of the same channel and keeps the other channel's")
-        void replacesOverride() {
-            NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.EMAIL, false);
-
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.PUSH, true);
-
-            assertThat(preferences.overrides().get(NEGATIVE_BALANCE)).isEqualTo(new ChannelSetting(true, false));
-        }
-
-        @Test
-        @DisplayName("the feed cannot be switched off")
-        void rejectsFeed() {
-            NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-
-            assertThatThrownBy(() -> preferences.change(NEGATIVE_BALANCE, NotificationChannel.FEED, false))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("requires type and channel")
-        void requiresArguments() {
-            NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-
-            assertThatThrownBy(() -> preferences.change(null, NotificationChannel.PUSH, true))
-                    .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> preferences.change(NEGATIVE_BALANCE, null, true))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("overrides cannot be modified from outside")
+        @DisplayName("cannot be modified from outside")
         void overridesAreUnmodifiable() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
 
@@ -219,7 +187,7 @@ class NotificationPreferencesTest {
         @DisplayName("leaves other types untouched")
         void leavesOtherTypes() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            preferences.change(LATER_TYPE, NotificationChannel.PUSH, false);
+            override(preferences, LATER_TYPE, NotificationChannel.PUSH, false);
 
             preferences.apply(NEGATIVE_BALANCE, PUSH_AND_EMAIL_ON, false, true);
 
@@ -262,7 +230,7 @@ class NotificationPreferencesTest {
             Map<NotificationType, ChannelSetting> source = new java.util.HashMap<>();
             NotificationPreferences preferences = NotificationPreferences.reconstruct(USER, source, null);
 
-            preferences.change(NEGATIVE_BALANCE, NotificationChannel.PUSH, true);
+            override(preferences, NEGATIVE_BALANCE, NotificationChannel.PUSH, true);
 
             assertThat(source).isEmpty();
         }

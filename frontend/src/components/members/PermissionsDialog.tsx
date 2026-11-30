@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Alert, Button, Modal, Spinner} from '../UI';
+import {Alert, Button, Modal, Spinner, Toggle} from '../UI';
 import {getPermissionInfo, labels} from '../../localization';
 import {resolvePermissionErrorMessage} from '../../hooks/usePermissionsEditor';
 
@@ -48,26 +48,6 @@ const PermissionIcon = ({color}: { color: string }) => (
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
         </svg>
     </div>
-);
-
-const Toggle = ({checked, onChange, disabled, label}: { checked: boolean; onChange: () => void; disabled: boolean; label: string }) => (
-    <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={onChange}
-        disabled={disabled}
-        className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
-            checked ? 'bg-primary' : 'bg-border'
-        }`}
-    >
-        <span
-            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                checked ? 'translate-x-5' : 'translate-x-0'
-            }`}
-        />
-    </button>
 );
 
 export const PermissionsDialog = ({isOpen, onClose, memberName, memberRegistrationNumber, permissions, assignableAuthorities, isLoading, isSaving, error, onSave}: PermissionsDialogProps) => {

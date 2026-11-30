@@ -16,20 +16,21 @@ class NotificationRetentionJob {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationRetentionJob.class);
 
-    static final Duration RETENTION = Duration.ofDays(90);
-
     private final NotificationRepository notificationRepository;
     private final Clock clock;
+    private final Duration retention;
 
-    NotificationRetentionJob(NotificationRepository notificationRepository, Clock clock) {
+    NotificationRetentionJob(NotificationRepository notificationRepository, Clock clock,
+                          NotificationProperties properties) {
         this.notificationRepository = notificationRepository;
         this.clock = clock;
+        this.retention = properties.retention();
     }
 
     @Scheduled(cron = "0 15 3 * * *")
     @Transactional
     int deleteExpiredNotifications() {
-        Instant olderThan = clock.instant().minus(RETENTION);
+        Instant olderThan = clock.instant().minus(retention);
         int deleted = notificationRepository.deleteOccurredBefore(olderThan);
         log.info("Notification retention cleanup completed: {} notification(s) deleted", deleted);
         return deleted;

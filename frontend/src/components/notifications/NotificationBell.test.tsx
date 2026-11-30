@@ -4,9 +4,11 @@ import {Link, MemoryRouter} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {labels} from '../../localization';
+import {useRootLinkHref} from '../../hooks/useRootNavigation';
 import {NotificationBell} from './NotificationBell';
 
 vi.mock('../../hooks/useAuthorizedFetch', () => ({useAuthorizedQuery: vi.fn()}));
+vi.mock('../../hooks/useRootNavigation', () => ({useRootLinkHref: vi.fn()}));
 
 const refetch = vi.fn();
 
@@ -16,13 +18,15 @@ const mockCount = (unreadCount: number | undefined) =>
         refetch,
     } as unknown as ReturnType<typeof useAuthorizedQuery>);
 
-const renderBell = (unreadCountHref: string | null = '/notifications/feed/unread-count') =>
-    render(
+const renderBell = (unreadCountHref: string | null = '/notifications/feed/unread-count') => {
+    vi.mocked(useRootLinkHref).mockReturnValue({data: unreadCountHref ?? undefined} as never);
+    return render(
         <MemoryRouter initialEntries={['/']}>
-            <NotificationBell unreadCountHref={unreadCountHref ?? undefined}/>
+            <NotificationBell/>
             <Link to="/events">go</Link>
         </MemoryRouter>,
     );
+};
 
 describe('NotificationBell', () => {
     beforeEach(() => {
@@ -43,10 +47,11 @@ describe('NotificationBell', () => {
         expect(screen.getByRole('link', {name: `${labels.notifications.pageTitle}, ${labels.notifications.unreadCount}: 3`})).toBeInTheDocument();
     });
 
-    it('reads the count from the given link', () => {
+    it('reads the count from the unreadNotificationCount root link', () => {
         mockCount(3);
         renderBell();
 
+        expect(useRootLinkHref).toHaveBeenCalledWith('unreadNotificationCount');
         expect(vi.mocked(useAuthorizedQuery).mock.calls[0][0]).toBe('/notifications/feed/unread-count');
     });
 

@@ -54,7 +54,7 @@ class NotificationPreferencesServiceTest {
     @DisplayName("preferencesOf answers the stored preferences")
     void preferencesOfStoredUser() {
         NotificationPreferences stored = NotificationPreferences.forUser(USER);
-        stored.change(TYPE, NotificationChannel.PUSH, false);
+        stored.apply(TYPE, new ChannelDefaults(true, true), false, true);
         when(repository.findByUser(USER)).thenReturn(Optional.of(stored));
 
         assertThat(service().preferencesOf(USER).isEnabled(TYPE, NotificationChannel.PUSH, DEFAULTS_ON)).isFalse();
@@ -82,7 +82,7 @@ class NotificationPreferencesServiceTest {
     @DisplayName("changePreferences keeps overrides of rows it does not touch")
     void changesStoredPreferences() {
         NotificationPreferences stored = NotificationPreferences.forUser(USER);
-        stored.change(TYPE, NotificationChannel.EMAIL, false);
+        stored.apply(TYPE, new ChannelDefaults(true, true), true, false);
         when(repository.findByUser(USER)).thenReturn(Optional.of(stored));
         when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
 

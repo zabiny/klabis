@@ -3,6 +3,7 @@ package com.klabis.notifications.infrastructure.delivery;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+import com.klabis.notifications.domain.ChannelDefaults;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
@@ -52,9 +53,9 @@ class DeliveryPolicyTest {
 
     private void switchOff(UserId owner, NotificationChannel... channels) {
         NotificationPreferences preferences = NotificationPreferences.forUser(owner);
-        for (NotificationChannel channel : channels) {
-            preferences.change(TestNotification.TYPE, channel, false);
-        }
+        List<NotificationChannel> off = List.of(channels);
+        preferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true),
+                !off.contains(NotificationChannel.PUSH), !off.contains(NotificationChannel.EMAIL));
         lenient().when(preferencesRepository.findByUser(owner)).thenReturn(Optional.of(preferences));
     }
 

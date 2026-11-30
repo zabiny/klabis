@@ -70,7 +70,7 @@ class NotificationRendererTest {
     void rendersFeed() {
         TestNotification notification = guardianCopy();
 
-        RenderedNotification rendered = renderer.render(notification, NotificationChannel.FEED);
+        RenderedNotification rendered = renderer.render(notification, NotificationChannel.FEED, "");
 
         assertThat(rendered.title()).isEqualTo("Titulek feed: Jan Novák");
         assertThat(rendered.text()).isEqualTo("Text feed: zůstatek pro Jan Novák odkaz /test-targets/" + MINOR.uuid());
@@ -79,7 +79,7 @@ class NotificationRendererTest {
     @Test
     @DisplayName("renders the push templates")
     void rendersPush() {
-        RenderedNotification rendered = renderer.render(guardianCopy(), NotificationChannel.PUSH);
+        RenderedNotification rendered = renderer.render(guardianCopy(), NotificationChannel.PUSH, "");
 
         assertThat(rendered.title()).isEqualTo("Titulek push: Jan Novák");
         assertThat(rendered.text()).isEqualTo("Text push: zůstatek");
@@ -88,7 +88,7 @@ class NotificationRendererTest {
     @Test
     @DisplayName("renders the e-mail subject and the HTML body")
     void rendersEmail() {
-        RenderedNotification rendered = renderer.render(guardianCopy(), NotificationChannel.EMAIL);
+        RenderedNotification rendered = renderer.render(guardianCopy(), NotificationChannel.EMAIL, "");
 
         assertThat(rendered.title()).isEqualTo("Titulek email: Jan Novák");
         assertThat(rendered.text()).contains("<span>zůstatek</span>").contains("href=\"/test-targets/" + MINOR.uuid() + "\"");
@@ -107,7 +107,7 @@ class NotificationRendererTest {
     void contextHoldsCommonAttributes() {
         TestNotification notification = guardianCopy();
 
-        Map<String, Object> context = messageFactory.templateContext(notification);
+        Map<String, Object> context = messageFactory.templateContext(notification, "");
 
         assertThat(context)
                 .containsEntry("notificationId", notification.getId().value())

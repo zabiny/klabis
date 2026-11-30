@@ -9,7 +9,7 @@ public class DefaultAddresseeNotification extends Notification {
     public static final NotificationType TYPE = new NotificationType("default-addressee");
 
     public DefaultAddresseeNotification(UserId recipient, Instant occurredAt) {
-        super(recipient, occurredAt);
+        super(recipient, recipient, occurredAt);
     }
 
     private DefaultAddresseeNotification(NewNotificationData common) {

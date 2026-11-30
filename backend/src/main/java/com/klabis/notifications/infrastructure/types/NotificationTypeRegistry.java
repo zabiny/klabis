@@ -5,22 +5,29 @@ import com.klabis.notifications.domain.NotificationType;
 import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 public class NotificationTypeRegistry {
 
-    private final Map<NotificationType, NotificationTypeHandler<?, ?>> handlers = new HashMap<>();
+    private final Map<NotificationType, NotificationTypeHandler<?, ?>> handlers;
+    private final List<NotificationTypeHandler<?, ?>> sorted;
 
     public NotificationTypeRegistry(List<NotificationTypeHandler<?, ?>> handlerBeans) {
-        for (NotificationTypeHandler<?, ?> handler : handlerBeans) {
-            if (handlers.putIfAbsent(handler.type(), handler) != null) {
-                throw new IllegalStateException("Duplicate notification type handler for type '" + handler.type() + "'");
-            }
-        }
+        this.handlers = handlerBeans.stream().collect(Collectors.toUnmodifiableMap(
+                NotificationTypeHandler::type,
+                Function.identity(),
+                (first, second) -> {
+                    throw new IllegalStateException(
+                            "Duplicate notification type handler for type '" + first.type() + "'");
+                }));
+        this.sorted = handlerBeans.stream()
+                .sorted(Comparator.comparingInt(NotificationTypeHandler::displayOrder))
+                .toList();
     }
 
     public Optional<NotificationTypeHandler<?, ?>> findHandler(NotificationType type) {
@@ -38,8 +45,6 @@ public class NotificationTypeRegistry {
     }
 
     public List<NotificationTypeHandler<?, ?>> all() {
-        return handlers.values().stream()
-                .sorted(Comparator.comparingInt(NotificationTypeHandler::displayOrder))
-                .toList();
+        return sorted;
     }
 }

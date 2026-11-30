@@ -10,6 +10,7 @@ import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.application.NotificationProperties;
+import com.klabis.notifications.domain.ChannelDefaults;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationCreated;
 import com.klabis.notifications.domain.NotificationFilter;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -74,7 +76,8 @@ class EmailDeliveryListenerTest {
         lenient().when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
         NotificationTypeRegistry registry = new NotificationTypeRegistry(List.of(new TestNotificationHandler()));
         listener = new EmailDeliveryListener(notificationRepository, new DeliveryPolicy(registry, preferencesRepository, members),
-                renderer, members, legalGuardians, emailService, new NotificationProperties(BASE_URL + "/"));
+                renderer, members, new GuardianContacts(legalGuardians), emailService,
+                new NotificationProperties(BASE_URL + "/", Duration.ofDays(90)));
     }
 
     private NotificationCreated event() {
@@ -91,7 +94,7 @@ class EmailDeliveryListenerTest {
     void emailOn() {
         memberWithEmail("jan@example.org");
         when(renderer.render(notification, NotificationChannel.EMAIL, BASE_URL))
-                .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>"));
+                .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>", null));
 
         listener.on(event());
 
@@ -102,7 +105,7 @@ class EmailDeliveryListenerTest {
     @DisplayName("sends nothing when the addressee switched e-mail off")
     void emailOff() {
         NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-        preferences.change(TestNotification.TYPE, NotificationChannel.EMAIL, false);
+        preferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true), true, false);
         when(preferencesRepository.findByUser(USER)).thenReturn(Optional.of(preferences));
 
         listener.on(event());
@@ -135,7 +138,8 @@ class EmailDeliveryListenerTest {
     void unknownType() {
         EmailDeliveryListener withoutHandlers = new EmailDeliveryListener(notificationRepository,
                 new DeliveryPolicy(new NotificationTypeRegistry(List.of()), preferencesRepository, members), renderer,
-                members, legalGuardians, emailService, new NotificationProperties(BASE_URL));
+                members, new GuardianContacts(legalGuardians), emailService,
+                new NotificationProperties(BASE_URL, Duration.ofDays(90)));
 
         withoutHandlers.on(event());
 
@@ -147,7 +151,7 @@ class EmailDeliveryListenerTest {
     void suspendedMemberStillReceives() {
         memberWithEmail("suspended@example.org");
         when(renderer.render(notification, NotificationChannel.EMAIL, BASE_URL))
-                .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>"));
+                .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>", null));
 
         listener.on(event());
 
@@ -168,7 +172,7 @@ class EmailDeliveryListenerTest {
     void failingEmailService() {
         memberWithEmail("jan@example.org");
         when(renderer.render(notification, NotificationChannel.EMAIL, BASE_URL))
-                .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>"));
+                .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>", null));
         doThrow(new IllegalStateException("smtp down")).when(emailService).send(any());
 
         assertThatCode(() -> listener.on(event())).doesNotThrowAnyException();
@@ -187,7 +191,7 @@ class EmailDeliveryListenerTest {
     void minorWithOwnEmail() {
         memberWithEmail("kuba@example.org");
         when(renderer.render(notification, NotificationChannel.EMAIL, BASE_URL))
-                .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>"));
+                .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>", null));
 
         listener.on(event());
 
@@ -219,7 +223,7 @@ class EmailDeliveryListenerTest {
                     new LegalGuardianContactDto(UUID.randomUUID(), "Jiný", "Rodič", "other@example.org"),
                     new LegalGuardianContactDto(guardian.uuid(), "Eva", "Svobodová", "eva@example.org")));
             when(renderer.render(copy, NotificationChannel.EMAIL, BASE_URL))
-                    .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>"));
+                    .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>", null));
 
             listener.on(copyEvent());
 
@@ -230,12 +234,12 @@ class EmailDeliveryListenerTest {
         @DisplayName("is sent although the guardian's own settings switched e-mail off, when the minor's allow it")
         void guardianOwnSettingsIgnored() {
             NotificationPreferences guardianPreferences = NotificationPreferences.forUser(guardian);
-            guardianPreferences.change(TestNotification.TYPE, NotificationChannel.EMAIL, false);
+            guardianPreferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true), true, false);
             lenient().when(preferencesRepository.findByUser(guardian)).thenReturn(Optional.of(guardianPreferences));
             when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
                     new LegalGuardianContactDto(guardian.uuid(), "Eva", "Svobodová", "eva@example.org")));
             when(renderer.render(copy, NotificationChannel.EMAIL, BASE_URL))
-                    .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>"));
+                    .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>", null));
 
             listener.on(copyEvent());
 
@@ -246,7 +250,7 @@ class EmailDeliveryListenerTest {
         @DisplayName("is not sent when the minor switched e-mail off")
         void minorSettingsOff() {
             NotificationPreferences minorPreferences = NotificationPreferences.forUser(USER);
-            minorPreferences.change(TestNotification.TYPE, NotificationChannel.EMAIL, false);
+            minorPreferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true), true, false);
             when(preferencesRepository.findByUser(USER)).thenReturn(Optional.of(minorPreferences));
 
             listener.on(copyEvent());
@@ -268,6 +272,6 @@ class EmailDeliveryListenerTest {
     @Test
     @DisplayName("trims a trailing slash of the configured base URL")
     void trimsTrailingSlash() {
-        assertThat(new NotificationProperties("https://a.example/").baseUrl()).isEqualTo("https://a.example");
+        assertThat(new NotificationProperties("https://a.example/", Duration.ofDays(90)).baseUrl()).isEqualTo("https://a.example");
     }
 }

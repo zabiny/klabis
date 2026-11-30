@@ -22,7 +22,7 @@ const ADMIN_RELS = new Set(['admin', 'training-groups', 'legalGuardianGroups', '
 export const EVENT_SETTINGS_TAB_RELS = ['disciplines', 'event-types', 'category-presets'] as const;
 const EVENT_SETTINGS_REL = 'event-settings';
 
-const PERSONAL_RELS = new Set(['profile', 'notificationFeed', 'unreadNotificationCount']);
+const PERSONAL_RELS = new Set(['profile']);
 
 const navLabels = labels.nav as Record<string, string>;
 
@@ -35,6 +35,7 @@ const ROUTE_OVERRIDES: Record<string, string> = {settings: NOTIFICATION_SETTINGS
 const NOT_IN_BOTTOM_NAV = new Set(['settings']);
 
 const SYSTEM_RELS = new Set(['self', 'curies', 'orisClubKey']);
+const NOTIFICATION_RELS = new Set(['notificationFeed', 'unreadNotificationCount']);
 const isEventSettingsTabRel = (rel: string) => (EVENT_SETTINGS_TAB_RELS as readonly string[]).includes(rel);
 
 function toItems(response: HalResponse): NavigationItem[] {
@@ -45,7 +46,7 @@ function toItems(response: HalResponse): NavigationItem[] {
     const items: NavigationItem[] = [];
 
     Object.entries(response._links).forEach(([rel, linkOrLinks]) => {
-        if (SYSTEM_RELS.has(rel)) {
+        if (SYSTEM_RELS.has(rel) || NOTIFICATION_RELS.has(rel)) {
             return;
         }
 

@@ -60,6 +60,42 @@ describe('NotificationPreferencesTable', () => {
         expect(screen.getByRole('button', {name: labels.buttons.save})).toBeEnabled();
     });
 
+    it('keeps unsaved edits when the preferences are refetched unchanged', async () => {
+        const {rerender} = renderTable();
+        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
+
+        rerender(<NotificationPreferencesTable heading={labels.notifications.preferencesHeading} preferences={preferences.map(row => ({...row}))} updateTarget={TARGET}/>);
+
+        expect(screen.getByRole('switch', {name: 'Jiný typ: Push'})).toBeChecked();
+        expect(screen.getByRole('button', {name: labels.buttons.save})).toBeEnabled();
+    });
+
+    it('disables save again when a switch is toggled back', async () => {
+        renderTable();
+
+        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
+        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
+
+        expect(screen.getByRole('switch', {name: 'Jiný typ: Push'})).not.toBeChecked();
+        expect(screen.getByRole('button', {name: labels.buttons.save})).toBeDisabled();
+    });
+
+    it('shows the saved message and disables save again once saved', async () => {
+        mutate.mockImplementation((_vars, options) => options?.onSuccess?.());
+        const {rerender} = renderTable();
+        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
+        await userEvent.click(screen.getByRole('button', {name: labels.buttons.save}));
+
+        expect(screen.getByRole('switch', {name: 'Jiný typ: Push'})).toBeChecked();
+
+        const saved = preferences.map(row => row.type === 'other' ? {...row, push: true} : row);
+        rerender(<NotificationPreferencesTable heading={labels.notifications.preferencesHeading} preferences={saved} updateTarget={TARGET}/>);
+
+        expect(screen.getByText(labels.notifications.preferencesSaved)).toBeInTheDocument();
+        expect(screen.getByRole('switch', {name: 'Jiný typ: Push'})).toBeChecked();
+        expect(screen.getByRole('button', {name: labels.buttons.save})).toBeDisabled();
+    });
+
     it('is read-only without the update template', () => {
         renderTable(false);
 

@@ -79,8 +79,7 @@ const Layout = () => {
     const bottomNavItems = mainItems.filter(item => item.bottomNav !== false)
     const adminItems = menuItems.filter(item => item.section === 'admin')
     const profileHref = menuItems.find(item => item.rel === 'profile')?.href
-    const notificationFeedHref = menuItems.find(item => item.rel === 'notificationFeed')?.href
-    const unreadNotificationCountHref = menuItems.find(item => item.rel === 'unreadNotificationCount')?.href
+    const {data: notificationFeedHref} = useRootLinkHref('notificationFeed')
     const {data: settingsApiHref} = useRootLinkHref('settings')
     usePushReregistration(settingsApiHref)
 
@@ -158,7 +157,7 @@ const Layout = () => {
                             )
                         )}
 
-                        {notificationFeedHref && <NotificationBell unreadCountHref={unreadNotificationCountHref}/>}
+                        {notificationFeedHref && <NotificationBell/>}
 
                         {/* Theme toggle */}
                         <ThemeToggle className="border border-zinc-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800" />

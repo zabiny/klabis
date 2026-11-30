@@ -60,6 +60,7 @@ const mockMatchMedia = (isLargeScreen: boolean) => {
 }
 
 const useRootNavigation = vi.mocked(RootNavigationModule.useRootNavigation)
+const useRootLinkHref = vi.mocked(RootNavigationModule.useRootLinkHref)
 const useAuth = vi.mocked(AuthContextModule.useAuth)
 
 // Helper to create a complete UseQueryResult mock
@@ -93,6 +94,7 @@ describe('Layout - Responsive Sidebar', () => {
     beforeEach(() => {
         // Clear mocks first, before setting up new ones
         vi.clearAllMocks()
+        useRootLinkHref.mockReturnValue({data: undefined} as never)
 
         queryClient = new QueryClient({
             defaultOptions: {
@@ -182,12 +184,9 @@ describe('Layout - Responsive Sidebar', () => {
         })
 
         it('is shown when the root carries the notification feed', async () => {
-            useRootNavigation.mockReturnValue(
-                createMockQueryResult([
-                    {rel: 'members', href: '/members', label: 'Members', section: 'main'},
-                    {rel: 'notificationFeed', href: '/notifications/feed', label: 'notificationFeed', section: 'personal'},
-                ])
-            )
+            useRootLinkHref.mockImplementation(((rel: string) => ({
+                data: rel === 'notificationFeed' ? '/api/notifications/feed' : undefined,
+            })) as never)
             renderLayout()
 
             expect(await screen.findByRole('link', {name: 'Notifikace'})).toHaveAttribute('href', '/notifications')

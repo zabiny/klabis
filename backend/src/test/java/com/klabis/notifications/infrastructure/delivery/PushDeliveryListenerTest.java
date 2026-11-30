@@ -7,6 +7,7 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.PushMessage;
 import com.klabis.notifications.PushNotifications;
+import com.klabis.notifications.domain.ChannelDefaults;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationCreated;
 import com.klabis.notifications.domain.NotificationFilter;
@@ -14,7 +15,6 @@ import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
 import com.klabis.notifications.domain.NotificationRepository;
 import com.klabis.notifications.domain.TestNotification;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
@@ -55,8 +55,6 @@ class PushDeliveryListenerTest {
     @Mock
     private NotificationRenderer renderer;
     @Mock
-    private NotificationMessageFactory messageFactory;
-    @Mock
     private PushNotifications pushNotifications;
     @Mock
     private Members members;
@@ -72,7 +70,8 @@ class PushDeliveryListenerTest {
         lenient().when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(notification));
         NotificationTypeRegistry registry = new NotificationTypeRegistry(List.of(new TestNotificationHandler()));
         listener = new PushDeliveryListener(notificationRepository,
-                new DeliveryPolicy(registry, preferencesRepository, members), renderer, messageFactory, pushNotifications, legalGuardians);
+                new DeliveryPolicy(registry, preferencesRepository, members), renderer, pushNotifications,
+                new GuardianContacts(legalGuardians));
     }
 
     private NotificationCreated event() {
@@ -83,8 +82,7 @@ class PushDeliveryListenerTest {
     @DisplayName("sends the rendered push to the recipient with the page path as target when push is on")
     void pushOn() {
         when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
-        when(renderer.render(notification, NotificationChannel.PUSH)).thenReturn(new RenderedNotification("Titulek", "Text"));
-        when(messageFactory.targetPath(notification)).thenReturn(Optional.of("/test-targets/1"));
+        when(renderer.render(notification, NotificationChannel.PUSH, "")).thenReturn(new RenderedNotification("Titulek", "Text", "/test-targets/1"));
 
         listener.on(event());
 
@@ -97,7 +95,7 @@ class PushDeliveryListenerTest {
     @DisplayName("sends nothing when the addressee switched push off")
     void pushOff() {
         NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-        preferences.change(TestNotification.TYPE, NotificationChannel.PUSH, false);
+        preferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true), false, true);
         when(preferencesRepository.findByUser(USER)).thenReturn(Optional.of(preferences));
 
         listener.on(event());
@@ -124,13 +122,12 @@ class PushDeliveryListenerTest {
         when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(copy));
         lenient().when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
         NotificationPreferences guardianPreferences = NotificationPreferences.forUser(guardian);
-        guardianPreferences.change(TestNotification.TYPE, NotificationChannel.PUSH, false);
+        guardianPreferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true), false, true);
         lenient().when(preferencesRepository.findByUser(guardian)).thenReturn(Optional.of(guardianPreferences));
         when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
         when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
                 new LegalGuardianContactDto(guardian.uuid(), "Eva", "Svobodová", "eva@example.org")));
-        when(renderer.render(copy, NotificationChannel.PUSH)).thenReturn(new RenderedNotification("T", "X"));
-        when(messageFactory.targetPath(copy)).thenReturn(Optional.empty());
+        when(renderer.render(copy, NotificationChannel.PUSH, "")).thenReturn(new RenderedNotification("T", "X", null));
 
         listener.on(new NotificationCreated(UUID.randomUUID(), copy.getId(), copy.getOccurredAt()));
 
@@ -156,7 +153,7 @@ class PushDeliveryListenerTest {
     void unknownType() {
         PushDeliveryListener withoutHandlers = new PushDeliveryListener(notificationRepository,
                 new DeliveryPolicy(new NotificationTypeRegistry(List.of()), preferencesRepository, members), renderer,
-                messageFactory, pushNotifications, legalGuardians);
+                pushNotifications, new GuardianContacts(legalGuardians));
 
         withoutHandlers.on(event());
 
@@ -177,8 +174,7 @@ class PushDeliveryListenerTest {
     @DisplayName("keeps the type default when the user has no stored settings")
     void defaultsApply() {
         when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
-        when(renderer.render(notification, NotificationChannel.PUSH)).thenReturn(new RenderedNotification("T", "X"));
-        when(messageFactory.targetPath(notification)).thenReturn(Optional.empty());
+        when(renderer.render(notification, NotificationChannel.PUSH, "")).thenReturn(new RenderedNotification("T", "X", null));
 
         listener.on(event());
 
@@ -189,7 +185,7 @@ class PushDeliveryListenerTest {
     @DisplayName("a failing renderer does not propagate")
     void failingRenderer() {
         when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
-        when(renderer.render(notification, NotificationChannel.PUSH)).thenThrow(new IllegalStateException("boom"));
+        when(renderer.render(notification, NotificationChannel.PUSH, "")).thenThrow(new IllegalStateException("boom"));
 
         assertThatCode(() -> listener.on(event())).doesNotThrowAnyException();
     }
@@ -198,8 +194,7 @@ class PushDeliveryListenerTest {
     @DisplayName("a failing push sender does not propagate")
     void failingSender() {
         when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
-        when(renderer.render(notification, NotificationChannel.PUSH)).thenReturn(new RenderedNotification("T", "X"));
-        when(messageFactory.targetPath(notification)).thenReturn(Optional.empty());
+        when(renderer.render(notification, NotificationChannel.PUSH, "")).thenReturn(new RenderedNotification("T", "X", null));
         doThrow(new IllegalStateException("boom")).when(pushNotifications).send(any(), any());
 
         assertThatCode(() -> listener.on(event())).doesNotThrowAnyException();

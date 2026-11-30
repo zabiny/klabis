@@ -31,7 +31,6 @@ import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.PushEndpoint;
 import com.klabis.notifications.domain.PushKeys;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
 import com.klabis.notifications.infrastructure.types.NotificationTypeHandler;
@@ -49,6 +48,7 @@ import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.PagedModel;
+import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -62,6 +62,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import static com.klabis.notifications.infrastructure.restapi.NotificationLinks.addSelfWithAffordances;
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
@@ -79,7 +80,6 @@ class NotificationController implements NotificationsApi {
     private final PushNotifications pushNotifications;
     private final NotificationFeedPort feedPort;
     private final NotificationRenderer renderer;
-    private final NotificationMessageFactory messageFactory;
     private final NotificationPreferencesPort preferencesPort;
     private final NotificationTypeRegistry registry;
     private final AuthorizationEvaluator authorizationEvaluator;
@@ -87,7 +87,7 @@ class NotificationController implements NotificationsApi {
 
     NotificationController(NotificationDevicesPort devicesPort, VapidProperties vapidProperties,
                            PushNotifications pushNotifications, NotificationFeedPort feedPort,
-                           NotificationRenderer renderer, NotificationMessageFactory messageFactory,
+                           NotificationRenderer renderer,
                            NotificationPreferencesPort preferencesPort, NotificationTypeRegistry registry,
                            AuthorizationEvaluator authorizationEvaluator, Members members) {
         this.devicesPort = devicesPort;
@@ -95,7 +95,6 @@ class NotificationController implements NotificationsApi {
         this.vapidProperties = vapidProperties;
         this.feedPort = feedPort;
         this.renderer = renderer;
-        this.messageFactory = messageFactory;
         this.preferencesPort = preferencesPort;
         this.registry = registry;
         this.authorizationEvaluator = authorizationEvaluator;
@@ -121,7 +120,7 @@ class NotificationController implements NotificationsApi {
                 .pushAvailable(pushAvailable)
                 .managedByGuardians(!authorizationEvaluator.has(Authority.NOTIFICATIONS_MANAGE_SETTINGS,
                         TargetRef.member(currentUserId.uuid())))
-                .preferences(registry.all().stream().map(handler -> toRow(handler, preferences)).toList())
+                .preferences(preferenceRows(preferences))
                 .devices(devices)
                 .minors(managedMinors(currentUserId))
                 .build();
@@ -154,7 +153,7 @@ class NotificationController implements NotificationsApi {
                 .memberId(member.memberId())
                 .firstName(member.firstName())
                 .lastName(member.lastName())
-                .preferences(registry.all().stream().map(handler -> toRow(handler, preferences)).toList())
+                .preferences(preferenceRows(preferences))
                 .build();
     }
 
@@ -245,18 +244,19 @@ class NotificationController implements NotificationsApi {
         return ResponseEntity.noContent().build();
     }
 
-    private static NotificationPreference toRow(NotificationTypeHandler<?, ?> handler,
-                                                NotificationPreferences preferences) {
-        return NotificationPreferenceBuilder.builder()
-                .type(handler.type().key())
-                .label(handler.label())
-                .push(preferences.isEnabled(handler.type(), NotificationChannel.PUSH, handler.defaults()))
-                .email(preferences.isEnabled(handler.type(), NotificationChannel.EMAIL, handler.defaults()))
-                .build();
+    private List<NotificationPreference> preferenceRows(NotificationPreferences preferences) {
+        return registry.all().stream()
+                .map(handler -> NotificationPreferenceBuilder.builder()
+                        .type(handler.type().key())
+                        .label(handler.label())
+                        .push(preferences.isEnabled(handler.type(), NotificationChannel.PUSH, handler.defaults()))
+                        .email(preferences.isEnabled(handler.type(), NotificationChannel.EMAIL, handler.defaults()))
+                        .build())
+                .toList();
     }
 
     private NotificationFeedItem toFeedItem(Notification notification) {
-        RenderedNotification rendered = renderer.render(notification, NotificationChannel.FEED);
+        RenderedNotification rendered = renderer.render(notification, NotificationChannel.FEED, "");
         return NotificationFeedItemBuilder.builder()
                 .id(notification.getId().value())
                 .type(notification.getType().key())
@@ -264,8 +264,18 @@ class NotificationController implements NotificationsApi {
                 .text(rendered.text())
                 .createdAt(notification.getOccurredAt())
                 .read(notification.isRead())
-                .targetPath(messageFactory.targetPath(notification).orElse(null))
+                .targetPath(rendered.targetPath())
                 .build();
+    }
+}
+
+final class NotificationLinks {
+
+    private NotificationLinks() {
+    }
+
+    static void addSelfWithAffordances(RepresentationModel<?> model, Object invocation) {
+        klabisLinkTo(invocation).ifPresent(link -> model.add(link.withSelfRel().andAffordances(klabisAfford(invocation))));
     }
 }
 
@@ -300,8 +310,8 @@ class NotificationFeedItemPostprocessor extends ModelWithDomainPostprocessor<Not
         if (notification.isRead()) {
             return;
         }
-        var markRead = methodOn(NotificationsApi.class).markNotificationRead(notification.getId().value(), null);
-        klabisLinkTo(markRead).ifPresent(link -> model.add(link.withSelfRel().andAffordances(klabisAfford(markRead))));
+        addSelfWithAffordances(model,
+                methodOn(NotificationsApi.class).markNotificationRead(notification.getId().value(), null));
     }
 }
 
@@ -313,22 +323,17 @@ class NotificationSettingsPostprocessor implements RepresentationModelProcessor<
         NotificationSettings settings = model.getContent();
         UUID userId = HalResponseContext.findContext(SettingsState.class).map(SettingsState::userId)
                 .orElseThrow(() -> new IllegalStateException("Notification settings rendered without SettingsState"));
-        if (settings == null) {
-            return model;
+        var affordances = new ArrayList<>(klabisAfford(
+                methodOn(NotificationsApi.class).updateNotificationPreferences(userId, null)));
+        if (settings.pushAvailable()) {
+            affordances.addAll(klabisAfford(
+                    methodOn(NotificationsApi.class).registerNotificationDevice(null, null, null)));
+            if (!settings.devices().isEmpty()) {
+                affordances.addAll(klabisAfford(methodOn(NotificationsApi.class).sendTestNotification(null)));
+            }
         }
         klabisLinkTo(methodOn(NotificationsApi.class).getNotificationSettings(null))
-                .ifPresent(link -> {
-                    var affordances = new ArrayList<>(klabisAfford(
-                            methodOn(NotificationsApi.class).updateNotificationPreferences(userId, null)));
-                    if (settings.pushAvailable()) {
-                        affordances.addAll(klabisAfford(
-                                methodOn(NotificationsApi.class).registerNotificationDevice(null, null, null)));
-                        if (!settings.devices().isEmpty()) {
-                            affordances.addAll(klabisAfford(methodOn(NotificationsApi.class).sendTestNotification(null)));
-                        }
-                    }
-                    model.add(link.withSelfRel().andAffordances(affordances));
-                });
+                .ifPresent(link -> model.add(link.withSelfRel().andAffordances(affordances)));
         return model;
     }
 }
@@ -340,8 +345,7 @@ class NotificationMinorSettingsPostprocessor
     @Override
     public EntityModel<NotificationMinorSettings> process(EntityModel<NotificationMinorSettings> model) {
         UUID memberId = model.getContent().memberId();
-        var update = methodOn(NotificationsApi.class).updateNotificationPreferences(memberId, null);
-        klabisLinkTo(update).ifPresent(link -> model.add(link.withSelfRel().andAffordances(klabisAfford(update))));
+        addSelfWithAffordances(model, methodOn(NotificationsApi.class).updateNotificationPreferences(memberId, null));
         return model;
     }
 }
@@ -353,15 +357,6 @@ class NotificationsRootPostprocessor implements RepresentationModelProcessor<Ent
     public EntityModel<RootModel> process(EntityModel<RootModel> model) {
         klabisLinkTo(methodOn(NotificationsApi.class).getNotificationSettings(null))
                 .ifPresent(link -> model.add(link.withRel("settings")));
-        return model;
-    }
-}
-
-@MvcComponent
-class NotificationFeedRootPostprocessor implements RepresentationModelProcessor<EntityModel<RootModel>> {
-
-    @Override
-    public EntityModel<RootModel> process(EntityModel<RootModel> model) {
         klabisLinkTo(methodOn(NotificationsApi.class).getNotificationFeed(Pageable.unpaged(), null))
                 .ifPresent(link -> model.add(link.withRel("notificationFeed")));
         klabisLinkTo(methodOn(NotificationsApi.class).getUnreadNotificationCount(null))
@@ -376,9 +371,7 @@ class NotificationDeviceItemPostprocessor implements RepresentationModelProcesso
     @Override
     public EntityModel<NotificationDevice> process(EntityModel<NotificationDevice> model) {
         UUID deviceId = model.getContent().id();
-        var removeDevice = methodOn(NotificationsApi.class).removeNotificationDevice(deviceId, null);
-        klabisLinkTo(removeDevice)
-                .ifPresent(link -> model.add(link.withSelfRel().andAffordances(klabisAfford(removeDevice))));
+        addSelfWithAffordances(model, methodOn(NotificationsApi.class).removeNotificationDevice(deviceId, null));
         return model;
     }
 }

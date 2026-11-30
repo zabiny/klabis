@@ -20,6 +20,7 @@ import java.util.Optional;
 @Component
 public class NotificationMessageFactory {
 
+    public static final String TARGET_PATH = "targetPath";
     private static final String API_PREFIX = "/api";
 
     private final NotificationTypeRegistry registry;
@@ -28,10 +29,6 @@ public class NotificationMessageFactory {
     NotificationMessageFactory(NotificationTypeRegistry registry, Members members) {
         this.registry = registry;
         this.members = members;
-    }
-
-    public Map<String, Object> templateContext(Notification notification) {
-        return templateContext(notification, "");
     }
 
     public Map<String, Object> templateContext(Notification notification, String linkPrefix) {
@@ -48,7 +45,9 @@ public class NotificationMessageFactory {
         context.put("recipient", person(recipient, names));
         context.put("addressee", person(addressee, names));
         context.put("forGuardian", notification.isForGuardian());
-        context.put("link", targetPath(notification).map(path -> linkPrefix + path).orElse(null));
+        String targetPath = targetPath(notification).orElse(null);
+        context.put(TARGET_PATH, targetPath);
+        context.put("link", targetPath != null ? linkPrefix + targetPath : null);
         return context;
     }
 

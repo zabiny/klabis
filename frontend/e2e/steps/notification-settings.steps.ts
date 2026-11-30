@@ -18,17 +18,14 @@ const openSettings = async (page: Page, persona: Persona, actAs: (persona: Perso
     await expect(page.getByRole('switch').first()).toBeVisible();
 };
 
-const saveWhenChanged = async (page: Page) => {
-    const save = action(page, 'Uložit změny').first();
-    if (await save.isEnabled()) {
-        await submitWith(page, save);
-    }
-};
-
-// The set-up goes through the settings screen: the API client has no PUT and the preferences are the member's own.
+// The saved state is awaited through the confirmation, so a following step does not edit while the page still refreshes.
 const setChannel = async (page: Page, type: string, channel: Channel, on: boolean) => {
-    await channelSwitch(page, type, channel).setChecked(on);
-    await saveWhenChanged(page);
+    const toggle = channelSwitch(page, type, channel);
+    if ((await toggle.isChecked()) === on) return;
+    await toggle.setChecked(on);
+    await submitWith(page, action(page, 'Uložit změny').first());
+    await expect(page.getByText('Nastavení notifikací bylo uloženo.')).toBeVisible();
+    await expect(toggle).toBeChecked({checked: on});
 };
 
 Given('e-mail is switched on for the notification type {string} of {persona}', async ({page, actAs}, type: string, persona: Persona) => {

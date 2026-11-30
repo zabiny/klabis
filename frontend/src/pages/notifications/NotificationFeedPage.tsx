@@ -6,7 +6,7 @@ import {Button, Card} from '../../components/UI';
 import {HalRouteProvider} from '../../contexts/HalRouteContext';
 import {embeddedItems} from '../../hooks/useHalCollection';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
-import {useRootNavigation} from '../../hooks/useRootNavigation';
+import {useRootLinkHref} from '../../hooks/useRootNavigation';
 import {labels} from '../../localization';
 import {formatDateTime} from '../../utils/dateUtils';
 import {HalPageGate} from '../HalPageGate';
@@ -14,9 +14,10 @@ import {NOTIFICATION_SETTINGS_ROUTE} from './settingsRoutes';
 
 const NotificationRow = ({notification, onOpen}: {
     notification: GetNotificationFeedItemResource;
-    onOpen: (notification: GetNotificationFeedItemResource) => void;
+    onOpen: (notification: GetNotificationFeedItemResource, markReadTarget: string | undefined) => void;
 }): ReactElement => {
-    const interactive = !!notification.targetPath || !!halResource(notification).template('markNotificationRead');
+    const markReadTarget = halResource(notification).template('markNotificationRead')?.href;
+    const interactive = !!notification.targetPath || !!markReadTarget;
     const card = (
         <Card className={notification.read ? 'p-4' : 'p-4 border-l-4 border-l-primary bg-primary-subtle'}>
             <div className="flex items-start justify-between gap-4">
@@ -43,7 +44,7 @@ const NotificationRow = ({notification, onOpen}: {
     );
 
     return interactive
-        ? <button type="button" className="w-full text-left" onClick={() => onOpen(notification)}>{card}</button>
+        ? <button type="button" className="w-full text-left" onClick={() => onOpen(notification, markReadTarget)}>{card}</button>
         : card;
 };
 
@@ -53,13 +54,12 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
     const notifications = embeddedItems<GetNotificationFeedItemResource>(feed);
     const markAllReadTarget = halResource(feed).template('markAllNotificationsRead')?.href;
 
-    const open = (notification: GetNotificationFeedItemResource) => {
+    const open = (notification: GetNotificationFeedItemResource, markReadTarget: string | undefined) => {
         const goToTarget = () => {
             if (notification.targetPath) {
                 navigate(notification.targetPath);
             }
         };
-        const markReadTarget = halResource(notification).template('markNotificationRead')?.href;
         if (markReadTarget) {
             mutate({url: markReadTarget}, {onSettled: goToTarget});
         } else {
@@ -107,8 +107,7 @@ export const NotificationFeedView = (): ReactElement => (
 );
 
 export const NotificationFeedPage = (): ReactElement | null => {
-    const {data: menuItems} = useRootNavigation();
-    const feedHref = menuItems?.find(item => item.rel === 'notificationFeed')?.href;
+    const {data: feedHref} = useRootLinkHref('notificationFeed');
 
     if (!feedHref) {
         return null;

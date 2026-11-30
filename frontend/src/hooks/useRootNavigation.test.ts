@@ -53,6 +53,16 @@ describe('useRootNavigation — non-menu rels', () => {
 
         expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
     });
+
+    it('never turns the notification links into menu items', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'notificationFeed', 'unreadNotificationCount']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
+    });
 });
 
 describe('useRootNavigation — section assignment', () => {

@@ -1,7 +1,5 @@
 package com.klabis.notifications.infrastructure.delivery;
 
-import com.klabis.members.LegalGuardians;
-import com.klabis.members.MemberId;
 import com.klabis.notifications.PushMessage;
 import com.klabis.notifications.PushNotifications;
 import com.klabis.notifications.domain.Notification;
@@ -9,7 +7,6 @@ import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationCreated;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationRepository;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
 import org.slf4j.Logger;
@@ -25,19 +22,17 @@ class PushDeliveryListener {
     private final NotificationRepository notificationRepository;
     private final DeliveryPolicy deliveryPolicy;
     private final NotificationRenderer renderer;
-    private final NotificationMessageFactory messageFactory;
     private final PushNotifications pushNotifications;
-    private final LegalGuardians legalGuardians;
+    private final GuardianContacts guardianContacts;
 
     PushDeliveryListener(NotificationRepository notificationRepository, DeliveryPolicy deliveryPolicy,
-                         NotificationRenderer renderer, NotificationMessageFactory messageFactory,
-                         PushNotifications pushNotifications, LegalGuardians legalGuardians) {
+                         NotificationRenderer renderer, PushNotifications pushNotifications,
+                         GuardianContacts guardianContacts) {
         this.notificationRepository = notificationRepository;
         this.deliveryPolicy = deliveryPolicy;
         this.renderer = renderer;
-        this.messageFactory = messageFactory;
         this.pushNotifications = pushNotifications;
-        this.legalGuardians = legalGuardians;
+        this.guardianContacts = guardianContacts;
     }
 
     @ApplicationModuleListener
@@ -54,16 +49,14 @@ class PushDeliveryListener {
                 .filter(notification -> deliveryPolicy.isDeliveredBy(notification, NotificationChannel.PUSH))
                 .filter(this::isRecipientStillAllowed)
                 .ifPresent(notification -> {
-                    RenderedNotification rendered = renderer.render(notification, NotificationChannel.PUSH);
-                    String targetPath = messageFactory.targetPath(notification).orElse(null);
+                    RenderedNotification rendered = renderer.render(notification, NotificationChannel.PUSH, "");
                     pushNotifications.send(notification.getRecipient(),
-                            new PushMessage(rendered.title(), rendered.text(), targetPath));
+                            new PushMessage(rendered.title(), rendered.text(), rendered.targetPath()));
                 });
     }
 
     private boolean isRecipientStillAllowed(Notification notification) {
         return !notification.isForGuardian()
-                || legalGuardians.guardiansOf(MemberId.fromUserId(notification.addressee())).stream()
-                .anyMatch(guardian -> guardian.userId().equals(notification.getRecipient().uuid()));
+                || guardianContacts.contactOf(notification).isPresent();
     }
 }

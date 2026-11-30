@@ -80,7 +80,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("feed names the addressee and states the new balance in Kč")
     void feed() {
-        RenderedNotification rendered = renderer.render(forOwner("-50"), NotificationChannel.FEED);
+        RenderedNotification rendered = renderer.render(forOwner("-50"), NotificationChannel.FEED, "");
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).isEqualTo("Zůstatek na účtu Jan Novák je -50 Kč.");
@@ -89,7 +89,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("guardian copy of the feed names the child")
     void feedForGuardian() {
-        RenderedNotification rendered = renderer.render(forGuardian("-30.5"), NotificationChannel.FEED);
+        RenderedNotification rendered = renderer.render(forGuardian("-30.5"), NotificationChannel.FEED, "");
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).isEqualTo("Zůstatek na účtu Jan Novák je -30,5 Kč.");
@@ -98,7 +98,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("push names the addressee and does not state the amount")
     void push() {
-        RenderedNotification rendered = renderer.render(forOwner("-1234"), NotificationChannel.PUSH);
+        RenderedNotification rendered = renderer.render(forOwner("-1234"), NotificationChannel.PUSH, "");
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).isEqualTo("Zůstatek na účtu Jan Novák je záporný.");
@@ -108,7 +108,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("guardian copy of the push names the child")
     void pushForGuardian() {
-        RenderedNotification rendered = renderer.render(forGuardian("-50"), NotificationChannel.PUSH);
+        RenderedNotification rendered = renderer.render(forGuardian("-50"), NotificationChannel.PUSH, "");
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).contains("Jan Novák");

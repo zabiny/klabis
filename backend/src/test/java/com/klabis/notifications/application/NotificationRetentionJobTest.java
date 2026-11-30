@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
@@ -24,7 +25,8 @@ class NotificationRetentionJobTest {
     private NotificationRepository repository;
 
     private NotificationRetentionJob job() {
-        return new NotificationRetentionJob(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new NotificationRetentionJob(repository, Clock.fixed(NOW, ZoneOffset.UTC),
+                new NotificationProperties("https://localhost:8443", Duration.ofDays(90)));
     }
 
     @Test

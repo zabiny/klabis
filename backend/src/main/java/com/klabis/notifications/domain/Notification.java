@@ -20,10 +20,6 @@ public abstract class Notification extends KlabisAggregateRoot<Notification, Not
     private final Instant occurredAt;
     private Instant readAt;
 
-    protected Notification(UserId recipient, Instant occurredAt) {
-        this(recipient, recipient, occurredAt);
-    }
-
     protected Notification(NewNotificationData data) {
         this(data.recipient(), data.addressee(), data.occurredAt());
     }

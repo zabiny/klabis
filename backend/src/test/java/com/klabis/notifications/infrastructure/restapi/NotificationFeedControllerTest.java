@@ -9,7 +9,6 @@ import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationId;
 import com.klabis.notifications.domain.TestNotification;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +22,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.endsWith;
@@ -55,15 +53,11 @@ class NotificationFeedControllerTest {
     @Autowired
     private NotificationRenderer renderer;
 
-    @Autowired
-    private NotificationMessageFactory messageFactory;
-
     @BeforeEach
     void stubRendering() {
-        reset(feedPort, renderer, messageFactory);
-        when(renderer.render(any(), eq(NotificationChannel.FEED)))
-                .thenReturn(new RenderedNotification("Titulek", "Text"));
-        when(messageFactory.targetPath(any())).thenReturn(Optional.of("/members/1/account"));
+        reset(feedPort, renderer);
+        when(renderer.render(any(), eq(NotificationChannel.FEED), eq("")))
+                .thenReturn(new RenderedNotification("Titulek", "Text", "/members/1/account"));
     }
 
     private static TestNotification unread(Instant occurredAt) {
@@ -241,7 +235,7 @@ class NotificationFeedControllerTest {
         when(feedPort.listFeed(USER, PageRequest.of(0, 20)))
                 .thenReturn(new PageImpl<Notification>(List.of(broken, fine), PageRequest.of(0, 20), 2));
         when(feedPort.unreadCount(USER)).thenReturn(2L);
-        when(renderer.render(eq(broken), eq(NotificationChannel.FEED))).thenThrow(new IllegalStateException("template"));
+        when(renderer.render(eq(broken), eq(NotificationChannel.FEED), eq(""))).thenThrow(new IllegalStateException("template"));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())

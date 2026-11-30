@@ -34,10 +34,11 @@ export const NotificationDevices = ({settings: resourceData}: {settings: Notific
     const {mutate: mutateRemove, isPending: isRemoving} = useAuthorizedMutation({method: 'DELETE'});
 
     const currentDevice = browserEndpoint ? devices.find(device => device.endpoint === browserEndpoint) : undefined;
+    const removeTarget = (device: Device) => halResource(device).template('removeNotificationDevice')?.href;
+    const currentRemoveTarget = currentDevice && removeTarget(currentDevice);
     const pageResource = halResource(resourceData);
     const registerTarget = pageResource.template('registerNotificationDevice')?.href;
     const sendTestTarget = pageResource.template('sendTestNotification')?.href;
-    const removeTarget = (device: Device) => halResource(device).template('removeNotificationDevice')?.href;
 
     const handleSendTest = () => {
         if (!sendTestTarget) {
@@ -50,11 +51,7 @@ export const NotificationDevices = ({settings: resourceData}: {settings: Notific
         });
     };
 
-    const handleRemove = (device: Device, isCurrent: boolean) => {
-        const url = removeTarget(device);
-        if (!url) {
-            return;
-        }
+    const handleRemove = (url: string, isCurrent: boolean) => {
         setFeedback(null);
         mutateRemove({url}, {
             onSuccess: async () => {
@@ -122,21 +119,19 @@ export const NotificationDevices = ({settings: resourceData}: {settings: Notific
                 </div>
             )}
 
-            {currentDevice && removeTarget(currentDevice) && (
+            {currentRemoveTarget && (
                 <div>
-                    <Button variant="secondary" onClick={() => handleRemove(currentDevice, true)} disabled={isRemoving}>
+                    <Button variant="secondary" onClick={() => handleRemove(currentRemoveTarget, true)} disabled={isRemoving}>
                         {labels.notifications.disableOnThisDevice}
                     </Button>
                 </div>
             )}
 
             {sendTestTarget && (
-                <div className="flex flex-col gap-3">
-                    <div>
-                        <Button variant="secondary" onClick={handleSendTest} disabled={isPending}>
-                            {labels.notifications.sendTest}
-                        </Button>
-                    </div>
+                <div>
+                    <Button variant="secondary" onClick={handleSendTest} disabled={isPending}>
+                        {labels.notifications.sendTest}
+                    </Button>
                 </div>
             )}
 
@@ -148,26 +143,27 @@ export const NotificationDevices = ({settings: resourceData}: {settings: Notific
                     <Card className="divide-y divide-border">
                         {devices.map(device => {
                             const isCurrent = device === currentDevice;
+                            const target = isCurrent ? undefined : removeTarget(device);
                             return (
-                            <div key={device.id} className="flex items-center justify-between gap-4 p-4">
-                                <div>
-                                    <p className="font-medium text-text-primary">{device.description}</p>
-                                    {device.enabledAt && (
-                                        <p className="text-sm text-text-secondary">
-                                            {labels.notifications.enabledAt}: {formatDateTime(device.enabledAt)}
-                                        </p>
-                                    )}
+                                <div key={device.id} className="flex items-center justify-between gap-4 p-4">
+                                    <div>
+                                        <p className="font-medium text-text-primary">{device.description}</p>
+                                        {device.enabledAt && (
+                                            <p className="text-sm text-text-secondary">
+                                                {labels.notifications.enabledAt}: {formatDateTime(device.enabledAt)}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        {isCurrent && <Badge variant="success">{labels.notifications.currentDevice}</Badge>}
+                                        {target && (
+                                            <Button variant="secondary" disabled={isRemoving}
+                                                    onClick={() => handleRemove(target, false)}>
+                                                {labels.notifications.removeDevice}
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
-                                <div className="flex items-center gap-3">
-                                    {isCurrent && <Badge variant="success">{labels.notifications.currentDevice}</Badge>}
-                                    {removeTarget(device) && !isCurrent && (
-                                        <Button variant="secondary" disabled={isRemoving}
-                                                onClick={() => handleRemove(device, false)}>
-                                            {labels.notifications.removeDevice}
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
                             );
                         })}
                     </Card>

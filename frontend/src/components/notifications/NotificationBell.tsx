@@ -1,26 +1,22 @@
-import {type ReactElement, useEffect, useRef} from 'react';
+import {type ReactElement, useEffect} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Bell} from 'lucide-react';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
+import {useRootLinkHref} from '../../hooks/useRootNavigation';
 import {labels} from '../../localization';
 
 const MAX_SHOWN = 99;
 
-interface NotificationBellProps {
-    unreadCountHref?: string;
-}
-
-export const NotificationBell = ({unreadCountHref}: NotificationBellProps): ReactElement => {
+export const NotificationBell = (): ReactElement => {
+    const {data: unreadCountHref} = useRootLinkHref('unreadNotificationCount');
     const {data, refetch} = useAuthorizedQuery<{unreadCount?: number}>(unreadCountHref);
     const {pathname} = useLocation();
-    const previousPathname = useRef(pathname);
 
     useEffect(() => {
-        if (previousPathname.current !== pathname) {
-            previousPathname.current = pathname;
-            void refetch();
+        if (unreadCountHref) {
+            void refetch({cancelRefetch: false});
         }
-    }, [pathname, refetch]);
+    }, [pathname, unreadCountHref, refetch]);
 
     const unreadCount = data?.unreadCount ?? 0;
 

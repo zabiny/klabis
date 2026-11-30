@@ -53,7 +53,7 @@ class NotificationPreferencesRepositoryTest {
     @DisplayName("round-trips overrides, keeping unset channels unset, with audit metadata")
     void roundTrip() {
         NotificationPreferences preferences = NotificationPreferences.forUser(USER_A);
-        preferences.change(TYPE, NotificationChannel.EMAIL, false);
+        preferences.apply(TYPE, new ChannelDefaults(true, true), true, false);
 
         NotificationPreferences saved = repository.save(preferences);
         NotificationPreferences loaded = repository.findByUser(USER_A).orElseThrow();
@@ -70,12 +70,12 @@ class NotificationPreferencesRepositoryTest {
     @DisplayName("updates stored preferences of an existing user and keeps other users' untouched")
     void update() {
         NotificationPreferences other = NotificationPreferences.forUser(USER_B);
-        other.change(TYPE, NotificationChannel.PUSH, false);
+        other.apply(TYPE, new ChannelDefaults(true, true), false, true);
         repository.save(other);
         repository.save(NotificationPreferences.forUser(USER_A));
 
         NotificationPreferences loaded = repository.findByUser(USER_A).orElseThrow();
-        loaded.change(TYPE, NotificationChannel.PUSH, true);
+        loaded.apply(TYPE, new ChannelDefaults(false, false), true, false);
         repository.save(loaded);
 
         assertThat(repository.findByUser(USER_A).orElseThrow().overrides().get(TYPE))

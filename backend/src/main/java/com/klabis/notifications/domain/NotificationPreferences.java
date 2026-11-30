@@ -46,12 +46,6 @@ public class NotificationPreferences extends KlabisAggregateRoot<NotificationPre
         return channel == NotificationChannel.PUSH ? defaults.push() : defaults.email();
     }
 
-    public void change(NotificationType type, NotificationChannel channel, boolean enabled) {
-        Assert.notNull(type, "Notification type is required");
-        Assert.notNull(channel, "Channel is required");
-        overrides.put(type, overrides.getOrDefault(type, ChannelSetting.UNSET).with(channel, enabled));
-    }
-
     /**
      * Applies a full row of the settings table. A value equal to the type's default is stored as "no override",
      * so a later change of that default still reaches the user.
