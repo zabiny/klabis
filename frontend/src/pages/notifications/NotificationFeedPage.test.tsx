@@ -10,14 +10,24 @@ import type {GetNotificationFeedItemResource, GetNotificationFeedResource} from 
 import {labels} from '../../localization';
 import {useRootLinkHref} from '../../hooks/useRootNavigation';
 import {HalRouteProvider} from '../../contexts/HalRouteContext';
+import {useHalCollection} from '../../hooks/useHalCollection';
 import {NotificationFeedPage, NotificationFeedView} from './NotificationFeedPage';
 
 vi.mock('../../hooks/useHalPageData', () => ({useHalPageData: vi.fn()}));
 vi.mock('../../hooks/useRootNavigation', () => ({useRootLinkHref: vi.fn()}));
 vi.mock('../../contexts/HalRouteContext', () => ({HalRouteProvider: vi.fn(({children}) => <>{children}</>)}));
+vi.mock('../../hooks/useHalCollection', async importOriginal => ({
+    ...(await importOriginal<typeof import('../../hooks/useHalCollection')>()),
+    useHalCollection: vi.fn(),
+}));
 vi.mock('../../hooks/useAuthorizedFetch', () => ({useAuthorizedMutation: vi.fn()}));
 
 const mutate = vi.fn();
+
+const TYPES = [
+    {type: 'negative-balance', label: 'Záporný zůstatek'},
+    {type: 'event-created', label: 'Nová akce'},
+];
 
 const READ_TARGET = '/api/notifications/feed/n1/read';
 const READ_ALL_TARGET = '/api/notifications/feed/read-all';
@@ -40,6 +50,7 @@ const feed = (
     page = {size: 20, totalElements: items.length, totalPages: 1, number: 0},
 ): GetNotificationFeedResource => ({
     _embedded: {notifications: items},
+    _links: {notificationTypes: {href: '/api/notifications/types'}},
     page,
     _templates: withReadAll
         ? {markAllNotificationsRead: {method: 'POST', target: READ_ALL_TARGET, properties: []}}
@@ -69,6 +80,7 @@ describe('NotificationFeedPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.mocked(useAuthorizedMutation).mockReturnValue({mutate, isPending: false} as never);
+        vi.mocked(useHalCollection).mockReturnValue({items: TYPES} as never);
         settle();
     });
 
@@ -186,6 +198,94 @@ describe('NotificationFeedPage', () => {
             expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
             await userEvent.click(screen.getByRole('button', {name: /Předchozí/}));
             expect(screen.getByTestId('search')).toHaveTextContent('page=4');
+        });
+    });
+
+    describe('type filter', () => {
+        const select = () => screen.getByLabelText(labels.notifications.typeFilter);
+
+        it('offers "Vše" first, then the types in server order', () => {
+            renderFeed(feed([item()]));
+
+            const options = within(select()).getAllByRole('option').map(o => o.textContent);
+            expect(options).toEqual(['Vše', 'Záporný zůstatek', 'Nová akce']);
+            expect(select()).toHaveValue('');
+        });
+
+        it('requests the types through the notificationTypes link', () => {
+            renderFeed(feed([item()]));
+
+            expect(vi.mocked(useHalCollection).mock.calls.at(-1)?.[0]).toBe('/api/notifications/types');
+        });
+
+        it('hides the select when the feed has no notificationTypes link', () => {
+            renderFeed({...feed([item()]), _links: {}} as unknown as GetNotificationFeedResource);
+
+            expect(screen.queryByLabelText(labels.notifications.typeFilter)).not.toBeInTheDocument();
+        });
+
+        it('keeps the previous feed on screen while a changed filter loads', () => {
+            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed{?type}'} as never);
+            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
+            render(<MemoryRouter initialEntries={['/notifications?type=event-created']}><NotificationFeedPage/></MemoryRouter>);
+
+            expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].keepPreviousData).toBe(true);
+        });
+
+        it('marks all read through the unchanged template while a type filter is active', async () => {
+            renderFeed(feed([item()]), '/notifications?type=event-created');
+
+            await userEvent.click(screen.getByRole('button', {name: labels.notifications.markAllRead}));
+
+            expect(mutate).toHaveBeenCalledWith({url: READ_ALL_TARGET});
+        });
+
+        it('requests the feed with the type from the URL', () => {
+            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed{?type}'} as never);
+            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
+            render(<MemoryRouter initialEntries={['/notifications?type=event-created']}><NotificationFeedPage/></MemoryRouter>);
+
+            expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink)
+                .toEqual({href: '/api/notifications/feed?page=0&size=20&type=event-created'});
+        });
+
+        it('puts the chosen type into the URL and returns to the first page', async () => {
+            renderFeed(feed([item()], true, {size: 20, totalElements: 45, totalPages: 3, number: 2}),
+                '/notifications?page=2');
+
+            await userEvent.selectOptions(select(), 'event-created');
+
+            const search = screen.getByTestId('search').textContent ?? '';
+            expect(search).toContain('type=event-created');
+            expect(search).toContain('page=0');
+        });
+
+        it('removes the type from the URL when "Vše" is chosen', async () => {
+            renderFeed(feed([item()]), '/notifications?type=event-created');
+            expect(select()).toHaveValue('event-created');
+
+            await userEvent.selectOptions(select(), '');
+
+            expect(screen.getByTestId('search').textContent).not.toContain('type=');
+        });
+
+        it('shows "Vše" when the URL type is not offered', () => {
+            renderFeed(feed([]), '/notifications?type=bogus');
+
+            expect(select()).toHaveValue('');
+        });
+
+        it('explains an empty filtered feed', () => {
+            renderFeed(feed([]), '/notifications?type=event-created');
+
+            expect(screen.getByText(labels.notifications.feedEmptyForType)).toBeInTheDocument();
+            expect(screen.queryByText(labels.notifications.feedEmpty)).not.toBeInTheDocument();
+        });
+
+        it('keeps the generic empty text without a filter', () => {
+            renderFeed(feed([]));
+
+            expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
         });
     });
 

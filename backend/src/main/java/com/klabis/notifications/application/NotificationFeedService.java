@@ -5,6 +5,8 @@ import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationId;
 import com.klabis.notifications.domain.NotificationRepository;
+import com.klabis.notifications.domain.NotificationType;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,8 +27,8 @@ class NotificationFeedService implements NotificationFeedPort {
 
     @Transactional(readOnly = true)
     @Override
-    public Page<Notification> listFeed(UserId recipient, Pageable pageable) {
-        return notificationRepository.findAll(NotificationFilter.all().withRecipient(recipient), pageable);
+    public Page<Notification> listFeed(UserId recipient, @Nullable NotificationType type, Pageable pageable) {
+        return notificationRepository.findAll(NotificationFilter.all().withRecipient(recipient).withType(type), pageable);
     }
 
     @Transactional(readOnly = true)

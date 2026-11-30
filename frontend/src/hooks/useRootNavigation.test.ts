@@ -65,6 +65,23 @@ describe('useRootNavigation — non-menu rels', () => {
     });
 });
 
+describe('useRootNavigation — templated notification feed link', () => {
+    it('ignores the templated feed link instead of turning it into a route', async () => {
+        mockFetchWithResponse({
+            _links: {
+                events: {href: '/api/events', title: 'events'},
+                notificationFeed: {href: '/api/notifications/feed{?type,unread}', templated: true},
+            },
+        });
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.map(i => i.href)).toEqual(['/events']);
+    });
+});
+
 describe('useRootNavigation — section assignment', () => {
     it('assigns the profile link to the personal section so it stays out of the menu', async () => {
         mockFetchWithResponse(buildHalResponse(['events', 'profile']));

@@ -113,6 +113,9 @@ class NotificationRepositoryAdapter implements NotificationRepository {
         if (filter.unread() != null) {
             criteria = filter.unread() ? criteria.and("read_at").isNull() : criteria.and("read_at").isNotNull();
         }
+        if (filter.type() != null) {
+            criteria = criteria.and("type").is(filter.type().key());
+        }
         return Query.query(criteria);
     }
 }

@@ -219,6 +219,14 @@ paths:
             default: 20
             minimum: 1
             maximum: 100
+        - name: type
+          in: query
+          description: |
+            Restricts the feed to one notification type (the key from the type catalogue). Combines with
+            the paging parameters, which the paging links keep. An unknown key gives an empty page.
+          required: false
+          schema:
+            type: string
       responses:
         '200':
           description: Page of the user's notifications
@@ -242,6 +250,9 @@ paths:
             notificationSettings:
               operation: getNotificationSettings
               description: Notification settings of the current user
+            notificationTypes:
+              operation: getNotificationTypes
+              description: Catalogue of notification types offered by the type filter
           x-hal-templates:
             markAllNotificationsRead:
               operation: markAllNotificationsRead
@@ -330,6 +341,33 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+  /api/notifications/types:
+    get:
+      operationId: getNotificationTypes
+      tags: [Notifications]
+      summary: List the notification types
+      description: |
+        The registered notification types in display order, with the same labels as the settings page.
+        Any authenticated user may read it; it reveals only type names.
+      security:
+        - KlabisAuth: [openid]
+      responses:
+        '200':
+          description: Notification types in display order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationTypeOption'
+          x-hal-links:
+            self:
+              description: This collection
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
 
 components:
   securitySchemes:
@@ -513,6 +551,21 @@ components:
         targetPath:
           type: string
           description: Application page the notification refers to; absent when it has none.
+
+    NotificationTypeOption:
+      type: object
+      description: One notification type offered by the feed type filter.
+      x-klabis-relation:
+        collectionRelation: notificationTypes
+        itemRelation: notificationType
+      required: [type, label]
+      properties:
+        type:
+          type: string
+          description: Notification type key, e.g. negative-balance.
+        label:
+          type: string
+          description: Czech name of the type.
 
     UnreadNotificationCount:
       type: object

@@ -6,6 +6,7 @@ import com.klabis.notifications.TestNotificationConfiguration;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationRepository;
+import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.TestNotification;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.jmolecules.ddd.annotation.Repository;
@@ -111,6 +112,23 @@ class NotificationRepositoryTest {
 
         assertThat(page.getContent()).extracting(Notification::getId).containsExactly(newer.getId(), older.getId());
         assertThat(page.getTotalElements()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("filters by type and counts only the filtered set")
+    void filtersByType() {
+        Notification saved = repository.save(TestNotification.forSelf(USER_A, NOW));
+
+        var matching = repository.findAll(
+                NotificationFilter.all().withRecipient(USER_A).withType(TestNotification.TYPE), PageRequest.of(0, 20));
+        var other = repository.findAll(
+                NotificationFilter.all().withRecipient(USER_A).withType(new NotificationType("other-type")),
+                PageRequest.of(0, 20));
+
+        assertThat(matching.getContent()).extracting(Notification::getId).containsExactly(saved.getId());
+        assertThat(matching.getTotalElements()).isEqualTo(1);
+        assertThat(other.getContent()).isEmpty();
+        assertThat(other.getTotalElements()).isZero();
     }
 
     @Test

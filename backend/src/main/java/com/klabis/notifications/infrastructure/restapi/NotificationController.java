@@ -37,9 +37,9 @@ import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -67,6 +67,7 @@ import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+import static org.springframework.util.StringUtils.hasText;
 
 @PrimaryAdapter
 @RestController
@@ -203,10 +204,10 @@ class NotificationController implements NotificationsApi {
 
     @Override
     public ResponseEntity<Page<NotificationFeedItem>> getNotificationFeed(
-            @PageableDefault(size = 20) Pageable pageable, @ActingUser UserId currentUserId) {
+            String type, @PageableDefault(size = 20) Pageable pageable, @ActingUser UserId currentUserId) {
         // The feed is always newest first, so a client-supplied sort is dropped rather than passed to the query.
         Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
-        Page<Notification> page = feedPort.listFeed(currentUserId, newestFirst);
+        Page<Notification> page = feedPort.listFeed(currentUserId, hasText(type) ? new NotificationType(type) : null, newestFirst);
 
         HalResponseContext.setContext(new FeedState(feedPort.unreadCount(currentUserId) > 0));
         List<Notification> renderable = new ArrayList<>();
@@ -221,6 +222,20 @@ class NotificationController implements NotificationsApi {
         }
         HalResponseContext.setDomainList(renderable);
         return ResponseEntity.ok(new PageImpl<>(items, page.getPageable(), page.getTotalElements()));
+    }
+
+    @Override
+    public ResponseEntity<List<NotificationTypeOption>> getNotificationTypes() {
+        List<NotificationTypeHandler<?>> handlers = registry.all();
+        List<NotificationTypeOption> options = handlers.stream()
+                .map(handler -> NotificationTypeOptionBuilder.builder()
+                        .type(handler.type().key())
+                        .label(handler.label())
+                        .build())
+                .toList();
+        // Without a domain list HalResponseBodyAdvice leaves the payload a bare JSON array instead of a HAL collection.
+        HalResponseContext.setDomainList(handlers);
+        return ResponseEntity.ok(options);
     }
 
     @Override
@@ -298,6 +313,8 @@ class NotificationFeedPostprocessor
         }
         klabisLinkTo(methodOn(NotificationsApi.class).getNotificationSettings(null))
                 .ifPresent(link -> model.add(link.withRel("notificationSettings")));
+        klabisLinkTo(methodOn(NotificationsApi.class).getNotificationTypes())
+                .ifPresent(link -> model.add(link.withRel("notificationTypes")));
         return model;
     }
 }
@@ -357,7 +374,7 @@ class NotificationsRootPostprocessor implements RepresentationModelProcessor<Ent
     public EntityModel<RootModel> process(EntityModel<RootModel> model) {
         klabisLinkTo(methodOn(NotificationsApi.class).getNotificationSettings(null))
                 .ifPresent(link -> model.add(link.withRel("settings")));
-        klabisLinkTo(methodOn(NotificationsApi.class).getNotificationFeed(Pageable.unpaged(), null))
+        klabisLinkTo(methodOn(NotificationsApi.class).getNotificationFeed(null, Pageable.unpaged(), null))
                 .ifPresent(link -> model.add(link.withRel("notificationFeed")));
         klabisLinkTo(methodOn(NotificationsApi.class).getUnreadNotificationCount(null))
                 .ifPresent(link -> model.add(link.withRel("unreadNotificationCount")));

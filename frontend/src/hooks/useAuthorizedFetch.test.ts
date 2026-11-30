@@ -113,6 +113,21 @@ describe('useAuthorizedQuery', () => {
             expect(fetchSpy).not.toHaveBeenCalled();
         });
 
+        it('keeps the previous data while a new url loads when keepPreviousData is set', async () => {
+            fetchSpy.mockResolvedValueOnce(createMockResponse({page: 1}));
+            const {result, rerender} = renderHook(
+                ({url}) => useAuthorizedQuery<{page: number}>(url, {keepPreviousData: true}),
+                {wrapper: createWrapper(), initialProps: {url: '/members?page=1'}}
+            );
+            await waitFor(() => expect(result.current.data).toEqual({page: 1}));
+
+            fetchSpy.mockReturnValueOnce(new Promise(() => {}));
+            rerender({url: '/members?page=2'});
+
+            expect(result.current.isLoading).toBe(false);
+            expect(result.current.data).toEqual({page: 1});
+        });
+
         it('does not fetch a defined url when enabled is false', () => {
             renderHook(
                 () => useAuthorizedQuery('/api/items', {enabled: false}),

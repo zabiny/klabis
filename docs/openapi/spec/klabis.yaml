@@ -122,6 +122,8 @@ paths:
     $ref: './notifications.yaml#/paths/~1api~1notifications~1feed~1read-all'
   /api/notifications/feed/{notificationId}/read:
     $ref: './notifications.yaml#/paths/~1api~1notifications~1feed~1{notificationId}~1read'
+  /api/notifications/types:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1types'
   /api/membership-fee-types:
     $ref: './membershipfees.yaml#/paths/~1api~1membership-fee-types'
   /api/membership-fee-types/{id}:

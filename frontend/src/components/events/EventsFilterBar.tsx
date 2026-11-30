@@ -1,6 +1,6 @@
-import {type ReactElement, type ReactNode} from 'react';
+import type {ReactElement} from 'react';
 import {labels} from '../../localization';
-import {FulltextSearchInput, PillGroup} from '../UI';
+import {FilterSelect, FulltextSearchInput, PillGroup} from '../UI';
 import {getYearRange, isCurrentYear, type TimeWindow} from './eventsFilterUtils';
 import type {EventTypeCatalogItem} from '../../hooks/useEventTypes';
 
@@ -31,33 +31,6 @@ const TIME_WINDOW_OPTIONS: { value: TimeWindow; label: string }[] = [
 
 const ALL_EVENT_TYPES = '';
 const YEAR_OPTIONS = getYearRange();
-
-interface FilterSelectProps {
-    id: string;
-    label: string;
-    value: string | number;
-    onChange: (value: string) => void;
-    children: ReactNode;
-}
-
-function FilterSelect({id, label, value, onChange, children}: FilterSelectProps): ReactElement {
-    return (
-        <div className="flex items-center gap-1.5">
-            <label htmlFor={id} className="text-sm text-text-primary whitespace-nowrap">
-                {label}
-            </label>
-            <select
-                id={id}
-                aria-label={label}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                className="form-select text-sm border border-border rounded pl-2 py-1 bg-surface text-text-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-                {children}
-            </select>
-        </div>
-    );
-}
 
 export function EventsFilterBar({
     value,

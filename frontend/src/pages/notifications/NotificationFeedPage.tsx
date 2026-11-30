@@ -1,12 +1,13 @@
 import type {ReactElement} from 'react';
 import {Settings} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
-import type {GetNotificationFeedItemResource, GetNotificationFeedResource} from '../../api';
+import type {GetNotificationFeedItemResource, GetNotificationFeedResource, GetNotificationTypesResource} from '../../api';
+import {toHref} from '../../api/hateoas';
 import {halResource} from '../../api/halResource';
 import {Pagination} from '../../components/KlabisTable/Pagination';
-import {Button, Card} from '../../components/UI';
+import {Button, Card, FilterSelect} from '../../components/UI';
 import {HalRouteProvider} from '../../contexts/HalRouteContext';
-import {embeddedItems} from '../../hooks/useHalCollection';
+import {embeddedItems, useHalCollection} from '../../hooks/useHalCollection';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 import {useUrlFilters} from '../../hooks/useUrlFilters';
 import {useRootLinkHref} from '../../hooks/useRootNavigation';
@@ -21,6 +22,7 @@ const DEFAULT_PAGE_SIZE = 20;
 const feedFilterSchema = {
     page: {type: 'string', default: '0'},
     size: {type: 'string', default: String(DEFAULT_PAGE_SIZE)},
+    type: {type: 'string'},
 } as const;
 
 const toNonNegativeInt = (value: string, fallback: number): number => {
@@ -33,13 +35,34 @@ const useFeedPaging = () => {
     const page = toNonNegativeInt(values.page, 0);
     const requestedSize = toNonNegativeInt(values.size, DEFAULT_PAGE_SIZE);
     const size = PAGE_SIZES.includes(requestedSize) ? requestedSize : DEFAULT_PAGE_SIZE;
-    return {page, size, setValues};
+    return {page, size, type: values.type, setValues};
 };
 
 const buildFeedHref = (href: string, params: Record<string, string | number>): string => {
     const url = new URL(href.replace(/\{[^}]*\}/g, ''), 'http://placeholder');
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
     return `${url.pathname}${url.search}`;
+};
+
+type NotificationTypeOption = NonNullable<NonNullable<GetNotificationTypesResource['_embedded']>['notificationTypes']>[number];
+
+const NotificationTypeFilter = ({typesHref, value, onChange}: {
+    typesHref: string;
+    value: string;
+    onChange: (type: string) => void;
+}): ReactElement => {
+    const {items: options} = useHalCollection<NotificationTypeOption>(typesHref);
+    const selected = options.some(option => option.type === value) ? value : '';
+
+    return (
+        <FilterSelect id="notification-type-filter" label={labels.notifications.typeFilter}
+                      value={selected} onChange={onChange}>
+            <option value="">{labels.notifications.typeFilterAll}</option>
+            {options.map(option => (
+                <option key={option.type} value={option.type}>{option.label}</option>
+            ))}
+        </FilterSelect>
+    );
 };
 
 const NotificationRow = ({notification, onOpen}: {
@@ -82,7 +105,8 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
     const navigate = useNavigate();
     const {mutate} = useAuthorizedMutation({method: 'POST'});
     const notifications = embeddedItems<GetNotificationFeedItemResource>(feed);
-    const {page, size, setValues} = useFeedPaging();
+    const {page, size, type, setValues} = useFeedPaging();
+    const typesLink = feed._links?.notificationTypes;
     const markAllReadTarget = halResource(feed).template('markAllNotificationsRead')?.href;
 
     const open = (notification: GetNotificationFeedItemResource, markReadTarget: string | undefined) => {
@@ -116,8 +140,17 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
                 )}
             </div>
 
+            {typesLink && (
+                <div className="flex flex-wrap items-center gap-4">
+                    <NotificationTypeFilter typesHref={toHref(typesLink)} value={type}
+                                            onChange={newType => setValues({type: newType, page: '0'})}/>
+                </div>
+            )}
+
             {notifications.length === 0 ? (
-                <p className="text-sm text-text-secondary">{labels.notifications.feedEmpty}</p>
+                <p className="text-sm text-text-secondary">
+                    {type ? labels.notifications.feedEmptyForType : labels.notifications.feedEmpty}
+                </p>
             ) : (
                 <ul className="flex flex-col gap-3">
                     {notifications.map(notification => (
@@ -151,16 +184,16 @@ export const NotificationFeedView = (): ReactElement => (
 
 export const NotificationFeedPage = (): ReactElement | null => {
     const {data: feedHref} = useRootLinkHref('notificationFeed');
-    const {page, size} = useFeedPaging();
+    const {page, size, type} = useFeedPaging();
 
     if (!feedHref) {
         return null;
     }
 
-    const pagedHref = buildFeedHref(feedHref, {page, size});
+    const pagedHref = buildFeedHref(feedHref, type ? {page, size, type} : {page, size});
 
     return (
-        <HalRouteProvider routeLink={{href: pagedHref}}>
+        <HalRouteProvider routeLink={{href: pagedHref}} keepPreviousData>
             <NotificationFeedView/>
         </HalRouteProvider>
     );

@@ -86,6 +86,34 @@ Given('{persona} has the notification feed open showing {int} notifications per 
     await expect(page.getByText(new RegExp(`^1–${size} z \\d+$`))).toBeVisible();
 });
 
+Given('{persona} has the notification feed open', async ({actAs, page}, persona: Persona) => {
+    await actAs(persona);
+    await openFeed(page);
+});
+
+When('{persona} shows only notifications of the type {string}', async ({page, currentRole}, persona: Persona, type: string) => {
+    expectActing(currentRole, persona);
+    const filtered = page.waitForResponse((response) =>
+        response.request().method() === 'GET' && /\/api\/notifications\/feed\b.*[?&]type=/.test(response.url()));
+    await page.getByLabel('Typ notifikace').selectOption({label: type});
+    expect((await filtered).ok()).toBe(true);
+});
+
+Then('{persona} sees only notifications of the type {string}', async ({page, currentRole}, persona: Persona, type: string) => {
+    expectActing(currentRole, persona);
+    const items = page.getByRole('listitem');
+    await expect(items.first()).toContainText(type);
+    await expect.poll(async () => {
+        const texts = await items.allTextContents();
+        return texts.length > 0 && texts.every((text) => text.includes(type));
+    }).toBe(true);
+});
+
+Then('{persona} can choose between {string} and {string}', async ({page, currentRole}, persona: Persona, first: string, second: string) => {
+    expectActing(currentRole, persona);
+    await expect(page.getByLabel('Typ notifikace').getByRole('option')).toHaveText([first, second]);
+});
+
 When('{persona} moves to the next page of notifications', async ({page, currentRole}, persona: Persona) => {
     expectActing(currentRole, persona);
     const nextPage = page.waitForResponse((response) =>

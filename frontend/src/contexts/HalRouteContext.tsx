@@ -14,6 +14,7 @@ const isLink = (resource: HalEnvelope | Link): resource is Link => 'href' in res
 interface HalRouteProviderProps {
     children: React.ReactNode;
     routeLink?: HalResourceLinks;
+    keepPreviousData?: boolean;
 }
 
 function useHalRoutePath(routeLink?: HalResourceLinks): Path {
@@ -47,7 +48,7 @@ function useHalRoutePath(routeLink?: HalResourceLinks): Path {
  * Automatically fetches HAL resource data when route pathname changes
  * Uses React Query for caching, deduplication, and advanced features
  */
-export const HalRouteProvider: React.FC<HalRouteProviderProps> = ({children, routeLink}) => {
+export const HalRouteProvider: React.FC<HalRouteProviderProps> = ({children, routeLink, keepPreviousData}) => {
     const navigate = useNavigate();
     const targetUrl = useHalRoutePath(routeLink);
     const isAuthReady = useIsAuthReady();
@@ -74,6 +75,7 @@ export const HalRouteProvider: React.FC<HalRouteProviderProps> = ({children, rou
         staleTime: 5 * 60 * 1000,
         gcTime: 5 * 60 * 1000,
         retry: 0,
+        keepPreviousData,
     });
 
     // A disabled query reports 'pending' in React Query, so only the query itself can say

@@ -10,6 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
@@ -37,6 +39,27 @@ class NotificationFeedServiceTest {
 
     private NotificationFeedService service() {
         return new NotificationFeedService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    @DisplayName("listFeed restricts the page to the recipient and the requested type")
+    void listsFeedOfType() {
+        var pageable = PageRequest.of(0, 20);
+        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
+        when(repository.findAll(NotificationFilter.all().withRecipient(USER).withType(TestNotification.TYPE), pageable))
+                .thenReturn(expected);
+
+        assertThat(service().listFeed(USER, TestNotification.TYPE, pageable)).isSameAs(expected);
+    }
+
+    @Test
+    @DisplayName("listFeed without a type does not restrict the type")
+    void listsFeedOfAllTypes() {
+        var pageable = PageRequest.of(0, 20);
+        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
+        when(repository.findAll(NotificationFilter.all().withRecipient(USER), pageable)).thenReturn(expected);
+
+        assertThat(service().listFeed(USER, null, pageable)).isSameAs(expected);
     }
 
     @Test
