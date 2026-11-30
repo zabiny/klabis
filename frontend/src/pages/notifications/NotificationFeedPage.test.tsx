@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
@@ -8,9 +8,13 @@ import {useHalPageData} from '../../hooks/useHalPageData';
 import {makePageData} from '../../__mocks__/pageData';
 import type {GetNotificationFeedItemResource, GetNotificationFeedResource} from '../../api';
 import {labels} from '../../localization';
-import {NotificationFeedView} from './NotificationFeedPage';
+import {useRootLinkHref} from '../../hooks/useRootNavigation';
+import {HalRouteProvider} from '../../contexts/HalRouteContext';
+import {NotificationFeedPage, NotificationFeedView} from './NotificationFeedPage';
 
 vi.mock('../../hooks/useHalPageData', () => ({useHalPageData: vi.fn()}));
+vi.mock('../../hooks/useRootNavigation', () => ({useRootLinkHref: vi.fn()}));
+vi.mock('../../contexts/HalRouteContext', () => ({HalRouteProvider: vi.fn(({children}) => <>{children}</>)}));
 vi.mock('../../hooks/useAuthorizedFetch', () => ({useAuthorizedMutation: vi.fn()}));
 
 const mutate = vi.fn();
@@ -33,19 +37,24 @@ const item = (overrides: Partial<GetNotificationFeedItemResource> = {}): GetNoti
 const feed = (
     items: GetNotificationFeedItemResource[],
     withReadAll = true,
+    page = {size: 20, totalElements: items.length, totalPages: 1, number: 0},
 ): GetNotificationFeedResource => ({
     _embedded: {notifications: items},
+    page,
     _templates: withReadAll
         ? {markAllNotificationsRead: {method: 'POST', target: READ_ALL_TARGET, properties: []}}
         : {},
 } as unknown as GetNotificationFeedResource);
 
-const Location = () => <div data-testid="location">{useLocation().pathname}</div>;
+const Location = () => {
+    const location = useLocation();
+    return <div data-testid="location">{location.pathname}<span data-testid="search">{location.search}</span></div>;
+};
 
-const renderFeed = (resourceData: GetNotificationFeedResource) => {
+const renderFeed = (resourceData: GetNotificationFeedResource, url = '/notifications') => {
     vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resourceData as never}));
     return render(
-        <MemoryRouter initialEntries={['/notifications']}>
+        <MemoryRouter initialEntries={[url]}>
             <Routes>
                 <Route path="*" element={<><NotificationFeedView/><Location/></>}/>
             </Routes>
@@ -75,20 +84,109 @@ describe('NotificationFeedPage', () => {
         expect(screen.getAllByText(/20\. 11\. 2026/)).toHaveLength(2);
     });
 
-    it('links to the notification settings when the feed offers them', () => {
+    it('opens the notification settings from the toolbar button', async () => {
         renderFeed({
             ...feed([]),
             _links: {notificationSettings: {href: '/api/notifications'}},
         } as unknown as GetNotificationFeedResource);
 
-        expect(screen.getByRole('link', {name: labels.notifications.settingsLink}))
-            .toHaveAttribute('href', '/settings/notifications');
+        await userEvent.click(screen.getByRole('button', {name: labels.notifications.settingsLink}));
+
+        expect(screen.getByTestId('location')).toHaveTextContent('/settings/notifications');
     });
 
-    it('has no settings link without the notificationSettings link', () => {
+    it('has no settings button without the notificationSettings link', () => {
         renderFeed(feed([]));
 
-        expect(screen.queryByRole('link', {name: labels.notifications.settingsLink})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: labels.notifications.settingsLink})).not.toBeInTheDocument();
+    });
+
+    describe('paging', () => {
+        const pagedFeed = (number: number) =>
+            feed([item()], true, {size: 20, totalElements: 45, totalPages: 3, number});
+
+        it('shows no paging control for an empty feed on the first page', () => {
+            renderFeed(feed([], false, {size: 20, totalElements: 0, totalPages: 0, number: 0}));
+
+            expect(screen.queryByText(/z 0$/)).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /Další/})).not.toBeInTheDocument();
+        });
+
+        it('falls back to the default size when the URL size is not offered', () => {
+            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed'} as never);
+            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
+            render(<MemoryRouter initialEntries={['/notifications?size=7']}><NotificationFeedPage/></MemoryRouter>);
+
+            expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink)
+                .toEqual({href: '/api/notifications/feed?page=0&size=20'});
+        });
+
+        it('requests the feed with page and size from the URL, keeping an existing query', () => {
+            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed?a=b{&page,size}'} as never);
+            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
+            render(<MemoryRouter initialEntries={['/notifications?page=2&size=10']}><NotificationFeedPage/></MemoryRouter>);
+
+            expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink)
+                .toEqual({href: '/api/notifications/feed?a=b&page=2&size=10'});
+        });
+
+        it('shows the range of the current page', () => {
+            renderFeed(pagedFeed(0));
+
+            expect(screen.getByText('1–20 z 45')).toBeInTheDocument();
+        });
+
+        it('moves to the next page through the URL', async () => {
+            renderFeed(pagedFeed(0));
+
+            await userEvent.click(screen.getByRole('button', {name: /Další/}));
+
+            expect(screen.getByTestId('search')).toHaveTextContent('page=1');
+        });
+
+        it('moves to the previous page through the URL', async () => {
+            renderFeed(pagedFeed(1), '/notifications?page=1');
+
+            await userEvent.click(screen.getByRole('button', {name: /Předchozí/}));
+
+            expect(screen.getByTestId('search')).toHaveTextContent('page=0');
+        });
+
+        it('changes the page size and returns to the first page', async () => {
+            renderFeed(pagedFeed(1), '/notifications?page=1');
+
+            await userEvent.selectOptions(screen.getByLabelText(labels.notifications.rowsPerPage), '50');
+
+            const search = screen.getByTestId('search').textContent ?? '';
+            expect(search).toContain('size=50');
+            expect(search).toContain('page=0');
+        });
+
+        it('restores page and size from the URL', () => {
+            renderFeed(feed([item()], true, {size: 10, totalElements: 45, totalPages: 5, number: 2}),
+                '/notifications?page=2&size=10');
+
+            expect(screen.getByText('21–30 z 45')).toBeInTheDocument();
+            expect(screen.getByLabelText(labels.notifications.rowsPerPage)).toHaveValue('10');
+        });
+
+        it('lists all notifications and disables both paging controls when everything fits on one page', () => {
+            const items = ['a', 'b', 'c', 'd', 'e'].map(id => item({id, title: `Title ${id}`}));
+            renderFeed(feed(items, true, {size: 20, totalElements: 5, totalPages: 1, number: 0}));
+
+            expect(screen.getAllByRole('listitem')).toHaveLength(5);
+            expect(screen.getByRole('button', {name: /Předchozí/})).toBeDisabled();
+            expect(screen.getByRole('button', {name: /Další/})).toBeDisabled();
+        });
+
+        it('keeps the paging control on an empty page beyond the last one', async () => {
+            renderFeed(feed([], false, {size: 20, totalElements: 45, totalPages: 3, number: 5}),
+                '/notifications?page=5');
+
+            expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: /Předchozí/}));
+            expect(screen.getByTestId('search')).toHaveTextContent('page=4');
+        });
     });
 
     it('marks only unread notifications', () => {
@@ -145,7 +243,7 @@ describe('NotificationFeedPage', () => {
         renderFeed(feed([item({read: true, targetPath: undefined, _templates: {}})], false));
 
         expect(screen.getByText('Záporný zůstatek: Jan Novák')).toBeInTheDocument();
-        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(within(screen.getByRole('listitem')).queryByRole('button')).not.toBeInTheDocument();
     });
 
     it('shows an empty state without notifications', () => {

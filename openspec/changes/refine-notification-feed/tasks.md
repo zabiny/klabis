@@ -2,18 +2,18 @@
 
 ## 1. Feed layout and paging
 
-- [ ] 1.1 Restyle the feed page to the shared list-page layout (D4):
+- [x] 1.1 Restyle the feed page to the shared list-page layout (D4):
   - an `h1` followed by a toolbar of secondary buttons,
   - "Nastavení notifikací" as a `Button` with the `Settings` icon, shown only with the `notificationSettings` link,
   - "Označit vše jako přečtené" next to it.
 
   Verify with feed page unit tests that the settings button navigates to the settings route and is hidden without the link.
-- [ ] 1.2 Add paging to the feed page (D3, D4):
+- [x] 1.2 Add paging to the feed page (D3, D4):
   - `page` and `size` live in URL search params and are passed to the feed request,
   - the shared `Pagination` control is driven by the feed's `page` metadata, with page sizes 10/20/50.
 
   Verify with unit tests for moving between pages, changing the page size, and restoring the page from the URL. Run `npm run build`.
-- [ ] 1.3 Update the E2E settings step to click the "Nastavení notifikací" button. Add an E2E scenario for browsing to an older page of the feed, and list the remaining paging scenarios as "Not automated" with the unit tests that cover them. Verify against the local environment.
+- [x] 1.3 Update the E2E settings step to click the "Nastavení notifikací" button. Add an E2E scenario for browsing to an older page of the feed, and list the remaining paging scenarios as "Not automated" with the unit tests that cover them. Verify against the local environment.
 
 ## 2. Filter by notification type
 

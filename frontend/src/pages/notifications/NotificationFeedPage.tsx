@@ -1,16 +1,46 @@
 import type {ReactElement} from 'react';
-import {Link, useNavigate} from 'react-router-dom';
+import {Settings} from 'lucide-react';
+import {useNavigate} from 'react-router-dom';
 import type {GetNotificationFeedItemResource, GetNotificationFeedResource} from '../../api';
 import {halResource} from '../../api/halResource';
+import {Pagination} from '../../components/KlabisTable/Pagination';
 import {Button, Card} from '../../components/UI';
 import {HalRouteProvider} from '../../contexts/HalRouteContext';
 import {embeddedItems} from '../../hooks/useHalCollection';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
+import {useUrlFilters} from '../../hooks/useUrlFilters';
 import {useRootLinkHref} from '../../hooks/useRootNavigation';
 import {labels} from '../../localization';
 import {formatDateTime} from '../../utils/dateUtils';
 import {HalPageGate} from '../HalPageGate';
 import {NOTIFICATION_SETTINGS_ROUTE} from './settingsRoutes';
+
+const PAGE_SIZES = [10, 20, 50];
+const DEFAULT_PAGE_SIZE = 20;
+
+const feedFilterSchema = {
+    page: {type: 'string', default: '0'},
+    size: {type: 'string', default: String(DEFAULT_PAGE_SIZE)},
+} as const;
+
+const toNonNegativeInt = (value: string, fallback: number): number => {
+    const parsed = parseInt(value, 10);
+    return Number.isNaN(parsed) || parsed < 0 ? fallback : parsed;
+};
+
+const useFeedPaging = () => {
+    const {values, setValues} = useUrlFilters(feedFilterSchema);
+    const page = toNonNegativeInt(values.page, 0);
+    const requestedSize = toNonNegativeInt(values.size, DEFAULT_PAGE_SIZE);
+    const size = PAGE_SIZES.includes(requestedSize) ? requestedSize : DEFAULT_PAGE_SIZE;
+    return {page, size, setValues};
+};
+
+const buildFeedHref = (href: string, params: Record<string, string | number>): string => {
+    const url = new URL(href.replace(/\{[^}]*\}/g, ''), 'http://placeholder');
+    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+    return `${url.pathname}${url.search}`;
+};
 
 const NotificationRow = ({notification, onOpen}: {
     notification: GetNotificationFeedItemResource;
@@ -52,6 +82,7 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
     const navigate = useNavigate();
     const {mutate} = useAuthorizedMutation({method: 'POST'});
     const notifications = embeddedItems<GetNotificationFeedItemResource>(feed);
+    const {page, size, setValues} = useFeedPaging();
     const markAllReadTarget = halResource(feed).template('markAllNotificationsRead')?.href;
 
     const open = (notification: GetNotificationFeedItemResource, markReadTarget: string | undefined) => {
@@ -69,20 +100,20 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex items-center justify-between gap-4">
-                <h1 className="text-3xl font-bold text-text-primary">{labels.notifications.pageTitle}</h1>
-                <div className="flex items-center gap-4">
-                    {feed._links?.notificationSettings && (
-                        <Link to={NOTIFICATION_SETTINGS_ROUTE} className="text-sm text-primary hover:underline">
-                            {labels.notifications.settingsLink}
-                        </Link>
-                    )}
-                    {markAllReadTarget && (
-                        <Button variant="secondary" size="sm" onClick={() => mutate({url: markAllReadTarget})}>
-                            {labels.notifications.markAllRead}
-                        </Button>
-                    )}
-                </div>
+            <h1 className="text-3xl font-bold text-text-primary">{labels.notifications.pageTitle}</h1>
+
+            <div className="flex flex-wrap items-center gap-2">
+                {feed._links?.notificationSettings && (
+                    <Button variant="secondary" size="sm" startIcon={<Settings className="w-4 h-4"/>}
+                            onClick={() => navigate(NOTIFICATION_SETTINGS_ROUTE)}>
+                        {labels.notifications.settingsLink}
+                    </Button>
+                )}
+                {markAllReadTarget && (
+                    <Button variant="secondary" size="sm" onClick={() => mutate({url: markAllReadTarget})}>
+                        {labels.notifications.markAllRead}
+                    </Button>
+                )}
             </div>
 
             {notifications.length === 0 ? (
@@ -96,6 +127,18 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
                     ))}
                 </ul>
             )}
+
+            {(notifications.length > 0 || page > 0) && (
+                <Pagination
+                    count={feed.page?.totalElements ?? notifications.length}
+                    page={feed.page?.number ?? page}
+                    rowsPerPage={feed.page?.size ?? size}
+                    rowsPerPageOptions={PAGE_SIZES}
+                    onPageChange={newPage => setValues({page: String(newPage)})}
+                    onRowsPerPageChange={newSize => setValues({size: String(newSize), page: '0'})}
+                    labelRowsPerPage={labels.notifications.rowsPerPage}
+                />
+            )}
         </div>
     );
 };
@@ -108,13 +151,16 @@ export const NotificationFeedView = (): ReactElement => (
 
 export const NotificationFeedPage = (): ReactElement | null => {
     const {data: feedHref} = useRootLinkHref('notificationFeed');
+    const {page, size} = useFeedPaging();
 
     if (!feedHref) {
         return null;
     }
 
+    const pagedHref = buildFeedHref(feedHref, {page, size});
+
     return (
-        <HalRouteProvider routeLink={{href: feedHref}}>
+        <HalRouteProvider routeLink={{href: pagedHref}}>
             <NotificationFeedView/>
         </HalRouteProvider>
     );

@@ -1,6 +1,7 @@
 import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
-import {test} from '../support/fixtures';
+import {test, type ApiClient} from '../support/fixtures';
+import {chargeTo, findMemberIdByName, setBalance, splitName} from '../support/membersApi';
 import {expectActing, personas, type Persona} from '../support/personas';
 import type {Linked} from '../support/halApi';
 
@@ -52,4 +53,56 @@ Then('{persona}\'s newest notification is {string} saying {string}', async ({pag
     await expect(newest).toContainText(title);
     await expect(newest).toContainText(text);
     await expect(newest.getByText('Nepřečtené')).toBeVisible();
+});
+
+const TOMAS_FULL_NAME = 'Tomáš Testovací';
+
+const totalNotifications = async (member: ApiClient) => {
+    const feed = await member.follow(await member.root(), 'notificationFeed');
+    return ((feed as {page?: {totalElements: number}}).page?.totalElements) ?? 0;
+};
+
+// Assumes each charge crossing below zero yields exactly one notification for Tomáš. Each notification is a separate drop below zero:
+// the balance goes back to a positive value before every charge. Other scenarios of Tomáš mark everything read and set the balance
+// themselves, so none relies on a small feed; the balance is left at 0 CZK anyway.
+Given('Tomáš has at least {int} notifications', async ({apiAs}, count: number) => {
+    const admin = apiAs('admin');
+    const tomas = apiAs(personas.Tomáš);
+    const {firstName, lastName} = splitName(TOMAS_FULL_NAME);
+    const memberPath = `/api/members/${await findMemberIdByName(admin, firstName, lastName)}`;
+    const existing = await totalNotifications(tomas);
+    for (let created = existing; created < count; created++) {
+        await setBalance(admin, memberPath, 10);
+        await chargeTo(admin, memberPath, 20);
+    }
+    await setBalance(admin, memberPath, 0);
+    await expect.poll(() => totalNotifications(tomas), {timeout: 60_000}).toBeGreaterThanOrEqual(count);
+});
+
+Given('{persona} has the notification feed open showing {int} notifications per page', async ({page, actAs}, persona: Persona, size: number) => {
+    await actAs(persona);
+    await openFeed(page);
+    await page.getByLabel('Notifikací na stránku:').selectOption(String(size));
+    await expect(page.getByText(new RegExp(`^1–${size} z \\d+$`))).toBeVisible();
+});
+
+When('{persona} moves to the next page of notifications', async ({page, currentRole}, persona: Persona) => {
+    expectActing(currentRole, persona);
+    const nextPage = page.waitForResponse((response) =>
+        response.request().method() === 'GET' && /\/api\/notifications\b.*[?&]page=1\b/.test(response.url()));
+    await page.getByRole('button', {name: /Další/}).click();
+    expect((await nextPage).ok()).toBe(true);
+});
+
+Then('{persona} sees the notifications from the {int}th one onwards', async ({page, currentRole}, persona: Persona, first: number) => {
+    expectActing(currentRole, persona);
+    await expect(page.getByText(new RegExp(`^${first}–\\d+ z \\d+$`))).toBeVisible();
+    await expect(page.getByRole('listitem').first()).toBeVisible();
+    await expect(page.getByRole('button', {name: /Předchozí/})).toBeEnabled();
+});
+
+When('{persona} opens the notification settings from the feed', async ({page, actAs}, persona: Persona) => {
+    await actAs(persona);
+    await openFeed(page);
+    await page.getByRole('button', {name: 'Nastavení notifikací'}).click();
 });
