@@ -1,29 +1,26 @@
 ---
 name: code-review
-description: Instructions for code review on klabis project. Use everytime when code review is requested. 
+description: This skill should be used whenever code in the Klabis project is reviewed — e.g. "review this", "code review before commit", "review the branch", "check the implementation of the OpenSpec change", or when an agent is asked to review changes. Lists the Klabis-specific review criteria (OpenSpec design alignment, test coverage, HATEOAS link rules, frontend HAL usage).
 user-invocable: false
 ---
 
 # Code review areas
 
-## If reviewed code implemented openspec change: 
-- alignment with the design decisions from implemented openspec change. Report any deviations or gaps.  
+## If reviewed code implements an OpenSpec change
+- Alignment with the design decisions of the implemented change. Report any deviations or gaps.
 
 ## Every source code review
-- project best practises
-  - load `backend-patterns` skill when reviewing backend code
-- testing best practises
-- test coverage of new features, review of tests for changed or removed parts for changes / unnecessary tests
-- remove dead or unused code
+- Project best practices — load the `backend-patterns` skill for backend code and `hal-navigator-patterns` for frontend code
+- Testing best practices
+- Test coverage of new features; review tests of changed or removed parts for needed changes or tests that became unnecessary
+- Dead or unused code
 - KISS
-
 
 # Additional criteria for HATEOAS API
 
-- if API response contains ID referencing another domain object, it must contain also _link record for such domain object
-  - For example Event detail contains `coordinatorId` - refenrece to Member object -> it must also define link to referenced object using `klabisLinkTo` (creating `_links.coordinator.href` in HAL+JSON response)
+- A response containing the ID of another domain object must also contain a `_links` entry for that object.
+  - Example: Event detail contains `coordinatorId` (a Member reference) → it must define the link via `klabisLinkTo` (rendering `_links.coordinator.href` in HAL+JSON).
 
 # Additional criteria for Frontend code
 
-- data referenced in HAL response in `_links` and `_affordance` are fetched exclusively through `useHalResource`
-  - allowed exception: actions in table row 
+- Linked data and actions come from the HAL response: follow `_links` hrefs (`useHalCollection`, `HalSubresourceProvider`, `useAuthorizedQuery`) and resolve actions through `HalFormButton` / `halResource()`. API URLs are never built by hand.

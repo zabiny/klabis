@@ -50,6 +50,8 @@ The generated interface also exposes path constants — `MembersApi.PATH_GET_MEM
 
 The controller keeps only: `@PrimaryAdapter`, `@RestController`, a `@RequestMapping(produces = …)` default, `@ExposesResourceFor(Aggregate.class)`, and `@Override` on each method. Note there is no `value=`/`path=` on the class-level `@RequestMapping` — the full path comes from the interface.
 
+The generated `*Api` interface is class-level `@Validated`, so a constrained `@RequestParam` is rejected by `MethodValidationInterceptor` **before** MVC argument resolution: it throws `ConstraintViolationException`, not the `HandlerMethodValidationException` the exception handler maps — a 500 where a 400 is intended.
+
 ## `@HasAuthority` — declared in the spec, not the controller
 
 `@HasAuthority({...})` lists authorities of which **any one** suffices. Without a `@TargetId` parameter an authority must be held over everything; with one it may also be held over just that target (see `authorization.md`). `HasAuthorityMethodInterceptor` (AuthorizationAdvisor) enforces it through `AuthorizationEvaluator.canInvoke` — the same call `klabisAfford`/`klabisLinkTo` use, so offered actions always match enforced ones; failure throws `AccessDeniedException` → 403. The interceptor's pointcut only considers classes under `com.klabis.*` — a bean from any other package is never secured by `@HasAuthority`.

@@ -1,6 +1,6 @@
 ---
 name: stakeholder-feature-description
-description: Vytváří standalone HTML stránku s product overview popisem konkrétní části aplikace Klabis pro product ownera a stakeholdery. Použij tento skill kdykoli uživatel řekne "vytvoř product overview", "popiš funkcionalitu X pro stakeholdery", "udělej stránku pro product ownera", "vytvoř přehled modulu X", "zdokumentuj feature X pro vedení", nebo chce HTML dokument popisující jak nějaká část Klabisu funguje z byznys pohledu.
+description: This skill should be used when the user asks to "vytvoř product overview", "popiš funkcionalitu X pro stakeholdery", "udělej stránku pro product ownera", "vytvoř přehled modulu X", "zdokumentuj feature X pro vedení", or otherwise wants a standalone HTML page describing how a part of Klabis works from a business perspective (for the product owner, club management and finance stakeholders).
 ---
 
 # Stakeholder Feature Description

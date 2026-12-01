@@ -158,3 +158,32 @@ itself, pass `SecurityContextAuthorizationEvaluator.create()` (decides over the 
 filtering, use the `@WebMvcTest` + `@Import(HalFormsSupport.class)` + `@WithKlabisMockUser` slice
 that `AffordanceAuthorizationTest` uses. A stub evaluator that allows everything makes the test
 assert nothing.
+
+## Why the controllers carry no springdoc annotations
+
+`documentationProvider = "springdoc"` makes the generator emit `@Operation` / `@ApiResponse` /
+`@Parameter` onto the `*Api` interface, straight from the spec. Springdoc reads annotations off the
+concrete class and Java does not inherit method annotations from an interface — but the controller
+`@Override`s a method whose *declaration* carries them, and springdoc resolves that. So
+`/v3/api-docs` is spec-derived too, and a hand-written duplicate on a controller is pure drift
+surface.
+
+The generated set is strictly richer than what the controllers used to hold: it also carries
+`security`, `tags`, every error response with its description and `@Content` schema, and
+`@Parameter(hidden = true)` on the `x-spring-provide-args` arguments. Measured over the whole app
+when the 26 controllers were stripped: operations 117 → 117 (none lost), summaries 82 → 117,
+descriptions 51 → 111, parameter descriptions 95 → 133.
+
+**The catch is a generic return type in `@Schema(implementation = ...)`.** `documentationProvider`
+renders each response's baseType into `@Schema(implementation = <baseType>.class)`, and a paginated
+response's real type is `Page<X>` — not legal Java there (JLS 15.8.2: a class literal takes a raw
+type). Same problem for a `schemaMappings` target of `java.lang.Object` (springdoc would render it as
+`"type": "string"`, worse than nothing). `KlabisSpringCodegen.fromResponse()` (`backend/buildSrc/`)
+handles both by leaving that response's `baseType` unset, so `api.mustache`'s
+`{{#baseType}}...{{/baseType}}` never opens the `content = {...}` block for it — no post-process
+patch needed.
+
+The exceptions are the 7 files with no generated counterpart, which legitimately keep their
+annotations: `OpenApiConfig` (global info + security scheme), `MvcExceptionHandler` and
+`GroupsExceptionHandler`, the hand-written `MemberOptionResponse`/`MemberSummaryResponse`, and
+`@Hidden` on `ActingUser`/`ActingMember`.

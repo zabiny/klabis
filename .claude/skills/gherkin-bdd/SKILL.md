@@ -1,6 +1,6 @@
 ---
 name: gherkin-bdd
-description: Write, review and refactor Gherkin (.feature) BDD scenarios that read as living documentation — declarative, one behaviour per scenario, business language, concrete data, organised by Rule. Use this skill whenever creating or editing any .feature file, turning acceptance criteria / user stories / spec scenarios into Given-When-Then, reviewing BDD or E2E scenarios, or when the user mentions Gherkin, Cucumber, BDD, feature files, Scenario Outline, Examples tables, step phrasing or example mapping — even if they only say "add an E2E scenario" or "write acceptance tests". Covers portable Gherkin only (works with Cucumber, playwright-bdd, Reqnroll/SpecFlow, Behave, Behat, Karate…), not step-definition code.
+description: This skill should be used when creating, editing or reviewing any Gherkin .feature file — e.g. "add an E2E scenario", "write acceptance tests", "turn these acceptance criteria into Given-When-Then", "review these BDD scenarios" — or when the user mentions Gherkin, Cucumber, BDD, feature files, Scenario Outline, Examples tables, step phrasing or example mapping. Produces declarative scenarios that read as living documentation (one behaviour per scenario, business language, concrete data, organised by Rule). Covers portable Gherkin only (Cucumber, playwright-bdd, Reqnroll/SpecFlow, Behave, Behat, Karate…), not step-definition code.
 ---
 
 # Gherkin BDD
