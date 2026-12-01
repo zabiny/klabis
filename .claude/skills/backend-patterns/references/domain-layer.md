@@ -126,6 +126,8 @@ Unchecked base classes in `com.klabis.common.exceptions`, each mapped globally b
 | `BusinessRuleViolationException` | 400 | `CannotRemoveLastOwnerException` |
 | `ConflictException` (extends `BusinessRuleViolationException`) | 409 | `EventTypeInUseException`, `DisciplineNotEditableException` |
 | `ResourceNotFoundException` | 404 | `MemberNotFoundException`, `EventTypeNotFoundException` |
+| `InvalidDataException` | 400 | `DateOfBirthInFutureException`, `InvalidAgeRangeException` |
+| `AuthorizationException` | 403 | `InsufficientAuthorityException`, `AccommodationListAccessDeniedException` |
 
 Pick the base class matching the wanted status; do not add a module-level `@RestControllerAdvice` for it. A module-level advice is only for non-standard bodies (e.g. `SuspensionBlockedException` returning a structured warning, or `DuplicateRegistrationException` with an intentionally empty detail) and needs `@Order(Ordered.HIGHEST_PRECEDENCE)` to win over the global handler.
 

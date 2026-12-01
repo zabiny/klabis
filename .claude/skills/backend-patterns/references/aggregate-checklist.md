@@ -13,7 +13,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
   - [ ] PATCH: `UpdateX.from(Aggregate)` baseline factory
 - [ ] Value objects as records with compact-constructor validation
 - [ ] `<Aggregate>Repository` interface annotated `@Port`
-- [ ] Domain exceptions under the right base class (400 vs 404)
+- [ ] Domain exceptions under the base class matching the HTTP status
 - [ ] Domain events for significant state changes — `domain-events.md`
 
 ## 2. Application Layer — `domain-layer.md`
