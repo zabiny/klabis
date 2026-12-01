@@ -194,8 +194,6 @@ class MemberRegistrationIntegrationTest {
 }
 ```
 
-Use `BootstrapMode.DIRECT_DEPENDENCIES` for security/controller tests that don't need the full graph.
-
 Scope rules:
 - Test **single module** — mock other modules' primary ports
 - Prefer plain unit tests — use this only for what needs real wiring (transactions, listeners, persistence + application together)
