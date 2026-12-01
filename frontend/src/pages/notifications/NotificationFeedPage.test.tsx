@@ -121,86 +121,92 @@ describe('NotificationFeedPage', () => {
         expect(screen.queryByRole('button', {name: labels.notifications.settingsLink})).not.toBeInTheDocument();
     });
 
-    describe('paging', () => {
-        const pagedFeed = (number: number) =>
-            feed([item()], true, {size: 20, totalElements: 45, totalPages: 3, number});
+    describe('load more', () => {
+        const items = (n: number) => Array.from({length: n}, (_, i) => item({id: `n${i}`, title: `Title ${i}`}));
+        const pageOf = (shown: number, total: number) =>
+            feed(items(shown), true, {size: shown, totalElements: total, totalPages: 1, number: 0});
+        const loadMore = () => screen.queryByRole('button', {name: labels.notifications.loadMore});
 
-        it('shows no paging control for an empty feed on the first page', () => {
-            renderFeed(feed([], false, {size: 20, totalElements: 0, totalPages: 0, number: 0}));
+        it('requests the first page of 20 by default', () => {
+            renderPage('/notifications', '/api/notifications/feed{?page,size}');
 
-            expect(screen.queryByText(/z 0$/)).not.toBeInTheDocument();
-            expect(screen.queryByRole('button', {name: /Další/})).not.toBeInTheDocument();
+            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
         });
 
-        it('falls back to the default size when the URL size is not offered', () => {
-            renderPage('/notifications?size=7', '/api/notifications/feed');
+        it('shows the count of shown and total notifications', () => {
+            renderFeed(pageOf(20, 45));
+
+            expect(screen.getByText('Zobrazeno 20 z 45')).toBeInTheDocument();
+        });
+
+        it('raises count by 20 in the URL and requests that size', async () => {
+            renderFeed(pageOf(20, 45));
+
+            await userEvent.click(loadMore()!);
+
+            expect(searchParams().get('count')).toBe('40');
+        });
+
+        it('requests size from the count in the URL, keeping type', () => {
+            renderPage('/notifications?count=40&type=event-created', '/api/notifications/feed{?page,size,type}');
 
             expect(requestedHref())
-                .toEqual({href: '/api/notifications/feed?page=0&size=20'});
+                .toEqual({href: '/api/notifications/feed?page=0&size=40&type=event-created'});
         });
 
-        it('requests the feed with page and size from the URL, keeping an existing query', () => {
-            renderPage('/notifications?page=2&size=10', '/api/notifications/feed?a=b{&page,size}');
+        it('raises count from the URL value, not from the number of shown items', async () => {
+            renderFeed(pageOf(25, 45), '/notifications?count=40');
 
-            expect(requestedHref())
-                .toEqual({href: '/api/notifications/feed?a=b&page=2&size=10'});
+            await userEvent.click(loadMore()!);
+
+            expect(searchParams().get('count')).toBe('60');
         });
 
-        it('shows the range of the current page', () => {
-            renderFeed(pagedFeed(0));
+        it('hides the button when everything is shown', () => {
+            renderFeed(pageOf(45, 45), '/notifications?count=60');
 
-            expect(screen.getByText('1–20 z 45')).toBeInTheDocument();
+            expect(screen.getByText('Zobrazeno 45 z 45')).toBeInTheDocument();
+            expect(loadMore()).not.toBeInTheDocument();
         });
 
-        it('moves to the next page through the URL', async () => {
-            renderFeed(pagedFeed(0));
-
-            await userEvent.click(screen.getByRole('button', {name: /Další/}));
-
-            expect(screen.getByTestId('search')).toHaveTextContent('page=1');
-        });
-
-        it('moves to the previous page through the URL', async () => {
-            renderFeed(pagedFeed(1), '/notifications?page=1');
-
-            await userEvent.click(screen.getByRole('button', {name: /Předchozí/}));
-
-            expect(screen.getByTestId('search')).toHaveTextContent('page=0');
-        });
-
-        it('changes the page size and returns to the first page', async () => {
-            renderFeed(pagedFeed(1), '/notifications?page=1');
-
-            await userEvent.selectOptions(screen.getByLabelText(labels.notifications.rowsPerPage), '50');
-
-            expect(searchParams().get('size')).toBe('50');
-            expect(searchParams().get('page')).toBe('0');
-        });
-
-        it('restores page and size from the URL', () => {
-            renderFeed(feed([item()], true, {size: 10, totalElements: 45, totalPages: 5, number: 2}),
-                '/notifications?page=2&size=10');
-
-            expect(screen.getByText('21–30 z 45')).toBeInTheDocument();
-            expect(screen.getByLabelText(labels.notifications.rowsPerPage)).toHaveValue('10');
-        });
-
-        it('lists all notifications and disables both paging controls when everything fits on one page', () => {
-            const items = ['a', 'b', 'c', 'd', 'e'].map(id => item({id, title: `Title ${id}`}));
-            renderFeed(feed(items, true, {size: 20, totalElements: 5, totalPages: 1, number: 0}));
+        it('hides the button for few notifications', () => {
+            renderFeed(pageOf(5, 5));
 
             expect(screen.getAllByRole('listitem')).toHaveLength(5);
-            expect(screen.getByRole('button', {name: /Předchozí/})).toBeDisabled();
-            expect(screen.getByRole('button', {name: /Další/})).toBeDisabled();
+            expect(loadMore()).not.toBeInTheDocument();
         });
 
-        it('keeps the paging control on an empty page beyond the last one', async () => {
-            renderFeed(feed([], false, {size: 20, totalElements: 45, totalPages: 3, number: 5}),
-                '/notifications?page=5');
+        it('hides count and button on an empty list', () => {
+            renderFeed(feed([], false, {size: 20, totalElements: 0, totalPages: 0, number: 0}));
 
             expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
-            await userEvent.click(screen.getByRole('button', {name: /Předchozí/}));
-            expect(screen.getByTestId('search')).toHaveTextContent('page=4');
+            expect(screen.queryByText(/^Zobrazeno/)).not.toBeInTheDocument();
+            expect(loadMore()).not.toBeInTheDocument();
+        });
+
+        it('does not offer more at the cap of 500', () => {
+            renderFeed(pageOf(500, 600), '/notifications?count=500');
+
+            expect(screen.getByText('Zobrazeno 500 z 600')).toBeInTheDocument();
+            expect(loadMore()).not.toBeInTheDocument();
+        });
+
+        it.each([
+            ['abc', 20],
+            ['0', 20],
+            ['-5', 20],
+            ['30', 40],
+            ['9999', 500],
+        ])('falls back from count=%s to %i', (value, expected) => {
+            renderPage(`/notifications?count=${value}`, '/api/notifications/feed{?page,size}');
+
+            expect(requestedHref()).toEqual({href: `/api/notifications/feed?page=0&size=${expected}`});
+        });
+
+        it('ignores the old page and size parameters', () => {
+            renderPage('/notifications?page=2&size=50', '/api/notifications/feed{?page,size}');
+
+            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
         });
     });
 
@@ -248,14 +254,13 @@ describe('NotificationFeedPage', () => {
                 .toEqual({href: '/api/notifications/feed?page=0&size=20&type=event-created'});
         });
 
-        it('puts the chosen type into the URL and returns to the first page', async () => {
-            renderFeed(feed([item()], true, {size: 20, totalElements: 45, totalPages: 3, number: 2}),
-                '/notifications?page=2');
+        it('puts the chosen type into the URL and resets count', async () => {
+            renderFeed(feed([item()]), '/notifications?count=60');
 
             await userEvent.selectOptions(select(), 'event-created');
 
             expect(searchParams().get('type')).toBe('event-created');
-            expect(searchParams().get('page')).toBe('0');
+            expect(searchParams().has('count')).toBe(false);
         });
 
         it('removes the type from the URL when "Vše" is chosen', async () => {
@@ -315,14 +320,13 @@ describe('NotificationFeedPage', () => {
             expect(checkbox()).toBeChecked();
         });
 
-        it('puts unread into the URL and returns to the first page', async () => {
-            renderFeed(feed([item()], true, {size: 20, totalElements: 45, totalPages: 3, number: 2}),
-                '/notifications?page=2');
+        it('puts unread into the URL and resets count', async () => {
+            renderFeed(feed([item()]), '/notifications?count=60');
 
             await userEvent.click(checkbox());
 
             expect(searchParams().get('unread')).toBe('true');
-            expect(searchParams().get('page')).toBe('0');
+            expect(searchParams().has('count')).toBe(false);
         });
 
         it('removes unread from the URL when switched off', async () => {

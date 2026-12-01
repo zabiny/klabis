@@ -43,6 +43,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.util.Assert;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -73,6 +74,8 @@ import static org.springframework.util.StringUtils.hasText;
 @RestController
 @RequestMapping(produces = MediaTypes.HAL_FORMS_JSON_VALUE)
 class NotificationController implements NotificationsApi {
+
+    private static final int MAX_FEED_PAGE_SIZE = 500;
 
     private static final Logger log = LoggerFactory.getLogger(NotificationController.class);
 
@@ -206,6 +209,8 @@ class NotificationController implements NotificationsApi {
     public ResponseEntity<Page<NotificationFeedItem>> getNotificationFeed(
             String type, Boolean unread, @PageableDefault(size = 20) Pageable pageable,
             @ActingUser UserId currentUserId) {
+        // The generated interface cannot validate the page size (the spec maximum is folded into Pageable), so the cap is enforced here.
+        Assert.isTrue(pageable.getPageSize() <= MAX_FEED_PAGE_SIZE, "size must not exceed " + MAX_FEED_PAGE_SIZE);
         // The feed is always newest first, so a client-supplied sort is dropped rather than passed to the query.
         Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
         Page<Notification> page = feedPort.listFeed(currentUserId, hasText(type) ? new NotificationType(type) : null,

@@ -58,7 +58,7 @@ sequenceDiagram
 The spec `maximum` of `size` on `getNotificationFeed` rises from 100 to 500. The page caps `count` at 500 and offers no "Načíst další" beyond it.
 
 - 500 is far above what a member collects in 90 days at the club's volumes, so the cap is not reached in practice.
-- The cap protects the API from unbounded page sizes.
+- The spec `maximum` alone is not enforced: the generated interface carries no validation, so the old limit of 100 was documentation only. The feed endpoint therefore rejects `size` above 500 with 400, which protects the API from unbounded page sizes.
 - No other endpoint changes.
 
 ### D3: The count and the button come from the response
@@ -79,7 +79,7 @@ The spec `maximum` of `size` on `getNotificationFeed` rises from 100 to 500. The
 
 | Endpoint | Change |
 |---|---|
-| `GET /api/notifications/feed` (`getNotificationFeed`) | The maximum of the `size` query parameter rises from 100 to 500. Parameters, response, links and templates are otherwise unchanged. |
+| `GET /api/notifications/feed` (`getNotificationFeed`) | The maximum of the `size` query parameter rises from 100 to 500 and is enforced: a larger `size` gives 400. Parameters, response, links and templates are otherwise unchanged. |
 
 ## Domain changes
 

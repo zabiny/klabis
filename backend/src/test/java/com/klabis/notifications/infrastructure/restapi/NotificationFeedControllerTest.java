@@ -36,6 +36,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -360,5 +361,29 @@ class NotificationFeedControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.notifications", hasSize(1)))
                 .andExpect(jsonPath("$._embedded.notifications[0].id").value(fine.getId().value().toString()));
+    }
+
+    @Test
+    @WithKlabisMockUser(userId = USER_ID)
+    @DisplayName("GET feed accepts the maximum page size 500")
+    void acceptsMaximumPageSize() throws Exception {
+        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 500)))
+                .thenReturn(new PageImpl<Notification>(List.of(), PageRequest.of(0, 500), 0));
+        when(feedPort.unreadCount(USER)).thenReturn(0L);
+
+        mockMvc.perform(get("/api/notifications/feed?size=500").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isOk());
+
+        verify(feedPort).listFeed(USER, null, false, PageRequest.of(0, 500));
+    }
+
+    @Test
+    @WithKlabisMockUser(userId = USER_ID)
+    @DisplayName("GET feed rejects page size above 500 without calling the port")
+    void rejectsPageSizeAboveMaximum() throws Exception {
+        mockMvc.perform(get("/api/notifications/feed?size=501").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(feedPort);
     }
 }

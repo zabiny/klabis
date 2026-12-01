@@ -109,10 +109,15 @@ Given('Tomáš receives {int} new notifications', async ({apiAs}, count: number)
     await createNotificationsForTomas(apiAs('admin'), apiAs(personas.Tomáš), count);
 });
 
-Given('{persona} has the notification feed open showing {int} notifications per page', async ({page, actAs}, persona: Persona, size: number) => {
+const expectNewestNotifications = async (page: Page, member: ApiClient, shown: number) => {
+    const total = await totalNotifications(member);
+    await expect(page.getByText(`Zobrazeno ${shown} z ${total}`)).toBeVisible();
+    await expect(page.getByRole('listitem')).toHaveCount(shown);
+};
+
+Given('{persona} has the notification feed open showing the {int} newest notifications', async ({page, actAs, apiAs}, persona: Persona, shown: number) => {
     await openFeedAs(actAs, page, persona);
-    await page.getByLabel('Notifikací na stránku:').selectOption(String(size));
-    await expect(page.getByText(new RegExp(`^1–${size} z \\d+$`))).toBeVisible();
+    await expectNewestNotifications(page, apiAs(personas[persona]), shown);
 });
 
 Given('{persona} has the notification feed open', async ({actAs, page}, persona: Persona) => {
@@ -166,16 +171,14 @@ Then('{persona} sees only the {int} unread notifications', async ({page, current
     await expectEveryItemContains(page, 'Nepřečtené', count);
 });
 
-When('{persona} moves to the next page of notifications', async ({page, currentRole}, persona: Persona) => {
+When('{persona} loads older notifications', async ({page, currentRole}, persona: Persona) => {
     expectActing(currentRole, persona);
-    await afterFeedResponse(page, 'page=1\\b', () => page.getByRole('button', {name: /Další/}).click());
+    await afterFeedResponse(page, 'page=0&size=40', () => page.getByRole('button', {name: 'Načíst další'}).click());
 });
 
-Then('{persona} sees the notifications from the {int}th one onwards', async ({page, currentRole}, persona: Persona, first: number) => {
+Then('{persona} sees the {int} newest notifications', async ({page, currentRole, apiAs}, persona: Persona, shown: number) => {
     expectActing(currentRole, persona);
-    await expect(page.getByText(new RegExp(`^${first}–\\d+ z \\d+$`))).toBeVisible();
-    await expect(page.getByRole('listitem').first()).toBeVisible();
-    await expect(page.getByRole('button', {name: /Předchozí/})).toBeEnabled();
+    await expectNewestNotifications(page, apiAs(personas[persona]), shown);
 });
 
 When('{persona} opens the notification settings from the feed', async ({page, currentRole}, persona: Persona) => {

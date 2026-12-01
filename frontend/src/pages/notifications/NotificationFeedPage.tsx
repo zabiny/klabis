@@ -4,7 +4,6 @@ import {useNavigate} from 'react-router-dom';
 import type {GetNotificationFeedItemResource, GetNotificationFeedResource, GetNotificationTypesResource} from '../../api';
 import {expandHref, toHref} from '../../api/hateoas';
 import {halResource} from '../../api/halResource';
-import {Pagination} from '../../components/KlabisTable/Pagination';
 import {Button, Card, FilterCheckbox, FilterSelect} from '../../components/UI';
 import {HalRouteProvider} from '../../contexts/HalRouteContext';
 import {embeddedItems, useHalCollection} from '../../hooks/useHalCollection';
@@ -16,28 +15,27 @@ import {formatDateTime} from '../../utils/dateUtils';
 import {HalPageGate} from '../HalPageGate';
 import {NOTIFICATION_SETTINGS_ROUTE} from './settingsRoutes';
 
-const PAGE_SIZES = [10, 20, 50];
-const DEFAULT_PAGE_SIZE = 20;
 const TYPES_STALE_TIME = Infinity;
+const COUNT_STEP = 20;
+const MAX_COUNT = 500;
 
 const feedFilterSchema = {
-    page: {type: 'string', default: '0'},
-    size: {type: 'string', default: String(DEFAULT_PAGE_SIZE)},
+    count: {type: 'string'},
     type: {type: 'string'},
     unread: {type: 'boolean'},
 } as const;
 
-const toNonNegativeInt = (value: string, fallback: number): number => {
+const toCount = (value: string): number => {
     const parsed = parseInt(value, 10);
-    return Number.isNaN(parsed) || parsed < 0 ? fallback : parsed;
+    if (Number.isNaN(parsed)) {
+        return COUNT_STEP;
+    }
+    return Math.min(MAX_COUNT, Math.max(COUNT_STEP, Math.round(parsed / COUNT_STEP) * COUNT_STEP));
 };
 
-const useFeedPaging = () => {
+const useFeedFilters = () => {
     const {values, setValues} = useUrlFilters(feedFilterSchema);
-    const page = toNonNegativeInt(values.page, 0);
-    const requestedSize = toNonNegativeInt(values.size, DEFAULT_PAGE_SIZE);
-    const size = PAGE_SIZES.includes(requestedSize) ? requestedSize : DEFAULT_PAGE_SIZE;
-    return {page, size, type: values.type, unread: values.unread, setValues};
+    return {count: toCount(values.count), type: values.type, unread: values.unread, setValues};
 };
 
 type NotificationTypeOption = NonNullable<NonNullable<GetNotificationTypesResource['_embedded']>['notificationTypes']>[number];
@@ -101,7 +99,8 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
     const navigate = useNavigate();
     const {mutate} = useAuthorizedMutation({method: 'POST'});
     const notifications = embeddedItems<GetNotificationFeedItemResource>(feed);
-    const {page, size, type, unread, setValues} = useFeedPaging();
+    const {count, type, unread, setValues} = useFeedFilters();
+    const totalElements = feed.page?.totalElements ?? notifications.length;
     const typesLink = feed._links?.notificationTypes;
     const markAllReadTarget = halResource(feed).template('markAllNotificationsRead')?.href;
 
@@ -146,10 +145,10 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
             <div className="flex flex-wrap items-center gap-4">
                 {typesLink && (
                     <NotificationTypeFilter typesHref={toHref(typesLink)} value={type}
-                                            onChange={newType => setValues({type: newType, page: '0'})}/>
+                                            onChange={newType => setValues({type: newType, count: ''})}/>
                 )}
                 <FilterCheckbox label={labels.notifications.unreadOnly} checked={unread}
-                                onChange={checked => setValues({unread: checked, page: '0'})}/>
+                                onChange={checked => setValues({unread: checked, count: ''})}/>
             </div>
 
             {notifications.length === 0 ? (
@@ -166,16 +165,18 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
                 </ul>
             )}
 
-            {(notifications.length > 0 || page > 0) && (
-                <Pagination
-                    count={feed.page?.totalElements ?? notifications.length}
-                    page={feed.page?.number ?? page}
-                    rowsPerPage={feed.page?.size ?? size}
-                    rowsPerPageOptions={PAGE_SIZES}
-                    onPageChange={newPage => setValues({page: String(newPage)})}
-                    onRowsPerPageChange={newSize => setValues({size: String(newSize), page: '0'})}
-                    labelRowsPerPage={labels.notifications.rowsPerPage}
-                />
+            {notifications.length > 0 && (
+                <div className="flex flex-col items-center gap-3">
+                    <span className="text-sm text-text-secondary">
+                        {labels.notifications.shownCount(notifications.length, totalElements)}
+                    </span>
+                    {notifications.length < totalElements && count < MAX_COUNT && (
+                        <Button variant="secondary"
+                                onClick={() => setValues({count: String(count + COUNT_STEP)})}>
+                            {labels.notifications.loadMore}
+                        </Button>
+                    )}
+                </div>
             )}
         </div>
     );
@@ -189,13 +190,13 @@ export const NotificationFeedView = (): ReactElement => (
 
 export const NotificationFeedPage = (): ReactElement | null => {
     const {data: feedHref} = useRootLinkHref('notificationFeed');
-    const {page, size, type, unread} = useFeedPaging();
+    const {count, type, unread} = useFeedFilters();
 
     if (!feedHref) {
         return null;
     }
 
-    const pagedHref = expandHref(feedHref, {page, size, type, unread});
+    const pagedHref = expandHref(feedHref, {page: 0, size: count, type, unread});
 
     return (
         <HalRouteProvider routeLink={{href: pagedHref}} keepPreviousData>
