@@ -52,7 +52,7 @@ return ResponseEntity.ok(conversionService.convert(group, MembershipFeeGroupResp
 - Single DTO → wraps it in `EntityModelWithDomain<T, D>` and runs it through every `RepresentationModelProcessor` bean — including `ModelWithDomainPostprocessor<Dto, Aggregate>` postprocessors.
 - `Page<Dto>` → runs it through `PagedResourcesAssembler`, pairing each DTO with its domain object via `HalResponseContext`'s stashed list, then derives the **self link directly from the current request's path and query parameters** (no `klabisLinkTo` call needed for the self link — the controller method already ran and passed authorization for exactly this request).
 - `Collection<Dto>` (a plain `List`, no paging) → same pairing, wrapped into a `CollectionModel` with a self link built the same way.
-- Anything a postprocessor registered via `HalResponseContext.embedDeferred` is rendered into `_embedded` **after** the processors run, so it lands beside the links and templates they added.
+- Anything the controller registered via `HalResponseContext.embedDeferred` is rendered into `_embedded` **after** the processors run, so it lands beside the links and templates they added.
 - Non-HAL content types (e.g. `MemberOptionResponse` served as plain `application/json`) are left untouched — the advice checks `selectedContentType` and only wraps `HAL_JSON`/`HAL_FORMS_JSON` responses.
 - A `ProblemDetail` error body is never wrapped, and the context is cleared so nothing leaks into a later request on the same thread pool.
 - A body that is already a `RepresentationModel` is passed through untouched: without a `HalResponseContext` entry the advice does nothing.
