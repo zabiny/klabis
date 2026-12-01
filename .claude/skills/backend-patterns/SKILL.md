@@ -102,3 +102,7 @@ Canonical examples: `events.application` (`EventDataProvider`, `EventScheduleQue
 - Do not use Lombok in domain classes — use records or plain Java
 - Use `@RecordBuilder` (from `io.soabase.recordbuilder`) on command records, events, and response DTOs — generates builder classes
 - If object has builder, prefer builder to constructor (especially for generated classes)
+
+## Maintaining this skill
+
+After editing the skill or renaming a class it mentions, run `scripts/check-refs.sh` (unknown classes, members and reference links; intentional exceptions in `scripts/check-refs.allow`).
