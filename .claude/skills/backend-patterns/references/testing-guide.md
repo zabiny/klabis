@@ -55,7 +55,7 @@ class ManagementServiceTest {
 
     @BeforeEach
     void setUp() {
-        testedSubject = new ManagementServiceImpl(memberRepository, userService);
+        testedSubject = new ManagementService(memberRepository, userService);
         testMember = MemberTestDataBuilder.aMember().withFirstName("Jan").build();
     }
 
