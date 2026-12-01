@@ -124,7 +124,7 @@ Reference implementation: `com.klabis.members.MembersWebMvcTest` (members module
 @ModuleSlicing(module = "members", extraIncludes = {"groups", "calendar", "sync"},
         mode = ApplicationModuleTest.BootstrapMode.STANDALONE, verifyAutomatically = false)
 @ActiveProfiles("test")
-@Import({ClockConfiguration.class, EncryptionConfiguration.class, HalFormsSupport.class})
+@Import(KlabisWebMvcSliceConfiguration.class)
 @MembersWebMvcMockitoBeans
 @CommonWebMvcMockitoBeans
 @GroupsWebMvcMockitoBeans
