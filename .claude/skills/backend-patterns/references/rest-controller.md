@@ -54,11 +54,7 @@ The generated `*Api` interface is class-level `@Validated`, so a constrained `@R
 
 ## `@HasAuthority` — declared in the spec, not the controller
 
-`@HasAuthority({...})` lists authorities of which **any one** suffices. Without a `@TargetId` parameter an authority must be held over everything; with one it may also be held over just that target (see `authorization.md`). `HasAuthorityMethodInterceptor` (AuthorizationAdvisor) enforces it through `AuthorizationEvaluator.canInvoke` — the same call `klabisAfford`/`klabisLinkTo` use, so offered actions always match enforced ones; failure throws `AccessDeniedException` → 403. The interceptor's pointcut only considers classes under `com.klabis.*` — a bean from any other package is never secured by `@HasAuthority`.
-
-For spec'd endpoints do not write it by hand — set `x-klabis-authority: MEMBERS_READ` on the operation and the generator emits the annotation onto the interface method. Omitting the extension means "any authenticated caller" (per the `/api/**` `.authenticated()` rule), which is a deliberate choice worth a comment in the YAML rather than an accident.
-
-A rule the annotations cannot express (boolean logic over domain data, a flag that changes a query) is checked in the method body by asking an injected `AuthorizationEvaluator` (`has(authority)`, `has(authority, target)`, `isSelf(target)`) — never `CurrentUserData`, `SecurityContextHolder` or `Authentication.getAuthorities()`; `AuthorizationArchitectureTest` enforces this. A hand-written `@PreAuthorize("hasAuthority(...)")` sees only grants over everything, so avoid it for any authority that may be held over a target.
+Set `x-klabis-authority` on the operation; the generator emits `@HasAuthority` onto the interface method and `HasAuthorityMethodInterceptor` enforces it (403). Omitting the extension means "any authenticated caller" — a deliberate choice worth a comment in the YAML. A rule the annotations cannot express goes into the method body as an `AuthorizationEvaluator` call. Semantics, targets and imperative checks: `authorization.md`.
 
 ## PATCH controller method
 
