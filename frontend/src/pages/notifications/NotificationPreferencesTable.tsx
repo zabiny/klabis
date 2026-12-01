@@ -1,0 +1,115 @@
+import {type ReactElement, useEffect, useId, useState} from 'react';
+import type {components} from '../../api/klabisApi';
+import {Alert, Button, Card, Toggle} from '../../components/UI';
+import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
+import {labels} from '../../localization';
+
+type Preference = components['schemas']['NotificationPreference'];
+type Channel = 'push' | 'email';
+
+interface Props {
+    preferences: Preference[];
+    updateTarget: string | undefined;
+    heading: string;
+    note?: string;
+}
+
+const CHANNELS: {channel: Channel; label: string}[] = [
+    {channel: 'push', label: labels.notifications.channelPush},
+    {channel: 'email', label: labels.notifications.channelEmail},
+];
+
+type Edits = Record<string, Partial<Preference>>;
+
+const pruneEdits = (edits: Edits, preferences: Preference[]): Edits => {
+    let changed = false;
+    const pruned: Edits = {};
+    for (const [type, edit] of Object.entries(edits)) {
+        const server = preferences.find(row => row.type === type);
+        const remaining = Object.fromEntries(
+            Object.entries(edit).filter(([channel, value]) => server?.[channel as Channel] !== value));
+        if (Object.keys(remaining).length !== Object.keys(edit).length) {
+            changed = true;
+        }
+        if (Object.keys(remaining).length > 0) {
+            pruned[type] = remaining;
+        }
+    }
+    return changed ? pruned : edits;
+};
+
+export const NotificationPreferencesTable = ({preferences, updateTarget, heading, note}: Props): ReactElement => {
+    const headingId = useId();
+    const [edits, setEdits] = useState<Edits>({});
+    const [feedback, setFeedback] = useState<{severity: 'success' | 'error'; text: string} | null>(null);
+    const {mutate, isPending} = useAuthorizedMutation({method: 'PUT'});
+
+    useEffect(() => {
+        setEdits(current => pruneEdits(current, preferences));
+    }, [preferences]);
+
+    const rows = preferences.map(row => ({...row, ...edits[row.type]}));
+    const editable = !!updateTarget;
+    const dirty = Object.keys(edits).length > 0;
+
+    const toggle = (type: string, channel: Channel, value: boolean) =>
+        setEdits(current => pruneEdits({...current, [type]: {...current[type], [channel]: value}}, preferences));
+
+    const save = () => {
+        if (!updateTarget) {
+            return;
+        }
+        setFeedback(null);
+        mutate({
+            url: updateTarget,
+            data: {preferences: rows.map(({type, push, email}) => ({type, push, email}))},
+        }, {
+            onSuccess: () => {
+                setFeedback({severity: 'success', text: labels.notifications.preferencesSaved});
+            },
+            onError: () => setFeedback({severity: 'error', text: labels.notifications.preferencesSaveFailed}),
+        });
+    };
+
+    return (
+        <section aria-labelledby={headingId} className="flex flex-col gap-3">
+            <h2 id={headingId} className="text-xl font-bold text-text-primary">{heading}</h2>
+            {note && <Alert severity="info">{note}</Alert>}
+            {feedback && <Alert severity={feedback.severity}>{feedback.text}</Alert>}
+            <Card className="overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead>
+                    <tr className="border-b border-border text-left text-text-secondary">
+                        <th className="p-4 font-medium">{labels.notifications.typeColumn}</th>
+                        {CHANNELS.map(({channel, label}) => (
+                            <th key={channel} className="p-4 font-medium text-center">{label}</th>
+                        ))}
+                    </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                    {rows.map(row => (
+                        <tr key={row.type}>
+                            <td className="p-4 text-text-primary">{row.label}</td>
+                            {CHANNELS.map(({channel, label}) => (
+                                <td key={channel} className="p-4 text-center">
+                                    <Toggle
+                                        label={`${row.label}: ${label}`}
+                                        checked={!!row[channel]}
+                                        disabled={!editable || isPending}
+                                        onChange={() => toggle(row.type, channel, !row[channel])}
+                                    />
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </Card>
+            {editable && (
+                <div>
+                    <Button onClick={save} disabled={!dirty || isPending}>{labels.buttons.save}</Button>
+                </div>
+            )}
+        </section>
+    );
+};

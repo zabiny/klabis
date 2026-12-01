@@ -1,4 +1,6 @@
-import {NotificationSettingsPage} from './pages/notifications/NotificationSettingsPage';
+import {NotificationFeedPage} from './pages/notifications/NotificationFeedPage';
+import {NOTIFICATION_SETTINGS_ROUTE} from './pages/notifications/settingsRoutes';
+import {SettingsPage} from './pages/notifications/SettingsPage';
 import {useEffect} from 'react';
 import {Outlet, Route, Routes} from 'react-router-dom';
 import {ErrorBoundary} from 'react-error-boundary';
@@ -116,7 +118,8 @@ function App() {
                                 <Route path="/legal-guardian-groups/:id" element={<LegalGuardianGroupDetailPage/>}/>
                                 {eventSettingsRoutes}
                                 <Route path="/sync/attempts" element={<SyncOverviewPage/>}/>
-                                <Route path="/notifications" element={<NotificationSettingsPage/>}/>
+                                <Route path="/notifications" element={<NotificationFeedPage/>}/>
+                                <Route path={NOTIFICATION_SETTINGS_ROUTE} element={<SettingsPage/>}/>
                                 <Route path="/membership-fee-types" element={<MembershipFeesAdminPage/>}/>
                                 <Route path="/membership-fee-types/:id" element={<MembershipFeeTypeDetailPage/>}/>
                                 <Route path="/fee-selection-campaigns/:id" element={<FeeSelectionCampaignDetailPage/>}/>

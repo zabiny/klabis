@@ -106,12 +106,24 @@ paths:
     $ref: './calendar.yaml#/paths/~1ical~1my-schedule.ics'
   /api/notifications:
     $ref: './notifications.yaml#/paths/~1api~1notifications'
+  /api/notifications/preferences/{memberId}:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1preferences~1{memberId}'
   /api/notifications/devices:
     $ref: './notifications.yaml#/paths/~1api~1notifications~1devices'
   /api/notifications/devices/{deviceId}:
     $ref: './notifications.yaml#/paths/~1api~1notifications~1devices~1{deviceId}'
   /api/notifications/test:
     $ref: './notifications.yaml#/paths/~1api~1notifications~1test'
+  /api/notifications/feed:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1feed'
+  /api/notifications/feed/unread-count:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1feed~1unread-count'
+  /api/notifications/feed/read-all:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1feed~1read-all'
+  /api/notifications/feed/{notificationId}/read:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1feed~1{notificationId}~1read'
+  /api/notifications/types:
+    $ref: './notifications.yaml#/paths/~1api~1notifications~1types'
   /api/membership-fee-types:
     $ref: './membershipfees.yaml#/paths/~1api~1membership-fee-types'
   /api/membership-fee-types/{id}:

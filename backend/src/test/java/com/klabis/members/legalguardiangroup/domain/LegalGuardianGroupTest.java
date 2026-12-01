@@ -54,7 +54,8 @@ class LegalGuardianGroupTest {
 
             assertThat(group.delegatedAuthorities())
                     .containsExactlyInAnyOrder(Authority.MEMBERS_EDIT_PROFILE, Authority.FINANCE_VIEW,
-                            Authority.EVENTS_REGISTER_MEMBER, Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE);
+                            Authority.EVENTS_REGISTER_MEMBER, Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE,
+                            Authority.NOTIFICATIONS_MANAGE_SETTINGS);
         }
     }
 

@@ -29,6 +29,7 @@ public final class TestSnapshots {
         }
         if (!isMinor) {
             grants.put(Authority.MEMBERS_EDIT_PROFILE, self);
+            grants.put(Authority.NOTIFICATIONS_MANAGE_SETTINGS, self);
         }
         if (isMember && !isMinor) {
             grants.put(Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, self);

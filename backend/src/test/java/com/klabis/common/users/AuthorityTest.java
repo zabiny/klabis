@@ -34,6 +34,7 @@ class AuthorityTest {
                 Arguments.of(Authority.GROUPS_TRAINING, TargetType.NONE, EnumSet.of(GrantForm.ALL)),
                 Arguments.of(Authority.FINANCE_MANAGE, TargetType.NONE, EnumSet.of(GrantForm.ALL)),
                 Arguments.of(Authority.FINANCE_VIEW, TargetType.MEMBER, EnumSet.of(GrantForm.SPECIFIC)),
+                Arguments.of(Authority.NOTIFICATIONS_MANAGE_SETTINGS, TargetType.MEMBER, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.SYNC_MANAGE, TargetType.NONE, EnumSet.of(GrantForm.ALL)),
                 Arguments.of(Authority.DEVELOPER, TargetType.NONE, EnumSet.of(GrantForm.ALL))
         );
@@ -87,7 +88,18 @@ class AuthorityTest {
                 Authority.MEMBERS_EDIT_PROFILE, Authority.MEMBERS_VIEW_PROFILE, Authority.EVENTS_EDIT,
                 Authority.EVENTS_REGISTRATIONS_OVERVIEW,
                 Authority.GROUPS_OWNER, Authority.FINANCE_VIEW, Authority.EVENTS_REGISTER_MEMBER,
-                Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE);
+                Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, Authority.NOTIFICATIONS_MANAGE_SETTINGS);
+    }
+
+    @Test
+    @DisplayName("notification settings management has the wire value NOTIFICATIONS:MANAGE_SETTINGS and is never assignable")
+    void shouldExposeNotificationsManageSettingsAsSpecificOnlyAuthority() {
+        assertThat(Authority.NOTIFICATIONS_MANAGE_SETTINGS.getValue()).isEqualTo("NOTIFICATIONS:MANAGE_SETTINGS");
+        assertThat(Authority.fromString("NOTIFICATIONS:MANAGE_SETTINGS"))
+                .isEqualTo(Authority.NOTIFICATIONS_MANAGE_SETTINGS);
+        assertThat(Authority.holdableOverTargets()).contains(Authority.NOTIFICATIONS_MANAGE_SETTINGS);
+        assertThat(Authority.grantableOverAll()).doesNotContain(Authority.NOTIFICATIONS_MANAGE_SETTINGS);
+        assertThat(Authority.assignableAuthorities()).doesNotContain(Authority.NOTIFICATIONS_MANAGE_SETTINGS);
     }
 
     @Test

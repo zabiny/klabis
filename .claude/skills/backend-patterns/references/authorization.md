@@ -10,7 +10,7 @@ spec extensions that generate the annotations are in the `klabis-api-spec` skill
 - `AuthorizationEvaluator` — the only place that decides
 - Annotations: `@HasAuthority`, `@TargetId`, `@ReadAuthority`
 - Imperative checks in application code
-- Adding a relationship-based permission (`RelationshipSource`)
+- Granting an authority (direct, self, delegated, `RelationshipSource`)
 - Testing
 
 ## Grants: over everything vs. over specific targets
@@ -136,7 +136,7 @@ boolean self      = authorizationEvaluator.isSelf(TargetRef.member(id)); // pres
   themselves. Keep a gate only when the offering rule genuinely differs (e.g. a navigation entry for
   an operation any authenticated user may call, or hiding an owner-accessible link from the owner),
   and say why in a one-line comment.
-- An inline check on top of the declared authorities is right when they are too broad for part of an operation: `EventRegistrationController.getRegistration` (`newRegistration=true`) additionally requires `has(EVENTS_REGISTER_MEMBER, member)`, because `EVENTS_REGISTRATIONS_OVERVIEW` over the event (coordinators) must not expose any member's name and SI card through the defaults.
+- An inline check on top of the declared authorities is right when they are too broad for part of an operation (e.g. one mode of the operation exposes a member's personal data, so it additionally requires `has(authority, TargetRef.member(id))`).
 - To restrict a list query to what the user holds a grant over (e.g. DRAFT events a coordinator may see), ask
   `targetIdsOf(authority, type)` in the controller and pass the ids down as a query criterion. Combine with
   `has(authority)` (grant over everything = unrestricted). Modules must not re-derive relationships
@@ -146,52 +146,46 @@ boolean self      = authorizationEvaluator.isSelf(TargetRef.member(id)); // pres
 - In plain unit tests of a hand-built component pass `SecurityContextAuthorizationEvaluator.create()`
   (test support in `com.klabis.common`): it decides over the authentication in the `SecurityContextHolder`.
 
-## Adding a relationship-based permission (`RelationshipSource`)
+## Granting an authority
 
-1. Add `GrantForm.SPECIFIC` to the authority in `Authority.java` (and the right `targetType`).
+Define the authority in `common.users.Authority` (key, `targetType`, `grantForms`), then pick how users get it.
+Grants of all ways are unioned.
+
+| Way | Requires | Where |
+|---|---|---|
+| Directly, over everything | `GrantForm.ALL` | assigned in the permissions dialog (`Authority.assignableAuthorities()`) or by bootstrap; stored by `PermissionService` |
+| Self-grant, over the user's own member | `GrantForm.SPECIFIC`, target `MEMBER` | add the rule to `SelfRelationshipSource` (`members.infrastructure`) |
+| Delegated through group membership | `GrantForm.SPECIFIC`, target `MEMBER` | the group type's `MemberGroup.delegatedAuthorities()`; for free groups also `FreeGroup.delegatableAuthorities()` |
+| Through another relationship (coordinator, trainer, ...) | `GrantForm.SPECIFIC`, matching `targetType` | a new `RelationshipSource` (below) |
+
+A `SPECIFIC` authority is not implied by any `ALL` authority: an operation an administrator must also reach lists
+both (`x-klabis-authority: [ADMIN_AUTHORITY, SPECIFIC_AUTHORITY]`). An authority meant to come from one relationship
+only stays out of `FreeGroup.delegatableAuthorities()`, out of `assignableAuthorities()` and out of the `Authority`
+enum in `common.yaml` (never on the wire).
+
+### Adding a `RelationshipSource`
+
+1. Give the authority `GrantForm.SPECIFIC` and the right `targetType` in `Authority.java`.
 2. Implement `RelationshipSource` in the owning module's `infrastructure`, querying the module's own
    repository (ADR-001 — never another module's repository):
 
    ```java
    @Component
-   class FreeGroupRelationshipSource implements RelationshipSource {
+   class MentorRelationshipSource implements RelationshipSource {
        @Override
        public Map<Authority, Set<TargetRef>> grantsOf(UserId userId) {
-           // one query for "groups the user owns"; for each: group.delegatedAuthorities() -> its members
+           // one query for "members the user mentors" -> MENTEE_VIEW over each of them
        }
    }
    ```
 
    Return all grants of the user at once — the snapshot calls each source once per request. Grants
    for authorities without `SPECIFIC`, or with a mismatched target type, are silently discarded.
+   Group-based sources build their grants with `DelegatedGrants.of` / `DelegatedGrants.ownershipOf`.
 3. In the spec, put `x-klabis-target-id: <TYPE>` on the path parameter of every operation listing the
    authority — `validate.mjs` requires exactly one, with the authority's `targetType`.
 4. Response/request records whose fields the authority guards need the target component marked
    `x-klabis-target-id` too.
-
-Existing sources (`SPECIFIC` authorities are not implied by `MEMBERS_MANAGE`, so rules list both):
-
-| Source | Module | Grants |
-|---|---|---|
-| `SelfRelationshipSource` | `members.infrastructure` | the self-grant, over own `MemberId`: `MEMBERS_VIEW_PROFILE` always, `EVENTS_REGISTER_MEMBER` for a member, `MEMBERS_EDIT_PROFILE` unless a minor, `MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE` for an adult member — evaluated against today (replaces the former owner rule) |
-| `LegalGuardianGroupRelationshipSource` | `members.legalguardiangroup.infrastructure` | for each group where the user is a guardian: the group's `delegatedAuthorities()` over each minor member (age not checked; the minor leaves the group in the daily run after turning 18), plus `GROUPS_OWNER` over each guarded group |
-| `FreeGroupRelationshipSource` | `groups.freegroup.infrastructure` | for each free group the user owns: its `delegatedAuthorities()` over each member (not over co-owners; follows membership), plus `GROUPS_OWNER` over each owned group (all three group sources build their grants with `DelegatedGrants.of` / `DelegatedGrants.ownershipOf(groups, idToUuid)`) |
-| `EventCoordinatorRelationshipSource` | `events.infrastructure` | `EVENTS_EDIT` and `EVENTS_REGISTRATIONS_OVERVIEW` (`SPECIFIC`, target `EVENT`) over every event the user coordinates, read through `EventRepository.findIdsCoordinatedBy` (ids only, no aggregates) |
-| `TrainingGroupRelationshipSource` | `groups.traininggroup.infrastructure` | `GROUPS_OWNER` (`SPECIFIC`, target `GROUP`) over each training group the user trains |
-
-Not every `SPECIFIC` authority is delegatable to others: the event coordinator authorities come from the coordinator
-relationship only. They are not in `FreeGroup`'s delegatable set (MEMBER-typed only), not assignable in the permissions
-dialog, and not in the `Authority` enum of `common.yaml` (never on the wire). They sit beside the ALL-only
-`EVENTS_MANAGE` / `EVENTS_REGISTER_MEMBER` on the same operations (`x-klabis-authority: [EVENTS_MANAGE, EVENTS_EDIT]`,
-`x-klabis-target-id: EVENT` on the path parameter), so `isAllowed(List.of(EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW),
-TargetRef.event(id))` answers "may this caller read the event's registrations" for both holders. Publishing and
-cancelling stay `EVENTS_MANAGE`-only, which is why the coordinator holds narrower authorities rather than `EVENTS_MANAGE`
-over specific events.
-
-Delegation is modelled by `MemberGroup.delegatedAuthorities()`: `LegalGuardianGroup` = `{MEMBERS_EDIT_PROFILE}`,
-`TrainingGroup` = `∅` (no source — delegating nothing is the absence of a source), `FreeGroup` = the set chosen at
-creation (immutable; the aggregate rejects authorities without `SPECIFIC` or with a non-`MEMBER` target with
-`InvalidDelegatedAuthorityException`). Grants of all sources are unioned.
 
 ## Testing
 

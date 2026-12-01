@@ -1,8 +1,10 @@
 package com.klabis.finance.domain;
 
 import com.klabis.common.users.UserId;
+import com.klabis.finance.MemberAccountBalanceChanged;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -243,5 +245,98 @@ class MemberAccountTest {
 
         assertThat(bypassReversal).isNotNull();
         assertThat(account2.getBalance()).isEqualTo(Money.ofCzk(BigDecimal.valueOf(-700)));
+    }
+
+    @Nested
+    @DisplayName("balance changed event")
+    class BalanceChangedEvent {
+
+        private final Money limit = Money.ofCzk(BigDecimal.valueOf(-500));
+
+        private MemberAccount accountWith(long balance) {
+            MemberAccount account = MemberAccount.openFor(memberId);
+            if (balance > 0) {
+                account.deposit(Money.ofCzk(BigDecimal.valueOf(balance)), "initial", today, now, financeManager);
+            }
+            account.clearDomainEvents();
+            return account;
+        }
+
+        private MemberAccountBalanceChanged singleEvent(MemberAccount account) {
+            assertThat(account.getDomainEvents()).hasSize(1);
+            return (MemberAccountBalanceChanged) account.getDomainEvents().get(0);
+        }
+
+        private void assertChange(MemberAccountBalanceChanged event, long previous, long current) {
+            assertThat(event.memberId()).isEqualTo(memberId);
+            assertThat(event.previousBalance()).isEqualByComparingTo(BigDecimal.valueOf(previous));
+            assertThat(event.newBalance()).isEqualByComparingTo(BigDecimal.valueOf(current));
+            assertThat(event.eventId()).isNotNull();
+            assertThat(event.occurredAt()).isEqualTo(now);
+        }
+
+        @Test
+        @DisplayName("deposit registers an event with previous and new balance")
+        void deposit() {
+            MemberAccount account = accountWith(100);
+
+            account.deposit(Money.ofCzk(BigDecimal.valueOf(50)), "d", today, now, financeManager);
+
+            assertChange(singleEvent(account), 100, 150);
+        }
+
+        @Test
+        @DisplayName("charge registers an event with previous and new balance")
+        void charge() {
+            MemberAccount account = accountWith(100);
+
+            account.charge(Money.ofCzk(BigDecimal.valueOf(150)), "c", today, now, financeManager);
+
+            assertChange(singleEvent(account), 100, -50);
+        }
+
+        @Test
+        @DisplayName("registration charge registers an event with previous and new balance")
+        void registrationCharge() {
+            MemberAccount account = accountWith(100);
+
+            account.chargeForRegistration(Money.ofCzk(BigDecimal.valueOf(150)), "r", today, now, financeManager,
+                    new OverdraftPolicy(limit));
+
+            assertChange(singleEvent(account), 100, -50);
+        }
+
+        @Test
+        @DisplayName("rejected registration charge registers no event")
+        void rejectedRegistrationCharge() {
+            MemberAccount account = accountWith(0);
+
+            assertThatThrownBy(() -> account.chargeForRegistration(Money.ofCzk(BigDecimal.valueOf(600)), "r", today,
+                    now, financeManager, new OverdraftPolicy(limit)))
+                    .isInstanceOf(OverdraftLimitExceededException.class);
+
+            assertThat(account.getDomainEvents()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("reversal registers an event with previous and new balance")
+        void reversal() {
+            MemberAccount account = MemberAccount.openFor(memberId);
+            Transaction deposit = account.deposit(Money.ofCzk(BigDecimal.valueOf(100)), "d", today, now,
+                    financeManager);
+            account.clearDomainEvents();
+
+            account.reverse(deposit.getId(), "storno", today, now, financeManager);
+
+            assertChange(singleEvent(account), 100, 0);
+        }
+
+        @Test
+        @DisplayName("reconstructing an account registers no event")
+        void reconstruct() {
+            MemberAccount account = MemberAccount.reconstruct(memberId, Money.zero(), java.util.List.of());
+
+            assertThat(account.getDomainEvents()).isEmpty();
+        }
     }
 }

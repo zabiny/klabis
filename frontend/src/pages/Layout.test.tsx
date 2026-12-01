@@ -5,12 +5,14 @@ import Layout from './Layout'
 import {HalRouteProvider} from '../contexts/HalRouteContext'
 import {vi} from 'vitest';
 import * as RootNavigationModule from '../hooks/useRootNavigation'
+import type {NavigationItem} from '../hooks/useRootNavigation'
 import * as AuthContextModule from '../contexts/authContext'
 import {AdminModeProvider} from "../contexts/AdminModeContext.tsx";
 
 // Mock useRootNavigation hook to avoid API calls
 vi.mock('../hooks/useRootNavigation', () => ({
     useRootNavigation: vi.fn(),
+    useRootLinkHref: vi.fn().mockReturnValue({data: undefined}),
 }))
 
 // Mock useAuth hook
@@ -58,6 +60,7 @@ const mockMatchMedia = (isLargeScreen: boolean) => {
 }
 
 const useRootNavigation = vi.mocked(RootNavigationModule.useRootNavigation)
+const useRootLinkHref = vi.mocked(RootNavigationModule.useRootLinkHref)
 const useAuth = vi.mocked(AuthContextModule.useAuth)
 
 // Helper to create a complete UseQueryResult mock
@@ -91,6 +94,7 @@ describe('Layout - Responsive Sidebar', () => {
     beforeEach(() => {
         // Clear mocks first, before setting up new ones
         vi.clearAllMocks()
+        useRootLinkHref.mockReturnValue({data: undefined} as never)
 
         queryClient = new QueryClient({
             defaultOptions: {
@@ -171,6 +175,28 @@ describe('Layout - Responsive Sidebar', () => {
                 expect(screen.getByText('Members')).toBeInTheDocument()
                 expect(screen.getByText('Events')).toBeInTheDocument()
             })
+        })
+    })
+
+    describe('Notification bell', () => {
+        beforeEach(() => {
+            mockMatchMedia(true)
+        })
+
+        it('is shown when the root carries the notification feed', async () => {
+            useRootLinkHref.mockImplementation(((rel: string) => ({
+                data: rel === 'notificationFeed' ? '/api/notifications/feed' : undefined,
+            })) as never)
+            renderLayout()
+
+            expect(await screen.findByRole('link', {name: 'Notifikace'})).toHaveAttribute('href', '/notifications')
+        })
+
+        it('is hidden without the notification feed link', async () => {
+            renderLayout()
+
+            await screen.findByText('Members')
+            expect(screen.queryByRole('link', {name: 'Notifikace'})).not.toBeInTheDocument()
         })
     })
 
@@ -417,6 +443,30 @@ describe('Layout - Responsive Sidebar', () => {
             expect(membersIdx).toBeLessThan(eventsIdx)
             expect(familyIdx).toBeLessThan(trainingIdx)
             expect(eventsIdx).toBeLessThan(familyIdx)
+        })
+    })
+
+    describe('Settings menu entry', () => {
+        const settingsItems = () => createMockQueryResult<NavigationItem[]>([
+            {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
+            {rel: 'settings', href: '/settings/notifications', label: 'Nastavení', section: 'main', bottomNav: false},
+        ])
+
+        it('is shown in the desktop menu', async () => {
+            mockMatchMedia(true)
+            useRootNavigation.mockReturnValue(settingsItems())
+            renderLayout()
+
+            expect(await screen.findByRole('link', {name: 'Nastavení'})).toHaveAttribute('href', '/settings/notifications')
+        })
+
+        it('is not shown in the mobile bottom navigation', async () => {
+            mockMatchMedia(false)
+            useRootNavigation.mockReturnValue(settingsItems())
+            renderLayout()
+
+            await screen.findByText('Akce')
+            expect(screen.queryByRole('link', {name: 'Nastavení'})).not.toBeInTheDocument()
         })
     })
 

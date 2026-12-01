@@ -1,10 +1,10 @@
 import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test} from '../support/fixtures';
-import {depositTo, findMemberIdByName, findMemberPath, REGISTERED_FIRST_NAME, splitName} from '../support/membersApi';
+import {chargeTo, depositTo, findMemberIdByName, findMemberPath, REGISTERED_FIRST_NAME, setBalance, splitName} from '../support/membersApi';
 import {expectActing, type Persona} from '../support/personas';
 import {action, click, czechAmount, heading, openFromMenu, select} from '../support/ui';
-import {memberRow, openDetailAs, openMemberDetail, searchMembers} from './members.steps';
+import {namedMemberRow, openDetailAs, openMemberDetail, searchMembers} from './members.steps';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -19,12 +19,15 @@ const openMemberAccount = async (page: Page, lastName: string) => {
 const expectAccountOwner = (page: Page, lastName: string) =>
     expect(page.getByText(`${REGISTERED_FIRST_NAME} ${lastName}`).first()).toBeVisible();
 
-const recordTransaction = async (page: Page, lastName: string, tab: string, amount: number) => {
+const recordTransaction = async (page: Page, lastName: string, tab: string, amount: number, firstName = REGISTERED_FIRST_NAME) => {
     await searchMembers(page, lastName);
-    await expect(memberRow(page, lastName)).toHaveCount(1);
-    await memberRow(page, lastName).getByRole('button', {name: 'Provést finanční transakci'}).click();
+    const row = namedMemberRow(page, firstName, lastName);
+    await expect(row).toHaveCount(1);
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(lastName)).toBeVisible();
+    await expect(async () => {
+        await row.getByRole('button', {name: 'Provést finanční transakci'}).click();
+        await expect(dialog.getByText(lastName)).toBeVisible({timeout: 2000});
+    }).toPass();
     await dialog.getByRole('tab', {name: tab}).click();
     await dialog.getByLabel('Částka *').fill(String(amount));
     const answered = page.waitForResponse((response) => response.url().includes('/api/') && response.request().method() === 'POST');
@@ -36,6 +39,20 @@ const recordTransaction = async (page: Page, lastName: string, tab: string, amou
 Given('the account of member {name} holds {int} CZK', async ({apiAs}, lastName: string, amount: number) => {
     const admin = apiAs('admin');
     await depositTo(admin, await findMemberPath(admin, lastName), amount);
+});
+
+Given('the balance of member {string} is {int} CZK', async ({apiAs}, fullName: string, amount: number) => {
+    const admin = apiAs('admin');
+    const {firstName, lastName} = splitName(fullName);
+    await setBalance(admin, `/api/members/${await findMemberIdByName(admin, firstName, lastName)}`, amount);
+});
+
+Given('the balance of member {string} dropped from {int} CZK below zero by a charge of {int} CZK', async ({apiAs}, fullName: string, from: number, charge: number) => {
+    const admin = apiAs('admin');
+    const {firstName, lastName} = splitName(fullName);
+    const path = `/api/members/${await findMemberIdByName(admin, firstName, lastName)}`;
+    await setBalance(admin, path, from);
+    await chargeTo(admin, path, charge);
 });
 
 When('{persona} opens Finance from the main menu', async ({page, actAs}, persona: Persona) => {
@@ -61,6 +78,12 @@ When('{persona} opens the account of the minor member {string} from the minor\'s
     await openDetailAs(page, actAs, persona, lastName, firstName);
     await click(page, 'Účet');
     await expect(heading(page, 'Historie transakcí')).toBeVisible();
+});
+
+When('{persona} records a charge of {int} CZK on the account of {string}', async ({page, actAs}, persona: Persona, amount: number, fullName: string) => {
+    const {firstName, lastName} = splitName(fullName);
+    await actAs(persona);
+    await recordTransaction(page, lastName, 'Stržení částky', amount, firstName);
 });
 
 When('{persona} records a deposit of {int} CZK for member {name}', async ({page, actAs}, persona: Persona, amount: number, lastName: string) => {
@@ -107,6 +130,12 @@ Then('the account of member {string} is shown with the owner\'s name and registr
     const header = page.getByTestId('account-owner-header');
     await expect(header).toContainText(fullName);
     await expect(header).toContainText(member.registrationNumber);
+});
+
+Then('{persona} sees the account of {string} with the balance {int} CZK', async ({page, currentRole}, persona: Persona, fullName: string, amount: number) => {
+    expectActing(currentRole, persona);
+    await expect(page.getByTestId('account-owner-header')).toContainText(fullName);
+    await expect(balanceCard(page).getByText(czechAmount(amount))).toBeVisible();
 });
 
 Then('the account of member {name} shows the balance {int} CZK', async ({page}, lastName: string, amount: number) => {

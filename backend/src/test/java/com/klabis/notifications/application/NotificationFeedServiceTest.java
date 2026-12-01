@@ -1,0 +1,128 @@
+package com.klabis.notifications.application;
+
+import com.klabis.common.users.UserId;
+import com.klabis.notifications.domain.Notification;
+import com.klabis.notifications.domain.NotificationFilter;
+import com.klabis.notifications.domain.NotificationId;
+import com.klabis.notifications.domain.NotificationRepository;
+import com.klabis.notifications.domain.TestNotification;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("NotificationFeedService")
+class NotificationFeedServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-03-02T10:00:00Z");
+    private static final UserId USER = new UserId(UUID.randomUUID());
+
+    @Mock
+    private NotificationRepository repository;
+
+    private NotificationFeedService service() {
+        return new NotificationFeedService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    @DisplayName("listFeed restricts the page to the recipient and the requested type")
+    void listsFeedOfType() {
+        var pageable = PageRequest.of(0, 20);
+        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
+        when(repository.findAll(NotificationFilter.all().withRecipient(USER).withType(TestNotification.TYPE), pageable))
+                .thenReturn(expected);
+
+        assertThat(service().listFeed(USER, TestNotification.TYPE, false, pageable)).isSameAs(expected);
+    }
+
+    @Test
+    @DisplayName("listFeed with unreadOnly restricts to unread notifications, combined with the type")
+    void listsUnreadFeedOfType() {
+        var pageable = PageRequest.of(0, 20);
+        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
+        when(repository.findAll(
+                NotificationFilter.all().withRecipient(USER).withType(TestNotification.TYPE).withUnread(true), pageable))
+                .thenReturn(expected);
+
+        assertThat(service().listFeed(USER, TestNotification.TYPE, true, pageable)).isSameAs(expected);
+    }
+
+    @Test
+    @DisplayName("listFeed without a type does not restrict the type")
+    void listsFeedOfAllTypes() {
+        var pageable = PageRequest.of(0, 20);
+        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
+        when(repository.findAll(NotificationFilter.all().withRecipient(USER), pageable)).thenReturn(expected);
+
+        assertThat(service().listFeed(USER, null, false, pageable)).isSameAs(expected);
+    }
+
+    @Test
+    @DisplayName("markRead marks an own unread notification read and saves it")
+    void marksRead() {
+        TestNotification notification = TestNotification.forSelf(USER, NOW.minusSeconds(60));
+        when(repository.findOne(NotificationFilter.all().withRecipient(USER).withId(notification.getId())))
+                .thenReturn(Optional.of(notification));
+
+        service().markRead(USER, notification.getId());
+
+        assertThat(notification.getReadAt()).isEqualTo(NOW);
+        verify(repository).save(notification);
+    }
+
+    @Test
+    @DisplayName("markRead is idempotent for an already read notification")
+    void idempotent() {
+        TestNotification notification = TestNotification.forSelf(USER, NOW.minusSeconds(60));
+        notification.markRead(NOW.minusSeconds(30));
+        when(repository.findOne(NotificationFilter.all().withRecipient(USER).withId(notification.getId())))
+                .thenReturn(Optional.of(notification));
+
+        service().markRead(USER, notification.getId());
+
+        assertThat(notification.getReadAt()).isEqualTo(NOW.minusSeconds(30));
+        verify(repository, never()).save(notification);
+    }
+
+    @Test
+    @DisplayName("markRead of a notification not found for the user (e.g. another user's) is not found")
+    void notFound() {
+        NotificationId id = NotificationId.generate();
+        when(repository.findOne(NotificationFilter.all().withRecipient(USER).withId(id))).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().markRead(USER, id)).isInstanceOf(NotificationNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("markAllRead marks every unread notification of the user with one bulk update")
+    void marksAllRead() {
+        service().markAllRead(USER);
+
+        verify(repository).markAllRead(USER, NOW);
+    }
+
+    @Test
+    @DisplayName("unreadCount counts only the user's unread notifications")
+    void unreadCount() {
+        when(repository.count(NotificationFilter.all().withRecipient(USER).withUnread(true))).thenReturn(3L);
+
+        assertThat(service().unreadCount(USER)).isEqualTo(3);
+    }
+}

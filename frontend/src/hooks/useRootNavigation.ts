@@ -1,14 +1,17 @@
 import type {HalResponse, Link} from '../api';
 import {toRoutePath} from '../api/apiPath';
+import {toHref} from '../api/hateoas';
 import {useAuthorizedQuery} from "./useAuthorizedFetch.ts";
 import {labels} from '../localization';
 import {useIsAuthReady} from './useIsAuthReady';
+import {NOTIFICATION_SETTINGS_ROUTE} from '../pages/notifications/settingsRoutes';
 
 /**
  * Represents a navigation menu item derived from HAL links
  */
 export interface NavigationItem {
     href: string;
+    bottomNav?: boolean;
     label: string;
     rel: string;
     section: 'main' | 'admin' | 'personal';
@@ -19,7 +22,7 @@ const ADMIN_RELS = new Set(['admin', 'training-groups', 'legalGuardianGroups', '
 export const EVENT_SETTINGS_TAB_RELS = ['disciplines', 'event-types', 'category-presets'] as const;
 const EVENT_SETTINGS_REL = 'event-settings';
 
-const PERSONAL_RELS = new Set(['profile', 'notifications']);
+const PERSONAL_RELS = new Set(['profile']);
 
 const navLabels = labels.nav as Record<string, string>;
 
@@ -28,7 +31,11 @@ function sectionOf(rel: string): NavigationItem['section'] {
     return ADMIN_RELS.has(rel) ? 'admin' : 'main';
 }
 
+const ROUTE_OVERRIDES: Record<string, string> = {settings: NOTIFICATION_SETTINGS_ROUTE};
+const NOT_IN_BOTTOM_NAV = new Set(['settings']);
+
 const SYSTEM_RELS = new Set(['self', 'curies', 'orisClubKey']);
+const NOTIFICATION_RELS = new Set(['notificationFeed', 'unreadNotificationCount']);
 const isEventSettingsTabRel = (rel: string) => (EVENT_SETTINGS_TAB_RELS as readonly string[]).includes(rel);
 
 function toItems(response: HalResponse): NavigationItem[] {
@@ -39,7 +46,7 @@ function toItems(response: HalResponse): NavigationItem[] {
     const items: NavigationItem[] = [];
 
     Object.entries(response._links).forEach(([rel, linkOrLinks]) => {
-        if (SYSTEM_RELS.has(rel)) {
+        if (SYSTEM_RELS.has(rel) || NOTIFICATION_RELS.has(rel)) {
             return;
         }
 
@@ -49,10 +56,11 @@ function toItems(response: HalResponse): NavigationItem[] {
             if (link && typeof link === 'object' && 'href' in link) {
                 const title = (link as { title?: string }).title;
                 items.push({
-                    href: toRoutePath(link.href as string),
+                    href: ROUTE_OVERRIDES[rel] ?? toRoutePath(link.href as string),
                     label: navLabels[rel] ?? title ?? rel,
                     rel,
                     section: sectionOf(rel),
+                    bottomNav: !NOT_IN_BOTTOM_NAV.has(rel),
                 });
             }
         });
@@ -95,6 +103,13 @@ export function useRootResource<T = HalResponse>(select?: (root: HalResponse) =>
         select: select as ((data: unknown) => T) | undefined,
         staleTime: 5 * 60 * 1000,
         retry: 1,
+    });
+}
+
+export function useRootLinkHref(rel: string) {
+    return useRootResource(root => {
+        const link = root._links?.[rel];
+        return link ? toHref(link) : undefined;
     });
 }
 

@@ -6,21 +6,6 @@ Lets users receive Klabis notifications as native operating-system notifications
 
 ## Requirements
 
-### Requirement: Notification Settings Are Reachable From The Home Page
-
-The system SHALL offer a "Notifikace" entry on the home page to every logged-in user when push notifications are available on the server. The entry opens the notification settings page.
-
-#### Scenario: User opens notification settings
-
-- **WHEN** a logged-in user clicks "Notifikace" on the home page
-- **THEN** the notification settings page opens
-
-#### Scenario: Notifications are not configured on the server
-
-- **GIVEN** the server is not configured to send push notifications
-- **WHEN** a logged-in user opens the home page
-- **THEN** no "Notifikace" entry is shown
-
 ### Requirement: Enabling Notifications On The Current Device
 
 The notification settings page SHALL let the user enable notifications on the device and browser they are currently using. The operating system's permission prompt SHALL be shown only after the user clicks "Zapnout notifikace na tomto zařízení", never automatically.
@@ -145,7 +130,7 @@ Clicking a notification SHALL bring Klabis to the foreground on the page the not
 #### Scenario: Click on the test notification
 
 - **WHEN** the user clicks the test notification
-- **THEN** Klabis opens on the notification settings page
+- **THEN** Klabis opens on the "Nastavení notifikací" tab
 
 ### Requirement: Logging Out Stops Notifications On That Device
 
@@ -176,3 +161,19 @@ Notifications SHALL NOT contain sensitive personal data (birth numbers, bank acc
 
 - **WHEN** a notification is displayed on a locked phone
 - **THEN** it contains only a title and short text without sensitive personal data
+
+### Requirement: Notification Devices Are Managed On The Notification Settings Tab
+
+The push device management (enabling and disabling notifications on the current device, the device list and the test notification) SHALL be part of the "Nastavení notifikací" tab of the "Nastavení" page. When the server is not configured to send push notifications, the tab SHALL still be shown, without the device part.
+
+#### Scenario: User opens device management
+
+- **WHEN** a logged-in user opens "Nastavení" in the main menu and selects the "Nastavení notifikací" tab
+- **THEN** the tab shows the device management together with the notification settings table
+
+#### Scenario: Push is not configured on the server
+
+- **GIVEN** the server is not configured to send push notifications
+- **WHEN** a logged-in user opens the "Nastavení notifikací" tab
+- **THEN** the notification settings table is shown
+- **AND** no device management is shown

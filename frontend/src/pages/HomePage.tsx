@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {Link as RouterLink} from 'react-router-dom'
-import {Bell, Calendar, ChevronRight, User, UserPen} from 'lucide-react'
+import {Calendar, ChevronRight, User, UserPen} from 'lucide-react'
 import {Button, Card} from '../components/UI'
 import {EventRegistrationDialog} from '../components/events/EventRegistrationDialog'
 import {getActionVariant} from '../utils/actionVariants'
@@ -24,7 +24,6 @@ const UserDashboard = ({profileHref, menuItems}: {
     const upcomingDeadlinesHref = dashboardData?.upcomingDeadlinesHref
     const [registrationTarget, setRegistrationTarget] = useState<Link | null>(null)
     const {items: registrationItems, refetch: refetchRegistrations} = useMyUpcomingRegistrations(upcomingRegistrationsHref)
-    const notificationsHref = menuItems.find(item => item.rel === 'notifications')?.href ?? null
 
     return (
         <div className="space-y-8 animate-fade-in">
@@ -56,23 +55,6 @@ const UserDashboard = ({profileHref, menuItems}: {
                                 <div className="flex-1">
                                     <p className="font-semibold text-text-primary">{labels.dashboard.eventsPanelTitle}</p>
                                     <p className="text-sm text-text-secondary">{labels.dashboard.eventsPanelSubtitle}</p>
-                                </div>
-                                <ChevronRight className="w-5 h-5 text-text-tertiary group-hover:translate-x-1 transition-transform"/>
-                            </div>
-                        </Card>
-                    </RouterLink>
-                )}
-
-                {notificationsHref && (
-                    <RouterLink to={notificationsHref} className="group block">
-                        <Card className="card-hoverable h-full p-5">
-                            <div className="flex items-center gap-4">
-                                <div className="p-3 bg-amber-100 dark:bg-amber-900/30 rounded-xl">
-                                    <Bell className="w-6 h-6 text-amber-600 dark:text-amber-400"/>
-                                </div>
-                                <div className="flex-1">
-                                    <p className="font-semibold text-text-primary">{labels.dashboard.notificationsPanelTitle}</p>
-                                    <p className="text-sm text-text-secondary">{labels.dashboard.notificationsPanelSubtitle}</p>
                                 </div>
                                 <ChevronRight className="w-5 h-5 text-text-tertiary group-hover:translate-x-1 transition-transform"/>
                             </div>

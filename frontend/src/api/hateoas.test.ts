@@ -1,4 +1,4 @@
-import {asLinkArray, parseHalHref, selfHref, serializeHalHref, toHref} from './hateoas';
+import {asLinkArray, expandHref, parseHalHref, selfHref, serializeHalHref, toHref} from './hateoas';
 
 describe('hateoas', () => {
     describe('parseHalHref', () => {
@@ -111,5 +111,24 @@ describe('asLinkArray', () => {
 
     it('returns an empty array unchanged', () => {
         expect(asLinkArray([])).toEqual([]);
+    });
+});
+
+describe('expandHref', () => {
+    it('drops the URI template and sets the params', () => {
+        expect(expandHref('/api/feed{?page,size}', {page: 0, size: 20})).toBe('/api/feed?page=0&size=20');
+    });
+
+    it('keeps an existing query', () => {
+        expect(expandHref('/api/feed?a=b{&page}', {page: 2})).toBe('/api/feed?a=b&page=2');
+    });
+
+    it('skips null, undefined, false and empty values but keeps zero', () => {
+        expect(expandHref('/api/feed', {page: 0, type: '', unread: false, a: null, b: undefined}))
+            .toBe('/api/feed?page=0');
+    });
+
+    it('sends true as "true"', () => {
+        expect(expandHref('/api/feed', {unread: true})).toBe('/api/feed?unread=true');
     });
 });

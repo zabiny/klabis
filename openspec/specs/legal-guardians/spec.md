@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change legal-guardians-via-groups. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Legal Guardians Of A Minor
 
 The system SHALL track the legal guardians of a minor member exclusively through legal guardian groups. A legal guardian is any user of the system: either an adult club member or a non-member legal guardian with their own profile. A minor MAY have any number of legal guardians (at least one for a complete record). A legal guardian MAY represent minors in several legal guardian groups. Guardians are shown only while the member is a minor; once the member turns 18 no legal guardians are shown for them.
@@ -246,18 +248,32 @@ The system SHALL remove, once a day, every member who has turned 18 from their l
 
 ### Requirement: Notifications About A Minor Reach Their Guardians
 
-Any e-mail notification the system sends about a minor member SHALL be sent to all of the minor's legal guardians and, if the minor has an own e-mail, also to the minor. Notifications about an adult member SHALL be sent only to the member's own e-mail.
+Any notification about a minor member SHALL appear in the feed of the minor and of every legal guardian. E-mail and push SHALL follow the minor's notification settings: e-mail goes to all guardians and, if the minor has an own e-mail, to the minor; push goes to all guardians and never to the minor. A notification about an adult member SHALL reach only that member, by the channels in the member's own settings.
 
 #### Scenario: Notification about a minor with two guardians
 
-- **GIVEN** a minor with an own e-mail and two legal guardians
+- **GIVEN** a minor with an own e-mail and two legal guardians, with e-mail switched on in the minor's settings
 - **WHEN** the system sends a notification about the minor
-- **THEN** the notification is sent to both guardians and to the minor
+- **THEN** the notification appears in the feed of the minor and of both guardians
+- **AND** an e-mail is sent to both guardians and to the minor
+
+#### Scenario: Notification about a minor without an own e-mail
+
+- **GIVEN** a minor without an own e-mail and one legal guardian, with e-mail switched on in the minor's settings
+- **WHEN** the system sends a notification about the minor
+- **THEN** an e-mail is sent only to the guardian
+
+#### Scenario: Push about a minor goes to the guardians
+
+- **GIVEN** a minor with push switched on in their settings and two legal guardians
+- **WHEN** the system sends a notification about the minor
+- **THEN** the devices of both guardians show a push notification
+- **AND** the minor's devices do not
 
 #### Scenario: Notification about an adult
 
 - **WHEN** the system sends a notification about an adult member
-- **THEN** the notification is sent only to the member's own e-mail
+- **THEN** the notification reaches only the member, in their feed and by the channels switched on in their settings
 
 ### Requirement: Legal Guardians Edit Their Minors' Data
 

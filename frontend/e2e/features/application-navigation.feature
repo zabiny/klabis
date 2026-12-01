@@ -49,3 +49,20 @@ Feature: Application navigation
     Scenario: Entry opens the event settings page
       When Jan opens "Nastavení akcí" from the main menu
       Then the event settings page is shown
+
+  Rule: The main menu offers the personal settings to every logged-in user
+
+    Scenario: User sees the Nastavení entry
+      When Eva opens the application
+      Then the main menu offers:
+        | Nastavení |
+
+    Scenario: Following the entry opens the notification settings tab
+      When Eva opens "Nastavení" from the main menu
+      Then the settings page is shown
+      And the tab "Nastavení notifikací" is selected
+
+    Scenario: Non-member guardian sees the entry
+      When Ivana opens the application
+      Then the main menu offers:
+        | Nastavení |

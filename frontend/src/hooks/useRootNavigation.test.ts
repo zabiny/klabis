@@ -53,6 +53,33 @@ describe('useRootNavigation — non-menu rels', () => {
 
         expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
     });
+
+    it('never turns the notification links into menu items', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'notificationFeed', 'unreadNotificationCount']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
+    });
+});
+
+describe('useRootNavigation — templated notification feed link', () => {
+    it('ignores the templated feed link instead of turning it into a route', async () => {
+        mockFetchWithResponse({
+            _links: {
+                events: {href: '/api/events', title: 'events'},
+                notificationFeed: {href: '/api/notifications/feed{?type,unread}', templated: true},
+            },
+        });
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.map(i => i.href)).toEqual(['/events']);
+    });
 });
 
 describe('useRootNavigation — section assignment', () => {
@@ -66,14 +93,15 @@ describe('useRootNavigation — section assignment', () => {
         expect(result.current.data!.find(i => i.rel === 'profile')?.section).toBe('personal');
     });
 
-    it('assigns the notifications link to the personal section so it stays out of the menu', async () => {
-        mockFetchWithResponse(buildHalResponse(['events', 'notifications']));
+    it('lists the settings link in the main section and routes it to the settings page', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'settings']));
 
         const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.data).toBeDefined());
 
-        expect(result.current.data!.find(i => i.rel === 'notifications')?.section).toBe('personal');
+        const settings = result.current.data!.find(i => i.rel === 'settings');
+        expect(settings).toMatchObject({section: 'main', href: '/settings/notifications', bottomNav: false, label: 'Nastavení'});
     });
 
     it('assigns main section to events and admin section to training-groups, legalGuardianGroups, event-settings', async () => {

@@ -1217,6 +1217,61 @@ COMMENT ON COLUMN notifications.notification_device.auth IS 'Client auth secret 
 COMMENT ON COLUMN notifications.notification_device.description IS 'Device label derived from the User-Agent at registration';
 
 -- ============================================================================
+-- NOTIFICATIONS.NOTIFICATION TABLE
+-- One notification for one recipient (fan-out on write). All notification types share the table:
+-- `type` discriminates the subtype, `attributes` holds the subtype's own attributes as JSON.
+-- ============================================================================
+
+CREATE TABLE notifications.notification
+(
+    id           UUID         NOT NULL PRIMARY KEY,
+    recipient_id UUID         NOT NULL REFERENCES common.users (id) ON DELETE CASCADE,
+    addressee_id UUID         NOT NULL REFERENCES common.users (id) ON DELETE CASCADE,
+    type         VARCHAR(100) NOT NULL,
+    attributes   TEXT         NOT NULL,
+    occurred_at  TIMESTAMP    NOT NULL,
+    read_at      TIMESTAMP,
+
+    -- Audit fields
+    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by   VARCHAR(100) NOT NULL,
+    modified_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_by  VARCHAR(100) NOT NULL,
+    version      BIGINT       NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_notification_recipient ON notifications.notification (recipient_id, occurred_at);
+CREATE INDEX idx_notification_occurred_at ON notifications.notification (occurred_at);
+
+COMMENT ON TABLE notifications.notification IS 'Notification shown in the feed of one recipient';
+COMMENT ON COLUMN notifications.notification.addressee_id IS 'User the notification is about; differs from recipient_id in a guardian copy. Its settings decide delivery';
+COMMENT ON COLUMN notifications.notification.type IS 'Notification type key; selects the subtype handler and the template directory';
+COMMENT ON COLUMN notifications.notification.attributes IS 'JSON of the subtype-specific attributes (handler attributes DTO)';
+COMMENT ON COLUMN notifications.notification.occurred_at IS 'When the notification was created; retention is counted from it';
+
+-- ============================================================================
+-- NOTIFICATIONS.NOTIFICATION_PREFERENCES TABLE
+-- A user's changed channel settings per notification type. Only overrides are stored;
+-- values not set here fall back to the defaults declared by the type's handler.
+-- ============================================================================
+
+CREATE TABLE notifications.notification_preferences
+(
+    user_id     UUID         NOT NULL PRIMARY KEY REFERENCES common.users (id) ON DELETE CASCADE,
+    overrides   TEXT         NOT NULL,
+
+    -- Audit fields
+    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by  VARCHAR(100) NOT NULL,
+    modified_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_by VARCHAR(100) NOT NULL,
+    version     BIGINT       NOT NULL DEFAULT 0
+);
+
+COMMENT ON TABLE notifications.notification_preferences IS 'Channel settings a user (or a guardian) changed; identity is the user id';
+COMMENT ON COLUMN notifications.notification_preferences.overrides IS 'JSON map of notification type key to {push, email}; null values mean use the type default';
+
+-- ============================================================================
 -- BOOTSTRAP DATA NOTE
 -- Bootstrap data (admin user and OAuth2 client) is managed by
 -- BootstrapDataLoader component which reads credentials from environment variables.

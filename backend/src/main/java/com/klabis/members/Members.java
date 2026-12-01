@@ -13,6 +13,8 @@ public interface Members {
 
     boolean exists(MemberId memberId);
 
+    boolean isMinor(MemberId memberId);
+
     Map<MemberId, MemberDto> findByIds(Collection<MemberId> memberIds);
 
     Map<MemberId, MemberAccommodationDto> findAccommodationDataByIds(Collection<MemberId> memberIds);

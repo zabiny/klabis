@@ -6,9 +6,12 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberRepository;
+import com.klabis.members.domain.PersonalInformation;
 import com.klabis.members.domain.RegistrationNumber;
 import org.jmolecules.ddd.annotation.Service;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -21,8 +24,11 @@ class MembersImpl implements Members {
 
     private final MemberRepository memberRepository;
 
-    MembersImpl(MemberRepository memberRepository) {
+    private final Clock clock;
+
+    MembersImpl(MemberRepository memberRepository, Clock clock) {
         this.memberRepository = memberRepository;
+        this.clock = clock;
     }
 
     @Override
@@ -33,6 +39,14 @@ class MembersImpl implements Members {
     @Override
     public boolean exists(MemberId memberId) {
         return memberRepository.findDateOfBirth(memberId).isPresent();
+    }
+
+    @Override
+    public boolean isMinor(MemberId memberId) {
+        LocalDate today = LocalDate.now(clock);
+        return memberRepository.findDateOfBirth(memberId)
+                .map(dateOfBirth -> PersonalInformation.isMinor(dateOfBirth, today))
+                .orElse(false);
     }
 
     @Override

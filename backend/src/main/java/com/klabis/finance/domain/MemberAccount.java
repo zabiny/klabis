@@ -2,6 +2,7 @@ package com.klabis.finance.domain;
 
 import com.klabis.common.domain.KlabisAggregateRoot;
 import com.klabis.common.users.UserId;
+import com.klabis.finance.MemberAccountBalanceChanged;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
@@ -42,7 +43,7 @@ public class MemberAccount extends KlabisAggregateRoot<MemberAccount, MemberId> 
         Assert.isTrue(amount.isPositive(), "Deposit amount must be positive");
         Transaction tx = Transaction.deposit(amount, note, occurredAt, recordedAt, recordedBy);
         transactions.add(tx);
-        balance = balance.add(amount);
+        changeBalance(balance.add(amount), recordedAt);
         return tx;
     }
 
@@ -65,7 +66,7 @@ public class MemberAccount extends KlabisAggregateRoot<MemberAccount, MemberId> 
                               Instant recordedAt, UserId recordedBy) {
         Transaction tx = Transaction.charge(amount, note, occurredAt, recordedAt, recordedBy);
         transactions.add(tx);
-        balance = balance.subtract(amount);
+        changeBalance(balance.subtract(amount), recordedAt);
         return tx;
     }
 
@@ -85,8 +86,14 @@ public class MemberAccount extends KlabisAggregateRoot<MemberAccount, MemberId> 
 
         Transaction reversal = Transaction.reversal(original, note, occurredAt, recordedAt, recordedBy);
         transactions.add(reversal);
-        balance = balance.add(reversal.getAmount());
+        changeBalance(balance.add(reversal.getAmount()), recordedAt);
         return reversal;
+    }
+
+    private void changeBalance(Money newBalance, Instant occurredAt) {
+        Money previous = balance;
+        balance = newBalance;
+        registerEvent(MemberAccountBalanceChanged.of(id, previous.amount(), newBalance.amount(), occurredAt));
     }
 
     @Override

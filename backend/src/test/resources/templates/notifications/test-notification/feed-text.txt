@@ -1,0 +1,1 @@
+Text feed: [(${label})] pro [(${addressee.name})] odkaz [(${link})]

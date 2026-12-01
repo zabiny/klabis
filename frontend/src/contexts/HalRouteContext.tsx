@@ -4,7 +4,7 @@ import type {HalEnvelope, HalResourceLinks, HalResponse, Link} from '../api';
 import type {HalRouteContextValue, NavigateToResource} from './halRouteContext';
 import {toRoutePath} from '../api/apiPath';
 import {useAuthorizedQuery} from "../hooks/useAuthorizedFetch.ts";
-import {toHref} from "../api/hateoas.ts";
+import {stripHrefTemplate, toHref} from "../api/hateoas.ts";
 import {halResource} from "../api/halResource.ts";
 import {HalRouteContext, useHalRoute} from './halRouteContext';
 import {useIsAuthReady} from '../hooks/useIsAuthReady';
@@ -14,6 +14,7 @@ const isLink = (resource: HalEnvelope | Link): resource is Link => 'href' in res
 interface HalRouteProviderProps {
     children: React.ReactNode;
     routeLink?: HalResourceLinks;
+    keepPreviousData?: boolean;
 }
 
 function useHalRoutePath(routeLink?: HalResourceLinks): Path {
@@ -21,7 +22,7 @@ function useHalRoutePath(routeLink?: HalResourceLinks): Path {
     const rawHref = routeLink && toHref(routeLink);
     // Strip URI template variables (e.g. {?page,size} or {?occurredAtFrom,occurredAtTo,type})
     // before parsing, because URL constructor and manual split do not handle them
-    const routeLinkHref = rawHref?.replace(/\{[^}]*\}/g, '');
+    const routeLinkHref = rawHref && stripHrefTemplate(rawHref);
     if (!routeLinkHref) {
         return location;
     } else {
@@ -47,7 +48,7 @@ function useHalRoutePath(routeLink?: HalResourceLinks): Path {
  * Automatically fetches HAL resource data when route pathname changes
  * Uses React Query for caching, deduplication, and advanced features
  */
-export const HalRouteProvider: React.FC<HalRouteProviderProps> = ({children, routeLink}) => {
+export const HalRouteProvider: React.FC<HalRouteProviderProps> = ({children, routeLink, keepPreviousData}) => {
     const navigate = useNavigate();
     const targetUrl = useHalRoutePath(routeLink);
     const isAuthReady = useIsAuthReady();
@@ -74,6 +75,7 @@ export const HalRouteProvider: React.FC<HalRouteProviderProps> = ({children, rou
         staleTime: 5 * 60 * 1000,
         gcTime: 5 * 60 * 1000,
         retry: 0,
+        keepPreviousData,
     });
 
     // A disabled query reports 'pending' in React Query, so only the query itself can say

@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react';
 import { labels } from '../../localization';
-import { FulltextSearchInput, PillGroup } from '../UI';
+import { FilterCheckbox, FulltextSearchInput, PillGroup } from '../UI';
 
 export type MemberStatusFilter = 'ACTIVE' | 'INACTIVE' | 'ALL';
 
@@ -48,16 +48,11 @@ export function MembersFilterBar({
             )}
 
             {hasManageAuthority && (
-                <label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer select-none">
-                    <input
-                        type="checkbox"
-                        checked={value.incomplete}
-                        onChange={(e) => onChange({ ...value, incomplete: e.target.checked })}
-                        aria-label={labels.membersFilter.incompleteOnly}
-                        className="w-4 h-4 accent-primary"
-                    />
-                    {labels.membersFilter.incompleteOnly}
-                </label>
+                <FilterCheckbox
+                    label={labels.membersFilter.incompleteOnly}
+                    checked={value.incomplete}
+                    onChange={(incomplete) => onChange({ ...value, incomplete })}
+                />
             )}
         </div>
     );

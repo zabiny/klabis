@@ -1,5 +1,5 @@
 import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
-import {type QueryClient, skipToken, useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import {type QueryClient, keepPreviousData as keepPreviousDataFn, skipToken, useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {authorizedFetch} from '../api/authorizedFetch';
 import {toApiHref} from '../api/apiPath';
 import type {ApiError} from '../api/apiError';
@@ -26,6 +26,11 @@ export interface UseAuthorizedQueryOptions<T = unknown> {
     gcTime?: number,
 
     retry?: number | boolean,
+
+    /**
+     * Keep showing the data of the previous url while a new url loads
+     */
+    keepPreviousData?: boolean,
 
     /**
      * Transform function to process fetched data
@@ -81,6 +86,7 @@ export function useAuthorizedQuery<T = unknown>(
                 return await response.json();
             },
         select: options?.select,
+        placeholderData: options?.keepPreviousData ? keepPreviousDataFn : undefined,
         gcTime: options?.gcTime,
         ...(options?.retry !== undefined && {retry: options.retry}),
         enabled: options?.enabled !== false,

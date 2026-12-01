@@ -21,6 +21,7 @@ Feature: Member financial accounts
   Every member has a prepaid financial account in CZK. Members see their own account,
   finance managers record deposits and charges and reverse transactions on any account.
   Jan is a finance manager, Eva is a club member and the legal guardian of the minor member Sofie Svobodová,
+  Tomáš is a club member whose account a finance manager charges,
   Ivana is not a member, she is the legal guardian of the minor members Adam Dlouhý and Klára Dlouhá.
 
   Rule: A member sees their own account and history
@@ -78,3 +79,18 @@ Feature: Member financial accounts
       When Jan reverses the deposit of 300 CZK on the account of member "Marek"
       Then the account of member "Marek" shows the balance 0 CZK
       And the history of member "Marek" marks the reversal of the deposit of 300 CZK
+
+  Rule: A member is notified once when the balance drops below zero
+
+    Scenario: Charge below zero notifies the member
+      Given Tomáš has read all notifications
+      And the balance of member "Tomáš Testovací" is 100 CZK
+      When Jan records a charge of 150 CZK on the account of "Tomáš Testovací"
+      Then Tomáš has 1 unread notification
+      And Tomáš's newest notification is "Záporný zůstatek: Tomáš Testovací" saying "Zůstatek na účtu Tomáš Testovací je -50"
+
+    Scenario: The notification opens the member's account
+      Given Tomáš has read all notifications
+      And the balance of member "Tomáš Testovací" dropped from 100 CZK below zero by a charge of 150 CZK
+      When Tomáš opens the notification "Záporný zůstatek: Tomáš Testovací"
+      Then Tomáš sees the account of "Tomáš Testovací" with the balance -50 CZK

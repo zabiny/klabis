@@ -26,7 +26,7 @@ export const searchMembers = async (page: Page, text: string, status?: string) =
 };
 
 // Table rows are exposed as buttons named "Row <n>" (a11y follow-up).
-const namedMemberRow = (page: Page, firstName: string, lastName: string) =>
+export const namedMemberRow = (page: Page, firstName: string, lastName: string) =>
     page.getByRole('button', {name: /^Row \d+$/})
         .filter({has: page.getByRole('cell', {name: lastName, exact: true})})
         .filter({has: page.getByRole('cell', {name: firstName, exact: true})});

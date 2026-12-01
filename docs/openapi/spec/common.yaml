@@ -86,6 +86,15 @@ paths:
           x-hal-links:
             admin:
               description: Present only when authenticated as the hardcoded "admin" username
+            settings:
+              operation: getNotificationSettings
+              description: The user's personal settings page (notification settings). Present for every authenticated user.
+            notificationFeed:
+              operation: getNotificationFeed
+              description: The user's notification feed, opened from the bell in the top bar. No menu section.
+            unreadNotificationCount:
+              operation: getUnreadNotificationCount
+              description: Number of unread notifications, shown as the bell badge. No menu section.
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
