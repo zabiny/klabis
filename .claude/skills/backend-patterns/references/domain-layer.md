@@ -4,6 +4,11 @@ The pure domain (aggregates, value objects, identifiers) and the application ser
 orchestrate it. Nothing here may import Spring, with the single exception noted under the
 aggregate rules.
 
+## Contents
+- Aggregate root, audit metadata
+- Type-safe identifiers, value objects
+- Service port with command record, service implementation
+- Exception hierarchy (→ `user-facing-errors.md`)
 
 ## Aggregate Root
 

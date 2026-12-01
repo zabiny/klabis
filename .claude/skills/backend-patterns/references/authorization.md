@@ -12,6 +12,7 @@ spec extensions that generate the annotations are in the `klabis-api-spec` skill
 - Imperative checks in application code
 - Granting an authority (direct, self, delegated, `RelationshipSource`)
 - Testing
+- Reference implementation
 
 ## Grants: over everything vs. over specific targets
 
