@@ -125,7 +125,7 @@ klabisAffordWithOptions(
 | `HalFormsOptionsDef` | Wire format | Use for |
 |---|---|---|
 | `values(Collection<String>)` | `inline: ["A","B"]` | enum subset — frontend translates the values |
-| `new Inline(List<HalFormsInlineOption>)` | `inline: [{value, prompt}]` | server-provided labels (e.g. tier names) |
+| `new Inline(List<HalFormsInlineOption>)` | `inline: [{value, prompt}]` | server-provided labels (e.g. ranking or event-type names) |
 | `remote(methodOn(...))` | `link: {href}` | large or lazily loaded sets (member pickers) |
 
 Rules:
@@ -137,7 +137,7 @@ Rules:
 - Data needed for the options (primary ports) may be injected straight into the postprocessor —
   register the dependency in the owning module's `*WebMvcMockitoBeans` (see `testing-webmvc.md`). Real examples: `PermissionController` (assignable
   authorities), `SyncStatePostprocessor` (`SynchronizationPort.supportedResolutions`),
-  `MembershipFeeTierController` (`Inline`).
+  `MembershipFeeTypeController` (`Inline`).
 
 ## Root Navigation Postprocessors
 
