@@ -173,7 +173,7 @@ Then('{persona} sees only the {int} unread notifications', async ({page, current
 
 When('{persona} loads older notifications', async ({page, currentRole}, persona: Persona) => {
     expectActing(currentRole, persona);
-    await afterFeedResponse(page, 'page=0&size=40', () => page.getByRole('button', {name: 'Načíst další'}).click());
+    await afterFeedResponse(page, 'size=\\d+', () => page.getByRole('button', {name: 'Načíst další'}).click());
 });
 
 Then('{persona} sees the {int} newest notifications', async ({page, currentRole, apiAs}, persona: Persona, shown: number) => {

@@ -35,7 +35,9 @@ const toCount = (value: string): number => {
 
 const useFeedFilters = () => {
     const {values, setValues} = useUrlFilters(feedFilterSchema);
-    return {count: toCount(values.count), type: values.type, unread: values.unread, setValues};
+    const setFilter = (patch: {type?: string; unread?: boolean}) => setValues({...patch, count: ''});
+    const loadMore = (count: number) => setValues({count: String(count + COUNT_STEP)});
+    return {count: toCount(values.count), type: values.type, unread: values.unread, setFilter, loadMore};
 };
 
 type NotificationTypeOption = NonNullable<NonNullable<GetNotificationTypesResource['_embedded']>['notificationTypes']>[number];
@@ -99,8 +101,9 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
     const navigate = useNavigate();
     const {mutate} = useAuthorizedMutation({method: 'POST'});
     const notifications = embeddedItems<GetNotificationFeedItemResource>(feed);
-    const {count, type, unread, setValues} = useFeedFilters();
+    const {count, type, unread, setFilter, loadMore} = useFeedFilters();
     const totalElements = feed.page?.totalElements ?? notifications.length;
+    const canLoadMore = notifications.length < totalElements && count < MAX_COUNT;
     const typesLink = feed._links?.notificationTypes;
     const markAllReadTarget = halResource(feed).template('markAllNotificationsRead')?.href;
 
@@ -145,10 +148,10 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
             <div className="flex flex-wrap items-center gap-4">
                 {typesLink && (
                     <NotificationTypeFilter typesHref={toHref(typesLink)} value={type}
-                                            onChange={newType => setValues({type: newType, count: ''})}/>
+                                            onChange={newType => setFilter({type: newType})}/>
                 )}
                 <FilterCheckbox label={labels.notifications.unreadOnly} checked={unread}
-                                onChange={checked => setValues({unread: checked, count: ''})}/>
+                                onChange={checked => setFilter({unread: checked})}/>
             </div>
 
             {notifications.length === 0 ? (
@@ -170,9 +173,8 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
                     <span className="text-sm text-text-secondary">
                         {labels.notifications.shownCount(notifications.length, totalElements)}
                     </span>
-                    {notifications.length < totalElements && count < MAX_COUNT && (
-                        <Button variant="secondary"
-                                onClick={() => setValues({count: String(count + COUNT_STEP)})}>
+                    {canLoadMore && (
+                        <Button variant="secondary" onClick={() => loadMore(count)}>
                             {labels.notifications.loadMore}
                         </Button>
                     )}

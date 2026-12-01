@@ -124,14 +124,8 @@ describe('NotificationFeedPage', () => {
     describe('load more', () => {
         const items = (n: number) => Array.from({length: n}, (_, i) => item({id: `n${i}`, title: `Title ${i}`}));
         const pageOf = (shown: number, total: number) =>
-            feed(items(shown), true, {size: shown, totalElements: total, totalPages: 1, number: 0});
+            ({...feed(items(shown)), page: {totalElements: total}}) as unknown as GetNotificationFeedResource;
         const loadMore = () => screen.queryByRole('button', {name: labels.notifications.loadMore});
-
-        it('requests the first page of 20 by default', () => {
-            renderPage('/notifications', '/api/notifications/feed{?page,size}');
-
-            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
-        });
 
         it('shows the count of shown and total notifications', () => {
             renderFeed(pageOf(20, 45));
@@ -162,20 +156,6 @@ describe('NotificationFeedPage', () => {
             expect(searchParams().get('count')).toBe('60');
         });
 
-        it('hides the button when everything is shown', () => {
-            renderFeed(pageOf(45, 45), '/notifications?count=60');
-
-            expect(screen.getByText('Zobrazeno 45 z 45')).toBeInTheDocument();
-            expect(loadMore()).not.toBeInTheDocument();
-        });
-
-        it('hides the button for few notifications', () => {
-            renderFeed(pageOf(5, 5));
-
-            expect(screen.getAllByRole('listitem')).toHaveLength(5);
-            expect(loadMore()).not.toBeInTheDocument();
-        });
-
         it('hides count and button on an empty list', () => {
             renderFeed(feed([], false, {size: 20, totalElements: 0, totalPages: 0, number: 0}));
 
@@ -184,29 +164,29 @@ describe('NotificationFeedPage', () => {
             expect(loadMore()).not.toBeInTheDocument();
         });
 
-        it('does not offer more at the cap of 500', () => {
-            renderFeed(pageOf(500, 600), '/notifications?count=500');
-
-            expect(screen.getByText('Zobrazeno 500 z 600')).toBeInTheDocument();
-            expect(loadMore()).not.toBeInTheDocument();
-        });
-
         it.each([
-            ['abc', 20],
-            ['0', 20],
-            ['-5', 20],
-            ['30', 40],
-            ['9999', 500],
-        ])('falls back from count=%s to %i', (value, expected) => {
-            renderPage(`/notifications?count=${value}`, '/api/notifications/feed{?page,size}');
+            ['/notifications', 20],
+            ['/notifications?page=2&size=50', 20],
+            ['/notifications?count=abc', 20],
+            ['/notifications?count=0', 20],
+            ['/notifications?count=-5', 20],
+            ['/notifications?count=30', 40],
+            ['/notifications?count=9999', 500],
+        ])('requests the size for %s as %i', (url, expected) => {
+            renderPage(url, '/api/notifications/feed{?page,size}');
 
             expect(requestedHref()).toEqual({href: `/api/notifications/feed?page=0&size=${expected}`});
         });
 
-        it('ignores the old page and size parameters', () => {
-            renderPage('/notifications?page=2&size=50', '/api/notifications/feed{?page,size}');
+        it.each([
+            ['/notifications?count=60', 45, 45],
+            ['/notifications', 5, 5],
+            ['/notifications?count=500', 500, 600],
+        ])('hides the button for %s showing %i of %i', (url, shown, total) => {
+            renderFeed(pageOf(shown, total), url);
 
-            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
+            expect(screen.getByText(`Zobrazeno ${shown} z ${total}`)).toBeInTheDocument();
+            expect(loadMore()).not.toBeInTheDocument();
         });
     });
 
