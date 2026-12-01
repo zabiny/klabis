@@ -115,7 +115,7 @@ The adapter injects only the gateway, so wiring stays eager and acyclic.
 
 ## 4. Enrol and retire
 
-- **Enrol on the import path**, not on a generic "created" event — `OrisEventImportService` calls `SynchronizationPort.enroll(target, externalReference)` when importing. Manually created entities are never enrolled.
+- **Enrol on the import path**, not on a generic "created" event — `OrisEventImportService` calls `SynchronizationPort.pullAndEnroll(entityType, externalReference, actingUser)` when importing. Manually created entities are never enrolled.
 - **Retire from a self-listener in the owning module** reacting to its own lifecycle events (`EventsSyncListener` on `EventFinishedEvent`/`EventCancelledEvent`). Look the record up first — unimported entities have none:
 
 ```java
