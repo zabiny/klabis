@@ -28,4 +28,4 @@
 
 ## 2. Verification
 
-- [ ] 2.1 Run the full backend suite, the frontend unit tests with `npm run build`, the full E2E suite against the local environment, and `openspec validate load-more-notification-feed --strict`. All must pass.
+- [x] 2.1 Run the full backend suite, the frontend unit tests with `npm run build`, the full E2E suite against the local environment, and `openspec validate load-more-notification-feed --strict`. All must pass.
