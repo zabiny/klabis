@@ -1,6 +1,6 @@
 ---
 name: oris-assistant
-description: Asistent pro uzivatele ceske orientacni bezce
+description: Asistent pro české orientační běžce — dotazy na závody, přihlášky a výsledky a operace v ORISu výhradně přes ORIS API (curl).
 disable-model-invocation: true
 allowed-tools: Bash(curl:*)
 ---

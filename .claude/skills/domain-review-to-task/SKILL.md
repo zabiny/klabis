@@ -1,18 +1,17 @@
 ---
 name: domain-review-to-task
-description: "End-to-end domain layer code review that produces a task queue file. Runs parallel reviewers on specified modules, filters false positives with the user, grills the user on implementation variants, checks OpenSpec specs for conflicts, and writes a READY_FOR_IMPLEMENTATION task file. Use when user asks to review domain code and create fix tasks, audit domain layers for maintainability, or wants a structured review-to-task pipeline for backend modules."
-user-invocable: true
+description: This skill should be used when the user asks to "review the domain layer of <module>", "audit domain code for maintainability", "review domain code and create fix tasks", or wants a structured review-to-refactoring pipeline for backend modules. Runs parallel reviewers, filters false positives and resolves implementation variants with the user, checks OpenSpec specs for conflicts, and produces a spec-free OpenSpec change ready for implementation.
 ---
 
-# Domain Review to Task Queue
+# Domain Review to Refactoring Change
 
-Orchestrates a structured pipeline: **review → filter → decide → spec-check → task file**.
+Orchestrates a structured pipeline: **review → filter → decide → spec-check → spec-free change**.
 
-The goal is to turn a domain-layer code review into a well-defined, implementation-ready task file — with the user making every design decision along the way.
+The goal is to turn a domain-layer code review into a well-defined, implementation-ready spec-free OpenSpec change — with the user making every design decision along the way.
 
 ## Phase 1: Parallel Domain Review
 
-Launch one `feature-dev:code-reviewer` agent per module **in parallel**. Each agent reviews the module's domain layer with a focused prompt.
+Launch one `developer:code-reviewer` agent per module **in parallel**. Each agent reviews the module's domain layer with a focused prompt.
 
 The user specifies which modules to review. If not specified, ask.
 
@@ -85,20 +84,17 @@ For each validated issue, verify:
   - Adjusting the fix to stay within spec boundaries, or
   - Creating an OpenSpec proposal instead of a task
 
-Only proceed to task file creation if all fixes are confirmed as pure refactoring (no functional changes).
+Only proceed to change creation if all fixes are confirmed as pure refactoring (no functional changes).
 
-## Phase 5: Create Task Queue File
+## Phase 5: Create a Spec-Free OpenSpec Change
 
-Use the `openspec-ext:task-queue` skill to create the task file. Provide it with:
+Use the `openspec-ext:propose-refactor` skill to create the change. Provide it with:
 - The validated issue list with agreed implementation decisions
 - File references for each issue
 - The confirmation that specs were checked and no conflicts exist
 
-The task file goes into `tasks/` with status READY_FOR_IMPLEMENTATION.
+### Change content expectations
 
-### Task file content expectations
-
-- **Requirements**: One item per validated issue, describing WHAT to change (not HOW), except where a specific approach was agreed in the grill session — then include that decision
-- **Success criteria**: One testable criterion per issue, plus "all existing tests pass"
-- **Scope**: Explicitly list what was intentionally excluded (the false positives from Phase 2)
-- **Notes**: Include coupling/ordering hints for implementation (e.g., "fix #12 before #11 — port signature change affects command records")
+- **Proposal — what changes**: one item per validated issue, describing WHAT to change (not HOW), except where a specific approach was agreed in the grill session — then include that decision
+- **Proposal — out of scope**: the false positives and skipped items from Phase 2, so they are not re-raised
+- **Tasks**: one task per issue with a testable success criterion, plus "all existing tests pass"; order them by the coupling found in Phase 3 (e.g. "fix #12 before #11 — port signature change affects command records")

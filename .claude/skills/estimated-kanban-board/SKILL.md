@@ -1,6 +1,6 @@
 ---
 name: estimated-kanban-board
-description: Aktualizuje nebo vytváří docs/implementation-status.html — kanban board který porovnává otevřené Github issues v milestonech MVP/core s aktivními OpenSpec specifikacemi a klasifikuje každý tiket jako TODO/IN_PROGRESS/COMPLETED. Aktualizuje i doprovodný markdown docs/implementation-status.md. Použij tento skill kdykoli uživatel řekne "aktualizuj implementation status", "refresh kanban", "update implementation board", "přehodnoť status implementace", "vygeneruj přehled implementace", nebo požádá o přehled kam se s projektem dostali vůči issues. Používej ho proaktivně i když uživatel přímo neřekne "kanban" — pokud chce audit/snapshot rozpracovanosti vůči Github issues, je to tento skill.
+description: This skill should be used when the user asks to "aktualizuj implementation status", "refresh kanban", "update implementation board", "přehodnoť status implementace", "vygeneruj přehled implementace", or wants an audit/snapshot of implementation progress against GitHub issues — even without saying "kanban". Classifies open issues in the MVP/core milestones against active OpenSpec specs as TODO/IN_PROGRESS/COMPLETED and updates docs/implementation-status.html and docs/implementation-status.md.
 ---
 
 # Estimated Kanban Board
@@ -75,7 +75,7 @@ Pokud `docs/implementation-status.html` existuje, **nepřepisuj celý soubor**. 
 python3 .claude/skills/estimated-kanban-board/scripts/update_board.py \
   --html docs/implementation-status.html \
   --data <path_to_tmp_json> \
-  --snapshot "YYYY-MM-DD HH:MM CEST" \
+  --snapshot "$(date '+%Y-%m-%d %H:%M %Z')" \
   --total <počet_issues>
 ```
 
@@ -92,7 +92,7 @@ Skript:
 Regeneruj `docs/implementation-status.md` ze stejných dat. Struktura souboru:
 
 ```markdown
-# Implementation status as of YYYY-MM-DD HH:MM CEST
+# Implementation status as of <snapshot>
 
 Hodnocení je odvozeno výhradně z OpenSpec specifikací v `openspec/specs/` (archiv ignorován).
 Issues s tématy, která ve specifikacích vůbec nefigurují (Finance, Web/CMS, CUS/ORIS integrace, Notifications, doprava, ubytování), jsou označeny jako **TODO**, protože neexistuje žádná implementovaná spec.
@@ -124,8 +124,6 @@ Krátce (≤100 slov) uveď:
 
 Tato klasifikace je primárně **úsudková práce**, ne deterministický script. Spec soubory se mění, issues se přidávají, a rozlišit COMPLETED vs IN_PROGRESS vyžaduje přečíst obsah requirementu a záměr tiketu. Skript by to nezvládl spolehlivě. Role skillu je dát Claudovi strukturovaný pracovní postup, pravidla klasifikace a bezpečné utility pro update HTML, aby mohl výstup generovat rychle a konzistentně.
 
-HTML template nechováme regenerovat každý update — uživatel si může upravit CSS nebo strukturu a těžce odpracované úpravy by se ztratily. Proto ta pravidla "edit, don't rewrite".
-
 ## Známé pasti
 
 - **Velký gh output**: Odpověď `gh issue list` s 70+ tickety se snadno dostane do `persisted-output`. Počítej s tím a parsuj přes soubor/Python.
@@ -133,9 +131,3 @@ HTML template nechováme regenerovat každý update — uživatel si může upra
 - **Escape backticks v details**: Detaily často obsahují \`code\` spans. V JSON escape nepotřebuješ, ale v markdown ano; Python skript pro markdown by měl bacticky přebírat raw.
 - **Snapshot date**: Vezmi z `date "+%Y-%m-%d %H:%M %Z"`. Nehádej.
 - **Počet v subtitle**: `Mapa <N otevřených> Github issues` — musí souhlasit s delkou JSON pole.
-
-## Soubory skillu
-
-- `SKILL.md` — tento dokument
-- `assets/implementation-status.template.html` — kompletní HTML šablona s prázdným JSON blokem, použije se když cílový soubor neexistuje
-- `scripts/update_board.py` — Python skript pro bezpečnou aktualizaci HTML (nahrazení JSON bloku + date stamp + total count)

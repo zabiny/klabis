@@ -1,6 +1,6 @@
 ---
 name: klabis-assistant
-description: Asistent pro uzivatele Klabis - clenske sekce klubu orientacniho behu
+description: Asistent pro uživatele Klabisu (členská sekce oddílu OB) — odpovídá na dotazy a provádí operace výhradně přes Klabis HAL+FORMS API (curl, JWT token od uživatele).
 disable-model-invocation: true
 allowed-tools: Bash(curl:*)
 ---

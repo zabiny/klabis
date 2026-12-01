@@ -1,6 +1,6 @@
 ---
 name: openspec-writing-guide
-description: Klabis-specific guide for writing OpenSpec specifications. Use this skill whenever writing, reviewing, or rewriting any spec.md file in openspec/specs/. This skill defines the canonical style — user-facing scenarios, UI-context organization, and what belongs in specs vs. non-functional-requirements. Use proactively any time a spec is being created or modified, even if the user doesn't explicitly ask for style guidance.
+description: This skill should be used whenever a spec.md is written, reviewed or rewritten — in openspec/specs/ or as a delta spec of an OpenSpec change — even when style guidance is not explicitly requested. Defines the canonical Klabis spec style — user-facing scenarios, organization by UI context, and what belongs in specs vs. non-functional-requirements.
 user-invocable: false
 version: 0.1.0
 ---

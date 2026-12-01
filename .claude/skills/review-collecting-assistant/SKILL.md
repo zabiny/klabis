@@ -1,8 +1,7 @@
 ---
 name: review-collecting-assistant
-description: Asistent pro zpetnou vazbu pri review aplikace
+description: Sbírá a třídí postřehy z aplikačního review Klabisu (podle stránek/funkcí a typu poznámky) jako podklad pro specifikaci úprav.
 disable-model-invocation: true
-allowed-tools: Bash(curl:*)
 ---
 
 ## Úkol

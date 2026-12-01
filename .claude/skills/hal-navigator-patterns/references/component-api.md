@@ -65,9 +65,8 @@ Location: `frontend/src/components/KlabisTable/KlabisTableWithQuery.tsx`
 Wraps KlabisTable with React Query data fetching, pagination state, and sort state management.
 
 **Props:**
-- `link: Link` — HAL Link with href to fetch from
-- `collectionName?: string` — extract from `_embedded[collectionName]` (otherwise uses `content`)
-- `onRowClick?`, `defaultOrderBy?`, `defaultOrderDirection?` — passed through
+- `link: Link` — HAL Link with href to fetch from; rows come from the single `_embedded` key
+- `onRowClick?`, `defaultOrderBy?`, `defaultOrderDirection?`, `emptyMessage?`, `hideEmptyColumns?`, `rowsPerPageOptions?`, `defaultRowsPerPage?`, `tableId?` — passed through
 - `children` — column definitions
 
 **Behavior:**
@@ -84,17 +83,18 @@ Highest-level table component. Uses `useHalPageData().getResourceLink()` to get 
 **Props:**
 ```typescript
 interface HalEmbeddedTableProps<T> {
-  collectionName: string          // key in _embedded
   onRowClick?: (item: T) => void
   defaultOrderBy?: string
-  defaultOrderDirection?: SortDirection  // default 'asc'
-  emptyMessage?: string           // default 'Zadna data'
-  children: ReactNode             // TableCell definitions
+  defaultOrderDirection?: SortDirection
+  emptyMessage?: string
+  hideEmptyColumns?: boolean       // hide columns where every value is empty
+  tableId?: string                 // enables sort persistence in localStorage
+  extraParams?: Record<string, string | string[]>  // appended to the self-link URL before fetching
+  children: ReactNode              // TableCell definitions
 }
 ```
 
-`T` is unconstrained (`= Record<string, unknown>`). Pass the generated row type from `@/api`:
-`<HalEmbeddedTable<ListMembersItemResource>>` (`<Op>ItemResource`, generated from `x-hal-item-links` / `x-hal-item-templates`; never a hand-written `EntityModel<...> & {...}`).
+Row typing: see SKILL.md "Collections".
 
 ## HalFormButton
 
@@ -105,9 +105,17 @@ Renders a button for a HAL-FORMS template. Returns `null` if template doesn't ex
 **Props:**
 ```typescript
 interface HalFormButtonProps {
-  name: string                    // template name in _templates
-  modal?: boolean                 // default true
-  customLayout?: ReactNode | RenderFormCallback  // custom form layout
+  name: string                     // template name in _templates
+  modal?: boolean                  // true = dialog, false = inline form (HalFormsPageLayout)
+  label?: string                   // overrides template.title / localized label
+  dialogTitle?: string
+  children?: HalFormPanelChildren  // inline-mode render prop: {renderInput, renderField, renderLabel, hasField, hasType}
+  fieldsFactory?: HalFormFieldFactory
+  navigateOnSuccess?: boolean      // false suppresses navigation after POST + Location
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost'
+  icon?: ReactNode
+  hideLabel?: boolean              // icon-only button
+  className?: string
 }
 ```
 
@@ -121,40 +129,42 @@ interface HalFormButtonProps {
 
 Location: `frontend/src/components/HalNavigator2/useTemplateDialog.tsx`
 
-The way to open a HAL-FORMS template in a modal (embedded rows, member pickers, confirm-style dialogs, any template not tied to a plain `HalFormButton`). Do not hand-roll `Modal` + `HalFormDisplay` for modals; `HalFormDisplay` is rendered directly only for inline editing.
+The way to open a HAL-FORMS template in a modal (row actions, embedded items, member pickers, confirm-style dialogs — any template not tied to a plain `HalFormButton`). Do not hand-roll `Modal` + `HalFormDisplay` for modals; `HalFormDisplay` is rendered directly only for inline editing.
+
+The caller resolves the action with `halResource(resource).template(name)` (`frontend/src/api/halResource.ts`); the hook needs no resource or template name of its own.
 
 ```typescript
-const dialog = useTemplateDialog(name?: string, options?: TemplateDialogOptions)
-// dialog: { available, availableOn(resource, name?), open(resource?, name?, overrides?), dialog }
+const dialog = useTemplateDialog(options?: TemplateDialogOptions)
+// dialog: { open(action: HalTemplateAction | null | undefined, overrides?), dialog }
 
 interface TemplateDialogOptions {
-  resource?: TemplateResource | null   // default target resource (any object with _templates/_links)
-  initialData?: Record<string, unknown>   // form prefill when it does not come from the resource
-  title?: string | ((template, name) => string)  // default: localized dialog title, then template label/title
-  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl'   // default 'md'
+  title?: string | ((template, name) => string)
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl'
   note?: ReactNode
   submitLabel?: string
   successMessage?: string
   onSubmitSuccess?: (responseData?) => void
-  onSubmitError?: (error) => boolean | void   // true = handled, dialog closes
+  onSubmitError?: (error, request) => boolean | void   // true = handled, dialog closes
   navigateOnSuccess?: boolean
   fieldsFactory?: HalFormFieldFactory
+  initialData?: object                                  // prefill when it does not come from the resource
   postprocessPayload?: (payload, template) => Record<string, unknown>
 }
 ```
 
-- `open(resource?, name?, overrides?)` opens the dialog for `resource` (default `options.resource`) and template `name` (default the hook argument). No-op when the template is missing on that resource. `overrides` (`title`, `note`, `onSubmitSuccess`, `successMessage`, `navigateOnSuccess`) apply to this opening only — use them for variants of one template instead of a second hook.
-- `availableOn(resource, name?)` / `available` tell whether the template exists; use them to show or hide the trigger (e.g. per table row).
-- Render `{dialog.dialog}` once; it is a portal (`createPortal` to `document.body`) of `Modal` + `HalFormDisplay`.
-- Submit URL falls back to the opened resource self link when `template.target` is absent.
+- `open(action, overrides?)` is a no-op for an `undefined` action — that is how the server says the action is unavailable, so render the trigger only when the action is defined.
+- `overrides` (`title`, `note`, `onSubmitSuccess`, `successMessage`, `navigateOnSuccess`, `initialData`, `template`) apply to this opening only — use them for variants of one template instead of a second hook.
+- `HalTemplateAction` carries the resource it was resolved from (what the form edits and prefills from) and `href` (template target, falling back to the resource's self link).
+- Render `{dialog.dialog}` once; it is a portal of `Modal` + `HalFormDisplay`.
 - Member filtering goes through `fieldsFactory` with `createMemberFilteredFactory(excludeIds?, includeOnlyIds?)` from `KlabisFieldsFactory.tsx` (memoize it); `HalFormDisplay` has no member-filter props.
 
 ```tsx
-const addMember = useTemplateDialog('addMember', {
+const addMember = useTemplateDialog({
   fieldsFactory: useMemo(() => createMemberFilteredFactory(currentMemberIds), [currentMemberIds]),
 });
+const addMemberAction = halResource(group).template('addMember');
 
-{addMember.available && <Button onClick={() => addMember.open()}>{labels.templates.addMember}</Button>}
+{addMemberAction && <Button onClick={() => addMember.open(addMemberAction)}>{addMemberAction.label}</Button>}
 {addMember.dialog}
 ```
 
@@ -168,53 +178,20 @@ Formik-based form renderer from a HAL-FORMS template.
 ```typescript
 interface HalFormsFormProps {
   data: Record<string, unknown>           // initial form values
-  template: HalFormsTemplate             // HAL-FORMS template
+  template: HalFormsTemplate
   onSubmit?: (values: Record<string, unknown>) => Promise<void>
   onCancel?: () => void
-  fieldsFactory?: HalFormFieldFactory     // custom field renderer
-  renderForm?: RenderFormCallback         // custom form layout (render prop)
-  children?: ReactNode                    // custom form layout (children)
-  serverValidationErrors?: Record<string, string>
-  submitButtonLabel?: string              // default 'Odeslat'
+  submitButtonLabel?: string
+  submitIcon?: ReactNode
+  fieldsFactory?: HalFormFieldFactory
+  isSubmitting?: boolean
+  renderForm?: RenderFormCallback         // custom layout (render prop)
+  serverError?: ApiError | null
+  refineValidationSchema?: (schema) => schema
 }
 ```
 
-**Three rendering modes:**
-1. `children` provided → wraps children in `HalFormsFormContext` (used by MultiStepFormModal)
-2. `renderForm` provided → calls render callback with `renderField` function
-3. Neither → auto-renders all template properties sequentially
-
-**HalFormsFormContext** provides `renderField(fieldName: string)` function. Special field names:
-- `'submit'` — renders submit button
-- `'cancel'` — renders cancel button
-
-## MultiStepFormModal
-
-Location: `frontend/src/components/HalNavigator2/MultiStepFormModal.tsx`
-
-Multi-step wizard layout for HAL-FORMS. Must be used within HalFormsForm (receives context).
-
-**Props:**
-```typescript
-interface MultiStepFormModalProps {
-  steps: FormStep[]
-  nextButtonLabel?: string      // default 'Dalsi'
-  backButtonLabel?: string      // default 'Zpet'
-  submitButtonLabel?: string    // default 'Odeslat'
-  showStepNumbers?: boolean     // default true
-}
-
-interface FormStep {
-  title: string       // step title displayed to user
-  fields: string[]    // field names matching HalFormsProperty.name
-}
-```
-
-**Behavior:**
-- Validates current step fields before allowing next
-- Shows progress bar
-- Resets to step 1 if submission fails with errors
-- Renders cancel button via `renderField('cancel')`
+Without `renderForm` all template properties render sequentially. `renderForm` receives `renderField(name)` / `renderInput(name)` / `renderLabel(name)`; the special field names `'submit'` and `'cancel'` render the buttons.
 
 ## HalSubresourceProvider
 
@@ -301,5 +278,5 @@ Fetch callers pass raw HAL hrefs to `authorizedFetch` / `useAuthorizedQuery`; bo
 3. Errors shown inline on form fields or as error display
 
 **Data fetch errors:**
-- HalEmbeddedTable shows `ErrorDisplay` component
-- Pages typically show `Alert` component with error message
+- Page-level: `HalPageGate` renders `ErrorPage`
+- `HalEmbeddedTable` shows `ErrorDisplay`; `useHalCollection` returns `error` (including `HalCollectionError` for a malformed envelope)

@@ -1,6 +1,6 @@
 ---
 name: developer-manual-maintainer
-description: Údržba a aktualizace Klabis developer manuálu v docs/developerManual/. Použij tento skill kdykoli uživatel řekne "vytvoř developer manuál", "aktualizuj manuál", "doplň manuál o X", "podívej se co se změnilo a aktualizuj manuál", "zkontroluj manuál proti kódu", "syncuj manuál se zdrojákem", nebo žádá změnu ve struktuře/obsahu HTML stránek v docs/developerManual/. Použij ho i proaktivně po větším refactoringu v common modulu nebo framework-like částech members modulu (ActingUser, OAuth2 customizace) — manuál by měl popisovat aktuální API. Nepoužívej pro openspec specifikace, byznys-logiku modulů (events, calendar, members business), README ani jinou dokumentaci.
+description: This skill should be used when the user asks to "vytvoř developer manuál", "aktualizuj manuál", "doplň manuál o X", "podívej se co se změnilo a aktualizuj manuál", "zkontroluj manuál proti kódu", "syncuj manuál se zdrojákem", or wants to change the structure or content of the HTML pages in docs/developerManual/ (Czech developer manual of the framework parts of Klabis). Also applies proactively after a larger refactoring of the common module or framework-like parts of members (ActingUser, OAuth2 customization). Not for OpenSpec specs, module business logic, README or other documentation.
 ---
 
 # Developer Manual Maintainer
@@ -85,6 +85,7 @@ Tato pravidla vznikla iterativně z práce s uživatelem na první verzi manuál
 - **Jazyk:** čeština s diakritikou. Technické identifikátory ponech v originále.
 - **Tón:** věcný, konkrétní, bez marketingu. Krátké odstavce.
 - **Délka:** stránka by se měla vejít kolem 200-300 řádků HTML. Pokud je delší, zvaž rozdělení.
+- **Frontend** má samostatnou stránku (HAL+FORMS klient, KlabisTable, customizace). Inspiraci ber z `backend/CLAUDE.md` a `frontend/CLAUDE.md`.
 
 ### Ověřování proti kódu
 
@@ -133,12 +134,6 @@ Po jakékoli změně před tím, než řekneš že je hotovo:
 2. `Grep` na staré názvy stránek/sekcí — nesmí nikde zůstat odkaz na neexistující soubor.
 3. Projdi `index.html` — obsah musí odpovídat realitě.
 4. Reportni uživateli stručný souhrn co se změnilo.
-
-## Co se z této konverzace ukázalo důležité
-
-- Začni **návrhem struktury pro souhlas**, nepiš rovnou. Uživatel typicky chce konsolidovat do menšího počtu stránek.
-- Když uživatel řekne "přesuň X na stránku Y", **vždycky** to znamená i aktualizaci indexu, navigace, tabulek subpackages a křížových odkazů. Nedělej to po částech.
-- Frontend specifika patří do samostatné stránky (HAL+FORMS klient, KlabisTable, customizace). Backend a frontend mají vlastní `CLAUDE.md`, kterými se inspiruj.
 
 ## Povinné stránky manuálu
 

@@ -1,229 +1,160 @@
 ---
 name: hal-navigator-patterns
-description: This skill should be used when the user asks to "implement frontend page in Klabis", "create HAL page component", "display HAL table", "add form modal", "work with HalRouteContext", "build page with KlabisTable", "add MultiStepFormModal", "render HAL+FORMS data", "navigate HAL resources", or mentions Klabis frontend patterns for HAL+FORMS API.
-version: 0.2.0
+description: This skill should be used when implementing or changing a frontend page or component in Klabis that reads or acts on HAL+FORMS data — e.g. "implement frontend page", "create HAL page component", "display HAL table", "add form modal", "add a row action", "open a HAL-FORMS template in a dialog", "show a button only when the action is allowed", "work with HalRouteContext", "use HalPageGate", "fetch a linked collection", "render HAL+FORMS data" or "navigate HAL resources".
+version: 0.3.0
 ---
 
 # Klabis Frontend Patterns for HAL+FORMS API
 
-Patterns for building React pages in Klabis that display and interact with HAL+FORMS API data.
+Patterns for building React pages in Klabis that display and act on HAL+FORMS API data. The server
+decides what is allowed: a missing `_links` relation or `_templates` entry means "not available", so
+the UI gates on presence instead of on roles or its own rules.
 
-## Architecture Overview
-
-Pages in Klabis follow a layered architecture for HAL resource display:
+## Building blocks
 
 ```
-Page Component
-  ├── useHalPageData()           — access current HAL resource, loading/error, navigation
-  ├── HalEmbeddedTable           — display _embedded collections as paginated tables
-  │   └── KlabisTableWithQuery   — data-fetching wrapper (React Query)
-  │       └── KlabisTable        — pure UI table (no data fetching)
-  ├── HalFormButton              — trigger HAL-FORMS templates as modal/inline forms
-  │   └── HalFormsForm           — Formik-based form from HAL template
-  │       └── MultiStepFormModal — multi-step form layout (optional)
-  └── HalSubresourceProvider     — fetch nested HAL resources via links
+Page
+  └── HalPageGate                 — loading / error / idle policy for the current route resource
+        └── page content
+              ├── useHalPageData<T>()      — the current resource, navigation, refetch
+              ├── HalEmbeddedTable         — the resource's own _embedded collection as a table
+              ├── HalFormButton            — button for a template of the current resource
+              ├── halResource(x)           — resolve a template/link action on any resource (rows, embedded items)
+              │     └── useTemplateDialog  — open such an action in a modal
+              ├── useHalCollection(href)   — rows of another (linked) collection
+              └── HalSubresourceProvider   — a linked resource as a nested HAL route context
 ```
 
-## Core Hook: useHalPageData
+Full props and internals: `references/component-api.md`.
 
-Entry point for every page. Narrow interface over the current HAL route.
+## Page gate: HalPageGate
+
+Every route page wraps its content in `HalPageGate` (`frontend/src/pages/HalPageGate.tsx`). It owns
+the single loading/error policy — `Skeleton` while loading, `ErrorPage` on error, nothing while the
+query is idle — so pages never write their own `if (isLoading)` / `if (error)` branches.
+
+```tsx
+export const GroupsPage = (): ReactElement => (
+    <HalPageGate>
+        {() => <GroupsPageContent/>}
+    </HalPageGate>
+);
+```
+
+The render prop receives the loaded resource (`<HalPageGate<GetMemberResource>>{(member) => …}`);
+pass `loading={…}` for a custom placeholder. Sections inside the page that fetch their own data keep
+their own loading state.
+
+## Current resource: useHalPageData
 
 ```tsx
 import type { GetMemberResource } from '@/api';
 
-const { resourceData, isLoading, error } = useHalPageData<GetMemberResource>();
+const { resourceData, navigateToResource, getResourceLink, refetch } = useHalPageData<GetMemberResource>();
 ```
 
 **Type the response with the generated `*Resource` type.** `npm run openapi` emits one per HAL
-operation into `frontend/src/api/halTypes.ts`, re-exported from `@/api`:
-`GetMemberResource`, `ListEventsResource`, `GetFeeGroupResource`, … Each is `<payload schema> &
-<typed _links/_templates>`. Passing it makes `resourceData.<field>`, `resourceData._embedded?.<list>`
-and `resourceData._templates?.<rel>` all typed. Omit the type argument only on pages that never touch `resourceData`.
+operation into `frontend/src/api/halTypes.ts`, re-exported from `@/api` (`GetMemberResource`,
+`ListEventsResource`, …). Each is `<payload schema> & <typed _links/_templates>`, so
+`resourceData.<field>`, `resourceData._embedded?.<list>` and `resourceData._templates?.<rel>` are typed.
 
 - Do **not** write `useHalPageData<GetMemberResource & HalResponse>()` — `& HalResponse` collapses
   every payload field to `unknown`. Pass the bare `*Resource`.
-- The generic is unconstrained (`<T = HalResponse>`); the hook reads the envelope through an
-  internal `HalEnvelope` cast, so any `*Resource` is accepted.
-- Legacy pages still use `EntityModel<{...}>` hand-written shapes and `resourceData as any` — that
-  is the old pattern; use `*Resource` / `components['schemas'][...]` in new code.
+- Legacy pages still use hand-written `EntityModel<{...}>` shapes and `resourceData as any`; new code
+  uses `*Resource` / `components['schemas'][...]`.
+- Generated payload fields are all optional (field-level authority) — expect `?.` / `?? ''`.
+- There are no `hasLink` / `hasTemplate` helpers: read `resourceData._links?.<rel>` and
+  `resourceData._templates?.<name>` directly, or go through `halResource()`. Admin state comes from
+  `useIsAdmin()`.
+- `refetch()` is needed only outside mutations; form submits refresh data on their own.
 
-**Returned members** (`{resourceData, isLoading, error, navigateToResource, getResourceLink, refetch}`):
-- `resourceData` — fetched HAL response, typed as `T` (with `_links`, `_embedded`, `_templates`)
-- `isLoading` / `error` — loading and error states
-- `navigateToResource(resource, options?)` — navigate to a HAL resource (accepts `HalResponse` or `Link`, so `navigateToResource({href})` also works)
-- `getResourceLink(linkName?)` — get specific link from current resource (defaults to `'self'`)
-- `refetch()` — manually refetch current resource; needed only outside mutations (sync-completion or `onChanged` callbacks), form submits via `HalFormDisplay` refresh data on their own
+## Collections
 
-There are no `hasLink` / `hasTemplate` / `isCollection` / `getEmbeddedItems` helpers: read typed
-`resourceData._links?.<rel>`, `resourceData._templates?.<name>` and `resourceData._embedded?.<listKey>`
-directly. Admin state comes from `useIsAdmin()`, not from this hook.
-
-## Displaying Collections: HalEmbeddedTable
-
-Display `_embedded` collections as paginated, sortable tables. Automatically fetches data from the current resource's self link.
+**The current resource's own collection** — `HalEmbeddedTable` fetches the self link and infers the
+collection from the single `_embedded` key (there is no `collectionName` prop):
 
 ```tsx
-<HalEmbeddedTable<MyItemType>
-  collectionName="itemResponseList"
-  defaultOrderBy="lastName"
-  onRowClick={navigateToResource}
+<HalEmbeddedTable<ListMembersItemResource>
+    tableId="members"            // persists sort in localStorage
+    defaultOrderBy="lastName"
+    onRowClick={navigateToResource}
 >
-  <TableCell sortable column="firstName">Jmeno</TableCell>
-  <TableCell sortable column="lastName">Prijmeni</TableCell>
-  <TableCell column="email"
-    dataRender={({value}) => <a href={`mailto:${value}`}>{value}</a>}
-  >Email</TableCell>
-  <TableCell column="_links"
-    dataRender={props => <HalLinksSection links={props.value as any}/>}
-  >Akce</TableCell>
+    <TableCell sortable column="lastName">{labels.fields.lastName}</TableCell>
+    <TableCell column="_actions" dataRender={renderActionsCell}>{labels.tables.actions}</TableCell>
 </HalEmbeddedTable>
 ```
 
-**Props:** `collectionName` (required), `defaultOrderBy`, `defaultOrderDirection`, `onRowClick`, `emptyMessage`, `children` (TableCell definitions)
+Type rows with the generated `<Op>ItemResource` / `<Op><Prop>ItemResource`, generated from
+`x-hal-item-links` / `x-hal-item-templates`. A missing row relation is fixed in the spec (the
+`klabis-api-spec` skill), never by extending the type by hand.
 
-**TableCell props:** `column` (data field name), `sortable` (enables sorting), `dataRender` (custom cell renderer receiving `{value, item}`)
-
-**Type the row** with the generated `*ItemResource` type, not a hand-written
-`EntityModel<{...}> & {_templates?: ...}`:
-```tsx
-import type { ListMembersItemResource } from '@/api';
-
-<HalEmbeddedTable<ListMembersItemResource> collectionName="memberSummaryResponseList" ...>
-```
-`<Op>ItemResource` (list responses, `x-hal-embedded` rows) and `<Op><Prop>ItemResource` (arrays with
-`x-hal-entity-items`, e.g. `GetGroupOwnersItemResource`) are generated from `x-hal-item-links` /
-`x-hal-item-templates` in the spec, so `row._templates?.updateMember` is typed and a typo fails the
-build. A missing row relation is fixed in the spec (see the `klabis-api-spec` skill), never by
-extending the type by hand.
-
-Generated payload fields are all optional (`firstName?`), reflecting field-level authority — expect
-`?.` / `?? ''` at the call site.
-
-## Forms: HalFormButton
-
-Render a button for a HAL-FORMS template. Automatically hidden if template doesn't exist in resource.
+**Another collection reached through a link** — `useHalCollection(href)` returns `{items, pageMetadata,
+isLoading, error, refetch}`. It infers the `_embedded` key too and throws `HalCollectionError` on a
+malformed envelope instead of rendering nothing:
 
 ```tsx
-<HalFormButton name="create" />                    // modal (default)
-<HalFormButton name="edit" modal={false} />        // inline
-<HalFormButton name="register" customLayout={...}/> // custom layout
+const {items: invitations} = useHalCollection<GetPendingInvitationsItemResource>(href);
 ```
 
-Template existence is checked via `resourceData._templates[name]`. The button label comes from `template.title`.
+## Actions
 
-## Multi-Step Forms: MultiStepFormModal
-
-Split a HAL-FORMS template into wizard steps. Pass as `customLayout` to `HalFormButton`.
+**Template of the current resource** — `HalFormButton` renders nothing when the template is absent;
+the label comes from the template/localization:
 
 ```tsx
-const steps: FormStep[] = [
-  { title: 'Krok 1: Osobni udaje', fields: ['firstName', 'lastName', 'dateOfBirth'] },
-  { title: 'Krok 2: Kontakt', fields: ['address', 'contact'] },
-  { title: 'Krok 3: Doplnkove udaje', fields: ['siCard', 'bankAccount'] },
-];
-
-<HalFormButton
-  name="memberRegistrationsPost"
-  customLayout={<MultiStepFormModal steps={steps} />}
-/>
+<HalFormButton name="createGroup" modal fieldsFactory={groupFormFieldsFactory}/>
+<HalFormButton name="createEvent" modal={false}>{({renderInput, renderField}) => …}</HalFormButton>
 ```
 
-Field names in `steps` must match `HalFormsProperty.name` values from the template. MultiStepFormModal validates fields per step before allowing navigation to the next step.
-
-## Nested Resources: HalSubresourceProvider
-
-Fetch a related resource via a link from the parent resource and provide it as a new HAL context.
+**Template or link of any other resource** (table rows, embedded items) — resolve it with
+`halResource(resource)` and open templates with `useTemplateDialog`. An `undefined` action means the
+server did not offer it; render the trigger only when it is defined. `halResource` is a pure factory,
+safe inside a row renderer.
 
 ```tsx
-<HalSubresourceProvider subresourceLinkName="owner">
-  <OwnerDisplay />  {/* useHalRoute() here returns owner data */}
-</HalSubresourceProvider>
+const actionDialog = useTemplateDialog({size: 'md'});
 
-<HalSubresourceProvider subresourceLinkName="transactions">
-  <HalEmbeddedTable collectionName="transactionItemResponseList">
-    <TableCell column="date">Datum</TableCell>
-    <TableCell column="amount">Castka</TableCell>
-  </HalEmbeddedTable>
-</HalSubresourceProvider>
-```
-
-## Navigation Patterns
-
-**Navigate to resource via row click:**
-```tsx
-const { navigateToResource } = useHalPageData();
-onRowClick={navigateToResource}
-```
-
-**Navigate via HAL link (e.g. prev/next):**
-```tsx
-const navigate = useNavigate();
-const prevLink = resourceData?._links?.prev;
-if (prevLink) navigate(toRoutePath(toHref(prevLink)));
-```
-
-**Navigate to link from item details:**
-```tsx
-const handleNavigateToLink = (href: string) => {
-  navigate(toRoutePath(href));
+const renderActionsCell = ({item}: TableCellRenderProps<Row>) => {
+    const editAction = halResource(item).template('updateDiscipline');
+    return editAction && (
+        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); actionDialog.open(editAction); }}>
+            <Pencil className="w-4 h-4"/>
+        </Button>
+    );
 };
+
+// render once, anywhere in the page
+{actionDialog.dialog}
 ```
 
-**Conditionally show buttons based on links:**
-```tsx
-{member._links?.editByAdminForm && (
-  <Button onClick={() => handleNavigateToLink(member._links.editByAdminForm.href)}>
-    Upravit (Admin)
-  </Button>
-)}
-```
+Do not hand-roll `Modal` + `HalFormDisplay` for modals; `HalFormDisplay` is rendered directly only for
+inline editing.
 
-## Page Structure Template
+## Linked resources and navigation
 
-Standard page loading/error/content pattern:
+- `HalSubresourceProvider subresourceLinkName="accountOwner"` fetches a linked resource and gives its
+  children a nested HAL route context (`useHalPageData()` there returns the linked resource).
+- Row click / link navigation: `navigateToResource(resourceOrLink)`; for a raw href use
+  `navigate(toRoutePath(toHref(link)))`.
+- Never build API URLs by hand — follow `_links`. Fetch callers pass raw HAL hrefs to
+  `useAuthorizedQuery` / `authorizedFetch`, which normalise them.
 
-```tsx
-export const MyPage = (): ReactElement => {
-  const { resourceData, isLoading, error, navigateToResource } = useHalPageData();
+## Canonical pages
 
-  if (isLoading) return <Spinner />;
-  if (error) return <Alert severity="error">{error.message}</Alert>;
+Read the real page for the pattern being implemented instead of reconstructing it:
 
-  return (
-    <div className="flex flex-col gap-8">
-      <h1 className="text-3xl font-bold text-text-primary">Page Title</h1>
-
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-text-primary">Section</h2>
-          <HalFormButton name="create" />
-        </div>
-        <HalEmbeddedTable collectionName="itemList" onRowClick={navigateToResource}>
-          <TableCell sortable column="name">Nazev</TableCell>
-        </HalEmbeddedTable>
-      </div>
-    </div>
-  );
-};
-```
+| Pattern | Page |
+|---|---|
+| Gate + list table + create button + linked collection | `frontend/src/pages/groups/GroupsPage.tsx` |
+| Row actions via `halResource` + `useTemplateDialog` | `frontend/src/pages/event-settings/DisciplinesPage.tsx` |
+| Detail page with sections and embedded actions | `frontend/src/pages/groups/GroupDetailPage.tsx`, `frontend/src/pages/events/EventDetailPage.tsx` |
+| Linked resource via `HalSubresourceProvider` | `frontend/src/pages/finances/AccountOwnerHeader.tsx` |
+| Custom (non-table) view over HAL navigation | `frontend/src/pages/calendar/CalendarPage.tsx` |
 
 ## Additional Resources
 
-### Reference Files
-
-For detailed component APIs and advanced patterns, consult:
-- **`references/component-api.md`** — detailed props, types, and internals for KlabisTable, HalEmbeddedTable, HalFormsForm, MultiStepFormModal, and HalFormButton
-- **`references/page-examples.md`** — complete source of real page implementations (MembersPage, EventsPage, FinancesPage, CalendarPage, MemberDetailsPage)
-
-### Key Source Files
-
-- `frontend/src/hooks/useHalPageData.ts` — main page data hook (`useHalPageData<T>()`)
-- `frontend/src/contexts/HalRouteContext.tsx` — HAL route context + HalSubresourceProvider
-- `frontend/src/components/HalNavigator2/HalEmbeddedTable.tsx` — embedded table
-- `frontend/src/components/HalNavigator2/HalFormButton.tsx` — form button
-- `frontend/src/components/HalNavigator2/MultiStepFormModal.tsx` — multi-step modal
-- `frontend/src/components/HalNavigator2/halforms/HalFormsForm.tsx` — form renderer
-- `frontend/src/api/index.ts` — api barrel; re-exports `halTypes.ts` (`Get*Resource`, `List*Resource`, `*Hal`, `*Rels`)
-- `frontend/src/api/halTypes.ts` — generated per-operation HAL types (do not edit; `npm run openapi`)
-- `frontend/src/api/klabisApi.d.ts` — generated OpenAPI types (`components['schemas'][...]`)
-- `frontend/src/api/types.ts` — hand-written HAL media-type types (`HalResponse`, `HalFormsTemplate`, `HalEnvelope`, `EntityModel`)
+- **`references/component-api.md`** — props and behaviour of `KlabisTable`, `KlabisTableWithQuery`,
+  `HalEmbeddedTable`, `HalFormButton`, `useTemplateDialog`, `HalFormsForm`, `HalSubresourceProvider`,
+  the field factory, and HATEOAS utility functions
+- Generated types: `frontend/src/api/halTypes.ts` (do not edit; `npm run openapi`),
+  `frontend/src/api/klabisApi.d.ts`; hand-written media-type types: `frontend/src/api/types.ts`

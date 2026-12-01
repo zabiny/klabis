@@ -185,3 +185,5 @@ Same HATEOAS rules apply — no affordances to POST endpoints.
 | Collection-level affordances to other endpoints | Plain `RepresentationModelProcessor<PagedModel<EntityModel<Dto>>>` — the self link itself is built by `HalResponseBodyAdvice`; this processor only adds affordances |
 | Root navigation (`RootModel`) | Plain `RepresentationModelProcessor<EntityModel<RootModel>>` — no domain involved |
 | Cross-module link enrichment where consuming module knows only the DTO's marker interface and the publishing controller does not expose the aggregate | Plain `RepresentationModelProcessor<EntityModel<MarkerInterface>>` |
+
+Do not gate a `RepresentationModelProcessor<CollectionModel<EntityModel<X>>>` on a request attribute for fear of cross-contamination: `RepresentationModelProcessorInvoker` resolves the full generic signature, so a processor typed on `EntityModel<X>` never runs for another endpoint's `CollectionModel<EntityModel<Y>>`. Gate only when the processor needs data the model cannot carry — `EventRegistrationController.RegistrationListPostprocessor` reads `eventId` from a request attribute because an *empty* list has no item to recover it from.
