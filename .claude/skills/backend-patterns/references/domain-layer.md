@@ -18,7 +18,7 @@ public class Member extends KlabisAggregateRoot<Member, MemberId> {
     // Factory method — validates and registers domain event
     public static Member register(RegisterMember command) {
         Member member = new Member(command.id(), ...);
-        member.registerEvent(MemberCreatedEvent.fromMember(member));
+        member.registerEvent(MemberCreatedEvent.fromAggregate(member));
         return member;
     }
 
@@ -29,7 +29,7 @@ public class Member extends KlabisAggregateRoot<Member, MemberId> {
     public void handle(SuspendMembership command) {
         this.active = false;
         this.suspendedAt = Instant.now();
-        registerEvent(MemberSuspendedEvent.fromMember(this, command));
+        registerEvent(MemberSuspendedEvent.fromAggregate(this));
     }
 }
 ```
