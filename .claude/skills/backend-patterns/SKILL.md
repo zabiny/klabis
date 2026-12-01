@@ -1,8 +1,8 @@
 ---
 name: backend-patterns
-description: This skill should be used when implementing, modifying or fixing any backend Java code in the Klabis project — e.g. "add an aggregate", "new REST endpoint", "implement the generated *Api interface", "add a postprocessor / affordance / HAL-FORMS options", "PATCH endpoint with JsonNullable", "map DTO to domain", "add a memento / repository adapter", "publish or listen to a domain event", "hide a field for non-admins", "write a @WebMvcTest", "add a sync adapter", or "create a new module". It is the authoritative source for Klabis-specific backend structure (HalResponseContext, klabisAfford, ConversionService converters, @HasAuthority/@TargetId and AuthorizationEvaluator, memento pattern).
+description: Klabis backend Java conventions. Use whenever implementing, modifying or fixing backend code — aggregates, application ports/services, spec-first controllers implementing generated *Api interfaces, HAL links/affordances/HAL-FORMS options, PATCH with JsonNullable, DTO converters, mementos/repositories, domain events, authorization and field-level security, notification types, sync adapters, or backend tests (@WebMvcTest, @KlabisModuleTest). Authoritative for HalResponseContext, klabisAfford, ConversionService converters, @HasAuthority/@TargetId and the memento pattern.
 user-invocable: false
-version: 0.16.2
+version: 0.17.0
 ---
 
 # Klabis Backend Patterns
@@ -57,8 +57,7 @@ com.klabis.<module>/
 │   │   ├── <Aggregate>Controller.java  # @RestController @PrimaryAdapter, implements <X>Api
 │   │   ├── <Dto>Converter.java         # MapStruct @Mapper extends Converter<S,T>
 │   │   └── ...postprocessors (often nested at the end of the controller file)
-│   │   # NOTE: the <X>Api interface and request/response DTOs are GENERATED from
-│   │   #       docs/openapi/spec/<module>.yaml — they are not in src/main/java
+│   │   # <X>Api + request/response DTOs are GENERATED from docs/openapi/spec/<module>.yaml
 │   │
 │   ├── jdbc/                  # Persistence
 │   │   ├── <Aggregate>RepositoryAdapter.java  # @SecondaryAdapter
@@ -99,7 +98,6 @@ Canonical examples: `events.application` (`EventDataProvider`, `EventScheduleQue
 - Use package-protected visibility as default for new classes — make public only when accessed from another package
 - Use `org.springframework.util.Assert` for parameter validation inside methods and command record compact constructors (not raw `if` throws)
 - Use `@NonNull` (from `org.jspecify`) on required service parameters; handle defaults in controller before delegating
-- Refactor methods with more than 4 parameters — introduce parameter objects or command records
 - Use `@MvcComponent` annotation on components in the presentation (restapi) layer
 - Do not use Lombok in domain classes — use records or plain Java
 - Use `@RecordBuilder` (from `io.soabase.recordbuilder`) on command records, events, and response DTOs — generates builder classes
