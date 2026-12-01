@@ -45,7 +45,7 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Run the full backend suite, the frontend unit tests with `npm run build`, the full E2E suite against the local environment, and `openspec validate refine-notification-feed --strict`. All must pass.
+- [x] 4.1 Run the full backend suite, the frontend unit tests with `npm run build`, the full E2E suite against the local environment, and `openspec validate refine-notification-feed --strict`. All must pass.
 
 ## Workflow follow-up
 

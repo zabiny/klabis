@@ -69,6 +69,7 @@ Feature: Notification feed
   Rule: The feed links to the notification settings
 
     Scenario: User opens settings from the feed
+      Given Tomáš has the notification feed open
       When Tomáš opens the notification settings from the feed
       Then the settings page is shown
       And the tab "Nastavení notifikací" is selected

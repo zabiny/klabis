@@ -45,6 +45,25 @@ export const parseHalHref = (href: string): URL => new URL(href, window.location
  */
 export const serializeHalHref = (url: URL): string => `${url.pathname}${url.search}${url.hash}`;
 
+export const stripHrefTemplate = (href: string): string => href.replace(/\{[^}]*\}/g, '');
+
+/**
+ * Drops the URI template part of a HAL href and sets the given query params. Empty values
+ * (null, undefined, false, '') are skipped so callers can pass optional filters directly.
+ */
+export const expandHref = (
+    href: string,
+    params: Record<string, string | number | boolean | null | undefined>,
+): string => {
+    const url = parseHalHref(stripHrefTemplate(href));
+    Object.entries(params).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== false && value !== '') {
+            url.searchParams.set(key, String(value));
+        }
+    });
+    return serializeHalHref(url);
+};
+
 export function selfHref(
     resource: {_links?: {self?: HalResourceLinks}} | null | undefined
 ): string | undefined {

@@ -73,6 +73,14 @@ const renderFeed = (resourceData: GetNotificationFeedResource, url = '/notificat
     );
 };
 
+const renderPage = (url: string, feedHref = '/api/notifications/feed{?type,unread}') => {
+    vi.mocked(useRootLinkHref).mockReturnValue({data: feedHref} as never);
+    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
+    render(<MemoryRouter initialEntries={[url]}><NotificationFeedPage/></MemoryRouter>);
+};
+const requestedHref = () => vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink;
+const searchParams = () => new URLSearchParams(screen.getByTestId('search').textContent ?? '');
+
 const settle = () =>
     mutate.mockImplementation((_vars, options) => options?.onSettled?.({data: null, location: null}, null));
 
@@ -125,20 +133,16 @@ describe('NotificationFeedPage', () => {
         });
 
         it('falls back to the default size when the URL size is not offered', () => {
-            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed'} as never);
-            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
-            render(<MemoryRouter initialEntries={['/notifications?size=7']}><NotificationFeedPage/></MemoryRouter>);
+            renderPage('/notifications?size=7', '/api/notifications/feed');
 
-            expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink)
+            expect(requestedHref())
                 .toEqual({href: '/api/notifications/feed?page=0&size=20'});
         });
 
         it('requests the feed with page and size from the URL, keeping an existing query', () => {
-            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed?a=b{&page,size}'} as never);
-            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
-            render(<MemoryRouter initialEntries={['/notifications?page=2&size=10']}><NotificationFeedPage/></MemoryRouter>);
+            renderPage('/notifications?page=2&size=10', '/api/notifications/feed?a=b{&page,size}');
 
-            expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink)
+            expect(requestedHref())
                 .toEqual({href: '/api/notifications/feed?a=b&page=2&size=10'});
         });
 
@@ -169,9 +173,8 @@ describe('NotificationFeedPage', () => {
 
             await userEvent.selectOptions(screen.getByLabelText(labels.notifications.rowsPerPage), '50');
 
-            const search = screen.getByTestId('search').textContent ?? '';
-            expect(search).toContain('size=50');
-            expect(search).toContain('page=0');
+            expect(searchParams().get('size')).toBe('50');
+            expect(searchParams().get('page')).toBe('0');
         });
 
         it('restores page and size from the URL', () => {
@@ -225,9 +228,7 @@ describe('NotificationFeedPage', () => {
         });
 
         it('keeps the previous feed on screen while a changed filter loads', () => {
-            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed{?type}'} as never);
-            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
-            render(<MemoryRouter initialEntries={['/notifications?type=event-created']}><NotificationFeedPage/></MemoryRouter>);
+            renderPage('/notifications?type=event-created');
 
             expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].keepPreviousData).toBe(true);
         });
@@ -241,11 +242,9 @@ describe('NotificationFeedPage', () => {
         });
 
         it('requests the feed with the type from the URL', () => {
-            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed{?type}'} as never);
-            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
-            render(<MemoryRouter initialEntries={['/notifications?type=event-created']}><NotificationFeedPage/></MemoryRouter>);
+            renderPage('/notifications?type=event-created');
 
-            expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink)
+            expect(requestedHref())
                 .toEqual({href: '/api/notifications/feed?page=0&size=20&type=event-created'});
         });
 
@@ -255,9 +254,8 @@ describe('NotificationFeedPage', () => {
 
             await userEvent.selectOptions(select(), 'event-created');
 
-            const search = screen.getByTestId('search').textContent ?? '';
-            expect(search).toContain('type=event-created');
-            expect(search).toContain('page=0');
+            expect(searchParams().get('type')).toBe('event-created');
+            expect(searchParams().get('page')).toBe('0');
         });
 
         it('removes the type from the URL when "Vše" is chosen', async () => {
@@ -266,7 +264,7 @@ describe('NotificationFeedPage', () => {
 
             await userEvent.selectOptions(select(), '');
 
-            expect(screen.getByTestId('search').textContent).not.toContain('type=');
+            expect(searchParams().has('type')).toBe(false);
         });
 
         it('shows "Vše" when the URL type is not offered', () => {
@@ -291,12 +289,6 @@ describe('NotificationFeedPage', () => {
 
     describe('unread filter', () => {
         const checkbox = () => screen.getByRole('checkbox', {name: labels.notifications.unreadOnly});
-        const renderPage = (url: string) => {
-            vi.mocked(useRootLinkHref).mockReturnValue({data: '/api/notifications/feed{?type,unread}'} as never);
-            vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
-            render(<MemoryRouter initialEntries={[url]}><NotificationFeedPage/></MemoryRouter>);
-        };
-        const requestedHref = () => vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].routeLink;
 
         it('is off by default and not sent to the request', () => {
             renderPage('/notifications');
@@ -329,9 +321,8 @@ describe('NotificationFeedPage', () => {
 
             await userEvent.click(checkbox());
 
-            const search = screen.getByTestId('search').textContent ?? '';
-            expect(search).toContain('unread=true');
-            expect(search).toContain('page=0');
+            expect(searchParams().get('unread')).toBe('true');
+            expect(searchParams().get('page')).toBe('0');
         });
 
         it('removes unread from the URL when switched off', async () => {
@@ -339,7 +330,7 @@ describe('NotificationFeedPage', () => {
 
             await userEvent.click(checkbox());
 
-            expect(screen.getByTestId('search').textContent).not.toContain('unread');
+            expect(searchParams().has('unread')).toBe(false);
         });
 
         it('keeps the selected type when toggled', async () => {
@@ -347,9 +338,8 @@ describe('NotificationFeedPage', () => {
 
             await userEvent.click(checkbox());
 
-            const search = screen.getByTestId('search').textContent ?? '';
-            expect(search).toContain('type=event-created');
-            expect(search).toContain('unread=true');
+            expect(searchParams().get('type')).toBe('event-created');
+            expect(searchParams().get('unread')).toBe('true');
         });
 
         it('explains an empty unread feed', () => {

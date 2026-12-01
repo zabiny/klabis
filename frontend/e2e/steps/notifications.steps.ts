@@ -4,6 +4,7 @@ import {test, type ApiClient} from '../support/fixtures';
 import {chargeTo, findMemberIdByName, setBalance, splitName} from '../support/membersApi';
 import {expectActing, personas, type Persona} from '../support/personas';
 import type {Linked} from '../support/halApi';
+import {select} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -26,6 +27,28 @@ const openFeed = async (page: Page) => {
     await expect(page.getByRole('heading', {name: 'Notifikace', exact: true})).toBeVisible();
 };
 
+const openFeedAs = async (actAs: (persona: Persona) => Promise<unknown>, page: Page, persona: Persona) => {
+    await actAs(persona);
+    await openFeed(page);
+};
+
+// Runs the action and waits for the feed request carrying the given query parameter.
+const afterFeedResponse = async (page: Page, parameter: string, trigger: () => Promise<unknown>) => {
+    const answered = page.waitForResponse((response) =>
+        response.request().method() === 'GET' && new RegExp(`/api/notifications/feed(?:\\?|\\?.*&)${parameter}`).test(response.url()));
+    await trigger();
+    expect((await answered).ok(), `feed request with ${parameter} was not answered successfully`).toBe(true);
+};
+
+const expectEveryItemContains = async (page: Page, text: string, count?: number) => {
+    const items = page.getByRole('listitem');
+    await expect(items.first()).toBeVisible();
+    await expect.poll(async () => {
+        const texts = await items.allTextContents();
+        return (count === undefined ? texts.length > 0 : texts.length === count) && texts.every((item) => item.includes(text));
+    }).toBe(true);
+};
+
 Given('{persona} has read all notifications', async ({apiAs}, persona: Persona) => {
     const member = apiAs(personas[persona]);
     const feed = await member.follow(await member.root(), 'notificationFeed') as Linked;
@@ -35,8 +58,7 @@ Given('{persona} has read all notifications', async ({apiAs}, persona: Persona) 
 });
 
 When('{persona} opens the notification {string}', async ({page, actAs}, persona: Persona, title: string) => {
-    await actAs(persona);
-    await openFeed(page);
+    await openFeedAs(actAs, page, persona);
     await eventually(page, () => expect(feedItem(page, title).getByText('Nepřečtené')).toBeVisible());
     await feedItem(page, title).getByRole('button').click();
 });
@@ -88,33 +110,23 @@ Given('Tomáš receives {int} new notifications', async ({apiAs}, count: number)
 });
 
 Given('{persona} has the notification feed open showing {int} notifications per page', async ({page, actAs}, persona: Persona, size: number) => {
-    await actAs(persona);
-    await openFeed(page);
+    await openFeedAs(actAs, page, persona);
     await page.getByLabel('Notifikací na stránku:').selectOption(String(size));
     await expect(page.getByText(new RegExp(`^1–${size} z \\d+$`))).toBeVisible();
 });
 
 Given('{persona} has the notification feed open', async ({actAs, page}, persona: Persona) => {
-    await actAs(persona);
-    await openFeed(page);
+    await openFeedAs(actAs, page, persona);
 });
 
 When('{persona} shows only notifications of the type {string}', async ({page, currentRole}, persona: Persona, type: string) => {
     expectActing(currentRole, persona);
-    const filtered = page.waitForResponse((response) =>
-        response.request().method() === 'GET' && /\/api\/notifications\/feed\b.*[?&]type=/.test(response.url()));
-    await page.getByLabel('Typ notifikace').selectOption({label: type});
-    expect((await filtered).ok()).toBe(true);
+    await afterFeedResponse(page, 'type=', () => select(page, 'Typ notifikace', type));
 });
 
 Then('{persona} sees only notifications of the type {string}', async ({page, currentRole}, persona: Persona, type: string) => {
     expectActing(currentRole, persona);
-    const items = page.getByRole('listitem');
-    await expect(items.first()).toContainText(type);
-    await expect.poll(async () => {
-        const texts = await items.allTextContents();
-        return texts.length > 0 && texts.every((text) => text.includes(type));
-    }).toBe(true);
+    await expectEveryItemContains(page, type);
 });
 
 Then('{persona} can choose between {string} and {string}', async ({page, currentRole}, persona: Persona, first: string, second: string) => {
@@ -122,14 +134,8 @@ Then('{persona} can choose between {string} and {string}', async ({page, current
     await expect(page.getByLabel('Typ notifikace').getByRole('option')).toHaveText([first, second]);
 });
 
-const unreadFeedResponse = (page: Page) => page.waitForResponse((response) =>
-    response.request().method() === 'GET' && /\/api\/notifications\/feed\b.*[?&]unread=true/.test(response.url()));
-
-const showOnlyUnread = async (page: Page) => {
-    const filtered = unreadFeedResponse(page);
-    await page.getByLabel('Jen nepřečtené').check();
-    expect((await filtered).ok()).toBe(true);
-};
+const showOnlyUnread = (page: Page) =>
+    afterFeedResponse(page, 'unread=true', () => page.getByLabel('Jen nepřečtené').check());
 
 When('{persona} shows only unread notifications', async ({page, currentRole}, persona: Persona) => {
     expectActing(currentRole, persona);
@@ -137,8 +143,7 @@ When('{persona} shows only unread notifications', async ({page, currentRole}, pe
 });
 
 Given('{persona} has the notification feed open showing only unread notifications', async ({page, actAs}, persona: Persona) => {
-    await actAs(persona);
-    await openFeed(page);
+    await openFeedAs(actAs, page, persona);
     await showOnlyUnread(page);
 });
 
@@ -147,36 +152,23 @@ When('{persona} opens a listed notification and returns with the back button', a
     const feedPath = new URL(page.url()).pathname;
     await page.getByRole('listitem').first().getByRole('button').click();
     await page.waitForURL((url) => url.pathname !== feedPath);
-    const reloaded = unreadFeedResponse(page);
-    await page.goBack();
-    expect((await reloaded).ok()).toBe(true);
+    await afterFeedResponse(page, 'unread=true', () => page.goBack());
 });
 
 Then('{persona} still sees only unread notifications, now {int} of them', async ({page, currentRole}, persona: Persona, count: number) => {
     expectActing(currentRole, persona);
     await expect(page.getByLabel('Jen nepřečtené')).toBeChecked();
-    await expect.poll(async () => {
-        const texts = await page.getByRole('listitem').allTextContents();
-        return texts.length === count && texts.every((text) => text.includes('Nepřečtené'));
-    }).toBe(true);
+    await expectEveryItemContains(page, 'Nepřečtené', count);
 });
 
 Then('{persona} sees only the {int} unread notifications', async ({page, currentRole}, persona: Persona, count: number) => {
     expectActing(currentRole, persona);
-    const items = page.getByRole('listitem');
-    await expect(items.first()).toBeVisible();
-    await expect.poll(async () => {
-        const texts = await items.allTextContents();
-        return texts.length === count && texts.every((text) => text.includes('Nepřečtené'));
-    }).toBe(true);
+    await expectEveryItemContains(page, 'Nepřečtené', count);
 });
 
 When('{persona} moves to the next page of notifications', async ({page, currentRole}, persona: Persona) => {
     expectActing(currentRole, persona);
-    const nextPage = page.waitForResponse((response) =>
-        response.request().method() === 'GET' && /\/api\/notifications\b.*[?&]page=1\b/.test(response.url()));
-    await page.getByRole('button', {name: /Další/}).click();
-    expect((await nextPage).ok()).toBe(true);
+    await afterFeedResponse(page, 'page=1\\b', () => page.getByRole('button', {name: /Další/}).click());
 });
 
 Then('{persona} sees the notifications from the {int}th one onwards', async ({page, currentRole}, persona: Persona, first: number) => {
@@ -186,8 +178,7 @@ Then('{persona} sees the notifications from the {int}th one onwards', async ({pa
     await expect(page.getByRole('button', {name: /Předchozí/})).toBeEnabled();
 });
 
-When('{persona} opens the notification settings from the feed', async ({page, actAs}, persona: Persona) => {
-    await actAs(persona);
-    await openFeed(page);
+When('{persona} opens the notification settings from the feed', async ({page, currentRole}, persona: Persona) => {
+    expectActing(currentRole, persona);
     await page.getByRole('button', {name: 'Nastavení notifikací'}).click();
 });

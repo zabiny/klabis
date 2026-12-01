@@ -2,7 +2,7 @@ import type {ReactElement} from 'react';
 import {Settings} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
 import type {GetNotificationFeedItemResource, GetNotificationFeedResource, GetNotificationTypesResource} from '../../api';
-import {toHref} from '../../api/hateoas';
+import {expandHref, toHref} from '../../api/hateoas';
 import {halResource} from '../../api/halResource';
 import {Pagination} from '../../components/KlabisTable/Pagination';
 import {Button, Card, FilterCheckbox, FilterSelect} from '../../components/UI';
@@ -18,6 +18,7 @@ import {NOTIFICATION_SETTINGS_ROUTE} from './settingsRoutes';
 
 const PAGE_SIZES = [10, 20, 50];
 const DEFAULT_PAGE_SIZE = 20;
+const TYPES_STALE_TIME = Infinity;
 
 const feedFilterSchema = {
     page: {type: 'string', default: '0'},
@@ -39,12 +40,6 @@ const useFeedPaging = () => {
     return {page, size, type: values.type, unread: values.unread, setValues};
 };
 
-const buildFeedHref = (href: string, params: Record<string, string | number | boolean>): string => {
-    const url = new URL(href.replace(/\{[^}]*\}/g, ''), 'http://placeholder');
-    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
-    return `${url.pathname}${url.search}`;
-};
-
 type NotificationTypeOption = NonNullable<NonNullable<GetNotificationTypesResource['_embedded']>['notificationTypes']>[number];
 
 const NotificationTypeFilter = ({typesHref, value, onChange}: {
@@ -52,7 +47,7 @@ const NotificationTypeFilter = ({typesHref, value, onChange}: {
     value: string;
     onChange: (type: string) => void;
 }): ReactElement => {
-    const {items: options} = useHalCollection<NotificationTypeOption>(typesHref);
+    const {items: options} = useHalCollection<NotificationTypeOption>(typesHref, {staleTime: TYPES_STALE_TIME});
     const selected = options.some(option => option.type === value) ? value : '';
 
     return (
@@ -200,7 +195,7 @@ export const NotificationFeedPage = (): ReactElement | null => {
         return null;
     }
 
-    const pagedHref = buildFeedHref(feedHref, {page, size, ...(type && {type}), ...(unread && {unread: true})});
+    const pagedHref = expandHref(feedHref, {page, size, type, unread});
 
     return (
         <HalRouteProvider routeLink={{href: pagedHref}} keepPreviousData>

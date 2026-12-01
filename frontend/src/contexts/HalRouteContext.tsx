@@ -4,7 +4,7 @@ import type {HalEnvelope, HalResourceLinks, HalResponse, Link} from '../api';
 import type {HalRouteContextValue, NavigateToResource} from './halRouteContext';
 import {toRoutePath} from '../api/apiPath';
 import {useAuthorizedQuery} from "../hooks/useAuthorizedFetch.ts";
-import {toHref} from "../api/hateoas.ts";
+import {stripHrefTemplate, toHref} from "../api/hateoas.ts";
 import {halResource} from "../api/halResource.ts";
 import {HalRouteContext, useHalRoute} from './halRouteContext';
 import {useIsAuthReady} from '../hooks/useIsAuthReady';
@@ -22,7 +22,7 @@ function useHalRoutePath(routeLink?: HalResourceLinks): Path {
     const rawHref = routeLink && toHref(routeLink);
     // Strip URI template variables (e.g. {?page,size} or {?occurredAtFrom,occurredAtTo,type})
     // before parsing, because URL constructor and manual split do not handle them
-    const routeLinkHref = rawHref?.replace(/\{[^}]*\}/g, '');
+    const routeLinkHref = rawHref && stripHrefTemplate(rawHref);
     if (!routeLinkHref) {
         return location;
     } else {
