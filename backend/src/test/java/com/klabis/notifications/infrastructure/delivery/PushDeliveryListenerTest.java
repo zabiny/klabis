@@ -127,7 +127,7 @@ class PushDeliveryListenerTest {
         lenient().when(preferencesRepository.findByUser(guardian)).thenReturn(Optional.of(guardianPreferences));
         when(preferencesRepository.findByUser(USER)).thenReturn(Optional.empty());
         when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
-                new LegalGuardianContactDto(guardian.uuid(), "Eva", "Svobodová", "eva@example.org")));
+                new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
         when(renderer.render(copy, NotificationChannel.PUSH, "")).thenReturn(new RenderedNotification("T", "X", null));
 
         listener.on(new NotificationCreated(UUID.randomUUID(), copy.getId(), copy.getOccurredAt()));

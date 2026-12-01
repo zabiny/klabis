@@ -1,6 +1,6 @@
 package com.klabis.members;
 
-import java.util.UUID;
+import com.klabis.common.users.UserId;
 
-public record LegalGuardianContactDto(UUID userId, String firstName, String lastName, String email) {
+public record LegalGuardianContactDto(UserId userId, String firstName, String lastName, String email) {
 }

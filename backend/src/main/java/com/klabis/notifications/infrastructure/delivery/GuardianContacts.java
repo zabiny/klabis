@@ -23,7 +23,7 @@ class GuardianContacts {
      */
     Optional<LegalGuardianContactDto> contactOf(Notification guardianCopy) {
         return legalGuardians.guardiansOf(MemberId.fromUserId(guardianCopy.addressee())).stream()
-                .filter(guardian -> guardian.userId().equals(guardianCopy.getRecipient().uuid()))
+                .filter(guardian -> guardian.userId().equals(guardianCopy.getRecipient()))
                 .findFirst();
     }
 }

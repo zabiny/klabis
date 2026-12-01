@@ -39,7 +39,7 @@ class LegalGuardiansImpl implements LegalGuardians {
             return List.of();
         }
         return guardianContactResolver.resolve(guardians).stream()
-                .map(contact -> new LegalGuardianContactDto(contact.userId().uuid(), contact.firstName(),
+                .map(contact -> new LegalGuardianContactDto(contact.userId(), contact.firstName(),
                         contact.lastName(), contact.email()))
                 .toList();
     }

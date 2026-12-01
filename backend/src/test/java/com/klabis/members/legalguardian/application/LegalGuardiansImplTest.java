@@ -48,8 +48,8 @@ class LegalGuardiansImplTest {
                         GuardianKind.LEGAL_GUARDIAN)));
 
         assertThat(legalGuardians().guardiansOf(MINOR)).containsExactlyInAnyOrder(
-                new LegalGuardianContactDto(MEMBER_GUARDIAN.uuid(), "Jan", "Novák", "jan@example.com"),
-                new LegalGuardianContactDto(EXTERNAL_GUARDIAN.uuid(), "Eva", "Svobodová", "eva@example.com"));
+                new LegalGuardianContactDto(MEMBER_GUARDIAN, "Jan", "Novák", "jan@example.com"),
+                new LegalGuardianContactDto(EXTERNAL_GUARDIAN, "Eva", "Svobodová", "eva@example.com"));
     }
 
     @Test

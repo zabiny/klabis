@@ -221,8 +221,8 @@ class EmailDeliveryListenerTest {
         @DisplayName("goes to the guardian's address resolved through the minor's guardians, also for a non-member")
         void sentToGuardianAddress() {
             when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
-                    new LegalGuardianContactDto(UUID.randomUUID(), "Jiný", "Rodič", "other@example.org"),
-                    new LegalGuardianContactDto(guardian.uuid(), "Eva", "Svobodová", "eva@example.org")));
+                    new LegalGuardianContactDto(new UserId(UUID.randomUUID()), "Jiný", "Rodič", "other@example.org"),
+                    new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
             when(renderer.render(copy, NotificationChannel.EMAIL, BASE_URL))
                     .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>", null));
 
@@ -238,7 +238,7 @@ class EmailDeliveryListenerTest {
             guardianPreferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true), true, false);
             lenient().when(preferencesRepository.findByUser(guardian)).thenReturn(Optional.of(guardianPreferences));
             when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
-                    new LegalGuardianContactDto(guardian.uuid(), "Eva", "Svobodová", "eva@example.org")));
+                    new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
             when(renderer.render(copy, NotificationChannel.EMAIL, BASE_URL))
                     .thenReturn(new RenderedNotification("Predmet", "<p>Telo</p>", null));
 

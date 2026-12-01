@@ -61,8 +61,8 @@ class NotificationServiceTest {
         UserId guardianTwo = new UserId(UUID.randomUUID());
         when(members.isMinor(MemberId.fromUserId(minor))).thenReturn(true);
         when(legalGuardians.guardiansOf(MemberId.fromUserId(minor))).thenReturn(List.of(
-                new LegalGuardianContactDto(guardianOne.uuid(), "A", "B", null),
-                new LegalGuardianContactDto(guardianTwo.uuid(), "C", "D", null)));
+                new LegalGuardianContactDto(guardianOne, "A", "B", null),
+                new LegalGuardianContactDto(guardianTwo, "C", "D", null)));
 
         new NotificationService(repository, members, legalGuardians)
                 .notify(TestNotification.forSelf(minor, Instant.parse("2026-03-01T10:00:00Z")));

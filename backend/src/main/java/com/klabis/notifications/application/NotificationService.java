@@ -1,6 +1,6 @@
 package com.klabis.notifications.application;
 
-import com.klabis.common.users.UserId;
+import com.klabis.members.LegalGuardianContactDto;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -30,7 +30,7 @@ class NotificationService implements NotificationPort {
         MemberId addressee = MemberId.fromUserId(notification.addressee());
         if (members.isMinor(addressee)) {
             legalGuardians.guardiansOf(addressee).stream()
-                    .map(guardian -> new UserId(guardian.userId()))
+                    .map(LegalGuardianContactDto::userId)
                     .map(notification::copyFor)
                     .forEach(notificationRepository::save);
         }
