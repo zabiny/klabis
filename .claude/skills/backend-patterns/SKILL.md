@@ -28,7 +28,8 @@ The layer being changed decides what to load. Read the matching file **before** 
 | Adding a whole new aggregate end-to-end | `references/aggregate-checklist.md` (walks every layer in order) |
 | Adding a notification type (feed, push, e-mail) | `references/notification-types.md` |
 | Plugging a new entity into the `sync` engine (`SynchronizationAdapter`, projections) | `references/synchronization-adapter.md` |
-| Writing tests for any of the above | `references/testing-guide.md` |
+| Writing tests: levels, mocking rules, domain/service/repository/converter tests | `references/testing-guide.md` |
+| Controller tests (`@<Module>WebMvcTest`, `*WebMvcMockitoBeans`) | `references/testing-webmvc.md` |
 
 Adding a REST endpoint also means editing the OpenAPI spec — the `klabis-api-spec` skill covers that side.
 

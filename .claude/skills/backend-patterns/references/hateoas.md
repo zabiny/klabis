@@ -155,7 +155,7 @@ Rules:
   options writer resolves the options by that token from a request-scoped map and a `type` writer strips the
   token again, so the wire format is unchanged. Do not key options by property name.
 - Data needed for the options (ports, repositories) may be injected straight into the postprocessor —
-  register the dependency in the owning module's `*WebMvcMockitoBeans` (see `testing-guide.md`). Real examples: `PermissionController` (assignable
+  register the dependency in the owning module's `*WebMvcMockitoBeans` (see `testing-webmvc.md`). Real examples: `PermissionController` (assignable
   authorities), `SyncStatePostprocessor` (`SynchronizationPort.supportedResolutions`),
   `MembershipFeeTierController` (`Inline`).
 
