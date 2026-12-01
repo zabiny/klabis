@@ -21,6 +21,7 @@ The layer being changed decides what to load. Read the matching file **before** 
 | Controllers, generated `*Api` interfaces, PATCH endpoints, `@ActingUser`/`@ActingMember`, `@MvcComponent` | `references/rest-controller.md` |
 | HAL links/affordances, `HalResponseContext`, postprocessors, HAL-FORMS options | `references/hateoas.md` |
 | DTO↔domain `Converter`s, `ConversionService`, Jackson 3 annotations | `references/dto-mapping.md` |
+| Adding a domain exception a user can trigger (error type, parameters, Czech template) | `references/user-facing-errors.md` |
 | Mementos, repository adapters, Spring Data repositories | `references/jdbc-adapter.md` |
 | Publishing or consuming domain events, cross-module listeners | `references/domain-events.md` |
 | Who may do what: `@HasAuthority`/`@TargetId`, `AuthorizationEvaluator`, imperative checks, `RelationshipSource` | `references/authorization.md` |
