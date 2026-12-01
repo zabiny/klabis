@@ -303,39 +303,45 @@ A member whose membership is suspended SHALL keep receiving notifications in the
 - **WHEN** a notification is created for the member
 - **THEN** the member receives it in the feed and by the channels switched on in their settings, as any other member would
 
-### Requirement: Notification Feed Is Paged
+### Requirement: Notification Feed Loads More Notifications
 
-The "Notifikace" page SHALL show the user's notifications one page at a time, 20 per page by default, and SHALL let the user move to the next, previous, first and last page and change how many notifications a page shows. The page SHALL show which notifications of how many are displayed. The current page SHALL be kept when the user reloads the page or returns to it with the browser's back button.
+The "Notifikace" page SHALL show the user's 20 newest notifications first and SHALL offer a button "Načíst další" below them that appends the next 20 older notifications to the list. The page SHALL state how many notifications are shown out of how many. The button SHALL disappear once all notifications are shown. The notifications shown SHALL stay the same when the user reloads the page or returns to it with the browser's back button.
 
-#### Scenario: User browses to older notifications
+#### Scenario: User loads older notifications
 
 - **GIVEN** the user has 45 notifications
 - **WHEN** the user opens the "Notifikace" page
-- **THEN** the 20 newest notifications are listed and the page states "1–20 z 45"
-- **WHEN** the user moves to the next page
-- **THEN** notifications 21 to 40 are listed, newest first
+- **THEN** the 20 newest notifications are listed and the page states "Zobrazeno 20 z 45"
+- **WHEN** the user clicks "Načíst další"
+- **THEN** the 40 newest notifications are listed, newest first, and the page states "Zobrazeno 40 z 45"
 
-#### Scenario: User changes the page size
+#### Scenario: User loads the last notifications
 
-- **GIVEN** the user has 45 notifications
-- **WHEN** the user chooses to show 50 notifications per page
-- **THEN** all 45 notifications are listed on one page
+- **GIVEN** the user has 45 notifications and 40 of them are shown
+- **WHEN** the user clicks "Načíst další"
+- **THEN** all 45 notifications are listed and "Načíst další" is no longer offered
 
-#### Scenario: Page is kept after opening a notification and going back
+#### Scenario: Loaded notifications are kept after opening a notification and going back
 
-- **GIVEN** the user is on the second page of the feed
+- **GIVEN** the user has loaded 40 notifications
 - **WHEN** the user opens a notification and returns with the browser's back button
-- **THEN** the second page of the feed is shown again
+- **THEN** the same 40 notifications are listed again
+
+#### Scenario: Loaded notifications are kept after reloading the page
+
+- **GIVEN** the user has loaded 40 notifications
+- **WHEN** the user reloads the page
+- **THEN** the same 40 notifications are listed again
 
 #### Scenario: Few notifications
 
 - **GIVEN** the user has 5 notifications
 - **WHEN** the user opens the "Notifikace" page
-- **THEN** all 5 notifications are listed and moving to another page is not possible
+- **THEN** all 5 notifications are listed and "Načíst další" is not offered
 
 ### Requirement: Notification Feed Filters By Type
 
-The "Notifikace" page SHALL offer a filter "Typ notifikace" with the option "Vše", which is the default, and one option per notification type known to the system, labelled with the type's name. Choosing a type SHALL list only notifications of that type and SHALL return the feed to its first page. The chosen type SHALL be kept when the user reloads the page or returns to it with the browser's back button.
+The "Notifikace" page SHALL offer a filter "Typ notifikace" with the option "Vše", which is the default, and one option per notification type known to the system, labelled with the type's name. Choosing a type SHALL list only notifications of that type, starting again with the 20 newest of them. The chosen type SHALL be kept when the user reloads the page or returns to it with the browser's back button.
 
 #### Scenario: User shows only one type
 
@@ -356,9 +362,9 @@ The "Notifikace" page SHALL offer a filter "Typ notifikace" with the option "Vš
 
 #### Scenario: Changing the filter returns to the first page
 
-- **GIVEN** the user is on the third page of the feed
+- **GIVEN** the user has loaded 60 notifications
 - **WHEN** the user chooses a type in the "Typ notifikace" filter
-- **THEN** the first page of notifications of that type is shown
+- **THEN** only the 20 newest notifications of that type are listed
 
 #### Scenario: Marking all read ignores the filter
 
@@ -368,7 +374,7 @@ The "Notifikace" page SHALL offer a filter "Typ notifikace" with the option "Vš
 
 ### Requirement: Notification Feed Filters Unread Notifications
 
-The "Notifikace" page SHALL offer a filter "Jen nepřečtené" that, when switched on, lists only the user's unread notifications. It SHALL combine with the "Typ notifikace" filter, SHALL return the feed to its first page when changed, and SHALL be kept when the user reloads the page or returns to it with the browser's back button. It is off by default.
+The "Notifikace" page SHALL offer a filter "Jen nepřečtené" that, when switched on, lists only the user's unread notifications. It SHALL combine with the "Typ notifikace" filter, SHALL start again with the 20 newest matching notifications when changed, and SHALL be kept when the user reloads the page or returns to it with the browser's back button. It is off by default.
 
 #### Scenario: User shows only unread notifications
 
@@ -396,6 +402,6 @@ The "Notifikace" page SHALL offer a filter "Jen nepřečtené" that, when switch
 
 #### Scenario: Switching the filter returns to the first page
 
-- **GIVEN** the user is on the second page of the feed
+- **GIVEN** the user has loaded 40 notifications
 - **WHEN** the user switches on "Jen nepřečtené"
-- **THEN** the first page of unread notifications is shown
+- **THEN** only the 20 newest unread notifications are listed
