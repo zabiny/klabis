@@ -18,7 +18,7 @@ Controller methods return the plain JSON-payload type from the generated API int
 
 ```java
 @Override
-public ResponseEntity<MemberDetailsResponse> getMember(@PathVariable UUID id, @ActingUser CurrentUserData currentUser) {
+public ResponseEntity<MemberDetailsResponse> getMember(UUID id, @ActingUser CurrentUserData currentUser) {
     Member member = managementService.getMemberAndRecordView(new MemberId(id), currentUser.userId(), ...);
 
     HalResponseContext.setDomain(member);          // must run after everything that can throw

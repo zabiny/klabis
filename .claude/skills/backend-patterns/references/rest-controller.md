@@ -29,7 +29,7 @@ public class MemberController implements MembersApi {
     // constructor injection …
 
     @Override
-    public ResponseEntity<MemberDetailsResponse> getMember(@PathVariable UUID id,
+    public ResponseEntity<MemberDetailsResponse> getMember(UUID id,
                                                            @ActingUser CurrentUserData currentUser) { … }
 }
 ```
@@ -66,7 +66,7 @@ Field-level write authorization on the request DTO is enforced before the contro
 
 ```java
 @Override
-public ResponseEntity<Void> updateMember(@PathVariable UUID id,
+public ResponseEntity<Void> updateMember(UUID id,
                                          UpdateMemberRequest request,
                                          @ActingUser CurrentUserData currentUser) {
     MemberId memberId = new MemberId(id);  // Convert UUID → type-safe ID at boundary
@@ -77,7 +77,7 @@ public ResponseEntity<Void> updateMember(@PathVariable UUID id,
 }
 ```
 
-Note the override repeats `@PathVariable` here but carries no `@RequestBody` on `request` — that asymmetry is deliberate and explained under "Which annotations belong on the override". The prefill + overlay step is the PATCH pattern below.
+The override carries no `@PathVariable` or `@RequestBody` — see "Which annotations belong on the override". The prefill + overlay step is the PATCH pattern below.
 
 ## PATCH endpoints — `JsonNullable` stays in the adapter, never reaches the domain
 
@@ -156,7 +156,7 @@ Both annotations are declared on the generated interface (the spec marks the par
 
 ```java
 @Override
-public ResponseEntity<Void> inviteMember(@PathVariable UUID id,
+public ResponseEntity<Void> inviteMember(UUID id,
                                          @ActingMember MemberId actingMember,
                                          InviteRequest request) {
     // actingMember is guaranteed to be a member — throws 403 otherwise

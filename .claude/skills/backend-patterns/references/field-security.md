@@ -32,7 +32,7 @@ Controller returns a plain record — no proxy call needed. Field security appli
 
 ```java
 @Override
-public ResponseEntity<MemberDetailResponse> getMember(@PathVariable UUID id, @ActingUser CurrentUserData currentUser) {
+public ResponseEntity<MemberDetailResponse> getMember(UUID id, @ActingUser CurrentUserData currentUser) {
     Member member = managementService.getMember(new MemberId(id));
     HalResponseContext.setDomain(member);
     return ResponseEntity.ok(conversionService.convert(member, MemberDetailResponse.class));
@@ -99,7 +99,7 @@ The `@TargetId` path variable and the method-level authorization are declared on
 ResponseEntity<Void> updateMember(@TargetId(TargetType.MEMBER) @PathVariable UUID id, @RequestBody UpdateMemberRequest request);
 ```
 
-The controller's override carries only `@Override` and the parameter names — but `@PathVariable` must stay on the override's parameter, because the advice resolves the path-variable name from the concrete handler method.
+The controller's override carries only `@Override` and the parameter names — the advice finds `@TargetId` and `@PathVariable` on the interface method (`MethodSecurityAnnotations.findParameterAnnotation`).
 
 If an unauthorized user sends a present `JsonNullable` for a protected field, `FieldAuthorizationException` is thrown → HTTP 403.
 
