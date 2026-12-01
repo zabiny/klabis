@@ -5,54 +5,25 @@ enforced during Jackson serialization and by a request-body advice respectively.
 made by `AuthorizationEvaluator` over the request's permission snapshot — see `authorization.md` for
 the model (grants over everything vs. over targets, the evaluator rule).
 
-Filter individual response fields and HAL+FORMS template properties based on the authenticated user's grants. Implemented via a custom Jackson 3 `ValueSerializerModifier` — annotations go directly on record components, no interface needed.
-
 On generated request/response DTOs these annotations are emitted from the spec's `x-klabis-authority` / `x-klabis-target-id` / `x-klabis-read-authority` field extensions (see `klabis-api-spec`) — never add them by hand to generated code. The records below show the resulting shape.
 
-## Pattern: Annotated Record (no interface)
+## Response records
 
-Security annotations are placed directly on record components. `FieldSecurityBeanSerializerModifier` (extends `ValueSerializerModifier`) wraps secured properties in `SecuredBeanPropertyWriter`, which asks `AuthorizationEvaluator.canReadField(accessor, record)` during serialization. Records are final, so a Spring Security proxy would require an interface — unnecessary boilerplate. Module registered via `@JacksonComponent` on `FieldSecurityJacksonModule`.
+Annotations sit directly on record components; the controller returns the plain record. `FieldSecurityBeanSerializerModifier` wraps secured properties in `SecuredBeanPropertyWriter`, which asks `AuthorizationEvaluator.canReadField(accessor, record)` during Jackson serialization.
 
-```java
-@JsonInclude(JsonInclude.Include.NON_NULL)
-@HandleAuthorizationDenied(handlerClass = NullDeniedHandler.class)  // default: field hidden
-record MemberDetailResponse(
-    String firstName,  // always visible — no security annotation
-
-    @HasAuthority({Authority.MEMBERS_MANAGE})
-    String birthNumber,  // hidden for unauthorized users
-
-    @HasAuthority({Authority.MEMBERS_MANAGE})
-    @HandleAuthorizationDenied(handlerClass = MaskDeniedHandler.class)  // per-field override
-    String bankAccountNumber  // masked as "***" for unauthorized users
-) {}
-```
-
-Controller returns a plain record — no proxy call needed. Field security applies during Jackson serialization regardless of when in the response pipeline the DTO gets wrapped into `EntityModel` (see `hateoas.md`):
-
-```java
-@Override
-public ResponseEntity<MemberDetailResponse> getMember(UUID id, @ActingUser CurrentUserData currentUser) {
-    Member member = managementService.getMember(new MemberId(id));
-    HalResponseContext.setDomain(member);
-    return ResponseEntity.ok(conversionService.convert(member, MemberDetailResponse.class));
-}
-```
-
-## Target and self-grants (`@TargetId`)
-
-The record supplies the target its fields are about through the component marked `@TargetId(TargetType.X)` (one target per record). An authority listed in `@HasAuthority` then passes when it is held over everything **or** over that target. The member's own access is a self-grant (`SelfRelationshipSource`), so the owner is let in by listing the `SPECIFIC` authority the source grants:
+The record names the target its fields are about with one `@TargetId(TargetType.X)` component. A listed authority then passes when held over everything **or** over that target. The member's own access is a self-grant (`SelfRelationshipSource`), so the owner gets in through the `SPECIFIC` authority the source grants:
 
 ```java
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@HandleAuthorizationDenied(handlerClass = NullDeniedHandler.class)
+@HandleAuthorizationDenied(handlerClass = NullDeniedHandler.class)  // default: denied field hidden
 record MemberDetailResponse(
     @TargetId(TargetType.MEMBER) UUID id,         // the member the record is about
     String firstName,                              // always visible
     @HasAuthority({Authority.MEMBERS_MANAGE, Authority.MEMBERS_VIEW_PROFILE})
     String birthNumber,                            // MEMBERS_MANAGE, or VIEW_PROFILE over this member (self-grant, guardians)
     @HasAuthority({Authority.MEMBERS_MANAGE})
-    String suspensionNote                          // MEMBERS_MANAGE over this member
+    @HandleAuthorizationDenied(handlerClass = MaskDeniedHandler.class)  // per-field override
+    String bankAccountNumber                       // masked as "***"
 ) {}
 ```
 
@@ -67,8 +38,7 @@ In collections (`GET /members`), each item is evaluated independently — a user
 - `@JsonInclude(NON_NULL)` on the record — denied fields (handled by `NullDeniedHandler`) disappear from JSON
 - Class-level `@HandleAuthorizationDenied(handlerClass = NullDeniedHandler.class)` sets default deny behavior
 - Per-field override with `@HandleAuthorizationDenied(handlerClass = MaskDeniedHandler.class)` for masked fields
-- `@HasAuthority({...})` lists authorities of which any one suffices; SpEL `@PreAuthorize` on a field or record component is **not** supported — express the rule with `@HasAuthority`
-- No interface, no proxy — `FieldSecurityBeanSerializerModifier` handles everything during serialization
+- `@HasAuthority({...})` lists authorities of which any one suffices; `@PreAuthorize` on a field or record component is **not** supported
 - Never read these annotations yourself — `AuthorizationArchitectureTest` fails the build; ask the evaluator
 
 ## Field-Level Authorization on Request DTOs (PATCH)
@@ -90,16 +60,7 @@ record UpdateMemberRequest(
 ) {}
 ```
 
-The `@TargetId` path variable and the method-level authorization are declared on the **generated interface** (emitted from the spec's `x-klabis-authority` / `x-klabis-target-id` extensions), which is where the evaluator reads them:
-
-```java
-// generated <X>Api interface — not hand-written
-@RequestMapping(method = RequestMethod.PATCH, value = MembersApi.PATH_UPDATE_MEMBER, ...)
-@HasAuthority({Authority.MEMBERS_MANAGE, Authority.MEMBERS_EDIT_PROFILE})
-ResponseEntity<Void> updateMember(@TargetId(TargetType.MEMBER) @PathVariable UUID id, @RequestBody UpdateMemberRequest request);
-```
-
-The controller's override carries only `@Override` and the parameter names — the advice finds `@TargetId` and `@PathVariable` on the interface method (`MethodSecurityAnnotations.findParameterAnnotation`).
+The `@TargetId` path parameter lives on the generated interface method (shape in `authorization.md`, "Annotations"); the advice finds it there, so the override carries only `@Override` and the parameter names.
 
 If an unauthorized user sends a present `JsonNullable` for a protected field, `FieldAuthorizationException` is thrown → HTTP 403.
 
