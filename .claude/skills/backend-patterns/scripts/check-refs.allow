@@ -1,0 +1,16 @@
+# Names check-refs.sh must not report — one extended regex per line, matched against the whole name.
+
+# Framework / library types (not in backend/src)
+ApplicationEvents
+RecordApplicationEvents
+TestExecutionListeners
+MockitoSettings
+JsonMixin
+NoSuchBeanDefinition(Exception)?
+UnsatisfiedDependencyException
+
+# Placeholders and illustrative examples
+(Xxx|Xyz|Some).*
+Update(X|Cmd)
+ItemType
+TrainingCancelled.*

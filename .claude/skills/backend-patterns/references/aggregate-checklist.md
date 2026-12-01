@@ -13,7 +13,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
   - [ ] PATCH: `UpdateX.from(Aggregate)` baseline factory
 - [ ] Value objects as records with compact-constructor validation
 - [ ] `<Aggregate>Repository` interface annotated `@Port`
-- [ ] Domain exceptions under the right base class (400 vs 404)
+- [ ] Domain exceptions under the base class matching the HTTP status
 - [ ] Domain events for significant state changes — `domain-events.md`
 
 ## 2. Application Layer — `domain-layer.md`
@@ -50,7 +50,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 - [ ] `@ApplicationModuleListener` in the consumer's `infrastructure/listeners/`
 - [ ] Aggregate sharing identity with `User` (1:0-1): create the user first, derive `<Aggregate>Id` via `fromUserId(...)`
 
-## 7. Tests — `testing-guide.md`
+## 7. Tests — `testing-guide.md`, `testing-webmvc.md`
 
 - [ ] `<Aggregate>TestDataBuilder` and `<Aggregate>Assert`
 - [ ] Domain unit tests, service unit tests

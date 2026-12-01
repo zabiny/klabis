@@ -12,6 +12,7 @@ spec extensions that generate the annotations are in the `klabis-api-spec` skill
 - Imperative checks in application code
 - Granting an authority (direct, self, delegated, `RelationshipSource`)
 - Testing
+- Reference implementation
 
 ## Grants: over everything vs. over specific targets
 
@@ -143,8 +144,6 @@ boolean self      = authorizationEvaluator.isSelf(TargetRef.member(id)); // pres
   (coordinator, guardian, ...) for access control in services or adapters — the grant is the single source.
 - Prefer `has(authority, target)` whenever the question is about a specific member or event, so a
   future targeted grant works without touching the code.
-- In plain unit tests of a hand-built component pass `SecurityContextAuthorizationEvaluator.create()`
-  (test support in `com.klabis.common`): it decides over the authentication in the `SecurityContextHolder`.
 
 ## Granting an authority
 
@@ -189,17 +188,7 @@ enum in `common.yaml` (never on the wire).
 
 ## Testing
 
-- `@WithKlabisMockUser(authorities = {...})` installs grants over everything; add
-  `targetGrants = @TargetGrant(authority = Authority.X, type = TargetType.MEMBER, ids = {"<uuid>"})`
-  for grants over specific targets. The token carries a fixed snapshot, so `@WebMvcTest`s need no database;
-  slices get the evaluator and provider from `KlabisWebMvcSliceConfiguration`.
-- Tokens built by hand: `KlabisAuthenticationFactory.createAuthenticationToken(jwtParams[, snapshot])` —
-  never construct a `Jwt` and a converter in a test.
-- Integration tests with real tokens use the real provider and real sources.
-- Ownership tests need `@WithKlabisMockUser(memberId = "...")`; `isSelf` compares with the token's user id and member id.
-- `HalFormsSupportInstanceTestExecutionListener` binds the static `HalFormsSupport` instance to the
-  running test's context; a plain unit test (no Spring extension) gets one from `PlainHalFormsSupportExtension` (auto-detected) deciding over the
-  authentication in the `SecurityContextHolder`. `klabisAfford*` / `klabisLinkTo` fail fast (`IllegalStateException`) when no instance is bound.
+`@WithKlabisMockUser` (incl. `targetGrants`), hand-built tokens and `HalFormsSupport` binding: `testing-guide.md`, "Security".
 
 ## Reference implementation
 

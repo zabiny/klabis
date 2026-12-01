@@ -29,7 +29,7 @@ public class MemberController implements MembersApi {
     // constructor injection …
 
     @Override
-    public ResponseEntity<MemberDetailsResponse> getMember(@PathVariable UUID id,
+    public ResponseEntity<MemberDetailsResponse> getMember(UUID id,
                                                            @ActingUser CurrentUserData currentUser) { … }
 }
 ```
@@ -54,11 +54,7 @@ The generated `*Api` interface is class-level `@Validated`, so a constrained `@R
 
 ## `@HasAuthority` — declared in the spec, not the controller
 
-`@HasAuthority({...})` lists authorities of which **any one** suffices. Without a `@TargetId` parameter an authority must be held over everything; with one it may also be held over just that target (see `authorization.md`). `HasAuthorityMethodInterceptor` (AuthorizationAdvisor) enforces it through `AuthorizationEvaluator.canInvoke` — the same call `klabisAfford`/`klabisLinkTo` use, so offered actions always match enforced ones; failure throws `AccessDeniedException` → 403. The interceptor's pointcut only considers classes under `com.klabis.*` — a bean from any other package is never secured by `@HasAuthority`.
-
-For spec'd endpoints do not write it by hand — set `x-klabis-authority: MEMBERS_READ` on the operation and the generator emits the annotation onto the interface method. Omitting the extension means "any authenticated caller" (per the `/api/**` `.authenticated()` rule), which is a deliberate choice worth a comment in the YAML rather than an accident.
-
-A rule the annotations cannot express (boolean logic over domain data, a flag that changes a query) is checked in the method body by asking an injected `AuthorizationEvaluator` (`has(authority)`, `has(authority, target)`, `isSelf(target)`) — never `CurrentUserData`, `SecurityContextHolder` or `Authentication.getAuthorities()`; `AuthorizationArchitectureTest` enforces this. A hand-written `@PreAuthorize("hasAuthority(...)")` sees only grants over everything, so avoid it for any authority that may be held over a target.
+Set `x-klabis-authority` on the operation; the generator emits `@HasAuthority` onto the interface method and `HasAuthorityMethodInterceptor` enforces it (403). Omitting the extension means "any authenticated caller" — a deliberate choice worth a comment in the YAML. A rule the annotations cannot express goes into the method body as an `AuthorizationEvaluator` call. Semantics, targets and imperative checks: `authorization.md`.
 
 ## PATCH controller method
 
@@ -66,7 +62,7 @@ Field-level write authorization on the request DTO is enforced before the contro
 
 ```java
 @Override
-public ResponseEntity<Void> updateMember(@PathVariable UUID id,
+public ResponseEntity<Void> updateMember(UUID id,
                                          UpdateMemberRequest request,
                                          @ActingUser CurrentUserData currentUser) {
     MemberId memberId = new MemberId(id);  // Convert UUID → type-safe ID at boundary
@@ -77,7 +73,7 @@ public ResponseEntity<Void> updateMember(@PathVariable UUID id,
 }
 ```
 
-Note the override repeats `@PathVariable` here but carries no `@RequestBody` on `request` — that asymmetry is deliberate and explained under "Which annotations belong on the override". The prefill + overlay step is the PATCH pattern below.
+The override carries no `@PathVariable` or `@RequestBody` — see "Which annotations belong on the override". The prefill + overlay step is the PATCH pattern below.
 
 ## PATCH endpoints — `JsonNullable` stays in the adapter, never reaches the domain
 
@@ -156,7 +152,7 @@ Both annotations are declared on the generated interface (the spec marks the par
 
 ```java
 @Override
-public ResponseEntity<Void> inviteMember(@PathVariable UUID id,
+public ResponseEntity<Void> inviteMember(UUID id,
                                          @ActingMember MemberId actingMember,
                                          InviteRequest request) {
     // actingMember is guaranteed to be a member — throws 403 otherwise
@@ -179,7 +175,7 @@ Use `@ActingUser` when the endpoint is accessible to non-member users (admins). 
 class MvcConfiguration implements WebMvcConfigurer { ... }
 ```
 
-A controller/postprocessor/converter depends only on primary ports (`@PrimaryPort`) — never on repositories or secondary ports — so REST tests mock nothing else. Test-slice consequences (module slicing, `*WebMvcMockitoBeans`) are in `testing-guide.md`, "Controller Tests".
+A controller/postprocessor/converter depends only on primary ports (`@PrimaryPort`) — never on repositories or secondary ports — so REST tests mock nothing else. Test-slice consequences (module slicing, `*WebMvcMockitoBeans`) are in `testing-webmvc.md`.
 
 **Consequences for production code:**
 - `@MvcComponent` is the correct annotation for presentation-layer beans in `infrastructure/restapi/` — postprocessors (`ModelWithDomainPostprocessor`, plain `RepresentationModelProcessor`), Jackson modules, HAL helpers. Controllers keep `@RestController`.

@@ -6,6 +6,16 @@ The reference implementation is `OrisEventSyncAdapter` (`com.klabis.events.infra
 
 `OrisEventRegistrationSyncAdapter` (same package) is the second reference, for a **child entity reached only through its aggregate** (a registration is loaded and saved via `Event`, never its own repository), with a composite entity id (`<eventId>:<memberId>`) and external id (`<orisEventId>:<clubUserId>`) that survive deleting and re-creating the record. It is pull-only with `containsSensitiveData = true`, resolves the EVENT/MEMBER pairings through `SyncPairingLookup` (not `SynchronizationPort`, which depends on every adapter), injects `SynchronizationPort` `@Lazy` only for the one `markDirty` it needs, and has no external version token (ORIS offers none per entry). New records come from a scheduled discovery job (`OrisEventRegistrationDiscoveryJob`, `klabis.events.oris-entries-discovery-cron`) calling `pullAndEnroll`; a short-TTL cache (`OrisEventEntries`, `klabis.events.oris-entries-cache-ttl`) shares one ORIS read per event across the job and the adapter.
 
+## Contents
+- Before starting
+- 1. Add the entity type
+- 2. Write the projection
+- 3. Write the adapter (traps: jMolecules classification, bean-construction cycle)
+- 4. Enrol and retire
+- 5. Mark dirty on update
+- 6. Expose it over REST
+- 7. Test it (trap: `cleanup.sql`)
+
 ## Before starting
 
 Read `com.klabis.sync.domain` in full — `SynchronizationAdapter`, `SyncCapabilities`, `SyncProjection`, `SyncEntityType`, `SyncRecord`. `@NamedInterface("sync.domain")` exports the whole package deliberately (ADR-005); depend on these types directly.
@@ -105,7 +115,7 @@ The adapter injects only the gateway, so wiring stays eager and acyclic.
 
 ## 4. Enrol and retire
 
-- **Enrol on the import path**, not on a generic "created" event — `OrisEventImportService` calls `SynchronizationPort.enroll(target, externalReference)` when importing. Manually created entities are never enrolled.
+- **Enrol on the import path**, not on a generic "created" event — `OrisEventImportService` calls `SynchronizationPort.pullAndEnroll(entityType, externalReference, actingUser)` when importing. Manually created entities are never enrolled.
 - **Retire from a self-listener in the owning module** reacting to its own lifecycle events (`EventsSyncListener` on `EventFinishedEvent`/`EventCancelledEvent`). Look the record up first — unimported entities have none:
 
 ```java
