@@ -9,7 +9,7 @@ version: 0.16.2
 
 Project-specific architecture patterns for the Klabis Spring Modulith application, derived from the `members` module as the canonical reference implementation.
 
-For generic framework knowledge, use the `developer:*` skills. This skill covers **Klabis-specific conventions** only.
+This skill covers **Klabis-specific conventions** only.
 
 ## Which reference to read
 
