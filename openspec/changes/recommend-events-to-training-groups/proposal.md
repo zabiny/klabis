@@ -38,14 +38,12 @@ None.
 
 - `events`: group tags on an event, who may set them, their display on the event detail page, and a group tag filter in the events list.
 - `calendar-items`: the "Můj rozvrh" switch becomes three checkboxes ("Můj rozvrh", "Moje skupiny", "Ostatní"), and calendar items of tagged events show their group tags.
-- `user-groups`: trainers gain one action through their training group, tagging events for it ("Owners Hold Owner Permission Over Their Group" currently says trainers gain no action through ownership).
 
 ## Impact
 
 **Affected specs:**
 - `openspec/specs/events/spec.md` — new requirement for event group tags (set by trainers and GROUPS:TRAINING, shown on detail), new filter requirement next to "Filter Events by Type".
 - `openspec/specs/calendar-items/spec.md` — "View Calendar Items" (filter checkboxes replace the "Můj rozvrh" switch), calendar item display with group tags. "Personal Calendar Feed for "Můj rozvrh"" stays as is; its sentence that the feed and the in-app filter share one scope will refer to the "Můj rozvrh" checkbox.
-- `openspec/specs/user-groups/spec.md` — "Owners Hold Owner Permission Over Their Group" scenario for trainers.
 
 **Affected code (backend):**
 - events module: the event keeps the set of tagged training groups; new operation to add or remove a tag, authorised for the group's trainers and GROUPS:TRAINING; events list filter by group; ORIS import and sync leave tags untouched.
