@@ -11,8 +11,8 @@
 - **GitHub issue:** https://github.com/zabiny/klabis/issues/271 — "Notifikace o zrušení pozvánky do skupiny"
 - **Milestone:** MVP
 - **Labels:** #118: vedoucí skupiny; #120: clen klubu; #231: vedoucí skupiny, BackendCompleted; #232: vedoucí skupiny; #233: clen klubu, hostujici clen; #241 and #271: clen klubu, vedoucí skupiny
-- **Last synced:** 2026-12-03T22:18:15Z
-- **Issue updated_at at sync:** #118: 2026-12-03T22:18:07Z; #120: 2026-12-03T22:03:48Z; #231: 2026-12-03T22:03:50Z; #232: 2026-12-03T22:18:08Z; #233: 2026-12-03T22:03:52Z; #241: 2026-12-03T22:03:54Z; #271: 2026-12-03T22:03:55Z
+- **Last synced:** 2026-12-03T22:19:18Z
+- **Issue updated_at at sync:** #118: 2026-12-03T22:19:13Z; #120: 2026-12-03T22:03:48Z; #231: 2026-12-03T22:03:50Z; #232: 2026-12-03T22:18:08Z; #233: 2026-12-03T22:03:52Z; #241: 2026-12-03T22:03:54Z; #271: 2026-12-03T22:03:55Z
 
 ## Why
 
@@ -22,7 +22,7 @@ Further gaps against the issues: a leader cannot step back to being a member (to
 
 ## What Changes
 
-- **Leader back to member ([#118](https://github.com/zabiny/klabis/issues/118)).** A leader can return another leader, or themselves, to an ordinary member of the group. A leader who gives up leadership stays in the group as a member and can then leave with "Opustit skupinu". The last leader cannot step back. The affected person is notified when promoted to leader and when returned to member. Other members are not notified.
+- **Leader back to member ([#118](https://github.com/zabiny/klabis/issues/118)).** A leader can return another leader, or themselves, to an ordinary member of the group. This "Vrátit mezi členy" action replaces today's action that removes a leader from the group (the bin icon in the leaders section); to take a former leader out of the group, a leader then removes them as a member. A leader who gives up leadership stays in the group as a member and can then leave with "Opustit skupinu". The last leader cannot step back. The affected person is notified when promoted to leader and when returned to member. Other members are not notified.
 - **Invitation shows the leaders ([#120](https://github.com/zabiny/klabis/issues/120)).** Besides the group name and the delegated permissions, the invitation lists the group's leaders.
 - **Reasons.** Rejecting an invitation, removing a member and leaving a group each accept an optional reason. The reason travels only in the notification; the group does not store it. The reason for cancelling an invitation is already stored and stays.
 - **Inviting several members at once ([#231](https://github.com/zabiny/klabis/issues/231)).** The invite dialog lets a leader pick several members; each gets their own invitation. Only leaders invite; "members may invite" moves to [#119](https://github.com/zabiny/klabis/issues/119) in step 4.
@@ -85,10 +85,4 @@ None.
 
 ## Open Questions
 
-All questions below MUST be answered before the next OpenSpec artifacts (specs, design, tasks) are created for this change.
-
-1. **Removing a leader from the group**
-   - Option A: the current "remove co-owner" action is replaced by "return to member"; removing the person from the group is then the normal member removal.
-   - Option B: keep both actions.
-
-   Today only a leader of the group can remove another leader (the bin icon in the leaders section), or themselves to give up leadership; the removed person leaves the group entirely. Recommend: A, one way to do each thing. Confirm.
+None. All questions were answered on 2026-12-03.
