@@ -6,8 +6,8 @@
 - **GitHub issue:** https://github.com/zabiny/klabis/issues/240 — "Pri zalození noveho clena klubu chci zvolit skupiny do kterych bude prirazen"
 - **Milestone:** #382: review-6; #240: MVP
 - **Labels:** #382: none; #240: question, vedení klubu
-- **Last synced:** 2026-12-03T22:05:48Z
-- **Issue updated_at at sync:** #382: 2026-12-03T22:03:43Z; #240: 2026-12-03T22:03:45Z
+- **Last synced:** 2026-12-03T22:18:15Z
+- **Issue updated_at at sync:** #382: 2026-12-03T22:18:05Z; #240: 2026-12-03T22:03:45Z
 
 ## Why
 
@@ -21,7 +21,7 @@ Today a member is placed by age only when they are registered and when a trainin
 - **No automatic reassignment.** The periodic age-based reassignment is dropped from the spec, and no "reassign everybody" button is added. Members stay in their group until somebody moves them.
 - **"Mimo věk" label.** In the trainee list of a training group, a member whose age falls outside the group's age range shows the label "Mimo věk", with a tooltip such as "13 let, skupina 8–12". Trainers of the group and GROUPS:TRAINING holders see it. A member moved by hand into a group outside their age shows it too, which is intended.
 - **Move to another group.** Each trainee row offers "Přeřadit do jiné skupiny" to GROUPS:TRAINING holders and to the trainers of the group the member is in now. The target can be any other training group, whatever its age range. The member leaves the old group and joins the new one in one step.
-- **Notice to the new group's trainers.** When a member is placed into a training group (moved by hand, added by hand, or placed by age when registered), the trainers of that group get a notification, except the person who did it. This is a new notification type, "Zařazení do tréninkové skupiny", with push on and e-mail off by default.
+- **Notices about placement.** When a member is placed into a training group (moved by hand, added by hand, or placed by age when registered), the trainers of that group get a notification, except the person who did it. When a member is moved by hand, the member also gets a notification; for a minor the notification module routes it to their legal guardians as well. Creating a training group with its initial members sends no notices. This is a new notification type, "Zařazení do tréninkové skupiny", with push on and e-mail off by default.
 - **New groups take only unplaced members.** Creating a training group places only active members in its age range who are in no training group yet; nobody is moved out of another group. Changing a group's age range moves nobody either; members who no longer fit show "Mimo věk".
 - **Search.** The trainee list of a training group can be searched by name.
 - **Registration stays as it is** ([#240](https://github.com/zabiny/klabis/issues/240)). The registration form gets no group choice; the new member is placed by age, and an exception is handled by "Přeřadit do jiné skupiny". The family half of #240 is covered by legal guardian groups.
@@ -45,7 +45,7 @@ None.
 
 **Affected code (backend):**
 - groups module: birth-year age matching, a move operation authorised for GROUPS:TRAINING and the trainers of the member's current group, the age-fit flag in the trainee list, creation that skips members already in a group, name search in the trainee list, and a domain event when a member is placed into a training group (the module publishes no domain events today).
-- notifications module: a handler for the new type that notifies the trainers of the target group.
+- notifications module: a handler for the new type that notifies the trainers of the target group and, after a move, the moved member.
 
 **Affected code (frontend):**
 - Training group detail page: "Mimo věk" label with tooltip, "Přeřadit do jiné skupiny" row action with a group picker, search field in the trainee list.
@@ -59,21 +59,8 @@ None.
 **Out of scope:**
 - Any automatic or bulk reassignment.
 - Choosing a training group in the registration form.
-- Notifying the moved member or their legal guardians.
 - Delegated permissions of trainers over their trainees (step 4, [#379](https://github.com/zabiny/klabis/issues/379)).
 
 ## Open Questions
 
-All questions below MUST be answered before the next OpenSpec artifacts (specs, design, tasks) are created for this change.
-
-1. **Notice when a new group is created**
-   - Option A: creating a group with its initial members sends no notice.
-   - Option B: the new group's trainers get one notice per placed member.
-
-   Recommend: A. The trainer was just chosen together with the group and would get a burst of notices. Confirm.
-
-2. **Notice to the moved member**
-   - Option A: only the trainers of the new group are notified, as decided.
-   - Option B: the member (and through the notification module their legal guardians) is notified too.
-
-   Recommend: A for now; the member sees the new group on their profile. Confirm.
+None. All questions were answered on 2026-12-03.

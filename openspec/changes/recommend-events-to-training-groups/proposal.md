@@ -6,8 +6,8 @@
 - **GitHub issue:** https://github.com/zabiny/klabis/issues/110 — "Chci kalendar kde uvidim terminy prihlasek, akce skupin jejichz jsem clenem"
 - **Milestone:** MVP
 - **Labels:** #74: question, core, trener, přihlašovatel, UserGroups; #110: question, clen klubu, hostujici clen
-- **Last synced:** 2026-12-03T22:04:41Z
-- **Issue updated_at at sync:** #74: 2026-12-03T22:03:41Z; #110: 2026-12-03T22:03:42Z
+- **Last synced:** 2026-12-03T22:18:15Z
+- **Issue updated_at at sync:** #74: 2026-12-03T22:18:02Z; #110: 2026-12-03T22:18:04Z
 
 ## Why
 
@@ -19,7 +19,7 @@ The calendar already shows registration deadlines ("Automatic Synchronization fr
 
 - **Group tags on events.** An event can carry tags of one or more training groups, meaning "recommended for this group". A tag restricts nothing: anybody may register, a tagged event is visible to the whole club, and an event without tags is meant for the whole club. Only training groups can be tagged; free groups and legal guardian groups cannot.
 - **Who sets tags.** A trainer of a training group adds or removes the tag of their own group on an event from the event detail page ("Doporučit skupině"). A user with GROUPS:TRAINING may set the tag of any training group. Event managers, coordinators and EVENTS:MANAGE holders do not set tags unless they are one of the above. Tags can be changed only on published events that have not finished yet.
-- **Where tags are shown.** The event detail page lists the event's group tags. In the calendar, each event item gets an extra line listing its group tags; there are no per-group colours. The events list gets a filter by group tag, with one training group selectable at a time.
+- **Where tags are shown.** The event detail page lists the event's group tags. In the month grid of the calendar, each event item and its "Přihlášky - {event name}" deadline item get an extra line under the name listing all group tags. The line is never shortened; when the tags do not fit, it wraps onto more lines. There are no per-group colours. The events list gets a filter by group tag, with one training group selectable at a time.
 - **ORIS.** Import and synchronisation from ORIS ignore tags; nothing is tagged automatically.
 - **Calendar filter.** The "Můj rozvrh" switch is replaced by three checkboxes, and the calendar shows the union of the checked ones. All three are checked by default, which equals today's unfiltered view. The filter state stays in the URL as today.
   - "Můj rozvrh": events the user is registered for or coordinates (today's behaviour).
@@ -74,16 +74,4 @@ None.
 
 ## Open Questions
 
-All questions below MUST be answered before the next OpenSpec artifacts (specs, design, tasks) are created for this change.
-
-1. **Where the tag line appears in the calendar**
-   - Option A: as a second line inside each event chip in the month grid, under the event name (truncated when long).
-   - Option B: only in the hover tooltip of the chip.
-
-   Recommend: A, which is how the decision "další řádek v zobrazení akce v kalendáři" reads. Confirm.
-
-2. **Registration deadline items of tagged events**
-   - Option A: the "Přihlášky - {event name}" item shows the same tag line as the event item.
-   - Option B: only event-date items show tags.
-
-   Recommend: A, so a member sees at a glance which deadline concerns their group. Confirm.
+None. All questions were answered on 2026-12-03.
