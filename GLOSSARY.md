@@ -18,6 +18,10 @@ _Avoid_: category merge, category matching
 A requested name and fee for a known category, or a new category when no id is named.
 _Avoid_: category update DTO, category patch
 
+**Registration eligibility** (způsobilost k přihlášce):
+Which actions a member may take on their registration to an event right now — register, edit, unregister — and why the others are refused. It combines the event's registration window, the member's registration sanction and whether the member is already registered. Separate from authorization, which decides who may act for which member.
+_Avoid_: registration permission, can-register check
+
 ### Membership fees
 
 **Fee year** (příspěvkový rok):
