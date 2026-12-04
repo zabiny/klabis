@@ -54,7 +54,7 @@ class EventRegistrationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EventRegistrationService(eventRepository, sanctionPort);
+        service = new EventRegistrationService(eventRepository, new RegistrationEligibility(sanctionPort));
     }
 
     @Nested
@@ -105,6 +105,36 @@ class EventRegistrationServiceTest {
             assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
                     .isInstanceOf(DuplicateRegistrationException.class)
                     .hasMessageContaining("already registered");
+
+            verify(eventRepository, never()).save(any(Event.class));
+        }
+
+        @Test
+        @DisplayName("should reject blocked member and not save the event")
+        void shouldRejectBlockedMember() {
+            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(activeEvent));
+            when(sanctionPort.isMemberBlocked(TEST_MEMBER_ID)).thenReturn(true);
+
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+                    .isInstanceOf(MemberRegistrationBlockedException.class);
+
+            verify(eventRepository, never()).save(any(Event.class));
+            assertThat(activeEvent.getRegistrations()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("should reject blocked member even when registration window is closed")
+        void shouldRejectBlockedMemberWhenWindowClosed() {
+            Event draftEvent = Event.create(EventCreateEventBuilder.builder()
+                    .name("Draft Event").eventDate(LocalDate.now().plusDays(45))
+                    .location("Location").organizer("PRG").build());
+            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(draftEvent));
+            when(sanctionPort.isMemberBlocked(TEST_MEMBER_ID)).thenReturn(true);
+
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+                    .isInstanceOf(MemberRegistrationBlockedException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
         }

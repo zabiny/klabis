@@ -1,10 +1,10 @@
 ## 1. Registration eligibility module and service enforcement
 
-- [ ] 1.1 Red: `RegistrationEligibilityTest` — every action × window open / closed (not active, deadline passed, event started) × registered / not × blocked / not, with the refusal priority of design D3 (real `Event`, fake `MemberRegistrationSanctionPort`)
-- [ ] 1.2 Green: `events/application/RegistrationEligibility` with `of(Event, MemberId)`, plus `RegistrationOptions`, `RegistrationAction`, `Refusal` (design D2, D3)
-- [ ] 1.3 Red: `EventRegistrationServiceTest` — blocked member gets `MemberRegistrationBlockedException` and nothing is saved; non-blocked member with a closed window or an existing registration gets the aggregate's exception
-- [ ] 1.4 Green: `EventRegistrationService.registerMember` loads the event, asks the module and throws `MemberRegistrationBlockedException` on `MEMBER_BLOCKED`; other refusals fall through to the aggregate (design D4)
-- [ ] 1.5 Verify: events module tests green (`EventControllerTest`, `EventRegistrationControllerTest` unchanged and green)
+- [x] 1.1 Red: `RegistrationEligibilityTest` — every action × window open / closed (not active, deadline passed, event started) × registered / not × blocked / not, with the refusal priority of design D3 (real `Event`, fake `MemberRegistrationSanctionPort`)
+- [x] 1.2 Green: `events/application/RegistrationEligibility` with `of(Event, MemberId)`, plus `RegistrationOptions`, `RegistrationAction`, `Refusal` (design D2, D3)
+- [x] 1.3 Red: `EventRegistrationServiceTest` — blocked member gets `MemberRegistrationBlockedException` and nothing is saved; non-blocked member with a closed window or an existing registration gets the aggregate's exception
+- [x] 1.4 Green: `EventRegistrationService.registerMember` loads the event, asks the module and throws `MemberRegistrationBlockedException` on `MEMBER_BLOCKED`; other refusals fall through to the aggregate (design D4)
+- [x] 1.5 Verify: events module tests green (`EventControllerTest`, `EventRegistrationControllerTest` unchanged and green)
 
 ## 2. Affordance builder and postprocessors
 
