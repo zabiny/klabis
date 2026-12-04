@@ -1398,41 +1398,6 @@ class EventRegistrationControllerTest {
                     .andExpect(jsonPath("$._embedded.registrationDtoList[1]._links.self.href").exists())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[1]._templates.editRegistration.method").value("PUT"));
         }
-
-        @Test
-        @DisplayName("4.3 holder of EVENTS:REGISTER_MEMBER sees no editRegistration affordance when registrations are closed")
-        @WithKlabisMockUser(memberId = "22222222-2222-2222-2222-222222222222", authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void shouldNotExposeEditAffordanceForEventsRegistrationsHolderWhenRegistrationsClosed() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId member1Id = new MemberId(UUID.fromString(MEMBER_1_ID));
-            MemberId member2Id = new MemberId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistration(member1Id, SiCardNumber.of("1234")),
-                    aRegistration(member2Id, SiCardNumber.of("5678"))
-            );
-
-            Event finishedEvent = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().minusDays(5))
-                    .addRegistrations(registrations)
-                    .build();
-            finishedEvent.publish();
-            finishedEvent.finish();
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(finishedEvent);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
-                    member1Id, new MemberDto(member1Id.value(), "John", "Doe", "john@example.com", null, LocalDateTime.now(), null),
-                    member2Id, new MemberDto(member2Id.value(), "Jane", "Smith", "jane@example.com", null, LocalDateTime.now(), null)
-            ));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0]._templates").doesNotExist())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1]._templates").doesNotExist());
-        }
     }
 
     @Nested
@@ -1782,33 +1747,6 @@ class EventRegistrationControllerTest {
                     .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist())
                     .andExpect(jsonPath("$._links.event.href").exists());
         }
-
-        @Test
-        @DisplayName("new=true on event with closed registrations returns 200 without any registration affordance")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void shouldNotOfferRegisterForEventWhenRegistrationsClosed() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
-
-            Event closedEvent = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withRegistrationDeadline(LocalDate.now().minusDays(1))
-                    .build();
-            closedEvent.publish();
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(closedEvent);
-            when(membersMock.findById(memberId)).thenReturn(Optional.of(
-                    new MemberDto(memberId.value(), "John", "Doe", "john@example.com", null, null, "123456")));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                                    .param("newRegistration", "true")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates").doesNotExist());
-        }
-
         @Test
         @DisplayName("new=true for member blocked by sanction returns 200 without registerForEvent affordance")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)

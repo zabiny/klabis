@@ -81,6 +81,7 @@ Callers: event detail / list row render `{REGISTER, EDIT, UNREGISTER}` (+ `newRe
 ## Risks / Trade-offs
 
 - **Blocked member on a non-existent event.** Today the sanction is checked before the event is loaded, so this answers `MemberRegistrationBlockedException`; after D4 the event is loaded first and the answer is `EventNotFoundException`. No spec, test or client path depends on it (the frontend only offers registration on events it has loaded); accepted.
+- **Prefill for an already registered member.** The `newRegistration=true` prefill used to offer `registerForEvent` to a member who is already registered (submitting it ended in a 409); it now offers nothing, because the module refuses `REGISTER` with `ALREADY_REGISTERED`. The SPA opens the prefill only through the `newRegistration` link, which is sent only to a member who is not registered, so the case is reachable only by a direct API call; accepted.
 - **Deadline boundary not deterministic.** `Event` still uses `LocalDate.now()`, so unit tests set deadlines to yesterday / tomorrow and cannot pin the deadline day itself. → Follow-up change introduces `Clock` (ADR-006).
 - **Deleting web-slice tests can drop coverage silently.** → The test-to-unit-case mapping is a task of its own and must be complete before a test is removed.
 - **Parallel work on registration affordances.** `event-registration-pricing` will add to the register/edit affordances. → Implement one after the other; the builder from D5 is where that change's form options would go.

@@ -8,12 +8,12 @@
 
 ## 2. Affordance builder and postprocessors
 
-- [ ] 2.1 Map every rule-level test in `EventControllerTest` and `EventRegistrationControllerTest` that covers register / edit / unregister offering (window, sanction, registered state) onto the `RegistrationEligibilityTest` case that covers it; add missing unit cases first
-- [ ] 2.2 `EventAffordanceSupport` gets the single builder from design D5 (`RegistrationOptions` + event + member + rendered actions → affordances, `categoryId` options, optional `newRegistration` link)
-- [ ] 2.3 `EventDetailsPostprocessor` and `EventSummaryPostprocessor` switch to the module + builder; `addRegistrationAffordances` and `shouldOfferRegistration` are removed
-- [ ] 2.4 `RegistrationDetailsPostprocessor` (prefill → `{REGISTER}`, existing → `{EDIT, UNREGISTER}`) and `RegistrationSummaryPostprocessor` (`{EDIT}`) switch to the module + builder; their `MemberRegistrationSanctionPort` dependencies are removed
-- [ ] 2.5 Thin the mapped web-slice tests to one allowed + one refused wiring test per postprocessor; keep `sanctionedMemberIsStillBlocked`
-- [ ] 2.6 Verify: events module tests green; `grep` finds no `isMemberBlocked` / `areRegistrationsOpen` call in `events/infrastructure/restapi`
+- [x] 2.1 Map every rule-level test in `EventControllerTest` and `EventRegistrationControllerTest` that covers register / edit / unregister offering (window, sanction, registered state) onto the `RegistrationEligibilityTest` case that covers it; add missing unit cases first
+- [x] 2.2 `EventAffordanceSupport` gets the single builder from design D5 (`RegistrationOptions` + event + member + rendered actions → affordances, `categoryId` options, optional `newRegistration` link)
+- [x] 2.3 `EventDetailsPostprocessor` and `EventSummaryPostprocessor` switch to the module + builder; `addRegistrationAffordances` and `shouldOfferRegistration` are removed
+- [x] 2.4 `RegistrationDetailsPostprocessor` (prefill → `{REGISTER}`, existing → `{EDIT, UNREGISTER}`) and `RegistrationSummaryPostprocessor` (`{EDIT}`) switch to the module + builder; their `MemberRegistrationSanctionPort` dependencies are removed
+- [x] 2.5 Thin the mapped web-slice tests to one allowed + one refused wiring test per postprocessor; keep `sanctionedMemberIsStillBlocked`
+- [x] 2.6 Verify: events module tests green; `grep` finds no `isMemberBlocked` / `areRegistrationsOpen` call in `events/infrastructure/restapi`
 
 ## 3. Verification
 
