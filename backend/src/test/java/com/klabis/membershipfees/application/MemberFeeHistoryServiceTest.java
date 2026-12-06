@@ -46,7 +46,7 @@ class MemberFeeHistoryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new MemberFeeHistoryService(groupRepository, publicationRepository, fixedClock);
+        service = new MemberFeeHistoryService(groupRepository, new FeeYearStates(publicationRepository, fixedClock));
     }
 
 

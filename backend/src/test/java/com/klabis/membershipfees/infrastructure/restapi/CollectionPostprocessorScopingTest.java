@@ -1,7 +1,7 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import com.klabis.membershipfees.application.MembershipFeeTypeOptionsPort;
 import org.junit.jupiter.api.DisplayName;
@@ -26,16 +26,16 @@ class CollectionPostprocessorScopingTest {
     record OtherDto(String value) {}
 
     private final MembershipFeeTypeManagementPort typePort = mock(MembershipFeeTypeManagementPort.class);
-    private final FeeSelectionCampaignManagementPort campaignPort = mock(FeeSelectionCampaignManagementPort.class);
+    private final FeeYearStates feeYearStates = mock(FeeYearStates.class);
     private final MembershipFeeTypeOptionsPort optionsPort = mock(MembershipFeeTypeOptionsPort.class);
     private final AuthorizationEvaluator evaluator = mock(AuthorizationEvaluator.class);
 
-    private final PublishYearAffordance publishYearAffordance = new PublishYearAffordance(typePort, campaignPort, evaluator);
+    private final PublishYearAffordance publishYearAffordance = new PublishYearAffordance(typePort, feeYearStates, evaluator);
 
     private final RepresentationModelProcessorInvoker invoker = new RepresentationModelProcessorInvoker(
             List.<RepresentationModelProcessor<?>>of(
                     new FeeSelectionCampaignListPostprocessor(publishYearAffordance),
-                    new MembershipFeeTypeListPostprocessor(evaluator, campaignPort, publishYearAffordance),
+                    new MembershipFeeTypeListPostprocessor(evaluator, feeYearStates, publishYearAffordance),
                     new MembershipFeeTypeListRulesPostprocessor(optionsPort)));
 
     private void assertUntouchedFor(Object element, ResolvableType elementType) {
@@ -51,7 +51,7 @@ class CollectionPostprocessorScopingTest {
 
         assertThat(model.getRequiredLink(IanaLinkRelations.SELF).getAffordances()).isEmpty();
         assertThat(model.getLinks()).hasSize(1);
-        verifyNoInteractions(typePort, campaignPort, optionsPort, evaluator);
+        verifyNoInteractions(typePort, feeYearStates, optionsPort, evaluator);
     }
 
     @Test

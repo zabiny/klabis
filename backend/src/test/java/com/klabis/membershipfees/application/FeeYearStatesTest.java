@@ -112,10 +112,5 @@ class FeeYearStatesTest {
         public List<FeeSelectionCampaign> findAll() {
             return List.copyOf(campaigns);
         }
-
-        @Override
-        public Optional<FeeSelectionCampaign> findActive(LocalDate today) {
-            throw new UnsupportedOperationException();
-        }
     }
 }

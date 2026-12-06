@@ -23,6 +23,7 @@ import com.klabis.members.domain.Member;
 import com.klabis.members.domain.PersonalInformation;
 import com.klabis.members.domain.PhoneNumber;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import com.klabis.membershipfees.domain.AssignmentSource;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
@@ -80,6 +81,8 @@ class MemberFeeHistoryAccessIntegrationTest {
     private LegalGuardianGroupPort legalGuardianGroupPort;
     @Autowired
     private FeeSelectionCampaignManagementPort campaignManagementPort;
+    @Autowired
+    private FeeYearStates feeYearStates;
 
     private static final RequestPostProcessor CURRENT_USER = request -> request;
 
@@ -103,7 +106,7 @@ class MemberFeeHistoryAccessIntegrationTest {
         group.addMember(member.getId(), LocalDate.of(PAST_YEAR - 1, 11, 20), AssignmentSource.ADMIN_ASSIGNMENT);
         group = groupRepository.save(group);
 
-        if (campaignManagementPort.findActiveCampaign().isEmpty()) {
+        if (feeYearStates.activeCampaign().isEmpty()) {
             campaignManagementPort.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
                     CURRENT_YEAR, LocalDate.now().plusDays(30), List.of(typeId)));
         }

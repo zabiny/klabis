@@ -46,7 +46,8 @@ class FeeSelectionCampaignManagementServiceTest {
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-03-01T00:00:00Z"), ZoneId.of("UTC"));
         service = new FeeSelectionCampaignManagementService(
-                publicationRepository, groupRepository, typeRepository, clock);
+                publicationRepository, groupRepository, typeRepository,
+                new FeeYearStates(publicationRepository, clock), clock);
     }
 
     private MembershipFeeType aType() {
@@ -94,7 +95,7 @@ class FeeSelectionCampaignManagementServiceTest {
         void shouldThrowWhenActiveCampaignExists() {
             LocalDate futureDeadline = TODAY.plusDays(30);
             MembershipFeeTypeId typeId = new MembershipFeeTypeId(UUID.randomUUID());
-            when(publicationRepository.findActive(TODAY)).thenReturn(Optional.of(anActiveCampaign()));
+            when(publicationRepository.findAll()).thenReturn(List.of(anActiveCampaign()));
 
             assertThatThrownBy(() -> service.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
                     YEAR, futureDeadline, List.of(typeId))))
@@ -108,7 +109,7 @@ class FeeSelectionCampaignManagementServiceTest {
         void shouldPublishWhenValid() {
             LocalDate futureDeadline = TODAY.plusDays(30);
             MembershipFeeType type = aType();
-            when(publicationRepository.findActive(TODAY)).thenReturn(Optional.empty());
+            when(publicationRepository.findAll()).thenReturn(List.of());
             when(typeRepository.findById(type.getId())).thenReturn(Optional.of(type));
             when(groupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             when(publicationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

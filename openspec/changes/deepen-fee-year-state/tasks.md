@@ -12,13 +12,13 @@
 
 ## 2. Consumers switch to the module
 
-- [ ] 2.1 `MemberFeeHistoryService.votingOpen` via `ofYear`; drop its `Clock` (design D5)
-- [ ] 2.2 `FeeSelectionCampaignDetailsPostprocessor` offers `changeDeadline` / `closeCampaign` when `of(campaign) == OPEN`; drop its `Clock`
-- [ ] 2.3 `MemberFeeSummaryController`, `MemberFeeHistoryDetailsPostprocessor`, `PublishYearAffordance` and the fee type list postprocessor use `activeCampaign()`
-- [ ] 2.4 `FeeSelectionCampaignManagementService` — `publishYear` uses `activeCampaign()`, `listPublications(CLOSED)` uses `stateOn`; remove `findActiveCampaign` from the port and `findActive` from the repository and adapter
-- [ ] 2.5 Web slice: `@MockitoBean FeeYearStates` in `MembershipFeesWebMvcMockitoBeans`; rewrite stubs of `findActiveCampaign` / campaign + clock to module answers one for one, keeping one allowed and one refused case per state each postprocessor distinguishes (design D7)
-- [ ] 2.6 Delete the persistence test cases of the removed queries
-- [ ] 2.7 Verify: membershipfees module tests green; `grep` finds no `Clock` in `membershipfees/infrastructure/restapi` and no `findActive` / `isClosed` / `isProcessed` in main code
+- [x] 2.1 `MemberFeeHistoryService.votingOpen` via `ofYear`; drop its `Clock` (design D5)
+- [x] 2.2 `FeeSelectionCampaignDetailsPostprocessor` offers `changeDeadline` / `closeCampaign` when `of(campaign) == OPEN`; drop its `Clock`
+- [x] 2.3 `MemberFeeSummaryController`, `MemberFeeHistoryDetailsPostprocessor`, `PublishYearAffordance` and the fee type list postprocessor use `activeCampaign()`
+- [x] 2.4 `FeeSelectionCampaignManagementService` — `publishYear` uses `activeCampaign()`, `listPublications(CLOSED)` uses `stateOn`; remove `findActiveCampaign` from the port and `findActive` from the repository and adapter
+- [x] 2.5 Web slice: `@MockitoBean FeeYearStates` in `MembershipFeesWebMvcMockitoBeans`; rewrite stubs of `findActiveCampaign` / campaign + clock to module answers one for one, keeping one allowed and one refused case per state each postprocessor distinguishes (design D7)
+- [x] 2.6 Delete the persistence test cases of the removed queries
+- [x] 2.7 Verify: membershipfees module tests green; `grep` finds no `Clock` in `membershipfees/infrastructure/restapi` and no `findActive` / `isClosed` / `isProcessed` in main code
 
 ## 3. Remove the unused fee choice resource
 

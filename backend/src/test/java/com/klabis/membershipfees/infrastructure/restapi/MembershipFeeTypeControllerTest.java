@@ -50,7 +50,7 @@ class MembershipFeeTypeControllerTest {
     private MembershipFeeTypeManagementPort managementPort;
 
     @Autowired
-    private FeeSelectionCampaignManagementPort campaignManagementPort;
+    private FeeYearStates feeYearStates;
 
     @Autowired
     private MembershipFeeTypeOptionsPort optionsPort;
@@ -59,7 +59,7 @@ class MembershipFeeTypeControllerTest {
     void setupMocks() {
         when(optionsPort.listRankingOptions()).thenReturn(List.of());
         when(optionsPort.listEventTypeOptions()).thenReturn(List.of());
-        when(campaignManagementPort.findActiveCampaign()).thenReturn(Optional.empty());
+        when(feeYearStates.activeCampaign()).thenReturn(Optional.empty());
     }
 
     private FeeSelectionCampaign buildActiveCampaign(UUID id) {
@@ -301,7 +301,7 @@ class MembershipFeeTypeControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
         void shouldNotOfferPublishYearWhenCampaignActive() throws Exception {
             when(managementPort.listFeeTypes()).thenReturn(List.of());
-            when(campaignManagementPort.findActiveCampaign()).thenReturn(Optional.of(buildActiveCampaign(CAMPAIGN_UUID)));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(buildActiveCampaign(CAMPAIGN_UUID)));
 
             mockMvc.perform(
                             get("/api/membership-fee-types")
@@ -316,7 +316,7 @@ class MembershipFeeTypeControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
         void shouldIncludeActiveCampaignAndPastCampaignLinksForAdminWhenCampaignActive() throws Exception {
             when(managementPort.listFeeTypes()).thenReturn(List.of());
-            when(campaignManagementPort.findActiveCampaign()).thenReturn(Optional.of(buildActiveCampaign(CAMPAIGN_UUID)));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(buildActiveCampaign(CAMPAIGN_UUID)));
 
             mockMvc.perform(
                             get("/api/membership-fee-types")
@@ -333,7 +333,7 @@ class MembershipFeeTypeControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldNotIncludeCampaignLinksForNonAdmin() throws Exception {
             when(managementPort.listFeeTypes()).thenReturn(List.of());
-            when(campaignManagementPort.findActiveCampaign()).thenReturn(Optional.of(buildActiveCampaign(CAMPAIGN_UUID)));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(buildActiveCampaign(CAMPAIGN_UUID)));
 
             mockMvc.perform(
                             get("/api/membership-fee-types")
@@ -348,7 +348,7 @@ class MembershipFeeTypeControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
         void shouldOmitActiveCampaignLinkWhenNoCampaignActive() throws Exception {
             when(managementPort.listFeeTypes()).thenReturn(List.of());
-            when(campaignManagementPort.findActiveCampaign()).thenReturn(Optional.empty());
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.empty());
 
             mockMvc.perform(
                             get("/api/membership-fee-types")

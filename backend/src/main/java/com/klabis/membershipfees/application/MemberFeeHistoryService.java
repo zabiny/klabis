@@ -3,15 +3,12 @@ package com.klabis.membershipfees.application;
 import com.klabis.members.MemberId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
-import com.klabis.membershipfees.domain.FeeSelectionCampaignRepository;
 import com.klabis.membershipfees.domain.FeeYearState;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
 import com.klabis.membershipfees.domain.MembershipFeeGroupRepository;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -20,23 +17,20 @@ import java.util.Optional;
 class MemberFeeHistoryService implements MemberFeeHistoryPort {
 
     private final MembershipFeeGroupRepository groupRepository;
-    private final FeeSelectionCampaignRepository publicationRepository;
-    private final Clock clock;
+    private final FeeYearStates feeYearStates;
 
     MemberFeeHistoryService(MembershipFeeGroupRepository groupRepository,
-                             FeeSelectionCampaignRepository publicationRepository,
-                             Clock clock) {
+                             FeeYearStates feeYearStates) {
         this.groupRepository = groupRepository;
-        this.publicationRepository = publicationRepository;
-        this.clock = clock;
+        this.feeYearStates = feeYearStates;
     }
 
     @Transactional(readOnly = true)
     @Override
     public CurrentLevelInfo getCurrentLevelInfo(MemberId memberId, int year) {
         Optional<MembershipFeeGroup> currentGroup = groupRepository.findByMemberAndYear(memberId, year);
-        boolean votingOpen = publicationRepository.findByYear(year)
-                .map(pub -> pub.stateOn(LocalDate.now(clock)) == FeeYearState.OPEN)
+        boolean votingOpen = feeYearStates.ofYear(year)
+                .map(state -> state == FeeYearState.OPEN)
                 .orElse(false);
 
         if (currentGroup.isPresent()) {

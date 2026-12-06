@@ -6,6 +6,7 @@ import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.application.CampaignStatusFilter;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
 import com.klabis.membershipfees.domain.FeeYearState;
@@ -21,7 +22,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -109,20 +109,19 @@ class FeeSelectionCampaignController implements FeeSelectionCampaignsApi {
 class FeeSelectionCampaignDetailsPostprocessor
         extends ModelWithDomainPostprocessor<FeeSelectionCampaignResponse, FeeSelectionCampaign> {
 
-    private final Clock clock;
+    private final FeeYearStates feeYearStates;
 
-    FeeSelectionCampaignDetailsPostprocessor(Clock clock) {
-        this.clock = clock;
+    FeeSelectionCampaignDetailsPostprocessor(FeeYearStates feeYearStates) {
+        this.feeYearStates = feeYearStates;
     }
 
     @Override
     public void process(EntityModel<FeeSelectionCampaignResponse> dtoModel, FeeSelectionCampaign publication) {
         UUID id = publication.getId().value();
-        LocalDate today = LocalDate.now(clock);
         klabisLinkTo(methodOn(FeeSelectionCampaignsApi.class).getPublication(id))
                 .map(link -> {
                     var self = link.withSelfRel();
-                    if (publication.stateOn(today) == FeeYearState.OPEN) {
+                    if (feeYearStates.of(publication) == FeeYearState.OPEN) {
                         self = self.andAffordances(klabisAfford(
                                 methodOn(FeeSelectionCampaignsApi.class).changeDeadline(id, null)));
                         self = self.andAffordances(klabisAfford(

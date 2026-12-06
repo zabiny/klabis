@@ -14,6 +14,7 @@ import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,6 +65,8 @@ class MemberFeeSelfAccessIntegrationTest {
     @Autowired
     private FeeSelectionCampaignManagementPort campaignManagementPort;
     @Autowired
+    private FeeYearStates feeYearStates;
+    @Autowired
     private FeeYearLifecyclePort feeYearLifecyclePort;
     @Autowired
     private FreeGroupManagementPort freeGroupPort;
@@ -79,7 +82,7 @@ class MemberFeeSelfAccessIntegrationTest {
 
     @BeforeEach
     void publishedCampaignAndPeople() {
-        if (campaignManagementPort.findActiveCampaign().isEmpty()) {
+        if (feeYearStates.activeCampaign().isEmpty()) {
             var typeId = typeManagementPort.createFeeType(
                     new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní", YEARLY_FEE));
             campaignManagementPort.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(

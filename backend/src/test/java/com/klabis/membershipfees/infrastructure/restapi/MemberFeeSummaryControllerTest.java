@@ -17,6 +17,7 @@ import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MemberFeeHistoryPort;
 import com.klabis.membershipfees.domain.AssignmentSource;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
@@ -68,6 +69,9 @@ class MemberFeeSummaryControllerTest {
     private FeeSelectionCampaignManagementPort publicationManagementPort;
 
     @Autowired
+    private FeeYearStates feeYearStates;
+
+    @Autowired
     private ManagementPort memberManagementPort;
 
     @Nested
@@ -77,7 +81,7 @@ class MemberFeeSummaryControllerTest {
         @BeforeEach
         void stubGroups() {
             when(publicationManagementPort.listGroupsForYear(anyInt())).thenReturn(List.of());
-            when(publicationManagementPort.findActiveCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
         }
 
         @Test
@@ -98,7 +102,7 @@ class MemberFeeSummaryControllerTest {
         @DisplayName("should return 404 when no campaign is active")
         @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
         void shouldReturn404WithoutActiveCampaign() throws Exception {
-            when(publicationManagementPort.findActiveCampaign()).thenReturn(Optional.empty());
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.empty());
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -319,7 +323,7 @@ class MemberFeeSummaryControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
         void shouldOfferFeeSummaryToOwnerWithActiveCampaign() throws Exception {
             when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of());
-            when(publicationManagementPort.findActiveCampaign()).thenReturn(Optional.of(activeCampaign(2027)));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(activeCampaign(2027)));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-history", MEMBER_UUID)
@@ -334,7 +338,7 @@ class MemberFeeSummaryControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
         void shouldNotOfferFeeSummaryWithoutActiveCampaign() throws Exception {
             when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of());
-            when(publicationManagementPort.findActiveCampaign()).thenReturn(Optional.empty());
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.empty());
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-history", MEMBER_UUID)
@@ -347,7 +351,7 @@ class MemberFeeSummaryControllerTest {
         @DisplayName("should not offer feeSummary link to another member holding no choice right")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ})
         void shouldNotOfferFeeSummaryToOtherMember() throws Exception {
-            when(publicationManagementPort.findActiveCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-history", MEMBER_UUID)
@@ -360,7 +364,7 @@ class MemberFeeSummaryControllerTest {
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
         void shouldNotOfferFeeSummaryToAdministrator() throws Exception {
             when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of());
-            when(publicationManagementPort.findActiveCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-history", MEMBER_UUID)
@@ -403,7 +407,7 @@ class MemberFeeSummaryControllerTest {
                 authority = Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, type = TargetType.MEMBER, ids = MEMBER_ID_STR))
         void shouldReturnHistoryToGuardianOfTheMember() throws Exception {
             when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of());
-            when(publicationManagementPort.findActiveCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-history", MEMBER_UUID)

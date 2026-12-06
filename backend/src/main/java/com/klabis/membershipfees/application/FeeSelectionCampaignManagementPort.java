@@ -45,8 +45,6 @@ public interface FeeSelectionCampaignManagementPort {
 
     List<FeeSelectionCampaign> listPublications(CampaignStatusFilter filter);
 
-    Optional<FeeSelectionCampaign> findActiveCampaign();
-
     List<MembershipFeeGroup> listGroupsForYear(int year);
 
     MembershipFeeGroup getGroup(MembershipFeeGroupId id);

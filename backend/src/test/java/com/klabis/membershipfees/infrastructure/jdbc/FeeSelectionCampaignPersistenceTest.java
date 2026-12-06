@@ -123,38 +123,6 @@ class FeeSelectionCampaignPersistenceTest {
     }
 
     @Nested
-    @DisplayName("findActive()")
-    class FindActive {
-
-        @Test
-        @DisplayName("should return active campaign when deadline is in the future and not processed")
-        void shouldReturnActiveCampaignBeforeDeadline() {
-            MembershipFeeType level = savedLevel("DospělýActive");
-            LocalDate futureDeadline = LocalDate.now().plusDays(30);
-            publicationRepository.save(publishAndSaveGroups(2028, futureDeadline, List.of(level)));
-
-            Optional<FeeSelectionCampaign> found = publicationRepository.findActive(LocalDate.now());
-
-            assertThat(found).isPresent();
-            assertThat(found.get().getYear()).isEqualTo(2028);
-        }
-
-        @Test
-        @DisplayName("should return empty when campaign is manually closed (processed) even if deadline is in future")
-        void shouldReturnEmptyWhenManuallyClosedWithFutureDeadline() {
-            MembershipFeeType level = savedLevel("DospělýClosed");
-            LocalDate futureDeadline = LocalDate.now().plusDays(30);
-            FeeSelectionCampaign campaign = publishAndSaveGroups(2029, futureDeadline, List.of(level));
-            campaign.markProcessed(Instant.now());
-            publicationRepository.save(campaign);
-
-            Optional<FeeSelectionCampaign> found = publicationRepository.findActive(LocalDate.now());
-
-            assertThat(found).isEmpty();
-        }
-    }
-
-    @Nested
     @DisplayName("findByYear()")
     class FindByYear {
 
