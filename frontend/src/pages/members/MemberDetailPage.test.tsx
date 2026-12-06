@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import {render, screen, within} from '@testing-library/react';
+import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -423,7 +423,7 @@ describe('MemberDetailPage', () => {
             expect(screen.getByText('DOKLADY A LICENCE')).toBeInTheDocument();
         });
 
-        it('tells in the suspension form that a guardian with another guardian is removed from the guardians', async () => {
+        it('opens the suspension form from the suspend button', async () => {
             const user = userEvent.setup();
             const data = mockMemberDetailData({
                 _templates: {
@@ -435,7 +435,7 @@ describe('MemberDetailPage', () => {
 
             await user.click(screen.getByRole('button', {name: /ukončit členství/i}));
 
-            expect(within(screen.getByRole('dialog')).getByText(labels.suspensionWarning.suspendFormGuardianNote)).toBeInTheDocument();
+            expect(screen.getByRole('dialog', {name: labels.dialogTitles.suspendMember})).toBeInTheDocument();
         });
 
         it('shows "Založit účet" button and confirmation dialog when sendMemberAccountActivation template exists', async () => {

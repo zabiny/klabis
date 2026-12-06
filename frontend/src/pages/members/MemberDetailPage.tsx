@@ -18,9 +18,7 @@ import {BirthNumberConditionalField} from "./BirthNumberConditionalField";
 import {countryLabel} from "../../utils/countryName.ts";
 import {isCzNationality} from "./isCzNationality";
 import {labels, getEnumLabel} from "../../localization";
-import {SuspendFormNote, SuspensionWarningDialog} from "./SuspensionWarningDialog.tsx";
-import {formatPersonName} from "../../components/members/formatPersonName.ts";
-import {useSuspendMemberAction} from "./useSuspendMemberAction.ts";
+import {useMembershipSuspension} from "./useMembershipSuspension.tsx";
 import {useInlineEditing} from "../../hooks/useInlineEditing.ts";
 import {ChangePasswordDialog} from "../../components/auth/ChangePasswordDialog.tsx";
 import {LegalGuardiansSection} from "../../components/legal-guardians/LegalGuardiansSection.tsx";
@@ -84,12 +82,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
         submitLabel: labels.templates.sendMemberAccountActivation,
     });
 
-    const suspension = useSuspendMemberAction();
-    const suspendDialog = useTemplateDialog({
-        size: '2xl',
-        note: <SuspendFormNote/>,
-        onSubmitError: suspension.onSubmitError,
-    });
+    const suspension = useMembershipSuspension();
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
     const navigate = useNavigate();
 
@@ -337,10 +330,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                             {hasEditTemplate && suspendAction && (
                                 <Button
                                     variant="danger"
-                                    onClick={() => {
-                                        suspension.startSuspension(formatPersonName(member));
-                                        suspendDialog.open(suspendAction);
-                                    }}
+                                    onClick={() => suspension.open(suspendAction, member)}
                                     startIcon={<UserX className="w-4 h-4"/>}
                                 >
                                     {labels.templates.suspendMember}
@@ -435,20 +425,8 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                 isOpen={isChangePasswordOpen}
                 onClose={() => setIsChangePasswordOpen(false)}
             />
-            <SuspensionWarningDialog
-                warning={suspension.warning}
-                resolvedGroupIds={suspension.resolvedGroupIds}
-                cascadeGroupIds={suspension.cascadeGroupIds}
-                suspendedMemberName={suspension.suspendedMemberName}
-                isFinishing={suspension.isFinishing}
-                onClose={suspension.clearWarning}
-                onGroupResolved={suspension.markGroupResolved}
-                onCascadeChosen={suspension.chooseCascade}
-                onCascadeCancelled={suspension.cancelCascade}
-                onFinish={suspension.finishSuspension}
-            />
             {accountActivationDialog.dialog}
-            {suspendDialog.dialog}
+            {suspension.dialog}
             <PermissionsDialog
                 isOpen={isPermissionsDialogOpen}
                 onClose={() => setIsPermissionsDialogOpen(false)}

@@ -55,10 +55,6 @@ const ResolvedMarker = ({text = labels.suspensionWarning.resolved}: {text?: stri
     <span className="text-sm font-medium text-green-700">✓ {text}</span>
 );
 
-export const SuspendFormNote = () => (
-    <p className="text-text-secondary">{labels.suspensionWarning.suspendFormGuardianNote}</p>
-);
-
 const useGroupResource = (group: AffectedGroup) => {
     const {data, error, isLoading} = useAuthorizedQuery<HalResponse>(group.groupLink, {retry: false});
     return {data, error, isLoading};
