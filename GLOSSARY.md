@@ -22,6 +22,20 @@ _Avoid_: category update DTO, category patch
 Which actions a member may take on their registration to an event right now — register, edit, unregister — and why the others are refused. It combines the event's registration window, the member's registration sanction and whether the member is already registered. Separate from authorization, which decides who may act for which member.
 _Avoid_: registration permission, can-register check
 
+### Members
+
+**Membership suspension** (ukončení členství):
+Ending a member's membership with a reason, done by a membership administrator. It goes through only when no suspension blocker stands in its way; the administrator resolves the blockers from the warning dialog without leaving the suspension.
+_Avoid_: deactivation, member termination
+
+**Suspension blocker** (překážka ukončení členství):
+A reason the membership suspension cannot go through yet: a negative balance of the member's account, the member being the last owner or trainer of a group, or the last legal guardian of a group with minors. In a whole-group suspension, a minor's own negative balance or last ownership blocks too.
+_Avoid_: suspension warning, suspension error
+
+**Whole-group suspension** (pozastavení celé skupiny):
+Suspending the last legal guardian of a group together with all the group's minors, chosen instead of designating a successor guardian. It can be cancelled until the suspension is finished.
+_Avoid_: cascade suspension
+
 ### Membership fees
 
 **Fee year** (příspěvkový rok):
