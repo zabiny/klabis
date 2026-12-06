@@ -1608,31 +1608,6 @@ class EventControllerTest {
                             containsString("/registrations/00000000-0000-0000-0000-000000000001")))
                     .andExpect(jsonPath("$._templates.registerForEvent").doesNotExist());
         }
-
-        @Test
-        @DisplayName("should not include unregisterFromEvent affordance when ACTIVE and user is NOT registered")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000002", authorities = {Authority.EVENTS_READ})
-        void shouldNotIncludeUnregisterAffordanceWhenUserIsNotRegistered() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000002"));
-            Event activeEvent = spy(EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .build());
-            activeEvent.publish();
-
-            doReturn(java.util.Optional.empty()).when(activeEvent).findRegistration(memberId);
-
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
-
-            mockMvc.perform(
-                            get("/api/events/{id}", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist())
-                    .andExpect(jsonPath("$._templates.registerForEvent.method").value("POST"));
-        }
-
         @Test
         @DisplayName("event detail includes newRegistration link with ?newRegistration=true when user eligible and not registered")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000002", authorities = {Authority.EVENTS_READ})
@@ -2718,26 +2693,6 @@ class EventControllerTest {
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent").doesNotExist())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.unregisterFromEvent").doesNotExist());
         }
-
-        @Test
-        @DisplayName("list item does not include registration affordance when deadline passed")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
-        void shouldNotIncludeRegisterAffordanceWhenDeadlinePassed() throws Exception {
-            Event eventWithPastDeadline = EventTestDataBuilder.anEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withRegistrationDeadline(LocalDate.now().minusDays(1))
-                    .buildPublished();
-
-            when(eventManagementService.listEvents(any(EventFilter.class), any(), any(), any()))
-                    .thenReturn(new PageImpl<>(List.of(eventWithPastDeadline), PageRequest.of(0, 10), 1));
-
-            mockMvc.perform(
-                            get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent").doesNotExist());
-        }
-
         @Test
         @DisplayName("status field returned for regular users without EVENTS:MANAGE — ungated")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})

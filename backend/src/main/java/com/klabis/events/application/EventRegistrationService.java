@@ -16,21 +16,21 @@ import java.util.List;
 public class EventRegistrationService implements EventRegistrationPort {
 
     private final EventRepository eventRepository;
-    private final MemberRegistrationSanctionPort sanctionPort;
+    private final RegistrationEligibility eligibility;
 
-    EventRegistrationService(EventRepository eventRepository, MemberRegistrationSanctionPort sanctionPort) {
+    EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility) {
         this.eventRepository = eventRepository;
-        this.sanctionPort = sanctionPort;
+        this.eligibility = eligibility;
     }
 
     @Override
     public void registerMember(@NonNull EventId eventId, @NonNull MemberId memberId, Event.RegisterCommand command) {
-        if (sanctionPort.isMemberBlocked(memberId)) {
-            throw new MemberRegistrationBlockedException(memberId);
-        }
-
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
+
+        if (eligibility.of(event, memberId).refusalOf(RegistrationAction.REGISTER).filter(Refusal.MEMBER_BLOCKED::equals).isPresent()) {
+            throw new MemberRegistrationBlockedException(memberId);
+        }
 
         event.registerMember(memberId, command);
         eventRepository.save(event);

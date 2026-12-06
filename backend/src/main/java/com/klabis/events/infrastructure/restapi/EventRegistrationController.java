@@ -3,7 +3,6 @@ package com.klabis.events.infrastructure.restapi;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.mvc.MvcComponent;
-import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.users.Authority;
@@ -11,7 +10,8 @@ import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventRegistrationPort;
-import com.klabis.events.application.MemberRegistrationSanctionPort;
+import com.klabis.events.application.RegistrationAction;
+import com.klabis.events.application.RegistrationEligibility;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.RegistrationNotFoundException;
@@ -28,7 +28,6 @@ import com.klabis.sync.infrastructure.restapi.SyncLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
-import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.server.ExposesResourceFor;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
@@ -233,9 +232,11 @@ class RegistrationSyncTargets {
 class RegistrationSummaryPostprocessor
         extends ModelWithDomainPostprocessor<RegistrationSummaryDto, EventRegistrationController.RegistrationView> {
 
+    private final RegistrationEligibility registrationEligibility;
     private final SyncLinks syncLinks;
 
-    RegistrationSummaryPostprocessor(SyncLinks syncLinks) {
+    RegistrationSummaryPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks) {
+        this.registrationEligibility = registrationEligibility;
         this.syncLinks = syncLinks;
     }
 
@@ -247,14 +248,9 @@ class RegistrationSummaryPostprocessor
 
         klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(rowMemberId, eventId, false))
                 .ifPresent(selfLinkBuilder -> {
-                    if (event.areRegistrationsOpen()) {
-                        dtoModel.add(selfLinkBuilder.withSelfRel()
-                                .andAffordances(klabisAffordWithOptions(
-                                        methodOn(EventRegistrationsApi.class).editRegistration(eventId, rowMemberId, null),
-                                        Map.of("categoryId", new HalFormsOptionsDef.Inline(EventAffordanceSupport.categoryInlineOptions(event))))));
-                    } else {
-                        dtoModel.add(selfLinkBuilder.withSelfRel());
-                    }
+                    dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
+                            registrationEligibility.of(event, view.memberId()), event, view.memberId(),
+                            List.of(RegistrationAction.EDIT)));
                 });
 
         RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), view.memberId());
@@ -287,11 +283,11 @@ class RegistrationListPostprocessor
 class RegistrationDetailsPostprocessor
         extends ModelWithDomainPostprocessor<RegistrationDto, EventRegistrationController.RegistrationView> {
 
-    private final MemberRegistrationSanctionPort sanctionPort;
+    private final RegistrationEligibility registrationEligibility;
     private final SyncLinks syncLinks;
 
-    RegistrationDetailsPostprocessor(MemberRegistrationSanctionPort sanctionPort, SyncLinks syncLinks) {
-        this.sanctionPort = sanctionPort;
+    RegistrationDetailsPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks) {
+        this.registrationEligibility = registrationEligibility;
         this.syncLinks = syncLinks;
     }
 
@@ -303,13 +299,11 @@ class RegistrationDetailsPostprocessor
 
         klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(memberId.value(), eventId, false))
                 .ifPresent(selfLinkBuilder -> {
-                    var selfLink = selfLinkBuilder.withSelfRel();
-                    if (view.prefill()) {
-                        selfLink = withRegisterAffordance(selfLink, event, memberId);
-                    } else {
-                        selfLink = withEditAndUnregisterAffordances(selfLink, event, memberId);
-                    }
-                    dtoModel.add(selfLink);
+                    List<RegistrationAction> rendered = view.prefill()
+                            ? List.of(RegistrationAction.REGISTER)
+                            : List.of(RegistrationAction.EDIT, RegistrationAction.UNREGISTER);
+                    dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
+                            registrationEligibility.of(event, memberId), event, memberId, rendered));
                 });
         klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
                 .map(l -> l.withRel("event"))
@@ -318,36 +312,5 @@ class RegistrationDetailsPostprocessor
         if (!view.prefill()) {
             RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), memberId);
         }
-    }
-
-    /**
-     * The prefill response belongs to a registration that does not exist yet — the only action it
-     * can offer is registering. The sanction is checked against the target member; whether the
-     * caller may register that member is decided by the operation's declared rule.
-     */
-    private Link withRegisterAffordance(Link selfLink, Event event, MemberId memberId) {
-        if (EventAffordanceSupport.shouldOfferRegistration(event)
-                && !sanctionPort.isMemberBlocked(memberId)) {
-            return selfLink.andAffordances(klabisAffordWithOptions(
-                    methodOn(EventRegistrationsApi.class).registerForEvent(event.getId().value(), memberId.value(), null),
-                    Map.of("categoryId", new HalFormsOptionsDef.Inline(EventAffordanceSupport.categoryInlineOptions(event)))));
-        }
-        return selfLink;
-    }
-
-    private Link withEditAndUnregisterAffordances(Link selfLink, Event event, MemberId memberId) {
-        if (event.areRegistrationsOpen()) {
-            selfLink = selfLink
-                    .andAffordances(klabisAffordWithOptions(
-                            methodOn(EventRegistrationsApi.class).editRegistration(event.getId().value(),
-                                    memberId.value(),
-                                    null),
-                            Map.of("categoryId", new HalFormsOptionsDef.Inline(EventAffordanceSupport.categoryInlineOptions(event)))));
-            selfLink = selfLink
-                    .andAffordances(klabisAfford(methodOn(EventRegistrationsApi.class).unregisterFromEvent(
-                            event.getId().value(),
-                            memberId.value())));
-        }
-        return selfLink;
     }
 }
