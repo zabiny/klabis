@@ -15,9 +15,8 @@ import {Banknote, Pencil, RefreshCw, Shield, UserCheck, UserX} from "lucide-reac
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
 import {labels} from "../../localization";
 import {SyncStatusIndicator} from "../../components/sync/SyncStatusIndicator.tsx";
-import {SuspendFormNote, SuspensionWarningDialog} from "./SuspensionWarningDialog.tsx";
+import {useMembershipSuspension} from "./useMembershipSuspension.tsx";
 import {formatPersonName} from "../../components/members/formatPersonName.ts";
-import {useSuspendMemberAction} from "./useSuspendMemberAction.ts";
 import {
     DEFAULT_MEMBER_STATUS,
     MembersFilterBar,
@@ -47,13 +46,11 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const importFromOrisTarget = importFromOrisTemplate?.target;
     const hasImportFromOris = !!importFromOrisTemplate;
 
-    const [suspendedMemberName, setSuspendedMemberName] = useState('');
-    const suspension = useSuspendMemberAction(suspendedMemberName);
+    const suspension = useMembershipSuspension();
 
     const actionDialog = useTemplateDialog({
         size: '2xl',
         title: (template, name) => template.title ?? name,
-        onSubmitError: suspension.onSubmitError,
     });
 
     const hasManageAuthority = resourceData._templates?.registerMember !== undefined;
@@ -132,8 +129,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                         className="text-red-600"
                         onClick={(e) => {
                             e.stopPropagation();
-                            setSuspendedMemberName(formatPersonName(member));
-                            actionDialog.open(suspendAction, {note: <SuspendFormNote/>});
+                            suspension.open(suspendAction, member);
                         }}
                     >
                         <UserX className="w-4 h-4"/>
@@ -241,18 +237,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
             />
 
             {actionDialog.dialog}
-            <SuspensionWarningDialog
-                warning={suspension.warning}
-                resolvedGroupIds={suspension.resolvedGroupIds}
-                cascadeGroupIds={suspension.cascadeGroupIds}
-                suspendedMemberName={suspension.suspendedMemberName}
-                isFinishing={suspension.isFinishing}
-                onClose={suspension.clearWarning}
-                onGroupResolved={suspension.markGroupResolved}
-                onCascadeChosen={suspension.chooseCascade}
-                onCascadeCancelled={suspension.cancelCascade}
-                onFinish={suspension.finishSuspension}
-            />
+            {suspension.dialog}
             <FinanceTransactionDialog
                 accountLink={transactionDialogAccount ?? {href: ''}}
                 isOpen={transactionDialogAccount !== null}

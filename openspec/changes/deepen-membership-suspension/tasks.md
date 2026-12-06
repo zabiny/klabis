@@ -8,9 +8,9 @@
 
 ## 2. Member list
 
-- [ ] 2.1 `MembersPage` switches to the module; suspension leaves the shared `actionDialog` (resume and other row actions stay); `SuspendFormNote` stops being exported (design D2, D4)
-- [ ] 2.2 `MembersPage.test.tsx`: guardian-note test removed (covered by the module test), row-action tests adjusted, one wiring test that the suspend button opens the suspension form
-- [ ] 2.3 Verify: frontend tests for `pages/members` green, `npm run build` passes
+- [x] 2.1 `MembersPage` switches to the module; suspension leaves the shared `actionDialog` (resume and other row actions stay); `SuspendFormNote` stops being exported (design D2, D4)
+- [x] 2.2 `MembersPage.test.tsx`: guardian-note test removed (covered by the module test), row-action tests adjusted, one wiring test that the suspend button opens the suspension form
+- [x] 2.3 Verify: frontend tests for `pages/members` green, `npm run build` passes
 
 ## 3. Verification
 

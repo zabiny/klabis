@@ -3,7 +3,12 @@ import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialo
 import type {HalTemplateAction} from '../../api/halResource';
 import {formatPersonName} from '../../components/members/formatPersonName';
 import {useSuspendMemberAction} from './useSuspendMemberAction';
-import {SuspendFormNote, SuspensionWarningDialog} from './SuspensionWarningDialog';
+import {labels} from '../../localization';
+import {SuspensionWarningDialog} from './SuspensionWarningDialog';
+
+const SuspendFormNote = () => (
+    <p className="text-text-secondary">{labels.suspensionWarning.suspendFormGuardianNote}</p>
+);
 
 type PersonName = Parameters<typeof formatPersonName>[0];
 

@@ -258,7 +258,6 @@ describe('MembersPage — row data rendering', () => {
         });
 
         it.each([
-            {action: 'suspend', button: /ukončit členství/i, template: 'suspendMember', title: 'Ukončit členství člena'},
             {action: 'resume', button: /reaktivovat/i, template: 'resumeMember', title: 'Reaktivace člena'},
         ])('opens $action dialog titled by the template title', ({button, template, title}) => {
             renderPageWithMembers([buildMemberRow({
@@ -269,20 +268,11 @@ describe('MembersPage — row data rendering', () => {
             expect(within(screen.getByRole('dialog')).getAllByRole('heading', {name: title})[0]).toBeInTheDocument();
         });
 
-        it('tells in the suspension form that a guardian with another guardian is removed from the guardians', () => {
+        it('opens the suspension form from the suspend row button', () => {
             renderPageWithMembers([suspendRow()]);
             fireEvent.click(screen.getByRole('button', {name: /ukončit členství/i}));
 
-            expect(within(screen.getByRole('dialog')).getByText(labels.suspensionWarning.suspendFormGuardianNote)).toBeInTheDocument();
-        });
-
-        it('does not show the guardian note in the resume dialog', () => {
-            renderPageWithMembers([buildMemberRow({
-                _templates: {resumeMember: mockHalFormsTemplate({method: 'POST', title: 'Reaktivace člena', properties: []})},
-            })]);
-            fireEvent.click(screen.getByRole('button', {name: /reaktivovat/i}));
-
-            expect(screen.queryByText(labels.suspensionWarning.suspendFormGuardianNote)).not.toBeInTheDocument();
+            expect(within(screen.getByRole('dialog')).getAllByRole('heading', {name: labels.dialogTitles.suspendMember})[0]).toBeInTheDocument();
         });
     });
 
