@@ -2,14 +2,12 @@ package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.members.MemberDto;
 import com.klabis.membershipfees.MembershipFeeGroupId;
-import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.MemberFeeHistoryPort;
 import com.klabis.membershipfees.domain.FeeGroupMembership;
 import com.klabis.membershipfees.domain.MembershipPaymentRule;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 // Response DTOs are generated from the spec (see build.gradle.kts openApiModule("membershipfees")),
@@ -42,17 +40,6 @@ final class MembershipFeesResponseMapper {
                             .fixedCurrency(f.amount().currency().getCurrencyCode())
                             .build();
         };
-    }
-
-    static MemberFeeChoiceResponse toResponse(UUID memberId, int year,
-                                              Optional<MembershipFeeGroupId> currentChoice,
-                                              Optional<MembershipFeeTypeId> recommended) {
-        return MemberFeeChoiceResponseBuilder.builder()
-                .memberId(memberId)
-                .year(year)
-                .currentGroupId(currentChoice.map(MembershipFeeGroupId::value).orElse(null))
-                .recommendedTypeId(recommended.map(MembershipFeeTypeId::value).orElse(null))
-                .build();
     }
 
     static MemberFeeHistoryResponse toResponse(List<MemberFeeHistoryPort.LevelAssignment> assignments) {

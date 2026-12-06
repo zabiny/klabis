@@ -12,7 +12,7 @@
 # deriver reads that marker to build the envelope; the generated Java returns the bare payload.
 # Same precedent as events.yaml's getEvent.
 #
-# MemberFeeChoice and MemberFeeSummary operations: getChoice, getFeeSummary and getFeeHistory
+# MemberFeeChoice and MemberFeeSummary operations: getFeeSummary and getFeeHistory
 # admit MEMBERS:MANAGE and MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE held over the member. chooseFeeType
 # and removeChoice admit only MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE: MEMBERS:MANAGE is deliberately
 # not an alternative, so administrators cannot choose on a member's behalf. The grant is
@@ -885,59 +885,6 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
   /api/members/{memberId}/fee-choice/{year}:
-    get:
-      operationId: getChoice
-      tags: [MemberFeeChoice]
-      summary: Get member's current fee level choice for a year
-      description: |
-        Returns the member's current fee group choice and the recommended type for the year, if
-        any.
-      security:
-        - KlabisAuth: [MEMBERS]
-      x-klabis-authority: [MEMBERS_MANAGE, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE]
-      parameters:
-        - $ref: '#/components/parameters/FeeChoiceMemberIdParam'
-        - $ref: '#/components/parameters/FeeChoiceYearParam'
-      responses:
-        '200':
-          description: Fee level choice retrieved successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MemberFeeChoiceResponse'
-          x-hal-links:
-            self:
-              description: This fee choice
-            currentGroup:
-              operation: getFeeGroup
-              description: Present when the member has a current fee group choice
-            recommendedType:
-              operation: getFeeType
-              description: Present when a recommended type exists for this year
-          x-hal-templates:
-            chooseFeeType:
-              operation: chooseFeeType
-              description: Choose a fee level for this year
-            removeChoice:
-              operation: removeChoice
-              description: Remove the fee level choice for this year
-        '400':
-          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
-        '401':
-          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
-        '403':
-          description: Forbidden - only the member, a MEMBERS:MANAGE holder or a legal guardian of the member can access the fee level choice
-          content:
-            application/problem+json:
-              schema:
-                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
-        '404':
-          $ref: './_shared/responses.yaml#/components/responses/NotFound'
-        '409':
-          $ref: './_shared/responses.yaml#/components/responses/Conflict'
-        '422':
-          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
-
     post:
       operationId: chooseFeeType
       tags: [MemberFeeChoice]
@@ -1502,23 +1449,6 @@ components:
           type: integer
           format: int32
 
-    MemberFeeChoiceResponse:
-      type: object
-      description: A member's fee level choice for a given year.
-      properties:
-        memberId:
-          type: string
-          format: uuid
-        year:
-          type: integer
-          format: int32
-        currentGroupId:
-          type: string
-          format: uuid
-        recommendedTypeId:
-          type: string
-          format: uuid
-
     ChooseFeeChoiceRequest:
       type: object
       required: [membershipFeeGroupId]
@@ -1543,7 +1473,7 @@ components:
         recommendedGroupId:
           description: >-
             Published group of the summary year derived from the member's type of the previous year;
-            matches the chooseFeeType options. Unlike MemberFeeChoiceResponse.recommendedTypeId, which is a catalog type id.
+            matches the chooseFeeType options.
           type: string
           format: uuid
 

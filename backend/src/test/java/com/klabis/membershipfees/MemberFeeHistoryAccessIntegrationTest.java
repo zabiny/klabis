@@ -155,21 +155,12 @@ class MemberFeeHistoryAccessIntegrationTest {
                 .with(user).accept(MediaTypes.HAL_FORMS_JSON_VALUE));
     }
 
-    private ResultActions getChoice(Member target, RequestPostProcessor user) throws Exception {
-        return mockMvc.perform(get("/api/members/{id}/fee-choice/{year}", target.getId().uuid(), CURRENT_YEAR)
-                .with(user).accept(MediaTypes.HAL_FORMS_JSON_VALUE));
-    }
-
     private void assertGuardianReadsCurrentLevelOfMinorOnly(RequestPostProcessor guardian, Member minor)
             throws Exception {
         getSummary(minor, guardian)
                 .andExpect(status().isOk());
-        getChoice(minor, guardian)
-                .andExpect(status().isOk());
 
         getSummary(member, guardian)
-                .andExpect(status().isForbidden());
-        getChoice(member, guardian)
                 .andExpect(status().isForbidden());
     }
 
@@ -227,8 +218,6 @@ class MemberFeeHistoryAccessIntegrationTest {
     void administratorReadsCurrentLevel() throws Exception {
         getSummary(member, CURRENT_USER)
                 .andExpect(status().isOk());
-        getChoice(member, CURRENT_USER)
-                .andExpect(status().isOk());
     }
 
     @Test
@@ -236,8 +225,6 @@ class MemberFeeHistoryAccessIntegrationTest {
     @DisplayName("ordinary member is forbidden to read another member's current level")
     void ordinaryMemberIsForbiddenToReadCurrentLevel() throws Exception {
         getSummary(member, CURRENT_USER)
-                .andExpect(status().isForbidden());
-        getChoice(member, CURRENT_USER)
                 .andExpect(status().isForbidden());
     }
 

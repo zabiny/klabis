@@ -55,16 +55,7 @@ class MemberFeeHistoryService implements MemberFeeHistoryPort {
                 .findFirst();
     }
 
-    @Transactional(readOnly = true)
-    @Override
-    public Optional<MembershipFeeGroupId> getCurrentChoice(MemberId memberId, int year) {
-        return groupRepository.findByMemberAndYear(memberId, year)
-                .map(MembershipFeeGroup::getId);
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Optional<MembershipFeeTypeId> getRecommendedTypeForYear(MemberId memberId, int year) {
+    private Optional<MembershipFeeTypeId> getRecommendedTypeForYear(MemberId memberId, int year) {
         return groupRepository.findByMemberAndYear(memberId, year - 1)
                 .map(MembershipFeeGroup::getSourceTypeId)
                 .filter(lastYearTypeId -> groupRepository.existsByYearAndSourceTypeId(year, lastYearTypeId));

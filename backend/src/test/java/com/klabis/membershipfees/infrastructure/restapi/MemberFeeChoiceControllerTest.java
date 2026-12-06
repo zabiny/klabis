@@ -4,10 +4,7 @@ import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.common.users.Authority;
-import com.klabis.membershipfees.MembershipFeeGroupId;
-import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
-import com.klabis.membershipfees.application.MemberFeeHistoryPort;
 import com.klabis.membershipfees.domain.VotingClosedException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,14 +13,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("MemberFeeChoiceController API tests")
@@ -34,7 +29,6 @@ class MemberFeeChoiceControllerTest {
     private static final UUID MEMBER_UUID = UUID.fromString(MEMBER_ID_STR);
     private static final String OTHER_MEMBER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final UUID GROUP_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
-    private static final UUID LEVEL_UUID = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
     private static final int YEAR = 2026;
 
     @Autowired
@@ -42,84 +36,6 @@ class MemberFeeChoiceControllerTest {
 
     @Autowired
     private FeeYearLifecyclePort feeYearLifecyclePort;
-
-    @Autowired
-    private MemberFeeHistoryPort memberFeeHistoryPort;
-
-    @Nested
-    @DisplayName("GET /api/members/{memberId}/fee-choice/{year}")
-    class GetChoiceTests {
-
-        @Test
-        @DisplayName("should return 200 with current choice when member has chosen")
-        @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
-        void shouldReturnCurrentChoice() throws Exception {
-            when(memberFeeHistoryPort.getCurrentChoice(any(), eq(YEAR)))
-                    .thenReturn(Optional.of(new MembershipFeeGroupId(GROUP_UUID)));
-            when(memberFeeHistoryPort.getRecommendedTypeForYear(any(), eq(YEAR)))
-                    .thenReturn(Optional.empty());
-
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.memberId").value(MEMBER_ID_STR))
-                    .andExpect(jsonPath("$.year").value(YEAR))
-                    .andExpect(jsonPath("$.currentGroupId").value(GROUP_UUID.toString()));
-        }
-
-        @Test
-        @DisplayName("should return recommended default when no current choice")
-        @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
-        void shouldReturnRecommendedDefault() throws Exception {
-            when(memberFeeHistoryPort.getCurrentChoice(any(), eq(YEAR)))
-                    .thenReturn(Optional.empty());
-            when(memberFeeHistoryPort.getRecommendedTypeForYear(any(), eq(YEAR)))
-                    .thenReturn(Optional.of(new MembershipFeeTypeId(LEVEL_UUID)));
-
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.currentGroupId").doesNotExist())
-                    .andExpect(jsonPath("$.recommendedTypeId").value(LEVEL_UUID.toString()));
-        }
-
-        @Test
-        @DisplayName("should return 403 when member accesses another member's choice")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldReturn403WhenAccessingOtherMember() throws Exception {
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return another member's choice for MEMBERS:MANAGE holder")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.MEMBERS_MANAGE)
-        void shouldReturnChoiceToManagerOfOtherMember() throws Exception {
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk());
-        }
-
-        @Test
-        @DisplayName("should include choose and remove affordances")
-        @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
-        void shouldIncludeAffordances() throws Exception {
-            when(memberFeeHistoryPort.getCurrentChoice(any(), eq(YEAR))).thenReturn(Optional.empty());
-            when(memberFeeHistoryPort.getRecommendedTypeForYear(any(), eq(YEAR))).thenReturn(Optional.empty());
-
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.chooseFeeType").exists())
-                    .andExpect(jsonPath("$._templates.removeChoice").exists());
-        }
-    }
 
     @Nested
     @DisplayName("POST /api/members/{memberId}/fee-choice/{year}")

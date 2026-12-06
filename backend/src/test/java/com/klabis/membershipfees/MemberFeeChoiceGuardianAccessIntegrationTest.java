@@ -147,11 +147,6 @@ class MemberFeeChoiceGuardianAccessIntegrationTest {
                 .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
     }
 
-    private ResultActions getChoice(Member target, RequestPostProcessor user) throws Exception {
-        return mockMvc.perform(get("/api/members/{id}/fee-choice/{year}", target.getId().uuid(), YEAR).with(user)
-                .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
-    }
-
     private void chooseFeeType(Member target, RequestPostProcessor user, int expectedStatus) throws Exception {
         mockMvc.perform(post("/api/members/{id}/fee-choice/{year}", target.getId().uuid(), YEAR).with(user)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -227,10 +222,6 @@ class MemberFeeChoiceGuardianAccessIntegrationTest {
         getSummary(minor, CURRENT_USER)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentGroup.id").value(groupId))
-                .andExpect(jsonPath("$._templates.chooseFeeType").doesNotExist())
-                .andExpect(jsonPath("$._templates.removeChoice").doesNotExist());
-        getChoice(minor, CURRENT_USER)
-                .andExpect(status().isOk())
                 .andExpect(jsonPath("$._templates.chooseFeeType").doesNotExist())
                 .andExpect(jsonPath("$._templates.removeChoice").doesNotExist());
     }

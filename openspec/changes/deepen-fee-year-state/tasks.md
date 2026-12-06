@@ -22,9 +22,9 @@
 
 ## 3. Remove the unused fee choice resource
 
-- [ ] 3.1 Remove `getChoice` from `docs/openapi/spec/membershipfees.yaml`; regenerate the bundle and the frontend types (design D6)
-- [ ] 3.2 Remove `MemberFeeChoiceController.getChoice`, `FeeChoiceView`, `MemberFeeChoiceDetailsPostprocessor` and any port query or mapper only they use, plus their tests; `chooseFeeType` / `removeChoice` stay
-- [ ] 3.3 Verify: membershipfees module tests green; `npm run build` in `frontend` passes
+- [x] 3.1 Remove `getChoice` from `docs/openapi/spec/membershipfees.yaml`; regenerate the bundle and the frontend types (design D6)
+- [x] 3.2 Remove `MemberFeeChoiceController.getChoice`, `FeeChoiceView`, `MemberFeeChoiceDetailsPostprocessor` and any port query or mapper only they use, plus their tests; `chooseFeeType` / `removeChoice` stay
+- [x] 3.3 Verify: membershipfees module tests green; `npm run build` in `frontend` passes
 
 ## 4. Verification
 
