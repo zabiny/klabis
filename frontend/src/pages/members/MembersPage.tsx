@@ -47,7 +47,8 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const importFromOrisTarget = importFromOrisTemplate?.target;
     const hasImportFromOris = !!importFromOrisTemplate;
 
-    const suspension = useSuspendMemberAction();
+    const [suspendedMemberName, setSuspendedMemberName] = useState('');
+    const suspension = useSuspendMemberAction(suspendedMemberName);
 
     const actionDialog = useTemplateDialog({
         size: '2xl',
@@ -131,7 +132,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                         className="text-red-600"
                         onClick={(e) => {
                             e.stopPropagation();
-                            suspension.startSuspension(formatPersonName(member));
+                            setSuspendedMemberName(formatPersonName(member));
                             actionDialog.open(suspendAction, {note: <SuspendFormNote/>});
                         }}
                     >

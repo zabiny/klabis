@@ -1,4 +1,4 @@
-import {useMemo, useRef, useState} from "react";
+import {useMemo, useState} from "react";
 import {useAuthorizedMutation} from "../../hooks/useAuthorizedFetch";
 import {useToast} from "../../contexts/toastContext";
 import {describeError, labels, savedMessage} from "../../localization";
@@ -12,7 +12,6 @@ export interface UseSuspendMemberActionResult {
     cascadeGroupIds: ReadonlySet<string>;
     isFinishing: boolean;
     clearWarning: () => void;
-    startSuspension: (memberName: string) => void;
     markGroupResolved: (groupId: string) => void;
     chooseCascade: (groupId: string) => void;
     cancelCascade: (groupId: string) => void;
@@ -28,12 +27,11 @@ export interface UseSuspendMemberActionResult {
  *
  * Unknown errors return undefined so that HalFormDisplay falls back to its default error handling.
  */
-export const useSuspendMemberAction = (): UseSuspendMemberActionResult => {
+export const useSuspendMemberAction = (memberName: string): UseSuspendMemberActionResult => {
     const [blocked, setBlocked] = useState<SuspensionBlockedWarning | null>(null);
     const [pending, setPending] = useState<{request: SubmittedRequest | null; memberName: string}>({request: null, memberName: ''});
     const [resolvedGroupIds, setResolvedGroupIds] = useState<ReadonlySet<string>>(new Set());
     const [cascadeGroups, setCascadeGroups] = useState<ReadonlyMap<string, AffectedGroup>>(new Map());
-    const nextMemberName = useRef('');
     const {mutate, isPending} = useAuthorizedMutation({method: 'POST'});
     const {addToast} = useToast();
 
@@ -54,7 +52,7 @@ export const useSuspendMemberAction = (): UseSuspendMemberActionResult => {
         if (!parsed) return undefined;
 
         setBlocked(parsed);
-        setPending({request: submitted ?? null, memberName: nextMemberName.current});
+        setPending({request: submitted ?? null, memberName});
         setResolvedGroupIds(new Set());
         setCascadeGroups(new Map());
         return true;
@@ -95,9 +93,6 @@ export const useSuspendMemberAction = (): UseSuspendMemberActionResult => {
         cascadeGroupIds,
         isFinishing: isPending,
         clearWarning: () => setBlocked(null),
-        startSuspension: (memberName) => {
-            nextMemberName.current = memberName;
-        },
         markGroupResolved: (groupId) => setResolvedGroupIds(prev => new Set(prev).add(groupId)),
         chooseCascade,
         cancelCascade: (groupId) => setCascadeGroups(prev => {

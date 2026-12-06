@@ -1,10 +1,10 @@
 ## 1. Membership suspension module and member detail
 
-- [ ] 1.1 Red: `useMembershipSuspension.test.tsx` — `open` shows the suspension form with the guardian note; a 409 shows the warning and the whole-group confirmation names the member passed to `open`; a successful submit shows no warning (design D5)
-- [ ] 1.2 Green: `pages/members/useMembershipSuspension.tsx` with `{open(suspendAction, member), dialog}` owning the form dialog, the warning state and `SuspensionWarningDialog` (design D1, D2)
-- [ ] 1.3 Name passed at `open`: remove `startSuspension` and the `nextMemberName` ref from the warning-state logic; adapt its tests (design D3)
-- [ ] 1.4 `MemberDetailPage` switches to the module; its own `suspendDialog`, `SuspensionWarningDialog` and `SuspendFormNote` usage are removed; the guardian-note page test moves to the module test, one wiring test stays (design D5)
-- [ ] 1.5 Verify: frontend tests for `pages/members` green, `npm run build` passes
+- [x] 1.1 Red: `useMembershipSuspension.test.tsx` — `open` shows the suspension form with the guardian note; a 409 shows the warning and the whole-group confirmation names the member passed to `open`; a successful submit shows no warning (design D5)
+- [x] 1.2 Green: `pages/members/useMembershipSuspension.tsx` with `{open(suspendAction, member), dialog}` owning the form dialog, the warning state and `SuspensionWarningDialog` (design D1, D2)
+- [x] 1.3 Name passed at `open`: remove `startSuspension` and the `nextMemberName` ref from the warning-state logic; adapt its tests (design D3)
+- [x] 1.4 `MemberDetailPage` switches to the module; its own `suspendDialog`, `SuspensionWarningDialog` and `SuspendFormNote` usage are removed; the guardian-note page test moves to the module test, one wiring test stays (design D5)
+- [x] 1.5 Verify: frontend tests for `pages/members` green, `npm run build` passes
 
 ## 2. Member list
 

@@ -25,8 +25,18 @@ beforeEach(() => {
 });
 
 describe('useSuspendMemberAction', () => {
+    it('keeps the member name given to the hook as the suspended member of a 409', () => {
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
+
+        act(() => {
+            result.current.onSubmitError(groups409(), request);
+        });
+
+        expect(result.current.suspendedMemberName).toBe('Jan Novák');
+    });
+
     it('stores groups and debt from a 409 and reports it handled', () => {
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
 
         let handled: true | undefined;
         act(() => {
@@ -38,7 +48,7 @@ describe('useSuspendMemberAction', () => {
     });
 
     it('handles a debt-only 409', () => {
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
 
         act(() => {
             result.current.onSubmitError(debt409(), request);
@@ -48,7 +58,7 @@ describe('useSuspendMemberAction', () => {
     });
 
     it('ignores unknown errors so default error handling applies', () => {
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
 
         let handled: true | undefined;
         act(() => {
@@ -63,7 +73,7 @@ describe('useSuspendMemberAction', () => {
     });
 
     it('clearWarning closes the warning', () => {
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
         act(() => {
             result.current.onSubmitError(groups409(), request);
         });
@@ -76,7 +86,7 @@ describe('useSuspendMemberAction', () => {
     });
 
     it('finishSuspension resubmits the stored request', () => {
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
         act(() => {
             result.current.onSubmitError(groups409(), request);
         });
@@ -90,7 +100,7 @@ describe('useSuspendMemberAction', () => {
 
     it('closes the warning after a successful resubmission', () => {
         mutate.mockImplementation((_r, opts) => opts.onSuccess({data: null, location: null}));
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
         act(() => {
             result.current.onSubmitError(groups409(), request);
         });
@@ -104,7 +114,7 @@ describe('useSuspendMemberAction', () => {
 
     it('rebuilds the warning and forgets resolved groups on a repeated 409', () => {
         mutate.mockImplementation((_r, opts) => opts.onError(debt409()));
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
         act(() => {
             result.current.onSubmitError(groups409(), request);
         });
@@ -122,7 +132,7 @@ describe('useSuspendMemberAction', () => {
     });
 
     it('keeps the request of the latest 409 for resubmission', () => {
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
         act(() => {
             result.current.onSubmitError(groups409(), request);
         });
@@ -139,7 +149,7 @@ describe('useSuspendMemberAction', () => {
     });
 
     it('tracks several resolved groups independently', () => {
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
         act(() => {
             result.current.markGroupResolved('g1');
         });
@@ -151,7 +161,7 @@ describe('useSuspendMemberAction', () => {
     });
 
     it('drops the stored request when an error arrives without one', () => {
-        const {result} = renderHook(() => useSuspendMemberAction());
+        const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
         act(() => {
             result.current.onSubmitError(groups409(), request);
         });
@@ -167,7 +177,7 @@ describe('useSuspendMemberAction', () => {
     });
     describe('whole legal guardian group suspension', () => {
         it('resubmits the stored request with the chosen cascadeGroupIds', () => {
-            const {result} = renderHook(() => useSuspendMemberAction());
+            const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
             act(() => {
                 result.current.onSubmitError(groups409(), request);
             });
@@ -186,7 +196,7 @@ describe('useSuspendMemberAction', () => {
         });
 
         it('does not send cascadeGroupIds when none is chosen', () => {
-            const {result} = renderHook(() => useSuspendMemberAction());
+            const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
             act(() => {
                 result.current.onSubmitError(groups409(), request);
             });
@@ -199,7 +209,7 @@ describe('useSuspendMemberAction', () => {
         });
 
         it('drops a cancelled group from the resubmission', () => {
-            const {result} = renderHook(() => useSuspendMemberAction());
+            const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
             act(() => {
                 result.current.onSubmitError(groups409(), request);
             });
@@ -225,7 +235,7 @@ describe('useSuspendMemberAction', () => {
 
         it('keeps the chosen cascade and its row when the resubmission is blocked by dependents', () => {
             mutate.mockImplementation((_r, opts) => opts.onError(dependentsOnly409()));
-            const {result} = renderHook(() => useSuspendMemberAction());
+            const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
             act(() => {
                 result.current.onSubmitError(new ApiError(409, {params: {groups: {affectedGroups: [legal]}}}), request);
             });
@@ -247,7 +257,7 @@ describe('useSuspendMemberAction', () => {
                 groups: {affectedGroups: [legal]},
                 dependentMembers: [{memberId: 'k1', memberName: 'Anna Nováková', debt}],
             }})));
-            const {result} = renderHook(() => useSuspendMemberAction());
+            const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
             act(() => {
                 result.current.onSubmitError(new ApiError(409, {params: {groups: {affectedGroups: [legal]}}}), request);
             });
@@ -263,7 +273,7 @@ describe('useSuspendMemberAction', () => {
         });
 
         it('starts fresh when a new form submission is blocked', () => {
-            const {result} = renderHook(() => useSuspendMemberAction());
+            const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
             act(() => {
                 result.current.onSubmitError(new ApiError(409, {params: {groups: {affectedGroups: [legal]}}}), request);
             });
@@ -280,7 +290,7 @@ describe('useSuspendMemberAction', () => {
         });
 
         it('handles a 409 that carries only dependent member blockers', () => {
-            const {result} = renderHook(() => useSuspendMemberAction());
+            const {result} = renderHook(() => useSuspendMemberAction('Jan Novák'));
 
             let handled: true | undefined;
             act(() => {
