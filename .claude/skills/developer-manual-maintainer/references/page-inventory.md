@@ -33,7 +33,7 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 
 ### `03-services.html` — Aplikační vrstva (services)
 - Konvence application services (@PrimaryPort, inner records, @Transactional, naming)
-- Sdílené services v `common.users`: `UserService`, `PermissionService`, `PasswordSetupService`, `AuthorizationQueryService`
+- Sdílené services v `common.users`: `UserService`, `PermissionService`, `PasswordSetupService`
 - `EncryptionService` (mimo persistenci)
 
 **Zdroj:** `backend/src/main/java/com/klabis/common/users/UserService.java`, `common/users/application/*Service.java`, `common/encryption/EncryptionService.java`, `members/application/*Port.java` (jako příklady konvence)

@@ -26,7 +26,7 @@ Vše v `backend/src/main/java/com/klabis/common/` — celý package:
 - `common.templating` — TemplateRenderer
 - `common.ui` — HalFormsSupport, RootController, EntityModelWithDomain, SpaFallbackController
 - `common.usergroup` — UserGroup, GroupMembership, Invitation, WithInvitations
-- `common.users` — Authority enum, HasAuthority, UserId, UserService, PermissionService, PasswordSetupService, AuthorizationQueryService, User aggregate
+- `common.users` — Authority enum, HasAuthority, UserId, UserService, PermissionService, PasswordSetupService, User aggregate
 - `common.validation` — @ValidOptionalSize
 
 ### Framework-like části `members` modulu
