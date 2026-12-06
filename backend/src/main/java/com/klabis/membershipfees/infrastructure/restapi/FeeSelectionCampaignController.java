@@ -8,6 +8,7 @@ import com.klabis.membershipfees.application.CampaignStatusFilter;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
+import com.klabis.membershipfees.domain.FeeYearState;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.core.convert.ConversionService;
@@ -121,13 +122,11 @@ class FeeSelectionCampaignDetailsPostprocessor
         klabisLinkTo(methodOn(FeeSelectionCampaignsApi.class).getPublication(id))
                 .map(link -> {
                     var self = link.withSelfRel();
-                    if (!publication.isClosed(today)) {
+                    if (publication.stateOn(today) == FeeYearState.OPEN) {
                         self = self.andAffordances(klabisAfford(
                                 methodOn(FeeSelectionCampaignsApi.class).changeDeadline(id, null)));
-                        if (!publication.isProcessed()) {
-                            self = self.andAffordances(klabisAfford(
-                                    methodOn(FeeSelectionCampaignsApi.class).closeCampaign(id)));
-                        }
+                        self = self.andAffordances(klabisAfford(
+                                methodOn(FeeSelectionCampaignsApi.class).closeCampaign(id)));
                     }
                     return self;
                 })

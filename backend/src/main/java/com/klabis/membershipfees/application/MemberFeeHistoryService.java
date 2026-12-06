@@ -4,6 +4,7 @@ import com.klabis.members.MemberId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.domain.FeeSelectionCampaignRepository;
+import com.klabis.membershipfees.domain.FeeYearState;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
 import com.klabis.membershipfees.domain.MembershipFeeGroupRepository;
 import org.jmolecules.ddd.annotation.Service;
@@ -35,7 +36,7 @@ class MemberFeeHistoryService implements MemberFeeHistoryPort {
     public CurrentLevelInfo getCurrentLevelInfo(MemberId memberId, int year) {
         Optional<MembershipFeeGroup> currentGroup = groupRepository.findByMemberAndYear(memberId, year);
         boolean votingOpen = publicationRepository.findByYear(year)
-                .map(pub -> !pub.isClosed(LocalDate.now(clock)))
+                .map(pub -> pub.stateOn(LocalDate.now(clock)) == FeeYearState.OPEN)
                 .orElse(false);
 
         if (currentGroup.isPresent()) {

@@ -93,53 +93,47 @@ class FeeSelectionCampaignTest {
     }
 
     @Nested
-    @DisplayName("isClosed()")
-    class IsClosed {
+    @DisplayName("stateOn()")
+    class StateOn {
 
-        @Test
-        @DisplayName("should return true when today is after voting deadline")
-        void shouldReturnTrueWhenAfterDeadline() {
-            var publication = FeeSelectionCampaign.publish(YEAR, DEADLINE, List.of(buildLevel("Dospělý"))).publication();
-            LocalDate dayAfterDeadline = DEADLINE.plusDays(1);
-
-            assertThat(publication.isClosed(dayAfterDeadline)).isTrue();
+        private FeeSelectionCampaign campaign() {
+            return FeeSelectionCampaign.publish(YEAR, DEADLINE, List.of(buildLevel("Dospělý"))).publication();
         }
 
         @Test
-        @DisplayName("should return false when today is on the voting deadline")
-        void shouldReturnFalseOnDeadline() {
-            var publication = FeeSelectionCampaign.publish(YEAR, DEADLINE, List.of(buildLevel("Dospělý"))).publication();
-
-            assertThat(publication.isClosed(DEADLINE)).isFalse();
+        @DisplayName("should be OPEN the day before the voting deadline")
+        void shouldBeOpenDayBeforeDeadline() {
+            assertThat(campaign().stateOn(DEADLINE.minusDays(1))).isEqualTo(FeeYearState.OPEN);
         }
 
         @Test
-        @DisplayName("should return false when today is before voting deadline")
-        void shouldReturnFalseBeforeDeadline() {
-            var publication = FeeSelectionCampaign.publish(YEAR, DEADLINE, List.of(buildLevel("Dospělý"))).publication();
-            LocalDate dayBeforeDeadline = DEADLINE.minusDays(1);
-
-            assertThat(publication.isClosed(dayBeforeDeadline)).isFalse();
+        @DisplayName("should be OPEN on the voting deadline")
+        void shouldBeOpenOnDeadline() {
+            assertThat(campaign().stateOn(DEADLINE)).isEqualTo(FeeYearState.OPEN);
         }
 
         @Test
-        @DisplayName("should return true when manually closed (markProcessed) before deadline")
-        void shouldReturnTrueWhenManuallyClosedBeforeDeadline() {
-            var publication = FeeSelectionCampaign.publish(YEAR, DEADLINE, List.of(buildLevel("Dospělý"))).publication();
-            LocalDate beforeDeadline = DEADLINE.minusDays(5);
-            publication.markProcessed(Instant.now());
-
-            assertThat(publication.isClosed(beforeDeadline)).isTrue();
+        @DisplayName("should be CLOSED the day after the voting deadline when not processed")
+        void shouldBeClosedDayAfterDeadline() {
+            assertThat(campaign().stateOn(DEADLINE.plusDays(1))).isEqualTo(FeeYearState.CLOSED);
         }
 
         @Test
-        @DisplayName("should return true when deadline passed but not yet processed by scheduler")
-        void shouldReturnTrueWhenDeadlinePassedButNotProcessed() {
-            var publication = FeeSelectionCampaign.publish(YEAR, DEADLINE, List.of(buildLevel("Dospělý"))).publication();
-            LocalDate dayAfterDeadline = DEADLINE.plusDays(1);
+        @DisplayName("should be PROCESSED before the deadline when closed manually")
+        void shouldBeProcessedBeforeDeadline() {
+            var campaign = campaign();
+            campaign.markProcessed(Instant.now());
 
-            assertThat(publication.isProcessed()).isFalse();
-            assertThat(publication.isClosed(dayAfterDeadline)).isTrue();
+            assertThat(campaign.stateOn(DEADLINE.minusDays(5))).isEqualTo(FeeYearState.PROCESSED);
+        }
+
+        @Test
+        @DisplayName("should be PROCESSED after the deadline when processed")
+        void shouldBeProcessedAfterDeadline() {
+            var campaign = campaign();
+            campaign.markProcessed(Instant.now());
+
+            assertThat(campaign.stateOn(DEADLINE.plusDays(1))).isEqualTo(FeeYearState.PROCESSED);
         }
     }
 

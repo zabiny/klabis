@@ -58,7 +58,6 @@ class FeeYearLifecycleServiceTest {
     private static final int FEE_YEAR = 2026;
     private static final BigDecimal FEE_AMOUNT = new BigDecimal("1200.00");
     private static final LocalDate CHOICE_TODAY = LocalDate.of(FEE_YEAR, 3, 15);
-    private static final LocalDate CHOICE_GROUP_DEADLINE = CHOICE_TODAY.plusDays(30);
 
     @Mock
     private FeeSelectionCampaignRepository campaignRepository;
@@ -87,33 +86,34 @@ class FeeYearLifecycleServiceTest {
 
     private FeeYearLifecycleService newTestedInstance() {
         return new FeeYearLifecycleService(
-                campaignRepository, allMembersPort, groupRepository, eventPublisher, chargePort, markerRepository, clock);
+                campaignRepository, allMembersPort, groupRepository, eventPublisher, chargePort, markerRepository,
+                new FeeYearStates(campaignRepository, clock), clock);
     }
 
-    private MembershipFeeGroup buildGroup(MembershipFeeTypeId levelId, String name, LocalDate votingDeadline,
+    private MembershipFeeGroup buildGroup(MembershipFeeTypeId levelId, String name,
                                           PublishedLevelStatus status, Set<FeeGroupMembership> memberships) {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(UUID.randomUUID()),
-                levelId, name, FEE_YEAR, votingDeadline,
+                levelId, name, FEE_YEAR,
                 Money.ofCzk(FEE_AMOUNT),
                 status, List.of(), memberships, null);
     }
 
     private MembershipFeeGroup buildFrozenGroup(MembershipFeeTypeId levelId) {
-        return buildGroup(levelId, "Frozen Group", DEADLINE, PublishedLevelStatus.FROZEN, Set.of());
+        return buildGroup(levelId, "Frozen Group", PublishedLevelStatus.FROZEN, Set.of());
     }
 
     private MembershipFeeGroup buildEditableGroup(MembershipFeeTypeId levelId) {
-        return buildGroup(levelId, "Editable Group", DEADLINE, PublishedLevelStatus.EDITABLE, Set.of());
+        return buildGroup(levelId, "Editable Group", PublishedLevelStatus.EDITABLE, Set.of());
     }
 
     private MembershipFeeGroup buildChoiceGroup(MembershipFeeTypeId levelId) {
-        return buildGroup(levelId, "Test Group", CHOICE_GROUP_DEADLINE, PublishedLevelStatus.EDITABLE, Set.of());
+        return buildGroup(levelId, "Test Group", PublishedLevelStatus.EDITABLE, Set.of());
     }
 
     private MembershipFeeGroup buildYearlyFeeGroup(int year, Money yearlyFee, Set<FeeGroupMembership> memberships) {
         return MembershipFeeGroup.reconstruct(
-                new MembershipFeeGroupId(UUID.randomUUID()), LEVEL_ID_A, "Youth", year, DEADLINE,
+                new MembershipFeeGroupId(UUID.randomUUID()), LEVEL_ID_A, "Youth", year,
                 yearlyFee, PublishedLevelStatus.EDITABLE, List.of(), memberships, null);
     }
 
@@ -127,7 +127,7 @@ class FeeYearLifecycleServiceTest {
 
     private FeeSelectionCampaign buildClosedPublication(int year) {
         return FeeSelectionCampaign.reconstruct(
-                new FeeSelectionCampaignId(UUID.randomUUID()), year, LocalDate.now().minusDays(1), null, List.of());
+                new FeeSelectionCampaignId(UUID.randomUUID()), year, DEADLINE, null, List.of());
     }
 
     private FeeSelectionCampaign buildProcessedPublication() {
@@ -138,6 +138,10 @@ class FeeYearLifecycleServiceTest {
     private FeeSelectionCampaign buildOpenCampaign() {
         return FeeSelectionCampaign.reconstruct(
                 new FeeSelectionCampaignId(UUID.randomUUID()), FEE_YEAR, LocalDate.now().plusDays(30), null, List.of());
+    }
+
+    private FeeSelectionCampaign campaignWithDeadline(LocalDate deadline) {
+        return FeeSelectionCampaign.reconstruct(CAMPAIGN_ID, FEE_YEAR, deadline, null, List.of());
     }
 
     private FeeSelectionCampaign buildChoiceCampaign() {
@@ -270,7 +274,7 @@ class FeeYearLifecycleServiceTest {
         @Test
         @DisplayName("should do nothing")
         void shouldDoNothing() {
-            when(campaignRepository.findUnprocessedClosedPublications(DAY_AFTER_DEADLINE))
+            when(campaignRepository.findAll())
                     .thenReturn(List.of());
 
             testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
@@ -290,7 +294,7 @@ class FeeYearLifecycleServiceTest {
             groupWithMemberWithChoice = buildYearlyFeeGroup(
                     FEE_YEAR, Money.ofCzk(BigDecimal.valueOf(500)), membershipOf(MEMBER_WITH_CHOICE, FEE_YEAR));
 
-            when(campaignRepository.findUnprocessedClosedPublications(DAY_AFTER_DEADLINE))
+            when(campaignRepository.findAll())
                     .thenReturn(List.of(buildClosedPublication()));
             when(groupRepository.findByYear(FEE_YEAR))
                     .thenReturn(List.of(groupWithMemberWithChoice));
@@ -405,7 +409,7 @@ class FeeYearLifecycleServiceTest {
             MembershipFeeGroup group = buildYearlyFeeGroup(
                     FEE_YEAR, Money.ofCzk(BigDecimal.valueOf(500)), membershipOf(MEMBER_WITH_CHOICE, FEE_YEAR));
 
-            when(campaignRepository.findUnprocessedClosedPublications(DAY_AFTER_DEADLINE))
+            when(campaignRepository.findAll())
                     .thenReturn(List.of(buildClosedPublication()));
             when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of(group));
             when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
@@ -429,7 +433,7 @@ class FeeYearLifecycleServiceTest {
             MembershipFeeGroup emptyGroup = buildYearlyFeeGroup(
                     FEE_YEAR, Money.ofCzk(BigDecimal.valueOf(500)), Set.of());
 
-            when(campaignRepository.findUnprocessedClosedPublications(DAY_AFTER_DEADLINE))
+            when(campaignRepository.findAll())
                     .thenReturn(List.of(buildClosedPublication()));
             when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of(emptyGroup));
             when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITHOUT_CHOICE));
@@ -452,7 +456,7 @@ class FeeYearLifecycleServiceTest {
             MembershipFeeGroup group = buildYearlyFeeGroup(
                     FEE_YEAR, Money.ofCzk(BigDecimal.valueOf(300)), membershipOf(MEMBER_WITH_CHOICE, FEE_YEAR));
 
-            when(campaignRepository.findUnprocessedClosedPublications(DAY_AFTER_DEADLINE))
+            when(campaignRepository.findAll())
                     .thenReturn(List.of(buildClosedPublication()));
             when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of(group));
             when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
@@ -477,7 +481,7 @@ class FeeYearLifecycleServiceTest {
             MembershipFeeGroup group = buildYearlyFeeGroup(
                     FEE_YEAR, Money.ofCzk(BigDecimal.valueOf(500)), membershipOf(MEMBER_WITH_CHOICE, FEE_YEAR));
 
-            when(campaignRepository.findUnprocessedClosedPublications(DAY_AFTER_DEADLINE))
+            when(campaignRepository.findAll())
                     .thenReturn(List.of(buildClosedPublication(2026), buildClosedPublication(2027)));
             when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
             when(groupRepository.findByYear(2026)).thenReturn(List.of(group));
@@ -560,7 +564,7 @@ class FeeYearLifecycleServiceTest {
         @DisplayName("should move member from old group to new group when changing assignment after deadline")
         void shouldMoveMemberBetweenGroupsAfterDeadline() {
             Set<FeeGroupMembership> existingMemberships = membershipOf(MEMBER_WITH_CHOICE, FEE_YEAR);
-            MembershipFeeGroup oldGroup = buildGroup(LEVEL_ID_A, "Old Frozen Group", DEADLINE,
+            MembershipFeeGroup oldGroup = buildGroup(LEVEL_ID_A, "Old Frozen Group",
                     PublishedLevelStatus.FROZEN, existingMemberships);
             MembershipFeeGroup newGroup = buildFrozenGroup(LEVEL_ID_B);
 
@@ -790,13 +794,28 @@ class FeeYearLifecycleServiceTest {
         }
 
         @Test
-        @DisplayName("should throw VotingClosedException when group voting deadline has passed")
+        @DisplayName("should throw VotingClosedException when the campaign deadline has passed")
         void shouldThrowWhenVotingClosed() {
-            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Expired Group", CHOICE_TODAY.minusDays(1),
-                    PublishedLevelStatus.EDITABLE, Set.of());
+            MembershipFeeGroup group = buildChoiceGroup(LEVEL_ID_A);
             MembershipFeeGroupId groupId = group.getId();
             when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
-            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(buildChoiceCampaign()));
+            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(campaignWithDeadline(CHOICE_TODAY.minusDays(1))));
+
+            assertThatThrownBy(() -> testedInstance.chooseFeeLevel(
+                    new FeeYearLifecyclePort.ChooseFeeLevel(MEMBER_WITHOUT_CHOICE, groupId, FEE_YEAR)))
+                    .isInstanceOf(VotingClosedException.class);
+
+            verify(groupRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("should throw VotingClosedException when the campaign was processed before its deadline")
+        void shouldThrowWhenCampaignProcessed() {
+            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Frozen", PublishedLevelStatus.FROZEN, Set.of());
+            MembershipFeeGroupId groupId = group.getId();
+            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(
+                    FeeSelectionCampaign.reconstruct(CAMPAIGN_ID, FEE_YEAR, CHOICE_TODAY.plusDays(30), Instant.now(), List.of())));
 
             assertThatThrownBy(() -> testedInstance.chooseFeeLevel(
                     new FeeYearLifecyclePort.ChooseFeeLevel(MEMBER_WITHOUT_CHOICE, groupId, FEE_YEAR)))
@@ -817,33 +836,18 @@ class FeeYearLifecycleServiceTest {
         }
 
         @Test
-        @DisplayName("should allow choice on the group deadline day itself (boundary: deadline not yet passed)")
+        @DisplayName("should allow choice on the campaign deadline day itself (boundary: deadline not yet passed)")
         void shouldAllowChoiceOnDeadlineDay() {
-            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Deadline Today", CHOICE_TODAY,
-                    PublishedLevelStatus.EDITABLE, Set.of());
+            MembershipFeeGroup group = buildChoiceGroup(LEVEL_ID_A);
             MembershipFeeGroupId groupId = group.getId();
             when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
-            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(buildChoiceCampaign()));
+            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(campaignWithDeadline(CHOICE_TODAY)));
             when(groupRepository.findByMemberAndYear(MEMBER_WITHOUT_CHOICE, FEE_YEAR)).thenReturn(Optional.empty());
             when(groupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             testedInstance.chooseFeeLevel(new FeeYearLifecyclePort.ChooseFeeLevel(MEMBER_WITHOUT_CHOICE, groupId, FEE_YEAR));
 
             verify(groupRepository).save(argThat(g -> g.hasMember(MEMBER_WITHOUT_CHOICE)));
-        }
-
-        @Test
-        @DisplayName("should throw VotingClosedException the day after the group deadline")
-        void shouldThrowDayAfterDeadline() {
-            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Deadline Yesterday", CHOICE_TODAY.minusDays(1),
-                    PublishedLevelStatus.EDITABLE, Set.of());
-            MembershipFeeGroupId groupId = group.getId();
-            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
-            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(buildChoiceCampaign()));
-
-            assertThatThrownBy(() -> testedInstance.chooseFeeLevel(
-                    new FeeYearLifecyclePort.ChooseFeeLevel(MEMBER_WITHOUT_CHOICE, groupId, FEE_YEAR)))
-                    .isInstanceOf(VotingClosedException.class);
         }
 
         @Test
@@ -898,15 +902,97 @@ class FeeYearLifecycleServiceTest {
         }
 
         @Test
-        @DisplayName("should throw VotingClosedException when removing after group voting deadline")
+        @DisplayName("should throw VotingClosedException when removing after the campaign deadline")
         void shouldThrowWhenRemovingAfterDeadline() {
-            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Expired Group", CHOICE_TODAY.minusDays(1),
-                    PublishedLevelStatus.EDITABLE, membershipOf(MEMBER_WITHOUT_CHOICE, FEE_YEAR));
-            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(buildChoiceCampaign()));
-            when(groupRepository.findByMemberAndYear(MEMBER_WITHOUT_CHOICE, FEE_YEAR)).thenReturn(Optional.of(group));
+            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Group", PublishedLevelStatus.EDITABLE,
+                    membershipOf(MEMBER_WITHOUT_CHOICE, FEE_YEAR));
+            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(campaignWithDeadline(CHOICE_TODAY.minusDays(1))));
 
             assertThatThrownBy(() -> testedInstance.removeFeeChoice(MEMBER_WITHOUT_CHOICE, FEE_YEAR))
                     .isInstanceOf(VotingClosedException.class);
+
+            assertThat(group.hasMember(MEMBER_WITHOUT_CHOICE)).isTrue();
+            verify(groupRepository, never()).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("choice window after the voting deadline was extended")
+    class ExtendedDeadline {
+
+        private static final LocalDate ORIGINAL_DEADLINE = CHOICE_TODAY.minusDays(5);
+        private static final LocalDate EXTENDED_DEADLINE = CHOICE_TODAY.plusDays(10);
+
+        private MembershipFeeGroup group;
+        private FeeSelectionCampaign campaign;
+
+        @BeforeEach
+        void setUp() {
+            clock = Clock.fixed(ORIGINAL_DEADLINE.minusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant(),
+                    ZoneId.systemDefault());
+            campaign = campaignWithDeadline(ORIGINAL_DEADLINE);
+            campaign.changeDeadline(EXTENDED_DEADLINE, ORIGINAL_DEADLINE.minusDays(1));
+            group = buildChoiceGroup(LEVEL_ID_A);
+            lenient().when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
+            lenient().when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(campaign));
+            lenient().when(groupRepository.findByMemberAndYear(MEMBER_WITHOUT_CHOICE, FEE_YEAR))
+                    .thenAnswer(inv -> group.hasMember(MEMBER_WITHOUT_CHOICE) ? Optional.of(group) : Optional.empty());
+            lenient().when(groupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        }
+
+        private void today(LocalDate date) {
+            clock = Clock.fixed(date.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+            testedInstance = newTestedInstance();
+        }
+
+        @Test
+        @DisplayName("should let the member choose and withdraw after the original deadline but before the new one")
+        void shouldAllowChoiceAndWithdrawalBeforeNewDeadline() {
+            today(ORIGINAL_DEADLINE.plusDays(1));
+
+            testedInstance.chooseFeeLevel(
+                    new FeeYearLifecyclePort.ChooseFeeLevel(MEMBER_WITHOUT_CHOICE, group.getId(), FEE_YEAR));
+            assertThat(group.hasMember(MEMBER_WITHOUT_CHOICE)).isTrue();
+
+            testedInstance.removeFeeChoice(MEMBER_WITHOUT_CHOICE, FEE_YEAR);
+            assertThat(group.hasMember(MEMBER_WITHOUT_CHOICE)).isFalse();
+        }
+
+        @Test
+        @DisplayName("should reject choice and withdrawal after the new deadline")
+        void shouldRejectChoiceAndWithdrawalAfterNewDeadline() {
+            group.addMember(MEMBER_WITHOUT_CHOICE, LocalDate.of(FEE_YEAR, 1, 5), AssignmentSource.MEMBER_CHOICE);
+            today(EXTENDED_DEADLINE.plusDays(1));
+
+            assertThatThrownBy(() -> testedInstance.chooseFeeLevel(
+                    new FeeYearLifecyclePort.ChooseFeeLevel(MEMBER_WITHOUT_CHOICE, group.getId(), FEE_YEAR)))
+                    .isInstanceOf(VotingClosedException.class);
+            assertThatThrownBy(() -> testedInstance.removeFeeChoice(MEMBER_WITHOUT_CHOICE, FEE_YEAR))
+                    .isInstanceOf(VotingClosedException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("processCampaignEnd — campaign selection")
+    class ProcessCampaignEndSelection {
+
+        @Test
+        @DisplayName("should process only closed unprocessed campaigns and skip open and processed ones")
+        void shouldProcessOnlyClosedCampaigns() {
+            FeeSelectionCampaign closed = campaignWithDeadline(DEADLINE);
+            FeeSelectionCampaign open = FeeSelectionCampaign.reconstruct(
+                    new FeeSelectionCampaignId(UUID.randomUUID()), 2027, DEADLINE.plusDays(1), null, List.of());
+            FeeSelectionCampaign processed = FeeSelectionCampaign.reconstruct(
+                    new FeeSelectionCampaignId(UUID.randomUUID()), 2025, DEADLINE.minusYears(1), Instant.now(), List.of());
+            when(campaignRepository.findAll()).thenReturn(List.of(closed, open, processed));
+            when(allMembersPort.findAll()).thenReturn(Set.of());
+            when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of());
+
+            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+
+            verify(campaignRepository).save(closed);
+            verify(campaignRepository, never()).save(open);
+            verify(campaignRepository, never()).save(processed);
         }
     }
 }

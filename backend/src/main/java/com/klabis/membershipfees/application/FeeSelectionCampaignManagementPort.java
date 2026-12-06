@@ -54,11 +54,4 @@ public interface FeeSelectionCampaignManagementPort {
     void editGroupSnapshot(MembershipFeeGroupId id, EditGroupSnapshotCommand command);
 
     FeeSelectionCampaign changeDeadline(FeeSelectionCampaignId id, ChangeDeadlineCommand command);
-
-    /**
-     * Returns the year of the active campaign if one exists, otherwise the latest campaign year
-     * that is not in the past (so a just-closed campaign still counts), otherwise the current year.
-     * Used to build links pointing to the most relevant fee summary endpoint.
-     */
-    int relevantFeeYear(LocalDate today);
 }

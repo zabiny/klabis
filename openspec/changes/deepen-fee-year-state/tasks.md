@@ -1,14 +1,14 @@
 ## 1. Fee year state, module and the extended-deadline fix
 
-- [ ] 1.1 Red: `FeeSelectionCampaignTest` — `stateOn` table (day before / of / after the deadline, processed before / after it); convert the existing `isClosed` / `isProcessed` cases (design D1, D7)
-- [ ] 1.2 Green: `FeeYearState` and `FeeSelectionCampaign.stateOn`; remove `isClosed` / `isProcessed` and move their in-domain uses (`changeDeadline`) onto `stateOn`
-- [ ] 1.3 Red: `FeeYearStatesTest` — `of`, `ofYear` (incl. no campaign), `activeCampaign()` with none / open / closed unprocessed / processed, fixed `Clock`, fake repository (design D2, D3)
-- [ ] 1.4 Green: `membershipfees.application.FeeYearStates` over `findAll()`
-- [ ] 1.5 Red: `FeeYearLifecycleServiceTest` — after the deadline is extended, a member chooses and withdraws after the original deadline; after the new deadline both throw `VotingClosedException`; move the existing choice-locked cases from `MembershipFeeGroupTest` here (design D4)
-- [ ] 1.6 Green: `FeeYearLifecycleService` — `chooseFeeLevel` / `removeFeeChoice` guard via `FeeYearStates`; `assignLevel` charges when not `OPEN`; `closeCampaign` refuses `PROCESSED`; `processCampaignEnd` selects `CLOSED` campaigns from `findAll()`
-- [ ] 1.7 `MembershipFeeGroup` drops `votingDeadline` and its voting checks; fold `removeMemberChoice` into `removeMember` and simplify `MemberFeePlacement`; drop the column in `MembershipFeeGroupMemento` and `V001__initial_schema.sql`
-- [ ] 1.8 Remove `FeeSelectionCampaignRepository.findUnprocessedClosedPublications` and `FeeSelectionCampaignManagementPort.relevantFeeYear` with their implementations and tests
-- [ ] 1.9 Verify: membershipfees module tests green
+- [x] 1.1 Red: `FeeSelectionCampaignTest` — `stateOn` table (day before / of / after the deadline, processed before / after it); convert the existing `isClosed` / `isProcessed` cases (design D1, D7)
+- [x] 1.2 Green: `FeeYearState` and `FeeSelectionCampaign.stateOn`; remove `isClosed` / `isProcessed` and move their in-domain uses (`changeDeadline`) onto `stateOn`
+- [x] 1.3 Red: `FeeYearStatesTest` — `of`, `ofYear` (incl. no campaign), `activeCampaign()` with none / open / closed unprocessed / processed, fixed `Clock`, fake repository (design D2, D3)
+- [x] 1.4 Green: `membershipfees.application.FeeYearStates` over `findAll()`
+- [x] 1.5 Red: `FeeYearLifecycleServiceTest` — after the deadline is extended, a member chooses and withdraws after the original deadline; after the new deadline both throw `VotingClosedException`; move the existing choice-locked cases from `MembershipFeeGroupTest` here (design D4)
+- [x] 1.6 Green: `FeeYearLifecycleService` — `chooseFeeLevel` / `removeFeeChoice` guard via `FeeYearStates`; `assignLevel` charges when not `OPEN`; `closeCampaign` refuses `PROCESSED`; `processCampaignEnd` selects `CLOSED` campaigns from `findAll()`
+- [x] 1.7 `MembershipFeeGroup` drops `votingDeadline` and its voting checks; fold `removeMemberChoice` into `removeMember` and simplify `MemberFeePlacement`; drop the column in `MembershipFeeGroupMemento` and `V001__initial_schema.sql`
+- [x] 1.8 Remove `FeeSelectionCampaignRepository.findUnprocessedClosedPublications` and `FeeSelectionCampaignManagementPort.relevantFeeYear` with their implementations and tests
+- [x] 1.9 Verify: membershipfees module tests green
 
 ## 2. Consumers switch to the module
 

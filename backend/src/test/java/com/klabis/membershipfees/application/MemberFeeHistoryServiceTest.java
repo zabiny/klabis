@@ -49,14 +49,13 @@ class MemberFeeHistoryServiceTest {
         service = new MemberFeeHistoryService(groupRepository, publicationRepository, fixedClock);
     }
 
-    private static final LocalDate GROUP_DEADLINE = TODAY.plusDays(30);
 
     private MembershipFeeGroup buildGroupWithMember(MembershipFeeGroupId id, int year,
                                                      MemberId memberId, LocalDate joinedAt,
                                                      AssignmentSource source) {
         return MembershipFeeGroup.reconstruct(
                 id, LEVEL_ID,
-                "Základ", year, GROUP_DEADLINE,
+                "Základ", year,
                 Money.ofCzk(new BigDecimal("500.00")),
                 PublishedLevelStatus.FROZEN,
                 List.of(),
@@ -86,7 +85,7 @@ class MemberFeeHistoryServiceTest {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(UUID.randomUUID()),
                 sourceTypeId,
-                "Test Group", YEAR, GROUP_DEADLINE,
+                "Test Group", YEAR,
                 Money.ofCzk(new BigDecimal("1200.00")),
                 PublishedLevelStatus.EDITABLE,
                 List.of(), Set.of(), null);
@@ -239,7 +238,7 @@ class MemberFeeHistoryServiceTest {
                     LocalDate.of(2025, 11, 1), AssignmentSource.MEMBER_CHOICE);
             MembershipFeeGroup later = MembershipFeeGroup.reconstruct(
                     new MembershipFeeGroupId(UUID.randomUUID()), LEVEL_ID,
-                    "Základ", 2026, GROUP_DEADLINE,
+                    "Základ", 2026,
                     Money.ofCzk(new BigDecimal("900.00")),
                     PublishedLevelStatus.EDITABLE,
                     List.of(),

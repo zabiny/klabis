@@ -12,7 +12,6 @@ import org.springframework.data.relational.core.mapping.MappedCollection;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -37,9 +36,6 @@ class MembershipFeeGroupMemento extends AbstractMembershipFeeMemento {
     @Column("status")
     private String status;
 
-    @Column("voting_deadline")
-    private LocalDate votingDeadline;
-
     @MappedCollection(idColumn = "membership_fee_group_id")
     private Set<MembershipPaymentRuleSnapshotMemento> rulesSnapshot = new HashSet<>();
 
@@ -58,7 +54,6 @@ class MembershipFeeGroupMemento extends AbstractMembershipFeeMemento {
         memento.yearlyFeeSnapshotAmount = group.getYearlyFeeSnapshot().amount();
         memento.yearlyFeeSnapshotCurrency = group.getYearlyFeeSnapshot().currency().getCurrencyCode();
         memento.status = group.getStatus().name();
-        memento.votingDeadline = group.getVotingDeadline();
         memento.rulesSnapshot = group.getRulesSnapshot().stream()
                 .map(MembershipPaymentRuleSnapshotMemento::from)
                 .collect(Collectors.toSet());
@@ -81,7 +76,7 @@ class MembershipFeeGroupMemento extends AbstractMembershipFeeMemento {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(id),
                 new MembershipFeeTypeId(sourceTypeId),
-                name, year, votingDeadline, yearlyFee,
+                name, year, yearlyFee,
                 PublishedLevelStatus.valueOf(status),
                 snapshots, membershipSet, toAuditMetadata());
     }

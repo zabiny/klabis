@@ -52,16 +52,6 @@ class FeeSelectionCampaignRepositoryAdapter implements FeeSelectionCampaignRepos
     }
 
     @Override
-    public List<FeeSelectionCampaign> findUnprocessedClosedPublications(LocalDate today) {
-        Criteria criteria = Criteria.where("voting_deadline").lessThan(today)
-                .and(Criteria.where("deadline_processed_at").isNull());
-        Query query = Query.query(criteria);
-        return jdbcAggregateTemplate.findAll(query, FeeSelectionCampaignMemento.class).stream()
-                .map(FeeSelectionCampaignMemento::toPublication)
-                .toList();
-    }
-
-    @Override
     public Optional<FeeSelectionCampaign> findActive(LocalDate today) {
         Criteria criteria = Criteria.where("voting_deadline").greaterThanOrEquals(today)
                 .and(Criteria.where("deadline_processed_at").isNull());

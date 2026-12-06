@@ -99,7 +99,7 @@ class MemberFeeHistoryAccessIntegrationTest {
         var typeId = typeManagementPort.createFeeType(
                 new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní", YEARLY_FEE));
         group = MembershipFeeGroup.createSnapshot(
-                typeId, "Závodní", PAST_YEAR, YEARLY_FEE, List.of(), LocalDate.of(PAST_YEAR - 1, 12, 31));
+                typeId, "Závodní", PAST_YEAR, YEARLY_FEE, List.of());
         group.addMember(member.getId(), LocalDate.of(PAST_YEAR - 1, 11, 20), AssignmentSource.ADMIN_ASSIGNMENT);
         group = groupRepository.save(group);
 

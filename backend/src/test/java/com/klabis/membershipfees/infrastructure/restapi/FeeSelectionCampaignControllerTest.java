@@ -96,7 +96,7 @@ class FeeSelectionCampaignControllerTest {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(id),
                 new MembershipFeeTypeId(UUID.randomUUID()),
-                "Dospělý", year, LocalDate.of(year, 3, 31),
+                "Dospělý", year,
                 Money.ofCzk(new BigDecimal("1200.00")),
                 com.klabis.membershipfees.domain.PublishedLevelStatus.EDITABLE,
                 List.of(), java.util.Set.of(), null);

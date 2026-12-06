@@ -68,7 +68,7 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
         if (filter == CampaignStatusFilter.CLOSED) {
             LocalDate today = LocalDate.now(clock);
             return publicationRepository.findAll().stream()
-                    .filter(c -> c.isClosed(today))
+                    .filter(c -> c.stateOn(today) != FeeYearState.OPEN)
                     .toList();
         }
         return publicationRepository.findAll();
@@ -110,19 +110,5 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
                 .orElseThrow(() -> new MembershipFeeGroupNotFoundException(id));
         group.editSnapshot(command.yearlyFee(), command.rules());
         groupRepository.save(group);
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public int relevantFeeYear(LocalDate today) {
-        // Campaigns are for the upcoming year, so after a campaign closes the member must keep seeing
-        // the (locked) assignment for the campaign year instead of snapping back to the current year.
-        return publicationRepository.findActive(today)
-                .map(FeeSelectionCampaign::getYear)
-                .or(() -> publicationRepository.findAll().stream()
-                        .map(FeeSelectionCampaign::getYear)
-                        .filter(year -> year >= today.getYear())
-                        .max(Integer::compare))
-                .orElse(today.getYear());
     }
 }
