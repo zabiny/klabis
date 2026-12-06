@@ -19,7 +19,7 @@ export interface MembershipSuspension {
 
 export const useMembershipSuspension = (): MembershipSuspension => {
     const [memberName, setMemberName] = useState('');
-    const suspension = useSuspendMemberAction(memberName);
+    const suspension = useSuspendMemberAction();
     const formDialog = useTemplateDialog({
         size: '2xl',
         note: <SuspendFormNote/>,
@@ -37,7 +37,7 @@ export const useMembershipSuspension = (): MembershipSuspension => {
                     warning={suspension.warning}
                     resolvedGroupIds={suspension.resolvedGroupIds}
                     cascadeGroupIds={suspension.cascadeGroupIds}
-                    suspendedMemberName={suspension.suspendedMemberName}
+                    suspendedMemberName={memberName}
                     isFinishing={suspension.isFinishing}
                     onClose={suspension.clearWarning}
                     onGroupResolved={suspension.markGroupResolved}

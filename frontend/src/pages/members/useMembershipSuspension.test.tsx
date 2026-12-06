@@ -5,11 +5,11 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {useMembershipSuspension} from './useMembershipSuspension';
-import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
-import {ApiError} from '../../api/authorizedFetch';
+import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {halResource} from '../../api/halResource';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {labels} from '../../localization';
+import {blocked409, installSuspendMutation} from '../../__mocks__/suspensionFlowTest';
 
 vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedQuery: vi.fn(),
@@ -55,52 +55,44 @@ const Harness = () => {
     );
 };
 
-const submitResult = (outcome: 'success' | 'conflict') => {
-    vi.mocked(useAuthorizedMutation).mockReturnValue({
-        mutate: (_request: unknown, options?: {onSuccess?: (r: unknown) => void; onError?: (e: unknown) => void}) => {
-            if (outcome === 'success') options?.onSuccess?.({data: undefined, location: null});
-            else options?.onError?.(new ApiError(409, {params: {groups: {affectedGroups: [legalGroup]}, debt: null}}));
-        },
-        isPending: false,
-        error: null,
-    } as unknown as ReturnType<typeof useAuthorizedMutation>);
-};
+const suspendUrl = '/api/members/m1/suspend';
 
-const renderHarness = () => {
-    render(
-        <QueryClientProvider client={new QueryClient()}>
-            <MemoryRouter>
-                <Harness/>
-            </MemoryRouter>
-        </QueryClientProvider>
-    );
+const renderHarness = () => render(
+    <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+            <Harness/>
+        </MemoryRouter>
+    </QueryClientProvider>
+);
+
+const renderOpened = () => {
+    renderHarness();
     fireEvent.click(screen.getByRole('button', {name: 'open'}));
 };
 
 describe('useMembershipSuspension', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        installSuspendMutation(suspendUrl, []);
         vi.mocked(useAuthorizedQuery).mockImplementation((() =>
             ({data: {_links: {self: {href: legalGroup.groupLink}}, minors: []}, error: null, isLoading: false})) as unknown as typeof useAuthorizedQuery);
     });
 
     it('shows nothing until opened', () => {
-        submitResult('success');
-        render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Harness/></MemoryRouter></QueryClientProvider>);
+        renderHarness();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('opens the suspension form telling that a guardian with another guardian is removed from the guardians', () => {
-        submitResult('success');
-        renderHarness();
+        renderOpened();
 
         const form = screen.getByRole('dialog', {name: suspendAction.dialogTitle});
         expect(within(form).getByText(labels.suspensionWarning.suspendFormGuardianNote)).toBeInTheDocument();
     });
 
     it('shows the warning after a 409 and names the member passed to open in the whole-group confirmation', async () => {
-        submitResult('conflict');
-        renderHarness();
+        installSuspendMutation(suspendUrl, [{error: blocked409({affectedGroups: [legalGroup]})}]);
+        renderOpened();
 
         fireEvent.click(screen.getByRole('button', {name: /odeslat/i}));
 
@@ -111,8 +103,7 @@ describe('useMembershipSuspension', () => {
     });
 
     it('shows no warning after a successful submit', async () => {
-        submitResult('success');
-        renderHarness();
+        renderOpened();
 
         fireEvent.click(screen.getByRole('button', {name: /odeslat/i}));
 

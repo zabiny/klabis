@@ -7,7 +7,6 @@ import {parseSuspensionBlockedWarning409, type AffectedGroup, type SuspensionBlo
 
 export interface UseSuspendMemberActionResult {
     warning: SuspensionBlockedWarning | null;
-    suspendedMemberName: string;
     resolvedGroupIds: ReadonlySet<string>;
     cascadeGroupIds: ReadonlySet<string>;
     isFinishing: boolean;
@@ -27,9 +26,9 @@ export interface UseSuspendMemberActionResult {
  *
  * Unknown errors return undefined so that HalFormDisplay falls back to its default error handling.
  */
-export const useSuspendMemberAction = (memberName: string): UseSuspendMemberActionResult => {
+export const useSuspendMemberAction = (): UseSuspendMemberActionResult => {
     const [blocked, setBlocked] = useState<SuspensionBlockedWarning | null>(null);
-    const [pending, setPending] = useState<{request: SubmittedRequest | null; memberName: string}>({request: null, memberName: ''});
+    const [pending, setPending] = useState<SubmittedRequest | null>(null);
     const [resolvedGroupIds, setResolvedGroupIds] = useState<ReadonlySet<string>>(new Set());
     const [cascadeGroups, setCascadeGroups] = useState<ReadonlyMap<string, AffectedGroup>>(new Map());
     const {mutate, isPending} = useAuthorizedMutation({method: 'POST'});
@@ -52,14 +51,14 @@ export const useSuspendMemberAction = (memberName: string): UseSuspendMemberActi
         if (!parsed) return undefined;
 
         setBlocked(parsed);
-        setPending({request: submitted ?? null, memberName});
+        setPending(submitted ?? null);
         setResolvedGroupIds(new Set());
         setCascadeGroups(new Map());
         return true;
     };
 
     const finishSuspension = () => {
-        const {request} = pending;
+        const request = pending;
         if (!request) return;
         const payload = cascadeGroupIds.size > 0
             ? {...request, data: {...request.data, cascadeGroupIds: [...cascadeGroupIds]}}
@@ -88,7 +87,6 @@ export const useSuspendMemberAction = (memberName: string): UseSuspendMemberActi
 
     return {
         warning,
-        suspendedMemberName: pending.memberName,
         resolvedGroupIds,
         cascadeGroupIds,
         isFinishing: isPending,

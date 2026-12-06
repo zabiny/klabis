@@ -257,13 +257,12 @@ describe('MembersPage — row data rendering', () => {
             _templates: {suspendMember: mockHalFormsTemplate({method: 'POST', title: 'Ukončit členství člena', properties: []})},
         });
 
-        it.each([
-            {action: 'resume', button: /reaktivovat/i, template: 'resumeMember', title: 'Reaktivace člena'},
-        ])('opens $action dialog titled by the template title', ({button, template, title}) => {
+        it('opens resume dialog titled by the template title', () => {
+            const title = 'Reaktivace člena';
             renderPageWithMembers([buildMemberRow({
-                _templates: {[template]: mockHalFormsTemplate({method: 'POST', title, properties: []})},
+                _templates: {resumeMember: mockHalFormsTemplate({method: 'POST', title, properties: []})},
             })]);
-            fireEvent.click(screen.getByRole('button', {name: button}));
+            fireEvent.click(screen.getByRole('button', {name: /reaktivovat/i}));
 
             expect(within(screen.getByRole('dialog')).getAllByRole('heading', {name: title})[0]).toBeInTheDocument();
         });

@@ -14,6 +14,6 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Full frontend test suite green and `npm run build` passes
-- [ ] 3.2 E2E: suspension scenarios in `members.feature` against the local instance
-- [ ] 3.3 Code review (Klabis `code-review` skill) before the final commit
+- [x] 3.1 Full frontend test suite green and `npm run build` passes
+- [x] 3.2 E2E: suspension scenarios in `members.feature` against the local instance
+- [x] 3.3 Code review (Klabis `code-review` skill) before the final commit
