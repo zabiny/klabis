@@ -6,10 +6,6 @@ import {useSuspendMemberAction} from './useSuspendMemberAction';
 import {labels} from '../../localization';
 import {SuspensionWarningDialog} from './SuspensionWarningDialog';
 
-const SuspendFormNote = () => (
-    <p className="text-text-secondary">{labels.suspensionWarning.suspendFormGuardianNote}</p>
-);
-
 type PersonName = Parameters<typeof formatPersonName>[0];
 
 export interface MembershipSuspension {
@@ -22,7 +18,7 @@ export const useMembershipSuspension = (): MembershipSuspension => {
     const suspension = useSuspendMemberAction();
     const formDialog = useTemplateDialog({
         size: '2xl',
-        note: <SuspendFormNote/>,
+        note: <p className="text-text-secondary">{labels.suspensionWarning.suspendFormGuardianNote}</p>,
         onSubmitError: suspension.onSubmitError,
     });
 
