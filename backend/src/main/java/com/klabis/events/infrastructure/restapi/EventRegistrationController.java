@@ -3,7 +3,6 @@ package com.klabis.events.infrastructure.restapi;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.mvc.MvcComponent;
-import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.users.Authority;
@@ -29,7 +28,6 @@ import com.klabis.sync.infrastructure.restapi.SyncLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
-import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.server.ExposesResourceFor;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
@@ -250,9 +248,9 @@ class RegistrationSummaryPostprocessor
 
         klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(rowMemberId, eventId, false))
                 .ifPresent(selfLinkBuilder -> {
-                    dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(), dtoModel,
+                    dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, view.memberId()), event, view.memberId(),
-                            List.of(RegistrationAction.EDIT), false));
+                            List.of(RegistrationAction.EDIT)));
                 });
 
         RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), view.memberId());
@@ -304,8 +302,8 @@ class RegistrationDetailsPostprocessor
                     List<RegistrationAction> rendered = view.prefill()
                             ? List.of(RegistrationAction.REGISTER)
                             : List.of(RegistrationAction.EDIT, RegistrationAction.UNREGISTER);
-                    dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(), dtoModel,
-                            registrationEligibility.of(event, memberId), event, memberId, rendered, false));
+                    dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
+                            registrationEligibility.of(event, memberId), event, memberId, rendered));
                 });
         klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
                 .map(l -> l.withRel("event"))

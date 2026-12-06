@@ -17,7 +17,7 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Full backend test suite green
+- [x] 3.1 Full backend test suite green
 - [ ] 3.2 E2E smoke of event registration scenarios against the local instance
 - [ ] 3.3 Code review (Klabis `code-review` skill) before commit
 - [ ] 3.4 Create follow-up spec-free change for replacing `LocalDate.now()` in `Event` with `Clock` (ADR-006)

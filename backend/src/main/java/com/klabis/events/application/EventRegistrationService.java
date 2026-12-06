@@ -28,7 +28,7 @@ public class EventRegistrationService implements EventRegistrationPort {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
-        if (eligibility.of(event, memberId).refusalOf(RegistrationAction.REGISTER).orElse(null) == Refusal.MEMBER_BLOCKED) {
+        if (eligibility.of(event, memberId).refusalOf(RegistrationAction.REGISTER).filter(Refusal.MEMBER_BLOCKED::equals).isPresent()) {
             throw new MemberRegistrationBlockedException(memberId);
         }
 

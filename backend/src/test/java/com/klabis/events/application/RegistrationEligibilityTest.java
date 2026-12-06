@@ -1,8 +1,9 @@
 package com.klabis.events.application;
 
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.EventCreateEventBuilder;
+import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.RegistrationDeadlines;
+import com.klabis.events.domain.SiCardNumber;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -33,46 +34,28 @@ class RegistrationEligibilityTest {
     private final RegistrationEligibility eligibility = new RegistrationEligibility(new FakeSanctionPort(blocked));
 
     private static Event openEvent(boolean registered) {
-        return withRegistration(Event.create(EventCreateEventBuilder.builder()
-                .name("Open").eventDate(LocalDate.now().plusDays(30))
-                .location("L").organizer("OOB").build()), registered, true);
-    }
-
-    private static Event withRegistration(Event event, boolean registered, boolean publish) {
-        if (publish) {
-            event.publish();
-        }
-        if (registered) {
-            event.registerMember(MEMBER, com.klabis.events.domain.EventRegisterCommandBuilder.builder()
-                    .siCardNumber("123456").build());
-        }
-        return event;
+        return eventBuilder(registered, LocalDate.now().plusDays(30), RegistrationDeadlines.none()).buildPublished();
     }
 
     private static Event draftEvent(boolean registered) {
-        return registeredReconstruct(registered, LocalDate.now().plusDays(30), RegistrationDeadlines.none(), false);
+        return eventBuilder(registered, LocalDate.now().plusDays(30), RegistrationDeadlines.none()).build();
     }
 
     private static Event deadlinePassedEvent(boolean registered) {
-        return registeredReconstruct(registered, LocalDate.now().plusDays(30),
-                RegistrationDeadlines.single(LocalDate.now().minusDays(1)), true);
+        return eventBuilder(registered, LocalDate.now().plusDays(30),
+                RegistrationDeadlines.single(LocalDate.now().minusDays(1))).buildPublished();
     }
 
     private static Event startedEvent(boolean registered) {
-        return registeredReconstruct(registered, LocalDate.now(), RegistrationDeadlines.none(), true);
+        return eventBuilder(registered, LocalDate.now(), RegistrationDeadlines.none()).buildPublished();
     }
 
-    private static Event registeredReconstruct(boolean registered, LocalDate date, RegistrationDeadlines deadlines,
-                                               boolean publish) {
-        var builder = anEvent().withDate(date).withRegistrationDeadlines(deadlines);
+    private static EventTestDataBuilder eventBuilder(boolean registered, LocalDate date, RegistrationDeadlines deadlines) {
+        EventTestDataBuilder builder = anEvent().withDate(date).withRegistrationDeadlines(deadlines);
         if (registered) {
-            builder.addRegistration(aRegistration(MEMBER, com.klabis.events.domain.SiCardNumber.of("123456")));
+            builder.addRegistration(aRegistration(MEMBER, SiCardNumber.of("123456")));
         }
-        Event event = builder.build();
-        if (publish) {
-            event.publish();
-        }
-        return event;
+        return builder;
     }
 
     @Nested
