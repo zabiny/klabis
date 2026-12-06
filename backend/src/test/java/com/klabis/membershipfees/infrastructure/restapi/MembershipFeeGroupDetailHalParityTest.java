@@ -61,7 +61,7 @@ class MembershipFeeGroupDetailHalParityTest {
         FeeGroupMembership membership = new FeeGroupMembership(new MemberId(MEMBER_UUID), LocalDate.of(2026, 1, 15),
                 AssignmentSource.MEMBER_CHOICE, null);
         MembershipFeeGroup group = MembershipFeeGroup.reconstruct(new MembershipFeeGroupId(GROUP_UUID),
-                new MembershipFeeTypeId(TYPE_UUID), "Dospělý", 2026, LocalDate.of(2026, 3, 31),
+                new MembershipFeeTypeId(TYPE_UUID), "Dospělý", 2026,
                 Money.ofCzk(new BigDecimal("1200.00")), PublishedLevelStatus.FROZEN, List.of(), Set.of(membership), null);
         when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(group);
         when(members.findByIds(any())).thenReturn(Map.of(new MemberId(MEMBER_UUID),
@@ -78,7 +78,7 @@ class MembershipFeeGroupDetailHalParityTest {
         FeeGroupMembership membership = new FeeGroupMembership(new MemberId(MEMBER_UUID), LocalDate.of(2026, 1, 15),
                 AssignmentSource.MEMBER_CHOICE, null);
         MembershipFeeGroup group = MembershipFeeGroup.reconstruct(new MembershipFeeGroupId(GROUP_UUID),
-                new MembershipFeeTypeId(TYPE_UUID), "Dospělý", 2026, LocalDate.of(2026, 3, 31),
+                new MembershipFeeTypeId(TYPE_UUID), "Dospělý", 2026,
                 Money.ofCzk(new BigDecimal("1200.00")), PublishedLevelStatus.FROZEN, List.of(), Set.of(membership), null);
         when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(group);
 

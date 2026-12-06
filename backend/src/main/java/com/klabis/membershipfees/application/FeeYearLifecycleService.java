@@ -11,9 +11,11 @@ import com.klabis.membershipfees.domain.AssignmentSource;
 import com.klabis.membershipfees.domain.FeeGroupMembership;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
 import com.klabis.membershipfees.domain.FeeSelectionCampaignRepository;
+import com.klabis.membershipfees.domain.FeeYearState;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
 import com.klabis.membershipfees.domain.MembershipFeeGroupRepository;
 import com.klabis.membershipfees.domain.PublishedLevelStatus;
+import com.klabis.membershipfees.domain.VotingClosedException;
 import com.klabis.membershipfees.domain.YearlyFeeChargeMarkerRepository;
 import org.jmolecules.ddd.annotation.Service;
 import org.slf4j.Logger;
@@ -41,6 +43,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
     private final ChargePort chargePort;
     private final YearlyFeeChargeMarkerRepository markerRepository;
     private final MemberFeePlacement memberFeePlacement;
+    private final FeeYearStates feeYearStates;
     private final Clock clock;
 
     FeeYearLifecycleService(FeeSelectionCampaignRepository campaignRepository,
@@ -49,6 +52,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
                             ApplicationEventPublisher eventPublisher,
                             ChargePort chargePort,
                             YearlyFeeChargeMarkerRepository markerRepository,
+                            FeeYearStates feeYearStates,
                             Clock clock) {
         this.campaignRepository = campaignRepository;
         this.allMembersPort = allMembersPort;
@@ -57,6 +61,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
         this.chargePort = chargePort;
         this.markerRepository = markerRepository;
         this.memberFeePlacement = new MemberFeePlacement(groupRepository);
+        this.feeYearStates = feeYearStates;
         this.clock = clock;
     }
 
@@ -66,7 +71,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
         FeeSelectionCampaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new FeeSelectionCampaignNotFoundException(campaignId));
 
-        if (campaign.isProcessed()) {
+        if (feeYearStates.of(campaign) == FeeYearState.PROCESSED) {
             throw new CampaignAlreadyProcessedException();
         }
 
@@ -78,7 +83,9 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
     @Transactional
     @Override
     public void processCampaignEnd(LocalDate toDate) {
-        List<FeeSelectionCampaign> unprocessed = campaignRepository.findUnprocessedClosedPublications(toDate);
+        List<FeeSelectionCampaign> unprocessed = campaignRepository.findAll().stream()
+                .filter(campaign -> campaign.stateOn(toDate) == FeeYearState.CLOSED)
+                .toList();
         if (unprocessed.isEmpty()) {
             return;
         }
@@ -106,7 +113,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
                 AssignmentSource.ADMIN_ASSIGNMENT,
                 command.adminId());
 
-        if (campaign.isClosed(today)) {
+        if (feeYearStates.of(campaign) != FeeYearState.OPEN) {
             chargeOnce(command.targetMemberId(), command.year(), targetGroup.getYearlyFeeSnapshot().amount());
         }
 
@@ -120,7 +127,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
         MembershipFeeGroup targetGroup = requireGroup(command.groupId());
         requireYearMatchesGroup(command.year(), targetGroup);
 
-        requireCampaign(command.year());
+        requireOpenCampaign(command.year());
 
         memberFeePlacement.place(
                 new MemberFeePlacement.Move(targetGroup, command.memberId(), LocalDate.now(clock)),
@@ -131,9 +138,9 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
     @Transactional
     @Override
     public void removeFeeChoice(MemberId memberId, int year) {
-        requireCampaign(year);
+        requireOpenCampaign(year);
 
-        memberFeePlacement.withdraw(memberId, year, LocalDate.now(clock));
+        memberFeePlacement.withdraw(memberId, year);
     }
 
     private MembershipFeeGroup requireGroup(MembershipFeeGroupId id) {
@@ -144,6 +151,12 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
     private FeeSelectionCampaign requireCampaign(int year) {
         return campaignRepository.findByYear(year)
                 .orElseThrow(() -> new FeeSelectionCampaignNotFoundException(year));
+    }
+
+    private void requireOpenCampaign(int year) {
+        if (feeYearStates.of(requireCampaign(year)) != FeeYearState.OPEN) {
+            throw new VotingClosedException();
+        }
     }
 
     private void requireYearMatchesGroup(int year, MembershipFeeGroup group) {

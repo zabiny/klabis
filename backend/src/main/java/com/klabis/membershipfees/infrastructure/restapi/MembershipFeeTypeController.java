@@ -8,7 +8,7 @@ import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
 import com.klabis.common.users.Authority;
 import com.klabis.membershipfees.MembershipFeeTypeId;
-import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import com.klabis.membershipfees.application.MembershipFeeTypeOptionsPort;
 import com.klabis.membershipfees.domain.*;
@@ -218,14 +218,14 @@ class MembershipFeeTypeListPostprocessor
         implements RepresentationModelProcessor<org.springframework.hateoas.CollectionModel<EntityModel<MembershipFeeTypeSummaryResponse>>> {
 
     private final AuthorizationEvaluator authorizationEvaluator;
-    private final FeeSelectionCampaignManagementPort campaignManagementPort;
+    private final FeeYearStates feeYearStates;
     private final PublishYearAffordance publishYearAffordance;
 
     MembershipFeeTypeListPostprocessor(AuthorizationEvaluator authorizationEvaluator,
-                                       FeeSelectionCampaignManagementPort campaignManagementPort,
+                                       FeeYearStates feeYearStates,
                                        PublishYearAffordance publishYearAffordance) {
         this.authorizationEvaluator = authorizationEvaluator;
-        this.campaignManagementPort = campaignManagementPort;
+        this.feeYearStates = feeYearStates;
         this.publishYearAffordance = publishYearAffordance;
     }
 
@@ -237,7 +237,7 @@ class MembershipFeeTypeListPostprocessor
         // lookup and the publishYear template are management concerns, so both are skipped for
         // everyone else.
         Optional<FeeSelectionCampaign> activeCampaign = manager
-                ? campaignManagementPort.findActiveCampaign()
+                ? feeYearStates.activeCampaign()
                 : Optional.empty();
         List<Affordance> publishYear = manager
                 ? publishYearAffordance.affordances(activeCampaign.isPresent())

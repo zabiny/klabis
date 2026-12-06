@@ -60,13 +60,12 @@ class MembershipFeeGroupControllerTest {
     @Autowired
     private Members members;
 
-    private static final LocalDate VOTING_DEADLINE = LocalDate.of(2026, 3, 31);
 
     private MembershipFeeGroup buildFrozenGroup() {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(GROUP_UUID),
                 new MembershipFeeTypeId(UUID.randomUUID()),
-                "Dospělý", 2026, VOTING_DEADLINE,
+                "Dospělý", 2026,
                 Money.ofCzk(new BigDecimal("1200.00")),
                 PublishedLevelStatus.FROZEN,
                 List.of(), Set.of(), null);
@@ -78,7 +77,7 @@ class MembershipFeeGroupControllerTest {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(GROUP_UUID),
                 new MembershipFeeTypeId(UUID.randomUUID()),
-                "Dospělý", 2026, VOTING_DEADLINE,
+                "Dospělý", 2026,
                 Money.ofCzk(new BigDecimal("1200.00")),
                 PublishedLevelStatus.FROZEN,
                 List.of(), Set.of(membership), null);
@@ -88,7 +87,7 @@ class MembershipFeeGroupControllerTest {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(GROUP_UUID),
                 new MembershipFeeTypeId(UUID.randomUUID()),
-                "Dospělý", 2026, VOTING_DEADLINE,
+                "Dospělý", 2026,
                 Money.ofCzk(new BigDecimal("1200.00")),
                 PublishedLevelStatus.EDITABLE,
                 List.of(), Set.of(), null);
@@ -106,7 +105,7 @@ class MembershipFeeGroupControllerTest {
             MembershipFeeGroup group = MembershipFeeGroup.reconstruct(
                     new MembershipFeeGroupId(GROUP_UUID),
                     new MembershipFeeTypeId(UUID.randomUUID()),
-                    "Dospělý", 2026, VOTING_DEADLINE,
+                    "Dospělý", 2026,
                     Money.ofCzk(new BigDecimal("1200.00")),
                     PublishedLevelStatus.EDITABLE,
                     List.of(MembershipPaymentRule.percentage(EventTypeReference.of(eventTypeUuid), "A", 50)),

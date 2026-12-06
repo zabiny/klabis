@@ -5,7 +5,7 @@ import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalFormsInlineOption;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.users.Authority;
-import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import org.springframework.hateoas.Affordance;
 
@@ -23,14 +23,14 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 class PublishYearAffordance {
 
     private final MembershipFeeTypeManagementPort typeManagementPort;
-    private final FeeSelectionCampaignManagementPort campaignManagementPort;
+    private final FeeYearStates feeYearStates;
     private final AuthorizationEvaluator authorizationEvaluator;
 
     PublishYearAffordance(MembershipFeeTypeManagementPort typeManagementPort,
-                          FeeSelectionCampaignManagementPort campaignManagementPort,
+                          FeeYearStates feeYearStates,
                           AuthorizationEvaluator authorizationEvaluator) {
         this.typeManagementPort = typeManagementPort;
-        this.campaignManagementPort = campaignManagementPort;
+        this.feeYearStates = feeYearStates;
         this.authorizationEvaluator = authorizationEvaluator;
     }
 
@@ -38,7 +38,7 @@ class PublishYearAffordance {
         if (!authorizationEvaluator.has(Authority.MEMBERS_MANAGE)) {
             return List.of();
         }
-        return affordances(campaignManagementPort.findActiveCampaign().isPresent());
+        return affordances(feeYearStates.activeCampaign().isPresent());
     }
 
     /** For callers that already looked up the active campaign. The caller must have checked MEMBERS_MANAGE. */

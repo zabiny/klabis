@@ -46,7 +46,8 @@ class FeeSelectionCampaignManagementServiceTest {
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-03-01T00:00:00Z"), ZoneId.of("UTC"));
         service = new FeeSelectionCampaignManagementService(
-                publicationRepository, groupRepository, typeRepository, clock);
+                publicationRepository, groupRepository, typeRepository,
+                new FeeYearStates(publicationRepository, clock), clock);
     }
 
     private MembershipFeeType aType() {
@@ -94,7 +95,7 @@ class FeeSelectionCampaignManagementServiceTest {
         void shouldThrowWhenActiveCampaignExists() {
             LocalDate futureDeadline = TODAY.plusDays(30);
             MembershipFeeTypeId typeId = new MembershipFeeTypeId(UUID.randomUUID());
-            when(publicationRepository.findActive(TODAY)).thenReturn(Optional.of(anActiveCampaign()));
+            when(publicationRepository.findAll()).thenReturn(List.of(anActiveCampaign()));
 
             assertThatThrownBy(() -> service.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
                     YEAR, futureDeadline, List.of(typeId))))
@@ -108,7 +109,7 @@ class FeeSelectionCampaignManagementServiceTest {
         void shouldPublishWhenValid() {
             LocalDate futureDeadline = TODAY.plusDays(30);
             MembershipFeeType type = aType();
-            when(publicationRepository.findActive(TODAY)).thenReturn(Optional.empty());
+            when(publicationRepository.findAll()).thenReturn(List.of());
             when(typeRepository.findById(type.getId())).thenReturn(Optional.of(type));
             when(groupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             when(publicationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -199,52 +200,6 @@ class FeeSelectionCampaignManagementServiceTest {
                     .isInstanceOf(FeeSelectionCampaignNotFoundException.class);
 
             verify(publicationRepository, never()).save(any());
-        }
-    }
-
-    @Nested
-    @DisplayName("relevantFeeYear()")
-    class RelevantFeeYear {
-
-        private FeeSelectionCampaign closedCampaignForYear(int year) {
-            return FeeSelectionCampaign.reconstruct(
-                    new FeeSelectionCampaignId(UUID.randomUUID()),
-                    year, TODAY.minusDays(1), java.time.Instant.parse("2026-02-28T00:00:00Z"), List.of());
-        }
-
-        @Test
-        @DisplayName("should return active campaign year")
-        void shouldReturnActiveCampaignYear() {
-            when(publicationRepository.findActive(TODAY)).thenReturn(Optional.of(anActiveCampaign()));
-
-            assertThat(service.relevantFeeYear(TODAY)).isEqualTo(YEAR);
-        }
-
-        @Test
-        @DisplayName("should keep returning the campaign year after the campaign has closed")
-        void shouldReturnClosedCampaignYearForUpcomingYear() {
-            when(publicationRepository.findActive(TODAY)).thenReturn(Optional.empty());
-            when(publicationRepository.findAll()).thenReturn(List.of(closedCampaignForYear(2025), closedCampaignForYear(2027)));
-
-            assertThat(service.relevantFeeYear(TODAY)).isEqualTo(2027);
-        }
-
-        @Test
-        @DisplayName("should return current year when no campaigns exist")
-        void shouldReturnCurrentYearWhenNoCampaigns() {
-            when(publicationRepository.findActive(TODAY)).thenReturn(Optional.empty());
-            when(publicationRepository.findAll()).thenReturn(List.of());
-
-            assertThat(service.relevantFeeYear(TODAY)).isEqualTo(2026);
-        }
-
-        @Test
-        @DisplayName("should fall back to current year when only past-year campaigns exist")
-        void shouldFallBackToCurrentYear() {
-            when(publicationRepository.findActive(TODAY)).thenReturn(Optional.empty());
-            when(publicationRepository.findAll()).thenReturn(List.of(closedCampaignForYear(2025)));
-
-            assertThat(service.relevantFeeYear(TODAY)).isEqualTo(2026);
         }
     }
 }

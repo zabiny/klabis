@@ -9,7 +9,6 @@ import com.klabis.membershipfees.domain.FeeGroupMembership;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
 import com.klabis.membershipfees.domain.MembershipFeeGroupRepository;
 import com.klabis.membershipfees.domain.PublishedLevelStatus;
-import com.klabis.membershipfees.domain.VotingClosedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -26,7 +25,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,8 +39,6 @@ class MemberFeePlacementTest {
             new MembershipFeeTypeId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
     private static final int YEAR = 2026;
     private static final LocalDate TODAY = LocalDate.of(YEAR, 3, 15);
-    private static final LocalDate OPEN_DEADLINE = LocalDate.of(YEAR, 3, 31);
-    private static final LocalDate PASSED_DEADLINE = TODAY.minusDays(1);
 
     @Mock
     private MembershipFeeGroupRepository groupRepository;
@@ -55,11 +51,11 @@ class MemberFeePlacementTest {
     }
 
     private MembershipFeeGroup buildGroup(MembershipFeeTypeId levelId, String name,
-                                          LocalDate votingDeadline, PublishedLevelStatus status,
+                                          PublishedLevelStatus status,
                                           Set<FeeGroupMembership> memberships) {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(UUID.randomUUID()),
-                levelId, name, YEAR, votingDeadline,
+                levelId, name, YEAR,
                 Money.ofCzk(new BigDecimal("1200.00")),
                 status, List.of(), memberships, null);
     }
@@ -79,7 +75,7 @@ class MemberFeePlacementTest {
         @Test
         @DisplayName("should add the member to the target group as a member choice")
         void shouldAddMemberToTargetGroup() {
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
+            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New",
                     PublishedLevelStatus.EDITABLE, Set.of());
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.empty());
 
@@ -95,10 +91,10 @@ class MemberFeePlacementTest {
         @Test
         @DisplayName("should remove the member from the current group and save both groups")
         void shouldRemoveMemberFromCurrentGroupAndSaveBothGroups() {
-            MembershipFeeGroup currentGroup = buildGroup(LEVEL_ID_A, "Old", OPEN_DEADLINE,
+            MembershipFeeGroup currentGroup = buildGroup(LEVEL_ID_A, "Old",
                     PublishedLevelStatus.EDITABLE, membershipOf(MEMBER_ID, AssignmentSource.MEMBER_CHOICE));
             MembershipFeeGroupId currentGroupId = currentGroup.getId();
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
+            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New",
                     PublishedLevelStatus.EDITABLE, Set.of());
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.of(currentGroup));
 
@@ -113,25 +109,9 @@ class MemberFeePlacementTest {
         }
 
         @Test
-        @DisplayName("should keep the voting-closed guard when removing from a frozen current group")
-        void shouldRejectRemovalWhenVotingIsClosed() {
-            MembershipFeeGroup currentGroup = buildGroup(LEVEL_ID_A, "Frozen", PASSED_DEADLINE,
-                    PublishedLevelStatus.FROZEN, membershipOf(MEMBER_ID, AssignmentSource.MEMBER_CHOICE));
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
-                    PublishedLevelStatus.EDITABLE, Set.of());
-            when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.of(currentGroup));
-
-            assertThatThrownBy(() -> testedInstance.place(moveTo(targetGroup), AssignmentSource.MEMBER_CHOICE, null))
-                    .isInstanceOf(VotingClosedException.class);
-
-            assertThat(currentGroup.hasMember(MEMBER_ID)).isTrue();
-            verify(groupRepository, never()).save(any());
-        }
-
-        @Test
         @DisplayName("should only add to the target group when the member has no current group")
         void shouldOnlyAddWhenNoCurrentGroup() {
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
+            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New",
                     PublishedLevelStatus.EDITABLE, Set.of());
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.empty());
 
@@ -143,7 +123,7 @@ class MemberFeePlacementTest {
         @Test
         @DisplayName("should touch no other group when the member already belongs to the target group")
         void shouldNotTouchOtherGroupsWhenAlreadyInTargetGroup() {
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
+            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New",
                     PublishedLevelStatus.EDITABLE, membershipOf(MEMBER_ID, AssignmentSource.MEMBER_CHOICE));
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.of(targetGroup));
 
@@ -161,7 +141,7 @@ class MemberFeePlacementTest {
         @Test
         @DisplayName("should add the member to the target group as an administrator assignment recording the administrator")
         void shouldAddMemberAsAdminAssignment() {
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
+            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New",
                     PublishedLevelStatus.EDITABLE, Set.of());
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.empty());
 
@@ -176,10 +156,10 @@ class MemberFeePlacementTest {
         @Test
         @DisplayName("should ignore the voting window when removing from a frozen current group and save both groups")
         void shouldRemoveMemberFromFrozenCurrentGroupWithoutGuard() {
-            MembershipFeeGroup currentGroup = buildGroup(LEVEL_ID_A, "Frozen", PASSED_DEADLINE,
+            MembershipFeeGroup currentGroup = buildGroup(LEVEL_ID_A, "Frozen",
                     PublishedLevelStatus.FROZEN, membershipOf(MEMBER_ID, AssignmentSource.MEMBER_CHOICE));
             MembershipFeeGroupId currentGroupId = currentGroup.getId();
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
+            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New",
                     PublishedLevelStatus.EDITABLE, Set.of());
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.of(currentGroup));
 
@@ -196,7 +176,7 @@ class MemberFeePlacementTest {
         @Test
         @DisplayName("should only add to the target group when the member has no current group")
         void shouldOnlyAddWhenNoCurrentGroup() {
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
+            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New",
                     PublishedLevelStatus.EDITABLE, Set.of());
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.empty());
 
@@ -208,7 +188,7 @@ class MemberFeePlacementTest {
         @Test
         @DisplayName("should touch no other group when the member already belongs to the target group")
         void shouldNotTouchOtherGroupsWhenAlreadyInTargetGroup() {
-            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New", OPEN_DEADLINE,
+            MembershipFeeGroup targetGroup = buildGroup(LEVEL_ID_B, "New",
                     PublishedLevelStatus.EDITABLE, membershipOf(MEMBER_ID, AssignmentSource.ADMIN_ASSIGNMENT));
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.of(targetGroup));
 
@@ -226,12 +206,12 @@ class MemberFeePlacementTest {
         @Test
         @DisplayName("should remove the member choice from the group of the given year and save it")
         void shouldRemoveMemberFromGroup() {
-            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Chosen", OPEN_DEADLINE,
+            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Chosen",
                     PublishedLevelStatus.EDITABLE, membershipOf(MEMBER_ID, AssignmentSource.MEMBER_CHOICE));
             MembershipFeeGroupId groupId = group.getId();
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.of(group));
 
-            testedInstance.withdraw(MEMBER_ID, YEAR, TODAY);
+            testedInstance.withdraw(MEMBER_ID, YEAR);
 
             assertThat(group.hasMember(MEMBER_ID)).isFalse();
             verify(groupRepository).save(argThat(saved -> saved.getId().equals(groupId) && !saved.hasMember(MEMBER_ID)));
@@ -242,22 +222,8 @@ class MemberFeePlacementTest {
         void shouldBeNoOpWhenNoGroup() {
             when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.empty());
 
-            testedInstance.withdraw(MEMBER_ID, YEAR, TODAY);
+            testedInstance.withdraw(MEMBER_ID, YEAR);
 
-            verify(groupRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("should keep the voting-closed guard")
-        void shouldRejectWithdrawalWhenVotingIsClosed() {
-            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Frozen", PASSED_DEADLINE,
-                    PublishedLevelStatus.FROZEN, membershipOf(MEMBER_ID, AssignmentSource.MEMBER_CHOICE));
-            when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.of(group));
-
-            assertThatThrownBy(() -> testedInstance.withdraw(MEMBER_ID, YEAR, TODAY))
-                    .isInstanceOf(VotingClosedException.class);
-
-            assertThat(group.hasMember(MEMBER_ID)).isTrue();
             verify(groupRepository, never()).save(any());
         }
     }

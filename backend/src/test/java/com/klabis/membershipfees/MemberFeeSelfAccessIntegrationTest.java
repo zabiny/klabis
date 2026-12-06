@@ -14,6 +14,7 @@ import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,6 +65,8 @@ class MemberFeeSelfAccessIntegrationTest {
     @Autowired
     private FeeSelectionCampaignManagementPort campaignManagementPort;
     @Autowired
+    private FeeYearStates feeYearStates;
+    @Autowired
     private FeeYearLifecyclePort feeYearLifecyclePort;
     @Autowired
     private FreeGroupManagementPort freeGroupPort;
@@ -79,7 +82,7 @@ class MemberFeeSelfAccessIntegrationTest {
 
     @BeforeEach
     void publishedCampaignAndPeople() {
-        if (campaignManagementPort.findActiveCampaign().isEmpty()) {
+        if (feeYearStates.activeCampaign().isEmpty()) {
             var typeId = typeManagementPort.createFeeType(
                     new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní", YEARLY_FEE));
             campaignManagementPort.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
@@ -110,11 +113,6 @@ class MemberFeeSelfAccessIntegrationTest {
 
     // leaves the request untouched so the user from @WithKlabisMockUser applies
     private static final RequestPostProcessor AS_ANNOTATED_USER = request -> request;
-
-    private ResultActions getChoice(Member target, RequestPostProcessor user) throws Exception {
-        return mockMvc.perform(get("/api/members/{id}/fee-choice/{year}", target.getId().uuid(), YEAR).with(user)
-                .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
-    }
 
     private ResultActions getSummary(Member target, RequestPostProcessor user) throws Exception {
         return mockMvc.perform(get("/api/members/{id}/fee-summary", target.getId().uuid()).with(user)
@@ -157,7 +155,6 @@ class MemberFeeSelfAccessIntegrationTest {
     void adultReadsAndChoosesOwnType() throws Exception {
         getDetail(adult, loggedInAs(adult)).andExpect(jsonPath("$._links.feeHistory").exists());
         getHistory(adult, loggedInAs(adult)).andExpect(status().isOk());
-        getChoice(adult, loggedInAs(adult)).andExpect(status().isOk());
         getSummary(adult, loggedInAs(adult)).andExpect(status().isOk());
 
         chooseFeeType(adult, loggedInAs(adult), 204);
@@ -174,7 +171,6 @@ class MemberFeeSelfAccessIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.feeHistory").doesNotExist());
         getHistory(minor, loggedInAs(minor)).andExpect(status().isForbidden());
-        getChoice(minor, loggedInAs(minor)).andExpect(status().isForbidden());
         getSummary(minor, loggedInAs(minor)).andExpect(status().isForbidden());
         chooseFeeType(minor, loggedInAs(minor), 403);
         removeChoice(minor, loggedInAs(minor), 403);
@@ -185,7 +181,7 @@ class MemberFeeSelfAccessIntegrationTest {
     void guardianReadsAndChoosesForMinor() throws Exception {
         getDetail(minor, loggedInAs(guardianOfMinor)).andExpect(jsonPath("$._links.feeHistory").exists());
         getHistory(minor, loggedInAs(guardianOfMinor)).andExpect(status().isOk());
-        getChoice(minor, loggedInAs(guardianOfMinor)).andExpect(status().isOk());
+        getSummary(minor, loggedInAs(guardianOfMinor)).andExpect(status().isOk());
         chooseFeeType(minor, loggedInAs(guardianOfMinor), 204);
         removeChoice(minor, loggedInAs(guardianOfMinor), 204);
     }
@@ -199,10 +195,6 @@ class MemberFeeSelfAccessIntegrationTest {
 
         getDetail(adult, AS_ANNOTATED_USER).andExpect(jsonPath("$._links.feeHistory").exists());
         getHistory(adult, AS_ANNOTATED_USER).andExpect(status().isOk());
-        getChoice(adult, AS_ANNOTATED_USER)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._templates.chooseFeeType").doesNotExist())
-                .andExpect(jsonPath("$._templates.removeChoice").doesNotExist());
         getSummary(adult, AS_ANNOTATED_USER).andExpect(status().isOk());
         chooseFeeType(adult, AS_ANNOTATED_USER, 403);
         removeChoice(adult, AS_ANNOTATED_USER, 403);
@@ -217,7 +209,6 @@ class MemberFeeSelfAccessIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.feeHistory").doesNotExist());
         getHistory(groupMember, loggedInAs(groupOwner)).andExpect(status().isForbidden());
-        getChoice(groupMember, loggedInAs(groupOwner)).andExpect(status().isForbidden());
         getSummary(groupMember, loggedInAs(groupOwner)).andExpect(status().isForbidden());
         chooseFeeType(groupMember, loggedInAs(groupOwner), 403);
         removeChoice(groupMember, loggedInAs(groupOwner), 403);
@@ -232,7 +223,6 @@ class MemberFeeSelfAccessIntegrationTest {
 
         getDetail(minorOfExt, ext).andExpect(jsonPath("$._links.feeHistory").exists());
         getHistory(minorOfExt, ext).andExpect(status().isOk());
-        getChoice(minorOfExt, ext).andExpect(status().isOk());
         getSummary(minorOfExt, ext).andExpect(status().isOk());
         chooseFeeType(minorOfExt, ext, 204);
         removeChoice(minorOfExt, ext, 204);
@@ -250,7 +240,6 @@ class MemberFeeSelfAccessIntegrationTest {
             Member target = (Member) denied[0];
             RequestPostProcessor guardian = (RequestPostProcessor) denied[1];
             getHistory(target, guardian).andExpect(status().isForbidden());
-            getChoice(target, guardian).andExpect(status().isForbidden());
             getSummary(target, guardian).andExpect(status().isForbidden());
             chooseFeeType(target, guardian, 403);
             removeChoice(target, guardian, 403);

@@ -9,7 +9,6 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
@@ -49,24 +48,5 @@ class FeeSelectionCampaignRepositoryAdapter implements FeeSelectionCampaignRepos
         return StreamSupport.stream(jdbcRepository.findAll().spliterator(), false)
                 .map(FeeSelectionCampaignMemento::toPublication)
                 .toList();
-    }
-
-    @Override
-    public List<FeeSelectionCampaign> findUnprocessedClosedPublications(LocalDate today) {
-        Criteria criteria = Criteria.where("voting_deadline").lessThan(today)
-                .and(Criteria.where("deadline_processed_at").isNull());
-        Query query = Query.query(criteria);
-        return jdbcAggregateTemplate.findAll(query, FeeSelectionCampaignMemento.class).stream()
-                .map(FeeSelectionCampaignMemento::toPublication)
-                .toList();
-    }
-
-    @Override
-    public Optional<FeeSelectionCampaign> findActive(LocalDate today) {
-        Criteria criteria = Criteria.where("voting_deadline").greaterThanOrEquals(today)
-                .and(Criteria.where("deadline_processed_at").isNull());
-        Query query = Query.query(criteria).limit(1);
-        return jdbcAggregateTemplate.findOne(query, FeeSelectionCampaignMemento.class)
-                .map(FeeSelectionCampaignMemento::toPublication);
     }
 }

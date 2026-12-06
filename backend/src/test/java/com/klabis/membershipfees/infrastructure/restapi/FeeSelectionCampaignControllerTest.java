@@ -13,14 +13,18 @@ import com.klabis.membershipfees.application.CampaignStatusFilter;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeSelectionCampaignNotFoundException;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import com.klabis.membershipfees.domain.CampaignClosedException;
 import com.klabis.membershipfees.domain.DeadlineNotInFutureException;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
+import com.klabis.membershipfees.domain.FeeYearState;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
@@ -60,6 +64,9 @@ class FeeSelectionCampaignControllerTest {
     private MembershipFeeTypeManagementPort levelManagementPort;
 
     @Autowired
+    private FeeYearStates feeYearStates;
+
+    @Autowired
     private FeeYearLifecyclePort feeYearLifecyclePort;
 
     @Autowired
@@ -96,7 +103,7 @@ class FeeSelectionCampaignControllerTest {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(id),
                 new MembershipFeeTypeId(UUID.randomUUID()),
-                "Dospělý", year, LocalDate.of(year, 3, 31),
+                "Dospělý", year,
                 Money.ofCzk(new BigDecimal("1200.00")),
                 com.klabis.membershipfees.domain.PublishedLevelStatus.EDITABLE,
                 List.of(), java.util.Set.of(), null);
@@ -216,7 +223,7 @@ class FeeSelectionCampaignControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
         void shouldNotOfferPublishYearWhenCampaignActive() throws Exception {
             when(managementPort.listPublications(CampaignStatusFilter.ALL)).thenReturn(List.of());
-            when(managementPort.findActiveCampaign()).thenReturn(Optional.of(buildActiveCampaign(UUID.randomUUID())));
+            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(buildActiveCampaign(UUID.randomUUID())));
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns")
@@ -412,6 +419,7 @@ class FeeSelectionCampaignControllerTest {
         void shouldIncludeChangeDeadlineAffordanceForActiveCampaign() throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildActiveCampaign(PUBLICATION_UUID));
+            when(feeYearStates.of(any())).thenReturn(FeeYearState.OPEN);
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
@@ -420,12 +428,14 @@ class FeeSelectionCampaignControllerTest {
                     .andExpect(jsonPath("$._templates.changeDeadline").exists());
         }
 
-        @Test
-        @DisplayName("should NOT include changeDeadline affordance for closed campaign")
+        @ParameterizedTest
+        @EnumSource(value = FeeYearState.class, names = {"CLOSED", "PROCESSED"})
+        @DisplayName("should NOT include changeDeadline affordance for closed or processed campaign")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void shouldNotIncludeChangeDeadlineAffordanceForClosedCampaign() throws Exception {
+        void shouldNotIncludeChangeDeadlineAffordanceForClosedCampaign(FeeYearState state) throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildClosedCampaign(PUBLICATION_UUID));
+            when(feeYearStates.of(any())).thenReturn(state);
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
@@ -445,6 +455,7 @@ class FeeSelectionCampaignControllerTest {
         void shouldIncludeCloseAffordanceForActiveCampaign() throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildActiveCampaign(PUBLICATION_UUID));
+            when(feeYearStates.of(any())).thenReturn(FeeYearState.OPEN);
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
@@ -453,12 +464,14 @@ class FeeSelectionCampaignControllerTest {
                     .andExpect(jsonPath("$._templates.closeCampaign").exists());
         }
 
-        @Test
-        @DisplayName("should NOT include close affordance for closed campaign")
+        @ParameterizedTest
+        @EnumSource(value = FeeYearState.class, names = {"CLOSED", "PROCESSED"})
+        @DisplayName("should NOT include close affordance for closed or processed campaign")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void shouldNotIncludeCloseAffordanceForClosedCampaign() throws Exception {
+        void shouldNotIncludeCloseAffordanceForClosedCampaign(FeeYearState state) throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildClosedCampaign(PUBLICATION_UUID));
+            when(feeYearStates.of(any())).thenReturn(state);
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)

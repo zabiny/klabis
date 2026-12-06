@@ -23,6 +23,7 @@ import com.klabis.members.domain.Member;
 import com.klabis.members.domain.PersonalInformation;
 import com.klabis.members.domain.PhoneNumber;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import com.klabis.membershipfees.domain.AssignmentSource;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
@@ -80,6 +81,8 @@ class MemberFeeHistoryAccessIntegrationTest {
     private LegalGuardianGroupPort legalGuardianGroupPort;
     @Autowired
     private FeeSelectionCampaignManagementPort campaignManagementPort;
+    @Autowired
+    private FeeYearStates feeYearStates;
 
     private static final RequestPostProcessor CURRENT_USER = request -> request;
 
@@ -99,11 +102,11 @@ class MemberFeeHistoryAccessIntegrationTest {
         var typeId = typeManagementPort.createFeeType(
                 new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní", YEARLY_FEE));
         group = MembershipFeeGroup.createSnapshot(
-                typeId, "Závodní", PAST_YEAR, YEARLY_FEE, List.of(), LocalDate.of(PAST_YEAR - 1, 12, 31));
+                typeId, "Závodní", PAST_YEAR, YEARLY_FEE, List.of());
         group.addMember(member.getId(), LocalDate.of(PAST_YEAR - 1, 11, 20), AssignmentSource.ADMIN_ASSIGNMENT);
         group = groupRepository.save(group);
 
-        if (campaignManagementPort.findActiveCampaign().isEmpty()) {
+        if (feeYearStates.activeCampaign().isEmpty()) {
             campaignManagementPort.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
                     CURRENT_YEAR, LocalDate.now().plusDays(30), List.of(typeId)));
         }
@@ -152,21 +155,12 @@ class MemberFeeHistoryAccessIntegrationTest {
                 .with(user).accept(MediaTypes.HAL_FORMS_JSON_VALUE));
     }
 
-    private ResultActions getChoice(Member target, RequestPostProcessor user) throws Exception {
-        return mockMvc.perform(get("/api/members/{id}/fee-choice/{year}", target.getId().uuid(), CURRENT_YEAR)
-                .with(user).accept(MediaTypes.HAL_FORMS_JSON_VALUE));
-    }
-
     private void assertGuardianReadsCurrentLevelOfMinorOnly(RequestPostProcessor guardian, Member minor)
             throws Exception {
         getSummary(minor, guardian)
                 .andExpect(status().isOk());
-        getChoice(minor, guardian)
-                .andExpect(status().isOk());
 
         getSummary(member, guardian)
-                .andExpect(status().isForbidden());
-        getChoice(member, guardian)
                 .andExpect(status().isForbidden());
     }
 
@@ -224,8 +218,6 @@ class MemberFeeHistoryAccessIntegrationTest {
     void administratorReadsCurrentLevel() throws Exception {
         getSummary(member, CURRENT_USER)
                 .andExpect(status().isOk());
-        getChoice(member, CURRENT_USER)
-                .andExpect(status().isOk());
     }
 
     @Test
@@ -233,8 +225,6 @@ class MemberFeeHistoryAccessIntegrationTest {
     @DisplayName("ordinary member is forbidden to read another member's current level")
     void ordinaryMemberIsForbiddenToReadCurrentLevel() throws Exception {
         getSummary(member, CURRENT_USER)
-                .andExpect(status().isForbidden());
-        getChoice(member, CURRENT_USER)
                 .andExpect(status().isForbidden());
     }
 

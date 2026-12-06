@@ -22,14 +22,13 @@ public class MembershipFeeGroup extends KlabisAggregateRoot<MembershipFeeGroup, 
     private final MembershipFeeTypeId sourceTypeId;
     private final String name;
     private final int year;
-    private final LocalDate votingDeadline;
     private Money yearlyFeeSnapshot;
     private PublishedLevelStatus status;
     private final List<MembershipPaymentRule> rulesSnapshot;
     private final Set<FeeGroupMembership> memberships;
 
     private MembershipFeeGroup(MembershipFeeGroupId id, MembershipFeeTypeId sourceTypeId,
-                                String name, int year, LocalDate votingDeadline,
+                                String name, int year,
                                 Money yearlyFeeSnapshot,
                                 PublishedLevelStatus status,
                                 List<MembershipPaymentRule> rulesSnapshot,
@@ -37,14 +36,12 @@ public class MembershipFeeGroup extends KlabisAggregateRoot<MembershipFeeGroup, 
         Assert.notNull(id, "MembershipFeeGroupId is required");
         Assert.notNull(sourceTypeId, "SourceTypeId is required");
         Assert.hasText(name, "Name is required");
-        Assert.notNull(votingDeadline, "VotingDeadline is required");
         Assert.notNull(yearlyFeeSnapshot, "YearlyFeeSnapshot is required");
         Assert.notNull(status, "Status is required");
         this.id = id;
         this.sourceTypeId = sourceTypeId;
         this.name = name;
         this.year = year;
-        this.votingDeadline = votingDeadline;
         this.yearlyFeeSnapshot = yearlyFeeSnapshot;
         this.status = status;
         this.rulesSnapshot = new ArrayList<>(rulesSnapshot);
@@ -53,11 +50,10 @@ public class MembershipFeeGroup extends KlabisAggregateRoot<MembershipFeeGroup, 
 
     public static MembershipFeeGroup createSnapshot(MembershipFeeTypeId sourceTypeId,
                                                     String name, int year, Money yearlyFeeSnapshot,
-                                                    List<MembershipPaymentRule> rulesSnapshot,
-                                                    LocalDate votingDeadline) {
+                                                    List<MembershipPaymentRule> rulesSnapshot) {
         return new MembershipFeeGroup(
                 new MembershipFeeGroupId(UUID.randomUUID()),
-                sourceTypeId, name, year, votingDeadline, yearlyFeeSnapshot,
+                sourceTypeId, name, year, yearlyFeeSnapshot,
                 PublishedLevelStatus.EDITABLE,
                 rulesSnapshot != null ? rulesSnapshot : List.of(),
                 Set.of());
@@ -66,14 +62,13 @@ public class MembershipFeeGroup extends KlabisAggregateRoot<MembershipFeeGroup, 
     public static MembershipFeeGroup reconstruct(MembershipFeeGroupId id,
                                                   MembershipFeeTypeId sourceTypeId,
                                                   String name, int year,
-                                                  LocalDate votingDeadline,
                                                   Money yearlyFeeSnapshot,
                                                   PublishedLevelStatus status,
                                                   List<MembershipPaymentRule> rulesSnapshot,
                                                   Set<FeeGroupMembership> memberships,
                                                   AuditMetadata auditMetadata) {
         MembershipFeeGroup group = new MembershipFeeGroup(
-                id, sourceTypeId, name, year, votingDeadline, yearlyFeeSnapshot, status, rulesSnapshot, memberships);
+                id, sourceTypeId, name, year, yearlyFeeSnapshot, status, rulesSnapshot, memberships);
         if (auditMetadata != null) {
             group.updateAuditMetadata(auditMetadata);
         }
@@ -95,10 +90,6 @@ public class MembershipFeeGroup extends KlabisAggregateRoot<MembershipFeeGroup, 
 
     public int getYear() {
         return year;
-    }
-
-    public LocalDate getVotingDeadline() {
-        return votingDeadline;
     }
 
     public Money getYearlyFeeSnapshot() {
@@ -146,11 +137,6 @@ public class MembershipFeeGroup extends KlabisAggregateRoot<MembershipFeeGroup, 
         Assert.notNull(today, "Today is required");
         Assert.notNull(source, "AssignmentSource is required");
 
-        if (source == AssignmentSource.MEMBER_CHOICE
-                && (today.isAfter(votingDeadline) || status == PublishedLevelStatus.FROZEN)) {
-            throw new VotingClosedException();
-        }
-
         boolean alreadyMember = memberships.stream()
                 .anyMatch(m -> m.memberId().equals(memberId));
         if (alreadyMember) {
@@ -162,15 +148,6 @@ public class MembershipFeeGroup extends KlabisAggregateRoot<MembershipFeeGroup, 
 
     public void removeMember(MemberId memberId) {
         Assert.notNull(memberId, "MemberId is required");
-        memberships.removeIf(m -> m.memberId().equals(memberId));
-    }
-
-    public void removeMemberChoice(MemberId memberId, LocalDate today) {
-        Assert.notNull(memberId, "MemberId is required");
-        Assert.notNull(today, "Today is required");
-        if (today.isAfter(votingDeadline) || status == PublishedLevelStatus.FROZEN) {
-            throw new VotingClosedException();
-        }
         memberships.removeIf(m -> m.memberId().equals(memberId));
     }
 

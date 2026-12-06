@@ -2,6 +2,7 @@ package com.klabis.membershipfees;
 
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MemberFeeHistoryPort;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import com.klabis.membershipfees.application.MembershipFeeTypeOptionsPort;
@@ -26,6 +27,7 @@ import java.lang.annotation.Target;
         MembershipFeeTypeOptionsPort.class,
         FeeSelectionCampaignManagementPort.class,
         FeeYearLifecyclePort.class,
+        FeeYearStates.class,
         MemberFeeHistoryPort.class
 })
 public @interface MembershipFeesWebMvcMockitoBeans {

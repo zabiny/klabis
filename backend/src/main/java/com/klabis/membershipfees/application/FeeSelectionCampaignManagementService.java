@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManagementPort {
@@ -17,15 +16,18 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
     private final FeeSelectionCampaignRepository publicationRepository;
     private final MembershipFeeGroupRepository groupRepository;
     private final MembershipFeeTypeRepository typeRepository;
+    private final FeeYearStates feeYearStates;
     private final Clock clock;
 
     FeeSelectionCampaignManagementService(FeeSelectionCampaignRepository publicationRepository,
                                           MembershipFeeGroupRepository groupRepository,
                                           MembershipFeeTypeRepository typeRepository,
+                                          FeeYearStates feeYearStates,
                                           Clock clock) {
         this.publicationRepository = publicationRepository;
         this.groupRepository = groupRepository;
         this.typeRepository = typeRepository;
+        this.feeYearStates = feeYearStates;
         this.clock = clock;
     }
 
@@ -36,7 +38,7 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
         if (!command.votingDeadline().isAfter(today)) {
             throw DeadlineNotInFutureException.onStart(command.votingDeadline());
         }
-        publicationRepository.findActive(today).ifPresent(existing -> {
+        feeYearStates.activeCampaign().ifPresent(existing -> {
             throw new ActiveCampaignExistsException();
         });
 
@@ -66,18 +68,11 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
     @Override
     public List<FeeSelectionCampaign> listPublications(CampaignStatusFilter filter) {
         if (filter == CampaignStatusFilter.CLOSED) {
-            LocalDate today = LocalDate.now(clock);
             return publicationRepository.findAll().stream()
-                    .filter(c -> c.isClosed(today))
+                    .filter(c -> feeYearStates.of(c) != FeeYearState.OPEN)
                     .toList();
         }
         return publicationRepository.findAll();
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Optional<FeeSelectionCampaign> findActiveCampaign() {
-        return publicationRepository.findActive(LocalDate.now(clock));
     }
 
     @Transactional(readOnly = true)
@@ -110,19 +105,5 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
                 .orElseThrow(() -> new MembershipFeeGroupNotFoundException(id));
         group.editSnapshot(command.yearlyFee(), command.rules());
         groupRepository.save(group);
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public int relevantFeeYear(LocalDate today) {
-        // Campaigns are for the upcoming year, so after a campaign closes the member must keep seeing
-        // the (locked) assignment for the campaign year instead of snapping back to the current year.
-        return publicationRepository.findActive(today)
-                .map(FeeSelectionCampaign::getYear)
-                .or(() -> publicationRepository.findAll().stream()
-                        .map(FeeSelectionCampaign::getYear)
-                        .filter(year -> year >= today.getYear())
-                        .max(Integer::compare))
-                .orElse(today.getYear());
     }
 }

@@ -23,6 +23,7 @@ import com.klabis.members.domain.PhoneNumber;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,6 +74,8 @@ class MemberFeeChoiceGuardianAccessIntegrationTest {
     @Autowired
     private FeeSelectionCampaignManagementPort campaignManagementPort;
     @Autowired
+    private FeeYearStates feeYearStates;
+    @Autowired
     private FeeYearLifecyclePort feeYearLifecyclePort;
     @Autowired
     private AuthorizationSnapshotLoader snapshotLoader;
@@ -88,7 +91,7 @@ class MemberFeeChoiceGuardianAccessIntegrationTest {
 
     @BeforeEach
     void publishedCampaignAndMinors() {
-        if (campaignManagementPort.findActiveCampaign().isEmpty()) {
+        if (feeYearStates.activeCampaign().isEmpty()) {
             var typeId = typeManagementPort.createFeeType(
                     new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní", YEARLY_FEE));
             campaignManagementPort.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
@@ -141,11 +144,6 @@ class MemberFeeChoiceGuardianAccessIntegrationTest {
 
     private ResultActions getSummary(Member target, RequestPostProcessor user) throws Exception {
         return mockMvc.perform(get("/api/members/{id}/fee-summary", target.getId().uuid()).with(user)
-                .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
-    }
-
-    private ResultActions getChoice(Member target, RequestPostProcessor user) throws Exception {
-        return mockMvc.perform(get("/api/members/{id}/fee-choice/{year}", target.getId().uuid(), YEAR).with(user)
                 .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
     }
 
@@ -224,10 +222,6 @@ class MemberFeeChoiceGuardianAccessIntegrationTest {
         getSummary(minor, CURRENT_USER)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentGroup.id").value(groupId))
-                .andExpect(jsonPath("$._templates.chooseFeeType").doesNotExist())
-                .andExpect(jsonPath("$._templates.removeChoice").doesNotExist());
-        getChoice(minor, CURRENT_USER)
-                .andExpect(status().isOk())
                 .andExpect(jsonPath("$._templates.chooseFeeType").doesNotExist())
                 .andExpect(jsonPath("$._templates.removeChoice").doesNotExist());
     }

@@ -6,7 +6,7 @@ import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.members.MemberId;
 import com.klabis.members.infrastructure.restapi.MembersApi;
-import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.FeeSelectionCampaignNotFoundException;
 import com.klabis.membershipfees.application.MemberFeeHistoryPort;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -30,17 +30,17 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 class MemberFeeSummaryController implements MemberFeeSummaryApi {
 
     private final MemberFeeHistoryPort memberFeeHistoryPort;
-    private final FeeSelectionCampaignManagementPort campaignManagementPort;
+    private final FeeYearStates feeYearStates;
 
     MemberFeeSummaryController(MemberFeeHistoryPort memberFeeHistoryPort,
-                               FeeSelectionCampaignManagementPort campaignManagementPort) {
+                               FeeYearStates feeYearStates) {
         this.memberFeeHistoryPort = memberFeeHistoryPort;
-        this.campaignManagementPort = campaignManagementPort;
+        this.feeYearStates = feeYearStates;
     }
 
     @Override
     public ResponseEntity<MemberFeeSummaryResponse> getFeeSummary(UUID memberId) {
-        int year = campaignManagementPort.findActiveCampaign()
+        int year = feeYearStates.activeCampaign()
                 .orElseThrow(FeeSelectionCampaignNotFoundException::new)
                 .getYear();
 
@@ -69,10 +69,10 @@ class MemberFeeSummaryController implements MemberFeeSummaryApi {
 @MvcComponent
 class MemberFeeHistoryDetailsPostprocessor extends ModelWithDomainPostprocessor<MemberFeeHistoryResponse, UUID> {
 
-    private final FeeSelectionCampaignManagementPort campaignManagementPort;
+    private final FeeYearStates feeYearStates;
 
-    MemberFeeHistoryDetailsPostprocessor(FeeSelectionCampaignManagementPort campaignManagementPort) {
-        this.campaignManagementPort = campaignManagementPort;
+    MemberFeeHistoryDetailsPostprocessor(FeeYearStates feeYearStates) {
+        this.feeYearStates = feeYearStates;
     }
 
     @Override
@@ -83,7 +83,7 @@ class MemberFeeHistoryDetailsPostprocessor extends ModelWithDomainPostprocessor<
         klabisLinkTo(methodOn(MembersApi.class).getMember(memberId, null))
                 .ifPresent(link -> dtoModel.add(link.withRel("member")));
 
-        campaignManagementPort.findActiveCampaign().ifPresent(campaign -> {
+        feeYearStates.activeCampaign().ifPresent(campaign -> {
             if (!canChooseFeeType(memberId, campaign.getYear())) {
                 return;
             }

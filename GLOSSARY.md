@@ -28,6 +28,10 @@ _Avoid_: registration permission, can-register check
 One year of membership fees: the fee selection campaign for that year, the fee groups published from its levels, and the yearly charge raised once the campaign closes. A member belongs to at most one fee group per fee year.
 _Avoid_: campaign year, publication
 
+**Fee year state** (stav příspěvkového roku):
+Where a fee year stands today: *open* while members may choose a fee type (up to and including the voting deadline), *closed* once the deadline has passed but the year is not yet processed, *processed* once its fee groups are frozen and the yearly charge is raised — by the nightly job or by an administrator closing the campaign. An *active campaign* is an open one.
+_Avoid_: campaign status, voting status, publication state
+
 ### Synchronisation
 
 **ORIS event import**:

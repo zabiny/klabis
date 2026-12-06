@@ -46,17 +46,16 @@ class MemberFeeHistoryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new MemberFeeHistoryService(groupRepository, publicationRepository, fixedClock);
+        service = new MemberFeeHistoryService(groupRepository, new FeeYearStates(publicationRepository, fixedClock));
     }
 
-    private static final LocalDate GROUP_DEADLINE = TODAY.plusDays(30);
 
     private MembershipFeeGroup buildGroupWithMember(MembershipFeeGroupId id, int year,
                                                      MemberId memberId, LocalDate joinedAt,
                                                      AssignmentSource source) {
         return MembershipFeeGroup.reconstruct(
                 id, LEVEL_ID,
-                "Základ", year, GROUP_DEADLINE,
+                "Základ", year,
                 Money.ofCzk(new BigDecimal("500.00")),
                 PublishedLevelStatus.FROZEN,
                 List.of(),
@@ -86,7 +85,7 @@ class MemberFeeHistoryServiceTest {
         return MembershipFeeGroup.reconstruct(
                 new MembershipFeeGroupId(UUID.randomUUID()),
                 sourceTypeId,
-                "Test Group", YEAR, GROUP_DEADLINE,
+                "Test Group", YEAR,
                 Money.ofCzk(new BigDecimal("1200.00")),
                 PublishedLevelStatus.EDITABLE,
                 List.of(), Set.of(), null);
@@ -239,7 +238,7 @@ class MemberFeeHistoryServiceTest {
                     LocalDate.of(2025, 11, 1), AssignmentSource.MEMBER_CHOICE);
             MembershipFeeGroup later = MembershipFeeGroup.reconstruct(
                     new MembershipFeeGroupId(UUID.randomUUID()), LEVEL_ID,
-                    "Základ", 2026, GROUP_DEADLINE,
+                    "Základ", 2026,
                     Money.ofCzk(new BigDecimal("900.00")),
                     PublishedLevelStatus.EDITABLE,
                     List.of(),
@@ -264,80 +263,6 @@ class MemberFeeHistoryServiceTest {
             List<MemberFeeHistoryPort.LevelAssignment> history = service.getLevelHistory(MEMBER_ID);
 
             assertThat(history).isEmpty();
-        }
-    }
-
-    @Nested
-    @DisplayName("getRecommendedTypeForYear() — previous year default (D8)")
-    class GetRecommendedTypeForYear {
-
-        @Test
-        @DisplayName("should return previous year's sourceTypeId when it is published in the requested year")
-        void shouldReturnPreviousYearLevelId() {
-            MembershipFeeGroup previousYearGroup = buildEditableGroup(LEVEL_ID);
-            previousYearGroup.addMember(MEMBER_ID, LocalDate.of(YEAR - 1, 2, 1), AssignmentSource.MEMBER_CHOICE);
-
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
-                    .thenReturn(Optional.of(previousYearGroup));
-            org.mockito.Mockito.when(groupRepository.existsByYearAndSourceTypeId(YEAR, LEVEL_ID)).thenReturn(true);
-
-            Optional<MembershipFeeTypeId> result = service.getRecommendedTypeForYear(MEMBER_ID, YEAR);
-
-            assertThat(result).contains(LEVEL_ID);
-        }
-
-        @Test
-        @DisplayName("should return empty when member had no choice last year")
-        void shouldReturnEmptyWhenNoLastYearChoice() {
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
-                    .thenReturn(Optional.empty());
-
-            Optional<MembershipFeeTypeId> result = service.getRecommendedTypeForYear(MEMBER_ID, YEAR);
-
-            assertThat(result).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should return empty when last year's level is not published for current year")
-        void shouldReturnEmptyWhenLevelNotPublishedThisYear() {
-            MembershipFeeGroup previousYearGroup = buildEditableGroup(LEVEL_ID);
-            previousYearGroup.addMember(MEMBER_ID, LocalDate.of(YEAR - 1, 2, 1), AssignmentSource.MEMBER_CHOICE);
-
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
-                    .thenReturn(Optional.of(previousYearGroup));
-            org.mockito.Mockito.when(groupRepository.existsByYearAndSourceTypeId(YEAR, LEVEL_ID)).thenReturn(false);
-
-            Optional<MembershipFeeTypeId> result = service.getRecommendedTypeForYear(MEMBER_ID, YEAR);
-
-            assertThat(result).isEmpty();
-        }
-    }
-
-    @Nested
-    @DisplayName("getCurrentChoice()")
-    class GetCurrentChoice {
-
-        @Test
-        @DisplayName("should return group id when member has a choice")
-        void shouldReturnGroupIdWhenChoiceExists() {
-            MembershipFeeGroup group = buildEditableGroup(LEVEL_ID);
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
-                    .thenReturn(Optional.of(group));
-
-            Optional<MembershipFeeGroupId> result = service.getCurrentChoice(MEMBER_ID, YEAR);
-
-            assertThat(result).contains(group.getId());
-        }
-
-        @Test
-        @DisplayName("should return empty when member has no choice")
-        void shouldReturnEmptyWhenNoChoice() {
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
-                    .thenReturn(Optional.empty());
-
-            Optional<MembershipFeeGroupId> result = service.getCurrentChoice(MEMBER_ID, YEAR);
-
-            assertThat(result).isEmpty();
         }
     }
 }

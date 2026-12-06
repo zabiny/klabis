@@ -12,7 +12,6 @@ import org.springframework.util.Assert;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 @PrimaryPort
 public interface FeeSelectionCampaignManagementPort {
@@ -45,8 +44,6 @@ public interface FeeSelectionCampaignManagementPort {
 
     List<FeeSelectionCampaign> listPublications(CampaignStatusFilter filter);
 
-    Optional<FeeSelectionCampaign> findActiveCampaign();
-
     List<MembershipFeeGroup> listGroupsForYear(int year);
 
     MembershipFeeGroup getGroup(MembershipFeeGroupId id);
@@ -54,11 +51,4 @@ public interface FeeSelectionCampaignManagementPort {
     void editGroupSnapshot(MembershipFeeGroupId id, EditGroupSnapshotCommand command);
 
     FeeSelectionCampaign changeDeadline(FeeSelectionCampaignId id, ChangeDeadlineCommand command);
-
-    /**
-     * Returns the year of the active campaign if one exists, otherwise the latest campaign year
-     * that is not in the past (so a just-closed campaign still counts), otherwise the current year.
-     * Used to build links pointing to the most relevant fee summary endpoint.
-     */
-    int relevantFeeYear(LocalDate today);
 }

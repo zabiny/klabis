@@ -51,8 +51,7 @@ public class FeeSelectionCampaign extends KlabisAggregateRoot<FeeSelectionCampai
                         type.getName(),
                         year,
                         type.getYearlyFee(),
-                        type.getRules(),
-                        votingDeadline))
+                        type.getRules()))
                 .toList();
 
         List<MembershipFeeGroupId> groupIds = groups.stream()
@@ -109,18 +108,18 @@ public class FeeSelectionCampaign extends KlabisAggregateRoot<FeeSelectionCampai
         return Collections.unmodifiableList(publishedGroupIds);
     }
 
-    public boolean isProcessed() {
-        return deadlineProcessedAt != null;
-    }
-
-    public boolean isClosed(LocalDate today) {
-        return isProcessed() || today.isAfter(votingDeadline);
+    public FeeYearState stateOn(LocalDate today) {
+        Assert.notNull(today, "Today is required");
+        if (deadlineProcessedAt != null) {
+            return FeeYearState.PROCESSED;
+        }
+        return today.isAfter(votingDeadline) ? FeeYearState.CLOSED : FeeYearState.OPEN;
     }
 
     public void changeDeadline(LocalDate newDeadline, LocalDate today) {
         Assert.notNull(newDeadline, "NewDeadline is required");
         Assert.notNull(today, "Today is required");
-        if (isClosed(today)) {
+        if (stateOn(today) != FeeYearState.OPEN) {
             throw new CampaignClosedException();
         }
         if (newDeadline.isBefore(today)) {
