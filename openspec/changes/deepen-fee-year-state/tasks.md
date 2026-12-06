@@ -28,6 +28,6 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Full backend test suite green
-- [ ] 4.2 E2E membership fee scenarios against the local instance
-- [ ] 4.3 Code review (Klabis `code-review` skill) before commit
+- [x] 4.1 Full backend test suite green
+- [x] 4.2 E2E membership fee scenarios against the local instance
+- [x] 4.3 Code review (Klabis `code-review` skill) before commit

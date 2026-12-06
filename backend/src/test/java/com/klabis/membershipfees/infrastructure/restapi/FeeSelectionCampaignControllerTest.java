@@ -23,6 +23,8 @@ import com.klabis.membershipfees.domain.MembershipFeeGroup;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
@@ -426,13 +428,14 @@ class FeeSelectionCampaignControllerTest {
                     .andExpect(jsonPath("$._templates.changeDeadline").exists());
         }
 
-        @Test
-        @DisplayName("should NOT include changeDeadline affordance for closed campaign")
+        @ParameterizedTest
+        @EnumSource(value = FeeYearState.class, names = {"CLOSED", "PROCESSED"})
+        @DisplayName("should NOT include changeDeadline affordance for closed or processed campaign")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void shouldNotIncludeChangeDeadlineAffordanceForClosedCampaign() throws Exception {
+        void shouldNotIncludeChangeDeadlineAffordanceForClosedCampaign(FeeYearState state) throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildClosedCampaign(PUBLICATION_UUID));
-            when(feeYearStates.of(any())).thenReturn(FeeYearState.CLOSED);
+            when(feeYearStates.of(any())).thenReturn(state);
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
@@ -461,13 +464,14 @@ class FeeSelectionCampaignControllerTest {
                     .andExpect(jsonPath("$._templates.closeCampaign").exists());
         }
 
-        @Test
-        @DisplayName("should NOT include close affordance for closed campaign")
+        @ParameterizedTest
+        @EnumSource(value = FeeYearState.class, names = {"CLOSED", "PROCESSED"})
+        @DisplayName("should NOT include close affordance for closed or processed campaign")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void shouldNotIncludeCloseAffordanceForClosedCampaign() throws Exception {
+        void shouldNotIncludeCloseAffordanceForClosedCampaign(FeeYearState state) throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildClosedCampaign(PUBLICATION_UUID));
-            when(feeYearStates.of(any())).thenReturn(FeeYearState.PROCESSED);
+            when(feeYearStates.of(any())).thenReturn(state);
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
