@@ -134,13 +134,6 @@ public interface PasswordSetupService {
     void requestNewToken(String registrationNumber, String email);
 }</code></pre>
 
-<h3>AuthorizationQueryService</h3>
-
-<p>
-    Read-only služba pro dotazy "má uživatel X autoritu Y v kontextu Z?". Neexponuje doménový stav,
-    pouze rozhoduje. Vhodné pro adaptace v jiných modulech.
-</p>
-
 <h2>EncryptionService — šifrování mimo persistenci</h2>
 
 <p>
