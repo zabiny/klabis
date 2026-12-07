@@ -4,147 +4,203 @@
 
 See proposal.md for motivation and specs/ for the required behaviour.
 
-- An event (`events` module) has no relation to groups. Training groups live in the `groups` module, which depends on `members` only; `events` depends on `members`, `calendar` depends on `events` and `members`. No module depends on `calendar`, and `groups` does not depend on `events`, so new dependencies `events → groups` and `calendar → groups` create no cycle.
-- All group types share the table `groups.user_groups`; a group id is unique across types.
-- The calendar stores one item per event date and one per registration deadline, linked by `EventId` and kind. "Můj rozvrh" is computed in `CalendarManagementService` from `EventScheduleQuery.findEventIdsForMemberSchedule` (an `events` port).
-- Authorization follows ADR-010/ADR-011: trainers hold the relationship authority `GROUPS:OWNER` over their training group (`TrainingGroupRelationshipSource`); `GROUPS:TRAINING` is held over everything.
+- An event (`events` module) and a calendar item (`calendar` module) have no relation to groups. Training groups live in the `groups` module, which depends on `members` only; `events` depends on `members`, `calendar` depends on `events` and `members`.
+- `com.klabis.common` is an OPEN Modulith module that already holds components with their own persistence (`common.users`, the `common.groups` building block) and SPIs implemented by modules (`common.authorization.RelationshipSource`, ADR-010). Every module may depend on it.
+- The calendar stores one item per event date and one per registration deadline (`EventCalendarItem`, linked by `EventId` and kind) plus `ManualCalendarItem`s managed with CALENDAR:MANAGE. "Můj rozvrh" is computed in `CalendarManagementService` from `EventScheduleQuery.findEventIdsForMemberSchedule` (an `events` port).
+- Authorization follows ADR-010: an `Authority` has a `targetType` and grant forms; `RelationshipSource` beans grant `SPECIFIC` authorities over targets; `AuthorizationEvaluator.targetIdsOf(authority, targetType)` lists them. `TrainingGroupRelationshipSource` already grants trainers `GROUPS:OWNER` over their groups.
 - Legal guardians are `UserId`s in legal guardian groups (`members` module); a guardian need not have a member profile.
-- Domain DDL goes into `V001__initial_schema.sql` (backend/CLAUDE.md); cross-module foreign keys already exist there.
+- H2 is recreated on every start; domain DDL goes into `V001__initial_schema.sql` (backend/CLAUDE.md). Example training groups are created by bootstrap through the application service.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Event keeps its recommended training groups as part of the aggregate; names are always resolved at read time, so renaming a group needs no synchronisation.
-- One small set operation for trainers and training group administrators that never touches tags the caller may not change.
-- Calendar filtering stays a read-side computation over the month's items; no copy of tags in the calendar.
+- Neither `events` nor `calendar` depends on `groups`; both depend only on a generic tagging component in `common`.
+- Tags and their attachments live in one place, so a calendar item created from an event shows the event's tags with no synchronisation, and new taggable object types need no new tables.
+- Who may attach a tag is decided by the existing authorization model (ADR-010), not by a second mechanism.
+- Calendar filtering stays a read-side computation over the month's items.
 
 **Non-Goals:**
-- Declarative (`x-klabis-authority`) guarding of the tag operation; the target is a set of groups, not one id (see D3).
+- Custom tags created by users, and editing tags on the administration page.
+- Declarative (`x-klabis-authority`) guarding of the tag operations; the target is a set of tags (see D4).
 - Paging or caching the calendar computation (a month holds tens of items).
 
 ## Decisions
 
-### D1: Domain change: the event holds the ids of its recommended training groups
+### D1: A generic tagging component `common.tagging`
 
-`Event` gains `recommendedGroups: Set<TrainingGroupId>` and one behaviour, `changeRecommendedGroups(manageable, selected)`:
-
-```
-recommendedGroups := (recommendedGroups − manageable) ∪ selected
-```
-
-`selected` must be a subset of `manageable` (otherwise `GroupNotRecommendableException`), and the event must be `ACTIVE` (otherwise `EventNotActiveException`-style domain error, `/errors/event-recommendation-not-allowed`). `manageable` is the set of training groups the acting user may tag; the application service computes it, the aggregate only applies the set algebra, so the domain stays free of authorization.
+`common.tagging` (named interface, `application` / `domain` / `infrastructure`, ADR-001 shape) owns tags and their attachments:
 
 ```mermaid
 classDiagram
-    class Event {
-        EventId id
-        EventStatus status
-        Set~TrainingGroupId~ recommendedGroups
-        changeRecommendedGroups(manageable, selected)
-    }
-    class TrainingGroup {
-        TrainingGroupId id
+    class Tag {
+        TagId id
         String name
-        AgeRange ageRange
-        Set~MemberId~ trainers
+        Set~TaggableType~ objectTypes
+        TagSource source
+        rename(name)
     }
-    Event --> "0..*" TrainingGroup : recommended to (by id)
+    class TagSource {
+        String kind
+        UUID id
+    }
+    class TaggableRef {
+        TaggableType type
+        UUID id
+    }
+    class TaggableType {
+        <<enumeration>>
+        EVENT
+        CALENDAR_ENTRY
+    }
+    class TagAttachment {
+        TagId tag
+        TaggableRef object
+    }
+    Tag --> TagSource
+    Tag --> "1..*" TaggableType
+    TagAttachment --> Tag
+    TagAttachment --> TaggableRef
 ```
 
 | Element | Change | Notes |
 |---|---|---|
-| `Event.recommendedGroups` | added | ids only; names come from `groups` at read time |
-| `Event.changeRecommendedGroups` | added | set algebra above, ACTIVE only |
-| `GroupNotRecommendableException` | added | a selected group is outside `manageable` |
-| `TrainingGroup` | unchanged | |
+| `Tag` | added | aggregate; `source` identifies who defined it (`TRAINING_GROUP` + group id); a source has at most one tag |
+| `TaggableType` | added | `EVENT`, `CALENDAR_ENTRY`; a new object type is a new constant |
+| `TaggableRef` | added | type + opaque id of the tagged object; the component never loads the object |
+| `TagAttachment` | added | stored as rows, not as part of `Tag` (a tag may be attached to many objects) |
+| `TaggingPort` | added | primary port, see below |
+| `TagFollowerSource` | added | SPI, see D5 |
 
-*Alternative:* store the relation in the `groups` module ("training group recommends events"). Rejected: the events list filter and the calendar query by event, and the tag is a property of the event.
+`TaggingPort` (primary port, `common.tagging.application`):
 
-*Alternative:* store group names in the event. Rejected: renaming a group would need a synchronisation listener.
+- definition, called by the module that owns the source: `defineTag(source, name, objectTypes): TagId`, `renameTagOf(source, name)`, `removeTagOf(source)` (also removes its attachments), `tagIdsOf(kind, Set<UUID> sourceIds)`;
+- attachment: `changeTags(ref, Set<TagId> selected)` (D4), `detachAll(ref)`;
+- reading: `tagsOf(Set<TaggableRef>): Map<TaggableRef, List<TagView>>` ordered by name, `objectsTaggedWithAny(Set<TagId>, TaggableType): Set<UUID>`, `listTags()`, `options(TaggableType, assignableOnly)`, `tagsFollowedBy(UserId)` (D5).
 
-### D2: Deleting a training group removes its tags through the database
+Tables in `V001__initial_schema.sql`: `common.tags (id, name, source_kind, source_id UNIQUE together, object_types)` and `common.tag_attachments (tag_id → common.tags ON DELETE CASCADE, object_type, object_id, PK (tag_id, object_type, object_id))`. No foreign key to the tagged objects; the owning module calls `detachAll` when it deletes an object (only manual calendar items can be deleted today; events are not deleted).
 
-New table `events.event_recommended_groups (event_id → events.events ON DELETE CASCADE, group_id → groups.user_groups ON DELETE CASCADE, PK (event_id, group_id))`. Deleting a training group deletes its rows; the next load of the event no longer contains the id.
+*Alternative:* `Event` and `ManualCalendarItem` keep their own `Set<TagId>` and tables, the component holds only definitions. Rejected: every taggable type needs a table and a mapping, and event calendar items would need tag synchronisation through new domain events.
 
-*Alternative:* a `TrainingGroupDeleted` domain event consumed by `events`. Rejected for now: the groups module publishes no domain events yet, and the cascade gives the same result with no code. The groups change of the same plan step introduces domain events; switching later costs one listener.
+*Alternative (previous D1):* `Event.recommendedGroups: Set<TrainingGroupId>`. Rejected: `events → groups` and `calendar → groups` dependencies, and nothing reusable for other tag kinds.
 
-### D3: One set operation, authorised in the application service
+### D2: Training groups own their tags
 
-`PUT /api/events/{id}/recommended-groups` with the training groups the caller wants tagged. The service computes `manageable`:
+`TrainingGroupManagementService` calls `TaggingPort` in the same transaction as the group change: creating a group → `defineTag(TRAINING_GROUP/id, name, {EVENT, CALENDAR_ENTRY})`; renaming → `renameTagOf`; deleting → `removeTagOf`. The tag name is a copy of the group name kept current by the rename call; there is no other writer. Example data needs nothing extra because bootstrap creates groups through the service.
 
-- caller holds `GROUPS:TRAINING` → every training group;
-- otherwise → `targetIdsOf(GROUPS_OWNER, GROUP)` intersected with the training group ids (trainers also own free groups, which must not count).
+*Alternative:* a `TrainingGroupCreated/Renamed/Deleted` domain event consumed by the tagging component. Rejected: `common` would have to know `groups` events; the direct call keeps the dependency `groups → common` that already exists.
 
-Empty `manageable` → 403. A selected id outside `manageable` → 403. An id that is not a training group → 400. The affordance `recommendEventToGroups` is offered on the event detail when the event is ACTIVE and `manageable` is not empty; its `trainingGroupIds` property takes options from `listTrainingGroupOptions?recommendable=true` (only `manageable`) and its value is the currently tagged groups within `manageable`.
+### D3: Authority `TAGS:ASSIGN` over the target type `TAG`
 
-*Alternative:* per-group `PUT`/`DELETE /recommended-groups/{groupId}` guarded declaratively by `[GROUPS_TRAINING, GROUPS_OWNER]` over the group. Cleaner guard, but the dialog with checkboxes would issue several requests and `GROUPS_OWNER` would also match free groups and legal guardian groups, so the service would still need a type check.
+- `TargetType` gains `TAG`; `Authority` gains `TAGS_ASSIGN("TAGS:ASSIGN", TargetType.TAG, ALL + SPECIFIC)`. Assignable in the permissions dialog (it has `ALL`) with the label "Přiřazování štítků".
+- `TrainingGroupRelationshipSource` additionally grants `TAGS_ASSIGN` over the tags of the groups the user trains (`tagIdsOf(TRAINING_GROUP, trainedGroupIds)`).
+- `GROUPS:TRAINING` no longer implies tagging any group (it did in the previous version of this change).
 
-*Alternative:* the request carries the full tag set. Rejected: a trainer's form cannot show tags of other groups as options, so saving would drop them.
+*Alternative:* an SPI `TagSource.canAssign(tag, user)` implemented by groups. Rejected: a second authorization mechanism beside ADR-010 that the evaluator, affordances and field security do not know.
 
-### D4: Cross-module read ports
+### D4: One set operation per tagged object, authorised in `TaggingService`
 
-- `groups` gains a primary port `TrainingGroupDirectory` (in `groups.traininggroup.application`, ADR-001): `isTrainingGroup(id)`, `namesOf(Set<TrainingGroupId>)` ordered by minimum age, `groupsOf(MemberId)` (as trainee or trainer), `allOptions()`.
-- `members` `LegalGuardians` gains `wardsOf(UserId guardian): Set<MemberId>`.
-- `events` `EventScheduleQuery` gains `findEventIdsRecommendedTo(Set<TrainingGroupId>, from, to)` and `recommendedGroupNamesOf(Set<EventId>): Map<EventId, List<String>>` (names resolved through `TrainingGroupDirectory`).
+`changeTags(ref, selected)`:
 
-### D5: Calendar classifies the month's items in memory
+```
+assignable := has(TAGS_ASSIGN) over all ? every tag : targetIdsOf(TAGS_ASSIGN, TAG)
+assignable := assignable ∩ tags whose objectTypes contain ref.type
+require assignable ≠ ∅                      (otherwise access denied)
+require selected ⊆ assignable               (otherwise access denied; unknown or wrong-type tag → bad request)
+tags(ref) := (tags(ref) − assignable) ∪ selected
+```
 
-`listCalendarItems(range, sort, mySchedule, myGroups, otherItems, CurrentUserData)`:
+Tags the caller may not attach survive, so a trainer saving the dialog never drops another group's tag.
+
+Callers check their own object first and then delegate:
+
+- events: `EventManagementService.changeEventTags(eventId, selected)` requires the event to exist and be `ACTIVE` (otherwise `/errors/event-tags-not-allowed`, 409), then calls `changeTags(EVENT/eventId, selected)`.
+- calendar: `CalendarManagementService.changeItemTags(itemId, selected)` requires a manual item (event-linked items → the existing read-only error), then calls `changeTags(CALENDAR_ENTRY/itemId, selected)`. Deleting a manual item calls `detachAll`.
+
+The affordance `changeEventTags` / `changeCalendarItemTags` is offered when the object accepts tags (ACTIVE event, manual item) and the caller's assignable set for that type is not empty. Its `tagIds` property takes options from `listTagOptions?objectType=…&assignable=true` and its value is the currently attached tags within the assignable set.
+
+*Alternative:* per-tag `PUT`/`DELETE …/tags/{tagId}` guarded declaratively by `TAGS:ASSIGN` over the tag. Cleaner guard, but a checkbox dialog would issue several requests. Can be added later without changing the model.
+
+### D5: Followed tags through the SPI `TagFollowerSource`
+
+`common.tagging` declares `TagFollowerSource { Set<TagId> tagsFollowedBy(UserId) }`; `TaggingPort.tagsFollowedBy` returns the union of all beans. `groups` implements it in `traininggroup.infrastructure`: the tags of the training groups in which the user is a trainee or a trainer (when the user has a member profile), plus the tags of the training groups of the user's wards (`members` port `LegalGuardians.wardsOf(UserId)`, added). The calendar asks only the tagging component.
+
+*Alternative:* the calendar asks `groups` and `members` directly. Rejected: the calendar would know training groups, the coupling this change removes from events.
+
+### D6: Calendar filter as a query DTO, classified in memory by the repository adapter
+
+The port takes one DTO instead of a parameter list: `CalendarManagementPort.listCalendarItems(CalendarItemsQuery query)`, where `CalendarItemsQuery` (record in `calendar.application`) carries `startDate`, `endDate`, `sort`, `sections: Set<CalendarSection>` (`MY_SCHEDULE`, `MY_GROUPS`, `OTHER`; all by default), `viewer: UserId` and the optional `viewerMember: MemberId`.
+
+The service only resolves the inputs that come from other modules and hands them to the repository in `CalendarFilter`:
+
+- `myScheduleEventIds` from `EventScheduleQuery.findEventIdsForMemberSchedule` (when the viewer has a member profile);
+- `myGroupEventIds` and `myGroupItemIds` from `TaggingPort.objectsTaggedWithAny(tagsFollowedBy(viewer), EVENT / CALENDAR_ENTRY)`.
+
+With all three sections checked the service skips the resolution and passes only the date range.
+
+`CalendarFilter` replaces its `eventIds` criterion by `sections` and the three id sets, and implements `Predicate<CalendarItem>`; `test(item)` checks the date range and the sections:
 
 ```mermaid
 flowchart TD
-    A[items in range] --> C{classify item}
-    M[mine = schedule event ids<br/>when the user has a member profile] --> C
-    G[group events = events recommended to<br/>own groups ∪ wards' groups] --> C
-    C -->|EVENT_DATE and event ∈ mine| S1[Můj rozvrh]
-    C -->|EVENT_DATE or DEADLINE and event ∈ group events| S2[Moje skupiny]
+    A[item in date range] --> C{classify item}
+    C -->|EVENT_DATE and event ∈ myScheduleEventIds| S1[Můj rozvrh]
+    C -->|event ∈ myGroupEventIds<br/>or manual item ∈ myGroupItemIds| S2[Moje skupiny]
     C -->|otherwise| S3[Ostatní]
-    S1 & S2 & S3 --> U[keep item if any covering set is checked]
+    S1 & S2 & S3 --> U[test: a covering section is checked]
 ```
 
-An item can fall into both "Můj rozvrh" and "Moje skupiny"; it is shown once. The three flags default to `true`, which is today's unfiltered result. When all three are true the service skips the classification and returns the repository result as today.
+`CalendarRepositoryAdapter.findByFilter` loads the items of the date range by SQL as today and filters the result in memory with the filter itself (`items.stream().filter(filter)`). An item may fall into both "Můj rozvrh" and "Moje skupiny"; it is returned once. Tags for display are loaded separately, with one `tagsOf` call per response in the controller.
 
-Each event item of the response carries `recommendedGroups` (names). The controller asks `EventScheduleQuery.recommendedGroupNamesOf` once for the event ids on the page.
+*Alternative:* copy event tags into calendar items via an events listener. Rejected: needs events for tag changes, renames and deletions.
 
-*Alternative:* copy tags into calendar items via an events listener. Rejected: needs new events for tag changes, renames and deletions to stay current.
+### D7: Events list filter
 
-### D6: Events list filter
+`GET /api/events?tag={uuid}` (single value): the service asks `objectsTaggedWithAny(Set.of(tag), EVENT)` and adds an id criterion to the repository filter. The list response links `tagOptions` (`listTagOptions?objectType=EVENT`) for the filter select. Tag options are readable by every authenticated user; tag names are not private.
 
-`GET /api/events?recommendedGroup={uuid}` (single value) adds a repository criterion joining `event_recommended_groups`. The list response links `trainingGroupOptions` (`listTrainingGroupOptions`) for the filter select. The options endpoint is readable by every authenticated user, because training group names are not private (they appear on member profiles and now on events).
+### D8: ORIS paths ignore the tags
 
-### D7: ORIS paths ignore the tags
+`CreateEventFromOris` attaches nothing and the ORIS synchronisation writes only ORIS fields of the event; attachments live outside the event, so they survive by construction. A test pins it.
 
-`CreateEventFromOris` starts with no tags and the ORIS synchronisation writes only ORIS fields, so tags survive by construction. A test pins it.
+### D9: Administration page
+
+`GET /api/tags` (`listTags`, guarded by `TAGS:ASSIGN` over all) returns every tag with name, source kind and object types, ordered by name. The root resource gets a `tags` link under the same guard (a postprocessor in `common.tagging`), which the frontend shows as "Štítky" in the Administrace section. The page is a read-only table; source kind and object types are worded in Czech by the frontend.
 
 ## API
 
 | Operation | Change |
 |---|---|
-| `GET /api/events/{id}` (`getEvent`) | payload adds `recommendedGroups: [{ id: uuid, name: string }]`, ordered by minimum age; template `recommendEventToGroups` (present when the event is ACTIVE and the caller may tag at least one group) |
-| `PUT /api/events/{id}/recommended-groups` (`recommendEventToGroups`, new, tag `Events`) | body `RecommendEventToGroupsRequest { trainingGroupIds: uuid[] }` (may be empty); `204`; `400` unknown or non-training group, `403` group outside the caller's manageable set or nothing manageable, `404` event, `409` `/errors/event-recommendation-not-allowed` when the event is not ACTIVE. Authorised in the service (D3); the spec description says so instead of `x-klabis-authority` |
-| `GET /api/events` (`listEvents`) | new query parameter `recommendedGroup` (uuid, single); new link `trainingGroupOptions` → `listTrainingGroupOptions` |
-| `GET /api/training-groups/options` (`listTrainingGroupOptions`, new, `groups.yaml`, tag `TrainingGroups`) | any authenticated user; optional `recommendable` (boolean, default `false`) returns only the groups the caller may tag; payload array of `TrainingGroupOptionResponse { value: uuid, prompt: string }`, ordered by minimum age, same shape as `listDisciplineOptions` |
-| `GET /api/calendar-items` (`listCalendarItems`) | parameter `mySchedule` keeps its name but now defaults to `true` and no longer excludes the rest; new parameters `myGroups` and `otherItems` (boolean, default `true`); item payload adds `recommendedGroups: string[]` (names, empty for untagged and manual items); `self` link keeps all three flags |
+| `GET /api/events/{id}` (`getEvent`) | payload adds `tags: [{ id: uuid, name: string }]` ordered by name; template `changeEventTags` (ACTIVE event and a non-empty assignable set for `EVENT`) |
+| `PUT /api/events/{id}/tags` (`changeEventTags`, new, tag `Events`) | body `ChangeTagsRequest { tagIds: uuid[] }` (may be empty); `204`; `400` unknown tag or tag not for events, `403` tag outside the assignable set or nothing assignable, `404` event, `409` `/errors/event-tags-not-allowed` when the event is not ACTIVE. Authorised in the service (D4) |
+| `GET /api/events` (`listEvents`) | new query parameter `tag` (uuid, single); new link `tagOptions` |
+| `GET /api/calendar-items/{id}` | payload adds `tags` as above (event items: the event's tags); template `changeCalendarItemTags` on manual items for callers with a non-empty assignable set for `CALENDAR_ENTRY` |
+| `PUT /api/calendar-items/{id}/tags` (`changeCalendarItemTags`, new, tag `Calendar`) | body `ChangeTagsRequest`; `204`; `400`, `403` as for events; `404` item; existing read-only error for event-linked items |
+| `GET /api/calendar-items` (`listCalendarItems`) | parameter `mySchedule` keeps its name but now defaults to `true` and no longer excludes the rest; new parameters `myGroups` and `otherItems` (boolean, default `true`); item payload adds `tags: string[]` (names); `self` link keeps all three flags |
+| `GET /api/tags` (`listTags`, new, `common.yaml` or new `tags.yaml`, tag `Tags`) | `TAGS:ASSIGN` over all; collection of `TagResponse { id, name, sourceKind, objectTypes[] }` |
+| `GET /api/tags/options` (`listTagOptions`, new) | any authenticated user; required `objectType` (`EVENT`, `CALENDAR_ENTRY`), optional `assignable` (boolean, default `false`) returns only tags the caller may attach; array of `{ value: uuid, prompt: string }` ordered by name, same shape as `listDisciplineOptions` |
+| root (`/api`) | link `tags` for `TAGS:ASSIGN` over all |
 
-HAL-FORMS template `recommendEventToGroups`: property `trainingGroupIds`, multiple selection, options via link to `listTrainingGroupOptions?recommendable=true`, value = currently tagged groups within the caller's manageable set.
+`ChangeTagsRequest` is shared by both tag operations (`_shared`).
 
 ## Glossary
 
 | Term | Meaning |
 |---|---|
-| Recommended group (štítek skupiny) | A training group an event is recommended to. Purely informative. |
-| Manageable groups | The training groups a user may tag: all of them with GROUPS:TRAINING, otherwise the groups the user trains. |
-| Group events | Events recommended to a training group the user is in as trainee or trainer, or that a ward of the user is in. |
+| Tag (štítek) | A named label attachable to objects of the listed types. Purely informative. |
+| Training group tag | The tag every training group has, named after the group. |
+| Assignable tags | The tags a user may attach: all with TAGS:ASSIGN over all, otherwise the tags they hold TAGS:ASSIGN over (trainers: their groups' tags). |
+| Followed tags | Tags whose objects the calendar's "Moje skupiny" shows to a user: their training groups' and their wards' training groups' tags. |
 
 ## Risks / Trade-offs
 
-- [The tag operation is the only events operation authorised imperatively] → a `@WebMvcTest` covers trainer, administrator, coordinator-only and outsider; the description in the spec names the rule.
-- [`mySchedule` changes meaning (default true, no longer exclusive)] → the frontend is the only client and is changed in the same change; bookmarked URLs with `mySchedule=true` now show everything unless the other flags are false, which is acceptable.
-- [Cascade delete hides the deletion from the domain] → acceptable while nothing reacts to it; noted in D2.
-- [Calendar loads the month's items before filtering] → a month holds tens of items for this club (KISS, CLAUDE.md design principles).
+- [The tag operations are authorised imperatively] → one generic implementation in `TaggingService` with unit tests, plus `@WebMvcTest`s per endpoint for trainer, administrator, coordinator-only and outsider.
+- [Attachments have no foreign key to tagged objects] → owners call `detachAll` on delete; an orphan row is invisible because reads start from existing objects.
+- [Tag name is a copy of the group name] → only `TrainingGroupManagementService` writes it, in the same transaction as the rename.
+- [`GROUPS:TRAINING` loses tagging compared with the previous plan] → the administrator gets `TAGS:ASSIGN` in the permissions dialog; example data grants it to the admin user.
+- [`mySchedule` changes meaning] → the frontend is the only client and changes in the same change.
+- [Calendar loads the month's items before filtering] → tens of items for this club (KISS).
 
 ## Migration Plan
 
-- Add the table to `V001__initial_schema.sql`; local and test databases are recreated as usual for V001 edits.
-- No data to migrate: all events start without tags.
-- Rollback: revert the change; the table is dropped with the schema rebuild.
+- Add both tables to `V001__initial_schema.sql`; databases are recreated on start.
+- Example data: training groups get their tags through the service; the admin user gets `TAGS:ASSIGN`.
+- Rollback: revert the change.
+- Record the tagging component as ADR-015 in `docs/design-decisions.md` (generic component in `common`, attachments outside aggregates, authorization through `TAGS:ASSIGN`, followed tags through an SPI).

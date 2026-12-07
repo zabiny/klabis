@@ -4,7 +4,7 @@
 
 The system SHALL allow authenticated members to view calendar items for a specified date range. The default view is the current month. The maximum range is 366 days.
 
-The calendar header SHALL offer three filter checkboxes, "Můj rozvrh", "Moje skupiny" and "Ostatní", always showing their state. The calendar shows the union of the items covered by the checked boxes; all three are checked by default. "Můj rozvrh" covers events the user is registered for or coordinates, "Moje skupiny" events recommended to the user's or their wards' training groups with their deadlines, and "Ostatní" everything else.
+The calendar header SHALL offer three filter checkboxes, "Můj rozvrh", "Moje skupiny" and "Ostatní", always showing their state. The calendar shows the union of the items covered by the checked boxes; all three are checked by default. "Můj rozvrh" covers events the user is registered for or coordinates, "Moje skupiny" calendar items tagged with the tag of a training group in which the user or one of their wards is a trainee or a trainer (event items with their deadlines, and manual items), and "Ostatní" everything else.
 
 #### Scenario: Member views calendar for a specific month
 
@@ -67,13 +67,13 @@ The calendar header SHALL offer three filter checkboxes, "Můj rozvrh", "Moje sk
 #### Scenario: "Můj rozvrh" filter excludes events where the member has no involvement
 
 - **GIVEN** an authenticated member with no registration and no coordinator role on a published event in the selected month
-- **AND** the event is not tagged with any of the member's training groups
+- **AND** the event is not tagged with the tag of any of the member's training groups
 - **WHEN** the member leaves only "Můj rozvrh" checked
 - **THEN** the event-date calendar item linked to that event is not displayed
 
 #### Scenario: "Můj rozvrh" filter hides deadline calendar items
 
-- **GIVEN** an event in the selected month that has a registration deadline and is not recommended to any of the member's training groups
+- **GIVEN** an event in the selected month that has a registration deadline and is not tagged with the tag of any of the member's training groups
 - **AND** a "Přihlášky - {event name}" deadline calendar item exists for that event
 - **WHEN** the member leaves only "Můj rozvrh" checked
 - **THEN** the deadline calendar item is not displayed, regardless of whether the member is registered for the event
@@ -84,13 +84,20 @@ The calendar header SHALL offer three filter checkboxes, "Můj rozvrh", "Moje sk
 - **WHEN** the member leaves only "Můj rozvrh" checked
 - **THEN** the manual calendar item is not displayed
 
-#### Scenario: "Moje skupiny" shows events recommended to the member's training group
+#### Scenario: "Moje skupiny" shows events tagged for the member's training group
 
 - **GIVEN** member M is a trainee of the training group "Dorost"
 - **AND** an event in the selected month is tagged with "Dorost" and M is not registered for it
 - **WHEN** M leaves only "Moje skupiny" checked
 - **THEN** the event-date item of that event is displayed
 - **AND** its "Přihlášky - {event name}" deadline item is displayed
+
+#### Scenario: "Moje skupiny" shows manual items tagged for the member's training group
+
+- **GIVEN** member M is a trainee of the training group "Dorost"
+- **AND** a manual calendar item in the selected month is tagged with "Dorost"
+- **WHEN** M leaves only "Moje skupiny" checked
+- **THEN** the manual calendar item is displayed
 
 #### Scenario: "Moje skupiny" covers the groups a member trains
 
@@ -99,31 +106,31 @@ The calendar header SHALL offer three filter checkboxes, "Můj rozvrh", "Moje sk
 - **WHEN** T leaves only "Moje skupiny" checked
 - **THEN** the event-date item and the deadline item of that event are displayed
 
-#### Scenario: Legal guardian sees the events of their wards' groups
+#### Scenario: Legal guardian sees the items of their wards' groups
 
 - **GIVEN** a legal guardian whose ward is a trainee of the training group "Žáci"
-- **AND** an event in the selected month is tagged with "Žáci"
+- **AND** an event and a manual calendar item in the selected month are tagged with "Žáci"
 - **WHEN** the guardian leaves only "Moje skupiny" checked
-- **THEN** the event-date item and the deadline item of that event are displayed
+- **THEN** the event-date item, the deadline item and the manual calendar item are displayed
 
-#### Scenario: "Moje skupiny" alone hides untagged events and manual items
+#### Scenario: "Moje skupiny" alone hides items without the member's group tags
 
-- **GIVEN** the selected month contains an event without tags, an event tagged only with a group the member is not in, and a manual calendar item
+- **GIVEN** the selected month contains an event without tags, an event tagged only with a group the member is not in, and a manual calendar item without tags
 - **WHEN** the member leaves only "Moje skupiny" checked
 - **THEN** none of these items is displayed
 
 #### Scenario: "Ostatní" shows everything the other two boxes do not cover
 
-- **GIVEN** the selected month contains an event the member is registered for, an event recommended to the member's group, an event the member has nothing to do with, and a manual calendar item
+- **GIVEN** the selected month contains an event the member is registered for, an event tagged for the member's group, an event the member has nothing to do with, and a manual calendar item without tags
 - **WHEN** the member leaves only "Ostatní" checked
 - **THEN** the event the member has nothing to do with is displayed together with its deadline item
 - **AND** the manual calendar item is displayed
-- **AND** the deadline item of the event the member is registered for is displayed, unless that event is recommended to the member's group
-- **AND** the event-date items of the registered event and of the recommended event are not displayed
+- **AND** the deadline item of the event the member is registered for is displayed, unless that event is tagged for the member's group
+- **AND** the event-date items of the registered event and of the tagged event are not displayed
 
 #### Scenario: Checked boxes add up
 
-- **GIVEN** the selected month contains an event the member is registered for and an event recommended to the member's group
+- **GIVEN** the selected month contains an event the member is registered for and an event tagged for the member's group
 - **WHEN** the member checks "Můj rozvrh" and "Moje skupiny" and unchecks "Ostatní"
 - **THEN** the event-date items of both events are displayed
 - **AND** an item covered by both boxes appears only once
@@ -168,15 +175,15 @@ The calendar header SHALL offer three filter checkboxes, "Můj rozvrh", "Moje sk
 
 ## ADDED Requirements
 
-### Requirement: Calendar Items Show Group Tags
+### Requirement: Calendar Items Show Tags
 
-Each calendar item of an event tagged with training groups SHALL show, under the item name in the calendar grid, an extra line listing all group tags of the event. This applies to the event-date item and to its "Přihlášky - {event name}" deadline item. The line SHALL never be shortened; when the tags do not fit, it wraps onto more lines.
+Each tagged calendar item SHALL show, under the item name in the calendar grid, an extra line listing all its tags, and its detail SHALL list them in a "Štítky" row. An item created from an event (the event-date item and its "Přihlášky - {event name}" deadline item) shows the tags of the event; a manual item shows its own tags. The line in the grid SHALL never be shortened; when the tags do not fit, it wraps onto more lines.
 
-#### Scenario: Event item lists its group tags
+#### Scenario: Event item lists the tags of its event
 
 - **GIVEN** an event in the selected month is tagged with "Žáci" and "Dorost"
 - **WHEN** a member views the calendar month
-- **THEN** the event item shows the event name and under it a line with "Žáci" and "Dorost"
+- **THEN** the event item shows the event name and under it a line with "Dorost" and "Žáci"
 
 #### Scenario: Deadline item shows the same tags
 
@@ -184,13 +191,51 @@ Each calendar item of an event tagged with training groups SHALL show, under the
 - **WHEN** a member views the calendar month
 - **THEN** the "Přihlášky - {event name}" item shows a line with "Dorost"
 
+#### Scenario: Calendar item follows the tags of its event
+
+- **GIVEN** an event in the selected month is tagged with "Dorost"
+- **WHEN** a trainer of "Žáci" adds the tag "Žáci" to the event
+- **THEN** the event item and the deadline item in the calendar show "Dorost" and "Žáci"
+
+#### Scenario: Manual item lists its tags
+
+- **GIVEN** a manual calendar item in the selected month is tagged with "Dorost"
+- **WHEN** a member views the calendar month and opens the item's detail
+- **THEN** the item in the grid shows a line with "Dorost"
+- **AND** the detail shows the row "Štítky" with "Dorost"
+
 #### Scenario: Long tag list wraps instead of being cut
 
-- **GIVEN** an event is tagged with five training groups whose names do not fit on one line of the day cell
+- **GIVEN** an event is tagged with five tags whose names do not fit on one line of the day cell
 - **WHEN** a member views the calendar month
-- **THEN** all five group names are shown, wrapped onto several lines
+- **THEN** all five tag names are shown, wrapped onto several lines
 
-#### Scenario: Untagged event shows no tag line
+#### Scenario: Untagged item shows no tag line
 
-- **WHEN** a member views a calendar month containing an event without tags
-- **THEN** the item of that event shows only its name
+- **WHEN** a member views a calendar month containing an event without tags and a manual item without tags
+- **THEN** both items show only their name
+- **AND** their details show no "Štítky" row
+
+### Requirement: Edit Tags of Manual Calendar Item
+
+The detail of a manual calendar item SHALL offer the action "Upravit štítky" to users who may attach at least one tag to calendar items (see "Who Attaches Tags" in `tags`). The dialog shows the tags the user may attach as checkboxes, with the tags already attached checked. The manual item form does not contain tags. Items created from an event cannot be tagged on their own.
+
+#### Scenario: Trainer tags a manual calendar item for their group
+
+- **GIVEN** a calendar manager has created the manual item "Soustředění"
+- **AND** a member is a trainer of "Dorost" and holds no other permission
+- **WHEN** the trainer opens the detail of "Soustředění", clicks "Upravit štítky", checks "Dorost" and saves
+- **THEN** the detail of "Soustředění" lists "Dorost" in the "Štítky" row
+
+#### Scenario: Calendar manager without TAGS:ASSIGN cannot tag
+
+- **GIVEN** a user holds CALENDAR:MANAGE permission, trains no training group and does not hold TAGS:ASSIGN
+- **WHEN** the user opens the detail of a manual calendar item
+- **THEN** edit and delete actions are available
+- **AND** the "Upravit štítky" action is not offered
+
+#### Scenario: Event-linked calendar item cannot be tagged
+
+- **WHEN** a trainer opens the detail of a calendar item created from an event
+- **THEN** the "Upravit štítky" action is not offered
+- **AND** the detail lists the tags of the event
