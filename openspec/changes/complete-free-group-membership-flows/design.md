@@ -41,34 +41,68 @@ classDiagram
         removeOwner(owner, actor)
         markDeleted(actor)
     }
-    class FreeGroupMembershipEvent {
-        <<abstract>>
+    class FreeGroupInvitationEvent {
         FreeGroupId group
+        InvitationEventKind kind
+        MemberId invitee
+        MemberId invitedBy
         MemberId actor
+        String reason
+        boolean automatic
         Set~MemberId~ owners
     }
-    FreeGroupMembershipEvent <|-- FreeGroupInvitationCreated
-    FreeGroupMembershipEvent <|-- FreeGroupInvitationCancelled
-    FreeGroupMembershipEvent <|-- FreeGroupInvitationAccepted
-    FreeGroupMembershipEvent <|-- FreeGroupInvitationRejected
-    FreeGroupMembershipEvent <|-- FreeGroupMemberRemoved
-    FreeGroupMembershipEvent <|-- FreeGroupMemberLeft
-    FreeGroupMembershipEvent <|-- FreeGroupOwnerPromoted
-    FreeGroupMembershipEvent <|-- FreeGroupOwnerReturnedToMembers
-    FreeGroupMembershipEvent <|-- FreeGroupDeleted
-    FreeGroup ..> FreeGroupMembershipEvent : registers
+    class InvitationEventKind {
+        <<enumeration>>
+        CREATED
+        CANCELLED
+        ACCEPTED
+        REJECTED
+    }
+    class FreeGroupMembershipChangedEvent {
+        FreeGroupId group
+        MembershipChangeKind kind
+        MemberId member
+        MemberId actor
+        String reason
+        Set~MemberId~ owners
+    }
+    class FreeGroupDeletedEvent {
+        FreeGroupId group
+        String groupName
+        MemberId actor
+        Set~MemberId~ owners
+        Set~MemberId~ members
+    }
+    class MembershipChangeKind {
+        <<enumeration>>
+        MEMBER_REMOVED
+        MEMBER_LEFT
+        OWNER_PROMOTED
+        OWNER_RETURNED_TO_MEMBERS
+    }
+    FreeGroupInvitationEvent --> InvitationEventKind
+    FreeGroupMembershipChangedEvent --> MembershipChangeKind
+    FreeGroup ..> FreeGroupInvitationEvent : registers
+    FreeGroup ..> FreeGroupMembershipChangedEvent : registers
+    FreeGroup ..> FreeGroupDeletedEvent : registers
 ```
 
 | Element | Change | Notes |
 |---|---|---|
 | `FreeGroup.invite` | changed | takes a set of invitees; validates all before creating any invitation |
 | `FreeGroup.rejectInvitation` | changed | optional reason, only on the event |
-| `FreeGroup.removeMember` | changed | actor and optional reason; actor = member means leaving (`FreeGroupMemberLeft`), otherwise removal |
+| `FreeGroup.removeMember` | changed | actor and optional reason; actor = member means leaving (`MEMBER_LEFT`), otherwise removal (`MEMBER_REMOVED`) |
 | `FreeGroup.removeOwner` | changed | returns the owner to the members instead of removing them |
-| `FreeGroup.markDeleted` | added | registers `FreeGroupDeleted` with the group name and the snapshot of owners and members before the repository deletes the group |
-| events above | added, public in `com.klabis.groups` | each carries the member concerned and, where it applies, `invitedBy`, `reason`, `automatic` (auto-cancel) |
+| `FreeGroup.markDeleted` | added | registers `FreeGroupDeletedEvent` with the group name and the snapshot of owners and members before the repository deletes the group |
+| `FreeGroupInvitationEvent` | added, public in `com.klabis.groups` | kinds `CREATED`, `CANCELLED`, `ACCEPTED`, `REJECTED`; `invitedBy` for `REJECTED`; `actor` empty and `automatic = true` for the auto-cancel |
+| `FreeGroupMembershipChangedEvent` | added, public in `com.klabis.groups` | every other change of members and owners; `reason` where given |
+| `FreeGroupDeletedEvent` | added, public in `com.klabis.groups` | group name and the snapshot of owners and members, because the group no longer exists when the event is handled |
 
 `MemberSuspendedListener` (auto-cancel on suspension) passes no actor and `automatic = true`.
+
+Events are grouped by what happened, distinguished by `kind` as the placement event of training groups is: the life of an invitation (`FreeGroupInvitationEvent`), a change of members and owners (`FreeGroupMembershipChangedEvent`), and the deletion of the group (`FreeGroupDeletedEvent`), which is not a membership change and carries its own snapshot.
+
+*Alternative:* one event class per change (nine classes under an abstract `FreeGroupMembershipEvent`). Rejected: nine classes for two notification types; the handlers branch on the kind anyway.
 
 *Alternative:* publish events from the application service. Rejected: the aggregate knows the owners and the invitation at the moment of change; the finance and members modules register events in their aggregates too.
 
@@ -76,15 +110,18 @@ classDiagram
 
 | Type (settings row) | Handler listens to | Recipients |
 |---|---|---|
-| Pozvánky do skupin (push on, e-mail on) | `FreeGroupInvitationCreated`, `FreeGroupInvitationCancelled` (not automatic) | the invitee |
-| Změny ve skupinách (push on, e-mail off) | `FreeGroupInvitationCancelled` | owners − actor (all owners when automatic) |
-| | `FreeGroupInvitationAccepted`, `FreeGroupMemberLeft` | owners |
-| | `FreeGroupInvitationRejected` | owners ∪ {invitedBy}, once each |
-| | `FreeGroupMemberRemoved` | {member} ∪ owners − actor |
-| | `FreeGroupOwnerPromoted`, `FreeGroupOwnerReturnedToMembers` | {member} − actor |
-| | `FreeGroupDeleted` | owners ∪ members − actor |
+| Pozvánky do skupin (push on, e-mail on) | `FreeGroupInvitationEvent`: `CREATED`, `CANCELLED` (not automatic) | the invitee |
+| Změny ve skupinách (push on, e-mail off) | `FreeGroupInvitationEvent`: `CANCELLED` | owners − actor (all owners when automatic) |
+| | `FreeGroupInvitationEvent`: `ACCEPTED` | owners |
+| | `FreeGroupInvitationEvent`: `REJECTED` | owners ∪ {invitedBy}, once each |
+| | `FreeGroupMembershipChangedEvent`: `MEMBER_LEFT` | owners |
+| | `MEMBER_REMOVED` | {member} ∪ owners − actor |
+| | `OWNER_PROMOTED`, `OWNER_RETURNED_TO_MEMBERS` | {member} − actor |
+| | `FreeGroupDeletedEvent` | owners ∪ members − actor |
 
-Each type has one notification subtype with attributes `change` (which event), `group`, `member`, `reason`, and for deletion `groupName`, because a deleted group has no current name to render. Templates branch on `change`. Links: invitations → the group management page with the pending invitations; changes → the group detail; deletion → the group management page. Notifications about a minor are routed to the guardians by the notification module.
+A notification type, its handler and its notification subtype correspond 1:1 to a settings row. The invitation event is the one both handlers listen to: the invitee hears about a new or cancelled invitation as an invitation, the owners hear about a cancelled, accepted or rejected invitation as a change.
+
+Each type has one notification subtype with attributes `change` (the event's kind), `group`, `member`, `reason`, and for deletion `groupName`, because a deleted group has no current name to render. Templates branch on `change`. Links: invitations → the group management page with the pending invitations; changes → the group detail; deletion → the group management page. Notifications about a minor are routed to the guardians by the notification module.
 
 *Alternative:* one type per event (about nine settings rows). Rejected by David in favour of two rows.
 
@@ -118,7 +155,9 @@ The templates `removeGroupMember` (used for removal on member rows and, at group
 | Term | Meaning |
 |---|---|
 | Return to members (Vrátit mezi členy) | An owner stops being an owner and stays in the group as a member. |
-| Membership event | A domain event of the groups module about a change of a free group's members, owners or invitations. |
+| Invitation event | `FreeGroupInvitationEvent`: an invitation was created, cancelled, accepted or rejected. |
+| Membership change event | `FreeGroupMembershipChangedEvent`: a member was removed or left, or an owner was promoted or returned to the members. |
+| Group deleted event | `FreeGroupDeletedEvent`: a free group was deleted; carries its name and the last owners and members. |
 
 ## Risks / Trade-offs
 
