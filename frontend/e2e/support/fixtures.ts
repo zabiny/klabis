@@ -33,7 +33,13 @@ export type MinorChoices = {
     withdrawAfterScenario: (guardian: Persona, minorFullName: string) => void;
 };
 
+export type TrainedGroups = {
+    // A trainer cannot be suspended while he trains a group alone, so groups of the shared seeded members are deleted again.
+    deleteAfterScenario: (groupPath: string) => void;
+};
+
 type Fixtures = {
+    trainedGroups: TrainedGroups;
     minorChoices: MinorChoices;
     feeState: FeeScenarioState;
     guardians: GuardianScenarioState;
@@ -85,6 +91,14 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
             }
         }
         if (errors.length) throw new AggregateError(errors, 'minorChoices: withdrawing choices made for minors failed');
+    },
+    trainedGroups: async ({apiAs}, provide) => {
+        const paths: string[] = [];
+        await provide({deleteAfterScenario: (groupPath) => void paths.push(groupPath)});
+        const admin = apiAs('admin');
+        for (const path of paths) {
+            await admin.delete(admin.templateTarget(await admin.get(path), 'deleteTrainingGroup'));
+        }
     },
     sessionOf: [async ({browser}, provide, workerInfo) => {
         // Calls are chained per role, so concurrent callers near expiry share one renewal.

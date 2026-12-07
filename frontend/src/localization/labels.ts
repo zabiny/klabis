@@ -458,6 +458,7 @@ export const labels = {
         'membership-fees': 'Členské příspěvky',
         admin: 'Přehled administrace',
         syncOverview: 'Synchronizace',
+        tags: 'Štítky',
         settings: 'Nastavení',
     },
 
@@ -693,6 +694,8 @@ export const labels = {
         location: 'Místo',
         memberInfo: 'Informace pro členy',
         name: 'Název',
+        tagSource: 'Zdroj',
+        tagObjectTypes: 'Lze přiřadit k',
         code: 'Kód',
         organizer: 'Pořadatel',
         websiteUrl: 'Webová stránka',
@@ -800,6 +803,13 @@ export const labels = {
     },
 
     enums: {
+        tagSourceKind: {
+            TRAINING_GROUP: 'Tréninková skupina',
+        },
+        tagObjectType: {
+            EVENT: 'Akce',
+            CALENDAR_ITEM: 'Kalendář',
+        },
         syncTrigger: {
             SCHEDULED: 'Plánovaný',
             LOCAL_CHANGE: 'Lokální změna',
@@ -1126,6 +1136,7 @@ export const labels = {
         'FINANCE:VIEW': {label: 'Zobrazení financí člena', description: 'Zobrazení zůstatku a historie transakcí finančního účtu konkrétního člena'},
         'NOTIFICATIONS:MANAGE_SETTINGS': {label: 'Nastavení notifikací člena', description: 'Změna nastavení notifikací konkrétního člena'},
         'FINANCE:MANAGE': {label: 'Správa financí', description: 'Vklady, strhávání a storno transakcí na účtech členů'},
+        'TAGS:ASSIGN': {label: 'Přiřazování štítků', description: 'Umožňuje přiřazovat libovolné štítky k akcím a položkám kalendáře'},
         'SYNC:MANAGE': {label: 'Správa synchronizace', description: 'Řešení konfliktů a řízení synchronizace s externími systémy'},
     },
 

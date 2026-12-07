@@ -2,6 +2,7 @@ package com.klabis.common;
 
 import com.klabis.common.groups.domain.MemberNameLookup;
 import com.klabis.common.settings.OrisClubKeyManagementPort;
+import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.application.PasswordChangePort;
 import com.klabis.common.users.application.PasswordSetupService;
 import com.klabis.common.users.application.PermissionService;
@@ -33,6 +34,7 @@ import java.lang.annotation.Target;
         PasswordChangePort.class,
         PasswordSetupService.class,
         PermissionService.class,
+        TaggingPort.class,
         UserService.class,
         UserDetailsService.class
 })

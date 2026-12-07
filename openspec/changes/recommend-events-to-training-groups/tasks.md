@@ -2,31 +2,31 @@
 
 ## 1. Tags exist: training group tags and the "Štítky" administration page
 
-- [ ] 1.1 Domain (D1): `common.tagging` with `Tag`, `TagId`, `TagSource`, `TaggableType` (`EVENT`, `CALENDAR_ITEM`) and `TaggableRef`, written test first. Verify with unit tests: rename works, and a tag lists at least one object type.
-- [ ] 1.2 Persistence (D1): `common.tags` and `common.tag_attachments` in `V001__initial_schema.sql`, plus the repository and memento. Verify with a repository test: tags round-trip, a source has one tag, and removing a tag removes its attachments.
-- [ ] 1.3 `TaggingPort` definition and reading part (D1): `defineTag`, `renameTagOf`, `removeTagOf`, `tagIdsOf`, `listTags`. Verify with service tests.
-- [ ] 1.4 Training group lifecycle (D2):
+- [x] 1.1 Domain (D1): `common.tagging` with `Tag`, `TagId`, `TagSource`, `TaggableType` (`EVENT`, `CALENDAR_ITEM`) and `TaggableRef`, written test first. Verify with unit tests: rename works, and a tag lists at least one object type.
+- [x] 1.2 Persistence (D1): `common.tags` and `common.tag_attachments` in `V001__initial_schema.sql`, plus the repository and memento. Verify with a repository test: tags round-trip, a source has one tag, and removing a tag removes its attachments.
+- [x] 1.3 `TaggingPort` definition and reading part (D1): `defineTag`, `renameTagOf`, `removeTagOf`, `tagIdsOf`, `listTags`. Verify with service tests.
+- [x] 1.4 Training group lifecycle (D2):
   - `TrainingGroupManagementService` defines, renames and removes the group's tag in the same transaction.
   - `TrainingGroupDataBootstrap` creates groups through `TrainingGroupManagementPort.createTrainingGroup` instead of the repository.
   - Verify with a groups `@KlabisModuleTest`: create, rename and delete are reflected in `listTags`, and the example data groups have tags.
-- [ ] 1.5 Authority (D3):
+- [x] 1.5 Authority (D3):
   - Add `TargetType.TAG` and `Authority.TAGS_ASSIGN` (ALL + SPECIFIC).
   - `TrainingGroupRelationshipSource` grants it over the tags of the trained groups.
   - The example admin gets it.
   - Add `TAGS:ASSIGN` to the `Authority` enum in `docs/openapi/spec/common.yaml`.
   - Verify with tests of the relationship source and of the permissions endpoint accepting `TAGS:ASSIGN`.
-- [ ] 1.6 Tag API module (D9, design "API"):
+- [x] 1.6 Tag API module (D9, design "API"):
   - New `docs/openapi/spec/tags.yaml` with its own `openApiModule` (package `com.klabis.common.tagging.infrastructure.restapi`) and path refs in `klabis.yaml` (`klabis-api-spec` reference `adding-a-module.md`).
   - `listTags` with no `x-klabis-authority`. The controller checks `TAGS:ASSIGN` over all imperatively, and a spec comment says so.
   - Root `tags` link from a `common.tagging` postprocessor, gated by the same check.
   - Run `./gradlew openapiBundle` and `npm run openapi`.
   - Verify with `@WebMvcTest`s: an administrator gets the list and the link; a trainer with a targeted grant gets neither.
-- [ ] 1.7 Frontend:
+- [x] 1.7 Frontend:
   - "Štítky" entry in Administrace.
   - Read-only tag list page showing name, source and object types in Czech.
   - "Přiřazování štítků" toggle in the permissions dialog and the `TAGS:ASSIGN` label in `labels.ts`.
   - Verify with page unit tests, including that a trainer's targeted `TAGS:ASSIGN` is not shown as enabled in the dialog. Then run `npm run lint` and `npm run build`.
-- [ ] 1.8 E2E: scenarios for "Tag List in Administration", "Training Group Tags" (create and rename show in the list) and the "Štítky" menu entry. Verify by running them against the local environment.
+- [x] 1.8 E2E: scenarios for "Tag List in Administration", "Training Group Tags" (create and rename show in the list) and the "Štítky" menu entry. Verify by running them against the local environment.
 
 ## 2. Tags on events
 

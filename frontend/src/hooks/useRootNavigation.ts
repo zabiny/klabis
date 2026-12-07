@@ -17,7 +17,7 @@ export interface NavigationItem {
     section: 'main' | 'admin' | 'personal';
 }
 
-const ADMIN_RELS = new Set(['admin', 'training-groups', 'legalGuardianGroups', 'membership-fees', 'syncOverview']);
+const ADMIN_RELS = new Set(['admin', 'training-groups', 'legalGuardianGroups', 'membership-fees', 'syncOverview', 'tags']);
 
 export const EVENT_SETTINGS_TAB_RELS = ['disciplines', 'event-types', 'category-presets'] as const;
 const EVENT_SETTINGS_REL = 'event-settings';

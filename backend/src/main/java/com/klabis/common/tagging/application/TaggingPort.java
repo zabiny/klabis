@@ -1,0 +1,25 @@
+package com.klabis.common.tagging.application;
+
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TagSource;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.domain.Tag;
+import org.jmolecules.architecture.hexagonal.PrimaryPort;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+@PrimaryPort
+public interface TaggingPort {
+
+    TagId defineTag(TagSource source, String name, Set<TaggableType> objectTypes);
+
+    void renameTagOf(TagSource source, String name);
+
+    void removeTagOf(TagSource source);
+
+    Set<TagId> tagIdsOf(String kind, Set<UUID> sourceIds);
+
+    List<Tag> listTags();
+}

@@ -535,5 +535,6 @@ components:
         - EVENTS:MANAGE
         - EVENTS:REGISTER_MEMBER
         - GROUPS:TRAINING
+        - TAGS:ASSIGN
         - FINANCE:MANAGE
         - SYNC:MANAGE

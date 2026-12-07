@@ -7,5 +7,6 @@ public enum TargetType {
     MEMBER,
     EVENT,
     GROUP,
+    TAG,
     NONE
 }

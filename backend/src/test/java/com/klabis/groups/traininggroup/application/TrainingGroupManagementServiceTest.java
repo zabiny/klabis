@@ -3,7 +3,10 @@ package com.klabis.groups.traininggroup.application;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.traininggroup.TrainingGroupTagSource;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
@@ -46,11 +49,14 @@ class TrainingGroupManagementServiceTest {
     @Mock
     private ActiveMembersByAgeProvider activeMembersByAgeProvider;
 
+    @Mock
+    private TaggingPort taggingPort;
+
     private TrainingGroupManagementService service;
 
     @BeforeEach
     void setUp() {
-        service = new TrainingGroupManagementService(trainingGroupRepository, activeMembersByAgeProvider);
+        service = new TrainingGroupManagementService(trainingGroupRepository, activeMembersByAgeProvider, taggingPort);
     }
 
     @Test
@@ -83,6 +89,21 @@ class TrainingGroupManagementServiceTest {
 
             assertThat(result).isNotNull();
             verify(trainingGroupRepository).save(any(TrainingGroup.class));
+        }
+
+        @Test
+        @DisplayName("should define a tag named after the group for events and calendar items")
+        void shouldDefineTagOfGroup() {
+            TrainingGroup.CreateTrainingGroup command =
+                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18));
+            when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
+            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18)).thenReturn(List.of());
+            when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            TrainingGroup created = service.createTrainingGroup(command);
+
+            verify(taggingPort).defineTag(TrainingGroupTagSource.of(created.getId()), "Juniors",
+                    Set.of(TaggableType.EVENT, TaggableType.CALENDAR_ITEM));
         }
 
         @Test
@@ -180,6 +201,7 @@ class TrainingGroupManagementServiceTest {
 
             assertThat(result.getName()).isEqualTo("Seniors");
             verify(trainingGroupRepository).save(group);
+            verify(taggingPort).renameTagOf(TrainingGroupTagSource.of(GROUP_ID), "Seniors");
         }
 
         @Test
@@ -304,6 +326,7 @@ class TrainingGroupManagementServiceTest {
             service.deleteTrainingGroup(GROUP_ID);
 
             verify(trainingGroupRepository).delete(GROUP_ID);
+            verify(taggingPort).removeTagOf(TrainingGroupTagSource.of(GROUP_ID));
         }
 
         @Test

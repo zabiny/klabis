@@ -95,6 +95,8 @@ paths:
     $ref: './finance.yaml#/paths/~1api~1members~1{memberId}~1account~1transactions~1{txId}'
   /api/members/{memberId}/account/transactions/{txId}/reverse:
     $ref: './finance.yaml#/paths/~1api~1members~1{memberId}~1account~1transactions~1{txId}~1reverse'
+  /api/tags:
+    $ref: './tags.yaml#/paths/~1api~1tags'
   /api/calendar-items:
     $ref: './calendar.yaml#/paths/~1api~1calendar-items'
   /api/calendar-items/{id}:

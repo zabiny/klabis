@@ -348,6 +348,13 @@ openApiModule(
 )
 
 openApiModule(
+    module = "tags",
+    pkg = "com.klabis.common.tagging.infrastructure.restapi",
+    specFile = "tags.yaml",
+    mappings = emptyMap()
+)
+
+openApiModule(
     module = "sync",
     pkg = "com.klabis.sync.infrastructure.restapi",
     specFile = "sync.yaml",

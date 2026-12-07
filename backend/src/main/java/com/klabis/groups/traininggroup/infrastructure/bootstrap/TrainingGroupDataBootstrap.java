@@ -3,6 +3,7 @@ package com.klabis.groups.traininggroup.infrastructure.bootstrap;
 import com.klabis.common.bootstrap.BootstrapDataInitializer;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
+import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.MemberId;
@@ -21,10 +22,14 @@ class TrainingGroupDataBootstrap implements BootstrapDataInitializer {
     private static final Logger LOG = LoggerFactory.getLogger(TrainingGroupDataBootstrap.class);
 
     private final TrainingGroupRepository trainingGroupRepository;
+    private final TrainingGroupManagementPort trainingGroupManagement;
     private final Members members;
 
-    TrainingGroupDataBootstrap(TrainingGroupRepository trainingGroupRepository, Members members) {
+    TrainingGroupDataBootstrap(TrainingGroupRepository trainingGroupRepository,
+                               TrainingGroupManagementPort trainingGroupManagement,
+                               Members members) {
         this.trainingGroupRepository = trainingGroupRepository;
+        this.trainingGroupManagement = trainingGroupManagement;
         this.members = members;
     }
 
@@ -44,10 +49,10 @@ class TrainingGroupDataBootstrap implements BootstrapDataInitializer {
             return;
         }
 
-        trainingGroupRepository.save(TrainingGroup.create(new TrainingGroup.CreateTrainingGroup("Pulci", trainerId, new AgeRange(8, 9))));
-        trainingGroupRepository.save(TrainingGroup.create(new TrainingGroup.CreateTrainingGroup("Žáci", trainerId, new AgeRange(10, 14))));
-        trainingGroupRepository.save(TrainingGroup.create(new TrainingGroup.CreateTrainingGroup("Dorost", trainerId, new AgeRange(15, 17))));
-        trainingGroupRepository.save(TrainingGroup.create(new TrainingGroup.CreateTrainingGroup("Hobby", trainerId, new AgeRange(35, 80))));
+        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup("Pulci", trainerId, new AgeRange(8, 9)));
+        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup("Žáci", trainerId, new AgeRange(10, 14)));
+        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup("Dorost", trainerId, new AgeRange(15, 17)));
+        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup("Hobby", trainerId, new AgeRange(35, 80)));
 
         LOG.info("Created 4 bootstrap training groups");
     }

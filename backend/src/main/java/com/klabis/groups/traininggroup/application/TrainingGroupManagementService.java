@@ -1,7 +1,10 @@
 package com.klabis.groups.traininggroup.application;
 
 import com.klabis.common.groups.domain.GroupNotFoundException;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.traininggroup.TrainingGroupTagSource;
 import com.klabis.groups.traininggroup.domain.*;
 import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
@@ -11,17 +14,21 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
     private final TrainingGroupRepository trainingGroupRepository;
     private final ActiveMembersByAgeProvider activeMembersByAgeProvider;
+    private final TaggingPort taggingPort;
 
     TrainingGroupManagementService(TrainingGroupRepository trainingGroupRepository,
-                                   ActiveMembersByAgeProvider activeMembersByAgeProvider) {
+                                   ActiveMembersByAgeProvider activeMembersByAgeProvider,
+                                   TaggingPort taggingPort) {
         this.trainingGroupRepository = trainingGroupRepository;
         this.activeMembersByAgeProvider = activeMembersByAgeProvider;
+        this.taggingPort = taggingPort;
     }
 
     @Transactional(readOnly = true)
@@ -50,7 +57,10 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
         activeMembersByAgeProvider
                 .findActiveMemberIdsByAgeRange(command.ageRange().minAge(), command.ageRange().maxAge())
                 .forEach(group::assignEligibleMember);
-        return trainingGroupRepository.save(group);
+        TrainingGroup saved = trainingGroupRepository.save(group);
+        taggingPort.defineTag(TrainingGroupTagSource.of(saved.getId()), saved.getName(),
+                Set.of(TaggableType.EVENT, TaggableType.CALENDAR_ITEM));
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +83,9 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
         group.replaceTrainers(command.trainers());
 
-        return trainingGroupRepository.save(group);
+        TrainingGroup saved = trainingGroupRepository.save(group);
+        taggingPort.renameTagOf(TrainingGroupTagSource.of(id), saved.getName());
+        return saved;
     }
 
     @Transactional
@@ -81,6 +93,7 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
     public void deleteTrainingGroup(TrainingGroupId id) {
         loadTrainingGroup(id);
         trainingGroupRepository.delete(id);
+        taggingPort.removeTagOf(TrainingGroupTagSource.of(id));
     }
 
     @Transactional
