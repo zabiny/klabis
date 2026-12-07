@@ -3,8 +3,9 @@
 ## 1. Age by birth year and placement of unplaced members only
 
 - [ ] 1.1 Domain (D1): replace exact-age matching by `AgeRange.includesAgeInYear` and `TrainingGroup.matchesByBirthYear(birthDate, today)` with today from the injected `Clock`, test first. Verify with domain unit tests, including the spec example (born 20 December 2014, 3 March 2027, range 10–12 → not matched) and both range edges.
-- [ ] 1.2 Switch `ActiveMembersByAgeProvider` to birth year and make `createTrainingGroup` skip members who are trainees of another training group (D2); `MemberCreatedListener` uses the new matching. Verify with module tests for "New member is placed by age", "Age counts by birth year", "Creating a group places only unplaced members" and "Trainer of the new group is not placed as its trainee", and with the existing group creation tests updated.
-- [ ] 1.3 Update the training group E2E scenarios that rely on exact age, if any. Verify by running the training group scenarios locally.
+- [ ] 1.2 Switch `ActiveMembersByAgeProvider` to birth year; `MemberCreatedListener` uses the new matching. Verify with module tests for "New member is placed by age" and "Age counts by birth year".
+- [ ] 1.3 Asynchronous initial placement (D1, D2): `TrainingGroup.create` registers `TrainingGroupCreatedEvent`; `createTrainingGroup` no longer places members; `InitialTraineesPlacementListener` places active members of the range who are trainees of no other group and not trainers of the new group. Verify with module tests (Modulith `Scenario`, waiting for the listener) for "Creating a group places only unplaced members" and "Trainer of the new group is not placed as its trainee", and with the existing group creation tests updated.
+- [ ] 1.4 Update the training group E2E scenarios that rely on exact age, if any; scenarios that create a group wait for the initial trainees to appear. Verify by running the training group scenarios locally.
 
 ## 2. "Mimo věk" label and trainer access to the trainee list
 
@@ -21,8 +22,8 @@
 
 ## 4. Notifications about placement
 
-- [ ] 4.1 Publish `MemberPlacedInTrainingGroupEvent` with the trainers snapshot and the actor on registration placement, manual addition and move, never on group creation (D1). Verify with module tests asserting the published events, including none on creation.
-- [ ] 4.2 Notification type (D5): `TrainingGroupPlacementNotification`, its handler with recipients trainers − actor plus the member for MOVE, templates for feed, push and e-mail, link to the training group, defaults push on and e-mail off; add the row to "Notification Types In The Settings". Verify with handler tests for each scenario of "Notifications About Training Group Placement" (actor excluded, minor's guardians via routing) and a template rendering test.
+- [ ] 4.1 Publish `MemberPlacedInTrainingGroupEvent` with the trainers snapshot and the actor on registration placement, manual addition, move and initial placement with kind `GROUP_CREATION` (D1, D2). Verify with module tests asserting the published events, including one `GROUP_CREATION` event per initial trainee.
+- [ ] 4.2 Notification type (D5): `TrainingGroupPlacementNotification`, its handler with recipients trainers − actor plus the member for MOVE and nobody for GROUP_CREATION, templates for feed, push and e-mail, link to the training group, defaults push on and e-mail off; add the row to "Notification Types In The Settings". Verify with handler tests for each scenario of "Notifications About Training Group Placement" (actor excluded, minor's guardians via routing, "Creating a group sends no notifications") and a template rendering test.
 - [ ] 4.3 E2E: scenario "Trainers learn about a member moved into their group" checking the feed, and the settings page row. Verify by running them locally.
 
 ## 5. Search in the trainee list
