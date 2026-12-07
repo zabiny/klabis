@@ -60,8 +60,9 @@ Recommending is built as a generic tagging component rather than a relation from
 **Affected code (backend):**
 - common: new tagging component `common.tagging` (tags, attachments, primary port, SPI for followed tags) and authority `TAGS:ASSIGN` with a new target type `TAG`.
 - groups module: creates, renames and deletes the training group's tag; a relationship source granting trainers TAGS:ASSIGN over their group's tag; the followed-tags source (trainee, trainer, legal guardian of a ward).
-- events module: tag operation on the event (ACTIVE only), tags in the event detail, events list filter; no dependency on groups.
-- calendar module: tag operation on manual items, tags on calendar items (event items read the event's tags), the three filter flags; no dependency on groups.
+- events module: tag operation on the event (ACTIVE only), a `tags` link on the event detail, events list filter; no dependency on groups.
+- calendar module: tag operation on manual items, tags embedded in the calendar list and linked from the item detail (event items read the event's tags), the three filter flags; no dependency on groups.
+- groups module: example training groups are created through the application service so they get their tags.
 
 **Affected code (frontend):**
 - Event detail page and calendar item detail: tag row and the "Upravit štítky" dialog.
@@ -69,7 +70,7 @@ Recommending is built as a generic tagging component rather than a relation from
 - Calendar page: three checkboxes in the header instead of the "Můj rozvrh" switch, extra tag line on items.
 - Administration: "Štítky" list page and menu entry; permissions dialog: TAGS:ASSIGN toggle.
 
-**APIs (REST):** additive. Tag operations on events and manual calendar items, a generic endpoint returning the tags of an object, linked from events and calendar items (their payloads do not change), a tag list and tag options, new filter parameters on the events list and the calendar. The calendar's current "Můj rozvrh" parameter changes meaning; the frontend is the only client.
+**APIs (REST):** additive. Tag operations on events and manual calendar items (each with a GET for the dialog prefill), a generic endpoint returning the tags of an object, linked from the event and calendar item details (their payloads do not change), tags embedded in the calendar list items, a tag list and tag options, new filter parameters on the events list and the calendar. The calendar's current "Můj rozvrh" parameter changes meaning; the frontend is the only client.
 
 **Dependencies:** none between modules beyond `common`. The training group placement change ([#382](https://github.com/zabiny/klabis/issues/382)) is independent.
 

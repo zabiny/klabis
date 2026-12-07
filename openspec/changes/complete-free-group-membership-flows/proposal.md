@@ -23,11 +23,11 @@ Further gaps against the issues: a leader cannot step back to being a member (to
 ## What Changes
 
 - **Leader back to member ([#118](https://github.com/zabiny/klabis/issues/118)).** A leader can return another leader, or themselves, to an ordinary member of the group. This "Vrátit mezi členy" action replaces today's action that removes a leader from the group (the bin icon in the leaders section); to take a former leader out of the group, a leader then removes them as a member. A leader who gives up leadership stays in the group as a member and can then leave with "Opustit skupinu". The last leader cannot step back. The affected person is notified when promoted to leader and when returned to member. Other members are not notified.
-- **Invitation shows the leaders ([#120](https://github.com/zabiny/klabis/issues/120)).** Besides the group name and the delegated permissions, the invitation lists the group's leaders.
+- **Invitation shows the leaders ([#120](https://github.com/zabiny/klabis/issues/120)).** Besides the group name and the delegated permissions, the invitation shows who sent it and lists the group's leaders.
 - **Reasons.** Rejecting an invitation, removing a member and leaving a group each accept an optional reason. The reason travels only in the notification; the group does not store it. The reason for cancelling an invitation is already stored and stays.
-- **Inviting several members at once ([#231](https://github.com/zabiny/klabis/issues/231)).** The invite dialog lets a leader pick several members; each gets their own invitation. Only leaders invite; "members may invite" moves to [#119](https://github.com/zabiny/klabis/issues/119) in step 4.
+- **Inviting several members at once ([#231](https://github.com/zabiny/klabis/issues/231)).** The invite dialog lets a leader pick several members; each gets their own invitation. The picker offers only members who are not in the group, not leaders and not already invited. Only leaders invite; "members may invite" moves to [#119](https://github.com/zabiny/klabis/issues/119) in step 4.
 - **Search ([#232](https://github.com/zabiny/klabis/issues/232), [#241](https://github.com/zabiny/klabis/issues/241)).** The member list and the pending invitation list on the free group detail page can be searched by name.
-- **Group deletion notice.** When a leader or a MEMBERS:MANAGE holder deletes a group, its members and the other leaders are notified.
+- **Group deletion notice.** When a leader or a MEMBERS:MANAGE holder deletes a group, its members and the other leaders are notified, and members with a pending invitation learn that it ended.
 - **Notifications** (two new types, minors routed to guardians by the notification module):
 
   | Event | Recipients | Type |
@@ -42,6 +42,7 @@ Further gaps against the issues: a leader cannot step back to being a member (to
   | Member left | the leaders, with reason | Změny ve skupinách |
   | Promoted to leader / returned to member | the affected person | Změny ve skupinách |
   | Group deleted | every member and the other leaders | Změny ve skupinách |
+  | Group deleted | members with a pending invitation | Pozvánky do skupin |
 
   The person who performed the action never gets a notice about it. "Pozvánky do skupin" defaults to e-mail and push on, because an invitation needs an answer; "Změny ve skupinách" defaults to push only. Apart from the deletion of a group, no notice goes to all members of a group.
 
@@ -59,22 +60,22 @@ None.
 ## Impact
 
 **Affected specs:**
-- `openspec/specs/user-groups/spec.md` — "Group Owner Management" (return to member instead of leaving), "Group Deletion" (notice to members and leaders), "Free Group Invitation System" (several invitees, reject reason, notices; the existing cancellation notices become real), "Free Group Member Management" (removal reason, search, notices), "Free Group List View" (leaders on the invitation), "Free Group Detail View" (search in invitations), "Member Leaves Free Group" (reason, notice), "Invitation Auto-Cancel on Invitee Deactivation" (notice to leaders).
+- `openspec/specs/user-groups/spec.md` — "Group Owner Management" (return to member instead of leaving), "Free Group Invitation System" (several invitees, reject reason; the existing cancellation notices become real), "Free Group Member Management" (removal reason), "Free Group List View" (inviter and leaders on the invitation), "Free Group Detail View" (search in members and invitations), "Member Leaves Free Group" (reason); new requirement "Notifications About Free Group Changes" (all notices, including group deletion and the auto-cancel).
 - `openspec/specs/notifications/spec.md` — "Notification Types In The Settings" lists the two new types with defaults.
 
 **Affected code (backend):**
-- groups module: domain events for invitation created, accepted, rejected, cancelled (manual and automatic), member removed, member left, owner promoted and demoted, group deleted; the demote operation; invitations to several members in one request; reason parameters; name search in members and invitations.
-- notifications module: two type handlers with templates, deciding recipients from the events.
+- groups module: domain events for invitation created, accepted, rejected, cancelled (manual and automatic), member removed, member left, owner promoted and returned to members, group deleted (published explicitly on deletion); the return-to-members operation; invitations to several members in one request; reason parameters; names in the group detail items and the inviter's name on pending invitations; acting user instead of acting member for deletion and owner promotion; `FreeGroupId` in the module root and a named interface for the REST package.
+- notifications module: two types, each with a listener and a handler, deciding recipients from the events.
 
 **Affected code (frontend):**
-- Free group detail page: return-to-member action, multi-select invite dialog, reason fields in remove and leave dialogs, search fields in the member and invitation lists.
-- Group list page: leaders on each pending invitation, reason field when rejecting.
+- Free group detail page: return-to-member action, multi-select invite dialog excluding leaders and invited members, reason fields in remove and leave dialogs, search fields in the member and invitation lists, names from the detail response.
+- Group list page: inviter and leaders on each pending invitation, a reject dialog with a reason field.
 
-**APIs (REST):** additive. Demote action, invite accepting several members, optional reason on reject, remove and leave, search parameters.
+**APIs (REST):** breaking; the frontend is the only client and changes in the same change. `removeGroupOwner` returns the owner to the members, the invite body takes several members, optional reason on reject, remove and leave, names in the group detail items, inviter and leaders on pending invitations. Search runs in the browser.
 
 **Dependencies:** the notification module (step 2, shipped).
 
-**Data:** none expected; reasons for reject, remove and leave live only in notification records.
+**Data:** no schema change; reasons for reject, remove and leave are not stored in the group, only in notification records and the event publication log.
 
 **Out of scope:**
 - Group settings "membership without confirmation" and "members cannot leave" (dropped; the training group type fixes those rules).

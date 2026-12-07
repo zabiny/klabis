@@ -21,9 +21,10 @@ Today a member is placed by age only when they are registered and when a trainin
 - **No automatic reassignment.** The periodic age-based reassignment is dropped from the spec, and no "reassign everybody" button is added. Members stay in their group until somebody moves them.
 - **"Mimo věk" label.** In the trainee list of a training group, a member whose age falls outside the group's age range shows the label "Mimo věk", with a tooltip such as "13 let, skupina 8–12". Trainers of the group and GROUPS:TRAINING holders see it. A member moved by hand into a group outside their age shows it too, which is intended.
 - **Move to another group.** Each trainee row offers "Přeřadit do jiné skupiny" to GROUPS:TRAINING holders and to the trainers of the group the member is in now. The target can be any other training group, whatever its age range. The member leaves the old group and joins the new one in one step.
-- **Notices about placement.** When a member is placed into a training group (moved by hand, added by hand, or placed by age when registered), the trainers of that group get a notification, except the person who did it. When a member is moved by hand, the member also gets a notification; for a minor the notification module routes it to their legal guardians as well. Creating a training group with its initial members sends no notices. This is a new notification type, "Zařazení do tréninkové skupiny", with push on and e-mail off by default.
+- **Notices about placement.** When a member is placed into a training group (moved by hand, added by hand, or placed by age when registered), the trainers of that group get a notification, except the person who did it. When a member is moved by hand, the trainers of the previous group and the member also get a notification; for a minor the notification module routes the member's notification to their legal guardians as well. Creating a training group with its initial members sends no notices. This is a new notification type, "Zařazení do tréninkové skupiny", with push on and e-mail off by default.
 - **New groups take only unplaced members.** Creating a training group places only active members in its age range who are in no training group yet; nobody is moved out of another group. The initial members are placed in the background right after the group is created, so the new group may show no trainees for a moment. Changing a group's age range moves nobody either; members who no longer fit show "Mimo věk".
 - **Search.** The trainee list of a training group can be searched by name.
+- **Trainers reach their groups.** Trainers see the training groups page in the menu, listing only the groups they train, and the full detail of those groups with the trainee list.
 - **Registration stays as it is** ([#240](https://github.com/zabiny/klabis/issues/240)). The registration form gets no group choice; the new member is placed by age, and an exception is handled by "Přeřadit do jiné skupiny". The family half of #240 is covered by legal guardian groups.
 
 ## Capabilities
@@ -34,23 +35,26 @@ None.
 
 ### Modified Capabilities
 
-- `user-groups`: age by birth year, removal of "Age-Based Automatic Reassignment", the "Mimo věk" label, the move action for trainers and GROUPS:TRAINING, placement of only unplaced members when a group is created, search in the trainee list, and trainers gaining the move action through their group.
+- `user-groups`: age by birth year, removal of "Age-Based Automatic Reassignment", the "Mimo věk" label, the move action for trainers and GROUPS:TRAINING, placement of only unplaced members when a group is created, search in the trainee list, and trainers gaining access to their groups and the move action through their group.
 - `notifications`: the new type "Zařazení do tréninkové skupiny" listed on the notification settings page with its defaults.
 
 ## Impact
 
 **Affected specs:**
-- `openspec/specs/user-groups/spec.md` — "Training Group Membership Assignment" (birth-year age, creation places only unplaced members, the "second training group" warning goes away because no automatic path moves members any more), "Age-Based Automatic Reassignment" (removed), "Group Editing" (age range change moves nobody), "Training Group Member Management" (label, move action, search), "Owners Hold Owner Permission Over Their Group" (trainers gain the move action).
+- `openspec/specs/user-groups/spec.md` — "Training Group Membership Assignment" (birth-year age, creation places only unplaced members, the "second training group" warning goes away because no automatic path moves members any more), "Age-Based Automatic Reassignment" (removed), "Group Editing" (age range change moves nobody), "Training Group Member Management" (trainers view the trainee list), "Manual Training Group Trainee Exclusivity" (no placement path moves members), "Training Groups Page" (trainers see the groups they train), "Owners Hold Owner Permission Over Their Group" (trainers gain access and the move action); new requirements for the label, the move action, search and placement notifications.
 - `openspec/specs/notifications/spec.md` — the list of types on the settings page, plus the type's recipients and texts in `user-groups`.
 
 **Affected code (backend):**
-- groups module: birth-year age matching, a move operation authorised for GROUPS:TRAINING and the trainers of the member's current group, the age-fit flag in the trainee list, creation that places its initial members in the background through a group-created domain event consumed by the module itself, skipping members already in a group, name search in the trainee list, and a domain event when a member is placed into a training group, published for every placement including the initial ones, marked so that notifications skip them (the module publishes no domain events today).
-- notifications module: a handler for the new type that notifies the trainers of the target group and, after a move, the moved member.
+- groups module: birth-year age matching computed only in groups, a move operation authorised for GROUPS:TRAINING and the trainers of the member's current group, names and the age-fit flag in the trainee list, the training groups list for trainers, creation that places its initial members in the background through a group-created domain event consumed by the module itself, skipping members already in a group, a placement event for every placement (initial ones marked so that notifications skip them) and a separate move event (the module publishes no domain events today). `TrainingGroupId` moves to the module root and the REST package becomes a named interface.
+- members module: the active-members query takes birth years instead of ages, and a new port method returns birth dates.
+- notifications module: a listener and handler for the new type that notify the trainers of the target group and, after a move, the trainers of the previous group and the moved member.
+- docs: ADR-011 amended (GROUPS:OWNER on training groups); the event style rule in backend-patterns.
 
 **Affected code (frontend):**
 - Training group detail page: "Mimo věk" label with tooltip, "Přeřadit do jiné skupiny" row action with a group picker, search field in the trainee list.
+- Training groups page and menu entry: also for trainers, listing only their groups.
 
-**APIs (REST):** additive. Move action on a trainee, age-fit information and a name filter in the trainee list.
+**APIs (REST):** additive. Move action on a trainee, names and age-fit information in the trainee list (search runs in the browser), the training groups list and its root link also for trainers.
 
 **Dependencies:** the notification module (step 2, shipped). Independent of the event group tags change.
 

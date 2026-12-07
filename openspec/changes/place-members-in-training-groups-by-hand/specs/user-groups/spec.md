@@ -89,7 +89,7 @@ Each trainee row of a training group SHALL offer "Přeřadit do jiné skupiny" t
 #### Scenario: Dialog offers only other training groups
 
 - **WHEN** a trainer opens "Přeřadit do jiné skupiny" for a trainee of their group
-- **THEN** the dialog offers every training group except the current one
+- **THEN** the dialog offers every training group except the current one and the groups the trainee trains
 
 #### Scenario: Trainer of the target group cannot be moved there as a trainee
 
@@ -120,13 +120,20 @@ The trainee list on the training group detail page SHALL offer a search field th
 
 ### Requirement: Notifications About Training Group Placement
 
-When a member becomes a trainee of a training group by registration, manual addition or a move, the system SHALL send the trainers of that group a "Zařazení do tréninkové skupiny" notification, except the person who performed the action. After a move, the moved member SHALL receive it too. Creating a training group with its initial members sends no notification. The notification names the member, the new group and, after a move, the previous group.
+When a member becomes a trainee of a training group by registration, manual addition or a move, the trainers of that group SHALL receive a "Zařazení do tréninkové skupiny" notification. After a move, the trainers of the previous group and the moved member SHALL receive it too. The person who performed the action is never notified. Creating a training group sends no notification. The notification names the member, the new group and, after a move, the previous group.
 
 #### Scenario: Trainers learn about a member moved into their group
 
 - **GIVEN** "Žáci" has trainers T1 and T2
 - **WHEN** a trainer of "Dorost" moves member M from "Dorost" to "Žáci"
 - **THEN** T1 and T2 receive a notification that M moved from "Dorost" to "Žáci"
+
+#### Scenario: Trainers of the previous group learn about the move
+
+- **GIVEN** "Dorost" has trainers T3 and T4
+- **WHEN** T3 moves member M from "Dorost" to "Žáci"
+- **THEN** T4 receives a notification that M moved from "Dorost" to "Žáci"
+- **AND** T3 receives no notification about the move
 
 #### Scenario: Moved member is notified
 
@@ -230,7 +237,7 @@ The system SHALL allow users with GROUPS:TRAINING permission to create training 
 
 ### Requirement: Owners Hold Owner Permission Over Their Group
 
-The system SHALL give every owner of a group the GROUPS:OWNER permission over that group, for every group type: owners of a free group, trainers of a training group and legal guardians of a legal guardian group. The permission concerns the group itself, not its members. It is never assigned by hand and never delegated. What it allows depends on the group type: free group owners manage their group through it, trainers can only move trainees of their group to another training group through it, and legal guardians gain no management action through it.
+The system SHALL give every owner of a group the GROUPS:OWNER permission over that group, for every group type: owners of a free group, trainers of a training group and legal guardians of a legal guardian group. The permission concerns the group itself, not its members. It is never assigned by hand and never delegated. What it allows depends on the group type: free group owners manage their group through it, trainers can see their group, its trainees, and move them to another training group through it, and legal guardians gain no management action through it.
 
 #### Scenario: Owner permission follows ownership
 
@@ -257,6 +264,86 @@ The system SHALL give every owner of a group the GROUPS:OWNER permission over th
 
 - **WHEN** an administrator edits a user's permissions, or a member creates a free group and chooses its delegated permissions
 - **THEN** GROUPS:OWNER is not offered
+
+### Requirement: Training Group Member Management
+
+The system SHALL allow users with GROUPS:TRAINING permission to view and manage training group members, and the trainers of a training group to view its members. Members are primarily placed by age but can also be manually added or removed by GROUPS:TRAINING holders. Trainers are never trainees of the same group, so the trainee list and its management actions never include them.
+
+#### Scenario: User with GROUPS:TRAINING permission views training group member list
+
+- **WHEN** user with GROUPS:TRAINING permission navigates to the training group detail on the training groups page
+- **THEN** the system displays all current members with their names and join dates
+- **AND** the trainers of the group are not listed among the members
+
+#### Scenario: Trainer views the trainee list of their group
+
+- **GIVEN** a member trains "Žáci" and holds no GROUPS:TRAINING permission
+- **WHEN** the member opens the detail page of "Žáci"
+- **THEN** the system displays all trainees of "Žáci" with their names and join dates
+- **AND** no "add member" or "remove member" action is offered
+
+#### Scenario: User with GROUPS:TRAINING permission removes a member from a training group
+
+- **WHEN** user with GROUPS:TRAINING permission removes a member who is not a trainer
+- **THEN** the member is removed from the training group
+- **AND** the member is not automatically reassigned to another training group
+
+#### Scenario: User with GROUPS:TRAINING permission attempts to remove a trainer from members
+
+- **WHEN** user with GROUPS:TRAINING permission views the member list of a training group
+- **THEN** the trainers of the group are not in that list
+- **AND** therefore no remove action is offered for them there; trainers are removed only through trainer management
+
+#### Scenario: Trainer of the group cannot be manually added as its trainee
+
+- **WHEN** user with GROUPS:TRAINING permission opens the "add member" dialog on a training group detail page
+- **THEN** the member picker does NOT list the trainers of that training group
+
+### Requirement: Manual Training Group Trainee Exclusivity
+
+The system SHALL reject manual assignment of a member as a trainee to a training group when the member is already a trainee of another training group. No placement path moves a member out of another training group: placement by age skips members who are already trainees of a training group, and only "Přeřadit do jiné skupiny" changes a member's group. Members who act as trainers are exempt: a club member MAY serve as a trainer in multiple training groups simultaneously.
+
+#### Scenario: User with GROUPS:TRAINING permission manually adds a member to a second training group
+
+- **WHEN** user with GROUPS:TRAINING permission attempts to manually add a member to a training group
+- **AND** the member is already a trainee of another training group
+- **THEN** the system rejects the action
+- **AND** displays an error indicating the member is already a trainee of another training group
+
+#### Scenario: User with GROUPS:TRAINING permission manually adds a non-trainee member
+
+- **WHEN** user with GROUPS:TRAINING permission manually adds a member to a training group
+- **AND** the member is not a trainee of any other training group
+- **THEN** the member is added as a trainee of the selected training group
+
+#### Scenario: Member can be a trainer in multiple training groups
+
+- **WHEN** user with GROUPS:TRAINING permission assigns a member as trainer to a training group
+- **AND** the same member is already a trainer of another training group
+- **THEN** the action succeeds and the member becomes a trainer of both groups
+
+### Requirement: Training Groups Page
+
+The system SHALL provide a dedicated training groups page, reachable from the main menu, to users with GROUPS:TRAINING permission and to trainers of at least one training group. Users with GROUPS:TRAINING permission see all training groups; a trainer without that permission sees only the groups they train. Each group shows its age range, trainers, and member count.
+
+#### Scenario: Authorized user views training groups page
+
+- **WHEN** user with GROUPS:TRAINING permission navigates to the training groups page
+- **THEN** the system displays all training groups
+- **AND** each group shows its name, age range, trainer(s), and member count
+
+#### Scenario: Trainer sees only the groups they train
+
+- **GIVEN** a member trains "Žáci" and holds no GROUPS:TRAINING permission
+- **WHEN** the member opens the main menu and clicks the training groups entry
+- **THEN** the training groups page lists only "Žáci"
+- **AND** no "create training group" action is offered
+
+#### Scenario: Unauthorized user cannot access training groups page
+
+- **WHEN** user without GROUPS:TRAINING permission who trains no training group attempts to access the training groups page
+- **THEN** the system denies access
+- **AND** the main menu shows no training groups entry
 
 ## REMOVED Requirements
 

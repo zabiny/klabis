@@ -2,7 +2,7 @@
 
 ### Requirement: Notifications About Free Group Changes
 
-The system SHALL notify the people concerned by a change in a free group, never the person who made it, including any reason given. Invitations and their cancellation reach the invitee as "Pozvánky do skupin"; all other changes are "Změny ve skupinách". Apart from deleting a group, no notification goes to all members. Cancellation recipients are given in "Free Group Invitation System" and "Invitation Auto-Cancel on Invitee Deactivation".
+The system SHALL notify the people concerned by a change in a free group, never the person who made it, including any reason given. Invitations, their cancellation and their end by deletion of the group reach the invitee as "Pozvánky do skupin"; all other changes are "Změny ve skupinách". Apart from deleting a group, no notification goes to all members. Cancellation recipients are given in "Free Group Invitation System" and "Invitation Auto-Cancel on Invitee Deactivation".
 
 #### Scenario: Invited member is notified of a new invitation
 
@@ -61,6 +61,13 @@ The system SHALL notify the people concerned by a change in a free group, never 
 
 - **WHEN** a user with MEMBERS:MANAGE permission who is not an owner deletes "Štafety"
 - **THEN** every owner and every member of "Štafety" receives a notification that it was deleted
+
+#### Scenario: Pending invitees learn that the group was deleted
+
+- **GIVEN** member M has a pending invitation to "Štafety"
+- **WHEN** an owner deletes the group
+- **THEN** M receives a "Pozvánky do skupin" notification that the invitation to "Štafety" ended because the group was deleted
+- **AND** the invitation is no longer listed among M's pending invitations
 
 #### Scenario: Notifications about a minor reach the guardians
 
