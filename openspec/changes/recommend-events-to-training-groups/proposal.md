@@ -69,7 +69,7 @@ Recommending is built as a generic tagging component rather than a relation from
 - Calendar page: three checkboxes in the header instead of the "Můj rozvrh" switch, extra tag line on items.
 - Administration: "Štítky" list page and menu entry; permissions dialog: TAGS:ASSIGN toggle.
 
-**APIs (REST):** additive. Tag operations on events and manual calendar items, tags in event detail and calendar item responses, a tag list and tag options, new filter parameters on the events list and the calendar. The calendar's current "Můj rozvrh" parameter changes meaning; the frontend is the only client.
+**APIs (REST):** additive. Tag operations on events and manual calendar items, a generic endpoint returning the tags of an object, linked from events and calendar items (their payloads do not change), a tag list and tag options, new filter parameters on the events list and the calendar. The calendar's current "Můj rozvrh" parameter changes meaning; the frontend is the only client.
 
 **Dependencies:** none between modules beyond `common`. The training group placement change ([#382](https://github.com/zabiny/klabis/issues/382)) is independent.
 

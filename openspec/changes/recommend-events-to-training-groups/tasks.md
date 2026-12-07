@@ -14,9 +14,9 @@
 ## 2. Tags on events
 
 - [ ] 2.1 `TaggingPort.changeTags` and `options` (D4): set algebra over the assignable set, object type check, `detachAll`. Verify with unit tests: keeps tags outside the assignable set, rejects a selected tag outside it, rejects a tag not listing the type, empty assignable set denied, empty selection removes only assignable tags, over-all holder may attach every tag of the type.
-- [ ] 2.2 Events (D4, D8): `changeEventTags` for ACTIVE events only, `tags` in the event detail, template `changeEventTags`, operation `PUT /api/events/{id}/tags`, `listTagOptions` endpoint. Verify with `@WebMvcTest`s: trainer (own tag only), TAGS:ASSIGN over all (any tag), coordinator with EVENTS:MANAGE and GROUPS:TRAINING but no tag (no template, denied), outsider, unknown tag (400), non-ACTIVE event (409, no template), options with `assignable=true`.
+- [ ] 2.2 Events (D4, D8): `changeEventTags` for ACTIVE events only, `tags` link on the event detail (D10), template `changeEventTags`, operation `PUT /api/events/{id}/tags`, `listTagOptions` and `listAssignedTags` endpoints. Verify with `@WebMvcTest`s: trainer (own tag only), TAGS:ASSIGN over all (any tag), coordinator with EVENTS:MANAGE and GROUPS:TRAINING but no tag (no template, denied), outsider, unknown tag (400), non-ACTIVE event (409, no template), options with `assignable=true`, `listAssignedTags` returns the attached tags ordered by name and an empty array for an untagged object.
 - [ ] 2.3 ORIS (D8): tests that importing creates an event without tags and that synchronising an imported, tagged event keeps its tags.
-- [ ] 2.4 Frontend event detail: "Štítky" row when tags exist and the "Upravit štítky" dialog driven by the template (checkboxes of the offered tags, prefilled). Verify with page unit tests (row shown/hidden, only template options, save refreshes the detail), `npm run lint` and `npm run build`.
+- [ ] 2.4 Frontend event detail: "Štítky" row loaded through the `tags` link, shown when tags exist, and the "Upravit štítky" dialog driven by the template (checkboxes of the offered tags, prefilled). Verify with page unit tests (row shown/hidden, only template options, save refreshes the detail), `npm run lint` and `npm run build`.
 - [ ] 2.5 E2E: scenarios of "Event Tags", "Edit Event Tags" and "Who Attaches Tags" (trainer tags own group, cannot tag others, saving keeps foreign tags). Verify by running them locally.
 
 ## 3. Events list filter by tag
@@ -27,8 +27,8 @@
 
 ## 4. Tags on calendar items
 
-- [ ] 4.1 Calendar (D4, D6): `changeItemTags` for manual items, `detachAll` on delete, `tags` on calendar items in the list and detail, loaded by the controller with one `tagsOf` call (event items read `EVENT/eventId`), template and operation `PUT /api/calendar-items/{id}/tags`. Verify with `@WebMvcTest`s: trainer tags a manual item, CALENDAR:MANAGE without TAGS:ASSIGN gets no template, event-linked item refused, tag names on event, deadline and manual items.
-- [ ] 4.2 Frontend calendar: unshortened tag line under the item name in the month grid, "Štítky" row and "Upravit štítky" dialog on the calendar item detail. Verify with unit tests (line wraps and is not truncated, untagged item without line, dialog only on manual items), `npm run lint` and `npm run build`.
+- [ ] 4.1 Calendar (D4, D6): `changeItemTags` for manual items, `detachAll` on delete, `tags` links on calendar items in the list and detail (D10: event items → `EVENT/eventId`, manual items → `CALENDAR_ENTRY/itemId`), template and operation `PUT /api/calendar-items/{id}/tags`. Verify with `@WebMvcTest`s: trainer tags a manual item, CALENDAR:MANAGE without TAGS:ASSIGN gets no template, event-linked item refused, `tags` links of event, deadline and manual items.
+- [ ] 4.2 Frontend calendar: unshortened tag line under the item name in the month grid, loaded through each item's `tags` link, "Štítky" row and "Upravit štítky" dialog on the calendar item detail. Verify with unit tests (line wraps and is not truncated, untagged item without line, dialog only on manual items), `npm run lint` and `npm run build`.
 - [ ] 4.3 E2E: scenarios of "Calendar Items Show Tags" and "Edit Tags of Manual Calendar Item". Verify by running them locally.
 
 ## 5. Calendar: "Moje skupiny"

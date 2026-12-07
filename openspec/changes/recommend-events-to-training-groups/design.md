@@ -75,7 +75,7 @@ classDiagram
 
 - definition, called by the module that owns the source: `defineTag(source, name, objectTypes): TagId`, `renameTagOf(source, name)`, `removeTagOf(source)` (also removes its attachments), `tagIdsOf(kind, Set<UUID> sourceIds)`;
 - attachment: `changeTags(ref, Set<TagId> selected)` (D4), `detachAll(ref)`;
-- reading: `tagsOf(Set<TaggableRef>): Map<TaggableRef, List<TagView>>` ordered by name, `objectsTaggedWithAny(Set<TagId>, TaggableType): Set<UUID>`, `listTags()`, `options(TaggableType, assignableOnly)`, `tagsFollowedBy(UserId)` (D5).
+- reading: `tagsOf(TaggableRef): List<TagView>` ordered by name (D10), `objectsTaggedWithAny(Set<TagId>, TaggableType): Set<UUID>`, `listTags()`, `options(TaggableType, assignableOnly)`, `tagsFollowedBy(UserId)` (D5).
 
 Tables in `V001__initial_schema.sql`: `common.tags (id, name, source_kind, source_id UNIQUE together, object_types)` and `common.tag_attachments (tag_id → common.tags ON DELETE CASCADE, object_type, object_id, PK (tag_id, object_type, object_id))`. No foreign key to the tagged objects; the owning module calls `detachAll` when it deletes an object (only manual calendar items can be deleted today; events are not deleted).
 
@@ -148,7 +148,7 @@ flowchart TD
     S1 & S2 & S3 --> U[test: a covering section is checked]
 ```
 
-`CalendarRepositoryAdapter.findByFilter` loads the items of the date range by SQL as today and filters the result in memory with the filter itself (`items.stream().filter(filter)`). An item may fall into both "Můj rozvrh" and "Moje skupiny"; it is returned once. Tags for display are loaded separately, with one `tagsOf` call per response in the controller.
+`CalendarRepositoryAdapter.findByFilter` loads the items of the date range by SQL as today and filters the result in memory with the filter itself (`items.stream().filter(filter)`). An item may fall into both "Můj rozvrh" and "Moje skupiny"; it is returned once.
 
 *Alternative:* copy event tags into calendar items via an events listener. Rejected: needs events for tag changes, renames and deletions.
 
@@ -164,18 +164,32 @@ flowchart TD
 
 `GET /api/tags` (`listTags`, guarded by `TAGS:ASSIGN` over all) returns every tag with name, source kind and object types, ordered by name. The root resource gets a `tags` link under the same guard (a postprocessor in `common.tagging`), which the frontend shows as "Štítky" in the Administrace section. The page is a read-only table; source kind and object types are worded in Czech by the frontend.
 
+### D10: Tags are a linked resource, not part of event and calendar payloads
+
+The payloads of events and calendar items get no tag attribute. Instead, every taggable representation carries a `tags` link to one generic endpoint of the tagging component, `GET /api/tags/assigned/{objectType}/{objectId}` (`listAssignedTags`), which returns the tags attached to that object:
+
+- event detail → `EVENT/{eventId}`;
+- calendar item detail and every item of the calendar list: event-date and deadline items → `EVENT/{eventId}`, manual items → `CALENDAR_ENTRY/{itemId}`.
+
+The endpoint returns `[{ id, name }]` ordered by name and is readable by every authenticated user. Neither `events` nor `calendar` reads tags to build a response; they only build the link. A new taggable type needs no new read endpoint.
+
+*Alternative:* a tag attribute in each payload. Rejected: every module would read the tagging component and duplicate the same field in its schema.
+
+*Alternative:* one batch link on the calendar collection (`/api/tags/assigned?object=EVENT:…&object=…`). Rejected in favour of the simpler per-object endpoint; can be added if the per-item requests become a problem.
+
 ## API
 
 | Operation | Change |
 |---|---|
-| `GET /api/events/{id}` (`getEvent`) | payload adds `tags: [{ id: uuid, name: string }]` ordered by name; template `changeEventTags` (ACTIVE event and a non-empty assignable set for `EVENT`) |
+| `GET /api/events/{id}` (`getEvent`) | payload unchanged; link `tags` → `listAssignedTags` (`EVENT`, event id) (D10); template `changeEventTags` (ACTIVE event and a non-empty assignable set for `EVENT`) |
 | `PUT /api/events/{id}/tags` (`changeEventTags`, new, tag `Events`) | body `ChangeTagsRequest { tagIds: uuid[] }` (may be empty); `204`; `400` unknown tag or tag not for events, `403` tag outside the assignable set or nothing assignable, `404` event, `409` `/errors/event-tags-not-allowed` when the event is not ACTIVE. Authorised in the service (D4) |
 | `GET /api/events` (`listEvents`) | new query parameter `tag` (uuid, single); new link `tagOptions` |
-| `GET /api/calendar-items/{id}` | payload adds `tags` as above (event items: the event's tags); template `changeCalendarItemTags` on manual items for callers with a non-empty assignable set for `CALENDAR_ENTRY` |
+| `GET /api/calendar-items/{id}` | payload unchanged; link `tags` → `listAssignedTags` (event items: `EVENT`/event id, manual items: `CALENDAR_ENTRY`/item id); template `changeCalendarItemTags` on manual items for callers with a non-empty assignable set for `CALENDAR_ENTRY` |
 | `PUT /api/calendar-items/{id}/tags` (`changeCalendarItemTags`, new, tag `Calendar`) | body `ChangeTagsRequest`; `204`; `400`, `403` as for events; `404` item; existing read-only error for event-linked items |
-| `GET /api/calendar-items` (`listCalendarItems`) | parameter `mySchedule` keeps its name but now defaults to `true` and no longer excludes the rest; new parameters `myGroups` and `otherItems` (boolean, default `true`); item payload adds `tags: string[]` (names); `self` link keeps all three flags |
+| `GET /api/calendar-items` (`listCalendarItems`) | parameter `mySchedule` keeps its name but now defaults to `true` and no longer excludes the rest; new parameters `myGroups` and `otherItems` (boolean, default `true`); each item carries a `tags` link as in the detail, item payload unchanged; `self` link keeps all three flags |
 | `GET /api/tags` (`listTags`, new, `common.yaml` or new `tags.yaml`, tag `Tags`) | `TAGS:ASSIGN` over all; collection of `TagResponse { id, name, sourceKind, objectTypes[] }` |
 | `GET /api/tags/options` (`listTagOptions`, new) | any authenticated user; required `objectType` (`EVENT`, `CALENDAR_ENTRY`), optional `assignable` (boolean, default `false`) returns only tags the caller may attach; array of `{ value: uuid, prompt: string }` ordered by name, same shape as `listDisciplineOptions` |
+| `GET /api/tags/assigned/{objectType}/{objectId}` (`listAssignedTags`, new, tag `Tags`) | any authenticated user; `objectType` `EVENT` or `CALENDAR_ENTRY`; array of `AssignedTagResponse { id: uuid, name: string }` ordered by name; empty array for an object without tags (the endpoint does not check that the object exists) |
 | root (`/api`) | link `tags` for `TAGS:ASSIGN` over all |
 
 `ChangeTagsRequest` is shared by both tag operations (`_shared`).
@@ -196,6 +210,7 @@ flowchart TD
 - [Tag name is a copy of the group name] → only `TrainingGroupManagementService` writes it, in the same transaction as the rename.
 - [`GROUPS:TRAINING` loses tagging compared with the previous plan] → the administrator gets `TAGS:ASSIGN` in the permissions dialog; example data grants it to the admin user.
 - [`mySchedule` changes meaning] → the frontend is the only client and changes in the same change.
+- [The month grid fetches tags with one request per item (D10)] → tens of requests per month, cached by TanStack Query; a batch variant can be added later.
 - [Calendar loads the month's items before filtering] → tens of items for this club (KISS).
 
 ## Migration Plan
