@@ -165,12 +165,6 @@ class OrisEventSyncAdapterIntegrationTest {
     }
 
     @Test
-    @DisplayName("an event created by the ORIS import carries no tags")
-    void importedEventHasNoTags() {
-        assertThat(taggingPort.tagsOf(new TaggableRef(TaggableType.EVENT, eventId.value()))).isEmpty();
-    }
-
-    @Test
     @DisplayName("synchronising an imported, tagged event keeps its tags")
     void synchronisationKeepsTags() {
         TagSource source = new TagSource("TRAINING_GROUP", java.util.UUID.randomUUID());

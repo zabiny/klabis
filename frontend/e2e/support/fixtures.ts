@@ -4,7 +4,6 @@ import {waitForApp} from './app';
 import {findMemberHrefByName, splitName} from './membersApi';
 import {withdrawChoice} from './membershipFeesApi';
 import {personas, type Persona} from './personas';
-import {memberIdentity} from './halApi';
 import {readSession, type Role, type RoleSession} from './roles';
 import {renewSession} from './session';
 
@@ -40,13 +39,7 @@ export type TrainedGroups = {
     deleteAfterScenario: (groupPath: string) => void;
 };
 
-export type Permissions = {
-    // The seeded users are shared by all scenarios, so the original authorities are restored after the scenario.
-    replaceAfterScenarioRestoring: (userId: string, authorities: string[]) => Promise<void>;
-};
-
 type Fixtures = {
-    userPermissions: Permissions;
     trainedGroups: TrainedGroups;
     minorChoices: MinorChoices;
     feeState: FeeScenarioState;
@@ -99,28 +92,6 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
             }
         }
         if (errors.length) throw new AggregateError(errors, 'minorChoices: withdrawing choices made for minors failed');
-    },
-    userPermissions: async ({apiAs}, provide) => {
-        const admin = apiAs('admin');
-        const originals = new Map<string, string[]>();
-        await provide({
-            replaceAfterScenarioRestoring: async (userId, authorities) => {
-                // The permissions endpoint hides some authorities of the seeded admin (e.g. DEVELOPER), so they could not be restored.
-                if (userId === (await memberIdentity(admin)).id) throw new Error('Permissions of the seeded admin must never be replaced');
-                const path = `/api/users/${userId}/permissions`;
-                if (!originals.has(userId)) originals.set(userId, (await admin.get(path) as {authorities: string[]}).authorities);
-                await admin.put(path, {authorities});
-            },
-        });
-        const errors: unknown[] = [];
-        for (const [userId, authorities] of originals) {
-            try {
-                await admin.put(`/api/users/${userId}/permissions`, {authorities});
-            } catch (error) {
-                errors.push(error);
-            }
-        }
-        if (errors.length) throw new AggregateError(errors, 'userPermissions: restoring permissions failed');
     },
     trainedGroups: async ({apiAs}, provide) => {
         const paths: string[] = [];

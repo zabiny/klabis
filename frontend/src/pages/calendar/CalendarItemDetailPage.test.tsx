@@ -7,7 +7,12 @@ import {vi} from 'vitest';
 import {HalRouteContext} from '../../contexts/halRouteContext.ts';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
 import {HalFormProvider} from '../../contexts/HalFormContext';
-import {createTestQueryClient, halRouteValue} from '../../__mocks__/halDialogTest.tsx';
+import {
+    createTestQueryClient,
+    halRouteValue,
+    stubFetch as stubWriteFetch,
+    ToastProbe,
+} from '../../__mocks__/halDialogTest.tsx';
 import {createMockResponse} from '../../__mocks__/mockFetch.ts';
 import type {HalResponse} from '../../api';
 import CalendarItemDetailPage from './CalendarItemDetailPage';
@@ -56,6 +61,7 @@ const renderPage = (resource: HalResponse) => {
                     <HalFormProvider>
                         <HalRouteContext.Provider value={halRouteValue(resource, '/calendar-items/7')}>
                             <CalendarItemDetailPage/>
+                            <ToastProbe/>
                         </HalRouteContext.Provider>
                     </HalFormProvider>
                 </ToastProvider>
@@ -131,5 +137,58 @@ describe('CalendarItemDetailPage tags', () => {
         renderPage(itemResource());
 
         expect(screen.queryByRole('button', {name: 'Upravit štítky'})).not.toBeInTheDocument();
+    });
+});
+
+describe('CalendarItemDetailPage update and delete', () => {
+    const updateCalendarItemTemplate = {
+        method: 'PUT',
+        target: ITEM_HREF,
+        title: 'Upravit',
+        properties: [
+            {name: 'name', prompt: 'Název', type: 'text', required: true},
+            {name: 'startDate', prompt: 'Od', type: 'date', required: true},
+            {name: 'endDate', prompt: 'Do', type: 'date', required: true},
+        ],
+    };
+    const deleteCalendarItemTemplate = {method: 'DELETE', target: ITEM_HREF, title: 'Smazat', properties: []};
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('submits the renamed item to the updateCalendarItem target', async () => {
+        const user = userEvent.setup();
+        const {writeCalls} = stubWriteFetch(url => (url.includes(TAGS_PATH) ? [] : {}));
+        renderPage(itemResource({_templates: {updateCalendarItem: updateCalendarItemTemplate}}));
+
+        await user.click(await screen.findByRole('button', {name: 'Upravit'}));
+        const nameInput = await screen.findByRole('textbox', {name: /Název/});
+        await user.clear(nameInput);
+        await user.type(nameInput, 'Soustředění jaro');
+        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        const [url, init] = writeCalls()[0] as [string, RequestInit];
+        expect(url).toBe('/api/calendar-items/7');
+        expect(init.method).toBe('PUT');
+        expect(JSON.parse(init.body as string)).toMatchObject({name: 'Soustředění jaro'});
+        expect(await screen.findByTestId('toast')).toHaveTextContent(/úspěšně uloženo/i);
+    });
+
+    it('sends DELETE to the deleteCalendarItem target after confirmation', async () => {
+        const user = userEvent.setup();
+        const {writeCalls} = stubWriteFetch(url => (url.includes(TAGS_PATH) ? [] : {}));
+        renderPage(itemResource({_templates: {deleteCalendarItem: deleteCalendarItemTemplate}}));
+
+        await user.click(await screen.findByRole('button', {name: 'Smazat'}));
+        expect(writeCalls()).toHaveLength(0);
+        await user.click(await screen.findByRole('button', {name: /odeslat/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        const [url, init] = writeCalls()[0] as [string, RequestInit];
+        expect(url).toBe('/api/calendar-items/7');
+        expect(init.method).toBe('DELETE');
+        await waitFor(() => expect(screen.queryByTestId('modal-title')).not.toBeInTheDocument());
     });
 });
