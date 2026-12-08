@@ -244,7 +244,7 @@ public class EventController implements EventsApi {
             List<UUID> eventTypeId,
             CurrentUserData currentUser) {
 
-        EventFilter filter = status != null ? EventFilter.byStatus(toDomainStatus(status)) : EventFilter.none();
+        EventFilter filter = status != null ? EventFilter.byStatus(toDomainStatus(status)) : EventFilter.all();
 
         if (q != null) {
             filter = filter.withFulltext(q);

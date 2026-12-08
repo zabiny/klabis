@@ -22,15 +22,15 @@ class EventFilterTest {
     class StatusesNormalizationTests {
 
         @Test
-        @DisplayName("none() allows all statuses")
+        @DisplayName("all() allows all statuses")
         void noneAllowsAllStatuses() {
-            assertThat(EventFilter.none().statuses()).containsExactlyInAnyOrder(EventStatus.values());
+            assertThat(EventFilter.all().statuses()).containsExactlyInAnyOrder(EventStatus.values());
         }
 
         @Test
         @DisplayName("null statuses in canonical constructor mean all statuses")
         void nullMeansAllStatuses() {
-            EventFilter filter = EventFilter.none();
+            EventFilter filter = EventFilter.all();
             assertThat(filter.statuses()).containsExactlyInAnyOrder(EventStatus.values());
         }
 
@@ -44,7 +44,7 @@ class EventFilterTest {
         @Test
         @DisplayName("statuses are immutable")
         void statusesAreImmutable() {
-            EventFilter filter = EventFilter.none();
+            EventFilter filter = EventFilter.all();
             assertThatThrownBy(() -> filter.statuses().remove(EventStatus.DRAFT))
                     .isInstanceOf(UnsupportedOperationException.class);
         }
@@ -69,7 +69,7 @@ class EventFilterTest {
         @Test
         @DisplayName("returns false for none-filter (all statuses allowed)")
         void returnsFalseForNoneFilter() {
-            assertThat(EventFilter.none().excludesStatus(EventStatus.DRAFT)).isFalse();
+            assertThat(EventFilter.all().excludesStatus(EventStatus.DRAFT)).isFalse();
         }
 
         @Test
@@ -119,21 +119,21 @@ class EventFilterTest {
         @Test
         @DisplayName("stores the trimmed query")
         void storesTrimmedQuery() {
-            EventFilter filter = EventFilter.none().withFulltext("  jihlava  ");
+            EventFilter filter = EventFilter.all().withFulltext("  jihlava  ");
             assertThat(filter.fulltextQuery()).isEqualTo("jihlava");
         }
 
         @Test
         @DisplayName("stores null when query is blank after trim")
         void storesNullForBlankQuery() {
-            EventFilter filter = EventFilter.none().withFulltext("   ");
+            EventFilter filter = EventFilter.all().withFulltext("   ");
             assertThat(filter.fulltextQuery()).isNull();
         }
 
         @Test
         @DisplayName("stores null when called with null")
         void storesNullForNullInput() {
-            EventFilter filter = EventFilter.none().withFulltext(null);
+            EventFilter filter = EventFilter.all().withFulltext(null);
             assertThat(filter.fulltextQuery()).isNull();
         }
 
@@ -151,7 +151,7 @@ class EventFilterTest {
         @Test
         @DisplayName("none-filter has null fulltextQuery by default")
         void noneFilterHasNullFulltextQuery() {
-            assertThat(EventFilter.none().fulltextQuery()).isNull();
+            assertThat(EventFilter.all().fulltextQuery()).isNull();
         }
     }
 
@@ -163,14 +163,14 @@ class EventFilterTest {
         @DisplayName("stores the period when set")
         void storesPeriod() {
             Period sevenDays = Period.ofDays(7);
-            EventFilter filter = EventFilter.none().withDeadlineWithin(sevenDays);
+            EventFilter filter = EventFilter.all().withDeadlineWithin(sevenDays);
             assertThat(filter.deadlineWithin()).isEqualTo(sevenDays);
         }
 
         @Test
         @DisplayName("stores null when cleared")
         void storesNullWhenCleared() {
-            EventFilter filter = EventFilter.none().withDeadlineWithin(Period.ofDays(7)).withDeadlineWithin(null);
+            EventFilter filter = EventFilter.all().withDeadlineWithin(Period.ofDays(7)).withDeadlineWithin(null);
             assertThat(filter.deadlineWithin()).isNull();
         }
 
@@ -187,7 +187,7 @@ class EventFilterTest {
         @Test
         @DisplayName("none-filter has null deadlineWithin by default")
         void noneFilterHasNullDeadlineWithin() {
-            assertThat(EventFilter.none().deadlineWithin()).isNull();
+            assertThat(EventFilter.all().deadlineWithin()).isNull();
         }
     }
 
@@ -199,7 +199,7 @@ class EventFilterTest {
         @DisplayName("stores the member ID when set")
         void storesMemberId() {
             MemberId member = new MemberId(UUID.randomUUID());
-            EventFilter filter = EventFilter.none().withNotRegisteredBy(member);
+            EventFilter filter = EventFilter.all().withNotRegisteredBy(member);
             assertThat(filter.notRegisteredBy()).isEqualTo(member);
         }
 
@@ -207,7 +207,7 @@ class EventFilterTest {
         @DisplayName("stores null when cleared")
         void storesNullWhenCleared() {
             MemberId member = new MemberId(UUID.randomUUID());
-            EventFilter filter = EventFilter.none().withNotRegisteredBy(member).withNotRegisteredBy(null);
+            EventFilter filter = EventFilter.all().withNotRegisteredBy(member).withNotRegisteredBy(null);
             assertThat(filter.notRegisteredBy()).isNull();
         }
 
@@ -225,7 +225,7 @@ class EventFilterTest {
         @Test
         @DisplayName("none-filter has null notRegisteredBy by default")
         void noneFilterHasNullNotRegisteredBy() {
-            assertThat(EventFilter.none().notRegisteredBy()).isNull();
+            assertThat(EventFilter.all().notRegisteredBy()).isNull();
         }
     }
 
@@ -236,7 +236,7 @@ class EventFilterTest {
         @Test
         @DisplayName("none-filter becomes byNotHavingStatus when DRAFT is excluded")
         void noneFilterBecomesComplement() {
-            EventFilter result = EventFilter.none().withExcludedStatus(EventStatus.DRAFT);
+            EventFilter result = EventFilter.all().withExcludedStatus(EventStatus.DRAFT);
             assertThat(result).isEqualTo(EventFilter.byNotHavingStatus(EventStatus.DRAFT));
         }
 
@@ -276,13 +276,13 @@ class EventFilterTest {
         @Test
         @DisplayName("no restriction is set by default")
         void defaultsToNoRestriction() {
-            assertThat(EventFilter.none().eventIds()).isNull();
+            assertThat(EventFilter.all().eventIds()).isNull();
         }
 
         @Test
         @DisplayName("an empty id set is kept, not treated as no restriction")
         void keepsEmptyEventIds() {
-            assertThat(EventFilter.none().withEventIds(Set.of()).eventIds()).isEmpty();
+            assertThat(EventFilter.all().withEventIds(Set.of()).eventIds()).isEmpty();
         }
 
         @Test
@@ -305,7 +305,7 @@ class EventFilterTest {
         @DisplayName("the tag survives other withers and null clears it")
         void keepsTagThroughOtherWithers() {
             com.klabis.common.tagging.TagId tag = new com.klabis.common.tagging.TagId(UUID.randomUUID());
-            EventFilter filter = EventFilter.none().withTag(tag).withOrganizer("OOB").withExcludedStatus(EventStatus.DRAFT);
+            EventFilter filter = EventFilter.all().withTag(tag).withOrganizer("OOB").withExcludedStatus(EventStatus.DRAFT);
 
             assertThat(filter.tag()).isEqualTo(tag);
             assertThat(filter.withTag(null).tag()).isNull();
@@ -319,7 +319,7 @@ class EventFilterTest {
         @Test
         @DisplayName("none-filter leaves DRAFT unrestricted")
         void noneFilterIsUnrestricted() {
-            assertThat(EventFilter.none().draftsLimitedTo()).isNull();
+            assertThat(EventFilter.all().draftsLimitedTo()).isNull();
         }
 
         @Test
@@ -334,13 +334,13 @@ class EventFilterTest {
         @Test
         @DisplayName("empty set is kept as empty, not treated as unrestricted")
         void emptySetIsKept() {
-            assertThat(EventFilter.none().withDraftsLimitedTo(Set.of()).draftsLimitedTo()).isEmpty();
+            assertThat(EventFilter.all().withDraftsLimitedTo(Set.of()).draftsLimitedTo()).isEmpty();
         }
 
         @Test
         @DisplayName("null clears the restriction")
         void nullClearsTheRestriction() {
-            EventFilter filter = EventFilter.none().withDraftsLimitedTo(Set.of()).withDraftsLimitedTo(null);
+            EventFilter filter = EventFilter.all().withDraftsLimitedTo(Set.of()).withDraftsLimitedTo(null);
             assertThat(filter.draftsLimitedTo()).isNull();
         }
 
@@ -349,7 +349,7 @@ class EventFilterTest {
         void otherCopyFactoriesPreserveTheRestriction() {
             MemberId member = new MemberId(UUID.randomUUID());
             Set<EventId> ids = Set.of(new EventId(UUID.randomUUID()));
-            EventFilter base = EventFilter.none().withDraftsLimitedTo(ids);
+            EventFilter base = EventFilter.all().withDraftsLimitedTo(ids);
 
             assertThat(base.withExcludedStatus(EventStatus.CANCELLED).draftsLimitedTo()).isEqualTo(ids);
             assertThat(base.withFulltext("jihlava").draftsLimitedTo()).isEqualTo(ids);
@@ -381,7 +381,7 @@ class EventFilterTest {
         @DisplayName("null clears the restriction")
         void nullClearsTheRestriction() {
             MemberId member = new MemberId(UUID.randomUUID());
-            EventFilter filter = EventFilter.none().withCancelledVisibleTo(member).withCancelledVisibleTo(null);
+            EventFilter filter = EventFilter.all().withCancelledVisibleTo(member).withCancelledVisibleTo(null);
             assertThat(filter.cancelledVisibleTo()).isNull();
         }
 
@@ -412,7 +412,7 @@ class EventFilterTest {
         @DisplayName("every other copy-factory preserves an already-set member")
         void otherCopyFactoriesPreserveTheMember() {
             MemberId member = new MemberId(UUID.randomUUID());
-            EventFilter base = EventFilter.none().withCancelledVisibleTo(member);
+            EventFilter base = EventFilter.all().withCancelledVisibleTo(member);
 
             assertThat(base.withExcludedStatus(EventStatus.DRAFT).cancelledVisibleTo()).isEqualTo(member);
             assertThat(base.withFulltext("jihlava").cancelledVisibleTo()).isEqualTo(member);
@@ -428,7 +428,7 @@ class EventFilterTest {
         @Test
         @DisplayName("none-filter has null cancelledVisibleTo by default")
         void noneFilterHasNullCancelledVisibleTo() {
-            assertThat(EventFilter.none().cancelledVisibleTo()).isNull();
+            assertThat(EventFilter.all().cancelledVisibleTo()).isNull();
         }
     }
 }

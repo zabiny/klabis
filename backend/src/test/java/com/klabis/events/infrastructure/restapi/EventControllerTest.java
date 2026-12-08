@@ -1048,7 +1048,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withTag(new TagId(tagUuid))), any(), any(), any());
+                    eq(EventFilter.all().withTag(new TagId(tagUuid))), any(), any(), any());
         }
 
         @Test
@@ -1130,7 +1130,7 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList").isArray());
 
-            verify(eventManagementService).listEvents(eq(EventFilter.none()), any(), eq(DraftVisibility.only(Set.of())), any());
+            verify(eventManagementService).listEvents(eq(EventFilter.all()), any(), eq(DraftVisibility.only(Set.of())), any());
         }
 
         @Test
@@ -1150,7 +1150,7 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList").isArray());
 
-            verify(eventManagementService).listEvents(eq(EventFilter.none()), any(), eq(DraftVisibility.all()), any());
+            verify(eventManagementService).listEvents(eq(EventFilter.all()), any(), eq(DraftVisibility.all()), any());
         }
 
         @Test
@@ -2795,7 +2795,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withFulltext("jihlava")), any(), any(), any());
+                    eq(EventFilter.all().withFulltext("jihlava")), any(), any(), any());
         }
 
         @Test
@@ -2834,7 +2834,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withCoordinator(coordinatorId)), any(), any(), any());
+                    eq(EventFilter.all().withCoordinator(coordinatorId)), any(), any(), any());
         }
 
         @Test
@@ -2855,7 +2855,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withRegisteredBy(memberId)), any(), any(), eq(memberId));
+                    eq(EventFilter.all().withRegisteredBy(memberId)), any(), any(), eq(memberId));
         }
 
         @Test
@@ -2871,7 +2871,7 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk());
 
-            verify(eventManagementService).listEvents(eq(EventFilter.none()), any(), eq(DraftVisibility.only(Set.of())), eq(memberId));
+            verify(eventManagementService).listEvents(eq(EventFilter.all()), any(), eq(DraftVisibility.only(Set.of())), eq(memberId));
         }
 
         @Test
@@ -2884,7 +2884,7 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk());
 
-            verify(eventManagementService).listEvents(eq(EventFilter.none()), any(), eq(DraftVisibility.only(Set.of())), isNull());
+            verify(eventManagementService).listEvents(eq(EventFilter.all()), any(), eq(DraftVisibility.only(Set.of())), isNull());
         }
 
         @Test
@@ -2930,7 +2930,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withDateRange(LocalDate.of(2026, 6, 1), null)), any(), any(), any());
+                    eq(EventFilter.all().withDateRange(LocalDate.of(2026, 6, 1), null)), any(), any(), any());
         }
 
         @Test
@@ -2948,7 +2948,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withDateRange(null, LocalDate.of(2026, 8, 31))), any(), any(), any());
+                    eq(EventFilter.all().withDateRange(null, LocalDate.of(2026, 8, 31))), any(), any(), any());
         }
 
         @Test
@@ -2967,7 +2967,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withDateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 8, 31))),
+                    eq(EventFilter.all().withDateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 8, 31))),
                     any(), any(), any());
         }
     }

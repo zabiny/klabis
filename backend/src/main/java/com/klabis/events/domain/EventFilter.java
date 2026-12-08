@@ -52,7 +52,7 @@ public record EventFilter(
     /**
      * No filtering — returns all events.
      */
-    public static EventFilter none() {
+    public static EventFilter all() {
         return new EventFilter(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
@@ -60,7 +60,7 @@ public record EventFilter(
      * Filter to events whose status is one of the given statuses.
      */
     public static EventFilter byStatus(EventStatus... statuses) {
-        return none().withStatuses(Set.copyOf(Arrays.asList(statuses)));
+        return all().withStatuses(Set.copyOf(Arrays.asList(statuses)));
     }
 
     /**
@@ -69,7 +69,7 @@ public record EventFilter(
     public static EventFilter byNotHavingStatus(EventStatus... excluded) {
         EnumSet<EventStatus> allowed = EnumSet.allOf(EventStatus.class);
         allowed.removeAll(Arrays.asList(excluded));
-        return none().withStatuses(allowed);
+        return all().withStatuses(allowed);
     }
 
     /**
@@ -177,11 +177,11 @@ public record EventFilter(
     }
 
     public static EventFilter byOrganizer(String organizer) {
-        return none().withOrganizer(organizer);
+        return all().withOrganizer(organizer);
     }
 
     public static EventFilter byDateRange(LocalDate from, LocalDate to) {
-        return none().withDateRange(from, to);
+        return all().withDateRange(from, to);
     }
 
     /**
