@@ -31,6 +31,11 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     // A trainer is never a trainee of the group they train, so the picker must not offer them.
     const nonTraineeIds = useMemo(() => [...memberIds, ...trainerIds], [memberIds, trainerIds]);
 
+    const editResourceData = useMemo(
+        () => ({...resourceData, trainers: trainerIds}) as unknown as Record<string, unknown>,
+        [resourceData, trainerIds],
+    );
+
     const addMemberFactory = useMemo(() => createMemberFilteredFactory(nonTraineeIds), [nonTraineeIds]);
     const addTrainerFactory = useMemo(() => createMemberFilteredFactory(trainerIds), [trainerIds]);
 
@@ -105,7 +110,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                     <HalFormDisplay
                         template={editTemplate as HalFormsTemplate}
                         templateName="updateTrainingGroup"
-                        resourceData={resourceData as unknown as Record<string, unknown>}
+                        resourceData={editResourceData}
                         onClose={() => setIsEditing(false)}
                         successMessage={labels.ui.savedSuccessfully}
                         submitButtonLabel={labels.buttons.saveChanges}

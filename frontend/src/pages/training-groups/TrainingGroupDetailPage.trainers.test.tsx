@@ -163,6 +163,40 @@ describe('TrainingGroupDetailPage — trainer management', () => {
         expect(screen.getByRole('button', {name: /upravit skupinu/i})).toBeInTheDocument();
     });
 
+    it('edit form keeps the current trainers when only the name is changed', async () => {
+        const user = userEvent.setup();
+        renderPage(buildTrainingGroupDetail({
+            trainers: [buildTrainer()],
+            _templates: {
+                updateTrainingGroup: mockHalFormsTemplate({
+                    title: 'Upravit skupinu',
+                    method: 'PATCH',
+                    target: '/api/training-groups/tg-1',
+                    properties: [
+                        {name: 'name', prompt: 'Název', type: 'text', required: true},
+                        {
+                            name: 'trainers',
+                            prompt: 'Trenéři',
+                            type: 'MemberId',
+                            multiple: true,
+                            options: {link: {href: '/api/members/options'}},
+                        },
+                    ],
+                }),
+            },
+        }));
+        await user.click(screen.getByRole('button', {name: /upravit skupinu/i}));
+
+        const nameInput = await screen.findByLabelText(/název/i);
+        await user.clear(nameInput);
+        await user.type(nameInput, 'Nový název');
+        await user.click(screen.getByRole('button', {name: /uložit/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        const body = JSON.parse((writeCalls()[0][1] as RequestInit).body as string);
+        expect(body).toMatchObject({name: 'Nový název', trainers: ['member-1']});
+    });
+
     it('does NOT show separate "Změnit věkové rozmezí" button (merged into single edit)', () => {
         renderPage(buildTrainingGroupDetail({
             _templates: {updateTrainingGroup: mockHalFormsTemplate({title: 'Upravit skupinu', method: 'PATCH'})},
