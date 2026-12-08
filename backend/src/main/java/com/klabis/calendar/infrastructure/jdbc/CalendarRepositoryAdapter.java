@@ -1,6 +1,5 @@
 package com.klabis.calendar.infrastructure.jdbc;
 
-import com.klabis.calendar.CalendarItemKind;
 import com.klabis.calendar.domain.CalendarFilter;
 import com.klabis.calendar.domain.CalendarItem;
 import com.klabis.calendar.CalendarItemId;
@@ -15,9 +14,6 @@ import org.springframework.data.relational.core.query.Query;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @SecondaryAdapter
 @Repository
@@ -50,19 +46,12 @@ class CalendarRepositoryAdapter implements CalendarRepository {
     public List<CalendarItem> findByFilter(CalendarFilter filter, Sort sort) {
         Criteria criteria = buildDateRangeCriteria(filter);
 
-        if (!filter.itemTypes().isEmpty()) {
-            criteria = criteria.and("kind").in(toKindStrings(filter.itemTypes()));
-        }
-
-        if (!filter.eventIds().isEmpty()) {
-            criteria = criteria.and("eventId").in(toUuids(filter.eventIds()));
-        }
-
         Sort effectiveSort = sort.isUnsorted() ? DEFAULT_SORT : withNameTiebreaker(sort);
         Query query = Query.query(criteria).sort(effectiveSort);
 
         return jdbcAggregateTemplate.findAll(query, CalendarMemento.class).stream()
                 .map(CalendarMemento::toCalendarItem)
+                .filter(filter)
                 .toList();
     }
 
@@ -91,13 +80,5 @@ class CalendarRepositoryAdapter implements CalendarRepository {
     private static Sort withNameTiebreaker(Sort sort) {
         boolean hasName = sort.stream().anyMatch(o -> "name".equals(o.getProperty()));
         return hasName ? sort : sort.and(Sort.by(Sort.Order.asc("name")));
-    }
-
-    private static Set<String> toKindStrings(Set<CalendarItemKind> kinds) {
-        return kinds.stream().map(CalendarItemKind::name).collect(Collectors.toSet());
-    }
-
-    private static Set<UUID> toUuids(Set<EventId> eventIds) {
-        return eventIds.stream().map(EventId::value).collect(Collectors.toSet());
     }
 }

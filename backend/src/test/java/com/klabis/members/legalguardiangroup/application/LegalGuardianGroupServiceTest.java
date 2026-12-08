@@ -445,6 +445,29 @@ class LegalGuardianGroupServiceTest {
     }
 
     @Nested
+    @DisplayName("wardsOf()")
+    class WardsOf {
+
+        @Test
+        @DisplayName("returns minors of every group the user guards")
+        void returnsMinorsOfGuardedGroups() {
+            groupOf(Set.of(NOVAK), CHILD_A);
+            groupOf(Set.of(NOVAK, SVOBODOVA), CHILD_B);
+
+            assertThat(service.wardsOf(NOVAK.userId())).containsExactlyInAnyOrder(CHILD_A, CHILD_B);
+            assertThat(service.wardsOf(SVOBODOVA.userId())).containsExactly(CHILD_B);
+        }
+
+        @Test
+        @DisplayName("returns an empty set for a user who guards nobody")
+        void emptyWithoutGroup() {
+            groupOf(Set.of(NOVAK), CHILD_A);
+
+            assertThat(service.wardsOf(DVORAK.userId())).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("removeMinor()")
     class RemoveMinor {
 

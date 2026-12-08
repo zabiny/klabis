@@ -6,6 +6,7 @@ import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
+import com.klabis.common.users.UserId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 import java.util.List;
@@ -33,6 +34,8 @@ public interface TaggingPort {
     void detachAll(TaggableRef object);
 
     Set<UUID> objectsTaggedWithAny(Set<TagId> tagIds, TaggableType type);
+
+    Set<TagId> tagsFollowedBy(UserId user);
 
     List<TagView> options(TaggableType type);
 

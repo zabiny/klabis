@@ -39,8 +39,10 @@ paths:
         If dates not provided, defaults to current month.
         Maximum date range is 1 year (366 days).
         Default sort: startDate,asc. Allowed fields: id, name, startDate, endDate.
-        When mySchedule=true, returns only EVENT_DATE items linked to events where the current
-        user is an active participant or event coordinator.
+        The result is the union of the sections whose flag is true (all default to true):
+        mySchedule covers the EVENT_DATE items of events where the current user is an active
+        participant or event coordinator, myGroups the items tagged with the tag of a training
+        group of the user or of their wards, otherItems everything the other two do not cover.
       security:
         - KlabisAuth: [CALENDAR]
       # No x-klabis-authority: reading the calendar requires authentication only. There is no
@@ -72,12 +74,25 @@ paths:
             default: startDate,asc
         - name: mySchedule
           in: query
-          description: |
-            When true, restricts results to EVENT_DATE items for events where the current user is
-            a participant or coordinator
+          description: Include "Můj rozvrh" - EVENT_DATE items of events the current user participates in or coordinates
           required: false
           schema:
             type: boolean
+            default: true
+        - name: myGroups
+          in: query
+          description: Include "Moje skupiny" - items tagged with the tag of a training group of the user or of their wards
+          required: false
+          schema:
+            type: boolean
+            default: true
+        - name: otherItems
+          in: query
+          description: Include "Ostatní" - items covered neither by "Můj rozvrh" nor by "Moje skupiny"
+          required: false
+          schema:
+            type: boolean
+            default: true
       responses:
         '200':
           description: List of calendar items retrieved successfully
@@ -89,7 +104,7 @@ paths:
                   $ref: '#/components/schemas/CalendarItemDto'
           x-hal-links:
             self:
-              description: This collection, with the current date-range, sort and mySchedule parameters
+              description: This collection, with the current date-range, sort, mySchedule, myGroups and otherItems parameters
             next:
               description: Same range shifted forward by one month
             prev:

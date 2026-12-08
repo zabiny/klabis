@@ -1,8 +1,8 @@
 package com.klabis.calendar.application;
 
 import com.klabis.calendar.CalendarItemId;
-import com.klabis.calendar.CalendarItemKind;
-import com.klabis.calendar.domain.CalendarFilter;
+import com.klabis.calendar.domain.CalendarFilterBuilder;
+import com.klabis.calendar.domain.CalendarSection;
 import com.klabis.calendar.domain.CalendarItem;
 import com.klabis.calendar.domain.CalendarRepository;
 import com.klabis.calendar.domain.CalendarItemReadOnlyException;
@@ -15,10 +15,7 @@ import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventScheduleQuery;
-import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
-import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -48,29 +45,36 @@ class CalendarManagementService implements CalendarManagementPort {
 
     @Transactional(readOnly = true)
     @Override
-    public List<CalendarItem> listCalendarItems(LocalDate startDate, LocalDate endDate, Sort sort,
-                                                boolean myScheduleRequested, @Nullable MemberId myScheduleMemberId) {
-        validateDateRange(startDate, endDate);
+    public List<CalendarItem> listCalendarItems(CalendarItemsQuery query) {
+        validateDateRange(query.startDate(), query.endDate());
 
-        if (!myScheduleRequested) {
-            return calendarRepository.findByFilter(CalendarFilter.dateRange(startDate, endDate), sort);
+        CalendarFilterBuilder filter = CalendarFilterBuilder.builder()
+                .startDate(query.startDate())
+                .endDate(query.endDate())
+                .sections(query.sections());
+
+        if (query.sections().size() < CalendarSection.values().length) {
+            resolveViewerInputs(query, filter);
         }
 
-        if (myScheduleMemberId == null) {
-            return List.of();
+        return calendarRepository.findByFilter(filter.build(), query.sort());
+    }
+
+    private void resolveViewerInputs(CalendarItemsQuery query, CalendarFilterBuilder filter) {
+        if (query.viewerMember() != null) {
+            filter.myScheduleEventIds(eventScheduleQuery.findEventIdsForMemberSchedule(
+                    query.viewerMember(), query.startDate(), query.endDate()));
         }
 
-        Set<EventId> myEventIds = eventScheduleQuery.findEventIdsForMemberSchedule(myScheduleMemberId, startDate, endDate);
-
-        if (myEventIds.isEmpty()) {
-            return List.of();
+        Set<TagId> followed = taggingPort.tagsFollowedBy(query.viewer());
+        if (!followed.isEmpty()) {
+            filter.myGroupEventIds(taggingPort.objectsTaggedWithAny(followed, TaggableType.EVENT).stream()
+                    .map(EventId::new)
+                    .collect(Collectors.toSet()));
+            filter.myGroupItemIds(taggingPort.objectsTaggedWithAny(followed, TaggableType.CALENDAR_ITEM).stream()
+                    .map(CalendarItemId::new)
+                    .collect(Collectors.toSet()));
         }
-
-        CalendarFilter filter = CalendarFilter.dateRange(startDate, endDate)
-                .withItemTypes(Set.of(CalendarItemKind.EVENT_DATE))
-                .withEventIds(myEventIds);
-
-        return calendarRepository.findByFilter(filter, sort);
     }
 
     private void validateDateRange(LocalDate startDate, LocalDate endDate) {

@@ -103,8 +103,8 @@
 
 ## 5. Calendar: "Moje skupiny"
 
-- [ ] 5.1 Followed tags (D5): SPI `TagFollowerSource`, `TaggingPort.tagsFollowedBy`, `LegalGuardians.wardsOf(UserId)` in `members`, and the groups implementation (trainee, trainer, wards). Verify with module tests for a trainee, a trainer, a non-member guardian's wards and a user in no group.
-- [ ] 5.2 Calendar query (D6):
+- [x] 5.1 Followed tags (D5): SPI `TagFollowerSource`, `TaggingPort.tagsFollowedBy`, `LegalGuardians.wardsOf(UserId)` in `members`, and the groups implementation (trainee, trainer, wards). Verify with module tests for a trainee, a trainer, a non-member guardian's wards and a user in no group.
+- [x] 5.2 Calendar query (D6):
   - `CalendarItemsQuery` DTO on the port.
   - `CalendarFilter` with `sections` and the three id sets, implementing `Predicate<CalendarItem>`.
   - The service resolves the id sets only when not all sections are checked.
@@ -113,13 +113,13 @@
     - `CalendarFilter.test` unit tests for each scenario of "View Calendar Items" (defaults, each box alone, union without duplicates, deadlines in "Moje skupiny" vs. "Ostatní", tagged manual items, no box);
     - a repository adapter test (date range plus in-memory filter);
     - service tests for resolving the inputs (guardian's wards, trainer's groups, viewer without a member profile, all sections checked skips resolution).
-- [ ] 5.3 API spec and REST:
+- [x] 5.3 API spec and REST:
   - Parameters `myGroups` and `otherItems`; `mySchedule` defaults to `true`.
   - `self`, `next` and `prev` links keep all three flags: `CalendarItemListPostprocessor.addMonthNavigationLinks` and every `methodOn(…listCalendarItems…)` call site get the new signature.
   - Regenerate and implement.
   - Verify with `@WebMvcTest`s for the parameters, the defaults and the navigation links.
-- [ ] 5.4 Frontend calendar: three checkboxes in the header replacing the "Můj rozvrh" switch. State lives in the URL, all are checked by default, and month navigation preserves them. Verify with `CalendarPage` unit tests (default state, URL round-trip, request flags), then run `npm run lint` and `npm run build`.
-- [ ] 5.5 E2E: update the existing "Můj rozvrh" scenarios to the checkboxes, and add scenarios for "Moje skupiny" (trainee, legal guardian, tagged manual item) using API fixtures for the group membership. Verify by running the calendar scenarios locally.
+- [x] 5.4 Frontend calendar: three checkboxes in the header replacing the "Můj rozvrh" switch. State lives in the URL, all are checked by default, and month navigation preserves them. Verify with `CalendarPage` unit tests (default state, URL round-trip, request flags), then run `npm run lint` and `npm run build`.
+- [x] 5.5 E2E: update the existing "Můj rozvrh" scenarios to the checkboxes, and add scenarios for "Moje skupiny" (trainee, legal guardian, tagged manual item) using API fixtures for the group membership. Verify by running the calendar scenarios locally.
 
 ## 6. Verification
 

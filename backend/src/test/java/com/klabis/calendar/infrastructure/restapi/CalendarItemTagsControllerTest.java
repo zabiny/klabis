@@ -171,7 +171,7 @@ class CalendarItemTagsControllerTest {
             TagView zaci = new TagView(OWN_TAG, "Žáci");
             TagView dorost = new TagView(TagId.generate(), "Dorost");
             List<CalendarItem> items = List.of(manual, eventDate, deadline);
-            when(calendarManagementService.listCalendarItems(any(), any(), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(items);
             when(calendarManagementService.tagsOfItems(items)).thenReturn(Map.of(
                     manual.getId(), List.of(zaci),
@@ -196,7 +196,7 @@ class CalendarItemTagsControllerTest {
         void shouldEmbedEmptyTags() throws Exception {
             CalendarItem manual = CalendarItemTestDataBuilder.aCalendarItem().buildManual();
             List<CalendarItem> items = List.of(manual);
-            when(calendarManagementService.listCalendarItems(any(), any(), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(items);
             when(calendarManagementService.tagsOfItems(items)).thenReturn(Map.of(manual.getId(), List.of()));
 

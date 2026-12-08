@@ -2,11 +2,13 @@ package com.klabis.calendar.infrastructure.restapi;
 
 import com.klabis.calendar.CalendarItemId;
 import com.klabis.calendar.CalendarItemTestDataBuilder;
+import com.klabis.calendar.application.CalendarItemsQuery;
 import com.klabis.calendar.application.CalendarManagementPort;
 import com.klabis.calendar.application.CalendarNotFoundException;
 import com.klabis.calendar.domain.CalendarItem;
 import com.klabis.calendar.domain.CalendarItemEndBeforeStartException;
 import com.klabis.calendar.domain.CalendarItemReadOnlyException;
+import com.klabis.calendar.domain.CalendarSection;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.calendar.CalendarWebMvcTest;
 import com.klabis.common.users.Authority;
@@ -14,6 +16,7 @@ import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.hateoas.MediaTypes;
@@ -24,7 +27,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -70,7 +75,7 @@ class CalendarControllerTest {
                     .withEndDate(LocalDate.of(2026, 3, 20))
                     .buildEventLinked(eventId);
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of(item1, item2));
 
             mockMvc.perform(
@@ -101,7 +106,7 @@ class CalendarControllerTest {
                     .withEndDate(today)
                     .buildManual();
 
-            when(calendarManagementService.listCalendarItems(eq(firstDay), eq(lastDay), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of(item));
 
             mockMvc.perform(
@@ -131,7 +136,7 @@ class CalendarControllerTest {
         @DisplayName("should include ical-token link for any authenticated user")
         @WithKlabisMockUser(username = ADMIN_USERNAME)
         void shouldIncludeIcalTokenLink() throws Exception {
-            when(calendarManagementService.listCalendarItems(any(), any(), any(), anyBoolean(), any()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of());
 
             mockMvc.perform(
@@ -148,7 +153,7 @@ class CalendarControllerTest {
         @DisplayName("should include ical-token link for plain member without special authorities")
         @WithKlabisMockUser(username = "member", memberId = "11111111-1111-1111-1111-111111111111", authorities = {})
         void shouldIncludeIcalTokenLinkForPlainMember() throws Exception {
-            when(calendarManagementService.listCalendarItems(any(), any(), any(), anyBoolean(), any()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of());
 
             mockMvc.perform(
@@ -174,7 +179,7 @@ class CalendarControllerTest {
                     .withEndDate(LocalDate.of(2026, 3, 15))
                     .buildManual();
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of(item));
 
             mockMvc.perform(
@@ -205,7 +210,7 @@ class CalendarControllerTest {
                     .withEndDate(LocalDate.of(2026, 3, 15))
                     .buildManual();
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of(item));
 
             mockMvc.perform(
@@ -220,128 +225,101 @@ class CalendarControllerTest {
                     .andExpect(jsonPath("$._links.prev.href").value(org.hamcrest.Matchers.containsString("sort=name%2Cdesc")));
         }
 
-        @Test
-        @DisplayName("should pass null memberId to service when mySchedule param is absent")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-        void shouldPassNullMemberIdWhenMyScheduleAbsent() throws Exception {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
+        private CalendarItemsQuery requestedQuery(String... flags) throws Exception {
+            when(calendarManagementService.listCalendarItems(any())).thenReturn(List.of());
+            var request = get("/api/calendar-items")
+                    .param("startDate", "2026-03-01")
+                    .param("endDate", "2026-03-31")
+                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE);
+            for (int i = 0; i < flags.length; i += 2) {
+                request.param(flags[i], flags[i + 1]);
+            }
+            mockMvc.perform(request).andExpect(status().isOk());
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull()))
-                    .thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/calendar-items")
-                                    .param("startDate", "2026-03-01")
-                                    .param("endDate", "2026-03-31")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk());
-
-            verify(calendarManagementService).listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull());
+            ArgumentCaptor<CalendarItemsQuery> captor = ArgumentCaptor.forClass(CalendarItemsQuery.class);
+            verify(calendarManagementService).listCalendarItems(captor.capture());
+            return captor.getValue();
         }
 
         @Test
-        @DisplayName("should pass null memberId to service when mySchedule=false")
+        @DisplayName("should query all three sections when no flag is given")
         @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-        void shouldPassNullMemberIdWhenMyScheduleFalse() throws Exception {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
+        void shouldQueryAllSectionsByDefault() throws Exception {
+            CalendarItemsQuery query = requestedQuery();
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull()))
-                    .thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/calendar-items")
-                                    .param("startDate", "2026-03-01")
-                                    .param("endDate", "2026-03-31")
-                                    .param("mySchedule", "false")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk());
-
-            verify(calendarManagementService).listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull());
+            assertThat(query.sections()).containsExactlyInAnyOrder(CalendarSection.values());
+            assertThat(query.startDate()).isEqualTo(LocalDate.of(2026, 3, 1));
+            assertThat(query.endDate()).isEqualTo(LocalDate.of(2026, 3, 31));
+            assertThat(query.viewer()).isNotNull();
+            assertThat(query.viewerMember())
+                    .isEqualTo(new MemberId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")));
         }
 
         @Test
-        @DisplayName("should pass current user memberId to service when mySchedule=true")
+        @DisplayName("should query only the sections whose flag is not false")
         @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-        void shouldPassMemberIdWhenMyScheduleTrue() throws Exception {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
-            MemberId expectedMemberId = new MemberId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+        void shouldQueryOnlyCheckedSections() throws Exception {
+            CalendarItemsQuery query = requestedQuery("mySchedule", "false", "myGroups", "true", "otherItems", "false");
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(true), eq(expectedMemberId)))
-                    .thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/calendar-items")
-                                    .param("startDate", "2026-03-01")
-                                    .param("endDate", "2026-03-31")
-                                    .param("mySchedule", "true")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk());
-
-            verify(calendarManagementService).listCalendarItems(eq(startDate), eq(endDate), any(), eq(true), eq(expectedMemberId));
+            assertThat(query.sections()).containsExactly(CalendarSection.MY_GROUPS);
         }
 
         @Test
-        @DisplayName("should return empty result when mySchedule=true and user has no member profile")
+        @DisplayName("should keep mySchedule=true from excluding the other sections")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+        void shouldNotNarrowToScheduleWhenMyScheduleTrue() throws Exception {
+            CalendarItemsQuery query = requestedQuery("mySchedule", "true");
+
+            assertThat(query.sections()).containsExactlyInAnyOrder(CalendarSection.values());
+        }
+
+        @Test
+        @DisplayName("should query no section when all flags are false")
         @WithKlabisMockUser(username = ADMIN_USERNAME)
-        void shouldReturnEmptyWhenMyScheduleTrueAndNoMemberProfile() throws Exception {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
+        void shouldQueryNoSectionWhenAllFlagsFalse() throws Exception {
+            CalendarItemsQuery query = requestedQuery("mySchedule", "false", "myGroups", "false", "otherItems", "false");
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(true), isNull()))
-                    .thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/calendar-items")
-                                    .param("startDate", "2026-03-01")
-                                    .param("endDate", "2026-03-31")
-                                    .param("mySchedule", "true")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded").doesNotExist());
-
-            verify(calendarManagementService).listCalendarItems(eq(startDate), eq(endDate), any(), eq(true), isNull());
+            assertThat(query.sections()).isEmpty();
         }
 
         @Test
-        @DisplayName("should preserve mySchedule=true in self, next and prev links")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-        void shouldPreserveMyScheduleInNavigationLinks() throws Exception {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
-            MemberId memberId = new MemberId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
-
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(true), eq(memberId)))
-                    .thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/calendar-items")
-                                    .param("startDate", "2026-03-01")
-                                    .param("endDate", "2026-03-31")
-                                    .param("mySchedule", "true")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.self.href").value(org.hamcrest.Matchers.containsString("mySchedule=true")))
-                    .andExpect(jsonPath("$._links.next.href").value(org.hamcrest.Matchers.containsString("mySchedule=true")))
-                    .andExpect(jsonPath("$._links.prev.href").value(org.hamcrest.Matchers.containsString("mySchedule=true")));
-        }
-
-        @Test
-        @DisplayName("should not include mySchedule=true literal in links when filter is absent")
+        @DisplayName("should pass no member to the service for a user without member profile")
         @WithKlabisMockUser(username = ADMIN_USERNAME)
-        void shouldNotIncludeMyScheduleInLinksWhenAbsent() throws Exception {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
+        void shouldPassNoMemberWithoutMemberProfile() throws Exception {
+            CalendarItemsQuery query = requestedQuery("mySchedule", "true");
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull()))
-                    .thenReturn(List.of());
+            assertThat(query.viewerMember()).isNull();
+        }
+
+        @Test
+        @DisplayName("should preserve all three flags in self, next and prev links")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+        void shouldPreserveFlagsInNavigationLinks() throws Exception {
+            when(calendarManagementService.listCalendarItems(any())).thenReturn(List.of());
+
+            mockMvc.perform(
+                            get("/api/calendar-items")
+                                    .param("startDate", "2026-03-01")
+                                    .param("endDate", "2026-03-31")
+                                    .param("mySchedule", "true")
+                                    .param("myGroups", "false")
+                                    .param("otherItems", "true")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                    )
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.self.href").value(allOf(containsString("mySchedule=true"),
+                            containsString("myGroups=false"), containsString("otherItems=true"))))
+                    .andExpect(jsonPath("$._links.next.href").value(allOf(containsString("mySchedule=true"),
+                            containsString("myGroups=false"), containsString("otherItems=true"))))
+                    .andExpect(jsonPath("$._links.prev.href").value(allOf(containsString("mySchedule=true"),
+                            containsString("myGroups=false"), containsString("otherItems=true"))));
+        }
+
+        @Test
+        @DisplayName("should not add flags to navigation links when the request has none")
+        @WithKlabisMockUser(username = ADMIN_USERNAME)
+        void shouldNotAddFlagsToLinksWhenAbsent() throws Exception {
+            when(calendarManagementService.listCalendarItems(any())).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/calendar-items")
@@ -350,7 +328,9 @@ class CalendarControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.next.href").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("mySchedule=true"))));
+                    .andExpect(jsonPath("$._links.next.href").value(not(containsString("mySchedule="))))
+                    .andExpect(jsonPath("$._links.next.href").value(not(containsString("myGroups="))))
+                    .andExpect(jsonPath("$._links.next.href").value(not(containsString("otherItems="))));
         }
     }
 
@@ -757,7 +737,7 @@ class CalendarControllerTest {
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.CALENDAR_MANAGE})
         void createTemplateShouldHaveDescriptionAsNotRequired() throws Exception {
             CalendarItem createdItem = CalendarItemTestDataBuilder.aCalendarItem().buildManual();
-            when(calendarManagementService.listCalendarItems(any(), any(), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of(createdItem));
 
             mockMvc.perform(
@@ -774,7 +754,7 @@ class CalendarControllerTest {
         @DisplayName("create template should offer name as writable, not read-only")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.CALENDAR_MANAGE})
         void createTemplateShouldHaveWritableFields() throws Exception {
-            when(calendarManagementService.listCalendarItems(any(), any(), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of(CalendarItemTestDataBuilder.aCalendarItem().buildManual()));
 
             // required is asserted alongside readOnly so the test cannot pass through the property
@@ -861,7 +841,7 @@ class CalendarControllerTest {
                     .withEndDate(LocalDate.of(2025, 6, 7))
                     .buildRegistrationDeadlineLinked(sharedEventId);
 
-            when(calendarManagementService.listCalendarItems(eq(startDate), eq(endDate), any(), eq(false), isNull()))
+            when(calendarManagementService.listCalendarItems(any()))
                     .thenReturn(List.of(eventDateItem, deadlineItem));
 
             mockMvc.perform(

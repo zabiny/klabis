@@ -8,6 +8,7 @@ import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberDto;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.Members;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,10 @@ class TrainingGroupDataBootstrapTest {
 
     @MockitoBean
     private ActiveMembersByAgeProvider activeMembersByAgeProvider;
+
+    @MockitoBean
+    @SuppressWarnings("unused")
+    private LegalGuardians legalGuardians;
 
     @Autowired
     private TrainingGroupRepository trainingGroupRepository;

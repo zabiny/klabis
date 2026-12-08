@@ -1,7 +1,9 @@
 package com.klabis.calendar.infrastructure.restapi;
 
 import com.klabis.calendar.CalendarItemId;
+import com.klabis.calendar.application.CalendarItemsQueryBuilder;
 import com.klabis.calendar.application.CalendarManagementPort;
+import com.klabis.calendar.domain.CalendarSection;
 import com.klabis.calendar.domain.CalendarItem;
 import com.klabis.calendar.domain.EventCalendarItem;
 import com.klabis.common.mvc.MvcComponent;
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,6 +66,8 @@ class CalendarController implements CalendarApi {
             LocalDate endDate,
             String sort,
             Boolean mySchedule,
+            Boolean myGroups,
+            Boolean otherItems,
             @ActingUser CurrentUserData currentUser) {
 
         LocalDate effectiveStartDate = startDate != null ? startDate : getCurrentMonthFirstDay();
@@ -70,11 +75,26 @@ class CalendarController implements CalendarApi {
 
         Sort sortObj = parseAndValidateSort(sort);
 
-        boolean myScheduleRequested = Boolean.TRUE.equals(mySchedule);
-        MemberId myScheduleMemberId = myScheduleRequested && currentUser != null ? currentUser.memberId() : null;
+        Set<CalendarSection> sections = EnumSet.noneOf(CalendarSection.class);
+        if (!Boolean.FALSE.equals(mySchedule)) {
+            sections.add(CalendarSection.MY_SCHEDULE);
+        }
+        if (!Boolean.FALSE.equals(myGroups)) {
+            sections.add(CalendarSection.MY_GROUPS);
+        }
+        if (!Boolean.FALSE.equals(otherItems)) {
+            sections.add(CalendarSection.OTHER);
+        }
 
-        List<CalendarItem> calendarItems = calendarManagementService
-                .listCalendarItems(effectiveStartDate, effectiveEndDate, sortObj, myScheduleRequested, myScheduleMemberId);
+        List<CalendarItem> calendarItems = calendarManagementService.listCalendarItems(
+                CalendarItemsQueryBuilder.builder()
+                        .startDate(effectiveStartDate)
+                        .endDate(effectiveEndDate)
+                        .sort(sortObj)
+                        .sections(sections)
+                        .viewer(currentUser.userId())
+                        .viewerMember(currentUser.memberId())
+                        .build());
 
         Map<CalendarItemId, List<TagView>> tags = calendarManagementService.tagsOfItems(calendarItems);
         List<CalendarItemDto> payload = calendarItems.stream()
@@ -249,7 +269,7 @@ class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarIte
                 .ifPresent(link -> dtoModel.add(link.withRel("tags")));
 
         LocalDate today = LocalDate.now();
-        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(today.withDayOfMonth(1), today.withDayOfMonth(today.lengthOfMonth()), "startDate,asc", null, null))
+        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(today.withDayOfMonth(1), today.withDayOfMonth(today.lengthOfMonth()), "startDate,asc", null, null, null, null))
                 .ifPresent(link -> dtoModel.add(link.withRel("collection")));
     }
 }
@@ -257,7 +277,7 @@ class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarIte
 /**
  * Adds the collection-level create affordance plus month navigation links. The self link itself is
  * built by {@code HalResponseBodyAdvice} from the current request (preserving startDate, endDate,
- * sort and mySchedule), so this processor only contributes to it and adds next/prev.
+ * sort and the section flags), so this processor only contributes to it and adds next/prev.
  */
 @MvcComponent
 class CalendarItemListPostprocessor
@@ -288,17 +308,23 @@ class CalendarItemListPostprocessor
         LocalDate currentStartDate = params.getFirst("startDate") != null
                 ? LocalDate.parse(params.getFirst("startDate")) : getCurrentMonthFirstDay();
         String sort = params.getFirst("sort") != null ? params.getFirst("sort") : "startDate,asc";
-        Boolean mySchedule = params.getFirst("mySchedule") != null ? Boolean.valueOf(params.getFirst("mySchedule")) : null;
+        Boolean mySchedule = booleanParam(params.getFirst("mySchedule"));
+        Boolean myGroups = booleanParam(params.getFirst("myGroups"));
+        Boolean otherItems = booleanParam(params.getFirst("otherItems"));
 
         LocalDate nextMonthStart = currentStartDate.plusMonths(1).withDayOfMonth(1);
         LocalDate nextMonthEnd = nextMonthStart.withDayOfMonth(nextMonthStart.lengthOfMonth());
-        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(nextMonthStart, nextMonthEnd, sort, mySchedule, null))
+        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(nextMonthStart, nextMonthEnd, sort, mySchedule, myGroups, otherItems, null))
                 .ifPresent(link -> model.add(link.withRel("next")));
 
         LocalDate prevMonthStart = currentStartDate.minusMonths(1).withDayOfMonth(1);
         LocalDate prevMonthEnd = prevMonthStart.withDayOfMonth(prevMonthStart.lengthOfMonth());
-        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(prevMonthStart, prevMonthEnd, sort, mySchedule, null))
+        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(prevMonthStart, prevMonthEnd, sort, mySchedule, myGroups, otherItems, null))
                 .ifPresent(link -> model.add(link.withRel("prev")));
+    }
+
+    private static Boolean booleanParam(String value) {
+        return value != null ? Boolean.valueOf(value) : null;
     }
 
     private LocalDate getCurrentMonthFirstDay() {
@@ -318,7 +344,7 @@ class CalendarRootPostprocessor implements RepresentationModelProcessor<EntityMo
         klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(
                 LocalDate.now().withDayOfMonth(1),
                 LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth()),
-                "startDate,asc", null, null
+                "startDate,asc", null, null, null, null
         )).ifPresent(link -> model.add(link.withRel("calendar")));
         return model;
     }

@@ -9,6 +9,7 @@ import com.klabis.groups.freegroup.domain.InvitationStatus;
 import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberSuspendedEvent;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.Members;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,10 @@ class MemberSuspendedEventIntegrationTest {
     @MockitoBean
     @SuppressWarnings("unused")
     private ActiveMembersByAgeProvider activeMembersByAgeProvider;
+
+    @MockitoBean
+    @SuppressWarnings("unused")
+    private LegalGuardians legalGuardians;
 
     @Autowired
     private FreeGroupRepository freeGroupRepository;

@@ -60,4 +60,12 @@ class LegalGuardiansImplTest {
         assertThat(legalGuardians().guardiansOf(MINOR)).isEmpty();
         verifyNoInteractions(contactResolver);
     }
+
+    @Test
+    @DisplayName("wardsOf returns the minors of the groups the user guards")
+    void wardsOfDelegatesToGroups() {
+        when(groupPort.wardsOf(MEMBER_GUARDIAN)).thenReturn(Set.of(MINOR));
+
+        assertThat(legalGuardians().wardsOf(MEMBER_GUARDIAN)).containsExactly(MINOR);
+    }
 }

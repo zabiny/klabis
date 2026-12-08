@@ -5,6 +5,7 @@ import com.klabis.calendar.CalendarItemKind;
 import com.klabis.calendar.CalendarItemTestDataBuilder;
 import com.klabis.calendar.domain.*;
 import com.klabis.common.tagging.TagId;
+import com.klabis.common.users.UserId;
 import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
@@ -23,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -62,59 +64,59 @@ class CalendarManagementServiceTest {
     @DisplayName("listCalendarItems")
     class ListCalendarItemsTests {
 
-        @Test
-        @DisplayName("should return list of calendar items for given date range when mySchedule not requested")
-        void shouldReturnListOfCalendarItemsForDateRange() {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
+        private final LocalDate startDate = LocalDate.of(2026, 6, 1);
+        private final LocalDate endDate = LocalDate.of(2026, 6, 30);
+        private final UserId viewer = new UserId(UUID.randomUUID());
+        private final MemberId viewerMember = new MemberId(viewer.uuid());
 
-            ManualCalendarItem item1 = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("March Training")
-                    .withStartDate(LocalDate.of(2026, 3, 10))
-                    .withEndDate(LocalDate.of(2026, 3, 10))
-                    .buildManual();
-
-            ManualCalendarItem item2 = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("March Event")
-                    .withStartDate(LocalDate.of(2026, 3, 20))
-                    .withEndDate(LocalDate.of(2026, 3, 20))
-                    .buildManual();
-
-            when(calendarRepository.findByFilter(
-                    eq(CalendarFilter.dateRange(startDate, endDate)), any()))
-                    .thenReturn(List.of(item1, item2));
-
-            List<CalendarItem> result = testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), false, null);
-
-            assertThat(result).hasSize(2);
-            assertThat(result.get(0).getName()).isEqualTo("March Training");
-            assertThat(result.get(1).getName()).isEqualTo("March Event");
+        private CalendarItemsQueryBuilder query() {
+            return CalendarItemsQueryBuilder.builder()
+                    .startDate(startDate)
+                    .endDate(endDate)
+                    .sort(Sort.unsorted())
+                    .sections(EnumSet.allOf(CalendarSection.class))
+                    .viewer(viewer)
+                    .viewerMember(viewerMember);
         }
 
         @Test
-        @DisplayName("should return empty list when no items found in date range")
-        void shouldReturnEmptyListWhenNoItemsFound() {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
+        @DisplayName("should return list of calendar items for given date range")
+        void shouldReturnListOfCalendarItemsForDateRange() {
+            ManualCalendarItem item1 = CalendarItemTestDataBuilder.aCalendarItem()
+                    .withName("March Training")
+                    .withStartDate(LocalDate.of(2026, 6, 10))
+                    .withEndDate(LocalDate.of(2026, 6, 10))
+                    .buildManual();
+            ManualCalendarItem item2 = CalendarItemTestDataBuilder.aCalendarItem()
+                    .withName("March Event")
+                    .withStartDate(LocalDate.of(2026, 6, 20))
+                    .withEndDate(LocalDate.of(2026, 6, 20))
+                    .buildManual();
+            when(calendarRepository.findByFilter(eq(CalendarFilter.dateRange(startDate, endDate)), any()))
+                    .thenReturn(List.of(item1, item2));
 
-            when(calendarRepository.findByFilter(
-                    eq(CalendarFilter.dateRange(startDate, endDate)), any()))
-                    .thenReturn(List.of());
+            List<CalendarItem> result = testedSubject.listCalendarItems(query().build());
 
-            List<CalendarItem> result = testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), false, null);
+            assertThat(result).extracting(CalendarItem::getName).containsExactly("March Training", "March Event");
+        }
 
-            assertThat(result).isEmpty();
+        @Test
+        @DisplayName("should skip resolution of the viewer's inputs when all sections are checked")
+        void shouldSkipResolutionWhenAllSectionsChecked() {
+            when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
+
+            testedSubject.listCalendarItems(query().build());
+
+            verifyNoInteractions(eventScheduleQuery, taggingPort);
         }
 
         @Test
         @DisplayName("should accept date range of exactly 366 days")
         void shouldAcceptDateRangeOfExactly366Days() {
-            LocalDate startDate = LocalDate.of(2024, 1, 1);
-            LocalDate endDate = LocalDate.of(2024, 12, 31);
-
             when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
 
-            List<CalendarItem> result = testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), false, null);
+            List<CalendarItem> result = testedSubject.listCalendarItems(
+                    query().startDate(LocalDate.of(2024, 1, 1)).endDate(LocalDate.of(2024, 12, 31)).build());
 
             assertThat(result).isEmpty();
         }
@@ -122,10 +124,10 @@ class CalendarManagementServiceTest {
         @Test
         @DisplayName("should throw exception when date range exceeds 366 days")
         void shouldThrowExceptionWhenDateRangeExceeds366Days() {
-            LocalDate startDate = LocalDate.of(2024, 1, 1);
-            LocalDate endDate = LocalDate.of(2025, 1, 2);
+            CalendarItemsQuery tooLong = query()
+                    .startDate(LocalDate.of(2024, 1, 1)).endDate(LocalDate.of(2025, 1, 2)).build();
 
-            assertThatThrownBy(() -> testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), false, null))
+            assertThatThrownBy(() -> testedSubject.listCalendarItems(tooLong))
                     .isInstanceOf(DateRangeTooLongException.class)
                     .hasMessageContaining("Date range must not exceed 366 days")
                     .hasMessageContaining("368");
@@ -134,160 +136,84 @@ class CalendarManagementServiceTest {
         @Test
         @DisplayName("should throw exception when date range exceeds 366 days in non-leap year")
         void shouldThrowExceptionWhenDateRangeExceeds366DaysInNonLeapYear() {
-            LocalDate startDate = LocalDate.of(2025, 1, 1);
-            LocalDate endDate = LocalDate.of(2026, 1, 2);
+            CalendarItemsQuery tooLong = query()
+                    .startDate(LocalDate.of(2025, 1, 1)).endDate(LocalDate.of(2026, 1, 2)).build();
 
-            assertThatThrownBy(() -> testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), false, null))
-                    .isInstanceOf(DateRangeTooLongException.class)
-                    .hasMessageContaining("Date range must not exceed 366 days");
+            assertThatThrownBy(() -> testedSubject.listCalendarItems(tooLong))
+                    .isInstanceOf(DateRangeTooLongException.class);
         }
 
         @Test
-        @DisplayName("should return only EVENT_DATE items for events where member is registered when mySchedule is set")
-        void shouldReturnOnlyEventDateItemsForRegisteredMemberWhenMyScheduleSet() {
-            LocalDate startDate = LocalDate.of(2026, 6, 1);
-            LocalDate endDate = LocalDate.of(2026, 6, 30);
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            EventId registeredEventId = new EventId(UUID.randomUUID());
-
-            EventCalendarItem myEventItem = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("My Event")
-                    .withStartDate(LocalDate.of(2026, 6, 15))
-                    .withEndDate(LocalDate.of(2026, 6, 15))
-                    .buildEventLinked(registeredEventId.value());
-
-            when(eventScheduleQuery.findEventIdsForMemberSchedule(memberId, startDate, endDate))
-                    .thenReturn(Set.of(registeredEventId));
-
-            CalendarFilter expectedFilter = CalendarFilter.dateRange(startDate, endDate)
-                    .withItemTypes(Set.of(CalendarItemKind.EVENT_DATE))
-                    .withEventIds(Set.of(registeredEventId));
-            when(calendarRepository.findByFilter(eq(expectedFilter), any()))
-                    .thenReturn(List.of(myEventItem));
-
-            List<CalendarItem> result = testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), true, memberId);
-
-            assertThat(result).hasSize(1);
-            assertThat(result.get(0).getName()).isEqualTo("My Event");
-        }
-
-        @Test
-        @DisplayName("should return only EVENT_DATE items for events where member is coordinator when mySchedule is set")
-        void shouldReturnOnlyEventDateItemsForCoordinatorWhenMyScheduleSet() {
-            LocalDate startDate = LocalDate.of(2026, 6, 1);
-            LocalDate endDate = LocalDate.of(2026, 6, 30);
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            EventId coordinatedEventId = new EventId(UUID.randomUUID());
-
-            EventCalendarItem coordinatedItem = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("Coordinated Event")
-                    .withStartDate(LocalDate.of(2026, 6, 10))
-                    .withEndDate(LocalDate.of(2026, 6, 10))
-                    .buildEventLinked(coordinatedEventId.value());
-
-            when(eventScheduleQuery.findEventIdsForMemberSchedule(memberId, startDate, endDate))
-                    .thenReturn(Set.of(coordinatedEventId));
-
-            CalendarFilter expectedFilter = CalendarFilter.dateRange(startDate, endDate)
-                    .withItemTypes(Set.of(CalendarItemKind.EVENT_DATE))
-                    .withEventIds(Set.of(coordinatedEventId));
-            when(calendarRepository.findByFilter(eq(expectedFilter), any()))
-                    .thenReturn(List.of(coordinatedItem));
-
-            List<CalendarItem> result = testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), true, memberId);
-
-            assertThat(result).hasSize(1);
-            assertThat(result.get(0).getName()).isEqualTo("Coordinated Event");
-        }
-
-        @Test
-        @DisplayName("should union registration and coordinator event IDs when mySchedule is set")
-        void shouldUnionRegistrationAndCoordinatorEventIds() {
-            LocalDate startDate = LocalDate.of(2026, 6, 1);
-            LocalDate endDate = LocalDate.of(2026, 6, 30);
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            EventId registeredEventId = new EventId(UUID.randomUUID());
-            EventId coordinatedEventId = new EventId(UUID.randomUUID());
-            EventId bothEventId = new EventId(UUID.randomUUID());
-            Set<EventId> allEventIds = Set.of(registeredEventId, coordinatedEventId, bothEventId);
-
-            EventCalendarItem registeredItem = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("Registered Event")
-                    .withStartDate(LocalDate.of(2026, 6, 5))
-                    .withEndDate(LocalDate.of(2026, 6, 5))
-                    .buildEventLinked(registeredEventId.value());
-
-            EventCalendarItem coordinatedItem = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("Coordinated Event")
-                    .withStartDate(LocalDate.of(2026, 6, 10))
-                    .withEndDate(LocalDate.of(2026, 6, 10))
-                    .buildEventLinked(coordinatedEventId.value());
-
-            EventCalendarItem bothItem = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("Both Event")
-                    .withStartDate(LocalDate.of(2026, 6, 15))
-                    .withEndDate(LocalDate.of(2026, 6, 15))
-                    .buildEventLinked(bothEventId.value());
-
-            when(eventScheduleQuery.findEventIdsForMemberSchedule(memberId, startDate, endDate))
-                    .thenReturn(allEventIds);
-
-            CalendarFilter expectedFilter = CalendarFilter.dateRange(startDate, endDate)
-                    .withItemTypes(Set.of(CalendarItemKind.EVENT_DATE))
-                    .withEventIds(allEventIds);
-            when(calendarRepository.findByFilter(eq(expectedFilter), any()))
-                    .thenReturn(List.of(registeredItem, coordinatedItem, bothItem));
-
-            List<CalendarItem> result = testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), true, memberId);
-
-            assertThat(result).hasSize(3);
-            assertThat(result).extracting(CalendarItem::getName)
-                    .containsExactlyInAnyOrder("Registered Event", "Coordinated Event", "Both Event");
-        }
-
-        @Test
-        @DisplayName("should return empty when mySchedule is requested but member has no involvement")
-        void shouldReturnEmptyWhenMemberHasNoInvolvement() {
-            LocalDate startDate = LocalDate.of(2026, 6, 1);
-            LocalDate endDate = LocalDate.of(2026, 6, 30);
-            MemberId memberId = new MemberId(UUID.randomUUID());
-
-            when(eventScheduleQuery.findEventIdsForMemberSchedule(memberId, startDate, endDate))
-                    .thenReturn(Set.of());
-
-            List<CalendarItem> result = testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), true, memberId);
-
-            assertThat(result).isEmpty();
-            verify(calendarRepository, never()).findByFilter(any(), any());
-        }
-
-        @Test
-        @DisplayName("should return empty when mySchedule is requested but member ID is null (no member profile)")
-        void shouldReturnEmptyWhenMyScheduleRequestedButNoMemberProfile() {
-            LocalDate startDate = LocalDate.of(2026, 6, 1);
-            LocalDate endDate = LocalDate.of(2026, 6, 30);
-
-            List<CalendarItem> result = testedSubject.listCalendarItems(startDate, endDate, Sort.unsorted(), true, null);
-
-            assertThat(result).isEmpty();
-            verifyNoInteractions(eventScheduleQuery);
-            verifyNoInteractions(calendarRepository);
-        }
-
-        @Test
-        @DisplayName("should pass sort parameter to repository when querying without mySchedule")
-        void shouldPassSortToRepositoryWhenNoMySchedule() {
-            LocalDate startDate = LocalDate.of(2026, 3, 1);
-            LocalDate endDate = LocalDate.of(2026, 3, 31);
+        @DisplayName("should pass the sort to the repository")
+        void shouldPassSortToRepository() {
             Sort sort = Sort.by(Sort.Direction.DESC, "startDate");
-
             when(calendarRepository.findByFilter(any(), eq(sort))).thenReturn(List.of());
 
-            testedSubject.listCalendarItems(startDate, endDate, sort, false, null);
+            testedSubject.listCalendarItems(query().sort(sort).build());
 
-            ArgumentCaptor<Sort> sortCaptor = ArgumentCaptor.forClass(Sort.class);
-            verify(calendarRepository).findByFilter(any(), sortCaptor.capture());
-            assertThat(sortCaptor.getValue()).isEqualTo(sort);
+            verify(calendarRepository).findByFilter(any(), eq(sort));
+        }
+
+        @Test
+        @DisplayName("should resolve schedule events of the viewer's member profile and the tagged objects of followed tags")
+        void shouldResolveInputsWhenNotAllSectionsChecked() {
+            EventId scheduled = new EventId(UUID.randomUUID());
+            EventId taggedEvent = new EventId(UUID.randomUUID());
+            CalendarItemId taggedItem = CalendarItemId.generate();
+            TagId followed = TagId.generate();
+            when(eventScheduleQuery.findEventIdsForMemberSchedule(viewerMember, startDate, endDate))
+                    .thenReturn(Set.of(scheduled));
+            when(taggingPort.tagsFollowedBy(viewer)).thenReturn(Set.of(followed));
+            when(taggingPort.objectsTaggedWithAny(Set.of(followed), TaggableType.EVENT))
+                    .thenReturn(Set.of(taggedEvent.value()));
+            when(taggingPort.objectsTaggedWithAny(Set.of(followed), TaggableType.CALENDAR_ITEM))
+                    .thenReturn(Set.of(taggedItem.value()));
+            when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
+
+            testedSubject.listCalendarItems(query().sections(EnumSet.of(CalendarSection.MY_GROUPS)).build());
+
+            CalendarFilter expected = CalendarFilterBuilder.builder()
+                    .startDate(startDate).endDate(endDate)
+                    .sections(EnumSet.of(CalendarSection.MY_GROUPS))
+                    .myScheduleEventIds(Set.of(scheduled))
+                    .myGroupEventIds(Set.of(taggedEvent))
+                    .myGroupItemIds(Set.of(taggedItem))
+                    .build();
+            verify(calendarRepository).findByFilter(eq(expected), any());
+        }
+
+        @Test
+        @DisplayName("should resolve no schedule for a viewer without a member profile, still resolving the followed groups of a guardian")
+        void shouldResolveOnlyGroupsForViewerWithoutMemberProfile() {
+            EventId taggedEvent = new EventId(UUID.randomUUID());
+            TagId followed = TagId.generate();
+            when(taggingPort.tagsFollowedBy(viewer)).thenReturn(Set.of(followed));
+            when(taggingPort.objectsTaggedWithAny(Set.of(followed), TaggableType.EVENT))
+                    .thenReturn(Set.of(taggedEvent.value()));
+            when(taggingPort.objectsTaggedWithAny(Set.of(followed), TaggableType.CALENDAR_ITEM)).thenReturn(Set.of());
+            when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
+
+            testedSubject.listCalendarItems(
+                    query().viewerMember(null).sections(EnumSet.of(CalendarSection.MY_GROUPS)).build());
+
+            verifyNoInteractions(eventScheduleQuery);
+            ArgumentCaptor<CalendarFilter> captor = ArgumentCaptor.forClass(CalendarFilter.class);
+            verify(calendarRepository).findByFilter(captor.capture(), any());
+            assertThat(captor.getValue().myScheduleEventIds()).isEmpty();
+            assertThat(captor.getValue().myGroupEventIds()).containsExactly(taggedEvent);
+        }
+
+        @Test
+        @DisplayName("should not look up tagged objects when the viewer follows no tag")
+        void shouldNotLookUpTaggedObjectsWithoutFollowedTags() {
+            when(taggingPort.tagsFollowedBy(viewer)).thenReturn(Set.of());
+            when(eventScheduleQuery.findEventIdsForMemberSchedule(viewerMember, startDate, endDate))
+                    .thenReturn(Set.of());
+            when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
+
+            testedSubject.listCalendarItems(query().sections(EnumSet.of(CalendarSection.OTHER)).build());
+
+            verify(taggingPort, never()).objectsTaggedWithAny(any(), any());
         }
     }
 

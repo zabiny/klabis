@@ -34,6 +34,12 @@ vi.mock('../../components/UI', () => ({
             {children}
         </button>
     ),
+    FilterCheckbox: ({label, checked, onChange}: {label: string; checked: boolean; onChange: (checked: boolean) => void}) => (
+        <label>
+            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}/>
+            {label}
+        </label>
+    ),
     Spinner: () => <div data-testid="spinner" aria-label="Loading"/>,
     Modal: ({isOpen, onClose, title, children}: {isOpen: boolean; onClose: () => void; title?: string; children: React.ReactNode}) =>
         isOpen ? (
@@ -374,49 +380,73 @@ describe('CalendarPage Component', () => {
         });
     });
 
-    describe('Task 6: Můj rozvrh toggle', () => {
-        it('6.1 renders "Můj rozvrh" toggle that is OFF by default when URL has no mySchedule param', () => {
+    describe('Section checkboxes', () => {
+        const sections = [
+            {param: 'mySchedule', label: 'Můj rozvrh'},
+            {param: 'myGroups', label: 'Moje skupiny'},
+            {param: 'otherItems', label: 'Ostatní'},
+        ];
+
+        it('has all three sections checked when the URL carries no flags', () => {
             mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
 
             renderWithRouter(<CalendarPage/>, '/calendar');
 
-            const toggle = screen.getByRole('button', {name: /můj rozvrh/i});
-            expect(toggle).toBeInTheDocument();
-            expect(toggle).toHaveAttribute('aria-pressed', 'false');
+            sections.forEach(({label}) => expect(screen.getByRole('checkbox', {name: label})).toBeChecked());
         });
 
-        it('6.1 renders "Můj rozvrh" toggle that is ON when URL has mySchedule=true', () => {
+        it.each(sections)('reflects $param=false from the URL as unchecked and leaves the others checked', ({param, label}) => {
             mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
 
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true');
+            renderWithRouter(<CalendarPage/>, `/calendar?${param}=false`);
 
-            const toggle = screen.getByRole('button', {name: /můj rozvrh/i});
-            expect(toggle).toBeInTheDocument();
-            expect(toggle).toHaveAttribute('aria-pressed', 'true');
+            sections.forEach((section) => {
+                const checkbox = screen.getByRole('checkbox', {name: section.label});
+                if (section.label === label) expect(checkbox).not.toBeChecked();
+                else expect(checkbox).toBeChecked();
+            });
         });
 
-        it('6.2 clicking toggle when OFF navigates to URL with mySchedule=true appended', async () => {
+        it.each(sections)('unchecking "$label" writes $param=false to the URL and keeps other params', async ({param, label}) => {
             mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
+            const user = userEvent.setup();
 
             renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-06-15');
+            await user.click(screen.getByRole('checkbox', {name: label}));
 
-            const user = userEvent.setup();
-            const toggle = screen.getByRole('button', {name: /můj rozvrh/i});
-            await user.click(toggle);
-
-            expect(locationRef.current?.search).toContain('mySchedule=true');
+            const params = new URLSearchParams(locationRef.current?.search);
+            expect(params.get(param)).toBe('false');
+            expect(params.get('referenceDate')).toBe('2025-06-15');
         });
 
-        it('6.2 clicking toggle when ON navigates to URL with mySchedule removed', async () => {
+        it('checking an unchecked section again writes the explicit true flag', async () => {
             mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true&referenceDate=2025-06-15');
-
             const user = userEvent.setup();
-            const toggle = screen.getByRole('button', {name: /můj rozvrh/i});
-            await user.click(toggle);
 
-            expect(locationRef.current?.search).not.toContain('mySchedule');
+            renderWithRouter(<CalendarPage/>, '/calendar?myGroups=false&otherItems=false');
+            await user.click(screen.getByRole('checkbox', {name: 'Moje skupiny'}));
+
+            const params = new URLSearchParams(locationRef.current?.search);
+            expect(params.get('myGroups')).toBe('true');
+            expect(params.get('otherItems')).toBe('false');
+        });
+
+        it('keeps the flags when navigating to the previous month via the HAL link', async () => {
+            const data = {
+                ...mockCalendarData(),
+                _links: {
+                    self: {href: '/api/calendar-items?startDate=2025-06-01&endDate=2025-06-30&mySchedule=true&myGroups=false&otherItems=true'},
+                    prev: {href: '/api/calendar-items?startDate=2025-05-01&endDate=2025-05-31&mySchedule=true&myGroups=false&otherItems=true'},
+                },
+            };
+            mockUseHalPageData.mockReturnValue(createMockContext(data));
+            const user = userEvent.setup();
+
+            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true&myGroups=false&otherItems=true');
+            await user.click(screen.getByRole('button', {name: /předchozí měsíc/i}));
+
+            const navigatedPath: string = mockNavigate.mock.calls[0][0];
+            expect(navigatedPath).toContain('myGroups=false');
         });
     });
 
@@ -467,120 +497,6 @@ describe('CalendarPage Component', () => {
             await user.click(screen.getByRole('button', {name: 'Zavřít'}));
 
             expect(screen.queryByTestId('calendar-feed-section')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('Task 7: Toggle drives API call', () => {
-        it('7.1 when mySchedule=true is in the URL, the toggle is active', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true');
-
-            const toggle = screen.getByRole('button', {name: /můj rozvrh/i});
-            expect(toggle).toHaveAttribute('aria-pressed', 'true');
-        });
-
-        it('7.3 calendar renders filtered items when mySchedule=true and API returns only event-date items', () => {
-            const filteredItems = [
-                {
-                    id: 'abc-123',
-                    name: 'My Event',
-                    description: null,
-                    startDate: '2025-06-10',
-                    endDate: '2025-06-10',
-                    eventId: 'evt-1',
-                    _links: {
-                        self: {href: '/api/calendar-items/abc-123'},
-                        event: {href: '/api/events/evt-1'},
-                    },
-                },
-            ];
-
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData(filteredItems)));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true&referenceDate=2025-06-15');
-
-            expect(screen.getByText('My Event')).toBeInTheDocument();
-            const toggle = screen.getByRole('button', {name: /můj rozvrh/i});
-            expect(toggle).toHaveAttribute('aria-pressed', 'true');
-        });
-    });
-
-    describe('Task 8: Empty grid with active filter', () => {
-        it('8.1 renders empty month grid (no item chips) and toggle stays ON when API returns no items', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData([])));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true&referenceDate=2025-06-15');
-
-            const toggle = screen.getByRole('button', {name: /můj rozvrh/i});
-            expect(toggle).toHaveAttribute('aria-pressed', 'true');
-
-            // Calendar grid still renders (weekday headers present)
-            expect(screen.getByText('Pondělí')).toBeInTheDocument();
-        });
-
-        it('8.2 no banner or empty-state message is shown when filtered result is empty', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData([])));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true&referenceDate=2025-06-15');
-
-            // No alert element should be present
-            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-        });
-    });
-
-    describe('Task 9: URL/shareable state and month navigation', () => {
-        it('9.2 deep-linked URL with mySchedule=true renders calendar with toggle ON', () => {
-            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true&referenceDate=2025-06-15');
-
-            const toggle = screen.getByRole('button', {name: /můj rozvrh/i});
-            expect(toggle).toHaveAttribute('aria-pressed', 'true');
-        });
-
-        it('9.1 clicking prev month when mySchedule=true follows HAL prev link (which carries mySchedule)', () => {
-            const dataWithPrevLink = {
-                ...mockCalendarData(),
-                _links: {
-                    self: {href: '/api/calendar?startDate=2025-06-01&endDate=2025-06-30&mySchedule=true'},
-                    prev: {href: '/api/calendar?startDate=2025-05-01&endDate=2025-05-31&mySchedule=true'},
-                    next: {href: '/api/calendar?startDate=2025-07-01&endDate=2025-07-31&mySchedule=true'},
-                },
-            };
-
-            mockUseHalPageData.mockReturnValue(createMockContext(dataWithPrevLink));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true&referenceDate=2025-06-15');
-
-            const prevButton = screen.getByRole('button', {name: /předchozí měsíc/i});
-            prevButton.click();
-
-            expect(mockNavigate).toHaveBeenCalledOnce();
-            const navigatedPath: string = mockNavigate.mock.calls[0][0];
-            expect(navigatedPath).toContain('mySchedule=true');
-        });
-
-        it('9.1 clicking next month when mySchedule=true follows HAL next link (which carries mySchedule)', () => {
-            const dataWithNextLink = {
-                ...mockCalendarData(),
-                _links: {
-                    self: {href: '/api/calendar?startDate=2025-06-01&endDate=2025-06-30&mySchedule=true'},
-                    prev: {href: '/api/calendar?startDate=2025-05-01&endDate=2025-05-31&mySchedule=true'},
-                    next: {href: '/api/calendar?startDate=2025-07-01&endDate=2025-07-31&mySchedule=true'},
-                },
-            };
-
-            mockUseHalPageData.mockReturnValue(createMockContext(dataWithNextLink));
-
-            renderWithRouter(<CalendarPage/>, '/calendar?mySchedule=true&referenceDate=2025-06-15');
-
-            const nextButton = screen.getByRole('button', {name: /následující měsíc/i});
-            nextButton.click();
-
-            expect(mockNavigate).toHaveBeenCalledOnce();
-            const navigatedPath: string = mockNavigate.mock.calls[0][0];
-            expect(navigatedPath).toContain('mySchedule=true');
         });
     });
 });

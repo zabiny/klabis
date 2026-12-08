@@ -8,6 +8,7 @@ import com.klabis.common.tagging.TagSource;
 import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.users.Authority;
+import com.klabis.common.users.UserId;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
 import com.klabis.common.tagging.domain.TagFilter;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.springframework.beans.factory.ObjectProvider;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.HashSet;
@@ -47,8 +49,13 @@ class TaggingServiceTest {
     @Mock
     private AuthorizationEvaluator authorizationEvaluator;
 
+    private List<TagFollowerSource> followerSources = List.of();
+
+    @SuppressWarnings("unchecked")
     private TaggingService service() {
-        return new TaggingService(tagRepository, authorizationEvaluator);
+        ObjectProvider<TagFollowerSource> provider = org.mockito.Mockito.mock(ObjectProvider.class);
+        org.mockito.Mockito.lenient().when(provider.orderedStream()).thenAnswer(invocation -> followerSources.stream());
+        return new TaggingService(tagRepository, authorizationEvaluator, provider);
     }
 
     @Test
@@ -133,6 +140,24 @@ class TaggingServiceTest {
         when(tagRepository.findObjectIdsAttachedToAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(object));
 
         assertThat(service().objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).containsExactly(object);
+    }
+
+    @Test
+    @DisplayName("tagsFollowedBy() returns the union of the tags of all follower sources")
+    void shouldUniteTagsFollowedAcrossSources() {
+        UserId user = new UserId(UUID.randomUUID());
+        TagId shared = new TagId(UUID.randomUUID());
+        TagId first = new TagId(UUID.randomUUID());
+        TagId second = new TagId(UUID.randomUUID());
+        followerSources = List.of(u -> Set.of(shared, first), u -> Set.of(shared, second));
+
+        assertThat(service().tagsFollowedBy(user)).containsExactlyInAnyOrder(shared, first, second);
+    }
+
+    @Test
+    @DisplayName("tagsFollowedBy() is empty without any follower source")
+    void shouldFollowNothingWithoutSources() {
+        assertThat(service().tagsFollowedBy(new UserId(UUID.randomUUID()))).isEmpty();
     }
 
     @Test

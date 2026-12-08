@@ -2,6 +2,7 @@ package com.klabis.members.legalguardiangroup.application;
 
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.text.CzechCollation;
+import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.MemberNotFoundException;
@@ -154,6 +155,15 @@ class LegalGuardianGroupService implements LegalGuardianGroupPort {
         return findGroupOf(minor)
                 .map(LegalGuardianGroup::getGuardians)
                 .orElse(Set.of());
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<MemberId> wardsOf(UserId guardian) {
+        return groupRepository.findAll(LegalGuardianGroupFilter.all().withGuardianIs(guardian)).stream()
+                .flatMap(group -> group.getMinors().stream())
+                .map(GroupMembership::memberId)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Transactional(readOnly = true)

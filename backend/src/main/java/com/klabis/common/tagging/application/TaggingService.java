@@ -8,11 +8,13 @@ import com.klabis.common.tagging.TagSource;
 import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.users.Authority;
+import com.klabis.common.users.UserId;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
 import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.tagging.domain.TagRepository;
 import org.jmolecules.ddd.annotation.Service;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
@@ -30,9 +32,14 @@ class TaggingService implements TaggingPort {
 
     private final AuthorizationEvaluator authorizationEvaluator;
 
-    TaggingService(TagRepository tagRepository, AuthorizationEvaluator authorizationEvaluator) {
+    // Resolved lazily: follower sources read tags through this very service.
+    private final ObjectProvider<TagFollowerSource> followerSources;
+
+    TaggingService(TagRepository tagRepository, AuthorizationEvaluator authorizationEvaluator,
+                   ObjectProvider<TagFollowerSource> followerSources) {
         this.tagRepository = tagRepository;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.followerSources = followerSources;
     }
 
     @Transactional
@@ -111,6 +118,14 @@ class TaggingService implements TaggingPort {
     @Override
     public Set<UUID> objectsTaggedWithAny(Set<TagId> tagIds, TaggableType type) {
         return tagRepository.findObjectIdsAttachedToAny(tagIds, type);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<TagId> tagsFollowedBy(UserId user) {
+        return followerSources.orderedStream()
+                .flatMap(source -> source.tagsFollowedBy(user).stream())
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Transactional(readOnly = true)

@@ -2,18 +2,19 @@ import {expect, type Locator, type Page} from '@playwright/test';
 import {createBdd, type DataTable} from 'playwright-bdd';
 import {calendarMonthAddress, createManualCalendarItem, findCalendarItemId, MANUAL_ITEM_DATE} from '../support/calendarApi';
 import {eventAppPath, EVENT_DATE, REGISTRATION_DEADLINE} from '../support/eventsApi';
-import {test} from '../support/fixtures';
-import {memberIdentity} from '../support/halApi';
-import {createTrainingGroup} from '../support/membersApi';
+import {test, type ApiClient} from '../support/fixtures';
+import {embeddedList, memberIdentity} from '../support/halApi';
+import {createTrainingGroup, findMemberIdByName, splitName} from '../support/membersApi';
 import {scenarioPrefix} from '../support/parameters';
-import {expectActing, type Persona} from '../support/personas';
+import {expectActing, personas, type Persona} from '../support/personas';
 import {attachCalendarItemTags, attachEventTags} from '../support/tagsApi';
 import {expectTags, tagDialog} from '../support/tagsPages';
 import {action, click, fill, heading, openAddress, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
-const deadlineItemName = (event: string) => `Přihlášky - ${event}`;
+const DEADLINE_PREFIX = 'Přihlášky - ';
+const deadlineItemName = (event: string) => `${DEADLINE_PREFIX}${event}`;
 
 const gridItem = (page: Page, name: string): Locator => page.getByText(name, {exact: true}).first().locator('xpath=..');
 
@@ -31,6 +32,20 @@ const openCalendarItemDetail = async (page: Page, name: string) => {
 };
 
 const plainNames = (table: DataTable) => table.raw().map(([name]) => `${scenarioPrefix()}${name}`);
+
+const SECTIONS = {'Můj rozvrh': 'mySchedule', 'Moje skupiny': 'myGroups', 'Ostatní': 'otherItems'} as const;
+
+// Event deadline items are named "Přihlášky - <event>", so the scenario prefix goes after the fixed part.
+const itemNames = (table: DataTable) => table.raw().map(([name]) => {
+    return name.startsWith(DEADLINE_PREFIX) ? deadlineItemName(`${scenarioPrefix()}${name.slice(DEADLINE_PREFIX.length)}`) : `${scenarioPrefix()}${name}`;
+});
+
+const addTrainee = async (admin: ApiClient, name: string, memberId: string, trainedGroups: {deleteAfterScenario: (path: string) => void}) => {
+    const trainer = await memberIdentity(admin);
+    const group = await createTrainingGroup(admin, name, `/api/members/${trainer.id}`);
+    trainedGroups.deleteAfterScenario(group);
+    await admin.post(`${group}/members`, {memberId});
+};
 
 Given('calendar item {name} exists', async ({apiAs}, name: string) => {
     await createManualCalendarItem(apiAs('admin'), name);
@@ -60,6 +75,46 @@ When('{persona} views the calendar month of event {name}', async ({page, actAs},
 When('{persona} views the calendar month of the registration deadline of event {name}', async ({page, actAs}, persona: Persona, event: string) => {
     await actAs(persona);
     await viewMonthOf(page, REGISTRATION_DEADLINE, deadlineItemName(event));
+});
+
+Given('{persona} is a trainee of training group {name}', async ({apiAs, trainedGroups}, persona: Persona, name: string) => {
+    await addTrainee(apiAs('admin'), name, (await memberIdentity(apiAs(personas[persona]))).id, trainedGroups);
+});
+
+// Example groups get their members by age at bootstrap, so the member may already belong to the group.
+Given('member {string} is a trainee of the example training group {string}', async ({apiAs}, fullName: string, groupName: string) => {
+    const admin = apiAs('admin');
+    const {firstName, lastName} = splitName(fullName);
+    const group = embeddedList(await admin.follow(await admin.root(), 'training-groups')).find((candidate) => candidate.name === groupName);
+    if (!group) throw new Error(`calendar steps: example training group "${groupName}" not found`);
+    const memberId = await findMemberIdByName(admin, firstName, lastName);
+    try {
+        await admin.post(`/api/training-groups/${group.id}/members`, {memberId});
+    } catch (error) {
+        if (!/already (in the group|a trainee)/.test(String(error))) throw error;
+    }
+});
+
+Given('event {name} is tagged with the tag of the example training group {string}', async ({apiAs}, event: string, group: string) => {
+    const admin = apiAs('admin');
+    await attachEventTags(admin, (await eventAppPath(admin, event)).split('/').pop()!, [group]);
+});
+
+Given('calendar item {name} is tagged with the tag of the example training group {string}', async ({apiAs}, item: string, group: string) => {
+    const admin = apiAs('admin');
+    await attachCalendarItemTags(admin, await findCalendarItemId(admin, item, MANUAL_ITEM_DATE), [group]);
+});
+
+When('{persona} views the calendar month of event {name} with only {string} checked', async ({page, actAs}, persona: Persona, event: string, checked: string) => {
+    await actAs(persona);
+    await viewMonthOf(page, EVENT_DATE, event);
+    const wanted = checked.split(', ');
+    for (const [label, param] of Object.entries(SECTIONS)) {
+        if (wanted.includes(label)) continue;
+        await page.getByRole('checkbox', {name: label}).uncheck();
+        await expect(page).toHaveURL(new RegExp(`${param}=false`));
+    }
+    await page.waitForLoadState('networkidle');
 });
 
 When('{persona} opens the detail of calendar item {name}', async ({page, actAs}, persona: Persona, name: string) => {
@@ -170,4 +225,31 @@ Then('the calendar shows the item {name} but no longer {name}', async ({page}, k
 
 Then('the calendar item {name} is shown', async ({page}, item: string) => {
     await expect(heading(page, item)).toBeVisible();
+});
+
+// Registration deadlines may fall into another month than the events; the checked sections stay in the address.
+const showDayOfItem = async (page: Page, name: string) => {
+    const day = name.startsWith(DEADLINE_PREFIX) ? REGISTRATION_DEADLINE : EVENT_DATE;
+    const month = new URL(calendarMonthAddress(day), 'http://placeholder').searchParams;
+    const [startDate, endDate] = [month.get('startDate')!, month.get('endDate')!];
+    const current = new URL(page.url());
+    if (current.searchParams.get('startDate') === startDate) return;
+    current.searchParams.set('startDate', startDate);
+    current.searchParams.set('endDate', endDate);
+    await openAddress(page, current.pathname + current.search);
+    await page.waitForLoadState('networkidle');
+};
+
+Then('the calendar shows the items:', async ({page}, table: DataTable) => {
+    for (const name of itemNames(table)) {
+        await showDayOfItem(page, name);
+        await expect(gridItem(page, name)).toBeVisible();
+    }
+});
+
+Then('the calendar does not show the items:', async ({page}, table: DataTable) => {
+    for (const name of itemNames(table)) {
+        await showDayOfItem(page, name);
+        await expect(page.getByText(name, {exact: true})).toHaveCount(0);
+    }
 });

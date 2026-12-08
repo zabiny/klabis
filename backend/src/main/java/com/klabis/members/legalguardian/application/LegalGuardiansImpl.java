@@ -46,6 +46,12 @@ class LegalGuardiansImpl implements LegalGuardians {
 
     @Transactional(readOnly = true)
     @Override
+    public Set<MemberId> wardsOf(UserId guardian) {
+        return legalGuardianGroupPort.wardsOf(guardian);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public Optional<LegalGuardianDto> findById(UserId userId) {
         return legalGuardianRepository.findById(userId).map(guardian -> new LegalGuardianDto(
                 guardian.getId().uuid(), guardian.getFirstName(), guardian.getLastName(),

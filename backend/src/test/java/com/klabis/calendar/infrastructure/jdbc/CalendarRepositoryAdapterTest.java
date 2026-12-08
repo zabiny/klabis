@@ -3,6 +3,8 @@ package com.klabis.calendar.infrastructure.jdbc;
 import com.klabis.calendar.CalendarItemId;
 import com.klabis.calendar.CalendarItemKind;
 import com.klabis.calendar.domain.CalendarFilter;
+import com.klabis.calendar.domain.CalendarFilterBuilder;
+import com.klabis.calendar.domain.CalendarSection;
 import com.klabis.calendar.domain.CalendarItem;
 import com.klabis.calendar.domain.CalendarItemCreateCalendarItemBuilder;
 import com.klabis.calendar.domain.EventCalendarItem;
@@ -146,7 +148,7 @@ class CalendarRepositoryAdapterTest {
     class FindByFilterTests {
 
         @Test
-        @DisplayName("should delegate to JdbcAggregateTemplate with date-range-only criteria when filter has no item types or event IDs")
+        @DisplayName("should delegate to JdbcAggregateTemplate with date-range-only criteria when filter has no sections restriction")
         void shouldDelegateToTemplateWithDateRangeCriteriaWhenNoRestrictions() {
             LocalDate startDate = LocalDate.of(2026, 6, 1);
             LocalDate endDate = LocalDate.of(2026, 6, 30);
@@ -167,74 +169,46 @@ class CalendarRepositoryAdapterTest {
         }
 
         @Test
-        @DisplayName("should apply kind filter in Criteria when filter restricts item types")
-        void shouldApplyKindCriteriaWhenItemTypesRestricted() {
-            LocalDate startDate = LocalDate.of(2026, 6, 1);
-            LocalDate endDate = LocalDate.of(2026, 6, 30);
-
-            ManualCalendarItem item = ManualCalendarItem.reconstruct(
-                    CalendarItemId.generate(), "Manual Event", null,
-                    LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 10),
-                    new AuditMetadata(Instant.now(), "test", Instant.now(), "test", 0L));
+        @DisplayName("should filter the loaded date range in memory by the checked sections")
+        void shouldFilterLoadedItemsInMemory() {
+            EventId scheduled = new EventId(UUID.randomUUID());
+            EventId unrelated = new EventId(UUID.randomUUID());
+            AuditMetadata audit = new AuditMetadata(Instant.now(), "test", Instant.now(), "test", 0L);
+            EventCalendarItem scheduledItem = EventCalendarItem.reconstruct(
+                    CalendarItemId.generate(), "Scheduled", null,
+                    LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15),
+                    scheduled, CalendarItemKind.EVENT_DATE, audit);
+            EventCalendarItem unrelatedItem = EventCalendarItem.reconstruct(
+                    CalendarItemId.generate(), "Unrelated", null,
+                    LocalDate.of(2026, 6, 16), LocalDate.of(2026, 6, 16),
+                    unrelated, CalendarItemKind.EVENT_DATE, audit);
             when(jdbcAggregateTemplateMock.findAll(any(Query.class), eq(CalendarMemento.class)))
-                    .thenReturn(List.of(CalendarMemento.from(item)));
+                    .thenReturn(List.of(CalendarMemento.from(scheduledItem), CalendarMemento.from(unrelatedItem)));
 
-            CalendarFilter filter = CalendarFilter.dateRange(startDate, endDate)
-                    .withItemTypes(Set.of(CalendarItemKind.MANUAL));
+            CalendarFilter filter = CalendarFilterBuilder.builder()
+                    .startDate(LocalDate.of(2026, 6, 1))
+                    .endDate(LocalDate.of(2026, 6, 30))
+                    .sections(Set.of(CalendarSection.MY_SCHEDULE))
+                    .myScheduleEventIds(Set.of(scheduled))
+                    .build();
             List<CalendarItem> result = testedSubject.findByFilter(filter, Sort.unsorted());
 
-            assertThat(result).hasSize(1);
-            assertThat(result.get(0).getName()).isEqualTo("Manual Event");
-            verify(jdbcAggregateTemplateMock).findAll(any(Query.class), eq(CalendarMemento.class));
+            assertThat(result).extracting(CalendarItem::getName).containsExactly("Scheduled");
         }
 
         @Test
-        @DisplayName("should apply event_id filter in Criteria when filter restricts event IDs")
-        void shouldApplyEventIdCriteriaWhenEventIdsRestricted() {
-            LocalDate startDate = LocalDate.of(2026, 6, 1);
-            LocalDate endDate = LocalDate.of(2026, 6, 30);
-            EventId eventId = new EventId(UUID.randomUUID());
-
-            EventCalendarItem item = EventCalendarItem.reconstruct(
-                    CalendarItemId.generate(), "Event Date Item", null,
-                    LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15),
-                    eventId, CalendarItemKind.EVENT_DATE,
-                    new AuditMetadata(Instant.now(), "test", Instant.now(), "test", 0L));
+        @DisplayName("should restrict the SQL query to the date range")
+        void shouldRestrictQueryToDateRange() {
             when(jdbcAggregateTemplateMock.findAll(any(Query.class), eq(CalendarMemento.class)))
-                    .thenReturn(List.of(CalendarMemento.from(item)));
+                    .thenReturn(List.of());
+            ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
 
-            CalendarFilter filter = CalendarFilter.dateRange(startDate, endDate)
-                    .withEventIds(Set.of(eventId));
-            List<CalendarItem> result = testedSubject.findByFilter(filter, Sort.unsorted());
+            testedSubject.findByFilter(
+                    CalendarFilter.dateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30)), Sort.unsorted());
 
-            assertThat(result).hasSize(1);
-            assertThat(result.get(0).getName()).isEqualTo("Event Date Item");
-            verify(jdbcAggregateTemplateMock).findAll(any(Query.class), eq(CalendarMemento.class));
-        }
-
-        @Test
-        @DisplayName("should apply both kind and event_id filters in Criteria when both are restricted")
-        void shouldApplyBothKindAndEventIdCriteriaWhenBothRestricted() {
-            LocalDate startDate = LocalDate.of(2026, 6, 1);
-            LocalDate endDate = LocalDate.of(2026, 6, 30);
-            EventId eventId = new EventId(UUID.randomUUID());
-
-            EventCalendarItem item = EventCalendarItem.reconstruct(
-                    CalendarItemId.generate(), "My Schedule Event", null,
-                    LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15),
-                    eventId, CalendarItemKind.EVENT_DATE,
-                    new AuditMetadata(Instant.now(), "test", Instant.now(), "test", 0L));
-            when(jdbcAggregateTemplateMock.findAll(any(Query.class), eq(CalendarMemento.class)))
-                    .thenReturn(List.of(CalendarMemento.from(item)));
-
-            CalendarFilter filter = CalendarFilter.dateRange(startDate, endDate)
-                    .withItemTypes(Set.of(CalendarItemKind.EVENT_DATE))
-                    .withEventIds(Set.of(eventId));
-            List<CalendarItem> result = testedSubject.findByFilter(filter, Sort.unsorted());
-
-            assertThat(result).hasSize(1);
-            assertThat(result.get(0).getName()).isEqualTo("My Schedule Event");
-            verify(jdbcAggregateTemplateMock).findAll(any(Query.class), eq(CalendarMemento.class));
+            verify(jdbcAggregateTemplateMock).findAll(queryCaptor.capture(), eq(CalendarMemento.class));
+            assertThat(queryCaptor.getValue().getCriteria().orElseThrow().toString())
+                    .contains("startDate").contains("endDate");
         }
 
         @Test

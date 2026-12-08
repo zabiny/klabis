@@ -973,6 +973,8 @@ export const labels = {
         prevMonth: 'Předchozí měsíc',
         nextMonth: 'Následující měsíc',
         mySchedule: 'Můj rozvrh',
+        myGroups: 'Moje skupiny',
+        otherItems: 'Ostatní',
         emailSent: 'Email byl odeslán',
         emailSentDescription: 'Pokud je váš účet stále čekající na aktivaci, obdržíte email s odkazem pro nastavení hesla. Zkontrolujte prosím svou schránku.',
         requestNewTokenTitle: 'Požádat o nový token',
