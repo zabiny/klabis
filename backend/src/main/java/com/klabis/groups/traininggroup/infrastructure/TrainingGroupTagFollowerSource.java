@@ -3,6 +3,7 @@ package com.klabis.groups.traininggroup.infrastructure;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.application.TagFollowerSource;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.users.UserId;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.TrainingGroupTagSource;
@@ -48,7 +49,7 @@ class TrainingGroupTagFollowerSource implements TagFollowerSource {
         if (groupIds.isEmpty()) {
             return Set.of();
         }
-        return tagging.tagIdsOf(TrainingGroupTagSource.KIND, groupIds);
+        return tagging.tagIds(TagFilter.all().withSourceIn(TrainingGroupTagSource.KIND, groupIds));
     }
 
     private void collect(Set<UUID> groupIds, TrainingGroupFilter filter) {

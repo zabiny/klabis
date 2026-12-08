@@ -49,11 +49,18 @@ class TrainingGroupDataBootstrap implements BootstrapDataInitializer {
             return;
         }
 
-        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup("Pulci", trainerId, new AgeRange(8, 9)));
-        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup("Žáci", trainerId, new AgeRange(10, 14)));
-        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup("Dorost", trainerId, new AgeRange(15, 17)));
-        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup("Hobby", trainerId, new AgeRange(35, 80)));
+        createGroup("Žabičky", trainerId, 0, 5);
+        createGroup("Pulci 1", trainerId, 6, 7);
+        createGroup("Pulci 2", trainerId, 8, 9);
+        createGroup("Žáci 1", trainerId, 10, 11);
+        createGroup("Žáci 2", trainerId, 12, 14);
+        createGroup("Dorost+", trainerId, 15, 34);
+        createGroup("Hobby", trainerId, 35, 100);
 
-        LOG.info("Created 4 bootstrap training groups");
+        LOG.info("Created 7 bootstrap training groups");
+    }
+
+    private void createGroup(String name, MemberId trainerId, int minAge, int maxAge) {
+        trainingGroupManagement.createTrainingGroup(new TrainingGroup.CreateTrainingGroup(name, trainerId, new AgeRange(minAge, maxAge)));
     }
 }

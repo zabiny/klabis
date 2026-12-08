@@ -45,9 +45,9 @@ class TrainingGroupDataBootstrapTest {
 
         ArgumentCaptor<TrainingGroup.CreateTrainingGroup> captor =
                 ArgumentCaptor.forClass(TrainingGroup.CreateTrainingGroup.class);
-        verify(trainingGroupManagement, times(4)).createTrainingGroup(captor.capture());
+        verify(trainingGroupManagement, times(7)).createTrainingGroup(captor.capture());
         assertThat(captor.getAllValues()).extracting(TrainingGroup.CreateTrainingGroup::name)
-                .containsExactly("Pulci", "Žáci", "Dorost", "Hobby");
+                .containsExactly("Žabičky", "Pulci 1", "Pulci 2", "Žáci 1", "Žáci 2", "Dorost+", "Hobby");
     }
 
     @Test

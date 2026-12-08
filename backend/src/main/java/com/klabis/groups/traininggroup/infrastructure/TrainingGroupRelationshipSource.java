@@ -4,6 +4,7 @@ import com.klabis.common.authorization.DelegatedGrants;
 import com.klabis.common.authorization.RelationshipSource;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.groups.traininggroup.TrainingGroupId;
@@ -43,7 +44,7 @@ class TrainingGroupRelationshipSource implements RelationshipSource {
         Map<Authority, Set<TargetRef>> grants = new EnumMap<>(Authority.class);
         grants.putAll(DelegatedGrants.ownershipOf(trained, TrainingGroupId::uuid));
         Set<UUID> trainedGroupIds = trained.stream().map(group -> group.getId().uuid()).collect(Collectors.toSet());
-        Set<TargetRef> tags = tagging.tagIdsOf(TrainingGroupTagSource.KIND, trainedGroupIds).stream()
+        Set<TargetRef> tags = tagging.tagIds(TagFilter.all().withSourceIn(TrainingGroupTagSource.KIND, trainedGroupIds)).stream()
                 .map(tagId -> TargetRef.tag(tagId.uuid()))
                 .collect(Collectors.toUnmodifiableSet());
         if (!tags.isEmpty()) {

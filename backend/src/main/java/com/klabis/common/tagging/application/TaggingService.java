@@ -71,8 +71,8 @@ class TaggingService implements TaggingPort {
 
     @Transactional(readOnly = true)
     @Override
-    public Set<TagId> tagIdsOf(String kind, Set<UUID> sourceIds) {
-        return tagRepository.findAll(TagFilter.all().withSourceIn(kind, sourceIds)).stream()
+    public Set<TagId> tagIds(TagFilter filter) {
+        return tagRepository.findAll(filter).stream()
                 .map(Tag::getId)
                 .collect(Collectors.toUnmodifiableSet());
     }

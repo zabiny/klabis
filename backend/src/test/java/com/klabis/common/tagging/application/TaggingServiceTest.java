@@ -123,13 +123,13 @@ class TaggingServiceTest {
     }
 
     @Test
-    @DisplayName("tagIdsOf() returns the ids of the tags of the given sources")
+    @DisplayName("tagIds() returns the ids of the tags matching the filter")
     void shouldReturnTagIdsOfSources() {
         Tag tag = Tag.define(SOURCE, "Žáci", TYPES);
         Set<UUID> ids = Set.of(SOURCE.id());
         when(tagRepository.findAll(TagFilter.all().withSourceIn(KIND, ids))).thenReturn(List.of(tag));
 
-        assertThat(service().tagIdsOf(KIND, ids)).containsExactly(tag.getId());
+        assertThat(service().tagIds(TagFilter.all().withSourceIn(KIND, ids))).containsExactly(tag.getId());
     }
 
     @Test

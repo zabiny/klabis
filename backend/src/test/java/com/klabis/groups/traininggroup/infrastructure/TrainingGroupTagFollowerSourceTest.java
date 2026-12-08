@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup.infrastructure;
 
+import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.UserId;
@@ -24,7 +25,7 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -42,8 +43,8 @@ class TrainingGroupTagFollowerSourceTest {
             new TrainingGroupTagFollowerSource(groups, tagging, legalGuardians);
 
     TrainingGroupTagFollowerSourceTest() {
-        when(tagging.tagIdsOf(eq("TRAINING_GROUP"), any())).thenAnswer(invocation -> {
-            Set<UUID> groupIds = invocation.getArgument(1);
+        when(tagging.tagIds(argThat(filter -> filter != null && "TRAINING_GROUP".equals(filter.sourceKind())))).thenAnswer(invocation -> {
+            Set<UUID> groupIds = invocation.<TagFilter>getArgument(0).sourceIdIn();
             return groupIds.stream().map(tagOfGroup::get).collect(Collectors.toSet());
         });
         when(legalGuardians.wardsOf(any())).thenReturn(Set.of());

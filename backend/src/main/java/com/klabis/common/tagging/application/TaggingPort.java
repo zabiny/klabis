@@ -6,6 +6,7 @@ import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
+import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.users.UserId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
@@ -23,7 +24,7 @@ public interface TaggingPort {
 
     void removeTagOf(TagSource source);
 
-    Set<TagId> tagIdsOf(String kind, Set<UUID> sourceIds);
+    Set<TagId> tagIds(TagFilter filter);
 
     List<Tag> listTags();
 
