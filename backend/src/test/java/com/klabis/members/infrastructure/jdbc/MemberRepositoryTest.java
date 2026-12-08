@@ -1,6 +1,8 @@
 package com.klabis.members.infrastructure.jdbc;
 
+import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
+import com.klabis.members.MemberSuspendedEvent;
 import com.klabis.members.domain.*;
 import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
 import org.jmolecules.ddd.annotation.Repository;
@@ -24,6 +26,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +55,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, statements = "DELETE FROM members.members")
 @ActiveProfiles("test")
+@RecordApplicationEvents
 class MemberRepositoryTest {
 
     @Autowired
@@ -127,6 +132,28 @@ class MemberRepositoryTest {
             assertThat(loaded.getLastModifiedAt()).isNotNull();
             assertThat(loaded.getLastModifiedBy()).isNotNull();
             assertThat(loaded.getVersion()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("domain events")
+    class DomainEvents {
+
+        @Test
+        @DisplayName("saving publishes the member's pending domain events and clears them")
+        void shouldPublishPendingDomainEventsOnSave(ApplicationEvents events) {
+            Member member = memberRepository.save(aMember().build());
+            member.suspend(MemberSuspendMembershipBuilder.builder()
+                    .suspendedBy(new UserId(UUID.randomUUID()))
+                    .reason(DeactivationReason.ODHLASKA)
+                    .build());
+
+            memberRepository.save(member);
+
+            assertThat(events.stream(MemberSuspendedEvent.class))
+                    .extracting(MemberSuspendedEvent::memberId)
+                    .containsExactly(member.getId());
+            assertThat(member.getDomainEvents()).isEmpty();
         }
     }
 

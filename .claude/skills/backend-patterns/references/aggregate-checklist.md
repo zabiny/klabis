@@ -54,6 +54,6 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 
 - [ ] `<Aggregate>TestDataBuilder` and `<Aggregate>Assert`
 - [ ] Domain unit tests, service unit tests
-- [ ] Repository test incl. round-trip (covers the memento)
+- [ ] Repository test incl. round-trip (covers the memento) and domain event publication on save
 - [ ] Controller test on the module's shared `@<Module>WebMvcTest` (incl. security, links/affordances and request/response mapping)
 - [ ] `@CrossModuleTest` (happy path) only if the aggregate takes part in a cross-module flow

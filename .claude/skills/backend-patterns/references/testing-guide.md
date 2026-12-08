@@ -44,7 +44,7 @@ Rules:
 |-----------|-----------|-------|---------|
 | Domain and value object | plain JUnit | Unit | Business rules, invariants, state transitions |
 | Service | `@ExtendWith(MockitoExtension.class)` | Unit | Orchestration; repositories and foreign ports mocked |
-| Repository | `@DataJdbcTest` | Unit | Persistence round-trip (incl. memento mapping), custom queries |
+| Repository | `@DataJdbcTest` | Unit | Persistence round-trip (incl. memento mapping), domain event publication on save, custom queries |
 | Controller (REST adapter) | `@<Module>WebMvcTest` → `testing-webmvc.md` | Unit | HTTP status, request mapping, security (401/403), HAL links/affordances incl. postprocessors |
 | Single-module Spring | `@KlabisModuleTest` | Unit | What needs real wiring inside the module (transactions, listeners, persistence + application together) |
 | Cross-module | `@CrossModuleTest` | Integration | Flows crossing module boundaries |
@@ -61,6 +61,7 @@ Rules:
   ```
   `includeFilters` is needed because the adapters carry jMolecules' own `@Repository`. Autowire the `*RepositoryAdapter`, not the Spring Data interface.
   Every aggregate gets a round-trip test here: save, read back, compare by `usingRecursiveComparison()`, once with all optional fields set and once with them empty (`MemberRepositoryTest.RoundTrip`). This covers the memento mapping; no separate memento test.
+  The repository test also asserts that saving publishes the aggregate's pending domain events and clears them (`@RecordApplicationEvents` + `ApplicationEvents`, `MemberRepositoryTest.DomainEvents`). A higher-layer test that only sees a listener's effect is not enough.
 
 ## Single-module Spring Tests (`@KlabisModuleTest`)
 
