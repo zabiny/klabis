@@ -100,6 +100,16 @@ class LegalGuardianGroupPersistenceTest {
         }
 
         @Test
+        @DisplayName("unfiltered query returns every legal guardian group")
+        void all() {
+            LegalGuardianGroup first = repository.save(LegalGuardianGroup.create(Set.of(NOVAK), CHILD_A));
+            LegalGuardianGroup second = repository.save(LegalGuardianGroup.create(Set.of(SVOBODOVA), CHILD_B));
+
+            assertThat(repository.findAll(LegalGuardianGroupFilter.all())).extracting(LegalGuardianGroup::getId)
+                    .containsExactlyInAnyOrder(first.getId(), second.getId());
+        }
+
+        @Test
         @DisplayName("minorIs finds the group of the child, guardian is not a minor of any group")
         void minorIs() {
             LegalGuardianGroup group = repository.save(LegalGuardianGroup.create(Set.of(NOVAK), CHILD_A));

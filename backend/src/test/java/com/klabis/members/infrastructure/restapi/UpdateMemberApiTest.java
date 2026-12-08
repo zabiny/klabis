@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -89,6 +90,15 @@ class UpdateMemberApiTest {
                 .withEmail("jan.novak@example.com")
                 .withPhone("+420777123456")
                 .withAddress(Address.of("Hlavní 1", "Praha", "11000", Country.of("CZ")))
+                .withChipNumber("98765")
+                .withIdentityCard(IdentityCard.of("OLD123", LocalDate.of(2090, 1, 1)))
+                .withMedicalCourse(MedicalCourse.of(LocalDate.of(2020, 1, 1), Optional.of(LocalDate.of(2090, 1, 1))))
+                .withTrainerLicense(TrainerLicense.of(TrainerLevel.T1, LocalDate.of(2090, 1, 1)))
+                .withRefereeLicense(RefereeLicense.of(RefereeLevel.R1, LocalDate.of(2090, 1, 1)))
+                .withDrivingLicenseGroup(com.klabis.members.domain.DrivingLicenseGroup.B)
+                .withDietaryRestrictions("Gluten free")
+                .withBirthNumber("900101/1234")
+                .withBankAccountNumber("12345/6789")
                 .build();
     }
 
@@ -175,7 +185,7 @@ class UpdateMemberApiTest {
             assertThat(command.nationality()).isEqualTo(Nationality.of("SK"));
             assertThat(command.identityCard()).isEqualTo(IdentityCard.of("NEW987", validity));
             assertThat(command.medicalCourse())
-                    .isEqualTo(MedicalCourse.of(LocalDate.of(2024, 1, 1), java.util.Optional.of(validity)));
+                    .isEqualTo(MedicalCourse.of(LocalDate.of(2024, 1, 1), Optional.of(validity)));
             assertThat(command.trainerLicense()).isEqualTo(TrainerLicense.of(TrainerLevel.T2, validity));
             assertThat(command.refereeLicense()).isEqualTo(RefereeLicense.of(RefereeLevel.R3, validity));
             assertThat(command.drivingLicenseGroup()).isEqualTo(com.klabis.members.domain.DrivingLicenseGroup.A);

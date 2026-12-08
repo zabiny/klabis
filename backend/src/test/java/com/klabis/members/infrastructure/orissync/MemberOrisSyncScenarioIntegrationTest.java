@@ -13,6 +13,7 @@ import com.klabis.common.users.UserService;
 import com.klabis.common.users.domain.AccountStatus;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.ManagementPort;
+import com.klabis.members.domain.MemberUpdateMemberBuilder;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +35,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 /**
- * Wiring of the ORIS sync engine into the members module: discovery creates members. Field mapping
+ * Wiring of the ORIS sync engine into the members module: discovery creates members, a later
+ * ORIS change reaches them, and a Klabis-held chip number is protected as a conflict. Field mapping
  * lives in {@link MemberProjectionMapperTest}.
  */
 @CrossModuleTest(extraIncludes = "sync")
@@ -72,7 +74,7 @@ class MemberOrisSyncScenarioIntegrationTest {
     }
 
     @Test
-    @DisplayName("discovery brings a new ORIS member in with the ORIS registration number and a PENDING_ACTIVATION user, sending no e-mail")
+    @DisplayName("discovery brings a new ORIS member in complete, with the ORIS registration number and a PENDING_ACTIVATION user, sending no e-mail")
     void discoveryBringsNewMemberIn() {
         int orisId = nextOrisId();
         String regNum = regNumOf(orisId);
@@ -85,9 +87,63 @@ class MemberOrisSyncScenarioIntegrationTest {
         assertThat(record.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
         assertThat(managementPort.getMember(memberIdOf(record)).getRegistrationNumber().getValue())
                 .isEqualTo(regNum);
+        assertThat(managementPort.getMember(memberIdOf(record)).isDataIncomplete()).isFalse();
         assertThat(userService.findUserByAnyUsername(regNum))
                 .hasValueSatisfying(user -> assertThat(user.getAccountStatus()).isEqualTo(AccountStatus.PENDING_ACTIVATION));
         assertThat(loggingEmailService().getLastEmailSent()).isEqualTo(lastEmailBefore);
+    }
+
+    @Test
+    @DisplayName("discovery brings in an ORIS member without e-mail and birth number as data-incomplete, with a PENDING_ACTIVATION user, sending no e-mail")
+    void discoveryBringsInMemberWithoutEmailAsDataIncomplete() {
+        int orisId = nextOrisId();
+        String regNum = regNumOf(orisId);
+        Optional<EmailMessage> lastEmailBefore = loggingEmailService().getLastEmailSent();
+        stubClubMembers(memberWithoutEmail(orisId, regNum));
+
+        memberDiscoveryJob.discoverNewMembers();
+
+        SyncRecord record = enrolledRecord(orisId);
+        assertThat(record.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
+        assertThat(managementPort.getMember(memberIdOf(record)).isDataIncomplete()).isTrue();
+        assertThat(userService.findUserByAnyUsername(regNum))
+                .hasValueSatisfying(user -> assertThat(user.getAccountStatus()).isEqualTo(AccountStatus.PENDING_ACTIVATION));
+        assertThat(loggingEmailService().getLastEmailSent()).isEqualTo(lastEmailBefore);
+    }
+
+    @Test
+    @DisplayName("a later ORIS change to a paired member reaches the member record on the next sync pass")
+    void laterOrisChangeReachesMemberRecord() {
+        int orisId = nextOrisId();
+        String regNum = regNumOf(orisId);
+        stubClubMembers(orisClubMember(orisId, regNum, "700000001"));
+        memberDiscoveryJob.discoverNewMembers();
+        SyncRecord enrolled = enrolledRecord(orisId);
+
+        stubClubMembers(orisClubMember(orisId, regNum, "700000002"));
+        SyncRecord afterPass = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
+
+        assertThat(afterPass.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
+        assertThat(managementPort.getMember(memberIdOf(enrolled)).getPhone().value()).isEqualTo("+420700000002");
+    }
+
+    @Test
+    @DisplayName("a chip number entered in Klabis while ORIS holds none becomes a conflict, not a silent clear")
+    void chipNumberEnteredInKlabisBecomesConflictWhenOrisHoldsNone() {
+        int orisId = nextOrisId();
+        stubClubMembers(orisClubMember(orisId, regNumOf(orisId), "700000001"));
+        memberDiscoveryJob.discoverNewMembers();
+        SyncRecord enrolled = enrolledRecord(orisId);
+        MemberId memberId = memberIdOf(enrolled);
+        managementPort.updateMember(memberId, MemberUpdateMemberBuilder
+                .builder(managementPort.prefilledUpdateCommand(memberId))
+                .chipNumber("998877")
+                .build());
+
+        SyncRecord afterPass = synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
+
+        assertThat(afterPass.getStatus()).isEqualTo(SyncStatus.CONFLICT);
+        assertThat(managementPort.getMember(memberId).getChipNumber()).isEqualTo("998877");
     }
 
     private static int nextOrisId() {
@@ -136,6 +192,31 @@ class MemberOrisSyncScenarioIntegrationTest {
                 .phone(phone)
                 .gender("M")
                 .persNum("900115/0000")
+                .nationality("CZ")
+                .si("0")
+                .build();
+    }
+
+    private static ClubMember memberWithoutEmail(int id, String regNum) {
+        return ClubMemberBuilder.builder()
+                .id(id)
+                .userId(1)
+                .regNum(regNum)
+                .memberFrom(LocalDate.of(2019, 8, 7))
+                .memberTo(null)
+                .valid(true)
+                .username("user" + id)
+                .firstName("Petr")
+                .lastName("Bezmailu")
+                .email(null)
+                .street("Bezejmenná 1")
+                .city("Brno")
+                .zip("60000")
+                .country("CZ")
+                .birthday(LocalDate.now().minusYears(30))
+                .phone("+420601000000")
+                .gender("M")
+                .persNum(null)
                 .nationality("CZ")
                 .si("0")
                 .build();

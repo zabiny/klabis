@@ -389,6 +389,36 @@ class MemberRepositoryTest {
     class FindAllMethod {
 
         @Test
+        @DisplayName("should return paginated members")
+        void shouldReturnPaginatedMembers() {
+            for (int i = 1; i <= 5; i++) {
+                memberRepository.save(aMember().withRegistrationNumber("ZBM000" + i).build());
+            }
+
+            Page<Member> page = memberRepository.findAll(MemberFilter.all(), PageRequest.of(0, 2));
+
+            assertThat(page.getContent()).hasSize(2);
+            assertThat(page.getTotalElements()).isEqualTo(5);
+            assertThat(page.getTotalPages()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("should return all members without pagination")
+        void shouldReturnAllMembersWithoutPagination() {
+            memberRepository.save(aMember().withRegistrationNumber("ZBM0501").build());
+            memberRepository.save(aMember().withRegistrationNumber("ZBM1001").build());
+
+            assertThat(memberRepository.findAll()).extracting(m -> m.getRegistrationNumber().getValue())
+                    .containsExactlyInAnyOrder("ZBM0501", "ZBM1001");
+        }
+
+        @Test
+        @DisplayName("should return empty list when no members exist")
+        void shouldReturnEmptyListWhenNoMembersExist() {
+            assertThat(memberRepository.findAll()).isEmpty();
+        }
+
+        @Test
         @DisplayName("should sort members by last name ascending, then by first name ascending")
         void shouldSortMembersByLastName() {
             memberRepository.save(aMember().withRegistrationNumber("ZBM0501").withName("Karel", "Novak").build());

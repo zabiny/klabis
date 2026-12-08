@@ -353,6 +353,31 @@ class LegalGuardianGroupServiceTest {
             assertThat(groupOfMinor(CHILD_A).orElseThrow().getGuardians()).isEqualTo(ids(NOVAK, SVOBODOVA));
         }
 
+        @Test
+        @DisplayName("changeGroupGuardians resolves new guardians and changes the whole group")
+        void changesGroupGuardiansFromInput() {
+            LegalGuardianGroup group = groupOf(Set.of(NOVAK), CHILD_A, CHILD_B);
+            when(legalGuardianPort.resolveGuardians(input)).thenReturn(ids(NOVAK, SVOBODOVA));
+
+            service.changeGroupGuardians(group.getId(), input);
+
+            assertThat(groups.findById(group.getId()).orElseThrow().getGuardians()).isEqualTo(ids(NOVAK, SVOBODOVA));
+        }
+
+    }
+
+    @Nested
+    @DisplayName("listGuardians()")
+    class ListGuardians {
+
+        @Test
+        @DisplayName("returns contacts of the group's guardians")
+        void returnsContacts() {
+            LegalGuardianGroup group = groupOf(Set.of(NOVAK, SVOBODOVA), CHILD_A);
+
+            assertThat(service.listGuardians(group.getId())).extracting(GuardianContact::userId)
+                    .containsExactlyInAnyOrder(NOVAK.userId(), SVOBODOVA.userId());
+        }
     }
 
     @Nested
@@ -388,6 +413,14 @@ class LegalGuardianGroupServiceTest {
     @Nested
     @DisplayName("guardiansOf()")
     class GuardiansOf {
+
+        @Test
+        @DisplayName("returns guardians of the minor's group")
+        void returnsGuardians() {
+            groupOf(Set.of(NOVAK, SVOBODOVA), CHILD_A);
+
+            assertThat(service.guardiansOf(CHILD_A)).isEqualTo(ids(NOVAK, SVOBODOVA));
+        }
 
         @Test
         @DisplayName("returns an empty set for a minor without a group")

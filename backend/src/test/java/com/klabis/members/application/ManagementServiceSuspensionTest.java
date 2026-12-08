@@ -367,6 +367,19 @@ class ManagementServiceSuspensionTest {
             }
 
             @Test
+            @DisplayName("should propagate the rejection of an id that is not a sole guardian group of the member")
+            void shouldRejectGroupWhereMemberIsNotSoleGuardian() {
+                when(memberRepository.findById(guardianId)).thenReturn(Optional.of(testActiveMember));
+                when(legalGuardianCascadePort.minorsOfSoleGuardianGroups(guardianId, Set.of(groupId)))
+                        .thenThrow(new NotSoleGuardianGroupException(groupId));
+
+                assertThatThrownBy(() -> testedSubject.suspendMember(guardianId, command, Set.of(groupId)))
+                        .isInstanceOf(NotSoleGuardianGroupException.class);
+
+                assertNobodySuspended();
+            }
+
+            @Test
             @DisplayName("should skip an already suspended minor and keep its original suspension")
             void shouldSkipAlreadySuspendedMinor() {
                 givenFamilyLoadable();
@@ -447,6 +460,21 @@ class ManagementServiceSuspensionTest {
 
             verify(memberRepository).save(testSuspendedMember);
             verify(userService).resumeUser(testSuspendedMember.getId().toUserId());
+        }
+
+        @Test
+        @DisplayName("should reject resume of already active member")
+        void shouldRejectResumeOfAlreadyActiveMember() {
+            Member activeMember = MemberTestDataBuilder.aMember().withId(testMemberId).build();
+            when(memberRepository.findById(new MemberId(testMemberId))).thenReturn(Optional.of(activeMember));
+
+            var command = MemberResumeMembershipBuilder.builder().resumedBy(new UserId(adminUserId)).build();
+            assertThatThrownBy(() -> testedSubject.resumeMember(new MemberId(testMemberId), command))
+                    .isInstanceOf(MemberAlreadyActiveException.class);
+
+            assertThat(activeMember.isActive()).isTrue();
+            verify(memberRepository, never()).save(any(Member.class));
+            verify(userService, never()).resumeUser(any(UserId.class));
         }
 
     }

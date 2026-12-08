@@ -136,6 +136,15 @@ class MemberTest {
         }
 
         @Test
+        @DisplayName("should register a minor without contacts when guardians are not given (set on the legal guardian group)")
+        void shouldRegisterMinorWithoutContactsWhenGuardiansNotGiven() {
+            Member member = Member.register(minorWithoutOwnContacts());
+
+            assertThat(member.getEmail()).isNull();
+            assertThat(member.getPhone()).isNull();
+        }
+
+        @Test
         @DisplayName("should register a minor without own contacts when the guardians provide them")
         void shouldRegisterMinorWithoutOwnContactsWhenGuardiansCoverThem() {
             Member member = Member.register(minorWithoutOwnContacts(), new GuardianContacts(true, true, true));

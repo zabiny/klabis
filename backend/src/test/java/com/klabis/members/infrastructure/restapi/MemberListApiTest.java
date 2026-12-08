@@ -104,14 +104,19 @@ class MemberListApiTest extends MemberApiTestBase {
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
     void manageCallerSeesManagementFieldsInSummaryItems() throws Exception {
         Member adult = incompleteAdultWithEmail();
-        listReturns(adult);
+        Member minor = minorWithoutContact();
+        listReturns(adult, minor);
 
         mockMvc.perform(getApiMembers())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(item(adult, "email")).value(Matchers.hasItem("jan.novak@example.com")))
                 .andExpect(jsonPath(item(adult, "active")).value(Matchers.hasItem(true)))
                 .andExpect(jsonPath(item(adult, "dataIncomplete")).value(Matchers.hasItem(true)))
-                .andExpect(jsonPath(item(adult, "_templates.suspendMember.method")).value(Matchers.hasItem("POST")));
+                .andExpect(jsonPath(item(adult, "_templates.suspendMember.method")).value(Matchers.hasItem("POST")))
+                .andExpect(jsonPath(item(minor, "displayContact.email.value")).value(Matchers.hasItem("jan@example.com")))
+                .andExpect(jsonPath(item(minor, "displayContact.email.fromGuardian")).value(Matchers.hasItem(true)))
+                .andExpect(jsonPath(item(minor, "displayContact.email.guardianName")).value(Matchers.hasItem("Jan Novák")))
+                .andExpect(jsonPath(item(minor, "displayContact.phone.value")).doesNotExist());
     }
 
     @Test
@@ -149,6 +154,30 @@ class MemberListApiTest extends MemberApiTestBase {
                 pageable.getSort().getOrderFor("lastName").isAscending() &&
                 pageable.getSort().getOrderFor("firstName") != null &&
                 pageable.getSort().getOrderFor("firstName").isAscending()
+        ));
+    }
+
+    @Test
+    @DisplayName("should pass explicit page, size and whitelisted sort parameters to the service")
+    @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
+    void shouldCallServiceWithExplicitPageSizeAndSort() throws Exception {
+        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(getApiMembers()
+                        .param("page", "2")
+                        .param("size", "20")
+                        .param("sort", "firstName,desc")
+                        .param("sort", "registrationNumber,asc"))
+                .andExpect(status().isOk());
+
+        Mockito.verify(managementService).listMembers(any(MemberFilter.class), argThat(pageable ->
+                pageable.getPageNumber() == 2 &&
+                pageable.getPageSize() == 20 &&
+                pageable.getSort().getOrderFor("firstName") != null &&
+                pageable.getSort().getOrderFor("firstName").isDescending() &&
+                pageable.getSort().getOrderFor("registrationNumber") != null &&
+                pageable.getSort().getOrderFor("registrationNumber").isAscending()
         ));
     }
 
@@ -212,6 +241,21 @@ class MemberListApiTest extends MemberApiTestBase {
     }
 
     @Test
+    @DisplayName("HAL+FORMS: collection updateMember template carries inline gender and drivingLicenseGroup options")
+    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    void collectionUpdateMemberTemplateCarriesGenderAndDrivingLicenseInlineOptions() throws Exception {
+        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(getApiMembers())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._templates.updateMember.properties[?(@.name=='gender')].options.inline")
+                        .value(Matchers.hasItem(Matchers.hasItems("MALE", "FEMALE"))))
+                .andExpect(jsonPath("$._templates.updateMember.properties[?(@.name=='drivingLicenseGroup')].options.inline")
+                        .value(Matchers.hasItem(Matchers.hasItems("AM", "T"))));
+    }
+
+    @Test
     @DisplayName("HAL+FORMS: user without MEMBERS_MANAGE should not see registerMember template on collection")
     @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
     void memberShouldNotSeeRegisterMemberTemplateOnCollection() throws Exception {
@@ -230,7 +274,8 @@ class MemberListApiTest extends MemberApiTestBase {
         mockMvc.perform(getApiMembers()
                         .param("sort", "invalidField,asc")
                 )
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(Matchers.containsString("Invalid sort field")));
     }
 
     static Stream<Arguments> permissionsLinkCases() {

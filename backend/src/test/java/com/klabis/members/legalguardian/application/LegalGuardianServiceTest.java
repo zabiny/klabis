@@ -106,6 +106,18 @@ class LegalGuardianServiceTest {
         }
 
         @Test
+        @DisplayName("rejects a guardian without phone")
+        void rejectsMissingPhone() {
+            when(loginNumberSequence.next()).thenReturn("EXT0001");
+            when(userService.createUser(anyString(), any())).thenReturn(USER_ID);
+
+            assertThatThrownBy(() -> service.register(new LegalGuardianPort.NewLegalGuardian(
+                    "Jan", "Novák", "jan@example.com", null)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            verify(legalGuardianRepository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("accepts an e-mail that only a minor member uses")
         void acceptsEmailOfMinorMember() {
             when(memberRepository.findAllByEmail("jan@example.com")).thenReturn(List.of(
@@ -208,6 +220,15 @@ class LegalGuardianServiceTest {
         void createsNothingForChosen() {
             assertThat(service.resolveGuardians(List.of(LegalGuardianPort.GuardianInput.existing(chosen))))
                     .containsExactly(chosen);
+            verify(userService, never()).createUser(anyString(), any());
+        }
+
+        @Test
+        @DisplayName("rejects a new guardian without e-mail")
+        void rejectsNewGuardianWithoutEmail() {
+            assertThatThrownBy(() -> service.resolveGuardians(List.of(LegalGuardianPort.GuardianInput.created(
+                    new LegalGuardianPort.NewLegalGuardian("Jan", "Novák", null, "+420 777 123 456")))))
+                    .isInstanceOf(IllegalArgumentException.class);
             verify(userService, never()).createUser(anyString(), any());
         }
 

@@ -82,6 +82,23 @@ class GuardianEditsMinorApiTest {
     }
 
     @Test
+    @DisplayName("guardian sees the minor's full detail, the guardians link and the PATCH edit template without administrator actions")
+    @WithKlabisMockUser(userId = GUARDIAN_ID, memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ},
+            targetGrants = @TargetGrant(authority = Authority.MEMBERS_EDIT_PROFILE, type = TargetType.MEMBER,
+                    ids = CHILD_ID))
+    void guardianSeesFullDetailAndEditTemplateOfMinor() throws Exception {
+        givenMinor(CHILD_ID);
+
+        getMember(CHILD_ID)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dietaryRestrictions").value("no nuts"))
+                .andExpect(jsonPath("$._links.legalGuardians.href").value(endsWith("/guardians")))
+                .andExpect(jsonPath("$._links.legalGuardianGroup").doesNotExist())
+                .andExpect(jsonPath("$._templates.updateMember.method").value("PATCH"))
+                .andExpect(jsonPath("$._templates.setMemberLegalGuardians").doesNotExist());
+    }
+
+    @Test
     @DisplayName("guardian saves a change of the minor's telephone")
     @WithKlabisMockUser(userId = GUARDIAN_ID, memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ},
             targetGrants = @TargetGrant(authority = Authority.MEMBERS_EDIT_PROFILE, type = TargetType.MEMBER,

@@ -278,4 +278,10 @@ class LegalGuardianGroupTest {
             assertThat(pair.isLastGuardian(NOVAK.userId())).isFalse();
         }
     }
+
+    @Test
+    @DisplayName("type discriminator is LEGAL_GUARDIAN")
+    void discriminator() {
+        assertThat(LegalGuardianGroup.TYPE_DISCRIMINATOR).isEqualTo("LEGAL_GUARDIAN");
+    }
 }

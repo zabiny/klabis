@@ -69,6 +69,20 @@ class MemberSyncAdapterTest {
                 new DefaultOrisClubMembers(orisApiClient, clubKeyAccessor));
     }
 
+    @Test
+    @DisplayName("declares pull-only-creating capabilities, containing sensitive data: no outward write, creates the local side")
+    void declaresPullOnlyCreatingCapabilitiesWithSensitiveData() {
+        var capabilities = adapter.capabilities();
+
+        assertThat(capabilities.readsLocal()).isTrue();
+        assertThat(capabilities.readsExternal()).isTrue();
+        assertThat(capabilities.writesLocal()).isTrue();
+        assertThat(capabilities.writesExternal()).isFalse();
+        assertThat(capabilities.createsLocal()).isTrue();
+        assertThat(capabilities.createsExternal()).isFalse();
+        assertThat(capabilities.containsSensitiveData()).isTrue();
+    }
+
     @Nested
     @DisplayName("createLocal()")
     class CreateLocalMethod {

@@ -146,7 +146,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
 
         mockMvc.perform(getMemberById(nonExistentId))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.type").exists());
+                .andExpect(jsonPath("$.type").exists())
+                .andExpect(jsonPath("$.detail").value(Matchers.containsString(nonExistentId.toString())));
     }
 
     @ParameterizedTest(name = "caller with MEMBERS:MANAGE: {0}")
@@ -398,11 +399,19 @@ class MemberDetailApiTest extends MemberApiTestBase {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
                 .withActive(true)
+                .withDateOfBirth(LocalDate.of(1990, 1, 1))
+                .withDietaryRestrictions("vegan")
                 .build();
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
 
         var result = mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dateOfBirth").value("1990-01-01"))
+                .andExpect(jsonPath("$.dietaryRestrictions").value("vegan"))
+                .andExpect(jsonPath("$.gender").exists())
+                .andExpect(jsonPath("$.missingData").doesNotExist())
+                .andExpect(jsonPath("$._templates.updateMember.method").value("PATCH"))
+                .andExpect(jsonPath("$._templates.updateMember.target").doesNotExist())
                 .andExpect(jsonPath("$._templates.suspendMember").doesNotExist());
 
         for (String reserved : List.of("firstName", "lastName", "dateOfBirth", "gender", "birthNumber", "nationality")) {
@@ -458,6 +467,20 @@ class MemberDetailApiTest extends MemberApiTestBase {
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.trainingGroup").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("member detail never contains ical-token link")
+    @WithKlabisMockUser(username = MEMBER_USERNAME, memberId = "11111111-1111-1111-1111-111111111111", authorities = {Authority.MEMBERS_READ})
+    void memberDetailShouldNotIncludeIcalTokenLink() throws Exception {
+        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        Member member = MemberTestDataBuilder.aMemberWithId(memberId).withActive(true).build();
+        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(member);
+
+        mockMvc.perform(getMemberById(memberId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._links['ical-token']").doesNotExist());
     }
 
     @Test
@@ -562,10 +585,12 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .build();
 
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberCompletenessPort.missingData(eq(member), any())).thenReturn(Set.of(MissingDataItem.ADDRESS));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.address").doesNotExist());
+                .andExpect(jsonPath("$.address").doesNotExist())
+                .andExpect(jsonPath("$.missingData").value(Matchers.hasItem("ADDRESS")));
     }
 
     private Member minorWithoutContact(UUID memberId) {
