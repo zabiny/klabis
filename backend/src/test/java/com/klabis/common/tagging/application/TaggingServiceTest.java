@@ -304,6 +304,25 @@ class TaggingServiceTest {
         }
 
         @Test
+        @DisplayName("tagsOf(refs) resolves all objects with one repository read and orders tags by name")
+        void shouldBatchTagsOfManyObjects() {
+            TaggableRef other = new TaggableRef(TaggableType.EVENT, UUID.randomUUID());
+            TaggableRef untagged = new TaggableRef(TaggableType.CALENDAR_ITEM, UUID.randomUUID());
+            when(tagRepository.findAttachedTagIds(Set.of(event, other, untagged))).thenReturn(java.util.Map.of(
+                    event, Set.of(mine.getId(), foreign.getId()),
+                    other, Set.of(foreign.getId())));
+            selectionResolves(mine, foreign);
+
+            var result = service().tagsOf(Set.of(event, other, untagged));
+
+            assertThat(result.get(event)).containsExactly(
+                    new TagView(mine.getId(), "Dorost"), new TagView(foreign.getId(), "Žáci"));
+            assertThat(result.get(other)).containsExactly(new TagView(foreign.getId(), "Žáci"));
+            assertThat(result.getOrDefault(untagged, List.of())).isEmpty();
+            verify(tagRepository, org.mockito.Mockito.times(1)).findAttachedTagIds(any(Set.class));
+        }
+
+        @Test
         @DisplayName("detachAll() removes every attachment of the object")
         void shouldDetachAll() {
             service().detachAll(event);

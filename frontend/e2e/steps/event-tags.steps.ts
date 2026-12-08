@@ -6,14 +6,11 @@ import {test} from '../support/fixtures';
 import {memberIdentity} from '../support/halApi';
 import {expectActing, personas, type Persona} from '../support/personas';
 import {attachEventTags} from '../support/tagsApi';
+import {expectTags, tagDialog, tagsRow} from '../support/tagsPages';
 import {scenarioPrefix} from '../support/parameters';
 import {click, heading, select, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
-
-const tagsRow = (page: Page) => page.locator('dt', {hasText: /^Štítky$/}).locator('xpath=following-sibling::dd[1]');
-
-const tagDialog = (page: Page) => page.getByRole('dialog');
 
 const openTagEditing = async (page: Page, name: string) => {
     await openEvent(page, name);
@@ -23,11 +20,6 @@ const openTagEditing = async (page: Page, name: string) => {
 
 const saveTags = async (page: Page) => {
     await submit(page, 'Odeslat');
-};
-
-const expectTags = async (page: Page, names: string[]) => {
-    await expect(tagsRow(page)).toBeVisible();
-    await expect(tagsRow(page).locator('span')).toHaveText(names);
 };
 
 Given('event {name} is tagged with {name}', async ({apiAs}, event: string, tag: string) => {

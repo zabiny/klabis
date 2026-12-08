@@ -19,6 +19,7 @@ interface CalendarItem {
     startDate: string;
     endDate: string;
     eventId: string | null;
+    tags?: {id?: string; name?: string}[];
     _links: {
         event?: { href: string };
         self: { href: string };
@@ -255,10 +256,20 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                                             <div
                                                 key={itemIndex}
                                                 onClick={() => handleItemClick(item)}
-                                                className="text-xs bg-accent/15 text-accent p-1 rounded truncate cursor-pointer hover:bg-accent/25 transition-colors"
-                                                title={item.description ? `${item.name}\n${item.description}` : item.name}
+                                                className="text-xs bg-accent/15 text-accent p-1 rounded cursor-pointer hover:bg-accent/25 transition-colors"
                                             >
-                                                {item.name}
+                                                <div
+                                                    className="truncate"
+                                                    title={item.description ? `${item.name}\n${item.description}` : item.name}
+                                                >
+                                                    {item.name}
+                                                </div>
+                                                {item.tags && item.tags.length > 0 && (
+                                                    <div data-testid="calendar-item-tags"
+                                                         className="mt-0.5 break-words text-text-secondary">
+                                                        {item.tags.map(tag => tag.name).join(', ')}
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>

@@ -18,6 +18,7 @@ import org.springframework.util.Assert;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -125,6 +126,19 @@ class TaggingService implements TaggingPort {
         return tagRepository.findAll(TagFilter.all().withIdIn(uuids(attached))).stream()
                 .map(TaggingService::toView)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Map<TaggableRef, List<TagView>> tagsOf(Set<TaggableRef> objects) {
+        Map<TaggableRef, Set<TagId>> attached = tagRepository.findAttachedTagIds(objects);
+        Set<TagId> allTagIds = attached.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
+        List<TagView> byName = tagRepository.findAll(TagFilter.all().withIdIn(uuids(allTagIds))).stream()
+                .map(TaggingService::toView)
+                .toList();
+        return attached.entrySet().stream().collect(Collectors.toUnmodifiableMap(
+                Map.Entry::getKey,
+                entry -> byName.stream().filter(view -> entry.getValue().contains(view.id())).toList()));
     }
 
     private void requireTagsForType(Set<TagId> selected, TaggableType type) {

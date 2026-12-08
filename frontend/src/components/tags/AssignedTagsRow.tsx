@@ -8,11 +8,11 @@ import {labels} from '../../localization';
 
 type AssignedTag = components['schemas']['AssignedTagResponse'];
 
-interface EventTagsRowProps {
+interface AssignedTagsRowProps {
     tagsLink: Link | Link[];
 }
 
-export const EventTagsRow = ({tagsLink}: EventTagsRowProps): ReactElement | null => {
+export const AssignedTagsRow = ({tagsLink}: AssignedTagsRowProps): ReactElement | null => {
     const href = toHref(asLinkArray(tagsLink)[0]);
     const {data: tags} = useAuthorizedQuery<AssignedTag[]>(href);
 

@@ -138,6 +138,25 @@ class TagRepositoryAdapterTest {
     }
 
     @Test
+    @DisplayName("findAttachedTagIds for many objects returns tags per object of either type")
+    void shouldFindAttachedTagIdsForManyObjects() {
+        Tag first = tagRepository.save(define("Žáci"));
+        Tag second = tagRepository.save(define("Dorost"));
+        TaggableRef event = new TaggableRef(TaggableType.EVENT, UUID.randomUUID());
+        TaggableRef item = new TaggableRef(TaggableType.CALENDAR_ITEM, UUID.randomUUID());
+        TaggableRef untagged = new TaggableRef(TaggableType.EVENT, UUID.randomUUID());
+        tagRepository.replaceAttachments(event, Set.of(first.getId(), second.getId()));
+        tagRepository.replaceAttachments(item, Set.of(first.getId()));
+
+        var result = tagRepository.findAttachedTagIds(Set.of(event, item, untagged));
+
+        assertThat(result.get(event)).containsExactlyInAnyOrder(first.getId(), second.getId());
+        assertThat(result.get(item)).containsExactly(first.getId());
+        assertThat(result).doesNotContainKey(untagged);
+        assertThat(tagRepository.findAttachedTagIds(Set.<TaggableRef>of())).isEmpty();
+    }
+
+    @Test
     @DisplayName("findObjectIdsAttachedToAny returns objects of the given type carrying any of the tags")
     void shouldFindObjectIdsAttachedToAny() {
         Tag first = tagRepository.save(define("Žáci"));

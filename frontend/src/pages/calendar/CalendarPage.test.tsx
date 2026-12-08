@@ -289,6 +289,48 @@ describe('CalendarPage Component', () => {
         });
     });
 
+    describe('Tags line', () => {
+        const calendarItem = (tags?: {id: string; name: string}[]) => ({
+            id: '123e4567-e89b-12d3-a456-426614174001',
+            name: 'Soustředění',
+            description: null,
+            startDate: '2025-06-15',
+            endDate: '2025-06-15',
+            eventId: null,
+            ...(tags ? {tags} : {}),
+            _links: {self: {href: '/api/calendar-items/123e4567-e89b-12d3-a456-426614174001'}},
+        });
+
+        it('lists all tags under the item name without truncating or clipping', () => {
+            const tags = ['Dorost', 'Žáci', 'Elite', 'Veteráni', 'Přípravka'].map((name, i) => ({id: `t${i}`, name}));
+            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData([calendarItem(tags)])));
+
+            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-06-15');
+
+            const line = screen.getByTestId('calendar-item-tags');
+            expect(line).toHaveTextContent('Dorost, Žáci, Elite, Veteráni, Přípravka');
+            expect(line).toHaveClass('break-words');
+            expect(line.className).not.toMatch(/truncate|line-clamp|overflow-hidden|whitespace-nowrap/);
+            expect(line.closest('[class*="truncate"]')).toBeNull();
+        });
+
+        it('shows no tag line for an untagged item', () => {
+            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData([calendarItem()])));
+
+            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-06-15');
+
+            expect(screen.queryByTestId('calendar-item-tags')).not.toBeInTheDocument();
+        });
+
+        it('shows no tag line when the embedded tags are empty', () => {
+            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData([calendarItem([])])));
+
+            renderWithRouter(<CalendarPage/>, '/calendar?referenceDate=2025-06-15');
+
+            expect(screen.queryByTestId('calendar-item-tags')).not.toBeInTheDocument();
+        });
+    });
+
     describe('Navigation via HalLinks', () => {
         it('should update calendar when referenceDate changes via URL navigation', () => {
             mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));

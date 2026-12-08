@@ -14,7 +14,9 @@ import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -75,6 +77,20 @@ class TagRepositoryAdapter implements TagRepository {
                 .list().stream()
                 .map(TagId::new)
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Override
+    public Map<TaggableRef, Set<TagId>> findAttachedTagIds(Set<TaggableRef> objects) {
+        Map<TaggableRef, Set<TagId>> result = new HashMap<>();
+        objects.stream().collect(Collectors.groupingBy(TaggableRef::type)).forEach((type, refs) ->
+                jdbcClient.sql("SELECT tag_id, object_id FROM common.tag_attachments WHERE object_type = :type AND object_id IN (:ids)")
+                        .param("type", type.name())
+                        .param("ids", refs.stream().map(TaggableRef::id).toList())
+                        .query((rs, rowNum) -> Map.entry(rs.getObject("object_id", UUID.class), rs.getObject("tag_id", UUID.class)))
+                        .list()
+                        .forEach(row -> result.computeIfAbsent(new TaggableRef(type, row.getKey()), key -> new java.util.HashSet<>())
+                                .add(new TagId(row.getValue()))));
+        return Map.copyOf(result);
     }
 
     @Override

@@ -15,6 +15,7 @@ import {GenericHalPage} from "./pages/GenericHalPage.tsx";
 import HomePage from "./pages/HomePage.tsx";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage.tsx";
 import CalendarPage from "./pages/calendar/CalendarPage.tsx";
+import CalendarItemDetailPage from "./pages/calendar/CalendarItemDetailPage.tsx";
 import {SandplacePage} from "./pages/HalNavigatorPage.tsx";
 import {EventsPage} from "./pages/events/EventsPage.tsx";
 import {EventDetailPage} from "./pages/events/EventDetailPage.tsx";
@@ -103,6 +104,7 @@ function App() {
                                 <Route index path="/" element={<HomePage/>}/>
                                 <Route path="/index.html" element={<HomePage/>}/>
                                 <Route path="/calendar-items" element={<CalendarPage/>}/>
+                                <Route path="/calendar-items/:id" element={<CalendarItemDetailPage/>}/>
                                 <Route path="/members/:memberId/account" element={<MemberAccountManagePage/>}/>
                                 <Route path="/members" element={<MembersPage/>}/>
                                 <Route path="/members/:id" element={<MemberDetailPage/>}/>

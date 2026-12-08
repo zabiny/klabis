@@ -4,6 +4,11 @@ import com.klabis.calendar.CalendarItemId;
 import com.klabis.calendar.CalendarItemKind;
 import com.klabis.calendar.CalendarItemTestDataBuilder;
 import com.klabis.calendar.domain.*;
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TagView;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventScheduleQuery;
 import com.klabis.members.MemberId;
@@ -19,6 +24,7 @@ import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -42,11 +48,14 @@ class CalendarManagementServiceTest {
     @Mock
     private EventScheduleQuery eventScheduleQuery;
 
+    @Mock
+    private TaggingPort taggingPort;
+
     private CalendarManagementService testedSubject;
 
     @BeforeEach
     void setUp() {
-        testedSubject = new CalendarManagementService(calendarRepository, eventScheduleQuery);
+        testedSubject = new CalendarManagementService(calendarRepository, eventScheduleQuery, taggingPort);
     }
 
     @Nested
@@ -427,9 +436,10 @@ class CalendarManagementServiceTest {
 
             when(calendarRepository.findById(any())).thenReturn(Optional.of(manualItem));
 
-            testedSubject.deleteCalendarItem(new CalendarItemId(calendarItemId));
+            testedSubject.deleteCalendarItem(manualItem.getId());
 
             verify(calendarRepository).delete(manualItem);
+            verify(taggingPort).detachAll(new TaggableRef(TaggableType.CALENDAR_ITEM, manualItem.getId().value()));
         }
 
         @Test
@@ -456,6 +466,81 @@ class CalendarManagementServiceTest {
 
             assertThatThrownBy(() -> testedSubject.deleteCalendarItem(new CalendarItemId(calendarItemId)))
                     .isInstanceOf(CalendarNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("tags")
+    class TagTests {
+
+        private final TagId tag = TagId.generate();
+
+        @Test
+        @DisplayName("changeItemTags tags a manual item as CALENDAR_ITEM")
+        void shouldChangeTagsOfManualItem() {
+            ManualCalendarItem manual = CalendarItemTestDataBuilder.aCalendarItem().buildManual();
+            when(calendarRepository.findById(manual.getId())).thenReturn(Optional.of(manual));
+
+            testedSubject.changeItemTags(manual.getId(), Set.of(tag));
+
+            verify(taggingPort).changeTags(new TaggableRef(TaggableType.CALENDAR_ITEM, manual.getId().value()), Set.of(tag));
+        }
+
+        @Test
+        @DisplayName("changeItemTags refuses an event-linked item")
+        void shouldRefuseEventLinkedItem() {
+            UUID eventId = UUID.randomUUID();
+            EventCalendarItem linked = CalendarItemTestDataBuilder.aCalendarItem().buildEventLinked(eventId);
+            when(calendarRepository.findById(linked.getId())).thenReturn(Optional.of(linked));
+
+            assertThatThrownBy(() -> testedSubject.changeItemTags(linked.getId(), Set.of(tag)))
+                    .isInstanceOf(CalendarItemReadOnlyException.class);
+            verifyNoInteractions(taggingPort);
+        }
+
+        @Test
+        @DisplayName("changeItemTags fails for an unknown item")
+        void shouldFailForUnknownItem() {
+            CalendarItemId id = new CalendarItemId(UUID.randomUUID());
+            when(calendarRepository.findById(id)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> testedSubject.changeItemTags(id, Set.of(tag)))
+                    .isInstanceOf(CalendarNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("assignedTagSelection returns the attached tags the caller may assign")
+        void shouldReturnAssignableAttachedTags() {
+            ManualCalendarItem manual = CalendarItemTestDataBuilder.aCalendarItem().buildManual();
+            TagId foreign = TagId.generate();
+            when(calendarRepository.findById(manual.getId())).thenReturn(Optional.of(manual));
+            when(taggingPort.assignableTags(TaggableType.CALENDAR_ITEM)).thenReturn(Set.of(tag));
+            when(taggingPort.tagsOf(new TaggableRef(TaggableType.CALENDAR_ITEM, manual.getId().value())))
+                    .thenReturn(List.of(new TagView(tag, "Žáci"), new TagView(foreign, "Dorost")));
+
+            assertThat(testedSubject.assignedTagSelection(manual.getId())).containsExactly(tag);
+        }
+
+        @Test
+        @DisplayName("tagsOfItems reads the tags of all items with one batch call, event items by their event")
+        void shouldReadTagsWithOneBatchCall() {
+            ManualCalendarItem manual = CalendarItemTestDataBuilder.aCalendarItem().buildManual();
+            UUID eventId = UUID.randomUUID();
+            EventCalendarItem eventDate = CalendarItemTestDataBuilder.aCalendarItem().buildEventLinked(eventId);
+            EventCalendarItem deadline = CalendarItemTestDataBuilder.aCalendarItem().buildRegistrationDeadlineLinked(eventId);
+            TaggableRef manualRef = new TaggableRef(TaggableType.CALENDAR_ITEM, manual.getId().value());
+            TaggableRef eventRef = new TaggableRef(TaggableType.EVENT, eventId);
+            TagView view = new TagView(tag, "Žáci");
+            when(taggingPort.tagsOf(Set.of(manualRef, eventRef)))
+                    .thenReturn(Map.of(manualRef, List.of(view), eventRef, List.of(view)));
+
+            var result = testedSubject.tagsOfItems(List.of(manual, eventDate, deadline));
+
+            assertThat(result).containsOnlyKeys(manual.getId(), eventDate.getId(), deadline.getId());
+            assertThat(result.get(eventDate.getId())).containsExactly(view);
+            assertThat(result.get(deadline.getId())).containsExactly(view);
+            assertThat(result.get(manual.getId())).containsExactly(view);
+            verify(taggingPort, org.mockito.Mockito.times(1)).tagsOf(any(Set.class));
         }
     }
 }

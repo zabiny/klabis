@@ -107,6 +107,8 @@ paths:
     $ref: './calendar.yaml#/paths/~1api~1calendar-items'
   /api/calendar-items/{id}:
     $ref: './calendar.yaml#/paths/~1api~1calendar-items~1{id}'
+  /api/calendar-items/{id}/tags:
+    $ref: './calendar.yaml#/paths/~1api~1calendar-items~1{id}~1tags'
   /api/me/ical-token:
     $ref: './calendar.yaml#/paths/~1api~1me~1ical-token'
   # Outside /api/ and not HAL: text/calendar feed authenticated by a ?token= query parameter.

@@ -23,8 +23,8 @@ import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
 import {EventSiPolicyFields} from '../../components/events/EventSiPolicyFields.tsx';
-import {EventTagsRow} from '../../components/events/EventTagsRow.tsx';
-import {eventTagsFieldsFactory} from '../../components/events/eventTagsFieldsFactory.tsx';
+import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
+import {tagsFieldsFactory} from '../../components/tags/tagsFieldsFactory.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
@@ -183,7 +183,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const [registrationDialogTarget, setRegistrationDialogTarget] = useState<HalLink | null>(null);
     const [transactionDialogAccount, setTransactionDialogAccount] = useState<HalLink | null>(null);
     const [newRegistrationTarget, setNewRegistrationTarget] = useState<HalLink | null>(null);
-    const changeTagsDialog = useTemplateDialog({fieldsFactory: eventTagsFieldsFactory, onSubmitSuccess: () => refetch()});
+    const changeTagsDialog = useTemplateDialog({fieldsFactory: tagsFieldsFactory, onSubmitSuccess: () => refetch()});
 
     const event = resourceData;
     const statusVariant = event.status ? (STATUS_VARIANT[event.status] ?? 'default') : 'default';
@@ -403,7 +403,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 {ri('coordinators')}
                             </DetailRow>
                         )}
-                        {!isEditing && tagsLink && <EventTagsRow tagsLink={tagsLink}/>}
+                        {!isEditing && tagsLink && <AssignedTagsRow tagsLink={tagsLink}/>}
                         {!isEditing && resourceData._links?.coordinator && (
                             <DetailRow label={labels.fields.coordinators}>
                                 <div className="flex flex-col gap-1">

@@ -81,7 +81,7 @@
 
 ## 4. Tags on calendar items
 
-- [ ] 4.1 Calendar (D4, D10):
+- [x] 4.1 Calendar (D4, D10):
   - `changeItemTags` for manual items, and `detachAll` on delete.
   - `GET /api/calendar-items/{id}/tags` returns the prefill.
   - `PUT /api/calendar-items/{id}/tags`.
@@ -95,11 +95,11 @@
     - the detail links for event, deadline and manual items;
     - embedded tags on event, deadline and manual items in the list.
   - Also verify with a service test that the list makes a single batch call.
-- [ ] 4.2 Frontend calendar:
+- [x] 4.2 Frontend calendar:
   - Unshortened tag line under the item name in the month grid, read from the embedded `tags`.
   - "Štítky" row and "Upravit štítky" dialog on the calendar item detail.
   - Verify with unit tests (the line wraps and is not truncated, an untagged item has no line, the dialog appears only on manual items), then run `npm run lint` and `npm run build`.
-- [ ] 4.3 E2E: scenarios of "Calendar Items Show Tags" and "Edit Tags of Manual Calendar Item", and the calendar part of "Renamed training group renames its tag". Verify by running them locally.
+- [x] 4.3 E2E: scenarios of "Calendar Items Show Tags" and "Edit Tags of Manual Calendar Item", and the calendar part of "Renamed training group renames its tag". Verify by running them locally.
 
 ## 5. Calendar: "Moje skupiny"
 

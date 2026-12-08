@@ -9,6 +9,7 @@ import com.klabis.common.tagging.domain.Tag;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,4 +37,6 @@ public interface TaggingPort {
     List<TagView> options(TaggableType type);
 
     List<TagView> tagsOf(TaggableRef object);
+
+    Map<TaggableRef, List<TagView>> tagsOf(Set<TaggableRef> objects);
 }
