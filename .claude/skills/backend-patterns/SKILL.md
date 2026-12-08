@@ -2,7 +2,7 @@
 name: backend-patterns
 description: Klabis backend Java conventions. Use whenever implementing, modifying or fixing backend code — aggregates, application ports/services, spec-first controllers implementing generated *Api interfaces, HAL links/affordances/HAL-FORMS options, PATCH with JsonNullable, DTO converters, mementos/repositories, domain events, authorization and field-level security, notification types, sync adapters, or backend tests (@WebMvcTest, @KlabisModuleTest). Authoritative for HalResponseContext, klabisAfford, ConversionService converters, @HasAuthority/@TargetId and the memento pattern.
 user-invocable: false
-version: 0.17.0
+version: 0.18.0
 ---
 
 # Klabis Backend Patterns
@@ -29,7 +29,7 @@ The layer being changed decides what to load. Read the matching file **before** 
 | Adding a whole new aggregate end-to-end | `references/aggregate-checklist.md` (walks every layer in order) |
 | Adding a notification type (feed, push, e-mail) | `references/notification-types.md` |
 | Plugging a new entity into the `sync` engine (`SynchronizationAdapter`, projections) | `references/synchronization-adapter.md` |
-| Writing tests: levels, mocking rules, domain/service/repository/converter tests | `references/testing-guide.md` |
+| Writing tests: levels, mocking rules, domain/service/repository tests | `references/testing-guide.md` |
 | Controller tests (`@<Module>WebMvcTest`, `*WebMvcMockitoBeans`) | `references/testing-webmvc.md` |
 
 Adding a REST endpoint also means editing the OpenAPI spec — the `klabis-api-spec` skill covers that side.

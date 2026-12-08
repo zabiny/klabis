@@ -5,7 +5,7 @@ Test levels, mocking rules and per-layer conventions. Controller tests (`@<Modul
 
 ## Contents
 - Test levels & placement
-- Per-layer tests (domain, service, repository, memento, converter)
+- Per-layer tests (domain, service, repository)
 - `@KlabisModuleTest`, `@CrossModuleTest`
 - Security: `@WithKlabisMockUser`
 - Test data
@@ -17,11 +17,12 @@ Each behaviour is tested **once, at the lowest level that can verify it**.
 
 | Level | Scope | Backend | Frontend |
 |-------|-------|---------|----------|
-| Unit | Confined to one module, with or without Spring | domain/service tests (no Spring), `@DataJdbcTest`, converter tests, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` | component, hook and util tests |
+| Unit | Confined to one module, with or without Spring | domain/service tests (no Spring), `@DataJdbcTest`, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` | component, hook and util tests |
 | Integration | Backend: real application/domain logic of >1 module. Frontend: Page tests | `@CrossModuleTest`, `@KlabisModuleTest` with business modules in `extraIncludes` / `ALL_DEPENDENCIES` | page tests |
 | End-to-end | Backend + frontend together | — | playwright-bdd scenarios in `frontend/e2e` |
 
 Rules:
+- **Test only public entry points.** A test calls an entry point of its layer: aggregate or value object, primary port (service), repository adapter, controller (REST API), listener, relationship source. Converters, mappers, mementos and other internal helpers get no dedicated test; they are verified through the entry point that uses them (request/response mapping in the `@<Module>WebMvcTest`, persistence round-trip in the repository test). Tests must survive replacing such a class.
 - **Most tests are unit tests.** Business rules, invariants, validation, edge cases, error branches, security (401/403), response shape and HAL links/affordances all belong at unit level.
 - **Mock only boundaries.** A unit test may mock only:
   - layer boundaries inside the module: secondary ports (repositories, `@Port`) in application tests and primary ports in REST adapter tests. The real implementation behind the mock (e.g. the repository adapter) gets its own unit test.
@@ -43,7 +44,7 @@ Rules:
 |-----------|-----------|-------|---------|
 | Domain and value object | plain JUnit | Unit | Business rules, invariants, state transitions |
 | Service | `@ExtendWith(MockitoExtension.class)` | Unit | Orchestration; repositories and foreign ports mocked |
-| Repository | `@DataJdbcTest` | Unit | CRUD, custom queries |
+| Repository | `@DataJdbcTest` | Unit | Persistence round-trip (incl. memento mapping), custom queries |
 | Controller (REST adapter) | `@<Module>WebMvcTest` → `testing-webmvc.md` | Unit | HTTP status, request mapping, security (401/403), HAL links/affordances incl. postprocessors |
 | Single-module Spring | `@KlabisModuleTest` | Unit | What needs real wiring inside the module (transactions, listeners, persistence + application together) |
 | Cross-module | `@CrossModuleTest` | Integration | Flows crossing module boundaries |
@@ -59,13 +60,7 @@ Rules:
   @ActiveProfiles("test")
   ```
   `includeFilters` is needed because the adapters carry jMolecules' own `@Repository`. Autowire the `*RepositoryAdapter`, not the Spring Data interface.
-- **Memento:** every memento gets a round-trip test (`MemberMementoTest`): `from(aggregate).toAggregate()` equals the original by `usingRecursiveComparison()`, once with all optional fields set and once with them empty.
-- **Converter:** use a plain Spring context with only the generated impl, no MVC slice. Cover the relevant domain states (active/suspended, adult/minor, optional fields present or absent).
-  ```java
-  @ExtendWith(SpringExtension.class)
-  @Import({MemberDetailsConverterImpl.class})
-  class MemberMappingTests { @Autowired MemberDetailsConverter detailsConverter; … }
-  ```
+  Every aggregate gets a round-trip test here: save, read back, compare by `usingRecursiveComparison()`, once with all optional fields set and once with them empty (`MemberRepositoryTest.RoundTrip`). This covers the memento mapping; no separate memento test.
 
 ## Single-module Spring Tests (`@KlabisModuleTest`)
 

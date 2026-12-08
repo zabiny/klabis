@@ -16,7 +16,7 @@ graph TD
 
 | Level | Scope | Backend | Frontend |
 |-------|-------|---------|----------|
-| Unit | Confined to one module | domain/service tests (no Spring), `@DataJdbcTest`, converter tests, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` | component, hook and util tests |
+| Unit | Confined to one module | domain/service tests (no Spring), `@DataJdbcTest`, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` | component, hook and util tests |
 | Integration | Backend: real application/domain logic of more than one module. Frontend: Page tests | `@CrossModuleTest`, `@KlabisModuleTest` with business modules in `extraIncludes` / `ALL_DEPENDENCIES` | Page tests (`src/pages/**`) |
 | End-to-end | Backend and frontend together | — | playwright-bdd scenarios (`frontend/e2e`) |
 
@@ -72,7 +72,7 @@ Whenever a branch leads to a higher level, check the rule above — the behaviou
 | Unit — domain | Registration deadline, duplicate registration, category rules |
 | Unit — service | Repository and member lookup (other module's primary port) mocked; correct aggregate method called and saved |
 | Unit — `@EventsWebMvcTest` | Request mapping, 401/403, response shape, `register`/`unregister` affordances |
-| Unit — `@DataJdbcTest` | Registration persisted and loaded, memento round-trip |
+| Unit — `@DataJdbcTest` | Registration persisted and loaded, repository round-trip (covers the memento) |
 | Integration — `@CrossModuleTest` | Registering a member resolves member data from `members` through the real `Members` port |
 | Unit — frontend component | Registration form fields, validation, disabled states |
 | Integration — frontend Page | Event detail page shows the registration button and opens the form |
