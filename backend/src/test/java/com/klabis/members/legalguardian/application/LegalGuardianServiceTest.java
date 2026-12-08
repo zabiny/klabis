@@ -106,14 +106,12 @@ class LegalGuardianServiceTest {
         }
 
         @Test
-        @DisplayName("rejects a guardian without phone")
+        @DisplayName("rejects a guardian without phone before creating their user account")
         void rejectsMissingPhone() {
-            when(loginNumberSequence.next()).thenReturn("EXT0001");
-            when(userService.createUser(anyString(), any())).thenReturn(USER_ID);
-
             assertThatThrownBy(() -> service.register(new LegalGuardianPort.NewLegalGuardian(
                     "Jan", "Novák", "jan@example.com", null)))
                     .isInstanceOf(IllegalArgumentException.class);
+            verify(userService, never()).createUser(anyString(), any());
             verify(legalGuardianRepository, never()).save(any());
         }
 
