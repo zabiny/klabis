@@ -2,6 +2,10 @@ package com.klabis.members.domain;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -9,17 +13,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("Country Value Object Tests")
 class CountryTest {
 
-    @Test
-    @DisplayName("Should create country from valid two-letter code")
-    void shouldCreateFromValidCode() {
-        assertThat(Country.of("CZ").code()).isEqualTo("CZ");
-    }
-
-    @Test
+    @ParameterizedTest(name = "'{0}' is normalized to {1}")
+    @CsvSource({"cz, CZ", "'  sk ', SK"})
     @DisplayName("Should normalize lower-case and padded code to upper case")
-    void shouldNormalizeToUpperCase() {
-        assertThat(Country.of("cz").code()).isEqualTo("CZ");
-        assertThat(Country.of("  sk ").code()).isEqualTo("SK");
+    void shouldNormalizeToUpperCase(String input, String expected) {
+        assertThat(Country.of(input).code()).isEqualTo(expected);
     }
 
     @Test
@@ -29,26 +27,23 @@ class CountryTest {
         assertThat(Country.of("CZ")).isNotEqualTo(Country.of("SK"));
     }
 
-    @Test
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
     @DisplayName("Should reject null and blank code")
-    void shouldRejectNullAndBlank() {
-        assertThatThrownBy(() -> Country.of(null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Country is required");
-        assertThatThrownBy(() -> Country.of("   "))
+    void shouldRejectNullAndBlank(String code) {
+        assertThatThrownBy(() -> Country.of(code))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Country is required");
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"C", "CZE", "C1", "12", "C-", "C Z"})
     @DisplayName("Should reject malformed codes")
-    void shouldRejectMalformedCodes() {
-        for (String code : new String[]{"C", "CZE", "C1", "12", "C-", "C Z"}) {
-            assertThatThrownBy(() -> Country.of(code))
-                    .as(code)
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("existing country");
-        }
+    void shouldRejectMalformedCodes(String code) {
+        assertThatThrownBy(() -> Country.of(code))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("existing country");
     }
 
     @Test
@@ -59,18 +54,11 @@ class CountryTest {
                 .hasMessageContaining("existing country");
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"CZ", "SK", "FR"})
     @DisplayName("Should accept codes of existing countries")
-    void shouldAcceptExistingCountries() {
-        for (String code : new String[]{"CZ", "SK", "FR"}) {
-            assertThat(Country.of(code).code()).isEqualTo(code);
-        }
-    }
-
-    @Test
-    @DisplayName("toString returns the code")
-    void toStringReturnsCode() {
-        assertThat(Country.of("cz").toString()).isEqualTo("CZ");
+    void shouldAcceptExistingCountries(String code) {
+        assertThat(Country.of(code).code()).isEqualTo(code);
     }
 
     @Test

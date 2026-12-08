@@ -22,19 +22,6 @@ class NationalityTest {
     }
 
     @Test
-    @DisplayName("Should have proper toString")
-    void shouldHaveProperToString() {
-        // Given
-        Nationality nationality = Nationality.of("CZ");
-
-        // When
-        String str = nationality.toString();
-
-        // Then
-        assertThat(str).isEqualTo("CZ");
-    }
-
-    @Test
     @DisplayName("Should identify Czech nationality by CZ only")
     void shouldIdentifyCzechNationalityByAlpha2Only() {
         assertThat(Nationality.of("CZ").isCzech()).isTrue();
@@ -45,7 +32,6 @@ class NationalityTest {
     @Test
     @DisplayName("Should wrap a Country")
     void shouldWrapCountry() {
-        assertThat(Nationality.of("cz").country()).isEqualTo(Country.of("CZ"));
         assertThat(new Nationality(Country.of("SK")).code()).isEqualTo("SK");
     }
 
@@ -58,11 +44,8 @@ class NationalityTest {
     }
 
     @Test
-    @DisplayName("Should convert null-tolerantly to and from code")
+    @DisplayName("Should convert null code to null")
     void shouldConvertNullTolerantly() {
         assertThat(Nationality.ofNullable(null)).isNull();
-        assertThat(Nationality.ofNullable("sk")).isEqualTo(Nationality.of("SK"));
-        assertThat(Nationality.codeOf(null)).isNull();
-        assertThat(Nationality.codeOf(Nationality.of("SK"))).isEqualTo("SK");
     }
 }

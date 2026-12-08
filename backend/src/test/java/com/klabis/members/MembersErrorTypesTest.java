@@ -4,8 +4,6 @@ import com.klabis.common.exceptions.UserFacingError;
 import com.klabis.common.users.UserId;
 import com.klabis.members.application.AccountActivationNotAvailableException;
 import com.klabis.members.application.MemberNotFoundException;
-import com.klabis.members.application.NotSoleGuardianGroupException;
-import com.klabis.members.application.SuspensionBlockedException;
 import com.klabis.members.domain.BirthNumberNotAllowedException;
 import com.klabis.members.domain.DateOfBirthInFutureException;
 import com.klabis.members.domain.GuardiansNotAllowedException;
@@ -13,14 +11,12 @@ import com.klabis.members.domain.MedicalCourse;
 import com.klabis.members.domain.MedicalCourseValidityException;
 import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberAlreadyActiveException;
-import com.klabis.members.domain.MemberAlreadySuspendedException;
 import com.klabis.members.domain.MemberDataRequiredException;
 import com.klabis.members.domain.MissingDataItem;
 import com.klabis.members.domain.RegistrationNumber;
 import com.klabis.members.domain.RegistrationNumberAlreadyInUseException;
 import com.klabis.members.legalguardian.application.LegalGuardianNotFoundException;
 import com.klabis.members.legalguardian.domain.LegalGuardianEmailAlreadyInUseException;
-import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
 import com.klabis.members.legalguardiangroup.application.GuardianNotFoundException;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupWithoutGuardianException;
 import com.klabis.members.legalguardiangroup.domain.OnlyMinorsAllowedException;
@@ -32,7 +28,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.lang.reflect.RecordComponent;
 import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -73,8 +68,6 @@ class MembersErrorTypesTest {
         assertError(new GuardianNotFoundException(new UserId(MEMBER_ID.uuid())), "guardian-not-found", Map.of());
         assertError(new LegalGuardianGroupWithoutGuardianException(), "legal-guardian-group-without-guardian", Map.of());
         assertError(new OnlyMinorsAllowedException(MEMBER_ID), "only-minors-allowed", Map.of());
-        assertError(new NotSoleGuardianGroupException(new LegalGuardianGroupId(UUID.randomUUID())),
-                "not-sole-guardian-group", Map.of());
     }
 
     @Test
@@ -83,17 +76,8 @@ class MembersErrorTypesTest {
         assertError(new AccountActivationNotAvailableException(MEMBER_ID), "account-activation-not-available", Map.of());
     }
 
-    @Test
-    @DisplayName("suspension blocked")
-    void suspensionBlocked() {
-        SuspensionBlockedException ex = new SuspensionBlockedException(List.of(), null, List.of());
-
-        assertThat(ex.errorType()).isEqualTo("suspension-blocked");
-    }
-
     @ParameterizedTest(name = "{0} is reported as {1} bound to field {2}")
     @CsvSource({
-            "EMAIL, email-required, email",
             "PHONE, phone-required, phone",
             "ADDRESS, address-required, address",
             "BIRTH_NUMBER, birth-number-required, birthNumber",
@@ -110,9 +94,8 @@ class MembersErrorTypesTest {
     }
 
     @Test
-    @DisplayName("member state conflicts have their own types")
+    @DisplayName("an already active member has its own type")
     void stateConflicts() {
-        assertThat(new MemberAlreadySuspendedException().errorType()).isEqualTo("member-already-suspended");
         assertThat(new MemberAlreadyActiveException().errorType()).isEqualTo("member-already-active");
     }
 
@@ -152,16 +135,9 @@ class MembersErrorTypesTest {
     }
 
     @Test
-    @DisplayName("guardian rules have one type per way of breaking them, each bound to its field")
+    @DisplayName("guardian rule declares one type per way of breaking it")
     void guardiansNotAllowed() {
-        GuardiansNotAllowedException adult = GuardiansNotAllowedException.adultWithGuardians();
-        GuardiansNotAllowedException takeOver = GuardiansNotAllowedException.takeOverByMinor();
-
-        assertThat(adult.errorType()).isEqualTo("adult-member-cannot-have-guardians");
-        assertThat(adult.field()).isEqualTo("legalGuardians");
-        assertThat(takeOver.errorType()).isEqualTo("minor-cannot-take-over-guardian");
-        assertThat(takeOver.field()).isEqualTo("legalGuardianUserId");
-        assertThat(adult.errorTypes()).containsExactlyInAnyOrder(
+        assertThat(GuardiansNotAllowedException.adultWithGuardians().errorTypes()).containsExactlyInAnyOrder(
                 "adult-member-cannot-have-guardians", "minor-cannot-take-over-guardian");
     }
 

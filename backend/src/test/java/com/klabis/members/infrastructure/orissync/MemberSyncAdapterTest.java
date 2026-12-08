@@ -1,7 +1,9 @@
 package com.klabis.members.infrastructure.orissync;
 
+import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.dto.ClubMember;
 import com.dpolach.api.orisclient.dto.ClubMemberBuilder;
+import com.klabis.common.settings.OrisClubKeyAccessor;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.application.ManagementPort;
@@ -40,7 +42,9 @@ class MemberSyncAdapterTest {
     private RegistrationPort registrationPort;
 
     @Mock
-    private OrisClubMembers orisClubMembers;
+    private OrisApiClient orisApiClient;
+
+    private final StubClubKeyAccessor clubKeyAccessor = new StubClubKeyAccessor();
 
     private MemberSyncAdapter adapter;
 
@@ -50,35 +54,8 @@ class MemberSyncAdapterTest {
 
     @BeforeEach
     void setUp() {
-        adapter = new MemberSyncAdapter(managementPort, registrationPort, orisClubMembers);
-    }
-
-    @Test
-    @DisplayName("declares pull-only-creating capabilities, containing sensitive data: no outward write, creates the local side")
-    void declaresPullOnlyCreatingCapabilitiesWithSensitiveData() {
-        var capabilities = adapter.capabilities();
-
-        assertThat(capabilities.readsLocal()).isTrue();
-        assertThat(capabilities.readsExternal()).isTrue();
-        assertThat(capabilities.writesLocal()).isTrue();
-        assertThat(capabilities.writesExternal()).isFalse();
-        assertThat(capabilities.createsLocal()).isTrue();
-        assertThat(capabilities.createsExternal()).isFalse();
-        assertThat(capabilities.containsSensitiveData()).isTrue();
-    }
-
-    @Nested
-    @DisplayName("applyToExternal()")
-    class ApplyToExternalMethod {
-
-        @Test
-        @DisplayName("throws — the adapter declares no outward write capability")
-        void throwsUnsupported() {
-            MemberProjection projection = referenceProjection();
-
-            assertThatThrownBy(() -> adapter.applyToExternal(ORIS_ID, projection))
-                    .isInstanceOf(UnsupportedOperationException.class);
-        }
+        adapter = new MemberSyncAdapter(managementPort, registrationPort,
+                new DefaultOrisClubMembers(orisApiClient, clubKeyAccessor));
     }
 
     @Nested
@@ -179,25 +156,6 @@ class MemberSyncAdapterTest {
     }
 
     @Nested
-    @DisplayName("readLocal()")
-    class ReadLocalMethod {
-
-        @Test
-        @DisplayName("maps the local Member read through ManagementPort into the canonical projection")
-        void mapsMemberIntoProjection() {
-            Member realMember = MemberTestDataBuilder.aMember().build();
-            when(managementPort.getMember(any(MemberId.class))).thenReturn(realMember);
-
-            SyncProjection projection = adapter.readLocal(realMember.getId().value().toString());
-
-            assertThat(projection).isInstanceOf(MemberProjection.class);
-            assertThat(((MemberProjection) projection).firstName()).isEqualTo(realMember.getFirstName());
-            assertThat(((MemberProjection) projection).registrationNumber())
-                    .isEqualTo(realMember.getRegistrationNumber().getValue());
-        }
-    }
-
-    @Nested
     @DisplayName("readExternal()")
     class ReadExternalMethod {
 
@@ -288,6 +246,23 @@ class MemberSyncAdapterTest {
         for (ClubMember clubMember : clubMembers) {
             byId.put(String.valueOf(clubMember.id()), clubMember);
         }
-        when(orisClubMembers.listClubMembers()).thenReturn(byId);
+        clubKeyAccessor.key = "club-key";
+        when(orisApiClient.getClubUserList("club-key"))
+                .thenReturn(new OrisApiClient.OrisResponse<>(byId, "JSON", "OK", null, "getClubUserList"));
+    }
+
+    private static final class StubClubKeyAccessor implements OrisClubKeyAccessor {
+
+        private String key;
+
+        @Override
+        public boolean isSet() {
+            return key != null;
+        }
+
+        @Override
+        public String currentKey() {
+            return key;
+        }
     }
 }

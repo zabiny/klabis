@@ -6,6 +6,8 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MembersWebMvcTest;
+import com.klabis.members.application.GroupMemberOptionsPort;
+import com.klabis.members.application.MemberAccountActivationPort;
 import com.klabis.members.application.MemberNotFoundException;
 import com.klabis.members.application.MemberViewAccess;
 import com.klabis.members.application.RegistrationPort;
@@ -42,6 +44,12 @@ class MemberEndpointSecurityApiTest extends MemberApiTestBase {
     @Autowired
     private RegistrationPort registrationService;
 
+    @Autowired
+    private MemberAccountActivationPort accountActivationPort;
+
+    @Autowired
+    private GroupMemberOptionsPort groupMemberOptionsPort;
+
     private static final UUID SOME_MEMBER_ID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
 
     private static final String REGISTER_BODY = """
@@ -70,6 +78,10 @@ class MemberEndpointSecurityApiTest extends MemberApiTestBase {
             }
             """;
 
+    private static final String UPDATE_BODY = """
+            {"email": "x@example.com"}
+            """;
+
     private record SecuredEndpoint(String name, HttpMethod method, String url, String body, Authority insufficient) {
     }
 
@@ -85,7 +97,13 @@ class MemberEndpointSecurityApiTest extends MemberApiTestBase {
             new SecuredEndpoint("POST /api/members/{id}/suspend", HttpMethod.POST,
                     "/api/members/" + SOME_MEMBER_ID + "/suspend", SUSPEND_BODY, Authority.MEMBERS_READ),
             new SecuredEndpoint("POST /api/members/{id}/resume", HttpMethod.POST,
-                    "/api/members/" + SOME_MEMBER_ID + "/resume", null, Authority.MEMBERS_READ));
+                    "/api/members/" + SOME_MEMBER_ID + "/resume", null, Authority.MEMBERS_READ),
+            new SecuredEndpoint("PATCH /api/members/{id}", HttpMethod.PATCH,
+                    "/api/members/" + SOME_MEMBER_ID, UPDATE_BODY, Authority.MEMBERS_READ),
+            new SecuredEndpoint("POST /api/members/{id}/account-activation", HttpMethod.POST,
+                    "/api/members/" + SOME_MEMBER_ID + "/account-activation", null, Authority.MEMBERS_READ),
+            new SecuredEndpoint("GET /api/groups/{id}/member-options", HttpMethod.GET,
+                    "/api/groups/" + SOME_MEMBER_ID + "/member-options", null, Authority.MEMBERS_READ));
 
     static Stream<Arguments> unauthenticatedRequests() {
         return SECURED_ENDPOINTS.stream()
@@ -128,6 +146,7 @@ class MemberEndpointSecurityApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$.title").value("Forbidden"))
                 .andExpect(jsonPath("$.status").value(403));
 
-        Mockito.verifyNoInteractions(managementService, registrationService);
+        Mockito.verifyNoInteractions(managementService, registrationService, accountActivationPort,
+                groupMemberOptionsPort);
     }
 }

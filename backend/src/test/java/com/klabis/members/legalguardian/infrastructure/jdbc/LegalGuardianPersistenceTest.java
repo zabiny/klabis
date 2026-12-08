@@ -12,7 +12,7 @@ import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
@@ -27,13 +27,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @CleanupTestData
+@Import(JdbcLoginNumberSequence.class)
 class LegalGuardianPersistenceTest {
 
     @Autowired
     private LegalGuardianRepository repository;
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private JdbcLoginNumberSequence loginNumberSequence;
 
     private static LegalGuardian guardian(String email) {
         return LegalGuardian.create(new LegalGuardian.CreateLegalGuardian(
@@ -92,9 +93,10 @@ class LegalGuardianPersistenceTest {
     @Test
     @DisplayName("login number series hands out increasing numbers")
     void loginNumberSeriesIncreases() {
-        Long first = jdbcTemplate.queryForObject("SELECT nextval('members.legal_guardian_login_number_seq')", Long.class);
-        Long second = jdbcTemplate.queryForObject("SELECT nextval('members.legal_guardian_login_number_seq')", Long.class);
+        String first = loginNumberSequence.next();
+        String second = loginNumberSequence.next();
 
-        assertThat(second).isEqualTo(first + 1);
+        assertThat(first).matches("EXT\\d{4}");
+        assertThat(Integer.parseInt(second.substring(3))).isEqualTo(Integer.parseInt(first.substring(3)) + 1);
     }
 }

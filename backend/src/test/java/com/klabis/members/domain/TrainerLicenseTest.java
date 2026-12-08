@@ -3,6 +3,8 @@ package com.klabis.members.domain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.LocalDate;
 
@@ -18,29 +20,14 @@ class TrainerLicenseTest {
     @DisplayName("of() factory method")
     class FactoryMethod {
 
-        @Test
-        @DisplayName("should create TrainerLicense with T1 level")
-        void shouldCreateWithT1Level() {
-            TrainerLicense license = TrainerLicense.of(TrainerLevel.T1, FUTURE_DATE);
+        @ParameterizedTest
+        @EnumSource(TrainerLevel.class)
+        @DisplayName("should create TrainerLicense for every level")
+        void shouldCreateForEveryLevel(TrainerLevel level) {
+            TrainerLicense license = TrainerLicense.of(level, FUTURE_DATE);
 
-            assertThat(license.level()).isEqualTo(TrainerLevel.T1);
+            assertThat(license.level()).isEqualTo(level);
             assertThat(license.validityDate()).isEqualTo(FUTURE_DATE);
-        }
-
-        @Test
-        @DisplayName("should create TrainerLicense with T2 level")
-        void shouldCreateWithT2Level() {
-            TrainerLicense license = TrainerLicense.of(TrainerLevel.T2, FUTURE_DATE);
-
-            assertThat(license.level()).isEqualTo(TrainerLevel.T2);
-        }
-
-        @Test
-        @DisplayName("should create TrainerLicense with T3 level")
-        void shouldCreateWithT3Level() {
-            TrainerLicense license = TrainerLicense.of(TrainerLevel.T3, FUTURE_DATE);
-
-            assertThat(license.level()).isEqualTo(TrainerLevel.T3);
         }
 
         @Test

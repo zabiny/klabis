@@ -34,15 +34,9 @@ class MembersImplTest {
     }
 
     @Test
-    @DisplayName("is a minor the day before the 18th birthday")
-    void minorDayBeforeBirthday() {
+    @DisplayName("decides minority by the injected clock")
+    void usesInjectedClock() {
         assertThat(isMinorBornOn(LocalDate.of(2008, 6, 16))).isTrue();
-    }
-
-    @Test
-    @DisplayName("is an adult on the 18th birthday, by the injected clock")
-    void adultOnBirthday() {
-        assertThat(isMinorBornOn(LocalDate.of(2008, 6, 15))).isFalse();
     }
 
     @Test

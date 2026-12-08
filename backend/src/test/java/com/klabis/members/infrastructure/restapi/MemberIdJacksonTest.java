@@ -17,17 +17,12 @@ class MemberIdJacksonTest {
     private JacksonTester<MemberId> json;
 
     @Test
-    void shouldSerializeMemberIdAsUuidString() throws Exception {
+    void shouldRoundTripMemberIdAsUuidString() throws Exception {
         UUID uuid = UUID.randomUUID();
         MemberId memberId = new MemberId(uuid);
 
         assertThat(json.write(memberId)).isEqualToJson("\"" + uuid + "\"");
+        assertThat(json.parse("\"" + uuid + "\"")).isEqualTo(memberId);
     }
 
-    @Test
-    void shouldDeserializeMemberIdFromUuidString() throws Exception {
-        UUID uuid = UUID.randomUUID();
-
-        assertThat(json.parse("\"" + uuid + "\"")).isEqualTo(new MemberId(uuid));
-    }
 }

@@ -2,171 +2,64 @@ package com.klabis.members.domain;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @DisplayName("ExpiringDocument Value Object Tests")
 class ExpiringDocumentTest {
 
-    @Test
-    @DisplayName("Should create identity card document with valid data")
-    void shouldCreateIdentityCardDocumentWithValidData() {
-        // Given
-        String cardNumber = "12345678";
-        LocalDate validityDate = LocalDate.now().plusYears(5);
-
-        // When
-        ExpiringDocument<DocumentType> document = ExpiringDocument.of(
-                DocumentType.IDENTITY_CARD,
-                cardNumber,
-                validityDate
+    static Stream<Arguments> validDocuments() {
+        LocalDate today = LocalDate.now();
+        return Stream.of(
+                arguments(named("identity card valid for 5 years", DocumentType.IDENTITY_CARD), "12345678", today.plusYears(5)),
+                arguments(named("trainer license valid for 6 months", DocumentType.TRAINER_LICENSE), "TL-2024-001", today.plusMonths(6)),
+                arguments(named("expired yesterday (reconstructing from persistence)", DocumentType.IDENTITY_CARD), "12345678", today.minusDays(1)),
+                arguments(named("expiring today", DocumentType.IDENTITY_CARD), "12345678", today)
         );
+    }
 
-        // Then
-        assertThat(document.documentType()).isEqualTo(DocumentType.IDENTITY_CARD);
-        assertThat(document.number()).isEqualTo(cardNumber);
+    @ParameterizedTest
+    @MethodSource("validDocuments")
+    @DisplayName("Should create document with valid data")
+    void shouldCreateDocumentWithValidData(DocumentType type, String number, LocalDate validityDate) {
+        ExpiringDocument<DocumentType> document = ExpiringDocument.of(type, number, validityDate);
+
+        assertThat(document.documentType()).isEqualTo(type);
+        assertThat(document.number()).isEqualTo(number);
         assertThat(document.validityDate()).isEqualTo(validityDate);
     }
 
-    @Test
-    @DisplayName("Should create trainer license document with valid data")
-    void shouldCreateTrainerLicenseDocumentWithValidData() {
-        // Given
-        String licenseNumber = "TL-2024-001";
-        LocalDate validityDate = LocalDate.now().plusMonths(6);
-
-        // When
-        ExpiringDocument<DocumentType> document = ExpiringDocument.of(
-                DocumentType.TRAINER_LICENSE,
-                licenseNumber,
-                validityDate
+    static Stream<Arguments> invalidNumbers() {
+        return Stream.of(
+                arguments(named("blank", "   "), DocumentType.IDENTITY_CARD, "Identity card number"),
+                arguments(named("null", (String) null), DocumentType.TRAINER_LICENSE, "Trainer license number"),
+                arguments(named("longer than 50 characters", "A".repeat(51)), DocumentType.IDENTITY_CARD, "Identity card number")
         );
-
-        // Then
-        assertThat(document.documentType()).isEqualTo(DocumentType.TRAINER_LICENSE);
-        assertThat(document.number()).isEqualTo(licenseNumber);
-        assertThat(document.validityDate()).isEqualTo(validityDate);
     }
 
-    @Test
-    @DisplayName("Should reject document with blank number")
-    void shouldRejectDocumentWithBlankNumber() {
-        // Given
-        LocalDate validityDate = LocalDate.now().plusYears(1);
-
-        // When & Then
-        assertThatThrownBy(() -> ExpiringDocument.of(
-                DocumentType.IDENTITY_CARD,
-                "   ",
-                validityDate
-        ))
+    @ParameterizedTest
+    @MethodSource("invalidNumbers")
+    @DisplayName("Should reject document with invalid number")
+    void shouldRejectDocumentWithInvalidNumber(String number, DocumentType type, String expectedMessage) {
+        assertThatThrownBy(() -> ExpiringDocument.of(type, number, LocalDate.now().plusYears(1)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Identity card number");
-    }
-
-    @Test
-    @DisplayName("Should reject document with null number")
-    void shouldRejectDocumentWithNullNumber() {
-        // Given
-        LocalDate validityDate = LocalDate.now().plusYears(1);
-
-        // When & Then
-        assertThatThrownBy(() -> ExpiringDocument.of(
-                DocumentType.TRAINER_LICENSE,
-                null,
-                validityDate
-        ))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Trainer license number");
-    }
-
-    @Test
-    @DisplayName("Should reject document with number exceeding max length")
-    void shouldRejectDocumentWithNumberExceedingMaxLength() {
-        // Given
-        String tooLongNumber = "A".repeat(51); // MAX_DOCUMENT_NUMBER_LENGTH is 50
-        LocalDate validityDate = LocalDate.now().plusYears(1);
-
-        // When & Then
-        assertThatThrownBy(() -> ExpiringDocument.of(
-                DocumentType.IDENTITY_CARD,
-                tooLongNumber,
-                validityDate
-        ))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Identity card number");
+                .hasMessageContaining(expectedMessage);
     }
 
     @Test
     @DisplayName("Should reject document with null validity date")
     void shouldRejectDocumentWithNullValidityDate() {
-        // Given
-        String cardNumber = "12345678";
-
-        // When & Then
-        assertThatThrownBy(() -> ExpiringDocument.of(
-                DocumentType.IDENTITY_CARD,
-                cardNumber,
-                null
-        ))
+        assertThatThrownBy(() -> ExpiringDocument.of(DocumentType.IDENTITY_CARD, "12345678", null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Identity card validity date");
-    }
-
-    @Test
-    @DisplayName("Should accept document with past validity date (used when reconstructing from persistence)")
-    void shouldAcceptDocumentWithPastValidityDate() {
-        // Given
-        String cardNumber = "12345678";
-        LocalDate pastDate = LocalDate.now().minusDays(1);
-
-        // When & Then - past dates are allowed (e.g. when loading expired documents from DB)
-        assertThatNoException().isThrownBy(() -> ExpiringDocument.of(
-                DocumentType.IDENTITY_CARD,
-                cardNumber,
-                pastDate
-        ));
-    }
-
-    @Test
-    @DisplayName("Should accept document with today as validity date")
-    void shouldAcceptDocumentWithTodayAsValidityDate() {
-        // Given
-        String cardNumber = "12345678";
-        LocalDate today = LocalDate.now();
-
-        // When
-        ExpiringDocument<DocumentType> document = ExpiringDocument.of(
-                DocumentType.IDENTITY_CARD,
-                cardNumber,
-                today
-        );
-
-        // Then
-        assertThat(document.validityDate()).isEqualTo(today);
-    }
-
-    @Test
-    @DisplayName("Should create identity card through constructor")
-    void shouldCreateIdentityCardThroughConstructor() {
-        // Given
-        String cardNumber = "AB1234567";
-        LocalDate validityDate = LocalDate.now().plusYears(3);
-
-        // When
-        ExpiringDocument<DocumentType> document = new ExpiringDocument<>(
-                DocumentType.IDENTITY_CARD,
-                cardNumber,
-                validityDate
-        );
-
-        // Then
-        assertThat(document.documentType()).isEqualTo(DocumentType.IDENTITY_CARD);
-        assertThat(document.number()).isEqualTo(cardNumber);
-        assertThat(document.validityDate()).isEqualTo(validityDate);
     }
 }

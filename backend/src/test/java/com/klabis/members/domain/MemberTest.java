@@ -13,17 +13,22 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.klabis.members.MemberTestDataBuilder.aMember;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
  * TDD Test for Member aggregate root.
@@ -100,25 +105,44 @@ class MemberTest {
 
         }
 
-        @Test
-        @DisplayName("should create minor without own contacts, which are set on the legal guardian group")
-        void shouldCreateMinorWithoutContacts() {
+        private Member.RegisterMember minorWithoutOwnContacts() {
             LocalDate dateOfBirth = LocalDate.now().minusYears(10);
-            int birthYear = dateOfBirth.getYear() % 100;
-            RegistrationNumber registrationNumber = new RegistrationNumber("ZBM%02d01".formatted(birthYear));
-            Address address = new Address("Školská 456", "Brno", "60200", Country.of("CZ"));
-            PersonalInformation personalInformation = PersonalInformation.of(
-                    "Anna", "Nováková", dateOfBirth, Nationality.of("CZ"), Gender.FEMALE);
-
-            Member member = Member.register(MemberRegisterMemberBuilder.builder()
+            return MemberRegisterMemberBuilder.builder()
                     .id(new MemberId(UUID.randomUUID()))
-                    .registrationNumber(registrationNumber)
-                    .personalInformation(personalInformation)
-                    .address(address)
+                    .registrationNumber(new RegistrationNumber("ZBM%02d01".formatted(dateOfBirth.getYear() % 100)))
+                    .personalInformation(PersonalInformation.of(
+                            "Anna", "Nováková", dateOfBirth, Nationality.of("CZ"), Gender.FEMALE))
+                    .address(new Address("Školská 456", "Brno", "60200", Country.of("CZ")))
                     .birthNumber(BirthNumber.of("015315/1234"))
-                    .build());
+                    .build();
+        }
 
-            MemberAssert.assertThat(member).hasRegistrationNumber(registrationNumber);
+        static Stream<Arguments> insufficientGuardianContacts() {
+            return Stream.of(
+                    arguments(named("no guardian", GuardianContacts.NONE), MissingDataItem.GUARDIAN),
+                    arguments(named("guardian without contacts", new GuardianContacts(true, false, false)), MissingDataItem.EMAIL),
+                    arguments(named("guardian with phone only", new GuardianContacts(true, false, true)), MissingDataItem.EMAIL),
+                    arguments(named("guardian with email only", new GuardianContacts(true, true, false)), MissingDataItem.PHONE)
+            );
+        }
+
+        @ParameterizedTest
+        @MethodSource("insufficientGuardianContacts")
+        @DisplayName("should refuse a minor without own contacts when the guardians do not cover them")
+        void shouldRefuseMinorWhenGuardiansDoNotCoverContacts(GuardianContacts guardians, MissingDataItem expectedMissing) {
+            assertThatThrownBy(() -> Member.register(minorWithoutOwnContacts(), guardians))
+                    .isInstanceOf(MemberDataRequiredException.class)
+                    .hasMessage(new MemberDataRequiredException(expectedMissing).getMessage());
+        }
+
+        @Test
+        @DisplayName("should register a minor without own contacts when the guardians provide them")
+        void shouldRegisterMinorWithoutOwnContactsWhenGuardiansCoverThem() {
+            Member member = Member.register(minorWithoutOwnContacts(), new GuardianContacts(true, true, true));
+
+            assertThat(member.getEmail()).isNull();
+            assertThat(member.getPhone()).isNull();
+            assertThat(member.isDataIncomplete()).isFalse();
         }
 
         @Test
@@ -524,57 +548,39 @@ class MemberTest {
                     .build();
         }
 
-        @Test
-        @DisplayName("adult member with neither email nor phone at creation should fail on the email first")
-        void adultMemberWithoutAnyContactAtCreationShouldFail() {
-            MemberId memberId = new MemberId(UUID.randomUUID());
+        private Member registerAdult(EmailAddress email, PhoneNumber phone) {
             PersonalInformation personalInfo = PersonalInformation.of(
                     "Jan", "Novák", LocalDate.of(1990, 5, 15), Nationality.of("CZ"), Gender.MALE);
-
-            assertThatThrownBy(() -> Member.register(MemberRegisterMemberBuilder.builder()
-                    .id(memberId)
+            return Member.register(MemberRegisterMemberBuilder.builder()
+                    .id(new MemberId(UUID.randomUUID()))
                     .registrationNumber(new RegistrationNumber("ZBM9001"))
                     .personalInformation(personalInfo)
                     .address(Address.of("Ulice 1", "Praha", "11000", Country.of("CZ")))
-                    .build()))
-                    .isInstanceOf(MemberDataRequiredException.class)
-                    .hasMessage("At least one email address is required (member or guardian)");
+                    .email(email)
+                    .phone(phone)
+                    .build());
         }
 
-        @Test
-        @DisplayName("adult member without email at creation should fail with exact message")
-        void adultMemberWithoutEmailAtCreationShouldFail() {
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            PersonalInformation personalInfo = PersonalInformation.of(
-                    "Jan", "Novák", LocalDate.of(1990, 5, 15), Nationality.of("CZ"), Gender.MALE);
-
-            assertThatThrownBy(() -> Member.register(MemberRegisterMemberBuilder.builder()
-                    .id(memberId)
-                    .registrationNumber(new RegistrationNumber("ZBM9001"))
-                    .personalInformation(personalInfo)
-                    .address(Address.of("Ulice 1", "Praha", "11000", Country.of("CZ")))
-                    .phone(PhoneNumber.of("+420123456789"))
-                    .build()))
-                    .isInstanceOf(MemberDataRequiredException.class)
-                    .hasMessage("At least one email address is required (member or guardian)");
+        static Stream<Arguments> adultsMissingContactAtRegistration() {
+            EmailAddress email = EmailAddress.of("jan@example.com");
+            PhoneNumber phone = PhoneNumber.of("+420123456789");
+            return Stream.of(
+                    arguments(named("neither email nor phone (email is reported first)", (EmailAddress) null), (PhoneNumber) null,
+                            "At least one email address is required (member or guardian)"),
+                    arguments(named("no email", (EmailAddress) null), phone,
+                            "At least one email address is required (member or guardian)"),
+                    arguments(named("no phone", email), (PhoneNumber) null,
+                            "At least one phone number is required (member or guardian)")
+            );
         }
 
-        @Test
-        @DisplayName("adult member without phone at creation should fail with exact message")
-        void adultMemberWithoutPhoneAtCreationShouldFail() {
-            MemberId memberId = new MemberId(UUID.randomUUID());
-            PersonalInformation personalInfo = PersonalInformation.of(
-                    "Jan", "Novák", LocalDate.of(1990, 5, 15), Nationality.of("CZ"), Gender.MALE);
-
-            assertThatThrownBy(() -> Member.register(MemberRegisterMemberBuilder.builder()
-                    .id(memberId)
-                    .registrationNumber(new RegistrationNumber("ZBM9001"))
-                    .personalInformation(personalInfo)
-                    .address(Address.of("Ulice 1", "Praha", "11000", Country.of("CZ")))
-                    .email(EmailAddress.of("jan@example.com"))
-                    .build()))
+        @ParameterizedTest
+        @MethodSource("adultsMissingContactAtRegistration")
+        @DisplayName("adult member missing a contact at registration should fail with exact message")
+        void adultMemberMissingContactAtRegistrationShouldFail(EmailAddress email, PhoneNumber phone, String message) {
+            assertThatThrownBy(() -> registerAdult(email, phone))
                     .isInstanceOf(MemberDataRequiredException.class)
-                    .hasMessage("At least one phone number is required (member or guardian)");
+                    .hasMessage(message);
         }
 
         @ParameterizedTest(name = "update that clears {0} on a complete member should fail")
@@ -692,6 +698,31 @@ class MemberTest {
                     .build();
         }
 
+
+        @Test
+        @DisplayName("still refuses a birth number for a non-Czech national (consistency rule)")
+        void stillRefusesBirthNumberForNonCzechNational() {
+            Member member = createAdultMemberWithAllOptionalFieldsSet();
+
+            Member.SyncFromOris command = MemberSyncFromOrisBuilder.builder()
+                    .registrationNumber(member.getRegistrationNumber())
+                    .firstName(member.getFirstName())
+                    .lastName(member.getLastName())
+                    .dateOfBirth(member.getDateOfBirth())
+                    .gender(member.getGender())
+                    .nationality(Nationality.of("SK"))
+                    .birthNumber(BirthNumber.of("850320/1234"))
+                    .email(member.getEmail())
+                    .phone(member.getPhone())
+                    .address(member.getAddress())
+                    .chipNumber(member.getChipNumber())
+                    .build();
+
+            assertThatThrownBy(() -> member.syncFromOris(command))
+                    .isInstanceOf(BusinessRuleViolationException.class)
+                    .hasMessageContaining("Birth number is only allowed for Czech nationals");
+        }
+
         @Test
         @DisplayName("should update every ORIS-owned field")
         void shouldUpdateEveryOrisOwnedField() {
@@ -789,151 +820,41 @@ class MemberTest {
                     MissingDataItem.PHONE, MissingDataItem.BIRTH_NUMBER);
             assertThat(missing(member).isEmpty()).isFalse();
         }
-
-        @Test
-        @DisplayName("still refuses a birth number for a non-Czech national (consistency rule)")
-        void stillRefusesBirthNumberForNonCzechNational() {
-            Member member = createAdultMemberWithAllOptionalFieldsSet();
-
-            Member.SyncFromOris command = MemberSyncFromOrisBuilder.builder()
-                    .registrationNumber(member.getRegistrationNumber())
-                    .firstName(member.getFirstName())
-                    .lastName(member.getLastName())
-                    .dateOfBirth(member.getDateOfBirth())
-                    .gender(member.getGender())
-                    .nationality(Nationality.of("SK"))
-                    .birthNumber(BirthNumber.of("850320/1234"))
-                    .email(member.getEmail())
-                    .phone(member.getPhone())
-                    .address(member.getAddress())
-                    .chipNumber(member.getChipNumber())
-                    .build();
-
-            assertThatThrownBy(() -> member.syncFromOris(command))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("Birth number is only allowed for Czech nationals");
-        }
     }
 
     @Nested
     @DisplayName("BirthNumber consistency warning tests")
     class BirthNumberConsistencyWarningTests {
 
-        @Test
-        @DisplayName("should return no warnings when birth number is null")
-        void shouldReturnNoWarningsWhenBirthNumberIsNull() {
+        @ParameterizedTest(name = "born {0} {1} with birth number {2}: date mismatch = {3}, gender mismatch = {4}")
+        @CsvSource(nullValues = "NULL", value = {
+                "1990-01-01, MALE, NULL, false, false",
+                "1990-01-01, MALE, 900101/1235, false, false",
+                "1990-01-15, FEMALE, 905115/1239, false, false",
+                "2000-01-01, MALE, 000101/1235, false, false",
+                "1990-05-15, MALE, 900101/1235, true, false",
+                "1990-01-01, MALE, 905101/1239, false, true",
+                "1990-05-15, MALE, 905101/1239, true, true",
+                "1990-05-15, MALE, 800515/1235, true, false"
+        })
+        @DisplayName("should warn only about the birth number parts that disagree with date of birth and gender")
+        void shouldWarnAboutInconsistentBirthNumber(LocalDate dateOfBirth, Gender gender, String birthNumber,
+                boolean dateMismatch, boolean genderMismatch) {
+            BirthNumber parsedBirthNumber = birthNumber == null ? null : BirthNumber.of(birthNumber);
             Member member = aMember()
-                    .withDateOfBirth(LocalDate.of(1990, 1, 1))
-                    .withGender(Gender.MALE)
+                    .withDateOfBirth(dateOfBirth)
+                    .withGender(gender)
                     .withNationality("CZ")
+                    .withBirthNumber(parsedBirthNumber)
                     .build();
 
-            assertThat(member.birthNumberConsistencyWarnings()).isEmpty();
-        }
+            List<String> warnings = member.birthNumberConsistencyWarnings();
 
-        @Test
-        @DisplayName("should return no warnings when birth number matches date of birth and gender")
-        void shouldReturnNoWarningsWhenBirthNumberMatchesDateOfBirthAndGender() {
-            // 900101/XXXX = year 1990, month 01 (male), day 01 → matches dateOfBirth 1990-01-01, MALE
-            Member member = aMember()
-                    .withDateOfBirth(LocalDate.of(1990, 1, 1))
-                    .withGender(Gender.MALE)
-                    .withNationality("CZ")
-                    .withBirthNumber("900101/1235")
-                    .build();
-
-            assertThat(member.birthNumberConsistencyWarnings()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should return date mismatch warning when birth number date does not match dateOfBirth")
-        void shouldReturnDateMismatchWarningWhenBirthNumberDateDoesNotMatchDateOfBirth() {
-            // 900101/XXXX = 1990-01-01, but member dateOfBirth is 1990-05-15
-            Member member = aMember()
-                    .withDateOfBirth(LocalDate.of(1990, 5, 15))
-                    .withGender(Gender.MALE)
-                    .withNationality("CZ")
-                    .withBirthNumber("900101/1235")
-                    .build();
-
-            assertThat(member.birthNumberConsistencyWarnings())
-                    .hasSize(1)
-                    .first().asString().contains("does not match member's date of birth");
-        }
-
-        @Test
-        @DisplayName("should return gender mismatch warning when birth number indicates different gender")
-        void shouldReturnGenderMismatchWarningWhenBirthNumberIndicatesDifferentGender() {
-            // 905101/XXXX = month 51 → FEMALE, but member is MALE
-            Member member = aMember()
-                    .withDateOfBirth(LocalDate.of(1990, 1, 1))
-                    .withGender(Gender.MALE)
-                    .withNationality("CZ")
-                    .withBirthNumber("905101/1239")
-                    .build();
-
-            assertThat(member.birthNumberConsistencyWarnings())
-                    .hasSize(1)
-                    .first().asString().contains("indicates different gender");
-        }
-
-        @Test
-        @DisplayName("should return both warnings when both date and gender mismatch")
-        void shouldReturnBothWarningsWhenBothDateAndGenderMismatch() {
-            // 905101/XXXX = 1990-01-01 female, but member is MALE born 1990-05-15
-            Member member = aMember()
-                    .withDateOfBirth(LocalDate.of(1990, 5, 15))
-                    .withGender(Gender.MALE)
-                    .withNationality("CZ")
-                    .withBirthNumber("905101/1239")
-                    .build();
-
-            assertThat(member.birthNumberConsistencyWarnings()).hasSize(2);
-        }
-
-        @Test
-        @DisplayName("should return no warnings for female member with female birth number matching date")
-        void shouldReturnNoWarningsForFemaleMatchingBirthNumber() {
-            // 905115/XXXX = month 51 → FEMALE, day 15, year 1990 → 1990-01-15
-            Member member = aMember()
-                    .withDateOfBirth(LocalDate.of(1990, 1, 15))
-                    .withGender(Gender.FEMALE)
-                    .withNationality("CZ")
-                    .withBirthNumber("905115/1239")
-                    .build();
-
-            assertThat(member.birthNumberConsistencyWarnings()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should use two-digit year of dateOfBirth to resolve century when extracting date")
-        void shouldUseTwoDigitYearOfDateOfBirthToResolveDate() {
-            // 000101/XXXX = year 00, month 01, day 01 → matches 2000-01-01
-            Member member = aMember()
-                    .withDateOfBirth(LocalDate.of(2000, 1, 1))
-                    .withGender(Gender.MALE)
-                    .withNationality("CZ")
-                    .withBirthNumber("000101/1235")
-                    .build();
-
-            assertThat(member.birthNumberConsistencyWarnings()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should return date mismatch warning when birth number year differs from dateOfBirth year")
-        void shouldReturnDateMismatchWarningWhenBirthNumberYearDiffers() {
-            // 800515/XXXX encodes year 1980, month 05, day 15
-            // member dateOfBirth is 1990-05-15 → year mismatch, even though month and day match
-            Member member = aMember()
-                    .withDateOfBirth(LocalDate.of(1990, 5, 15))
-                    .withGender(Gender.MALE)
-                    .withNationality("CZ")
-                    .withBirthNumber("800515/1235")
-                    .build();
-
-            assertThat(member.birthNumberConsistencyWarnings())
-                    .hasSize(1)
-                    .first().asString().contains("does not match member's date of birth");
+            assertThat(warnings).hasSize((dateMismatch ? 1 : 0) + (genderMismatch ? 1 : 0));
+            assertThat(warnings.stream().anyMatch(w -> w.contains("does not match member's date of birth")))
+                    .isEqualTo(dateMismatch);
+            assertThat(warnings.stream().anyMatch(w -> w.contains("indicates different gender")))
+                    .isEqualTo(genderMismatch);
         }
     }
 
@@ -1040,44 +961,6 @@ class MemberTest {
 
     private static void update(Member member, Member.UpdateMember command) {
         member.update(command, GuardianContacts.NONE);
-    }
-
-    @Nested
-    @DisplayName("importFromOris")
-    class ImportFromOris {
-
-        private Member.RegisterMember command(LocalDate dateOfBirth, PhoneNumber phone, BirthNumber birthNumber) {
-            return new Member.RegisterMember(
-                    new MemberId(UUID.randomUUID()),
-                    RegistrationNumber.of("ZBM9100"),
-                    PersonalInformation.of("Jan", "Novák", dateOfBirth, Nationality.of("CZ"), Gender.MALE),
-                    Address.of("Testovací 1", "Brno", "60000", Country.of("CZ")),
-                    EmailAddress.of("jan@example.com"),
-                    phone,
-                    birthNumber,
-                    null,
-                    null);
-        }
-
-        @Test
-        @DisplayName("imports a minor without phone, birth number and guardian, flagging it incomplete")
-        void importsIncompleteMinorAndFlagsItIncomplete() {
-            Member member = Member.importFromOris(command(LocalDate.now().minusYears(12), null, null));
-
-            assertThat(member.isDataIncomplete()).isTrue();
-            assertThat(missing(member)).containsExactlyInAnyOrder(
-                    MissingDataItem.GUARDIAN, MissingDataItem.PHONE, MissingDataItem.BIRTH_NUMBER);
-        }
-
-        @Test
-        @DisplayName("imports a complete adult without flagging it incomplete")
-        void importsCompleteAdultAsComplete() {
-            Member member = Member.importFromOris(command(
-                    LocalDate.of(1990, 1, 15), PhoneNumber.of("+420700000001"), BirthNumber.of("900115/0000")));
-
-            assertThat(member.isDataIncomplete()).isFalse();
-            assertThat(missing(member)).isEmpty();
-        }
     }
 
     private static Set<MissingDataItem> missing(Member member) {

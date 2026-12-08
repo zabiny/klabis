@@ -21,14 +21,17 @@ import java.net.URI;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import org.hamcrest.Matchers;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import static com.klabis.common.ProblemDetailAssertions.noIdentifiersInParameters;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -91,39 +94,25 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Bad Request"))
                 .andExpect(jsonPath("$.type").value("/errors/member-already-suspended"))
-                .andExpect(jsonPath("$.detail").value(Matchers.containsString("already suspended")));
+                .andExpect(noIdentifiersInParameters());
     }
 
-    @Test
-    @DisplayName("missing reason should return 400 with fieldErrors.reason")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_MANAGE})
-    void shouldReturn400WithFieldErrorWhenReasonIsMissing() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        mockMvc.perform(postMemberIdSuspend(memberId).content("""
-                        {
-                            "note": "Test note"
-                        }
-                        """)
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.reason").value("nesmí mít hodnotu Null"));
+    static Stream<Arguments> invalidSuspendBodies() {
+        return Stream.of(
+                argumentSet("missing reason", "{\"note\": \"Test note\"}", "reason"),
+                argumentSet("note over 500 characters",
+                        "{\"reason\": \"ODHLASKA\", \"note\": \"%s\"}".formatted("a".repeat(501)), "note"));
     }
 
-    @Test
-    @DisplayName("note exceeding 500 characters should return 400 with fieldErrors.note")
+    @ParameterizedTest
+    @MethodSource("invalidSuspendBodies")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_MANAGE})
-    void shouldReturn400WithFieldErrorWhenNoteExceeds500Chars() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        String longNote = "a".repeat(501);
-        mockMvc.perform(postMemberIdSuspend(memberId).content("""
-                        {
-                            "reason": "ODHLASKA",
-                            "note": "%s"
-                        }
-                        """.formatted(longNote))
-                )
+    void shouldReturn400WithFieldErrorWhenSuspendRequestInvalid(String body, String field) throws Exception {
+        mockMvc.perform(postMemberIdSuspend(UUID.randomUUID()).content(body))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.note").value("velikost musí ležet v rozsahu 0 až 500"));
+                .andExpect(jsonPath("$.fieldErrors." + field).exists());
+
+        Mockito.verifyNoInteractions(managementService);
     }
 
     @Test
@@ -153,30 +142,6 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$.groups.affectedGroups[0].groupLink").value(
                         "http://localhost/api/groups/cccccccc-cccc-cccc-cccc-cccccccccccc"))
                 .andExpect(jsonPath("$.debt").doesNotExist());
-    }
-
-    @ParameterizedTest(name = "{0} group link is exposed in 409 body")
-    @CsvSource({
-            "TRAINING, http://localhost/api/training-groups/dddddddd-dddd-dddd-dddd-dddddddddddd",
-            "LEGAL_GUARDIAN, http://localhost/api/legal-guardian-groups/dddddddd-dddd-dddd-dddd-dddddddddddd"
-    })
-    @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
-    void shouldExposeGroupLinkForEveryGroupType(String groupType, String link) throws Exception {
-        UUID memberId = UUID.randomUUID();
-        List<OwnedGroup> groups = List.of(
-                new OwnedGroup("dddddddd-dddd-dddd-dddd-dddddddddddd", "Žáci", groupType, URI.create(link)));
-
-        when(managementService.suspendMember(eq(new MemberId(memberId)), any(Member.SuspendMembership.class), any()))
-                .thenThrow(new SuspensionBlockedException(groups, null, List.of()));
-
-        mockMvc.perform(postMemberIdSuspend(memberId).content("""
-                        {
-                            "reason": "ODHLASKA"
-                        }
-                        """))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.groups.affectedGroups[0].groupType").value(groupType))
-                .andExpect(jsonPath("$.groups.affectedGroups[0].groupLink").value(link));
     }
 
     @Test
@@ -241,7 +206,8 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
                         }
                         """.formatted(groupId)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("/errors/not-sole-guardian-group"));
+                .andExpect(jsonPath("$.type").value("/errors/not-sole-guardian-group"))
+                .andExpect(noIdentifiersInParameters());
     }
 
     @Test

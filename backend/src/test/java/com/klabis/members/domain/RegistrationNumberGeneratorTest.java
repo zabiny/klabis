@@ -4,14 +4,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.verify;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.when;
 
 /**
@@ -36,94 +42,20 @@ class RegistrationNumberGeneratorTest {
         generator = new RegistrationNumberGenerator("ZBM", memberRepositoryMock);
     }
 
-    @Test
-    @DisplayName("should generate registration number with sequence 00 for first member of birth year")
-    void shouldGenerateRegistrationNumberWithSequence00ForFirstMember() {
-        // Arrange
-        LocalDate dateOfBirth = LocalDate.of(2005, 3, 15);
-        when(memberRepositoryMock.countByBirthYear(2005)).thenReturn(0);
+    @ParameterizedTest(name = "born {0} with {1} existing members in that year gets {2}")
+    @CsvSource({
+            "2005-03-15, 0, ZBM0500",
+            "2005-08-22, 1, ZBM0501",
+            "2004-05-10, 5, ZBM0405",
+            "2023-01-01, 0, ZBM2300",
+            "1995-06-15, 0, ZBM9500",
+            "2010-04-20, 99, ZBM1099"
+    })
+    @DisplayName("should generate registration number from birth year and existing member count")
+    void shouldGenerateRegistrationNumber(LocalDate dateOfBirth, int existingCount, String expected) {
+        when(memberRepositoryMock.countByBirthYear(dateOfBirth.getYear())).thenReturn(existingCount);
 
-        // Act
-        RegistrationNumber regNumber = generator.generate(dateOfBirth);
-
-        // Assert
-        assertThat(regNumber.getValue()).isEqualTo("ZBM0500");
-        verify(memberRepositoryMock).countByBirthYear(2005);
-    }
-
-    @Test
-    @DisplayName("should generate registration number with incremented sequence for second member")
-    void shouldGenerateRegistrationNumberWithIncrementedSequence() {
-        // Arrange
-        LocalDate dateOfBirth = LocalDate.of(2005, 8, 22);
-        when(memberRepositoryMock.countByBirthYear(2005)).thenReturn(1);
-
-        // Act
-        RegistrationNumber regNumber = generator.generate(dateOfBirth);
-
-        // Assert
-        assertThat(regNumber.getValue()).isEqualTo("ZBM0501");
-    }
-
-    @Test
-    @DisplayName("should handle different birth years independently")
-    void shouldHandleDifferentBirthYearsIndependently() {
-        // Arrange
-        LocalDate dateOfBirth2004 = LocalDate.of(2004, 5, 10);
-        LocalDate dateOfBirth2005 = LocalDate.of(2005, 5, 10);
-
-        when(memberRepositoryMock.countByBirthYear(2004)).thenReturn(5);
-        when(memberRepositoryMock.countByBirthYear(2005)).thenReturn(0);
-
-        // Act
-        RegistrationNumber regNumber2004 = generator.generate(dateOfBirth2004);
-        RegistrationNumber regNumber2005 = generator.generate(dateOfBirth2005);
-
-        // Assert
-        assertThat(regNumber2004.getValue()).isEqualTo("ZBM0405");
-        assertThat(regNumber2005.getValue()).isEqualTo("ZBM0500");
-    }
-
-    @Test
-    @DisplayName("should handle year 2000+ correctly")
-    void shouldHandleYear2000PlusCorrectly() {
-        // Arrange
-        LocalDate dateOfBirth = LocalDate.of(2023, 1, 1);
-        when(memberRepositoryMock.countByBirthYear(2023)).thenReturn(0);
-
-        // Act
-        RegistrationNumber regNumber = generator.generate(dateOfBirth);
-
-        // Assert
-        assertThat(regNumber.getValue()).isEqualTo("ZBM2300");
-    }
-
-    @Test
-    @DisplayName("should handle year 1999 and below correctly")
-    void shouldHandleYear1999AndBelowCorrectly() {
-        // Arrange
-        LocalDate dateOfBirth = LocalDate.of(1995, 6, 15);
-        when(memberRepositoryMock.countByBirthYear(1995)).thenReturn(0);
-
-        // Act
-        RegistrationNumber regNumber = generator.generate(dateOfBirth);
-
-        // Assert
-        assertThat(regNumber.getValue()).isEqualTo("ZBM9500");
-    }
-
-    @Test
-    @DisplayName("should handle sequence numbers up to 99")
-    void shouldHandleSequenceNumbersUpTo99() {
-        // Arrange
-        LocalDate dateOfBirth = LocalDate.of(2010, 4, 20);
-        when(memberRepositoryMock.countByBirthYear(2010)).thenReturn(99);
-
-        // Act
-        RegistrationNumber regNumber = generator.generate(dateOfBirth);
-
-        // Assert
-        assertThat(regNumber.getValue()).isEqualTo("ZBM1099");
+        assertThat(generator.generate(dateOfBirth).getValue()).isEqualTo(expected);
     }
 
     @Test
@@ -165,34 +97,21 @@ class RegistrationNumberGeneratorTest {
         assertThat(regNumber.getValue()).isEqualTo("ABC0500");
     }
 
-    @Test
-    @DisplayName("should fail when club code is null")
-    void shouldFailWhenClubCodeIsNull() {
-        // Act & Assert
-        assertThatThrownBy(() -> new RegistrationNumberGenerator(null, memberRepositoryMock))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Club code is required");
+    static Stream<Arguments> invalidClubCodes() {
+        return Stream.of(
+                arguments(named("null", (String) null), "Club code is required"),
+                arguments(named("empty", ""), "Club code is required"),
+                arguments(named("2 characters", "AB"), "Club code must be exactly 3 characters"),
+                arguments(named("4 characters", "ABCD"), "Club code must be exactly 3 characters")
+        );
     }
 
-    @Test
-    @DisplayName("should fail when club code is blank")
-    void shouldFailWhenClubCodeIsBlank() {
-        // Act & Assert
-        assertThatThrownBy(() -> new RegistrationNumberGenerator("", memberRepositoryMock))
+    @ParameterizedTest
+    @MethodSource("invalidClubCodes")
+    @DisplayName("should fail when club code is invalid")
+    void shouldFailWhenClubCodeIsInvalid(String clubCode, String expectedMessage) {
+        assertThatThrownBy(() -> new RegistrationNumberGenerator(clubCode, memberRepositoryMock))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Club code is required");
-    }
-
-    @Test
-    @DisplayName("should fail when club code is not exactly 3 characters")
-    void shouldFailWhenClubCodeIsNot3Characters() {
-        // Act & Assert
-        assertThatThrownBy(() -> new RegistrationNumberGenerator("AB", memberRepositoryMock))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Club code must be exactly 3 characters");
-
-        assertThatThrownBy(() -> new RegistrationNumberGenerator("ABCD", memberRepositoryMock))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Club code must be exactly 3 characters");
+                .hasMessageContaining(expectedMessage);
     }
 }

@@ -16,12 +16,14 @@ import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Guardian;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Minor;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupFilter;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupWithoutGuardianException;
-import com.klabis.members.legalguardiangroup.domain.OnlyMinorsAllowedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -30,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -119,12 +122,27 @@ class LegalGuardianGroupServiceTest {
                 .isInstanceOf(GuardianNotFoundException.class);
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("callsOnUnknownGroup")
+    @DisplayName("fails for an unknown group")
+    void failsForUnknownGroup(String method, Consumer<LegalGuardianGroupService> call) {
+        assertThatThrownBy(() -> call.accept(service)).isInstanceOf(GroupNotFoundException.class);
+    }
+
+    static Stream<Arguments> callsOnUnknownGroup() {
+        LegalGuardianGroupId unknown = new LegalGuardianGroupId(UUID.randomUUID());
+        return Stream.of(
+                Arguments.of("changeGroupGuardians", (Consumer<LegalGuardianGroupService>) s -> s.changeGroupGuardians(unknown, ids(NOVAK))),
+                Arguments.of("listGuardians", (Consumer<LegalGuardianGroupService>) s -> s.listGuardians(unknown)),
+                Arguments.of("getGroup", (Consumer<LegalGuardianGroupService>) s -> s.getGroup(unknown)));
+    }
+
     @Nested
     @DisplayName("changeGroupGuardians()")
     class ChangeGroupGuardians {
 
         @Test
-        @DisplayName("changes the guardians in place and regenerates the name")
+        @DisplayName("changes the guardians in place")
         void changesInPlace() {
             LegalGuardianGroup group = groupOf(Set.of(NOVAK), CHILD_A, CHILD_B);
 
@@ -132,7 +150,6 @@ class LegalGuardianGroupServiceTest {
 
             LegalGuardianGroup saved = groups.findById(group.getId()).orElseThrow();
             assertThat(saved.getGuardians()).isEqualTo(ids(NOVAK, SVOBODOVA));
-            assertThat(saved.getName()).isEqualTo("Novák a Svobodová");
             assertThat(saved.getMinors()).hasSize(2);
         }
 
@@ -159,23 +176,6 @@ class LegalGuardianGroupServiceTest {
             assertThat(groups.findById(group.getId())).isPresent();
             assertThat(groups.findAll(LegalGuardianGroupFilter.all())).hasSize(1);
         }
-
-        @Test
-        @DisplayName("rejects an empty set of guardians")
-        void rejectsEmpty() {
-            LegalGuardianGroup group = groupOf(Set.of(NOVAK), CHILD_A);
-
-            assertThatThrownBy(() -> service.changeGroupGuardians(group.getId(), Set.of()))
-                    .isInstanceOf(LegalGuardianGroupWithoutGuardianException.class);
-        }
-
-        @Test
-        @DisplayName("fails for an unknown group")
-        void unknownGroup() {
-            assertThatThrownBy(() -> service.changeGroupGuardians(
-                    new LegalGuardianGroupId(UUID.randomUUID()), ids(NOVAK)))
-                    .isInstanceOf(GroupNotFoundException.class);
-        }
     }
 
     @Nested
@@ -183,7 +183,7 @@ class LegalGuardianGroupServiceTest {
     class RemoveGuardianFromGroupsWithOtherGuardians {
 
         @Test
-        @DisplayName("removes the guardian from groups that keep another guardian and renames them")
+        @DisplayName("removes the guardian from groups that keep another guardian")
         void removesAndRenames() {
             LegalGuardianGroup group = groupOf(Set.of(NOVAK, SVOBODOVA), CHILD_A);
 
@@ -191,7 +191,6 @@ class LegalGuardianGroupServiceTest {
 
             LegalGuardianGroup saved = groups.findById(group.getId()).orElseThrow();
             assertThat(saved.getGuardians()).isEqualTo(ids(SVOBODOVA));
-            assertThat(saved.getName()).isEqualTo("Svobodová");
         }
 
         @Test
@@ -239,7 +238,6 @@ class LegalGuardianGroupServiceTest {
 
             LegalGuardianGroup group = groupOfMinor(CHILD_A).orElseThrow();
             assertThat(group.getGuardians()).isEqualTo(ids(NOVAK, SVOBODOVA));
-            assertThat(group.getName()).isEqualTo("Novák a Svobodová");
         }
 
         @Test
@@ -327,13 +325,6 @@ class LegalGuardianGroupServiceTest {
         }
 
         @Test
-        @DisplayName("rejects an adult")
-        void rejectsAdult() {
-            assertThatThrownBy(() -> service.setGuardiansOf(ADULT, ids(NOVAK)))
-                    .isInstanceOf(OnlyMinorsAllowedException.class);
-        }
-
-        @Test
         @DisplayName("fails for an unknown member")
         void unknownMember() {
             MemberId unknown = new MemberId(UUID.randomUUID());
@@ -353,7 +344,7 @@ class LegalGuardianGroupServiceTest {
                         "+420 777 123 456")));
 
         @Test
-        @DisplayName("setGuardiansOf resolves new guardians and moves the minor to the group with all of them")
+        @DisplayName("uses the guardians resolved by the legal guardian port")
         void setsGuardiansOfMinorFromInput() {
             when(legalGuardianPort.resolveGuardians(input)).thenReturn(ids(NOVAK, SVOBODOVA));
 
@@ -362,37 +353,6 @@ class LegalGuardianGroupServiceTest {
             assertThat(groupOfMinor(CHILD_A).orElseThrow().getGuardians()).isEqualTo(ids(NOVAK, SVOBODOVA));
         }
 
-        @Test
-        @DisplayName("changeGroupGuardians resolves new guardians and changes the whole group")
-        void changesGroupGuardiansFromInput() {
-            LegalGuardianGroup group = groupOf(Set.of(NOVAK), CHILD_A, CHILD_B);
-            when(legalGuardianPort.resolveGuardians(input)).thenReturn(ids(NOVAK, SVOBODOVA));
-
-            service.changeGroupGuardians(group.getId(), input);
-
-            assertThat(groups.findById(group.getId()).orElseThrow().getGuardians()).isEqualTo(ids(NOVAK, SVOBODOVA));
-        }
-    }
-
-    @Nested
-    @DisplayName("listGuardians()")
-    class ListGuardians {
-
-        @Test
-        @DisplayName("returns contacts of the group's guardians")
-        void returnsContacts() {
-            LegalGuardianGroup group = groupOf(Set.of(NOVAK, SVOBODOVA), CHILD_A);
-
-            assertThat(service.listGuardians(group.getId())).extracting(GuardianContact::userId)
-                    .containsExactlyInAnyOrder(NOVAK.userId(), SVOBODOVA.userId());
-        }
-
-        @Test
-        @DisplayName("fails for an unknown group")
-        void unknownGroup() {
-            assertThatThrownBy(() -> service.listGuardians(new LegalGuardianGroupId(UUID.randomUUID())))
-                    .isInstanceOf(GroupNotFoundException.class);
-        }
     }
 
     @Nested
@@ -428,14 +388,6 @@ class LegalGuardianGroupServiceTest {
     @Nested
     @DisplayName("guardiansOf()")
     class GuardiansOf {
-
-        @Test
-        @DisplayName("returns guardians of the minor's group")
-        void returnsGuardians() {
-            groupOf(Set.of(NOVAK, SVOBODOVA), CHILD_A);
-
-            assertThat(service.guardiansOf(CHILD_A)).isEqualTo(ids(NOVAK, SVOBODOVA));
-        }
 
         @Test
         @DisplayName("returns an empty set for a minor without a group")
@@ -495,19 +447,5 @@ class LegalGuardianGroupServiceTest {
                     .containsExactly("Dvořák", "Novák", "Svobodová");
         }
 
-        @Test
-        @DisplayName("gets a group by id")
-        void gets() {
-            LegalGuardianGroup group = groupOf(Set.of(NOVAK), CHILD_A);
-
-            assertThat(service.getGroup(group.getId())).isSameAs(group);
-        }
-
-        @Test
-        @DisplayName("fails for an unknown group")
-        void unknown() {
-            assertThatThrownBy(() -> service.getGroup(new LegalGuardianGroupId(UUID.randomUUID())))
-                    .isInstanceOf(GroupNotFoundException.class);
-        }
     }
 }

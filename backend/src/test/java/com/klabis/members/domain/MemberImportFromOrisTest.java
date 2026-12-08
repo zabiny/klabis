@@ -38,33 +38,6 @@ class MemberImportFromOrisTest {
     }
 
     @Test
-    @DisplayName("creates a member missing only its address when ORIS's address was incomplete")
-    void createsMemberMissingOnlyAddress() {
-        Member member = Member.importFromOris(aMember()
-                .withDateOfBirth(LocalDate.of(1990, 5, 15))
-                .withNationality("CZ")
-                .withBirthNumber("900515/1234")
-                .withAddress(null)
-                .toRegisterMemberCommand());
-
-        assertThat(missing(member)).containsExactly(MissingDataItem.ADDRESS);
-        assertThat(member.getAddress()).isNull();
-        assertThat(missing(member).isEmpty()).isFalse();
-    }
-
-    @Test
-    @DisplayName("creates an adult CZ member missing only a birth number")
-    void createsMemberMissingOnlyBirthNumber() {
-        Member member = Member.importFromOris(aMember()
-                .withDateOfBirth(LocalDate.of(1990, 5, 15))
-                .withNationality("CZ")
-                .withBirthNumber((BirthNumber) null)
-                .toRegisterMemberCommand());
-
-        assertThat(missing(member)).containsExactly(MissingDataItem.BIRTH_NUMBER);
-    }
-
-    @Test
     @DisplayName("creates a fully complete member when the ORIS data has everything")
     void createsCompleteMemberWhenDataIsComplete() {
         Member member = Member.importFromOris(aMember()

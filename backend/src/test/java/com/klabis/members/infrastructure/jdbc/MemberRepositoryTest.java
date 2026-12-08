@@ -98,6 +98,7 @@ class MemberRepositoryTest {
             assertThat(loaded).get()
                     .usingRecursiveComparison(persistedFields())
                     .isEqualTo(member);
+            assertThat(memberRepository.findById(new MemberId(UUID.randomUUID()))).isEmpty();
         }
 
         @Test
@@ -289,17 +290,6 @@ class MemberRepositoryTest {
     }
 
     @Nested
-    @DisplayName("findById() method")
-    class FindByIdMethod {
-
-        @Test
-        @DisplayName("should return empty when member not found")
-        void shouldReturnEmptyWhenMemberNotFound() {
-            assertThat(memberRepository.findById(new MemberId(UUID.randomUUID()))).isEmpty();
-        }
-    }
-
-    @Nested
     @DisplayName("findByRegistrationNumber() method")
     class FindByRegistrationIdMethod {
 
@@ -325,28 +315,13 @@ class MemberRepositoryTest {
             Optional<Member> foundMember = memberRepository.findByRegistrationNumber(regNum);
 
             assertThat(foundMember).map(Member::getId).contains(member.getId());
-        }
-
-        @Test
-        @DisplayName("should return empty when registration number not found")
-        void shouldReturnEmptyWhenRegistrationNumberNotFound() {
-            Optional<Member> foundMember = memberRepository.findByRegistrationNumber(new RegistrationNumber("NON9999"));
-
-            assertThat(foundMember).isEmpty();
+            assertThat(memberRepository.findByRegistrationNumber(new RegistrationNumber("NON9999"))).isEmpty();
         }
     }
 
     @Nested
     @DisplayName("findByEmail() method")
     class FindByEmailMethod {
-
-        @Test
-        @DisplayName("should return empty when email not found")
-        void shouldReturnEmptyWhenEmailNotFound() {
-            Optional<Member> foundMember = memberRepository.findByEmail("nonexistent@example.com");
-
-            assertThat(foundMember).isEmpty();
-        }
 
         @Test
         @DisplayName("should be case-insensitive for email")
@@ -357,6 +332,7 @@ class MemberRepositoryTest {
             Optional<Member> foundMember = memberRepository.findByEmail("TEST@EXAMPLE.COM");
 
             assertThat(foundMember).map(Member::getId).contains(member.getId());
+            assertThat(memberRepository.findByEmail("nonexistent@example.com")).isEmpty();
         }
     }
 
@@ -379,31 +355,11 @@ class MemberRepositoryTest {
             assertThat(memberRepository.countByBirthYear(2007)).isZero();
         }
 
-        @Test
-        @DisplayName("should return zero when no members exist")
-        void shouldReturnZeroWhenNoMembersExist() {
-            assertThat(memberRepository.countByBirthYear(2005)).isZero();
-        }
     }
 
     @Nested
     @DisplayName("findAll() method - pagination and sorting")
     class FindAllMethod {
-
-        @Test
-        @DisplayName("should return paginated members")
-        void shouldReturnPaginatedMembers() {
-            for (int i = 1; i <= 5; i++) {
-                memberRepository.save(aMember().withRegistrationNumber("ZBM000" + i).build());
-            }
-
-            Page<Member> page = memberRepository.findAll(MemberFilter.all(), PageRequest.of(0, 2));
-
-            assertThat(page.getContent()).hasSize(2);
-            assertThat(page.getTotalElements()).isEqualTo(5);
-            assertThat(page.getTotalPages()).isEqualTo(3);
-            assertThat(page.getNumber()).isEqualTo(0);
-        }
 
         @Test
         @DisplayName("should sort members by last name ascending, then by first name ascending")
@@ -424,22 +380,6 @@ class MemberRepositoryTest {
                             tuple("Novak", "Jan"),
                             tuple("Novak", "Karel"),
                             tuple("Svoboda", "Petra"));
-        }
-
-        @Test
-        @DisplayName("should return all members without pagination")
-        void shouldReturnAllMembersWithoutPagination() {
-            memberRepository.save(aMember().withRegistrationNumber("ZBM0501").build());
-            memberRepository.save(aMember().withRegistrationNumber("ZBM1001").build());
-
-            assertThat(memberRepository.findAll()).extracting(m -> m.getRegistrationNumber().getValue())
-                    .containsExactlyInAnyOrder("ZBM0501", "ZBM1001");
-        }
-
-        @Test
-        @DisplayName("should return empty list when no members exist")
-        void shouldReturnEmptyListWhenNoMembersExist() {
-            assertThat(memberRepository.findAll()).isEmpty();
         }
     }
 }

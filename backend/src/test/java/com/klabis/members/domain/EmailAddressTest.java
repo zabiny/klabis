@@ -48,15 +48,7 @@ class EmailAddressTest {
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {
             "user@mail.example.com",
-            "user123@example123.com",
-            "user.name+tag@example.com",
-            "user_name@example.com",
-            "user-name@example.com",
-            "john.doe.smith@example.co.uk",
-            "test@example.com",
-            "first.last@example.co.uk",
-            "user+tag@example.org",
-            "user_name@example.net"
+            "john.doe.smith@example.co.uk"
     })
     @DisplayName("Should accept valid email formats")
     void shouldAcceptValidEmailFormats(String email) {

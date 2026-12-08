@@ -3,6 +3,8 @@ package com.klabis.members.domain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.LocalDate;
 
@@ -18,29 +20,14 @@ class RefereeLicenseTest {
     @DisplayName("of() factory method")
     class FactoryMethod {
 
-        @Test
-        @DisplayName("should create RefereeLicense with R1 level")
-        void shouldCreateWithR1Level() {
-            RefereeLicense license = RefereeLicense.of(RefereeLevel.R1, FUTURE_DATE);
+        @ParameterizedTest
+        @EnumSource(RefereeLevel.class)
+        @DisplayName("should create RefereeLicense for every level")
+        void shouldCreateForEveryLevel(RefereeLevel level) {
+            RefereeLicense license = RefereeLicense.of(level, FUTURE_DATE);
 
-            assertThat(license.level()).isEqualTo(RefereeLevel.R1);
+            assertThat(license.level()).isEqualTo(level);
             assertThat(license.validityDate()).isEqualTo(FUTURE_DATE);
-        }
-
-        @Test
-        @DisplayName("should create RefereeLicense with R2 level")
-        void shouldCreateWithR2Level() {
-            RefereeLicense license = RefereeLicense.of(RefereeLevel.R2, FUTURE_DATE);
-
-            assertThat(license.level()).isEqualTo(RefereeLevel.R2);
-        }
-
-        @Test
-        @DisplayName("should create RefereeLicense with R3 level")
-        void shouldCreateWithR3Level() {
-            RefereeLicense license = RefereeLicense.of(RefereeLevel.R3, FUTURE_DATE);
-
-            assertThat(license.level()).isEqualTo(RefereeLevel.R3);
         }
 
         @Test

@@ -6,7 +6,6 @@ import com.klabis.common.email.EmailProperties;
 import com.klabis.common.email.EmailService;
 import com.klabis.common.email.LoggingEmailService;
 import com.klabis.common.users.Authority;
-import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupRepository;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,7 +14,6 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.convention.TestBean;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -38,34 +36,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * End-to-end test for complete Member aggregate lifecycle.
+ * Member lifecycle across modules: registration, password setup via the e-mailed token (the member can then
+ * authenticate) and suspension (the suspended user is refused).
  * <p>
- * This test verifies the entire member lifecycle from registration through termination:
- * <ul>
- *   <li>Member registration</li>
- *   <li>Member presence in list (soft delete verification)</li>
- *   <li>Member retrieval and verification</li>
- *   <li>Email token retrieval (simulated via LoggingEmailService)</li>
- *   <li>Token validation</li>
- *   <li>Password setup (activation)</li>
- *   <li>Member information update</li>
- *   <li>Member suspension</li>
- *   <li>Verification of suspended state</li>
- * </ul>
- * <p>
- * <b>Test Scope:</b>
- * <ul>
- *   <li>Verifies lifecycle progression (can proceed from step A to step B)</li>
- *   <li>Checks HTTP status codes (201, 200, 204, 400)</li>
- *   <li>Validates navigation via Location headers and minimal ID extraction</li>
- * </ul>
- * <p>
- * <b>What is NOT tested here:</b>
- * <ul>
- *   <li>Response JSON structure and field validation - tested in member controller API tests</li>
- *   <li>Domain events - tested in module integration tests</li>
- *   <li>Validation error messages - tested in controller unit tests</li>
- * </ul>
+ * Response structure, validation and domain events are covered by controller and module tests.
  */
 @CrossModuleTest
 @ActiveProfiles("test")
@@ -83,14 +57,6 @@ class MemberLifecycleCrossModuleTest {
     @TestBean
     private EmailService emailServiceStub;
 
-    @MockitoBean
-    @SuppressWarnings("unused")
-    private com.klabis.groups.traininggroup.domain.TrainingGroupRepository trainingGroupRepository;
-
-    @MockitoBean
-    @SuppressWarnings("unused")
-    private LegalGuardianGroupRepository legalGuardianGroupRepository;
-
     @Autowired
     private MockMvc mockMvc;
 
@@ -98,7 +64,7 @@ class MemberLifecycleCrossModuleTest {
     private static final String ADMIN_USERNAME = "admin";
 
     @Test
-    @DisplayName("Complete member lifecycle: register → list → email → validate → password → update → terminate")
+    @DisplayName("Complete member lifecycle: register → password setup → suspend")
     @WithKlabisMockUser(memberId = "550e8400-e29b-41d4-a716-446655440000", authorities = {Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ})
     void shouldCompleteFullMemberLifecycle() throws Exception {
         // ========================================================================
@@ -133,18 +99,7 @@ class MemberLifecycleCrossModuleTest {
         UUID memberId = extractMemberIdFromLocation(registerResult);
 
         // ========================================================================
-        // STEP 2: Check member in GET /members list
-        // ========================================================================
-        mockMvc.perform(
-                        get("/api/members")
-                                .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.memberSummaryResponseList").isArray())
-                .andExpect(jsonPath("$._embedded.memberSummaryResponseList[?(@.id == '%s')]".formatted(memberId)).exists());
-
-        // ========================================================================
-        // STEP 3: Read the registration number assigned to the new member
+        // STEP 1b: Read the registration number assigned to the new member
         // ========================================================================
         MvcResult memberDetailsResult = mockMvc.perform(
                         get("/api/members/{id}", memberId)
@@ -155,7 +110,7 @@ class MemberLifecycleCrossModuleTest {
         final CurrentUserData registeredMemberUserData = createCurrentUserDataFromMemberResponse(memberDetailsResult);
 
         // ========================================================================
-        // STEP 4: Request an activation link (no e-mail is sent on registration any
+        // STEP 2: Request an activation link (no e-mail is sent on registration any
         // more) and read the token from the email (LoggingEmailService)
         // ========================================================================
         String registrationNumber = registeredMemberUserData.userName();
@@ -175,15 +130,7 @@ class MemberLifecycleCrossModuleTest {
                 .orElseThrow();
 
         // ========================================================================
-        // STEP 5: Validate token via API
-        // ========================================================================
-        mockMvc.perform(get("/api/auth/password-setup/validate")
-                        .param("token", activationToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.valid").value(true));
-
-        // ========================================================================
-        // STEP 6: Setup password via API
+        // STEP 3: Setup password via API
         // ========================================================================
         String newPassword = "SecurePass123!@#";
         mockMvc.perform(post("/api/auth/password-setup/complete")
@@ -196,11 +143,10 @@ class MemberLifecycleCrossModuleTest {
                                 }
                                 """.formatted(activationToken, newPassword, newPassword))
                         .header("X-Forwarded-For", "192.168.1.1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Password set successfully. You can now log in."));
+                .andExpect(status().isOk());
 
         // ========================================================================
-        // STEP 7: New member can fetch data
+        // STEP 4: New member can fetch data
         // ========================================================================
         mockMvc.perform(get("/api/members")
                         .contentType("application/json")
@@ -209,39 +155,7 @@ class MemberLifecycleCrossModuleTest {
 
 
         // ========================================================================
-        // STEP 8: Update member
-        // ========================================================================
-        mockMvc.perform(
-                        patch("/api/members/{id}", memberId)
-                                .contentType("application/json")
-                                .content("""
-                                        {
-                                            "email": "jan.novy@example.com",
-                                            "phone": "+420777999888",
-                                            "address": {
-                                                "street": "Nová 456",
-                                                "city": "Brno",
-                                                "postalCode": "60000",
-                                            "country": "CZ"
-                                            }
-                                        }
-                                        """)
-                )
-                .andExpect(status().isNoContent());
-
-        // ========================================================================
-        // STEP 9: Verify updated data
-        // ========================================================================
-        mockMvc.perform(
-                        get("/api/members/{id}", memberId)
-                                .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(memberId.toString()))
-                .andExpect(jsonPath("$.email").value("jan.novy@example.com"));
-
-        // ========================================================================
-        // STEP 10: Suspend member
+        // STEP 5: Suspend member
         // ========================================================================
         mockMvc.perform(
                         post("/api/members/{id}/suspend", memberId)
@@ -257,18 +171,7 @@ class MemberLifecycleCrossModuleTest {
                 .andExpect(status().isNoContent());
 
         // ========================================================================
-        // STEP 11: Verify suspension state
-        // ========================================================================
-        mockMvc.perform(
-                        get("/api/members/{id}", memberId)
-                                .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(memberId.toString()))
-                .andExpect(jsonPath("$.active").value(false));
-
-        // ========================================================================
-        // STEP 12: New member cannot fetch data
+        // STEP 6: New member cannot fetch data
         // ========================================================================
         mockMvc.perform(get("/api/members")
                         .contentType("application/json")

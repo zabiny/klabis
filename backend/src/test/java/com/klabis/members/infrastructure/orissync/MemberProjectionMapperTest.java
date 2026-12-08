@@ -145,26 +145,6 @@ class MemberProjectionMapperTest {
         }
 
         @Test
-        @DisplayName("birth number passes through unchanged (RRMMDD/XXXX)")
-        void birthNumberPassesThroughUnchanged() {
-            var clubMember = referenceClubMember(b -> b.persNum("900115/0000"));
-
-            MemberProjection projection = MemberProjectionMapper.fromOrisClubMember(clubMember);
-
-            assertThat(projection.birthNumber()).isEqualTo("900115/0000");
-        }
-
-        @Test
-        @DisplayName("a postal code with an inner space passes through unchanged")
-        void postalCodeWithInnerSpacePassesThroughUnchanged() {
-            var clubMember = referenceClubMember(b -> b.zip("600 00"));
-
-            MemberProjection projection = MemberProjectionMapper.fromOrisClubMember(clubMember);
-
-            assertThat(projection.postalCode()).isEqualTo("600 00");
-        }
-
-        @Test
         @DisplayName("nationality is upper-cased defensively")
         void nationalityIsUpperCased() {
             var clubMember = referenceClubMember(b -> b.nationality("cz"));

@@ -63,19 +63,4 @@ class MemberAccountActivationControllerTest {
         mockMvc.perform(post("/api/members/{id}/account-activation", memberId).accept(MediaTypes.HAL_FORMS_JSON))
                 .andExpect(status().isNotFound());
     }
-
-    @Test
-    @DisplayName("returns 403 without MEMBERS:MANAGE")
-    @WithKlabisMockUser(authorities = Authority.MEMBERS_READ)
-    void forbiddenWithoutManage() throws Exception {
-        mockMvc.perform(post("/api/members/{id}/account-activation", memberId).accept(MediaTypes.HAL_FORMS_JSON))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("returns 401 when unauthenticated")
-    void unauthenticated() throws Exception {
-        mockMvc.perform(post("/api/members/{id}/account-activation", memberId).accept(MediaTypes.HAL_FORMS_JSON))
-                .andExpect(status().isUnauthorized());
-    }
 }

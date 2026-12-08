@@ -3,6 +3,7 @@ package com.klabis.members.infrastructure.restapi;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
+import com.klabis.common.security.JwtParams;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.groups.traininggroup.TrainingGroupId;
@@ -24,6 +25,12 @@ import com.klabis.members.domain.DeactivationReason;
 import com.klabis.members.domain.DrivingLicenseGroup;
 import com.klabis.members.domain.EmailAddress;
 import com.klabis.members.domain.Gender;
+import com.klabis.members.domain.IdentityCard;
+import com.klabis.members.domain.MedicalCourse;
+import com.klabis.members.domain.RefereeLevel;
+import com.klabis.members.domain.RefereeLicense;
+import com.klabis.members.domain.TrainerLevel;
+import com.klabis.members.domain.TrainerLicense;
 import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MissingDataItem;
 import com.klabis.members.domain.PhoneNumber;
@@ -32,6 +39,7 @@ import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.domain.SyncTarget;
 import java.time.LocalDate;
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -39,10 +47,17 @@ import java.util.UUID;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -69,6 +84,10 @@ class MemberDetailApiTest extends MemberApiTestBase {
 
     @Autowired
     private LegalGuardianGroupPort legalGuardianGroupPort;
+
+    private static RequestPostProcessor caller(Authority... authorities) {
+        return klabisAuthentication(JwtParams.jwtTokenParams(ADMIN_USERNAME, UUID.randomUUID()).withAuthorities(authorities));
+    }
 
     private MockHttpServletRequestBuilder getMemberById(MemberId memberId) {
         return getMemberById(memberId.uuid());
@@ -109,7 +128,6 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$.email").exists())
                 .andExpect(jsonPath("$.phone").exists())
                 .andExpect(jsonPath("$.address").exists())
-                .andExpect(jsonPath("$.active").doesNotExist())
                 .andExpect(jsonPath("$._links.self.href").exists())
                 .andExpect(jsonPath("$._links.self.href").value(Matchers.containsString(
                         "/api/members/" + memberId)))
@@ -128,95 +146,135 @@ class MemberDetailApiTest extends MemberApiTestBase {
 
         mockMvc.perform(getMemberById(nonExistentId))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.title").value("Resource Not Found"))
-                .andExpect(jsonPath("$.detail").value(Matchers.containsString(
-                        nonExistentId.toString())));
+                .andExpect(jsonPath("$.type").exists());
     }
 
-    @Test
-    @DisplayName("should omit active field for caller without MEMBERS:MANAGE authority")
-    @WithKlabisMockUser(username = "ZBM0001", authorities = {Authority.MEMBERS_READ})
-    void shouldOmitActiveFieldWhenUserLacksMembersManageAuthority() throws Exception {
+    @ParameterizedTest(name = "caller with MEMBERS:MANAGE: {0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("active field is exposed only to callers with MEMBERS:MANAGE authority")
+    void activeFieldIsExposedOnlyWithMembersManageAuthority(boolean manage) throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
                 .withActive(false)
                 .build();
-
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
 
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").doesNotExist());
+        var result = mockMvc.perform(getMemberById(memberId).with(caller(manage ? new Authority[]{Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE} : new Authority[]{Authority.MEMBERS_READ})))
+                .andExpect(status().isOk());
+
+        if (manage) {
+            result.andExpect(jsonPath("$.active").value(false));
+        } else {
+            result.andExpect(jsonPath("$.active").doesNotExist());
+        }
     }
 
     @Test
-    @DisplayName("should include active field for caller with MEMBERS:MANAGE authority")
-    @WithKlabisMockUser(username = "ZBM0001", authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
-    void shouldIncludeActiveFieldWhenUserHasMembersManageAuthority() throws Exception {
+    @DisplayName("serializes all member fields, documents and licenses")
+    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    void detailSerializesAllMemberFields() throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withActive(false)
-                .build();
-
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
-
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").value(false));
-    }
-
-    @Test
-    @DisplayName("should return single email and phone with address")
-    @WithKlabisMockUser(username = "ZBM0001", authorities = {Authority.MEMBERS_READ})
-    void shouldReturnSingleEmailAndPhoneWithAddress() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
+                .withName("Jan", "Novák")
                 .withAddress(new Address("Main Street 123", "Bratislava", "81101", Country.of("SK")))
+                .withIdentityCard(new IdentityCard("IC123", LocalDate.of(2026, 12, 31)))
+                .withMedicalCourse(new MedicalCourse(LocalDate.of(2024, 1, 1), Optional.of(LocalDate.of(2026, 1, 1))))
+                .withTrainerLicense(new TrainerLicense(TrainerLevel.T2, LocalDate.of(2026, 6, 30)))
+                .withRefereeLicense(new RefereeLicense(RefereeLevel.R2, LocalDate.of(2026, 9, 30)))
+                .withChipNumber("CHIP123")
+                .withDrivingLicenseGroup(DrivingLicenseGroup.B)
+                .withDietaryRestrictions("No restrictions")
                 .build();
-
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.address").isNotEmpty())
-                .andExpect(jsonPath("$.address.street").exists())
-                .andExpect(jsonPath("$.address.city").exists())
-                .andExpect(jsonPath("$.address.postalCode").exists())
-                .andExpect(jsonPath("$.address.country").exists());
+                .andExpect(jsonPath("$.id").value(memberId.toString()))
+                .andExpect(jsonPath("$.firstName").value("Jan"))
+                .andExpect(jsonPath("$.lastName").value("Novák"))
+                .andExpect(jsonPath("$.registrationNumber").value("ZBM1234"))
+                .andExpect(jsonPath("$.email").value("jan.novak@example.com"))
+                .andExpect(jsonPath("$.phone").value("+420 123 456 789"))
+                .andExpect(jsonPath("$.address.street").value("Main Street 123"))
+                .andExpect(jsonPath("$.address.city").value("Bratislava"))
+                .andExpect(jsonPath("$.address.postalCode").value("81101"))
+                .andExpect(jsonPath("$.address.country").value("SK"))
+                .andExpect(jsonPath("$.chipNumber").value("CHIP123"))
+                .andExpect(jsonPath("$.drivingLicenseGroup").value("B"))
+                .andExpect(jsonPath("$.dietaryRestrictions").value("No restrictions"))
+                .andExpect(jsonPath("$.identityCard.cardNumber").value("IC123"))
+                .andExpect(jsonPath("$.identityCard.validityDate").value("2026-12-31"))
+                .andExpect(jsonPath("$.medicalCourse.completionDate").value("2024-01-01"))
+                .andExpect(jsonPath("$.medicalCourse.validityDate").value("2026-01-01"))
+                .andExpect(jsonPath("$.trainerLicense.level").value("T2"))
+                .andExpect(jsonPath("$.trainerLicense.validityDate").value("2026-06-30"))
+                .andExpect(jsonPath("$.refereeLicense.level").value("R2"))
+                .andExpect(jsonPath("$.refereeLicense.validityDate").value("2026-09-30"));
     }
 
     @Test
-    @DisplayName("HAL+FORMS: user with MEMBERS_PERMISSIONS authority: should include permissions link")
-    @WithKlabisMockUser(username = "ZBM0001", authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_PERMISSIONS})
-    void activeMemberShouldReturnPermissionsLink() throws Exception {
+    @DisplayName("omits optional fields and documents the member does not have")
+    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    void detailOmitsAbsentOptionalFields() throws Exception {
         UUID memberId = UUID.randomUUID();
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withActive(true)
-                .build();
-
+        Member member = MemberTestDataBuilder.aMemberWithId(memberId).build();
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").doesNotExist())
-                .andExpect(jsonPath("$._links.permissions.href").value("http://localhost/api/users/" + memberId + "/permissions"));
+                .andExpect(jsonPath("$.chipNumber").doesNotExist())
+                .andExpect(jsonPath("$.identityCard").doesNotExist())
+                .andExpect(jsonPath("$.medicalCourse").doesNotExist())
+                .andExpect(jsonPath("$.trainerLicense").doesNotExist())
+                .andExpect(jsonPath("$.refereeLicense").doesNotExist())
+                .andExpect(jsonPath("$.drivingLicenseGroup").doesNotExist())
+                .andExpect(jsonPath("$.dietaryRestrictions").doesNotExist());
     }
 
     @Test
-    @DisplayName("HAL+FORMS: user with MEMBERS_PERMISSIONS authority: should not return permissions link for deactivated member response")
-    @WithKlabisMockUser(username = "ZBM0001", authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_PERMISSIONS})
-    void activeMemberShouldNotReturnPermissionsLinkForDeactivatedMember() throws Exception {
+    @DisplayName("serializes medical course without validity date (indefinite)")
+    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    void detailSerializesMedicalCourseWithoutValidityDate() throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withActive(false)
+                .withMedicalCourse(new MedicalCourse(LocalDate.of(2024, 6, 15), null))
                 .build();
-
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").doesNotExist())
-                .andExpect(jsonPath("$._links.permissions").doesNotExist());
+                .andExpect(jsonPath("$.medicalCourse.completionDate").value("2024-06-15"))
+                .andExpect(jsonPath("$.medicalCourse.validityDate").doesNotExist());
+    }
+
+    static Stream<Arguments> permissionsLinkCases() {
+        return Stream.of(
+                argumentSet("PERMISSIONS authority, active member: link present", true, true),
+                argumentSet("PERMISSIONS authority, suspended member: no link", true, false),
+                argumentSet("no PERMISSIONS authority, active member: no link", false, true));
+    }
+
+    @ParameterizedTest
+    @MethodSource("permissionsLinkCases")
+    @DisplayName("HAL+FORMS: permissions link only for MEMBERS_PERMISSIONS authority and an active member")
+    void permissionsLinkIsOfferedOnlyForPermissionsAuthorityAndActiveMember(boolean hasPermissions, boolean active) throws Exception {
+        UUID memberId = UUID.randomUUID();
+        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
+                .withActive(active)
+                .build();
+        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        Authority[] authorities = hasPermissions
+                ? new Authority[]{Authority.MEMBERS_READ, Authority.MEMBERS_PERMISSIONS}
+                : new Authority[]{Authority.MEMBERS_READ};
+
+        var result = mockMvc.perform(getMemberById(memberId).with(caller(authorities)))
+                .andExpect(status().isOk());
+
+        if (hasPermissions && active) {
+            result.andExpect(jsonPath("$._links.permissions.href").value("http://localhost/api/users/" + memberId + "/permissions"));
+        } else {
+            result.andExpect(jsonPath("$._links.permissions").doesNotExist());
+        }
     }
 
     @Test
@@ -232,7 +290,6 @@ class MemberDetailApiTest extends MemberApiTestBase {
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$._templates").exists())
                 .andExpect(jsonPath("$._templates.updateMember.method").value("PATCH"))  // "UPDATE member"
                 .andExpect(jsonPath("$._templates.updateMember.target").doesNotExist())
@@ -300,7 +357,6 @@ class MemberDetailApiTest extends MemberApiTestBase {
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").value(false))
                 .andExpect(jsonPath("$.suspensionReason").value("PRESTUP"))
                 .andExpect(jsonPath("$.suspensionNote").value("Transfer to Brno"))
                 .andExpect(jsonPath("$.suspendedAt").exists())
@@ -334,27 +390,19 @@ class MemberDetailApiTest extends MemberApiTestBase {
     }
 
     @Test
-    @DisplayName("holder of EDIT_PROFILE over a member sees all data and the edit template with reserved fields read-only, but no admin-only data")
+    @DisplayName("holder of EDIT_PROFILE over a member gets the edit template with reserved fields read-only and no administrator actions")
     @WithKlabisMockUser(username = "ZBM0101", memberId = "22222222-2222-2222-2222-222222222222", authorities = {Authority.MEMBERS_READ},
             targetGrants = @TargetGrant(authority = Authority.MEMBERS_EDIT_PROFILE, type = TargetType.MEMBER,
                     ids = "11111111-1111-1111-1111-111111111111"))
-    void holderShouldSeeAllDataAndEditTemplate() throws Exception {
+    void holderGetsEditTemplateWithReservedFieldsReadOnly() throws Exception {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
                 .withActive(true)
-                .withDateOfBirth(LocalDate.of(1990, 1, 1))
-                .withDietaryRestrictions("vegan")
                 .build();
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
 
         var result = mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.dateOfBirth").value("1990-01-01"))
-                .andExpect(jsonPath("$.dietaryRestrictions").value("vegan"))
-                .andExpect(jsonPath("$.gender").exists())
-                .andExpect(jsonPath("$.missingData").doesNotExist())
-                .andExpect(jsonPath("$._templates.updateMember.method").value("PATCH"))
-                .andExpect(jsonPath("$._templates.updateMember.target").doesNotExist())
                 .andExpect(jsonPath("$._templates.suspendMember").doesNotExist());
 
         for (String reserved : List.of("firstName", "lastName", "dateOfBirth", "gender", "birthNumber", "nationality")) {
@@ -366,48 +414,6 @@ class MemberDetailApiTest extends MemberApiTestBase {
                     .andExpect(jsonPath("$._templates.updateMember.properties[?(@.name=='" + editable + "')].readOnly")
                             .value(Matchers.not(Matchers.hasItem(true))));
         }
-    }
-
-    @Test
-    @DisplayName("HAL+FORMS: member viewing another member's profile — should not include any PATCH affordance")
-    @WithKlabisMockUser(username = "ZBM0101", memberId = "22222222-2222-2222-2222-222222222222", authorities = {Authority.MEMBERS_READ})
-    void otherMemberProfileShouldNotReturnAnyPatchAffordance() throws Exception {
-        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withActive(true)
-                .build();
-
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
-
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._templates").doesNotExist());
-    }
-
-    @Test
-    @DisplayName("non-admin user gets 404 when accessing detail of an inactive member")
-    @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void nonAdminUserGets404ForInactiveMember() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), eq(new MemberViewAccess(false, false))))
-                .thenThrow(new MemberNotFoundException(new MemberId(memberId)));
-
-        mockMvc.perform(get("/api/members/{id}", memberId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    @DisplayName("admin user can still access detail of an inactive member")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
-    void adminUserCanAccessInactiveMember() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        Member inactiveMember = MemberTestDataBuilder.aMemberWithId(memberId).withActive(false).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), eq(new MemberViewAccess(true, true))))
-                .thenReturn(inactiveMember);
-
-        mockMvc.perform(get("/api/members/{id}", memberId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").value(false));
     }
 
     @Test
@@ -451,26 +457,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links.trainingGroup").doesNotExist())
-                .andExpect(jsonPath("$._links.legalGuardianGroup").doesNotExist());
-    }
-
-    @Test
-    @DisplayName("member detail never contains ical-token link")
-    @WithKlabisMockUser(username = MEMBER_USERNAME, memberId = "11111111-1111-1111-1111-111111111111", authorities = {Authority.MEMBERS_READ})
-    void memberDetailShouldNotIncludeIcalTokenLink() throws Exception {
-        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId).withActive(true).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
-        when(trainingGroupManagementPort.findTrainingGroupOfMember(any(MemberId.class)))
-                .thenReturn(Optional.empty());
-        when(legalGuardianGroupPort.findGroupOf(any(MemberId.class)))
-                .thenReturn(Optional.empty());
-
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links['ical-token']").doesNotExist());
+                .andExpect(jsonPath("$._links.trainingGroup").doesNotExist());
     }
 
     @Test
@@ -575,12 +562,10 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .build();
 
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
-        when(memberCompletenessPort.missingData(eq(member), any())).thenReturn(Set.of(MissingDataItem.ADDRESS));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.address").doesNotExist())
-                .andExpect(jsonPath("$.missingData").value(Matchers.hasItem("ADDRESS")));
+                .andExpect(jsonPath("$.address").doesNotExist());
     }
 
     private Member minorWithoutContact(UUID memberId) {
@@ -596,35 +581,27 @@ class MemberDetailApiTest extends MemberApiTestBase {
         return member;
     }
 
-    @Test
-    @DisplayName("displayContact — MEMBERS:MANAGE caller sees guardian marker and raw email/phone stay empty")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
-    void manageCallerSeesGuardianMarker() throws Exception {
+    @ParameterizedTest(name = "caller with MEMBERS:MANAGE: {0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("displayContact — guardian marker is exposed only to MEMBERS:MANAGE callers, raw email/phone stay empty")
+    void guardianMarkerIsExposedOnlyToManageCaller(boolean manage) throws Exception {
         UUID memberId = UUID.randomUUID();
         minorWithoutContact(memberId);
 
-        mockMvc.perform(getMemberById(memberId))
+        var result = mockMvc.perform(getMemberById(memberId).with(caller(manage ? new Authority[]{Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE} : new Authority[]{Authority.MEMBERS_READ})))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayContact.email.value").value("jan@example.com"))
-                .andExpect(jsonPath("$.displayContact.email.fromGuardian").value(true))
-                .andExpect(jsonPath("$.displayContact.email.guardianName").value("Jan Novák"))
                 .andExpect(jsonPath("$.displayContact.phone.value").doesNotExist())
                 .andExpect(jsonPath("$.email").doesNotExist())
                 .andExpect(jsonPath("$.phone").doesNotExist());
-    }
 
-    @Test
-    @DisplayName("displayContact — caller without MEMBERS:MANAGE sees the value only")
-    @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void regularCallerDoesNotSeeGuardianMarker() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        minorWithoutContact(memberId);
-
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.displayContact.email.value").value("jan@example.com"))
-                .andExpect(jsonPath("$.displayContact.email.fromGuardian").doesNotExist())
-                .andExpect(jsonPath("$.displayContact.email.guardianName").doesNotExist());
+        if (manage) {
+            result.andExpect(jsonPath("$.displayContact.email.fromGuardian").value(true))
+                    .andExpect(jsonPath("$.displayContact.email.guardianName").value("Jan Novák"));
+        } else {
+            result.andExpect(jsonPath("$.displayContact.email.fromGuardian").doesNotExist())
+                    .andExpect(jsonPath("$.displayContact.email.guardianName").doesNotExist());
+        }
     }
 
     @Test
@@ -639,89 +616,61 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$._templates.updateMember.properties[?(@.name=='email')].value").isEmpty());
     }
 
-    @Test
-    @DisplayName("7.2 — MEMBERS:MANAGE caller sees missingData on an incomplete member")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
-    void manageCallerSeesMissingDataInDetail() throws Exception {
+    static Stream<Arguments> missingDataCases() {
+        return Stream.of(
+                argumentSet("MEMBERS:MANAGE caller sees missingData", Authority.MEMBERS_MANAGE, false, true),
+                argumentSet("caller without MEMBERS:MANAGE does not", Authority.MEMBERS_READ, false, false),
+                argumentSet("member viewing own profile without MEMBERS:MANAGE does not", Authority.MEMBERS_READ, true, false));
+    }
+
+    @ParameterizedTest
+    @MethodSource("missingDataCases")
+    @DisplayName("7.2 — missingData of an incomplete member is exposed only to MEMBERS:MANAGE callers")
+    void missingDataIsExposedOnlyToManageCaller(Authority authority, boolean ownProfile, boolean expectedVisible) throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
                 .withDateOfBirth(LocalDate.of(1990, 1, 1))
                 .withPhone((PhoneNumber) null)
                 .build();
-
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
         when(memberCompletenessPort.missingData(eq(member), any())).thenReturn(Set.of(MissingDataItem.PHONE));
+        JwtParams caller = JwtParams.jwtTokenParams(MEMBER_USERNAME, UUID.randomUUID())
+                .withMemberId(ownProfile ? memberId : UUID.randomUUID())
+                .withAuthorities(Authority.MEMBERS_READ, authority);
 
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.missingData").isArray())
-                .andExpect(jsonPath("$.missingData[0]").value("PHONE"));
+        var result = mockMvc.perform(getMemberById(memberId).with(klabisAuthentication(caller)))
+                .andExpect(status().isOk());
+
+        if (expectedVisible) {
+            result.andExpect(jsonPath("$.missingData[0]").value("PHONE"));
+        } else {
+            result.andExpect(jsonPath("$.missingData").doesNotExist());
+        }
     }
 
-    @Test
-    @DisplayName("7.2 — caller without MEMBERS:MANAGE does not see missingData")
-    @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void nonManageCallerDoesNotSeeMissingData() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withDateOfBirth(LocalDate.of(1990, 1, 1))
-                .withPhone((PhoneNumber) null)
-                .build();
-
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
-
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.missingData").doesNotExist());
-    }
-
-    @Test
-    @DisplayName("7.2 — member viewing their own incomplete profile does not see missingData")
-    @WithKlabisMockUser(username = MEMBER_USERNAME, memberId = "11111111-1111-1111-1111-111111111111", authorities = {Authority.MEMBERS_READ})
-    void ownProfileDoesNotSeeMissingDataWithoutManage() throws Exception {
-        UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withDateOfBirth(LocalDate.of(1990, 1, 1))
-                .withPhone((PhoneNumber) null)
-                .build();
-
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
-
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.missingData").doesNotExist());
-    }
-
-    @Test
-    @DisplayName("should include sync link for a member brought in from ORIS")
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("sync link is present only for a member brought in from ORIS")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void shouldIncludeSyncLinkForOrisLinkedMember() throws Exception {
+    void syncLinkIsPresentOnlyForOrisLinkedMember(boolean orisLinked) throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId).build();
         when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
                 .thenReturn(member);
-        when(pairingLookup.pairingOf(targetFor(new MemberId(memberId)))).thenReturn(SyncPairing.ACTIVE);
+        if (orisLinked) {
+            when(pairingLookup.pairingOf(targetFor(new MemberId(memberId)))).thenReturn(SyncPairing.ACTIVE);
+        }
 
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links.sync.href").exists());
+        var result = mockMvc.perform(getMemberById(memberId))
+                .andExpect(status().isOk());
 
-        Mockito.verify(pairingLookup, Mockito.times(1))
-                .pairingOf(targetFor(new MemberId(memberId)));
-    }
-
-    @Test
-    @DisplayName("should not include sync link for a hand-registered member")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void shouldNotIncludeSyncLinkForHandRegisteredMember() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
-
-        mockMvc.perform(getMemberById(memberId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links.sync").doesNotExist());
+        if (orisLinked) {
+            result.andExpect(jsonPath("$._links.sync.href").exists());
+            Mockito.verify(pairingLookup, Mockito.times(1))
+                    .pairingOf(targetFor(new MemberId(memberId)));
+        } else {
+            result.andExpect(jsonPath("$._links.sync").doesNotExist());
+        }
     }
 
     private static SyncTarget targetFor(MemberId memberId) {

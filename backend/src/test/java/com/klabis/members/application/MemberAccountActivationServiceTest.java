@@ -18,6 +18,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -131,22 +133,16 @@ class MemberAccountActivationServiceTest {
             verify(passwordSetupService).sendPasswordSetupEmail("Karel", "child@example.com", "plain-token");
         }
 
-        @Test
-        @DisplayName("fails with a business rule violation for an adult and sends nothing")
-        void rejectsAdult() {
-            when(memberRepository.findById(new MemberId(id))).thenReturn(Optional.of(adult("adult@example.com")));
-
-            assertThatThrownBy(() -> service.sendAccountActivation(new MemberId(id)))
-                    .isInstanceOf(BusinessRuleViolationException.class);
-
-            verify(passwordSetupService, never()).generateToken(any());
-        }
-
-        @Test
-        @DisplayName("fails with a business rule violation when the account is already active")
-        void rejectsActiveAccount() {
-            when(memberRepository.findById(new MemberId(id))).thenReturn(Optional.of(minor("child@example.com")));
-            when(userService.findUserById(new UserId(id))).thenReturn(Optional.of(userWithStatus(AccountStatus.ACTIVE)));
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"adult", "minor with an already active account"})
+        @DisplayName("unavailable member is rejected, nothing sent")
+        void rejectsUnavailableMember(String scenario) {
+            if (scenario.equals("adult")) {
+                when(memberRepository.findById(new MemberId(id))).thenReturn(Optional.of(adult("adult@example.com")));
+            } else {
+                when(memberRepository.findById(new MemberId(id))).thenReturn(Optional.of(minor("child@example.com")));
+                when(userService.findUserById(new UserId(id))).thenReturn(Optional.of(userWithStatus(AccountStatus.ACTIVE)));
+            }
 
             assertThatThrownBy(() -> service.sendAccountActivation(new MemberId(id)))
                     .isInstanceOf(BusinessRuleViolationException.class);

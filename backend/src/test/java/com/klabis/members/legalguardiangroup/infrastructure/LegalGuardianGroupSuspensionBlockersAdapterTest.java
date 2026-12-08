@@ -8,14 +8,21 @@ import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Guardian;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Minor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
 import java.net.URI;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @DisplayName("LegalGuardianGroupSuspensionBlockersAdapter")
 class LegalGuardianGroupSuspensionBlockersAdapterTest {
@@ -62,25 +69,21 @@ class LegalGuardianGroupSuspensionBlockersAdapterTest {
         assertThat(adapter.findGroupsBlockingSuspension(MEMBER)).hasSize(2);
     }
 
-    @Test
-    @DisplayName("does not report a group with another guardian")
-    void ignoresGroupWithCoGuardian() {
-        LegalGuardianGroup group = LegalGuardianGroup.create(Set.of(guardian(MEMBER), guardian(OTHER)), CHILD);
-        repository.save(group);
-
-        assertThat(adapter.findGroupsBlockingSuspension(MEMBER)).isEmpty();
+    static Stream<Arguments> situationsWithoutBlockingGroup() {
+        return Stream.of(
+                arguments(Named.<Consumer<InMemoryLegalGuardianGroupRepository>>of("group with another guardian",
+                        repo -> repo.save(LegalGuardianGroup.create(Set.of(guardian(MEMBER), guardian(OTHER)), CHILD)))),
+                arguments(Named.<Consumer<InMemoryLegalGuardianGroupRepository>>of("member guards nobody",
+                        repo -> {
+                        })),
+                arguments(Named.<Consumer<InMemoryLegalGuardianGroupRepository>>of("group guarded only by somebody else",
+                        repo -> repo.save(LegalGuardianGroup.create(Set.of(guardian(OTHER)), CHILD)))));
     }
 
-    @Test
-    @DisplayName("returns an empty list when the member guards nobody")
-    void returnsEmptyWhenNoGroups() {
-        assertThat(adapter.findGroupsBlockingSuspension(MEMBER)).isEmpty();
-    }
-
-    @Test
-    @DisplayName("does not report a group guarded only by somebody else")
-    void ignoresGroupOfAnotherGuardian() {
-        repository.save(LegalGuardianGroup.create(Set.of(guardian(OTHER)), CHILD));
+    @ParameterizedTest
+    @MethodSource("situationsWithoutBlockingGroup")
+    void reportsNothing(Consumer<InMemoryLegalGuardianGroupRepository> givenGroups) {
+        givenGroups.accept(repository);
 
         assertThat(adapter.findGroupsBlockingSuspension(MEMBER)).isEmpty();
     }

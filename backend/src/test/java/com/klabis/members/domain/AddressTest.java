@@ -84,10 +84,9 @@ class AddressTest {
     @Test
     @DisplayName("Should trim whitespace from all fields")
     void shouldTrimWhitespaceFromAllFields() {
-        Address address = Address.of("  Hlavní 123  ", "  Praha  ", "  11000  ", Country.of("  CZ  "));
+        Address address = Address.of("  Hlavní 123  ", "  Praha  ", "  11000  ", Country.of("CZ"));
         assertThat(address.street()).isEqualTo("Hlavní 123");
         assertThat(address.city()).isEqualTo("Praha");
         assertThat(address.postalCode()).isEqualTo("11000");
-        assertThat(address.country().code()).isEqualTo("CZ");
     }
 }

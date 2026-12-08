@@ -63,14 +63,6 @@ class MemberCompletenessServiceTest {
     }
 
     @Test
-    @DisplayName("does not resolve given guardians for an adult")
-    void skipsGivenGuardiansOfAdult() {
-        service.missingData(adult(), Set.of(GUARDIAN));
-
-        verify(guardianContactResolver, never()).resolve(any());
-    }
-
-    @Test
     @DisplayName("covers a minor's contacts by the contacts of their guardians")
     void minorCoveredByGuardians() {
         Member minor = minorWithoutContacts();

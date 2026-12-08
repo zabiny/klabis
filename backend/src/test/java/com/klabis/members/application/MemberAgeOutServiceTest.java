@@ -10,6 +10,9 @@ import com.klabis.members.domain.MissingDataItem;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,6 +21,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -75,30 +79,25 @@ class MemberAgeOutServiceTest {
         verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
-    @Test
-    @DisplayName("member born on 29 February turns 18 on 1 March in a non-leap year")
-    void leapDayBornTurnAdultOnFirstMarchInNonLeapYear() {
-        assertThat(MemberAgeOutService.birthDatesTurning18On(LocalDate.of(2026, 3, 1)))
-                .containsExactlyInAnyOrder(LocalDate.of(2008, 3, 1), LocalDate.of(2008, 2, 29));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("birthDatesPerDay")
+    @DisplayName("looks up members born on the date they turn 18 today")
+    void looksUpMembersTurning18Today(String description, LocalDate today, List<LocalDate> expectedBirthDates) {
+        service().processMembersComingOfAge(today);
+
+        ArgumentCaptor<MemberFilter> filter = ArgumentCaptor.forClass(MemberFilter.class);
+        verify(memberRepository).findAll(filter.capture());
+        assertThat(filter.getValue().bornOn()).containsExactlyInAnyOrderElementsOf(expectedBirthDates);
     }
 
-    @Test
-    @DisplayName("nobody born on 28 February 2008 turns 18 too early: 28 February 2026 excludes leap-day born")
-    void leapDayBornNotAdultOn28FebruaryInNonLeapYear() {
-        assertThat(MemberAgeOutService.birthDatesTurning18On(LocalDate.of(2026, 2, 28)))
-                .containsExactly(LocalDate.of(2008, 2, 28));
-    }
-
-    @Test
-    @DisplayName("nobody turns 18 on 29 February")
-    void nobodyTurns18OnLeapDayItself() {
-        assertThat(MemberAgeOutService.birthDatesTurning18On(LocalDate.of(2028, 2, 29))).isEmpty();
-    }
-
-    @Test
-    @DisplayName("ordinary day has only the matching birth date")
-    void ordinaryDay() {
-        assertThat(MemberAgeOutService.birthDatesTurning18On(LocalDate.of(2026, 9, 30)))
-                .containsExactly(LocalDate.of(2008, 9, 30));
+    static Stream<Arguments> birthDatesPerDay() {
+        return Stream.of(
+                Arguments.of("leap-day born turn adult on 1 March in a non-leap year", LocalDate.of(2026, 3, 1),
+                        List.of(LocalDate.of(2008, 3, 1), LocalDate.of(2008, 2, 29))),
+                Arguments.of("leap-day born are not adult on 28 February in a non-leap year", LocalDate.of(2026, 2, 28),
+                        List.of(LocalDate.of(2008, 2, 28))),
+                Arguments.of("nobody turns 18 on 29 February itself", LocalDate.of(2028, 2, 29), List.of()),
+                Arguments.of("ordinary day has only the matching birth date", LocalDate.of(2026, 9, 30),
+                        List.of(LocalDate.of(2008, 9, 30))));
     }
 }

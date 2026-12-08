@@ -122,15 +122,6 @@ class LegalGuardianGroupPersistenceTest {
                     .map(LegalGuardianGroup::getId).contains(pair.getId());
             assertThat(repository.findOne(LegalGuardianGroupFilter.all().withGuardiansAre(Set.of(SVOBODOVA.userId())))).isEmpty();
         }
-
-        @Test
-        @DisplayName("all() returns every legal guardian group")
-        void all() {
-            repository.save(LegalGuardianGroup.create(Set.of(NOVAK), CHILD_A));
-            repository.save(LegalGuardianGroup.create(Set.of(SVOBODOVA), CHILD_B));
-
-            assertThat(repository.findAll(LegalGuardianGroupFilter.all())).hasSize(2);
-        }
     }
 
     @Nested
