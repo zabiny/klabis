@@ -29,6 +29,8 @@ public interface TaggingPort {
 
     Set<TagId> assignableTags(TaggableType type);
 
+    Set<TagId> assignedSelection(TaggableRef object);
+
     void changeTags(TaggableRef object, Set<TagId> selected);
 
     void detachAll(TaggableRef object);

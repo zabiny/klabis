@@ -328,10 +328,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: './_shared/tagging.yaml#/components/schemas/TagSelectionResponse'
+                $ref: './tags.yaml#/components/schemas/TagSelectionResponse'
             application/prs.hal-forms+json:
               schema:
-                $ref: './_shared/tagging.yaml#/components/schemas/TagSelectionResponse'
+                $ref: './tags.yaml#/components/schemas/TagSelectionResponse'
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '404':
@@ -339,6 +339,7 @@ paths:
 
     put:
       operationId: changeCalendarItemTags
+      x-codegen-request-body-name: request
       tags: [Calendar]
       summary: Change the tags of a manual calendar item
       description: |
@@ -356,7 +357,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: './_shared/tagging.yaml#/components/schemas/ChangeTagsRequest'
+              $ref: './tags.yaml#/components/schemas/ChangeTagsRequest'
       responses:
         '204':
           description: Tags changed
@@ -550,7 +551,7 @@ components:
             Tags of the item, ordered by name (event-linked items show the tags of their event). Filled
             in the calendar list only; the detail links them instead (listAssignedTags).
           items:
-            $ref: './_shared/tagging.yaml#/components/schemas/AssignedTagResponse'
+            $ref: './tags.yaml#/components/schemas/AssignedTagResponse'
 
     CreateCalendarItemRequest:
       type: object

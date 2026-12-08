@@ -123,7 +123,9 @@ class CalendarItemTagsControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.changeCalendarItemTags.method").value("PUT"))
                     .andExpect(jsonPath("$._templates.changeCalendarItemTags.properties[?(@.name=='tagIds')].options.link.href")
-                            .value(hasItem(endsWith("/api/tags/options?objectType=CALENDAR_ITEM&assignable=true"))));
+                            .value(hasItem(endsWith("/api/tags/options?objectType=CALENDAR_ITEM&assignable=true"))))
+                    .andExpect(jsonPath("$._templates.changeCalendarItemTags.properties[?(@.name=='tagIds')].type")
+                            .value(hasItem("checkboxGroup")));
         }
 
         @Test

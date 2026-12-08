@@ -35,7 +35,7 @@ const changeEventTagsTemplate = {
     properties: [{
         name: 'tagIds',
         prompt: 'Štítky',
-        type: 'text',
+        type: 'checkboxGroup',
         multiple: true,
         options: {
             inline: [
@@ -137,14 +137,19 @@ describe('EventDetailPage tags', () => {
 
     it('saves the selected tags and refreshes the detail', async () => {
         const user = userEvent.setup();
-        const {writeCalls} = stubFetch(respondWith([{id: 'tag-b', name: 'Žáci'}]));
-        const {refetch} = renderPage(eventResource({_templates: {changeEventTags: changeEventTagsTemplate}}));
+        const {fetchSpy, writeCalls} = stubFetch(respondWith([{id: 'tag-b', name: 'Žáci'}]));
+        renderPage(eventResource({_templates: {changeEventTags: changeEventTagsTemplate}}));
+
+        const tagsFetches = () => fetchSpy.mock.calls.filter(([url, init]) =>
+            String(url).includes(TAGS_PATH) && init?.method !== 'OPTIONS').length;
 
         await user.click(await screen.findByRole('button', {name: 'Upravit štítky'}));
         await user.click(await screen.findByRole('checkbox', {name: 'Dorost'}));
+        const before = tagsFetches();
         await user.click(screen.getByRole('button', {name: /uložit|odeslat/i}));
 
-        await waitFor(() => expect(refetch).toHaveBeenCalled());
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        await waitFor(() => expect(tagsFetches()).toBeGreaterThan(before));
         const [url, init] = writeCalls()[0];
         expect(String(url)).toContain(SELECTION_PATH);
         expect((init as RequestInit).method).toBe('PUT');

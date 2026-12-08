@@ -435,14 +435,12 @@ class CalendarManagementServiceTest {
         }
 
         @Test
-        @DisplayName("assignedTagSelection returns the attached tags the caller may assign")
+        @DisplayName("assignedTagSelection delegates to the tagging port for the item")
         void shouldReturnAssignableAttachedTags() {
             ManualCalendarItem manual = CalendarItemTestDataBuilder.aCalendarItem().buildManual();
-            TagId foreign = TagId.generate();
             when(calendarRepository.findById(manual.getId())).thenReturn(Optional.of(manual));
-            when(taggingPort.assignableTags(TaggableType.CALENDAR_ITEM)).thenReturn(Set.of(tag));
-            when(taggingPort.tagsOf(new TaggableRef(TaggableType.CALENDAR_ITEM, manual.getId().value())))
-                    .thenReturn(List.of(new TagView(tag, "Žáci"), new TagView(foreign, "Dorost")));
+            when(taggingPort.assignedSelection(new TaggableRef(TaggableType.CALENDAR_ITEM, manual.getId().value())))
+                    .thenReturn(Set.of(tag));
 
             assertThat(testedSubject.assignedTagSelection(manual.getId())).containsExactly(tag);
         }

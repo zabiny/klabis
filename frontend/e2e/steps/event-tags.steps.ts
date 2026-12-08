@@ -4,6 +4,7 @@ import {eventAppPath} from '../support/eventsApi';
 import {openEvent, openEventList} from '../support/eventsPages';
 import {test} from '../support/fixtures';
 import {memberIdentity} from '../support/halApi';
+import {roles} from '../support/roles';
 import {expectActing, personas, type Persona} from '../support/personas';
 import {attachEventTags} from '../support/tagsApi';
 import {expectTags, tagDialog, tagsRow} from '../support/tagsPages';
@@ -85,7 +86,8 @@ Then('{persona} is no longer offered the tag {name} for event {name}', async ({p
 });
 
 Given('{persona} holds the permissions {string} but trains no training group', async ({apiAs, userPermissions}, persona: Persona, authorities: string) => {
-    const {id} = await memberIdentity(apiAs(personas[persona]));
+    const {id, registrationNumber} = await memberIdentity(apiAs(personas[persona]));
+    expect(registrationNumber, `${persona}'s identity resolved to another user`).toBe(roles[personas[persona]].user);
     await userPermissions.replaceAfterScenarioRestoring(id, authorities.split(',').map((authority) => authority.trim()));
 });
 

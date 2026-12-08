@@ -2439,7 +2439,7 @@ class EventJdbcRepositoryTest {
             save("Untagged", "OOB");
 
             Page<Event> page = eventRepository.findAll(
-                    EventFilter.none().withEventIds(Set.of(tagged.getId().value())), PageRequest.of(0, 10));
+                    EventFilter.none().withEventIds(Set.of(tagged.getId())), PageRequest.of(0, 10));
 
             assertThat(page.getContent()).extracting(Event::getName).containsExactly("Tagged");
             assertThat(page.getTotalElements()).isEqualTo(1);
@@ -2453,7 +2453,7 @@ class EventJdbcRepositoryTest {
             save("Untagged OOB", "OOB");
 
             Page<Event> page = eventRepository.findAll(
-                    EventFilter.byOrganizer("OOB").withEventIds(Set.of(oob.getId().value(), prg.getId().value())),
+                    EventFilter.byOrganizer("OOB").withEventIds(Set.of(oob.getId(), prg.getId())),
                     PageRequest.of(0, 10));
 
             assertThat(page.getContent()).extracting(Event::getName).containsExactly("Tagged OOB");

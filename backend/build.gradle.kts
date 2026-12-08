@@ -295,14 +295,22 @@ openApiModule(
     module = "events",
     pkg = "com.klabis.events.infrastructure.restapi",
     specFile = "events.yaml",
-    mappings = emptyMap()
+    mappings = mapOf(
+        "ChangeTagsRequest" to "com.klabis.common.tagging.infrastructure.restapi.ChangeTagsRequest",
+        "TagSelectionResponse" to "com.klabis.common.tagging.infrastructure.restapi.TagSelectionResponse",
+        "AssignedTagResponse" to "com.klabis.common.tagging.infrastructure.restapi.AssignedTagResponse"
+    )
 )
 
 openApiModule(
     module = "calendar",
     pkg = "com.klabis.calendar.infrastructure.restapi",
     specFile = "calendar.yaml",
-    mappings = emptyMap()
+    mappings = mapOf(
+        "ChangeTagsRequest" to "com.klabis.common.tagging.infrastructure.restapi.ChangeTagsRequest",
+        "TagSelectionResponse" to "com.klabis.common.tagging.infrastructure.restapi.TagSelectionResponse",
+        "AssignedTagResponse" to "com.klabis.common.tagging.infrastructure.restapi.AssignedTagResponse"
+    )
 )
 
 openApiModule(

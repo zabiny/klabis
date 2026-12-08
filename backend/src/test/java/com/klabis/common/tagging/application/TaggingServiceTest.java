@@ -238,6 +238,26 @@ class TaggingServiceTest {
         }
 
         @Test
+        @DisplayName("assignedSelection() lists only the attached tags the caller may assign")
+        void shouldSelectOnlyAttachedAssignableTags() {
+            allTagsExist();
+            trainerOf(mine);
+            when(tagRepository.findAttachedTagIds(event)).thenReturn(Set.of(mine.getId(), foreign.getId()));
+
+            assertThat(service().assignedSelection(event)).containsExactly(mine.getId());
+        }
+
+        @Test
+        @DisplayName("assignedSelection() is empty when nothing assignable is attached")
+        void shouldSelectNothingWhenNoAssignableTagAttached() {
+            allTagsExist();
+            trainerOf(mine);
+            when(tagRepository.findAttachedTagIds(event)).thenReturn(Set.of(foreign.getId()));
+
+            assertThat(service().assignedSelection(event)).isEmpty();
+        }
+
+        @Test
         @DisplayName("changeTags() keeps attached tags outside the assignable set")
         void shouldKeepTagsOutsideAssignableSet() {
             allTagsExist();

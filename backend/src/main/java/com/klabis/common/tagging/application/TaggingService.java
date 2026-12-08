@@ -93,6 +93,15 @@ class TaggingService implements TaggingPort {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public Set<TagId> assignedSelection(TaggableRef object) {
+        Set<TagId> assignable = assignableTags(object.type());
+        return tagRepository.findAttachedTagIds(object).stream()
+                .filter(assignable::contains)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
     @Transactional
     @Override
     public void changeTags(TaggableRef object, Set<TagId> selected) {

@@ -71,14 +71,10 @@ class TagController implements TagsApi {
     }
 
     @Override
-    public ResponseEntity<List<ListAssignedTags200ResponseInner>> listAssignedTags(TaggableObjectTypeParam objectType,
+    public ResponseEntity<List<AssignedTagResponse>> listAssignedTags(TaggableObjectTypeParam objectType,
                                                                       UUID objectId) {
-        return ResponseEntity.ok(taggingPort.tagsOf(new TaggableRef(taggableType(objectType), objectId)).stream()
-                .map(tag -> ListAssignedTags200ResponseInnerBuilder.builder()
-                        .id(tag.id().uuid())
-                        .name(tag.name())
-                        .build())
-                .toList());
+        return ResponseEntity.ok(TagDtos.assignedTags(
+                taggingPort.tagsOf(new TaggableRef(taggableType(objectType), objectId))));
     }
 
     private static TaggableType taggableType(TaggableObjectTypeParam param) {

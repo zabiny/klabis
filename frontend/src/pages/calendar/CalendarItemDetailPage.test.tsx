@@ -33,7 +33,7 @@ const changeCalendarItemTagsTemplate = {
     properties: [{
         name: 'tagIds',
         prompt: 'Štítky',
-        type: 'text',
+        type: 'checkboxGroup',
         multiple: true,
         options: {inline: [{value: 'tag-a', prompt: 'Dorost'}, {value: 'tag-b', prompt: 'Žáci'}]},
     }],

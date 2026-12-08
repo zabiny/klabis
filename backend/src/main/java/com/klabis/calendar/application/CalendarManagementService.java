@@ -140,11 +140,7 @@ class CalendarManagementService implements CalendarManagementPort {
     @Override
     public Set<TagId> assignedTagSelection(CalendarItemId calendarItemId) {
         getCalendarItem(calendarItemId);
-        Set<TagId> assignable = taggingPort.assignableTags(TaggableType.CALENDAR_ITEM);
-        return taggingPort.tagsOf(ownRef(calendarItemId)).stream()
-                .map(TagView::id)
-                .filter(assignable::contains)
-                .collect(Collectors.toUnmodifiableSet());
+        return taggingPort.assignedSelection(ownRef(calendarItemId));
     }
 
     @Transactional(readOnly = true)

@@ -130,12 +130,12 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: './_shared/tagging.yaml#/components/schemas/AssignedTagResponse'
+                  $ref: '#/components/schemas/AssignedTagResponse'
             application/prs.hal-forms+json:
               schema:
                 type: array
                 items:
-                  $ref: './_shared/tagging.yaml#/components/schemas/AssignedTagResponse'
+                  $ref: '#/components/schemas/AssignedTagResponse'
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -192,3 +192,46 @@ components:
       type: string
       description: Type of an object that can carry tags. Mirrors TaggableType in the tagging component.
       enum: [EVENT, CALENDAR_ITEM]
+
+    ChangeTagsRequest:
+      title: ChangeTagsRequest
+      type: object
+      description: |
+        Tags the caller wants attached to the object. Only tags the caller may assign are taken into account:
+        attached tags outside that set stay attached.
+      required: [tagIds]
+      properties:
+        tagIds:
+          type: array
+          description: Selected tags; may be empty.
+          uniqueItems: true
+          x-hal-input-type: checkboxGroup
+          items:
+            type: string
+            format: uuid
+
+    TagSelectionResponse:
+      title: TagSelectionResponse
+      type: object
+      description: |
+        The attached tags the caller may assign; prefill of the tag change template.
+      required: [tagIds]
+      properties:
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    AssignedTagResponse:
+      title: AssignedTagResponse
+      type: object
+      description: A tag attached to an object.
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string

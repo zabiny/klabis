@@ -7,11 +7,13 @@ import com.klabis.calendar.domain.CalendarSection;
 import com.klabis.calendar.domain.CalendarItem;
 import com.klabis.calendar.domain.EventCalendarItem;
 import com.klabis.common.mvc.MvcComponent;
-import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.infrastructure.restapi.ChangeTagsRequest;
+import com.klabis.common.tagging.infrastructure.restapi.TagDtos;
+import com.klabis.common.tagging.infrastructure.restapi.TagSelectionResponse;
 import com.klabis.common.tagging.infrastructure.restapi.TagsApi;
 import com.klabis.common.tagging.infrastructure.restapi.TaggableObjectTypeParam;
 import com.klabis.common.ui.HalFormsOptionsDef;
@@ -143,17 +145,13 @@ class CalendarController implements CalendarApi {
     }
 
     @Override
-    public ResponseEntity<GetCalendarItemTagSelection200Response> getCalendarItemTagSelection(UUID id) {
-        Set<UUID> tagIds = calendarManagementService.assignedTagSelection(new CalendarItemId(id)).stream()
-                .map(TagId::uuid)
-                .collect(Collectors.toUnmodifiableSet());
-        return ResponseEntity.ok(GetCalendarItemTagSelection200ResponseBuilder.builder().tagIds(tagIds).build());
+    public ResponseEntity<TagSelectionResponse> getCalendarItemTagSelection(UUID id) {
+        return ResponseEntity.ok(TagDtos.selection(calendarManagementService.assignedTagSelection(new CalendarItemId(id))));
     }
 
     @Override
-    public ResponseEntity<Void> changeCalendarItemTags(UUID id, ChangeCalendarItemTagsRequest request) {
-        calendarManagementService.changeItemTags(new CalendarItemId(id),
-                request.tagIds().stream().map(TagId::new).collect(Collectors.toUnmodifiableSet()));
+    public ResponseEntity<Void> changeCalendarItemTags(UUID id, ChangeTagsRequest request) {
+        calendarManagementService.changeItemTags(new CalendarItemId(id), TagDtos.tagIds(request));
         return ResponseEntity.noContent().build();
     }
 
@@ -218,9 +216,7 @@ class CalendarController implements CalendarApi {
                 .startDate(calendarItem.getStartDate())
                 .endDate(calendarItem.getEndDate())
                 .eventId(eventId != null ? eventId.value() : null)
-                .tags(tags == null ? null : tags.stream()
-                        .map(tag -> CalendarItemDtoTagsInnerBuilder.builder().id(tag.id().uuid()).name(tag.name()).build())
-                        .toList())
+                .tags(tags == null ? null : TagDtos.assignedTags(tags))
                 .build();
     }
 

@@ -24,8 +24,6 @@ import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
 import {EventSiPolicyFields} from '../../components/events/EventSiPolicyFields.tsx';
 import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
-import {tagsFieldsFactory} from '../../components/tags/tagsFieldsFactory.tsx';
-import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
@@ -183,13 +181,11 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const [registrationDialogTarget, setRegistrationDialogTarget] = useState<HalLink | null>(null);
     const [transactionDialogAccount, setTransactionDialogAccount] = useState<HalLink | null>(null);
     const [newRegistrationTarget, setNewRegistrationTarget] = useState<HalLink | null>(null);
-    const changeTagsDialog = useTemplateDialog({fieldsFactory: tagsFieldsFactory, onSubmitSuccess: () => refetch()});
 
     const event = resourceData;
     const statusVariant = event.status ? (STATUS_VARIANT[event.status] ?? 'default') : 'default';
     const isCancelled = event.status === 'CANCELLED';
 
-    const changeTagsAction = halResource(resourceData).template('changeEventTags');
     const tagsLink = resourceData._links?.tags;
     const accommodationListLink = resourceData._links?.['accommodation-list'];
     const newRegistrationLink = asLinkArray(resourceData._links?.newRegistration)[0];
@@ -269,15 +265,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                     {labels.templates.editRegistration}
                                 </Button>
                             )}
-                            {changeTagsAction && (
-                                <Button
-                                    variant="secondary"
-                                    onClick={() => changeTagsDialog.open(changeTagsAction)}
-                                    startIcon={<Tags className="w-4 h-4"/>}
-                                >
-                                    {changeTagsAction.label}
-                                </Button>
-                            )}
+                            <HalFormButton name="changeEventTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
                             <HalFormButton name="discoverOrisRegistrations" modal={true} variant="secondary" icon={<Download className="w-4 h-4"/>}/>
                             {accommodationListLink && (
                                 <Link
@@ -548,7 +536,6 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
             {registrationEditDialogJsx}
             {newRegistrationDialogJsx}
             {financeTransactionDialogJsx}
-            {changeTagsDialog.dialog}
         </>
     );
 };

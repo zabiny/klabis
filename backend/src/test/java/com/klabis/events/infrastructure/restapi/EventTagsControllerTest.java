@@ -101,7 +101,9 @@ class EventTagsControllerTest {
                     .andExpect(jsonPath("$._templates.changeEventTags.method").value("PUT"))
                     .andExpect(jsonPath("$._templates.changeEventTags.properties[?(@.name=='tagIds')].options.link.href")
                             .value(org.hamcrest.Matchers.hasItem(
-                                    endsWith("/api/tags/options?objectType=EVENT&assignable=true"))));
+                                    endsWith("/api/tags/options?objectType=EVENT&assignable=true"))))
+                    .andExpect(jsonPath("$._templates.changeEventTags.properties[?(@.name=='tagIds')].type")
+                            .value(org.hamcrest.Matchers.hasItem("checkboxGroup")));
         }
 
         @Test

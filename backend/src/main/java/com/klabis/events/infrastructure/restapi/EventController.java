@@ -11,6 +11,9 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.infrastructure.restapi.ChangeTagsRequest;
+import com.klabis.common.tagging.infrastructure.restapi.TagDtos;
+import com.klabis.common.tagging.infrastructure.restapi.TagSelectionResponse;
 import com.klabis.common.tagging.infrastructure.restapi.TagsApi;
 import com.klabis.common.tagging.infrastructure.restapi.TaggableObjectTypeParam;
 import com.klabis.events.EventId;
@@ -196,13 +199,13 @@ public class EventController implements EventsApi {
 
         Period deadlinePeriod = deadlineWithin != null ? Period.parse(deadlineWithin) : null;
 
-        EventFilter filter = buildFilter(status, q, organizer, coordinator, registeredBy, dateFrom, dateTo, deadlinePeriod, notRegisteredBy, eventTypeId, tag, currentUser);
+        EventFilter filter = buildFilter(status, q, organizer, coordinator, registeredBy, dateFrom, dateTo, deadlinePeriod, notRegisteredBy, eventTypeId, currentUser);
         if (filter == null) {
             Page<Event> empty = new PageImpl<>(List.of(), pageable, 0);
             HalResponseContext.setDomainList(List.of());
             return ResponseEntity.ok(empty.map(e -> conversionService.convert(e, EventSummaryDto.class)));
         }
-        Page<Event> page = eventManagementService.listEvents(filter, pageable,
+        Page<Event> page = eventManagementService.listEvents(filter, tag == null ? null : new TagId(tag), pageable,
                 draftVisibilityOfCaller(), currentUser.memberId());
 
         HalResponseContext.setDomainList(page.getContent());
@@ -239,7 +242,6 @@ public class EventController implements EventsApi {
             Period deadlineWithin,
             String notRegisteredBy,
             List<UUID> eventTypeId,
-            UUID tag,
             CurrentUserData currentUser) {
 
         EventFilter filter = status != null ? EventFilter.byStatus(toDomainStatus(status)) : EventFilter.none();
@@ -293,10 +295,6 @@ public class EventController implements EventsApi {
             filter = filter.withEventTypeIds(typeIds);
         }
 
-        if (tag != null) {
-            filter = filter.withTag(new TagId(tag));
-        }
-
         return filter;
     }
 
@@ -334,17 +332,13 @@ public class EventController implements EventsApi {
     }
 
     @Override
-    public ResponseEntity<GetEventTagSelection200Response> getEventTagSelection(@PathVariable UUID id) {
-        Set<UUID> tagIds = eventManagementService.assignedTagSelection(new EventId(id)).stream()
-                .map(TagId::uuid)
-                .collect(Collectors.toUnmodifiableSet());
-        return ResponseEntity.ok(GetEventTagSelection200ResponseBuilder.builder().tagIds(tagIds).build());
+    public ResponseEntity<TagSelectionResponse> getEventTagSelection(@PathVariable UUID id) {
+        return ResponseEntity.ok(TagDtos.selection(eventManagementService.assignedTagSelection(new EventId(id))));
     }
 
     @Override
-    public ResponseEntity<Void> changeEventTags(@PathVariable UUID id, ChangeEventTagsRequest request) {
-        eventManagementService.changeEventTags(new EventId(id),
-                request.tagIds().stream().map(TagId::new).collect(Collectors.toUnmodifiableSet()));
+    public ResponseEntity<Void> changeEventTags(@PathVariable UUID id, ChangeTagsRequest request) {
+        eventManagementService.changeEventTags(new EventId(id), TagDtos.tagIds(request));
         return ResponseEntity.noContent().build();
     }
 
