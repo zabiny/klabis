@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.common.tagging.TagId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
@@ -9,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
+import java.util.Set;
 
 @PrimaryPort
 public interface EventManagementPort {
@@ -22,6 +24,10 @@ public interface EventManagementPort {
     void cancelEvent(EventId eventId, Event.CancelEvent command);
 
     void finishExpiredActiveEvents(LocalDate currentDate);
+
+    void changeEventTags(EventId eventId, Set<TagId> selected);
+
+    Set<TagId> assignedTagSelection(EventId eventId);
 
     Event getEvent(EventId eventId, boolean mayViewDraft);
 

@@ -2,6 +2,11 @@ package com.klabis.events.application;
 
 import java.time.LocalDateTime;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TagView;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.*;
 import com.klabis.members.MemberDto;
@@ -51,11 +56,14 @@ class EventManagementServiceTest {
     @Mock
     private Members members;
 
+    @Mock
+    private TaggingPort taggingPort;
+
     private EventManagementPort service;
 
     @BeforeEach
     void setUp() {
-        service = new EventManagementService(eventRepository, members);
+        service = new EventManagementService(eventRepository, members, taggingPort);
     }
 
     @Nested
@@ -873,4 +881,60 @@ class EventManagementServiceTest {
         return new MemberDto(memberId.value(), "Test", "Coordinator", "coordinator@example.com", null, LocalDateTime.now(), null);
     }
 
+
+    @Nested
+    @DisplayName("event tags")
+    class EventTags {
+
+        private final TagId ownTag = TagId.generate();
+        private final TagId foreignTag = TagId.generate();
+
+        private Event activeEvent() {
+            return com.klabis.events.EventTestDataBuilder.anEvent().buildPublished();
+        }
+
+        @Test
+        @DisplayName("changeEventTags() delegates to the tagging component for an ACTIVE event")
+        void shouldChangeTagsOfActiveEvent() {
+            Event event = activeEvent();
+            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
+
+            service.changeEventTags(event.getId(), Set.of(ownTag));
+
+            verify(taggingPort).changeTags(new TaggableRef(TaggableType.EVENT, event.getId().value()), Set.of(ownTag));
+        }
+
+        @Test
+        @DisplayName("changeEventTags() refuses an event that is not ACTIVE")
+        void shouldRefuseNonActiveEvent() {
+            Event draft = com.klabis.events.EventTestDataBuilder.anEvent().build();
+            when(eventRepository.findById(draft.getId())).thenReturn(Optional.of(draft));
+
+            assertThatThrownBy(() -> service.changeEventTags(draft.getId(), Set.of(ownTag)))
+                    .isInstanceOf(EventTagsNotAllowedException.class);
+            verify(taggingPort, never()).changeTags(any(), any());
+        }
+
+        @Test
+        @DisplayName("changeEventTags() fails for an unknown event")
+        void shouldFailForUnknownEvent() {
+            EventId unknown = new EventId(UUID.randomUUID());
+            when(eventRepository.findById(unknown)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.changeEventTags(unknown, Set.of()))
+                    .isInstanceOf(EventNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("assignedTagSelection() returns the attached tags that are assignable, hiding foreign ones")
+        void shouldReturnAttachedAssignableTags() {
+            Event event = activeEvent();
+            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
+            when(taggingPort.assignableTags(TaggableType.EVENT)).thenReturn(Set.of(ownTag));
+            when(taggingPort.tagsOf(new TaggableRef(TaggableType.EVENT, event.getId().value())))
+                    .thenReturn(List.of(new TagView(ownTag, "Dorost"), new TagView(foreignTag, "Žáci")));
+
+            assertThat(service.assignedTagSelection(event.getId())).containsExactly(ownTag);
+        }
+    }
 }

@@ -98,3 +98,10 @@ Then('the tag list offers no action to create, rename or delete a tag', async ({
         await expect(main.getByRole('link', {name: label})).toHaveCount(0);
     }
 });
+
+When('{persona} deletes training group {name}', async ({page, actAs}, persona: Persona, name: string) => {
+    await actAs(persona);
+    await openTrainingGroup(page, name);
+    await click(page, 'Smazat tréninkovou skupinu');
+    await submit(page);
+});

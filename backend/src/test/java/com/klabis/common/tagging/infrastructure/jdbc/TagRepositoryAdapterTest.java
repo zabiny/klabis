@@ -2,6 +2,7 @@ package com.klabis.common.tagging.infrastructure.jdbc;
 
 import com.klabis.CleanupTestData;
 import com.klabis.common.tagging.TagSource;
+import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
 import com.klabis.common.tagging.domain.TagFilter;
@@ -112,6 +113,38 @@ class TagRepositoryAdapterTest {
 
         List<UUID> remaining = jdbcTemplate.queryForList("SELECT tag_id FROM common.tag_attachments", UUID.class);
         assertThat(remaining).containsExactly(kept.getId().uuid());
+    }
+
+    @Test
+    @DisplayName("replaces, reads and detaches the attachments of one object")
+    void shouldReplaceReadAndDetachAttachments() {
+        Tag first = tagRepository.save(define("Žáci"));
+        Tag second = tagRepository.save(define("Dorost"));
+        TaggableRef event = new TaggableRef(TaggableType.EVENT, UUID.randomUUID());
+        TaggableRef other = new TaggableRef(TaggableType.EVENT, UUID.randomUUID());
+
+        tagRepository.replaceAttachments(event, Set.of(first.getId(), second.getId()));
+        tagRepository.replaceAttachments(other, Set.of(first.getId()));
+        tagRepository.replaceAttachments(event, Set.of(second.getId()));
+
+        assertThat(tagRepository.findAttachedTagIds(event)).containsExactly(second.getId());
+        assertThat(tagRepository.findAttachedTagIds(other)).containsExactly(first.getId());
+
+        tagRepository.detachAll(event);
+
+        assertThat(tagRepository.findAttachedTagIds(event)).isEmpty();
+        assertThat(tagRepository.findAttachedTagIds(other)).containsExactly(first.getId());
+    }
+
+    @Test
+    @DisplayName("findAll filters by tag ids; an empty set matches nothing")
+    void shouldFilterByIds() {
+        Tag zaci = tagRepository.save(define("Žáci"));
+        tagRepository.save(define("Dorost"));
+
+        assertThat(tagRepository.findAll(TagFilter.all().withIdIn(Set.of(zaci.getId().uuid()))))
+                .extracting(Tag::getName).containsExactly("Žáci");
+        assertThat(tagRepository.findAll(TagFilter.all().withIdIn(Set.of()))).isEmpty();
     }
 
     private void attach(Tag tag, UUID objectId) {

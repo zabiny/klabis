@@ -1,7 +1,13 @@
 package com.klabis.common.tagging.application;
 
 import com.klabis.common.tagging.TagId;
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetType;
+import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.tagging.TagSource;
+import com.klabis.common.tagging.TagView;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.users.Authority;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
 import com.klabis.common.tagging.domain.TagFilter;
@@ -10,6 +16,7 @@ import org.jmolecules.ddd.annotation.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,8 +27,11 @@ class TaggingService implements TaggingPort {
 
     private final TagRepository tagRepository;
 
-    TaggingService(TagRepository tagRepository) {
+    private final AuthorizationEvaluator authorizationEvaluator;
+
+    TaggingService(TagRepository tagRepository, AuthorizationEvaluator authorizationEvaluator) {
         this.tagRepository = tagRepository;
+        this.authorizationEvaluator = authorizationEvaluator;
     }
 
     @Transactional
@@ -60,5 +70,78 @@ class TaggingService implements TaggingPort {
     @Override
     public List<Tag> listTags() {
         return tagRepository.findAll(TagFilter.all());
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<TagId> assignableTags(TaggableType type) {
+        Set<TagId> ofType = tagsOfType(type).stream().map(Tag::getId).collect(Collectors.toSet());
+        if (authorizationEvaluator.has(Authority.TAGS_ASSIGN)) {
+            return Set.copyOf(ofType);
+        }
+        Set<UUID> granted = authorizationEvaluator.targetIdsOf(Authority.TAGS_ASSIGN, TargetType.TAG);
+        return ofType.stream()
+                .filter(id -> granted.contains(id.uuid()))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Transactional
+    @Override
+    public void changeTags(TaggableRef object, Set<TagId> selected) {
+        requireTagsForType(selected, object.type());
+        Set<TagId> assignable = assignableTags(object.type());
+        if (assignable.isEmpty() || !assignable.containsAll(selected)) {
+            throw new InsufficientAuthorityException(Authority.TAGS_ASSIGN.getValue());
+        }
+        // Tags outside the assignable set stay attached, so saving never drops another group's tag.
+        Set<TagId> result = new HashSet<>(tagRepository.findAttachedTagIds(object));
+        result.removeAll(assignable);
+        result.addAll(selected);
+        tagRepository.replaceAttachments(object, result);
+    }
+
+    @Transactional
+    @Override
+    public void detachAll(TaggableRef object) {
+        tagRepository.detachAll(object);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<TagView> options(TaggableType type) {
+        return tagsOfType(type).stream().map(TaggingService::toView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<TagView> tagsOf(TaggableRef object) {
+        Set<TagId> attached = tagRepository.findAttachedTagIds(object);
+        return tagRepository.findAll(TagFilter.all().withIdIn(uuids(attached))).stream()
+                .map(TaggingService::toView)
+                .toList();
+    }
+
+    private void requireTagsForType(Set<TagId> selected, TaggableType type) {
+        List<Tag> found = tagRepository.findAll(TagFilter.all().withIdIn(uuids(selected)));
+        if (found.size() != selected.size()) {
+            throw new InvalidTagException("Unknown tag selected");
+        }
+        if (found.stream().anyMatch(tag -> !tag.getObjectTypes().contains(type))) {
+            throw new InvalidTagException("Tag cannot be attached to " + type);
+        }
+    }
+
+    private List<Tag> tagsOfType(TaggableType type) {
+        return tagRepository.findAll(TagFilter.all()).stream()
+                .filter(tag -> tag.getObjectTypes().contains(type))
+                .toList();
+    }
+
+    private static Set<UUID> uuids(Set<TagId> ids) {
+        return ids.stream().map(TagId::uuid).collect(Collectors.toSet());
+    }
+
+    private static TagView toView(Tag tag) {
+        return new TagView(tag.getId(), tag.getName());
     }
 }

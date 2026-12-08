@@ -1,5 +1,10 @@
 package com.klabis.events.application;
 
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.TagView;
+import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.*;
 import com.klabis.members.MemberId;
@@ -14,16 +19,19 @@ import java.util.Collection;
 import java.util.Set;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class EventManagementService implements EventManagementPort {
 
     private final EventRepository eventRepository;
     private final Members members;
+    private final TaggingPort taggingPort;
 
-    EventManagementService(EventRepository eventRepository, Members members) {
+    EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort) {
         this.eventRepository = eventRepository;
         this.members = members;
+        this.taggingPort = taggingPort;
     }
 
     @Transactional
@@ -67,6 +75,34 @@ public class EventManagementService implements EventManagementPort {
 
         event.publish();
         eventRepository.save(event);
+    }
+
+    @Transactional
+    @Override
+    public void changeEventTags(EventId eventId, Set<TagId> selected) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        if (event.getStatus() != EventStatus.ACTIVE) {
+            throw new EventTagsNotAllowedException(eventId);
+        }
+        taggingPort.changeTags(taggableRef(eventId), selected);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<TagId> assignedTagSelection(EventId eventId) {
+        if (eventRepository.findById(eventId).isEmpty()) {
+            throw new EventNotFoundException(eventId);
+        }
+        Set<TagId> assignable = taggingPort.assignableTags(TaggableType.EVENT);
+        return taggingPort.tagsOf(taggableRef(eventId)).stream()
+                .map(TagView::id)
+                .filter(assignable::contains)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static TaggableRef taggableRef(EventId eventId) {
+        return new TaggableRef(TaggableType.EVENT, eventId.value());
     }
 
     @Transactional

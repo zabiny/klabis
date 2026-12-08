@@ -54,6 +54,93 @@ paths:
         '403':
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
 
+  /api/tags/options:
+    get:
+      operationId: listTagOptions
+      tags: [Tags]
+      summary: List tags as select options
+      description: |
+        Value/prompt pairs of the tags attachable to the given object type, sorted by name. With
+        assignable=true only the tags the caller may attach are returned. Readable by every
+        authenticated user; tag names are not private.
+      security:
+        - KlabisAuth: [TAGS]
+      parameters:
+        - name: objectType
+          in: query
+          required: true
+          description: Object type the tags must be attachable to.
+          schema:
+            $ref: '#/components/schemas/TaggableObjectTypeParam'
+        - name: assignable
+          in: query
+          required: false
+          description: Return only the tags the caller may attach to objects of this type.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Tag options
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagOptionResponse'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagOptionResponse'
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+
+  /api/tags/assigned/{objectType}/{objectId}:
+    get:
+      operationId: listAssignedTags
+      tags: [Tags]
+      summary: List tags attached to an object
+      description: |
+        Tags attached to the object, sorted by name; empty for an object without tags. The existence of
+        the object is not checked. Readable by every authenticated user.
+      security:
+        - KlabisAuth: [TAGS]
+      parameters:
+        - name: objectType
+          in: path
+          required: true
+          description: Type of the tagged object.
+          schema:
+            $ref: '#/components/schemas/TaggableObjectTypeParam'
+        - name: objectId
+          in: path
+          required: true
+          description: Id of the tagged object.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Attached tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: './_shared/tagging.yaml#/components/schemas/AssignedTagResponse'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: './_shared/tagging.yaml#/components/schemas/AssignedTagResponse'
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+
 components:
   securitySchemes:
     KlabisAuth:
@@ -89,3 +176,19 @@ components:
           description: Types of objects the tag can be attached to, e.g. EVENT, CALENDAR_ITEM.
           items:
             type: string
+
+    TagOptionResponse:
+      type: object
+      description: Tag option for select components
+      properties:
+        value:
+          type: string
+          description: Tag UUID
+        prompt:
+          type: string
+          description: Tag name
+
+    TaggableObjectTypeParam:
+      type: string
+      description: Type of an object that can carry tags. Mirrors TaggableType in the tagging component.
+      enum: [EVENT, CALENDAR_ITEM]

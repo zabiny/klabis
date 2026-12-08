@@ -30,7 +30,7 @@
 
 ## 2. Tags on events
 
-- [ ] 2.1 `TaggingPort.assignableTags`, `changeTags`, `options` and `detachAll` (D4):
+- [x] 2.1 `TaggingPort.assignableTags`, `changeTags`, `options` and `detachAll` (D4):
   - Implement the set algebra over `assignableTags` and the object type check.
   - Add problem type `/errors/invalid-tag` (400) to `_shared/problem.yaml`, `labels.errorTypes` and `ErrorTypeCatalogueTest`.
   - Verify with unit tests:
@@ -40,11 +40,11 @@
     - it rejects an unknown tag or a tag that does not list the type (`invalid-tag`);
     - an empty assignable set is denied;
     - an empty selection removes only assignable tags.
-- [ ] 2.2 Generic read endpoints in `tags.yaml` (D10): `listTagOptions` (with `assignable=true` backed by `assignableTags`) and `listAssignedTags`. Verify with `@WebMvcTest`s:
+- [x] 2.2 Generic read endpoints in `tags.yaml` (D10): `listTagOptions` (with `assignable=true` backed by `assignableTags`) and `listAssignedTags`. Verify with `@WebMvcTest`s:
   - options for each object type, with and without `assignable`;
   - `listAssignedTags` returns the attached tags ordered by name;
   - `listAssignedTags` returns an empty array for an untagged object.
-- [ ] 2.3 Events (D4, D8):
+- [x] 2.3 Events (D4, D8):
   - `changeEventTags` for ACTIVE events only, with problem type `/errors/event-tags-not-allowed` (409) added to problem.yaml, labels and the catalogue test.
   - `GET /api/events/{id}/tags` returns the prefill `{ tagIds }`.
   - `PUT /api/events/{id}/tags`.
@@ -58,12 +58,12 @@
     - an unknown tag returns 400;
     - a non-ACTIVE event returns 409 and has no template;
     - the prefill GET returns only the caller's assignable attached tags while a foreign tag is attached.
-- [ ] 2.4 ORIS (D8): tests that importing creates an event without tags, and that synchronising an imported, tagged event keeps its tags.
-- [ ] 2.5 Frontend event detail:
+- [x] 2.4 ORIS (D8): tests that importing creates an event without tags, and that synchronising an imported, tagged event keeps its tags.
+- [x] 2.5 Frontend event detail:
   - "Štítky" row loaded through the `tags` link, shown only when tags exist.
   - "Upravit štítky" dialog driven by the template, pre-filled from the GET on its target (D4): checkboxes of the offered tags.
   - Verify with page unit tests (row shown or hidden, only template options, own attached tags checked, save refreshes the detail), then run `npm run lint` and `npm run build`.
-- [ ] 2.6 E2E (trainer and trainee are created through API fixtures, because no example user trains a group without other permissions):
+- [x] 2.6 E2E (trainer and trainee are created through API fixtures, because no example user trains a group without other permissions):
   - scenarios of "Event Tags", "Edit Event Tags" and "Who Attaches Tags": a trainer tags their own group, cannot tag others, and saving with a foreign tag present keeps it;
   - "Tag does not restrict registration";
   - the event-detail part of "Renamed training group renames its tag" and of "Deleted training group disappears from tagged objects".

@@ -7,6 +7,13 @@ import com.dpolach.api.orisclient.dto.EventDetailsBuilder;
 import com.dpolach.api.orisclient.dto.Organizer;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TagSource;
+import com.klabis.common.tagging.TagView;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.domain.TagRepository;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.OrisEventImportPort;
@@ -54,6 +61,12 @@ class OrisEventSyncAdapterIntegrationTest {
 
     @Autowired
     private SynchronizationPort synchronizationPort;
+
+    @Autowired
+    private TaggingPort taggingPort;
+
+    @Autowired
+    private TagRepository tagRepository;
 
     @Autowired
     private OrisApiClient orisApiClient;
@@ -149,6 +162,32 @@ class OrisEventSyncAdapterIntegrationTest {
         synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
 
         Mockito.verify(orisApiClient, Mockito.atLeastOnce()).getEventDetails(orisId);
+    }
+
+    @Test
+    @DisplayName("an event created by the ORIS import carries no tags")
+    void importedEventHasNoTags() {
+        assertThat(taggingPort.tagsOf(new TaggableRef(TaggableType.EVENT, eventId.value()))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("synchronising an imported, tagged event keeps its tags")
+    void synchronisationKeepsTags() {
+        TagSource source = new TagSource("TRAINING_GROUP", java.util.UUID.randomUUID());
+        TagId tagId = taggingPort.defineTag(source, "Dorost", java.util.Set.of(TaggableType.EVENT));
+        try {
+            TaggableRef ref = new TaggableRef(TaggableType.EVENT, eventId.value());
+            tagRepository.replaceAttachments(ref, java.util.Set.of(tagId));
+
+            synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
+            stubOrisEventDetails("Spring Sprint Renamed");
+            synchronizationPort.synchronizeNow(enrolled.getId(), "test-user");
+
+            assertThat(eventManagementPort.getEvent(eventId, true).getName()).isEqualTo("Spring Sprint Renamed");
+            assertThat(taggingPort.tagsOf(ref)).containsExactly(new TagView(tagId, "Dorost"));
+        } finally {
+            taggingPort.removeTagOf(source);
+        }
     }
 
     private void stubOrisEventDetails(String name) {

@@ -801,6 +801,9 @@ paths:
               description: |
                 Present for the caller's own not-yet-existing registration when registration is
                 being offered
+            tags:
+              operation: listAssignedTags
+              description: Tags attached to the event
             sync:
               operation: getSyncState
               description: |
@@ -842,6 +845,12 @@ paths:
               operation: discoverOrisRegistrations
               description: |
                 Present for callers with SYNC:MANAGE when the event is ACTIVE and kept in step with ORIS
+            changeEventTags:
+              operation: changeEventTags
+              description: |
+                Present for ACTIVE events when the caller may assign at least one tag to events. The
+                tagIds property offers those tags (listTagOptions with assignable=true) and is prefilled
+                from getEventTagSelection.
           x-hal-item-links:
             self:
               operation: getRegistration
@@ -912,6 +921,71 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{id}/tags:
+    # No x-klabis-authority: whoever may attach a tag depends on the tag (TAGS:ASSIGN over all or over that
+    # tag), which no single authority and target id can express. TaggingService decides, and the
+    # changeEventTags template is offered only to callers with a non-empty assignableTags(EVENT).
+    get:
+      operationId: getEventTagSelection
+      tags: [Events]
+      summary: Get the tags of an event the caller may change
+      description: |
+        Prefill of the changeEventTags template: the attached tags that the caller may assign. Tags
+        attached to the event that the caller may not assign are not listed.
+      security:
+        - KlabisAuth: [EVENTS]
+      parameters:
+        - $ref: '#/components/parameters/EventIdParam'
+      responses:
+        '200':
+          description: Selected tags
+          content:
+            application/json:
+              schema:
+                $ref: './_shared/tagging.yaml#/components/schemas/TagSelectionResponse'
+            application/prs.hal-forms+json:
+              schema:
+                $ref: './_shared/tagging.yaml#/components/schemas/TagSelectionResponse'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+    put:
+      operationId: changeEventTags
+      tags: [Events]
+      summary: Change the tags of an event
+      description: |
+        Replaces the attached tags the caller may assign with the given selection; attached tags the
+        caller may not assign stay attached. Only ACTIVE events accept tags. Answered 400 for an unknown
+        tag or a tag that cannot be attached to events, 403 for a selected tag the caller may not assign
+        or when the caller may assign none, 409 when the event is not ACTIVE.
+      security:
+        - KlabisAuth: [EVENTS]
+      parameters:
+        - $ref: '#/components/parameters/EventIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './_shared/tagging.yaml#/components/schemas/ChangeTagsRequest'
+      responses:
+        '204':
+          description: Tags changed
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
   /api/events/{id}/publish:
     post:
@@ -1758,7 +1832,6 @@ components:
           type: string
 
   schemas:
-
     EventStatus:
       type: string
       enum: [DRAFT, ACTIVE, FINISHED, CANCELLED]

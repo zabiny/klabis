@@ -1,16 +1,25 @@
 package com.klabis.common.tagging.application;
 
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetType;
+import com.klabis.common.exceptions.InsufficientAuthorityException;
+import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TagSource;
+import com.klabis.common.tagging.TagView;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.users.Authority;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
 import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.tagging.domain.TagRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,6 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -34,8 +44,11 @@ class TaggingServiceTest {
     @Mock
     private TagRepository tagRepository;
 
+    @Mock
+    private AuthorizationEvaluator authorizationEvaluator;
+
     private TaggingService service() {
-        return new TaggingService(tagRepository);
+        return new TaggingService(tagRepository, authorizationEvaluator);
     }
 
     @Test
@@ -119,5 +132,173 @@ class TaggingServiceTest {
         when(tagRepository.findAll(TagFilter.all())).thenReturn(List.of(tag));
 
         assertThat(service().listTags()).containsExactly(tag);
+    }
+
+    @Nested
+    @DisplayName("tag assignment")
+    class Assignment {
+
+        private final Tag mine = tag("Dorost", TaggableType.EVENT);
+        private final Tag foreign = tag("Žáci", TaggableType.EVENT);
+        private final Tag calendarOnly = tag("Jen kalendář", TaggableType.CALENDAR_ITEM);
+        private final TaggableRef event = new TaggableRef(TaggableType.EVENT, UUID.randomUUID());
+
+        private Tag tag(String name, TaggableType type) {
+            return Tag.define(new TagSource(KIND, UUID.randomUUID()), name, Set.of(type));
+        }
+
+        private void allTagsExist() {
+            when(tagRepository.findAll(TagFilter.all())).thenReturn(List.of(mine, foreign, calendarOnly));
+        }
+
+        private void selectionResolves(Tag... tags) {
+            Set<UUID> ids = new HashSet<>();
+            for (Tag tag : tags) {
+                ids.add(tag.getId().uuid());
+            }
+            when(tagRepository.findAll(TagFilter.all().withIdIn(ids))).thenReturn(List.of(tags));
+        }
+
+        private void trainerOf(Tag tag) {
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(false);
+            when(authorizationEvaluator.targetIdsOf(Authority.TAGS_ASSIGN, TargetType.TAG))
+                    .thenReturn(Set.of(tag.getId().uuid()));
+        }
+
+        @Test
+        @DisplayName("assignableTags() gives a holder over all every tag of the type")
+        void shouldAssignAllTagsOfTypeToHolderOverAll() {
+            allTagsExist();
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(true);
+
+            assertThat(service().assignableTags(TaggableType.EVENT)).containsExactlyInAnyOrder(mine.getId(), foreign.getId());
+        }
+
+        @Test
+        @DisplayName("assignableTags() gives a trainer only the granted tags of the type")
+        void shouldAssignOnlyGrantedTagsToTrainer() {
+            allTagsExist();
+            trainerOf(mine);
+
+            assertThat(service().assignableTags(TaggableType.EVENT)).containsExactly(mine.getId());
+        }
+
+        @Test
+        @DisplayName("assignableTags() drops a granted tag that does not list the type")
+        void shouldDropGrantedTagOfOtherType() {
+            allTagsExist();
+            trainerOf(calendarOnly);
+
+            assertThat(service().assignableTags(TaggableType.EVENT)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("assignableTags() is empty for a user without grants")
+        void shouldAssignNothingToNobody() {
+            allTagsExist();
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(false);
+            when(authorizationEvaluator.targetIdsOf(Authority.TAGS_ASSIGN, TargetType.TAG)).thenReturn(Set.of());
+
+            assertThat(service().assignableTags(TaggableType.EVENT)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("changeTags() keeps attached tags outside the assignable set")
+        void shouldKeepTagsOutsideAssignableSet() {
+            allTagsExist();
+            trainerOf(mine);
+            selectionResolves(mine);
+            when(tagRepository.findAttachedTagIds(event)).thenReturn(Set.of(foreign.getId()));
+
+            service().changeTags(event, Set.of(mine.getId()));
+
+            verify(tagRepository).replaceAttachments(event, Set.of(foreign.getId(), mine.getId()));
+        }
+
+        @Test
+        @DisplayName("changeTags() with an empty selection removes only assignable tags")
+        void shouldRemoveOnlyAssignableTagsOnEmptySelection() {
+            allTagsExist();
+            trainerOf(mine);
+            selectionResolves();
+            when(tagRepository.findAttachedTagIds(event)).thenReturn(Set.of(foreign.getId(), mine.getId()));
+
+            service().changeTags(event, Set.of());
+
+            verify(tagRepository).replaceAttachments(event, Set.of(foreign.getId()));
+        }
+
+        @Test
+        @DisplayName("changeTags() rejects a selected tag outside the assignable set")
+        void shouldRejectTagOutsideAssignableSet() {
+            allTagsExist();
+            trainerOf(mine);
+            selectionResolves(foreign);
+
+            assertThatThrownBy(() -> service().changeTags(event, Set.of(foreign.getId())))
+                    .isInstanceOf(InsufficientAuthorityException.class);
+            verify(tagRepository, never()).replaceAttachments(any(), any());
+        }
+
+        @Test
+        @DisplayName("changeTags() denies a user with nothing assignable, even for an empty selection")
+        void shouldDenyWhenNothingAssignable() {
+            allTagsExist();
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(false);
+            when(authorizationEvaluator.targetIdsOf(Authority.TAGS_ASSIGN, TargetType.TAG)).thenReturn(Set.of());
+            selectionResolves();
+
+            assertThatThrownBy(() -> service().changeTags(event, Set.of()))
+                    .isInstanceOf(InsufficientAuthorityException.class);
+            verify(tagRepository, never()).replaceAttachments(any(), any());
+        }
+
+        @Test
+        @DisplayName("changeTags() rejects an unknown tag as invalid")
+        void shouldRejectUnknownTag() {
+            TagId unknown = TagId.generate();
+            when(tagRepository.findAll(TagFilter.all().withIdIn(Set.of(unknown.uuid())))).thenReturn(List.of());
+
+            assertThatThrownBy(() -> service().changeTags(event, Set.of(unknown)))
+                    .isInstanceOf(InvalidTagException.class);
+            verify(tagRepository, never()).replaceAttachments(any(), any());
+        }
+
+        @Test
+        @DisplayName("changeTags() rejects a tag that does not list the object type as invalid")
+        void shouldRejectTagNotListingType() {
+            selectionResolves(calendarOnly);
+
+            assertThatThrownBy(() -> service().changeTags(event, Set.of(calendarOnly.getId())))
+                    .isInstanceOf(InvalidTagException.class);
+            verify(tagRepository, never()).replaceAttachments(any(), any());
+        }
+
+        @Test
+        @DisplayName("options() lists the tags of the type in repository (name) order")
+        void shouldListOptionsOfType() {
+            allTagsExist();
+
+            assertThat(service().options(TaggableType.EVENT))
+                    .containsExactly(new TagView(mine.getId(), "Dorost"), new TagView(foreign.getId(), "Žáci"));
+        }
+
+        @Test
+        @DisplayName("tagsOf() returns the attached tags ordered by name")
+        void shouldReturnAttachedTags() {
+            when(tagRepository.findAttachedTagIds(event)).thenReturn(Set.of(mine.getId(), foreign.getId()));
+            selectionResolves(mine, foreign);
+
+            assertThat(service().tagsOf(event)).containsExactly(
+                    new TagView(mine.getId(), "Dorost"), new TagView(foreign.getId(), "Žáci"));
+        }
+
+        @Test
+        @DisplayName("detachAll() removes every attachment of the object")
+        void shouldDetachAll() {
+            service().detachAll(event);
+
+            verify(tagRepository).detachAll(eq(event));
+        }
     }
 }

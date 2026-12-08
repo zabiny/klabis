@@ -247,6 +247,8 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
             : 'Termíny přihlášek akce v ORISu nejsou platné.',
     '/errors/accommodation-list-access-denied': () => 'K seznamu ubytování nemáte přístup.',
     '/errors/shared-accommodation-not-offered': () => 'Sdílené ubytování u této akce není nabízeno.',
+    '/errors/invalid-tag': () => 'Vybraný štítek nelze k tomuto objektu přiřadit.',
+    '/errors/event-tags-not-allowed': () => 'Štítky lze měnit jen u zveřejněných akcí.',
     '/errors/calendar-item-not-found': () => 'Položka kalendáře nebyla nalezena.',
     '/errors/calendar-item-read-only': () => 'Tuto položku kalendáře nelze upravovat.',
     '/errors/calendar-item-end-before-start': () => 'Datum konce nesmí být před datem začátku.',
@@ -502,6 +504,7 @@ export const labels = {
         editRegistration: 'Upravit přihlášku',
         showRegistrationDetail: 'Detail',
         updateEvent: 'Upravit',
+        changeEventTags: 'Upravit štítky',
         registerForEvent: 'Přihlásit se',
         publishEvent: 'Publikovat',
         createEvent: 'Přidat akci',
@@ -680,6 +683,8 @@ export const labels = {
     },
 
     fields: {
+        tags: 'Štítky',
+        tagIds: 'Štítky',
         legalGuardians: 'Zákonní zástupci',
         guardians: 'Zástupci',
         legalGuardianUserId: 'Zákonný zástupce',

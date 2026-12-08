@@ -8,6 +8,11 @@ import com.klabis.common.security.KlabisJwtAuthenticationToken;
 import com.klabis.common.ui.*;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.infrastructure.restapi.TagsApi;
+import com.klabis.common.tagging.infrastructure.restapi.TaggableObjectTypeParam;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.application.*;
@@ -323,6 +328,21 @@ public class EventController implements EventsApi {
     }
 
     @Override
+    public ResponseEntity<GetEventTagSelection200Response> getEventTagSelection(@PathVariable UUID id) {
+        Set<UUID> tagIds = eventManagementService.assignedTagSelection(new EventId(id)).stream()
+                .map(TagId::uuid)
+                .collect(Collectors.toUnmodifiableSet());
+        return ResponseEntity.ok(GetEventTagSelection200ResponseBuilder.builder().tagIds(tagIds).build());
+    }
+
+    @Override
+    public ResponseEntity<Void> changeEventTags(@PathVariable UUID id, ChangeEventTagsRequest request) {
+        eventManagementService.changeEventTags(new EventId(id),
+                request.tagIds().stream().map(TagId::new).collect(Collectors.toUnmodifiableSet()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ResponseEntity<Void> cancelEvent(
             @PathVariable UUID id,
             CancelEventRequest request) {
@@ -528,16 +548,19 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
     private final AuthorizationEvaluator authorizationEvaluator;
     private final SyncPairingLookup pairingLookup;
     private final SyncLinks syncLinks;
+    private final TaggingPort taggingPort;
     private final boolean orisRegistrationDiscoveryAvailable;
 
     EventDetailsPostprocessor(RegistrationEligibility registrationEligibility, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
+                              TaggingPort taggingPort,
                               AuthorizationEvaluator authorizationEvaluator,
                               Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort) {
         this.registrationEligibility = registrationEligibility;
         this.authorizationEvaluator = authorizationEvaluator;
         this.pairingLookup = pairingLookup;
         this.syncLinks = syncLinks;
+        this.taggingPort = taggingPort;
         this.orisRegistrationDiscoveryAvailable = orisRegistrationDiscoveryPort.isPresent();
     }
 
@@ -560,8 +583,18 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).discoverOrisRegistrations(eventId, null)));
             }
 
+            if (offersTagChange(event)) {
+                selfLink = selfLink.andAffordances(klabisAffordWithOptions(
+                        methodOn(EventsApi.class).changeEventTags(eventId, null),
+                        Map.of("tagIds", HalFormsOptionsDef.remote(
+                                methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, true)))));
+            }
+
             dtoModel.add(selfLink);
         });
+
+        klabisLinkTo(methodOn(TagsApi.class).listAssignedTags(TaggableObjectTypeParam.EVENT, eventId))
+                .ifPresent(link -> dtoModel.add(link.withRel("tags")));
 
         klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, null, null))
                 .ifPresent(link -> dtoModel.add(link.withRel("collection")));
@@ -583,6 +616,13 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         }
 
         syncLinks.addTo(dtoModel, syncTarget);
+    }
+
+    // The operation has no declarative authority (who may attach depends on the tag), so klabisAfford would
+    // offer it to everyone; the template is offered only when the caller could actually change some tag.
+    private boolean offersTagChange(Event event) {
+        return event.getStatus() == com.klabis.events.domain.EventStatus.ACTIVE
+                && !taggingPort.assignableTags(TaggableType.EVENT).isEmpty();
     }
 
     private boolean offersOrisRegistrationDiscovery(Event event, SyncTarget syncTarget) {

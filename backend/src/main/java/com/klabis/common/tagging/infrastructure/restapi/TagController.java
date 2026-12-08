@@ -3,6 +3,9 @@ package com.klabis.common.tagging.infrastructure.restapi;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.tagging.domain.Tag;
 import com.klabis.common.ui.HalResponseContext;
@@ -18,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -49,6 +54,35 @@ class TagController implements TagsApi {
         return ResponseEntity.ok(tags.stream()
                 .map(tag -> conversionService.convert(tag, TagResponse.class))
                 .toList());
+    }
+
+    @Override
+    public ResponseEntity<List<TagOptionResponse>> listTagOptions(TaggableObjectTypeParam objectType,
+                                                                  Boolean assignable) {
+        TaggableType type = taggableType(objectType);
+        Set<TagId> allowed = Boolean.TRUE.equals(assignable) ? taggingPort.assignableTags(type) : null;
+        return ResponseEntity.ok(taggingPort.options(type).stream()
+                .filter(tag -> allowed == null || allowed.contains(tag.id()))
+                .map(tag -> TagOptionResponseBuilder.builder()
+                        .value(tag.id().toString())
+                        .prompt(tag.name())
+                        .build())
+                .toList());
+    }
+
+    @Override
+    public ResponseEntity<List<ListAssignedTags200ResponseInner>> listAssignedTags(TaggableObjectTypeParam objectType,
+                                                                      UUID objectId) {
+        return ResponseEntity.ok(taggingPort.tagsOf(new TaggableRef(taggableType(objectType), objectId)).stream()
+                .map(tag -> ListAssignedTags200ResponseInnerBuilder.builder()
+                        .id(tag.id().uuid())
+                        .name(tag.name())
+                        .build())
+                .toList());
+    }
+
+    private static TaggableType taggableType(TaggableObjectTypeParam param) {
+        return TaggableType.valueOf(param.getValue());
     }
 }
 

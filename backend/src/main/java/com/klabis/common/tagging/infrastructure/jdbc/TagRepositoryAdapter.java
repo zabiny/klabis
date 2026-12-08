@@ -1,6 +1,7 @@
 package com.klabis.common.tagging.infrastructure.jdbc;
 
 import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.domain.Tag;
 import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.tagging.domain.TagRepository;
@@ -10,9 +11,13 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @SecondaryAdapter
 @Repository
@@ -20,10 +25,13 @@ class TagRepositoryAdapter implements TagRepository {
 
     private final TagJdbcRepository jdbcRepository;
     private final JdbcAggregateTemplate jdbcAggregateTemplate;
+    private final JdbcClient jdbcClient;
 
-    TagRepositoryAdapter(TagJdbcRepository jdbcRepository, JdbcAggregateTemplate jdbcAggregateTemplate) {
+    TagRepositoryAdapter(TagJdbcRepository jdbcRepository, JdbcAggregateTemplate jdbcAggregateTemplate,
+                         JdbcClient jdbcClient) {
         this.jdbcRepository = jdbcRepository;
         this.jdbcAggregateTemplate = jdbcAggregateTemplate;
+        this.jdbcClient = jdbcClient;
     }
 
     @Override
@@ -33,7 +41,8 @@ class TagRepositoryAdapter implements TagRepository {
 
     @Override
     public List<Tag> findAll(TagFilter filter) {
-        if (filter.sourceIdIn() != null && filter.sourceIdIn().isEmpty()) {
+        if (filter.sourceIdIn() != null && filter.sourceIdIn().isEmpty()
+                || filter.idIn() != null && filter.idIn().isEmpty()) {
             return List.of();
         }
         return jdbcAggregateTemplate.findAll(toQuery(filter), TagMemento.class).stream()
@@ -56,6 +65,36 @@ class TagRepositoryAdapter implements TagRepository {
         jdbcRepository.deleteById(id.uuid());
     }
 
+    @Override
+    public Set<TagId> findAttachedTagIds(TaggableRef object) {
+        return jdbcClient.sql("SELECT tag_id FROM common.tag_attachments WHERE object_type = :type AND object_id = :id")
+                .param("type", object.type().name())
+                .param("id", object.id())
+                .query(UUID.class)
+                .list().stream()
+                .map(TagId::new)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Override
+    public void replaceAttachments(TaggableRef object, Set<TagId> tagIds) {
+        detachAll(object);
+        tagIds.forEach(tagId -> jdbcClient.sql(
+                        "INSERT INTO common.tag_attachments (tag_id, object_type, object_id) VALUES (:tag, :type, :id)")
+                .param("tag", tagId.uuid())
+                .param("type", object.type().name())
+                .param("id", object.id())
+                .update());
+    }
+
+    @Override
+    public void detachAll(TaggableRef object) {
+        jdbcClient.sql("DELETE FROM common.tag_attachments WHERE object_type = :type AND object_id = :id")
+                .param("type", object.type().name())
+                .param("id", object.id())
+                .update();
+    }
+
     private static Query toQuery(TagFilter filter) {
         Criteria criteria = Criteria.empty();
         if (filter.sourceIs() != null) {
@@ -68,6 +107,9 @@ class TagRepositoryAdapter implements TagRepository {
         }
         if (filter.sourceIdIn() != null) {
             criteria = criteria.and("sourceId").in(filter.sourceIdIn());
+        }
+        if (filter.idIn() != null) {
+            criteria = criteria.and("id").in(filter.idIn());
         }
         return Query.query(criteria).sort(Sort.by("name"));
     }
