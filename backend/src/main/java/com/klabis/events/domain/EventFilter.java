@@ -1,5 +1,6 @@
 package com.klabis.events.domain;
 
+import com.klabis.common.tagging.TagId;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.members.MemberId;
@@ -34,7 +35,8 @@ public record EventFilter(
         List<EventTypeId> eventTypeIds,
         MemberId cancelledVisibleTo,
         Set<EventId> draftsLimitedTo,
-        Set<EventId> eventIds
+        Set<EventId> eventIds,
+        TagId tag
 ) {
 
     public EventFilter {
@@ -51,14 +53,14 @@ public record EventFilter(
      * No filtering — returns all events.
      */
     public static EventFilter none() {
-        return new EventFilter(null, null, null, null, null, null, null, null, null, null, null, null, null);
+        return new EventFilter(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     /**
      * Filter to events whose status is one of the given statuses.
      */
     public static EventFilter byStatus(EventStatus... statuses) {
-        return new EventFilter(Set.copyOf(Arrays.asList(statuses)), null, null, null, null, null, null, null, null, null, null, null, null);
+        return none().withStatuses(Set.copyOf(Arrays.asList(statuses)));
     }
 
     /**
@@ -67,7 +69,7 @@ public record EventFilter(
     public static EventFilter byNotHavingStatus(EventStatus... excluded) {
         EnumSet<EventStatus> allowed = EnumSet.allOf(EventStatus.class);
         allowed.removeAll(Arrays.asList(excluded));
-        return new EventFilter(allowed, null, null, null, null, null, null, null, null, null, null, null, null);
+        return none().withStatuses(allowed);
     }
 
     /**
@@ -84,7 +86,7 @@ public record EventFilter(
     public EventFilter withExcludedStatus(EventStatus excluded) {
         EnumSet<EventStatus> remaining = copyOf(statuses);
         remaining.remove(excluded);
-        return new EventFilter(remaining, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return withStatuses(remaining);
     }
 
     /**
@@ -92,7 +94,7 @@ public record EventFilter(
      * Leading/trailing whitespace is trimmed; blank input clears the query (no filtering).
      */
     public EventFilter withFulltext(String query) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, query, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, query, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -100,7 +102,7 @@ public record EventFilter(
      * Null clears the restriction.
      */
     public EventFilter withOrganizer(String organizerCode) {
-        return new EventFilter(statuses, organizerCode, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizerCode, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -108,7 +110,7 @@ public record EventFilter(
      * member has a registration. Null clears the restriction.
      */
     public EventFilter withRegisteredBy(MemberId memberId) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, memberId, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, memberId, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -116,7 +118,7 @@ public record EventFilter(
      * member is the coordinator. Null clears the restriction.
      */
     public EventFilter withCoordinator(MemberId memberId) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, memberId, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, memberId, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -126,7 +128,7 @@ public record EventFilter(
      * Null clears the restriction.
      */
     public EventFilter withDeadlineWithin(Period period) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, period, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, period, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -135,7 +137,7 @@ public record EventFilter(
      * Null clears the restriction.
      */
     public EventFilter withNotRegisteredBy(MemberId memberId) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, memberId, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, memberId, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -143,7 +145,7 @@ public record EventFilter(
      * An empty list clears the restriction (no filter applied).
      */
     public EventFilter withEventTypeIds(List<EventTypeId> ids) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, ids, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, ids, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -152,7 +154,7 @@ public record EventFilter(
      * status is unaffected. Null clears the restriction (cancelled events unrestricted).
      */
     public EventFilter withCancelledVisibleTo(MemberId memberId) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, memberId, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, memberId, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -161,7 +163,7 @@ public record EventFilter(
      * set hides every DRAFT event.
      */
     public EventFilter withDraftsLimitedTo(Set<EventId> eventIds) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, eventIds, this.eventIds);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, eventIds, this.eventIds, tag);
     }
 
     /**
@@ -171,15 +173,15 @@ public record EventFilter(
      * exclusive-upper-bound semantics that the original SQL query used.
      */
     public static EventFilter activeEventsWithDateBefore(LocalDate date) {
-        return new EventFilter(Set.of(EventStatus.ACTIVE), null, null, date.minusDays(1), null, null, null, null, null, null, null, null, null);
+        return byStatus(EventStatus.ACTIVE).withDateRange(null, date.minusDays(1));
     }
 
     public static EventFilter byOrganizer(String organizer) {
-        return new EventFilter(null, organizer, null, null, null, null, null, null, null, null, null, null, null);
+        return none().withOrganizer(organizer);
     }
 
     public static EventFilter byDateRange(LocalDate from, LocalDate to) {
-        return new EventFilter(null, null, from, to, null, null, null, null, null, null, null, null, null);
+        return none().withDateRange(from, to);
     }
 
     /**
@@ -187,7 +189,7 @@ public record EventFilter(
      * Either bound may be null (meaning no restriction on that side).
      */
     public EventFilter withDateRange(LocalDate from, LocalDate to) {
-        return new EventFilter(statuses, organizer, from, to, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds);
+        return new EventFilter(statuses, organizer, from, to, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     /**
@@ -195,7 +197,23 @@ public record EventFilter(
      * an empty set matches no event.
      */
     public EventFilter withEventIds(Set<EventId> ids) {
-        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, ids);
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, ids, tag);
+    }
+
+    /**
+     * Returns a new filter restricted to events carrying the given tag. Null clears the restriction.
+     * The application service resolves the tag into {@link #eventIds()}; repositories do not read it.
+     */
+    public EventFilter withTag(TagId tagId) {
+        return new EventFilter(statuses, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tagId);
+    }
+
+    /**
+     * Returns a new filter identical to this one but allowing only the given statuses. Null allows all
+     * statuses; an empty set matches no event.
+     */
+    public EventFilter withStatuses(Set<EventStatus> allowed) {
+        return new EventFilter(allowed, organizer, dateFrom, dateTo, fulltextQuery, registeredBy, coordinator, deadlineWithin, notRegisteredBy, eventTypeIds, cancelledVisibleTo, draftsLimitedTo, eventIds, tag);
     }
 
     private static EnumSet<EventStatus> copyOf(Set<EventStatus> statuses) {

@@ -6,7 +6,6 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -37,5 +36,5 @@ public interface EventManagementPort {
      * @param viewerMemberId  the calling member, {@code null} when the user has no member profile;
      *                        ignored when all DRAFT events are visible
      */
-    Page<Event> listEvents(EventFilter filter, @Nullable TagId tag, Pageable pageable, DraftVisibility draftVisibility, MemberId viewerMemberId);
+    Page<Event> listEvents(EventFilter filter, Pageable pageable, DraftVisibility draftVisibility, MemberId viewerMemberId);
 }

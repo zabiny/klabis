@@ -12,7 +12,7 @@ import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.EventsWebMvcTest;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventNotFoundException;
-import com.klabis.events.application.EventTagsNotAllowedException;
+import com.klabis.events.application.EventTagsNotChangeableException;
 import com.klabis.events.domain.Event;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncPairing;
@@ -240,10 +240,10 @@ class EventTagsControllerTest {
 
         @Test
         @WithKlabisMockUser(authorities = Authority.TAGS_ASSIGN)
-        @DisplayName("answers 409 /errors/event-tags-not-allowed for an event that is not ACTIVE")
+        @DisplayName("answers 409 /errors/event-tags-not-changeable for an event that is not ACTIVE")
         void shouldAnswer409ForNonActiveEvent() throws Exception {
             UUID eventId = UUID.randomUUID();
-            doThrow(new EventTagsNotAllowedException(new EventId(eventId)))
+            doThrow(new EventTagsNotChangeableException(new EventId(eventId)))
                     .when(eventManagementService).changeEventTags(new EventId(eventId), Set.of(OWN_TAG));
 
             mockMvc.perform(put("/api/events/{id}/tags", eventId)
@@ -251,7 +251,7 @@ class EventTagsControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .content(body(OWN_TAG)))
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.type").value("/errors/event-tags-not-allowed"));
+                    .andExpect(jsonPath("$.type").value("/errors/event-tags-not-changeable"));
         }
 
         @Test

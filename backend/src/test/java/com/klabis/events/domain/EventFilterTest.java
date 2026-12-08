@@ -37,7 +37,7 @@ class EventFilterTest {
         @Test
         @DisplayName("explicitly empty statuses stay empty")
         void emptyStaysEmpty() {
-            EventFilter filter = new EventFilter(java.util.Set.of(), null, null, null, null, null, null, null, null, null, null, null, null);
+            EventFilter filter = new EventFilter(java.util.Set.of(), null, null, null, null, null, null, null, null, null, null, null, null, null);
             assertThat(filter.statuses()).isEmpty();
         }
 
@@ -258,21 +258,9 @@ class EventFilterTest {
         @Test
         @DisplayName("preserves other filter dimensions (organizer, dates) when removing status")
         void preservesOtherDimensions() {
-            EventFilter base = new EventFilter(
-                    java.util.Set.of(EventStatus.DRAFT, EventStatus.ACTIVE),
-                    "OOB",
-                    java.time.LocalDate.of(2026, 1, 1),
-                    java.time.LocalDate.of(2026, 12, 31),
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null
-            );
+            EventFilter base = EventFilter.byStatus(EventStatus.DRAFT, EventStatus.ACTIVE)
+                    .withOrganizer("OOB")
+                    .withDateRange(java.time.LocalDate.of(2026, 1, 1), java.time.LocalDate.of(2026, 12, 31));
             EventFilter result = base.withExcludedStatus(EventStatus.DRAFT);
             assertThat(result.organizer()).isEqualTo("OOB");
             assertThat(result.dateFrom()).isEqualTo(java.time.LocalDate.of(2026, 1, 1));
@@ -306,6 +294,21 @@ class EventFilterTest {
             assertThat(filter.eventIds()).containsExactly(id);
             assertThat(filter.organizer()).isEqualTo("OOB");
             assertThat(filter.withEventIds(null).eventIds()).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("withTag()")
+    class WithTagTests {
+
+        @Test
+        @DisplayName("the tag survives other withers and null clears it")
+        void keepsTagThroughOtherWithers() {
+            com.klabis.common.tagging.TagId tag = new com.klabis.common.tagging.TagId(UUID.randomUUID());
+            EventFilter filter = EventFilter.none().withTag(tag).withOrganizer("OOB").withExcludedStatus(EventStatus.DRAFT);
+
+            assertThat(filter.tag()).isEqualTo(tag);
+            assertThat(filter.withTag(null).tag()).isNull();
         }
     }
 

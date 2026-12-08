@@ -9,7 +9,6 @@ import com.klabis.events.domain.*;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,7 +82,7 @@ public class EventManagementService implements EventManagementPort {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
         if (event.getStatus() != EventStatus.ACTIVE) {
-            throw new EventTagsNotAllowedException(eventId);
+            throw new EventTagsNotChangeableException(eventId);
         }
         taggingPort.changeTags(taggableRef(eventId), selected);
     }
@@ -133,8 +132,8 @@ public class EventManagementService implements EventManagementPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Event> listEvents(EventFilter filter, @Nullable TagId tag, Pageable pageable, DraftVisibility draftVisibility, MemberId viewerMemberId) {
-        EventFilter resolved = resolveTag(filter, tag);
+    public Page<Event> listEvents(EventFilter filter, Pageable pageable, DraftVisibility draftVisibility, MemberId viewerMemberId) {
+        EventFilter resolved = resolveTag(filter);
         if (!(draftVisibility instanceof DraftVisibility.Only(Set<EventId> draftIds))) {
             return eventRepository.findAll(resolved, pageable);
         }
@@ -145,11 +144,11 @@ public class EventManagementService implements EventManagementPort {
         return eventRepository.findAll(visible, pageable);
     }
 
-    private EventFilter resolveTag(EventFilter filter, @Nullable TagId tag) {
-        if (tag == null) {
+    private EventFilter resolveTag(EventFilter filter) {
+        if (filter.tag() == null) {
             return filter;
         }
-        Set<EventId> tagged = taggingPort.objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT).stream()
+        Set<EventId> tagged = taggingPort.objectsTaggedWithAny(Set.of(filter.tag()), TaggableType.EVENT).stream()
                 .map(EventId::new)
                 .collect(Collectors.toUnmodifiableSet());
         return filter.withEventIds(tagged);

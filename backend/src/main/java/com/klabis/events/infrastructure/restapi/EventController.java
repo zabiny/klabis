@@ -205,7 +205,7 @@ public class EventController implements EventsApi {
             HalResponseContext.setDomainList(List.of());
             return ResponseEntity.ok(empty.map(e -> conversionService.convert(e, EventSummaryDto.class)));
         }
-        Page<Event> page = eventManagementService.listEvents(filter, tag == null ? null : new TagId(tag), pageable,
+        Page<Event> page = eventManagementService.listEvents(filter.withTag(tag == null ? null : new TagId(tag)), pageable,
                 draftVisibilityOfCaller(), currentUser.memberId());
 
         HalResponseContext.setDomainList(page.getContent());
