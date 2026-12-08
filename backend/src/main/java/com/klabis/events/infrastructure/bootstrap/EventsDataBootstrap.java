@@ -39,7 +39,7 @@ class EventsDataBootstrap implements BootstrapDataInitializer {
 
     @Override
     public boolean requiresBootstrap() {
-        return eventRepository.findAll(EventFilter.none(), PageRequest.of(0, 1)).isEmpty();
+        return eventRepository.findAll(EventFilter.all(), PageRequest.of(0, 1)).isEmpty();
     }
 
     @Override

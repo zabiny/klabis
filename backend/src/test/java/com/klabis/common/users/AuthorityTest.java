@@ -28,6 +28,7 @@ class AuthorityTest {
                 Arguments.of(Authority.EVENTS_EDIT, TargetType.EVENT, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.EVENTS_REGISTRATIONS_OVERVIEW, TargetType.EVENT, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.GROUPS_OWNER, TargetType.GROUP, EnumSet.of(GrantForm.SPECIFIC)),
+                Arguments.of(Authority.TAGS_ASSIGN, TargetType.TAG, EnumSet.of(GrantForm.ALL, GrantForm.SPECIFIC)),
                 Arguments.of(Authority.EVENTS_READ, TargetType.EVENT, EnumSet.of(GrantForm.ALL)),
                 Arguments.of(Authority.EVENTS_MANAGE, TargetType.EVENT, EnumSet.of(GrantForm.ALL)),
                 Arguments.of(Authority.CALENDAR_MANAGE, TargetType.NONE, EnumSet.of(GrantForm.ALL)),
@@ -88,7 +89,8 @@ class AuthorityTest {
                 Authority.MEMBERS_EDIT_PROFILE, Authority.MEMBERS_VIEW_PROFILE, Authority.EVENTS_EDIT,
                 Authority.EVENTS_REGISTRATIONS_OVERVIEW,
                 Authority.GROUPS_OWNER, Authority.FINANCE_VIEW, Authority.EVENTS_REGISTER_MEMBER,
-                Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, Authority.NOTIFICATIONS_MANAGE_SETTINGS);
+                Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, Authority.NOTIFICATIONS_MANAGE_SETTINGS,
+                Authority.TAGS_ASSIGN);
     }
 
     @Test

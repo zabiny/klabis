@@ -1,3 +1,7 @@
+## Purpose
+
+Covers tags: named labels that mark events and calendar items as meant for a part of the club, such as a training group. Defines which tags exist, how every training group gets its own tag, who may attach tags to events and calendar items, and the read-only tag list in the administration. Tags are informative only: they never restrict registration or visibility.
+
 ## ADDED Requirements
 
 ### Requirement: Tags

@@ -23,10 +23,11 @@ import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
 import {EventSiPolicyFields} from '../../components/events/EventSiPolicyFields.tsx';
+import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
-import {Banknote, Check, Download, ExternalLink, Eye, Globe, List, Pencil, UserPen, UserPlus, XCircle} from 'lucide-react';
+import {Banknote, Check, Download, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
@@ -185,6 +186,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const statusVariant = event.status ? (STATUS_VARIANT[event.status] ?? 'default') : 'default';
     const isCancelled = event.status === 'CANCELLED';
 
+    const tagsLink = resourceData._links?.tags;
     const accommodationListLink = resourceData._links?.['accommodation-list'];
     const newRegistrationLink = asLinkArray(resourceData._links?.newRegistration)[0];
     const editRegistrationTarget = halResource(resourceData).template('editRegistration')?.template.target;
@@ -263,6 +265,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                     {labels.templates.editRegistration}
                                 </Button>
                             )}
+                            <HalFormButton name="changeEventTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
                             <HalFormButton name="discoverOrisRegistrations" modal={true} variant="secondary" icon={<Download className="w-4 h-4"/>}/>
                             {accommodationListLink && (
                                 <Link
@@ -388,6 +391,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 {ri('coordinators')}
                             </DetailRow>
                         )}
+                        {!isEditing && tagsLink && <AssignedTagsRow tagsLink={tagsLink}/>}
                         {!isEditing && resourceData._links?.coordinator && (
                             <DetailRow label={labels.fields.coordinators}>
                                 <div className="flex flex-col gap-1">

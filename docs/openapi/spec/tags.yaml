@@ -1,0 +1,237 @@
+# Tags module — the API surface of the generic tagging component (com.klabis.common.tagging).
+#
+# Lives in its own spec file because common.yaml generates into com.klabis.common.users.infrastructure.restapi,
+# which would put the tag operations into the users package.
+
+# Standalone OpenAPI document: this file renders on its own in Swagger UI / Redoc, served
+# from this directory so its ./_shared/*.yaml refs resolve. info is duplicated from
+# klabis.yaml rather than shared, because $ref cannot target a document's own info; the
+# bundler ignores both keys (modules are pulled in by #/paths/... pointer, never whole-file)
+# and validate.mjs pins version to the root's so the two cannot drift.
+openapi: 3.1.0
+
+info:
+  title: Klabis API — Tags module
+  description: The tagging slice of the Klabis API. See klabis.yaml for the full API.
+  version: 0.1.0
+
+servers:
+  - url: https://localhost:8443
+    description: Local development server
+  - url: https://api.klabis.com
+    description: Production server
+
+paths:
+
+  /api/tags:
+    get:
+      operationId: listTags
+      tags: [Tags]
+      summary: List all tags
+      description: |
+        Returns every tag with its name, source kind and the object types it can be attached to,
+        sorted by name. Restricted to holders of TAGS:ASSIGN over all tags.
+      security:
+        - KlabisAuth: [TAGS]
+      # No x-klabis-authority: TAGS_ASSIGN can also be held over specific tags (a trainer holds it over the
+      # tags of the groups they train), and the bundle validator requires a TAG target id for such an
+      # authority, which a list has none of. TagController checks authorizationEvaluator.has(TAGS_ASSIGN)
+      # (over all tags) imperatively, and so does the postprocessor that offers the root `tags` link.
+      responses:
+        '200':
+          description: List of tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagResponse'
+          x-hal-links:
+            self:
+              description: This collection
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+  /api/tags/options:
+    get:
+      operationId: listTagOptions
+      tags: [Tags]
+      summary: List tags as select options
+      description: |
+        Value/prompt pairs of the tags attachable to the given object type, sorted by name. With
+        assignable=true only the tags the caller may attach are returned. Readable by every
+        authenticated user; tag names are not private.
+      security:
+        - KlabisAuth: [TAGS]
+      parameters:
+        - name: objectType
+          in: query
+          required: true
+          description: Object type the tags must be attachable to.
+          schema:
+            $ref: '#/components/schemas/TaggableObjectTypeParam'
+        - name: assignable
+          in: query
+          required: false
+          description: Return only the tags the caller may attach to objects of this type.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Tag options
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagOptionResponse'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagOptionResponse'
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+
+  /api/tags/assigned/{objectType}/{objectId}:
+    get:
+      operationId: listAssignedTags
+      tags: [Tags]
+      summary: List tags attached to an object
+      description: |
+        Tags attached to the object, sorted by name; empty for an object without tags. The existence of
+        the object is not checked. Readable by every authenticated user.
+      security:
+        - KlabisAuth: [TAGS]
+      parameters:
+        - name: objectType
+          in: path
+          required: true
+          description: Type of the tagged object.
+          schema:
+            $ref: '#/components/schemas/TaggableObjectTypeParam'
+        - name: objectId
+          in: path
+          required: true
+          description: Id of the tagged object.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Attached tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssignedTagResponse'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssignedTagResponse'
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    KlabisAuth:
+      type: oauth2
+      description: OAuth2 authentication with Klabis Authorization Server
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth2/authorize
+          tokenUrl: /oauth2/token
+          scopes:
+            openid: authenticate
+            profile: display user profile information
+            MEMBERS: Members
+            EVENTS: Events
+            SYNC: Synchronisation
+
+  schemas:
+    TagResponse:
+      type: object
+      description: A tag attachable to objects of the listed types.
+      required: [id, name, sourceKind, objectTypes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sourceKind:
+          type: string
+          description: Kind of the source that defined the tag, e.g. TRAINING_GROUP.
+        objectTypes:
+          type: array
+          description: Types of objects the tag can be attached to, e.g. EVENT, CALENDAR_ITEM.
+          items:
+            type: string
+
+    TagOptionResponse:
+      type: object
+      description: Tag option for select components
+      properties:
+        value:
+          type: string
+          description: Tag UUID
+        prompt:
+          type: string
+          description: Tag name
+
+    TaggableObjectTypeParam:
+      type: string
+      description: Type of an object that can carry tags. Mirrors TaggableType in the tagging component.
+      enum: [EVENT, CALENDAR_ITEM]
+
+    ChangeTagsRequest:
+      title: ChangeTagsRequest
+      type: object
+      description: |
+        Tags the caller wants attached to the object. Only tags the caller may assign are taken into account:
+        attached tags outside that set stay attached.
+      required: [tagIds]
+      properties:
+        tagIds:
+          type: array
+          description: Selected tags; may be empty.
+          uniqueItems: true
+          x-hal-input-type: checkboxGroup
+          items:
+            type: string
+            format: uuid
+
+    TagSelectionResponse:
+      title: TagSelectionResponse
+      type: object
+      description: |
+        The attached tags the caller may assign; prefill of the tag change template.
+      required: [tagIds]
+      properties:
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    AssignedTagResponse:
+      title: AssignedTagResponse
+      type: object
+      description: A tag attached to an object.
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string

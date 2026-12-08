@@ -2,8 +2,8 @@ import {localIsoDate} from './dates';
 import type {ApiClient} from './fixtures';
 import {embeddedList, type Linked, templateOptions} from './halApi';
 
-const EVENT_DATE = localIsoDate(60);
-const REGISTRATION_DEADLINE = localIsoDate(30);
+export const EVENT_DATE = localIsoDate(60);
+export const REGISTRATION_DEADLINE = localIsoDate(30);
 
 const createEvent = async (admin: ApiClient, body: Record<string, unknown>) => {
     const events = await admin.follow(await admin.root(), 'events');

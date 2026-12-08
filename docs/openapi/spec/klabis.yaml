@@ -61,6 +61,8 @@ paths:
     $ref: './events.yaml#/paths/~1api~1events'
   /api/events/{id}:
     $ref: './events.yaml#/paths/~1api~1events~1{id}'
+  /api/events/{id}/tags:
+    $ref: './events.yaml#/paths/~1api~1events~1{id}~1tags'
   /api/events/{id}/publish:
     $ref: './events.yaml#/paths/~1api~1events~1{id}~1publish'
   /api/events/{id}/cancel:
@@ -95,10 +97,18 @@ paths:
     $ref: './finance.yaml#/paths/~1api~1members~1{memberId}~1account~1transactions~1{txId}'
   /api/members/{memberId}/account/transactions/{txId}/reverse:
     $ref: './finance.yaml#/paths/~1api~1members~1{memberId}~1account~1transactions~1{txId}~1reverse'
+  /api/tags:
+    $ref: './tags.yaml#/paths/~1api~1tags'
+  /api/tags/options:
+    $ref: './tags.yaml#/paths/~1api~1tags~1options'
+  /api/tags/assigned/{objectType}/{objectId}:
+    $ref: './tags.yaml#/paths/~1api~1tags~1assigned~1{objectType}~1{objectId}'
   /api/calendar-items:
     $ref: './calendar.yaml#/paths/~1api~1calendar-items'
   /api/calendar-items/{id}:
     $ref: './calendar.yaml#/paths/~1api~1calendar-items~1{id}'
+  /api/calendar-items/{id}/tags:
+    $ref: './calendar.yaml#/paths/~1api~1calendar-items~1{id}~1tags'
   /api/me/ical-token:
     $ref: './calendar.yaml#/paths/~1api~1me~1ical-token'
   # Outside /api/ and not HAL: text/calendar feed authenticated by a ?token= query parameter.

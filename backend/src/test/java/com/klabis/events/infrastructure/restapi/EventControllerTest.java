@@ -6,6 +6,7 @@ import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.users.Authority;
+import com.klabis.common.tagging.TagId;
 import com.klabis.events.AsEventCoordinator;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventId;
@@ -1019,6 +1020,47 @@ class EventControllerTest {
         }
 
         @Test
+        @DisplayName("should expose tagOptions link for events to every reader")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void shouldExposeTagOptionsLink() throws Exception {
+            when(eventManagementService.listEvents(any(EventFilter.class), any(), any(), any()))
+                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+
+            mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.tagOptions.href",
+                            org.hamcrest.Matchers.startsWith("http://localhost/api/tags/options")))
+                    .andExpect(jsonPath("$._links.tagOptions.href",
+                            org.hamcrest.Matchers.containsString("objectType=EVENT")));
+        }
+
+        @Test
+        @DisplayName("tag param is passed to the filter")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void tagParamIsPassedToFilter() throws Exception {
+            UUID tagUuid = UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+
+            when(eventManagementService.listEvents(any(EventFilter.class), any(), any(), any()))
+                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+
+            mockMvc.perform(get("/api/events").param("tag", tagUuid.toString())
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk());
+
+            verify(eventManagementService).listEvents(
+                    eq(EventFilter.all().withTag(new TagId(tagUuid))), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("malformed tag param is rejected with 400")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void malformedTagParamIsRejected() throws Exception {
+            mockMvc.perform(get("/api/events").param("tag", "not-a-uuid")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
         @DisplayName("should not expose coordinatorOptions link without MEMBERS:READ")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void shouldNotExposeCoordinatorOptionsLinkWithoutMembersRead() throws Exception {
@@ -1088,7 +1130,7 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList").isArray());
 
-            verify(eventManagementService).listEvents(eq(EventFilter.none()), any(), eq(DraftVisibility.only(Set.of())), any());
+            verify(eventManagementService).listEvents(eq(EventFilter.all()), any(), eq(DraftVisibility.only(Set.of())), any());
         }
 
         @Test
@@ -1108,7 +1150,7 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList").isArray());
 
-            verify(eventManagementService).listEvents(eq(EventFilter.none()), any(), eq(DraftVisibility.all()), any());
+            verify(eventManagementService).listEvents(eq(EventFilter.all()), any(), eq(DraftVisibility.all()), any());
         }
 
         @Test
@@ -2753,7 +2795,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withFulltext("jihlava")), any(), any(), any());
+                    eq(EventFilter.all().withFulltext("jihlava")), any(), any(), any());
         }
 
         @Test
@@ -2792,7 +2834,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withCoordinator(coordinatorId)), any(), any(), any());
+                    eq(EventFilter.all().withCoordinator(coordinatorId)), any(), any(), any());
         }
 
         @Test
@@ -2813,7 +2855,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withRegisteredBy(memberId)), any(), any(), eq(memberId));
+                    eq(EventFilter.all().withRegisteredBy(memberId)), any(), any(), eq(memberId));
         }
 
         @Test
@@ -2829,7 +2871,7 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk());
 
-            verify(eventManagementService).listEvents(eq(EventFilter.none()), any(), eq(DraftVisibility.only(Set.of())), eq(memberId));
+            verify(eventManagementService).listEvents(eq(EventFilter.all()), any(), eq(DraftVisibility.only(Set.of())), eq(memberId));
         }
 
         @Test
@@ -2842,7 +2884,7 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk());
 
-            verify(eventManagementService).listEvents(eq(EventFilter.none()), any(), eq(DraftVisibility.only(Set.of())), isNull());
+            verify(eventManagementService).listEvents(eq(EventFilter.all()), any(), eq(DraftVisibility.only(Set.of())), isNull());
         }
 
         @Test
@@ -2888,7 +2930,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withDateRange(LocalDate.of(2026, 6, 1), null)), any(), any(), any());
+                    eq(EventFilter.all().withDateRange(LocalDate.of(2026, 6, 1), null)), any(), any(), any());
         }
 
         @Test
@@ -2906,7 +2948,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withDateRange(null, LocalDate.of(2026, 8, 31))), any(), any(), any());
+                    eq(EventFilter.all().withDateRange(null, LocalDate.of(2026, 8, 31))), any(), any(), any());
         }
 
         @Test
@@ -2925,7 +2967,7 @@ class EventControllerTest {
                     .andExpect(status().isOk());
 
             verify(eventManagementService).listEvents(
-                    eq(EventFilter.none().withDateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 8, 31))),
+                    eq(EventFilter.all().withDateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 8, 31))),
                     any(), any(), any());
         }
     }

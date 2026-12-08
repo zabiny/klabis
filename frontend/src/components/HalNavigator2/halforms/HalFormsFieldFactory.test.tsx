@@ -151,6 +151,19 @@ describe('halFormsFieldsFactory', () => {
             expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
         });
 
+        it('renders a checkbox group when type is "checkboxGroup" and multi=true with options', () => {
+            const prop: HalFormsProperty = {
+                name: 'tagIds',
+                type: 'checkboxGroup',
+                multi: true,
+                options: {inline: [{value: '1', prompt: 'A'}, {value: '2', prompt: 'B'}]},
+            };
+            const element = halFormsFieldsFactory('checkboxGroup', makeProps(prop));
+            renderInFormik(element, '');
+            expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+            expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+        });
+
         it('renders select (not multi-select) when multi=false and options.inline has items', () => {
             const prop: HalFormsProperty = {
                 name: 'disciplineId',

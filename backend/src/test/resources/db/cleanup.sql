@@ -46,6 +46,9 @@ DELETE FROM groups.user_group_members;
 DELETE FROM groups.user_group_owners;
 DELETE FROM groups.user_groups;
 
+-- Tags (attachments are deleted through cascade)
+DELETE FROM common.tags;
+
 -- Finance transactions (must precede member_account due to FK constraint)
 DELETE FROM finance.finance_transaction;
 

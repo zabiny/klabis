@@ -115,10 +115,12 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
 
     /**
      * Age-based assignment runs over every eligible member, including the group's own trainers. A trainer
-     * is never a trainee of the group they train, so those are skipped silently rather than reported.
+     * is never a trainee of the group they train, so those are skipped silently rather than reported. A member
+     * already assigned is skipped too: the assignment is triggered both when a group is created and by the
+     * (at-least-once delivered, asynchronous) MemberCreatedEvent, so the same member can legitimately arrive twice.
      */
     public void assignEligibleMember(MemberId memberId) {
-        if (hasTrainer(memberId)) {
+        if (hasTrainer(memberId) || hasMember(memberId)) {
             return;
         }
         addTrainee(memberId);

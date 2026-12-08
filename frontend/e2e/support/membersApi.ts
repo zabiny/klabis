@@ -83,10 +83,12 @@ export const chargeTo = async (admin: ApiClient, memberPath: string, amount: num
 // no real age reaches that is unique per call.
 let ageSequence = 0;
 
+export const uniqueGroupAge = () => 1000 + ((Date.now() + ageSequence++) % 1_000_000_000);
+
 export const createTrainingGroup = async (admin: ApiClient, name: string, trainerPath: string) => {
-    const age = 1000 + ((Date.now() + ageSequence++) % 1_000_000_000);
+    const age = uniqueGroupAge();
     const groups = await admin.follow(await admin.root(), 'training-groups');
-    await admin.create(admin.templateTarget(groups, 'createTrainingGroup'), {
+    return admin.create(admin.templateTarget(groups, 'createTrainingGroup'), {
         name,
         trainerId: trainerPath.split('/').pop(),
         minAge: age,

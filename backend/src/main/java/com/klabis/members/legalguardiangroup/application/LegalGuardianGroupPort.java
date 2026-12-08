@@ -47,6 +47,8 @@ public interface LegalGuardianGroupPort {
 
     Set<UserId> guardiansOf(MemberId minor);
 
+    Set<MemberId> wardsOf(UserId guardian);
+
     Optional<LegalGuardianGroup> findGroupOf(MemberId minor);
 
     /**

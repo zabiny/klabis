@@ -157,11 +157,12 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
                 passwordHash, Authority.getStandardUserAuthorities(), Gender.MALE,
                 BirthNumber.of("870621/1515"), null);
 
-        createMember("Tomáš", "Testovací", LocalDate.of(1995, 11, 8),
+        // Older than every training group age range, so no group auto-assigns the member E2E scenarios suspend and modify.
+        createMember(RegistrationNumber.of("ZBM9501"), "Tomáš", "Testovací", LocalDate.of(1920, 11, 8),
                 "tomas.testovaci@example.com", "+420 603 016 016",
                 "Testovací 1", "Brno", "60200",
                 passwordHash, Authority.getStandardUserAuthorities(), Gender.MALE,
-                BirthNumber.of("951108/1616"), null);
+                BirthNumber.of("201108/1616"), null);
 
         LOG.info("Created 16 bootstrap members");
 
@@ -228,9 +229,15 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
                               String street, String city, String postalCode,
                               String passwordHash, Set<Authority> authorities, Gender gender,
                               BirthNumber birthNumber, String chipNumber) {
+        return createMember(registrationNumberGenerator.generate(dateOfBirth), firstName, lastName, dateOfBirth,
+                email, phone, street, city, postalCode, passwordHash, authorities, gender, birthNumber, chipNumber);
+    }
 
-        RegistrationNumber registrationNumber = registrationNumberGenerator.generate(dateOfBirth);
-
+    private Member createMember(RegistrationNumber registrationNumber, String firstName, String lastName,
+                                LocalDate dateOfBirth, String email, String phone,
+                                String street, String city, String postalCode,
+                                String passwordHash, Set<Authority> authorities, Gender gender,
+                                BirthNumber birthNumber, String chipNumber) {
         UserId userId = userService.createActiveUser(registrationNumber.getValue(), passwordHash, authorities);
 
         Member member = Member.register(new Member.RegisterMember(

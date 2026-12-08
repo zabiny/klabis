@@ -242,6 +242,49 @@ COMMENT ON COLUMN common.password_setup_tokens.modified_by IS 'Identifier of who
 COMMENT ON COLUMN common.password_setup_tokens.version IS 'Optimistic locking version for concurrent modification detection';
 
 -- ============================================================================
+-- 4aa. TAGS and TAG_ATTACHMENTS TABLES
+-- Generic tagging component: tags (defined by a source, e.g. a training group) and
+-- their attachments to taggable objects (events, calendar items) owned by other modules.
+-- ============================================================================
+
+CREATE TABLE common.tags
+(
+    id           UUID         NOT NULL PRIMARY KEY,
+    name         VARCHAR(200) NOT NULL,
+    source_kind  VARCHAR(50)  NOT NULL,
+    source_id    UUID         NOT NULL,
+    object_types VARCHAR(100) NOT NULL,
+
+    -- Audit fields
+    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by   VARCHAR(100) NOT NULL,
+    modified_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_by  VARCHAR(100) NOT NULL,
+    version      BIGINT       NOT NULL DEFAULT 0,
+
+    CONSTRAINT uq_tags_source UNIQUE (source_kind, source_id)
+);
+
+CREATE INDEX idx_tags_name ON common.tags (name);
+
+CREATE TABLE common.tag_attachments
+(
+    tag_id      UUID        NOT NULL REFERENCES common.tags (id) ON DELETE CASCADE,
+    object_type VARCHAR(30) NOT NULL,
+    object_id   UUID        NOT NULL,
+
+    PRIMARY KEY (tag_id, object_type, object_id)
+);
+
+CREATE INDEX idx_tag_attachments_object ON common.tag_attachments (object_type, object_id);
+
+COMMENT ON TABLE common.tags IS 'Tags attachable to objects of the listed types; each defined by a source (at most one tag per source)';
+COMMENT ON COLUMN common.tags.source_kind IS 'Kind of the source that defined the tag, e.g. TRAINING_GROUP';
+COMMENT ON COLUMN common.tags.source_id IS 'Id of the source object (no foreign key; the source module keeps the tag in step)';
+COMMENT ON COLUMN common.tags.object_types IS 'Comma-separated TaggableType values the tag may be attached to';
+COMMENT ON TABLE common.tag_attachments IS 'Attachments of tags to taggable objects; no foreign key to the tagged objects, owners detach on delete';
+
+-- ============================================================================
 -- 4a. DISCIPLINES TABLE
 -- Local, ORIS-sourced catalog of orienteering disciplines that event types can
 -- be mapped to. Per ADR-005, carries no orisId column — the ORIS correlation

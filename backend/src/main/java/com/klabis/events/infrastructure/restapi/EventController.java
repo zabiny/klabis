@@ -8,6 +8,14 @@ import com.klabis.common.security.KlabisJwtAuthenticationToken;
 import com.klabis.common.ui.*;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.infrastructure.restapi.ChangeTagsRequest;
+import com.klabis.common.tagging.infrastructure.restapi.TagDtos;
+import com.klabis.common.tagging.infrastructure.restapi.TagSelectionResponse;
+import com.klabis.common.tagging.infrastructure.restapi.TagsApi;
+import com.klabis.common.tagging.infrastructure.restapi.TaggableObjectTypeParam;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.application.*;
@@ -183,6 +191,7 @@ public class EventController implements EventsApi {
             String deadlineWithin,
             String notRegisteredBy,
             List<UUID> eventTypeId,
+            UUID tag,
             @PageableDefault(size = 10, sort = "eventDate", direction = Sort.Direction.DESC) @ParameterObject Pageable pageable,
             @ActingUser CurrentUserData currentUser) {
 
@@ -196,7 +205,7 @@ public class EventController implements EventsApi {
             HalResponseContext.setDomainList(List.of());
             return ResponseEntity.ok(empty.map(e -> conversionService.convert(e, EventSummaryDto.class)));
         }
-        Page<Event> page = eventManagementService.listEvents(filter, pageable,
+        Page<Event> page = eventManagementService.listEvents(filter.withTag(tag == null ? null : new TagId(tag)), pageable,
                 draftVisibilityOfCaller(), currentUser.memberId());
 
         HalResponseContext.setDomainList(page.getContent());
@@ -235,7 +244,7 @@ public class EventController implements EventsApi {
             List<UUID> eventTypeId,
             CurrentUserData currentUser) {
 
-        EventFilter filter = status != null ? EventFilter.byStatus(toDomainStatus(status)) : EventFilter.none();
+        EventFilter filter = status != null ? EventFilter.byStatus(toDomainStatus(status)) : EventFilter.all();
 
         if (q != null) {
             filter = filter.withFulltext(q);
@@ -319,6 +328,17 @@ public class EventController implements EventsApi {
             @PathVariable UUID id) {
 
         eventManagementService.publishEvent(new EventId(id));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<TagSelectionResponse> getEventTagSelection(@PathVariable UUID id) {
+        return ResponseEntity.ok(TagDtos.selection(eventManagementService.assignedTagSelection(new EventId(id))));
+    }
+
+    @Override
+    public ResponseEntity<Void> changeEventTags(@PathVariable UUID id, ChangeTagsRequest request) {
+        eventManagementService.changeEventTags(new EventId(id), TagDtos.tagIds(request));
         return ResponseEntity.noContent().build();
     }
 
@@ -528,16 +548,19 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
     private final AuthorizationEvaluator authorizationEvaluator;
     private final SyncPairingLookup pairingLookup;
     private final SyncLinks syncLinks;
+    private final TaggingPort taggingPort;
     private final boolean orisRegistrationDiscoveryAvailable;
 
     EventDetailsPostprocessor(RegistrationEligibility registrationEligibility, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
+                              TaggingPort taggingPort,
                               AuthorizationEvaluator authorizationEvaluator,
                               Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort) {
         this.registrationEligibility = registrationEligibility;
         this.authorizationEvaluator = authorizationEvaluator;
         this.pairingLookup = pairingLookup;
         this.syncLinks = syncLinks;
+        this.taggingPort = taggingPort;
         this.orisRegistrationDiscoveryAvailable = orisRegistrationDiscoveryPort.isPresent();
     }
 
@@ -560,10 +583,20 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).discoverOrisRegistrations(eventId, null)));
             }
 
+            if (offersTagChange(event)) {
+                selfLink = selfLink.andAffordances(klabisAffordWithOptions(
+                        methodOn(EventsApi.class).changeEventTags(eventId, null),
+                        Map.of("tagIds", HalFormsOptionsDef.remote(
+                                methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, true)))));
+            }
+
             dtoModel.add(selfLink);
         });
 
-        klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, null, null))
+        klabisLinkTo(methodOn(TagsApi.class).listAssignedTags(TaggableObjectTypeParam.EVENT, eventId))
+                .ifPresent(link -> dtoModel.add(link.withRel("tags")));
+
+        klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, null, null, null))
                 .ifPresent(link -> dtoModel.add(link.withRel("collection")));
 
         if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT) {
@@ -583,6 +616,13 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         }
 
         syncLinks.addTo(dtoModel, syncTarget);
+    }
+
+    // The operation has no declarative authority (who may attach depends on the tag), so klabisAfford would
+    // offer it to everyone; the template is offered only when the caller could actually change some tag.
+    private boolean offersTagChange(Event event) {
+        return event.getStatus() == com.klabis.events.domain.EventStatus.ACTIVE
+                && !taggingPort.assignableTags(TaggableType.EVENT).isEmpty();
     }
 
     private boolean offersOrisRegistrationDiscovery(Event event, SyncTarget syncTarget) {
@@ -664,6 +704,8 @@ class EventListPostprocessor implements RepresentationModelProcessor<PagedModel<
                 .ifPresent(link -> model.add(link.withRel("categoryPresets")));
         klabisLinkTo(methodOn(MembersApi.class).listMemberOptions())
                 .ifPresent(link -> model.add(link.withRel("coordinatorOptions")));
+        klabisLinkTo(methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, null))
+                .ifPresent(link -> model.add(link.withRel("tagOptions")));
         return model;
     }
 }
@@ -708,7 +750,7 @@ class EventsRootPostprocessor implements RepresentationModelProcessor<EntityMode
 
     @Override
     public EntityModel<RootModel> process(EntityModel<RootModel> model) {
-        klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, Pageable.unpaged(), null))
+        klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, null, Pageable.unpaged(), null))
                 .ifPresent(link -> model.add(link.withRel("events")));
         klabisLinkTo(methodOn(CategoryPresetsApi.class).createCategoryPreset(null))
                 .ifPresent(link -> model.add(link.withRel("category-presets")));

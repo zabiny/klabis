@@ -375,7 +375,7 @@ class EventJdbcRepositoryTest {
             Pageable pageable = PageRequest.of(0, 2);
 
             // When
-            Page<Event> page = eventRepository.findAll(EventFilter.none(), pageable);
+            Page<Event> page = eventRepository.findAll(EventFilter.all(), pageable);
 
             // Then
             assertThat(page.getContent()).hasSize(2);
@@ -396,9 +396,9 @@ class EventJdbcRepositoryTest {
                         .location("Location").organizer("OOB").build()));
             }
 
-            Page<Event> byDate = eventRepository.findAll(EventFilter.none(),
+            Page<Event> byDate = eventRepository.findAll(EventFilter.all(),
                     PageRequest.of(0, 10, Sort.by("eventDate")));
-            Page<Event> byDeadlineDesc = eventRepository.findAll(EventFilter.none(),
+            Page<Event> byDeadlineDesc = eventRepository.findAll(EventFilter.all(),
                     PageRequest.of(0, 10, Sort.by("registrationDeadline").descending()));
 
             assertThat(byDate.getContent()).extracting(Event::getName).containsExactly("Event 2", "Event 1", "Event 0");
@@ -412,7 +412,7 @@ class EventJdbcRepositoryTest {
             Pageable pageable = PageRequest.of(0, 10);
 
             // When
-            Page<Event> page = eventRepository.findAll(EventFilter.none(), pageable);
+            Page<Event> page = eventRepository.findAll(EventFilter.all(), pageable);
 
             // Then
             assertThat(page.getContent()).isEmpty();
@@ -761,7 +761,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("podzimni"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("podzimni"), pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getName()).isEqualTo("Podzimní Kolo Orientace");
@@ -784,7 +784,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("JIHLAVA"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("JIHLAVA"), pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getName()).isEqualTo("Závod A");
@@ -807,7 +807,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("sarka"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("sarka"), pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getName()).isEqualTo("Šárka Open");
@@ -830,7 +830,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("cernav"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("cernav"), pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getName()).isEqualTo("Závod X");
@@ -853,7 +853,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none(), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all(), pageable);
 
             assertThat(result.getContent()).hasSize(2);
         }
@@ -869,7 +869,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("Ostrava"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("Ostrava"), pageable);
 
             assertThat(result.getContent()).isEmpty();
         }
@@ -891,7 +891,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("podzimni kolo"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("podzimni kolo"), pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getName()).isEqualTo("Podzimní kolo orientace");
@@ -914,7 +914,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("podzimni kolo"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("podzimni kolo"), pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getName()).isEqualTo("Podzimní kolo");
@@ -943,7 +943,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("Praha"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("Praha"), pageable);
 
             assertThat(result.getContent()).hasSize(2);
             assertThat(result.getContent())
@@ -962,7 +962,7 @@ class EventJdbcRepositoryTest {
                     .build()));
             Pageable pageable = PageRequest.of(0, 10);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none().withFulltext("cerinek"), pageable);
+            Page<Event> result = eventRepository.findAll(EventFilter.all().withFulltext("cerinek"), pageable);
 
             assertThat(result.getContent()).hasSize(1);
             assertThat(result.getContent().get(0).getName()).isEqualTo("Čeřínek klasika");
@@ -1000,7 +1000,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(eventWithoutRegistration);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withRegisteredBy(registeredMember),
+                    EventFilter.all().withRegisteredBy(registeredMember),
                     PageRequest.of(0, 10)
             );
 
@@ -1024,7 +1024,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(event);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withRegisteredBy(memberWithNoRegistrations),
+                    EventFilter.all().withRegisteredBy(memberWithNoRegistrations),
                     PageRequest.of(0, 10)
             );
 
@@ -1057,7 +1057,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(activeEvent);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withRegisteredBy(member),
+                    EventFilter.all().withRegisteredBy(member),
                     PageRequest.of(0, 10)
             );
 
@@ -1094,7 +1094,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(draftEvent);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withRegisteredBy(member),
+                    EventFilter.all().withRegisteredBy(member),
                     PageRequest.of(0, 10)
             );
 
@@ -1128,7 +1128,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(registeredButNoMatch);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withRegisteredBy(member).withFulltext("Praha"),
+                    EventFilter.all().withRegisteredBy(member).withFulltext("Praha"),
                     PageRequest.of(0, 10)
             );
 
@@ -1175,7 +1175,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(activeEvent);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withCancelledVisibleTo(member),
+                    EventFilter.all().withCancelledVisibleTo(member),
                     PageRequest.of(0, 10)
             );
 
@@ -1210,7 +1210,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(someoneElsesCancelled);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withCancelledVisibleTo(member),
+                    EventFilter.all().withCancelledVisibleTo(member),
                     PageRequest.of(0, 10)
             );
 
@@ -1242,7 +1242,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(activeEvent);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withCancelledVisibleTo(member),
+                    EventFilter.all().withCancelledVisibleTo(member),
                     PageRequest.of(0, 10)
             );
 
@@ -1275,7 +1275,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(ownCancelledNotMatching);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withFulltext("Praha").withCancelledVisibleTo(member),
+                    EventFilter.all().withFulltext("Praha").withCancelledVisibleTo(member),
                     PageRequest.of(0, 10)
             );
 
@@ -1408,7 +1408,7 @@ class EventJdbcRepositoryTest {
             active("Active Event", 32);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withDraftsLimitedTo(Set.of(visibleDraft.getId())),
+                    EventFilter.all().withDraftsLimitedTo(Set.of(visibleDraft.getId())),
                     PageRequest.of(0, 10));
 
             assertThat(result.getContent()).extracting(Event::getName)
@@ -1423,7 +1423,7 @@ class EventJdbcRepositoryTest {
             active("Active Event", 32);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withDraftsLimitedTo(Set.of()),
+                    EventFilter.all().withDraftsLimitedTo(Set.of()),
                     PageRequest.of(0, 10));
 
             assertThat(result.getContent()).extracting(Event::getName).containsExactly("Active Event");
@@ -1435,7 +1435,7 @@ class EventJdbcRepositoryTest {
             draft("Draft", 30);
             active("Active Event", 32);
 
-            Page<Event> result = eventRepository.findAll(EventFilter.none(), PageRequest.of(0, 10));
+            Page<Event> result = eventRepository.findAll(EventFilter.all(), PageRequest.of(0, 10));
 
             assertThat(result.getContent()).hasSize(2);
         }
@@ -1484,7 +1484,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(otherCancelled);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none()
+                    EventFilter.all()
                             .withDraftsLimitedTo(Set.of(visibleDraft.getId()))
                             .withCancelledVisibleTo(member),
                     PageRequest.of(0, 10));
@@ -1522,7 +1522,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(eventOutsideWindow);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1548,7 +1548,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(event);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1570,7 +1570,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(noDeadlineEvent);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1592,7 +1592,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(event);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1615,7 +1615,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(event);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1651,7 +1651,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(notRegisteredEvent);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withNotRegisteredBy(member),
+                    EventFilter.all().withNotRegisteredBy(member),
                     Pageable.unpaged()
             );
 
@@ -1670,7 +1670,7 @@ class EventJdbcRepositoryTest {
                     .name("Event B").eventDate(LocalDate.now().plusDays(11)).organizer("OOB").build()));
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withNotRegisteredBy(memberWithNoRegistrations),
+                    EventFilter.all().withNotRegisteredBy(memberWithNoRegistrations),
                     Pageable.unpaged()
             );
 
@@ -1695,7 +1695,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(event2);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withNotRegisteredBy(member),
+                    EventFilter.all().withNotRegisteredBy(member),
                     Pageable.unpaged()
             );
 
@@ -2092,7 +2092,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(eventWithNoType);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withEventTypeIds(List.of(typeA.getId())),
+                    EventFilter.all().withEventTypeIds(List.of(typeA.getId())),
                     PageRequest.of(0, 10)
             );
 
@@ -2132,7 +2132,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(eventWithNoType);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withEventTypeIds(List.of(typeA.getId(), typeB.getId())),
+                    EventFilter.all().withEventTypeIds(List.of(typeA.getId(), typeB.getId())),
                     PageRequest.of(0, 10)
             );
 
@@ -2155,7 +2155,7 @@ class EventJdbcRepositoryTest {
                     .name("Event Without Type").eventDate(LocalDate.of(2026, 8, 2)).organizer("OOB").build()));
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withEventTypeIds(List.of()),
+                    EventFilter.all().withEventTypeIds(List.of()),
                     PageRequest.of(0, 10)
             );
 
@@ -2172,7 +2172,7 @@ class EventJdbcRepositoryTest {
                     .name("Event No Type").eventDate(LocalDate.of(2026, 8, 1)).organizer("OOB").build()));
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withEventTypeIds(List.of(typeA.getId())),
+                    EventFilter.all().withEventTypeIds(List.of(typeA.getId())),
                     PageRequest.of(0, 10)
             );
 
@@ -2292,7 +2292,7 @@ class EventJdbcRepositoryTest {
             Event saved = eventRepository.save(event);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.none().withCoordinator(coordB),
+                    EventFilter.all().withCoordinator(coordB),
                     PageRequest.of(0, 10)
             );
 
@@ -2419,6 +2419,66 @@ class EventJdbcRepositoryTest {
             assertThat(afterUpdate.getCategories()).hasSize(1);
             assertThat(afterUpdate.getCategories().get(0).id()).isEqualTo(original.id());
             assertThat(afterUpdate.getCategories().get(0).name()).isEqualTo("M21-renamed");
+        }
+    }
+
+    @Nested
+    @DisplayName("Filter by event ids")
+    class FilterByEventIds {
+
+        private Event save(String name, String organizer) {
+            return eventRepository.save(Event.create(EventCreateEventBuilder.builder()
+                    .name(name).eventDate(LocalDate.of(2026, 6, 10))
+                    .location("Location").organizer(organizer).build()));
+        }
+
+        @Test
+        @DisplayName("should return only events whose id is in the set")
+        void shouldReturnOnlyListedEvents() {
+            Event tagged = save("Tagged", "OOB");
+            save("Untagged", "OOB");
+
+            Page<Event> page = eventRepository.findAll(
+                    EventFilter.all().withEventIds(Set.of(tagged.getId())), PageRequest.of(0, 10));
+
+            assertThat(page.getContent()).extracting(Event::getName).containsExactly("Tagged");
+            assertThat(page.getTotalElements()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("should combine with another filter")
+        void shouldCombineWithOtherFilter() {
+            Event oob = save("Tagged OOB", "OOB");
+            Event prg = save("Tagged PRG", "PRG");
+            save("Untagged OOB", "OOB");
+
+            Page<Event> page = eventRepository.findAll(
+                    EventFilter.byOrganizer("OOB").withEventIds(Set.of(oob.getId(), prg.getId())),
+                    PageRequest.of(0, 10));
+
+            assertThat(page.getContent()).extracting(Event::getName).containsExactly("Tagged OOB");
+        }
+
+        @Test
+        @DisplayName("should return an empty page for an empty set")
+        void shouldReturnEmptyPageForEmptySet() {
+            save("Some event", "OOB");
+
+            Page<Event> page = eventRepository.findAll(EventFilter.all().withEventIds(Set.of()), PageRequest.of(0, 10));
+
+            assertThat(page).isEmpty();
+            assertThat(page.getTotalElements()).isZero();
+        }
+
+        @Test
+        @DisplayName("should not restrict when the set is null")
+        void shouldNotRestrictForNull() {
+            save("A", "OOB");
+            save("B", "OOB");
+
+            Page<Event> page = eventRepository.findAll(EventFilter.all().withEventIds(null), PageRequest.of(0, 10));
+
+            assertThat(page.getContent()).hasSize(2);
         }
     }
 }

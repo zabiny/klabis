@@ -367,6 +367,25 @@ class PermissionControllerTest {
         }
 
         @Test
+        @DisplayName("should accept TAGS:ASSIGN and pass it on as the domain authority")
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
+        void shouldAcceptTagsAssign() throws Exception {
+            when(permissionService.updateUserPermissions(any(UserId.class), any(Set.class)))
+                    .thenReturn(UserPermissions.create(USER_ID, Set.of(Authority.TAGS_ASSIGN, Authority.MEMBERS_READ)));
+
+            mockMvc.perform(put("/api/users/{id}/permissions", USER_ID.uuid())
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"authorities\":[\"TAGS:ASSIGN\",\"MEMBERS:READ\"]}"))
+                    .andExpect(status().isNoContent());
+
+            verify(permissionService).updateUserPermissions(
+                    any(UserId.class),
+                    argThat(authorities -> authorities.contains(Authority.TAGS_ASSIGN))
+            );
+        }
+
+        @Test
         @DisplayName("should remove GROUPS:TRAINING when disabled (not in request authorities)")
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
         void shouldRemoveGroupsTrainingWhenDisabled() throws Exception {

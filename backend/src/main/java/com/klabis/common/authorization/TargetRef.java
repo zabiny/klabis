@@ -26,4 +26,8 @@ public record TargetRef(TargetType type, UUID id) {
     public static TargetRef group(UUID id) {
         return new TargetRef(TargetType.GROUP, id);
     }
+
+    public static TargetRef tag(UUID id) {
+        return new TargetRef(TargetType.TAG, id);
+    }
 }

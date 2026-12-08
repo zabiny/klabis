@@ -15,6 +15,7 @@ import {GenericHalPage} from "./pages/GenericHalPage.tsx";
 import HomePage from "./pages/HomePage.tsx";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage.tsx";
 import CalendarPage from "./pages/calendar/CalendarPage.tsx";
+import CalendarItemDetailPage from "./pages/calendar/CalendarItemDetailPage.tsx";
 import {SandplacePage} from "./pages/HalNavigatorPage.tsx";
 import {EventsPage} from "./pages/events/EventsPage.tsx";
 import {EventDetailPage} from "./pages/events/EventDetailPage.tsx";
@@ -30,6 +31,7 @@ import {LegalGuardianDetailPage} from "./pages/legal-guardians/LegalGuardianDeta
 import {LegalGuardianGroupsPage} from "./pages/legal-guardian-groups/LegalGuardianGroupsPage.tsx";
 import {LegalGuardianGroupDetailPage} from "./pages/legal-guardian-groups/LegalGuardianGroupDetailPage.tsx";
 import {eventSettingsRoutes} from "./pages/event-settings/eventSettingsRoutes.tsx";
+import {TagsPage} from "./pages/tags/TagsPage.tsx";
 import {SyncOverviewPage} from "./pages/sync/SyncOverviewPage.tsx";
 import {MembershipFeesAdminPage} from "./pages/membership-fees/MembershipFeesAdminPage.tsx";
 import {MembershipFeeTypeDetailPage} from "./pages/membership-fees/MembershipFeeTypeDetailPage.tsx";
@@ -102,6 +104,7 @@ function App() {
                                 <Route index path="/" element={<HomePage/>}/>
                                 <Route path="/index.html" element={<HomePage/>}/>
                                 <Route path="/calendar-items" element={<CalendarPage/>}/>
+                                <Route path="/calendar-items/:id" element={<CalendarItemDetailPage/>}/>
                                 <Route path="/members/:memberId/account" element={<MemberAccountManagePage/>}/>
                                 <Route path="/members" element={<MembersPage/>}/>
                                 <Route path="/members/:id" element={<MemberDetailPage/>}/>
@@ -118,6 +121,7 @@ function App() {
                                 <Route path="/legal-guardian-groups/:id" element={<LegalGuardianGroupDetailPage/>}/>
                                 {eventSettingsRoutes}
                                 <Route path="/sync/attempts" element={<SyncOverviewPage/>}/>
+                                <Route path="/tags" element={<TagsPage/>}/>
                                 <Route path="/notifications" element={<NotificationFeedPage/>}/>
                                 <Route path={NOTIFICATION_SETTINGS_ROUTE} element={<SettingsPage/>}/>
                                 <Route path="/membership-fee-types" element={<MembershipFeesAdminPage/>}/>

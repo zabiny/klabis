@@ -11,9 +11,11 @@ export type EventsFilterValue = {
     eventTypeIds: string[];
     selectedYear: number | null;
     coordinator: string;
+    tag: string;
 };
 
 export type CoordinatorOption = {value: string; prompt: string};
+export type TagOption = {value: string; prompt: string};
 
 export interface EventsFilterBarProps {
     value: EventsFilterValue;
@@ -21,6 +23,7 @@ export interface EventsFilterBarProps {
     showRegisteredByMeToggle: boolean;
     eventTypes?: EventTypeCatalogItem[];
     coordinatorOptions?: CoordinatorOption[];
+    tagOptions?: TagOption[];
 }
 
 const TIME_WINDOW_OPTIONS: { value: TimeWindow; label: string }[] = [
@@ -38,6 +41,7 @@ export function EventsFilterBar({
     showRegisteredByMeToggle,
     eventTypes,
     coordinatorOptions,
+    tagOptions,
 }: EventsFilterBarProps): ReactElement {
     const eventTypeOptions = eventTypes
         ? [
@@ -110,6 +114,20 @@ export function EventsFilterBar({
                 >
                     <option value="">{labels.eventsFilter.coordinatorAll}</option>
                     {coordinatorOptions.map((o) => (
+                        <option key={o.value} value={o.value}>{o.prompt}</option>
+                    ))}
+                </FilterSelect>
+            )}
+
+            {tagOptions && (
+                <FilterSelect
+                    id="events-tag-filter"
+                    label={labels.eventsFilter.tag}
+                    value={value.tag}
+                    onChange={(tag) => onChange({ ...value, tag })}
+                >
+                    <option value="">{labels.eventsFilter.tagAll}</option>
+                    {tagOptions.map((o) => (
                         <option key={o.value} value={o.value}>{o.prompt}</option>
                     ))}
                 </FilterSelect>

@@ -39,8 +39,10 @@ paths:
         If dates not provided, defaults to current month.
         Maximum date range is 1 year (366 days).
         Default sort: startDate,asc. Allowed fields: id, name, startDate, endDate.
-        When mySchedule=true, returns only EVENT_DATE items linked to events where the current
-        user is an active participant or event coordinator.
+        The result is the union of the sections whose flag is true (all default to true):
+        mySchedule covers the EVENT_DATE items of events where the current user is an active
+        participant or event coordinator, myGroups the items tagged with the tag of a training
+        group of the user or of their wards, otherItems everything the other two do not cover.
       security:
         - KlabisAuth: [CALENDAR]
       # No x-klabis-authority: reading the calendar requires authentication only. There is no
@@ -72,12 +74,25 @@ paths:
             default: startDate,asc
         - name: mySchedule
           in: query
-          description: |
-            When true, restricts results to EVENT_DATE items for events where the current user is
-            a participant or coordinator
+          description: Include "Můj rozvrh" - EVENT_DATE items of events the current user participates in or coordinates
           required: false
           schema:
             type: boolean
+            default: true
+        - name: myGroups
+          in: query
+          description: Include "Moje skupiny" - items tagged with the tag of a training group of the user or of their wards
+          required: false
+          schema:
+            type: boolean
+            default: true
+        - name: otherItems
+          in: query
+          description: Include "Ostatní" - items covered neither by "Můj rozvrh" nor by "Moje skupiny"
+          required: false
+          schema:
+            type: boolean
+            default: true
       responses:
         '200':
           description: List of calendar items retrieved successfully
@@ -89,7 +104,7 @@ paths:
                   $ref: '#/components/schemas/CalendarItemDto'
           x-hal-links:
             self:
-              description: This collection, with the current date-range, sort and mySchedule parameters
+              description: This collection, with the current date-range, sort, mySchedule, myGroups and otherItems parameters
             next:
               description: Same range shifted forward by one month
             prev:
@@ -186,6 +201,11 @@ paths:
             collection:
               operation: listCalendarItems
               description: Back to the current month's calendar item list
+            tags:
+              operation: listAssignedTags
+              description: |
+                Tags attached to the item; for event-linked items the tags of the event (EVENT), for
+                manual items the tags of the item itself (CALENDAR_ITEM)
           x-hal-templates:
             updateCalendarItem:
               operation: updateCalendarItem
@@ -193,6 +213,12 @@ paths:
             deleteCalendarItem:
               operation: deleteCalendarItem
               description: Present only for manual items and callers with CALENDAR:MANAGE
+            changeCalendarItemTags:
+              operation: changeCalendarItemTags
+              description: |
+                Present for manual items when the caller may assign at least one tag to calendar items.
+                The tagIds property offers those tags (listTagOptions with assignable=true) and is
+                prefilled from getCalendarItemTagSelection.
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -280,6 +306,71 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/calendar-items/{id}/tags:
+    # No x-klabis-authority: whoever may attach a tag depends on the tag (TAGS:ASSIGN over all or over that
+    # tag), which no single authority and target id can express. TaggingService decides, and the
+    # changeCalendarItemTags template is offered only to callers with a non-empty assignableTags(CALENDAR_ITEM).
+    get:
+      operationId: getCalendarItemTagSelection
+      tags: [Calendar]
+      summary: Get the tags of a calendar item the caller may change
+      description: |
+        Prefill of the changeCalendarItemTags template: the attached tags that the caller may assign.
+        Tags attached to the item that the caller may not assign are not listed.
+      security:
+        - KlabisAuth: [CALENDAR]
+      parameters:
+        - $ref: '#/components/parameters/CalendarItemIdParam'
+      responses:
+        '200':
+          description: Selected tags
+          content:
+            application/json:
+              schema:
+                $ref: './tags.yaml#/components/schemas/TagSelectionResponse'
+            application/prs.hal-forms+json:
+              schema:
+                $ref: './tags.yaml#/components/schemas/TagSelectionResponse'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+    put:
+      operationId: changeCalendarItemTags
+      x-codegen-request-body-name: request
+      tags: [Calendar]
+      summary: Change the tags of a manual calendar item
+      description: |
+        Replaces the attached tags the caller may assign with the given selection; attached tags the
+        caller may not assign stay attached. Only manual items accept tags; event-linked items take the
+        tags of their event. Answered 400 for an unknown tag, a tag that cannot be attached to calendar
+        items or an event-linked item, 403 for a selected tag the caller may not assign or when the
+        caller may assign none.
+      security:
+        - KlabisAuth: [CALENDAR]
+      parameters:
+        - $ref: '#/components/parameters/CalendarItemIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './tags.yaml#/components/schemas/ChangeTagsRequest'
+      responses:
+        '204':
+          description: Tags changed
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
 
   /api/me/ical-token:
     get:
@@ -454,6 +545,13 @@ components:
           format: uuid
           description: Present only for event-linked items — the event this item is derived from.
           x-klabis-halforms-access: READ_ONLY
+        tags:
+          type: array
+          description: |
+            Tags of the item, ordered by name (event-linked items show the tags of their event). Filled
+            in the calendar list only; the detail links them instead (listAssignedTags).
+          items:
+            $ref: './tags.yaml#/components/schemas/AssignedTagResponse'
 
     CreateCalendarItemRequest:
       type: object

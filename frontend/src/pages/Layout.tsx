@@ -27,6 +27,7 @@ import {
     Trophy,
     RefreshCw,
     Settings,
+    Tag,
     Users,
     UsersRound
 } from 'lucide-react'
@@ -41,6 +42,7 @@ const navIcons: Record<string, LucideIcon> = {
     legalGuardianGroups: Heart,
     'event-settings': Settings,
     syncOverview: RefreshCw,
+    tags: Tag,
     account: Banknote,
     admin: LayoutDashboard,
     settings: Settings,

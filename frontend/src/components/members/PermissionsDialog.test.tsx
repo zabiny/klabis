@@ -74,6 +74,7 @@ describe('PermissionsDialog', () => {
             ['CALENDAR:MANAGE', 'Správa kalendáře', 'Vytváření a úprava kalendářních událostí'],
             ['GROUPS:TRAINING', 'Správa tréninkových skupin', 'Umožňuje vytvářet a spravovat tréninkové skupiny a jejich členy.'],
             ['EVENTS:REGISTER_MEMBER', 'Správa přihlášek člena', 'Přihlašování, úprava a odhlašování člena z akcí'],
+            ['TAGS:ASSIGN', 'Přiřazování štítků', 'Umožňuje přiřazovat libovolné štítky k akcím a položkám kalendáře'],
             ['FINANCE:MANAGE', 'Správa financí', 'Vklady, strhávání a storno transakcí na účtech členů'],
             ['SYNC:MANAGE', 'Správa synchronizace', 'Řešení konfliktů a řízení synchronizace s externími systémy'],
         ])('shows %s as "%s" with its description and reflects assigned and unassigned state', (authority, label, description) => {
@@ -86,6 +87,12 @@ describe('PermissionsDialog', () => {
             renderDialog({assignableAuthorities: [authority], permissions: []});
 
             expect(screen.getByRole('switch', {name: label})).toHaveAttribute('aria-checked', 'false');
+        });
+
+        it('does not show TAGS:ASSIGN as enabled for a member holding it only over the tag of their own group', () => {
+            renderDialog({assignableAuthorities: ['GROUPS:TRAINING', 'TAGS:ASSIGN'], permissions: ['GROUPS:TRAINING']});
+
+            expect(screen.getByRole('switch', {name: 'Přiřazování štítků'})).toHaveAttribute('aria-checked', 'false');
         });
 
         it('renders authorities in the order provided by the backend, including unknown ones', () => {

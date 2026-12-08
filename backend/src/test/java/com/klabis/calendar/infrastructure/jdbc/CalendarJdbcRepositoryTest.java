@@ -363,9 +363,12 @@ class CalendarJdbcRepositoryTest {
                     .build());
             calendarRepository.save(manualItem);
 
-            CalendarFilter filter = CalendarFilter.dateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30))
-                    .withItemTypes(Set.of(CalendarItemKind.EVENT_DATE))
-                    .withEventIds(Set.of(event1Id));
+            CalendarFilter filter = CalendarFilterBuilder.builder()
+                    .startDate(LocalDate.of(2026, 6, 1))
+                    .endDate(LocalDate.of(2026, 6, 30))
+                    .sections(Set.of(CalendarSection.MY_SCHEDULE))
+                    .myScheduleEventIds(Set.of(event1Id))
+                    .build();
 
             List<CalendarItem> result = calendarRepository.findByFilter(filter, Sort.by("startDate"));
 
@@ -389,9 +392,12 @@ class CalendarJdbcRepositoryTest {
                     "Event 1", event1Id, LocalDate.of(2026, 6, 1));
             calendarRepository.save(registrationDate);
 
-            CalendarFilter filter = CalendarFilter.dateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30))
-                    .withItemTypes(Set.of(CalendarItemKind.EVENT_DATE))
-                    .withEventIds(Set.of(event1Id));
+            CalendarFilter filter = CalendarFilterBuilder.builder()
+                    .startDate(LocalDate.of(2026, 6, 1))
+                    .endDate(LocalDate.of(2026, 6, 30))
+                    .sections(Set.of(CalendarSection.MY_SCHEDULE))
+                    .myScheduleEventIds(Set.of(event1Id))
+                    .build();
 
             List<CalendarItem> result = calendarRepository.findByFilter(filter, Sort.by("startDate"));
 

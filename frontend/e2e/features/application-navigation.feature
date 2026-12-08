@@ -66,3 +66,12 @@ Feature: Application navigation
       When Ivana opens the application
       Then the main menu offers:
         | Nastavení |
+
+  Rule: Tag administrators see the tag list in the administration
+
+    # Not automated: "Štítky entry is not in the mobile bottom navigation" (viewport specific, asserted by the
+    # frontend unit tests of useRootNavigation).
+
+    Scenario: Following the entry opens the tag list
+      When Jan opens "Štítky" from the main menu
+      Then the tag list is shown

@@ -2,6 +2,11 @@ package com.klabis.events.application;
 
 import java.time.LocalDateTime;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TagView;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.*;
 import com.klabis.members.MemberDto;
@@ -12,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -31,6 +37,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,11 +58,14 @@ class EventManagementServiceTest {
     @Mock
     private Members members;
 
+    @Mock
+    private TaggingPort taggingPort;
+
     private EventManagementPort service;
 
     @BeforeEach
     void setUp() {
-        service = new EventManagementService(eventRepository, members);
+        service = new EventManagementService(eventRepository, members, taggingPort);
     }
 
     @Nested
@@ -478,6 +488,55 @@ class EventManagementServiceTest {
     class ListEventsMethod {
 
         @Test
+        @DisplayName("tag filter is resolved into the ids of events carrying the tag")
+        void shouldRestrictToTaggedEvents() {
+            TagId tag = new TagId(UUID.randomUUID());
+            UUID taggedEvent = UUID.randomUUID();
+            Pageable pageable = PageRequest.of(0, 10);
+            when(taggingPort.objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(taggedEvent));
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
+
+            service.listEvents(EventFilter.all().withTag(tag), pageable, DraftVisibility.all(), null);
+
+            ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
+            verify(eventRepository).findAll(captor.capture(), eq(pageable));
+            assertThat(captor.getValue().eventIds()).containsExactly(new EventId(taggedEvent));
+        }
+
+        @Test
+        @DisplayName("unknown tag gives an empty page")
+        void shouldReturnEmptyPageForUnknownTag() {
+            TagId unknown = new TagId(UUID.randomUUID());
+            Pageable pageable = PageRequest.of(0, 10);
+            when(taggingPort.objectsTaggedWithAny(Set.of(unknown), TaggableType.EVENT)).thenReturn(Set.of());
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable)))
+                    .thenAnswer(invocation -> ((EventFilter) invocation.getArgument(0)).eventIds().isEmpty()
+                            ? Page.empty(pageable)
+                            : new PageImpl<>(List.of(Event.create(EventCreateEventBuilder.builder()
+                            .name("E").eventDate(LocalDate.of(2026, 6, 1)).location("L").organizer("OOB").build()))));
+
+            Page<Event> result = service.listEvents(EventFilter.all().withTag(unknown), pageable, DraftVisibility.all(), null);
+
+            assertThat(result).isEmpty();
+        }
+
+        @Test
+        @DisplayName("tag filter is resolved also when draft visibility is limited")
+        void shouldResolveTagWithLimitedDraftVisibility() {
+            TagId tag = new TagId(UUID.randomUUID());
+            UUID taggedEvent = UUID.randomUUID();
+            Pageable pageable = PageRequest.of(0, 10);
+            when(taggingPort.objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(taggedEvent));
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
+
+            service.listEvents(EventFilter.all().withTag(tag), pageable, DraftVisibility.only(Set.of()), null);
+
+            ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
+            verify(eventRepository).findAll(captor.capture(), eq(pageable));
+            assertThat(captor.getValue().eventIds()).containsExactly(new EventId(taggedEvent));
+        }
+
+        @Test
         @DisplayName("manager sees all events including DRAFT when filter is none()")
         void shouldReturnPaginatedEventsForManager() {
             // Given
@@ -490,10 +549,10 @@ class EventManagementServiceTest {
                     .location("Location 2").organizer("PRG").build());
 
             Page<Event> eventPage = new PageImpl<>(List.of(event1, event2), pageable, 2);
-            when(eventRepository.findAll(EventFilter.none(), pageable)).thenReturn(eventPage);
+            when(eventRepository.findAll(EventFilter.all(), pageable)).thenReturn(eventPage);
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.none(), pageable, DraftVisibility.all(), null);
+            Page<Event> result = service.listEvents(EventFilter.all(), pageable, DraftVisibility.all(), null);
 
             // Then
             assertThat(result.getContent()).hasSize(2);
@@ -516,7 +575,7 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(expectedFilter, pageable)).thenReturn(eventPage);
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.none(), pageable, DraftVisibility.only(Set.of()), null);
+            Page<Event> result = service.listEvents(EventFilter.all(), pageable, DraftVisibility.only(Set.of()), null);
 
             // Then
             assertThat(result.getContent()).hasSize(1);
@@ -591,13 +650,13 @@ class EventManagementServiceTest {
                     .location("Location").organizer("OOB").build());
             cancelledEvent.cancel(Event.CancelEvent.withoutReason());
 
-            EventFilter expectedFilter = EventFilter.none()
+            EventFilter expectedFilter = EventFilter.all()
                     .withDraftsLimitedTo(Set.of()).withCancelledVisibleTo(viewer);
             when(eventRepository.findAll(expectedFilter, pageable))
                     .thenReturn(new PageImpl<>(List.of(cancelledEvent), pageable, 1));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.none(), pageable, DraftVisibility.only(Set.of()), viewer);
+            Page<Event> result = service.listEvents(EventFilter.all(), pageable, DraftVisibility.only(Set.of()), viewer);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -615,7 +674,7 @@ class EventManagementServiceTest {
                     .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.none(), pageable, DraftVisibility.only(Set.of()), null);
+            Page<Event> result = service.listEvents(EventFilter.all(), pageable, DraftVisibility.only(Set.of()), null);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -667,14 +726,14 @@ class EventManagementServiceTest {
             // Given
             Pageable pageable = PageRequest.of(0, 10);
             EventId granted = EventId.generate();
-            EventFilter expectedFilter = EventFilter.none()
+            EventFilter expectedFilter = EventFilter.all()
                     .withDraftsLimitedTo(Set.of(granted))
                     .withExcludedStatus(EventStatus.CANCELLED);
             when(eventRepository.findAll(expectedFilter, pageable))
                     .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            service.listEvents(EventFilter.none(), pageable, DraftVisibility.only(Set.of(granted)), null);
+            service.listEvents(EventFilter.all(), pageable, DraftVisibility.only(Set.of(granted)), null);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -873,4 +932,59 @@ class EventManagementServiceTest {
         return new MemberDto(memberId.value(), "Test", "Coordinator", "coordinator@example.com", null, LocalDateTime.now(), null);
     }
 
+
+    @Nested
+    @DisplayName("event tags")
+    class EventTags {
+
+        private final TagId ownTag = TagId.generate();
+        private final TagId foreignTag = TagId.generate();
+
+        private Event activeEvent() {
+            return com.klabis.events.EventTestDataBuilder.anEvent().buildPublished();
+        }
+
+        @Test
+        @DisplayName("changeEventTags() delegates to the tagging component for an ACTIVE event")
+        void shouldChangeTagsOfActiveEvent() {
+            Event event = activeEvent();
+            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
+
+            service.changeEventTags(event.getId(), Set.of(ownTag));
+
+            verify(taggingPort).changeTags(new TaggableRef(TaggableType.EVENT, event.getId().value()), Set.of(ownTag));
+        }
+
+        @Test
+        @DisplayName("changeEventTags() refuses an event that is not ACTIVE")
+        void shouldRefuseNonActiveEvent() {
+            Event draft = com.klabis.events.EventTestDataBuilder.anEvent().build();
+            when(eventRepository.findById(draft.getId())).thenReturn(Optional.of(draft));
+
+            assertThatThrownBy(() -> service.changeEventTags(draft.getId(), Set.of(ownTag)))
+                    .isInstanceOf(EventTagsNotChangeableException.class);
+            verify(taggingPort, never()).changeTags(any(), any());
+        }
+
+        @Test
+        @DisplayName("changeEventTags() fails for an unknown event")
+        void shouldFailForUnknownEvent() {
+            EventId unknown = new EventId(UUID.randomUUID());
+            when(eventRepository.findById(unknown)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.changeEventTags(unknown, Set.of()))
+                    .isInstanceOf(EventNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("assignedTagSelection() delegates to the tagging port for the event")
+        void shouldReturnAttachedAssignableTags() {
+            Event event = activeEvent();
+            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
+            when(taggingPort.assignedSelection(new TaggableRef(TaggableType.EVENT, event.getId().value())))
+                    .thenReturn(Set.of(ownTag));
+
+            assertThat(service.assignedTagSelection(event.getId())).containsExactly(ownTag);
+        }
+    }
 }

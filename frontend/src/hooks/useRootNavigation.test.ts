@@ -201,6 +201,19 @@ describe('useRootNavigation — section assignment', () => {
         expect(item?.label).toBe('Synchronizace');
     });
 
+    it('assigns admin section and label "Štítky" to tags rel', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'tags']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        const item = result.current.data!.find(i => i.rel === 'tags');
+        expect(item?.section).toBe('admin');
+        expect(item?.label).toBe('Štítky');
+        expect(item?.bottomNav).toBe(true);
+    });
+
     it('assigns label "Členské příspěvky" to membership-fees rel', async () => {
         mockFetchWithResponse(buildHalResponse(['membership-fees']));
 

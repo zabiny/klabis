@@ -16,6 +16,7 @@ export type ApiClient = {
     root: () => Promise<HalResource>;
     get: (path: string) => Promise<HalResource>;
     post: (path: string, body: unknown) => Promise<HalResource>;
+    put: (path: string, body: unknown) => Promise<HalResource>;
     patch: (path: string, body: unknown) => Promise<HalResource>;
     // Returns the path of the created resource from the Location header.
     create: (path: string, body: unknown) => Promise<string>;
@@ -33,7 +34,13 @@ export type MinorChoices = {
     withdrawAfterScenario: (guardian: Persona, minorFullName: string) => void;
 };
 
+export type TrainedGroups = {
+    // A trainer cannot be suspended while he trains a group alone, so groups of the shared seeded members are deleted again.
+    deleteAfterScenario: (groupPath: string) => void;
+};
+
 type Fixtures = {
+    trainedGroups: TrainedGroups;
     minorChoices: MinorChoices;
     feeState: FeeScenarioState;
     guardians: GuardianScenarioState;
@@ -86,6 +93,14 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
         }
         if (errors.length) throw new AggregateError(errors, 'minorChoices: withdrawing choices made for minors failed');
     },
+    trainedGroups: async ({apiAs}, provide) => {
+        const paths: string[] = [];
+        await provide({deleteAfterScenario: (groupPath) => void paths.push(groupPath)});
+        const admin = apiAs('admin');
+        for (const path of paths) {
+            await admin.delete(admin.templateTarget(await admin.get(path), 'deleteTrainingGroup'));
+        }
+    },
     sessionOf: [async ({browser}, provide, workerInfo) => {
         // Calls are chained per role, so concurrent callers near expiry share one renewal.
         const sessions = new Map<Role, Promise<RoleSession>>();
@@ -125,7 +140,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
                 return context;
             };
 
-            const send = async (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<APIResponse> => {
+            const send = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<APIResponse> => {
                 const response = await (await getContext()).fetch(toPath(path), {method, data: body});
                 if (!response.ok()) {
                     throw new Error(`API ${method} ${path} failed with ${response.status()}: ${await response.text()}`);
@@ -133,7 +148,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
                 return response;
             };
 
-            const call = async (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) => {
+            const call = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown) => {
                 const text = await (await send(method, path, body)).text();
                 return text ? JSON.parse(text) : {};
             };
@@ -144,6 +159,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
                 root: async () => (apiRoot ??= await call('GET', '/api')),
                 get: (path) => call('GET', path),
                 post: (path, body) => call('POST', path, body),
+                put: (path, body) => call('PUT', path, body),
                 patch: (path, body) => call('PATCH', path, body),
                 create: async (path, body) => {
                     const location = (await send('POST', path, body)).headers().location;

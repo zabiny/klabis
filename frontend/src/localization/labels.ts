@@ -247,6 +247,8 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
             : 'Termíny přihlášek akce v ORISu nejsou platné.',
     '/errors/accommodation-list-access-denied': () => 'K seznamu ubytování nemáte přístup.',
     '/errors/shared-accommodation-not-offered': () => 'Sdílené ubytování u této akce není nabízeno.',
+    '/errors/invalid-tag': () => 'Vybraný štítek nelze k tomuto objektu přiřadit.',
+    '/errors/event-tags-not-changeable': () => 'Štítky lze měnit jen u zveřejněných akcí.',
     '/errors/calendar-item-not-found': () => 'Položka kalendáře nebyla nalezena.',
     '/errors/calendar-item-read-only': () => 'Tuto položku kalendáře nelze upravovat.',
     '/errors/calendar-item-end-before-start': () => 'Datum konce nesmí být před datem začátku.',
@@ -458,6 +460,7 @@ export const labels = {
         'membership-fees': 'Členské příspěvky',
         admin: 'Přehled administrace',
         syncOverview: 'Synchronizace',
+        tags: 'Štítky',
         settings: 'Nastavení',
     },
 
@@ -501,6 +504,10 @@ export const labels = {
         editRegistration: 'Upravit přihlášku',
         showRegistrationDetail: 'Detail',
         updateEvent: 'Upravit',
+        changeEventTags: 'Upravit štítky',
+        changeCalendarItemTags: 'Upravit štítky',
+        updateCalendarItem: 'Upravit',
+        deleteCalendarItem: 'Smazat',
         registerForEvent: 'Přihlásit se',
         publishEvent: 'Publikovat',
         createEvent: 'Přidat akci',
@@ -679,6 +686,8 @@ export const labels = {
     },
 
     fields: {
+        tags: 'Štítky',
+        tagIds: 'Štítky',
         legalGuardians: 'Zákonní zástupci',
         guardians: 'Zástupci',
         legalGuardianUserId: 'Zákonný zástupce',
@@ -693,6 +702,9 @@ export const labels = {
         location: 'Místo',
         memberInfo: 'Informace pro členy',
         name: 'Název',
+        description: 'Popis',
+        tagSource: 'Zdroj',
+        tagObjectTypes: 'Lze přiřadit k',
         code: 'Kód',
         organizer: 'Pořadatel',
         websiteUrl: 'Webová stránka',
@@ -800,6 +812,13 @@ export const labels = {
     },
 
     enums: {
+        tagSourceKind: {
+            TRAINING_GROUP: 'Tréninková skupina',
+        },
+        tagObjectType: {
+            EVENT: 'Akce',
+            CALENDAR_ITEM: 'Kalendář',
+        },
         syncTrigger: {
             SCHEDULED: 'Plánovaný',
             LOCAL_CHANGE: 'Lokální změna',
@@ -954,6 +973,8 @@ export const labels = {
         prevMonth: 'Předchozí měsíc',
         nextMonth: 'Následující měsíc',
         mySchedule: 'Můj rozvrh',
+        myGroups: 'Moje skupiny',
+        otherItems: 'Ostatní',
         emailSent: 'Email byl odeslán',
         emailSentDescription: 'Pokud je váš účet stále čekající na aktivaci, obdržíte email s odkazem pro nastavení hesla. Zkontrolujte prosím svou schránku.',
         requestNewTokenTitle: 'Požádat o nový token',
@@ -1126,6 +1147,7 @@ export const labels = {
         'FINANCE:VIEW': {label: 'Zobrazení financí člena', description: 'Zobrazení zůstatku a historie transakcí finančního účtu konkrétního člena'},
         'NOTIFICATIONS:MANAGE_SETTINGS': {label: 'Nastavení notifikací člena', description: 'Změna nastavení notifikací konkrétního člena'},
         'FINANCE:MANAGE': {label: 'Správa financí', description: 'Vklady, strhávání a storno transakcí na účtech členů'},
+        'TAGS:ASSIGN': {label: 'Přiřazování štítků', description: 'Umožňuje přiřazovat libovolné štítky k akcím a položkám kalendáře'},
         'SYNC:MANAGE': {label: 'Správa synchronizace', description: 'Řešení konfliktů a řízení synchronizace s externími systémy'},
     },
 
@@ -1172,6 +1194,8 @@ export const labels = {
         eventsFilterYear: 'Rok',
         coordinator: 'Vedoucí',
         coordinatorAll: '—',
+        tag: 'Štítek',
+        tagAll: '—',
         noYear: '—',
         timeWindowDisabledTooltip: 'Není k dispozici pro jiný než aktuální rok',
     },

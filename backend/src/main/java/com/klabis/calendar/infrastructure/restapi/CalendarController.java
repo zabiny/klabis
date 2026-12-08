@@ -1,10 +1,22 @@
 package com.klabis.calendar.infrastructure.restapi;
 
 import com.klabis.calendar.CalendarItemId;
+import com.klabis.calendar.application.CalendarItemsQueryBuilder;
 import com.klabis.calendar.application.CalendarManagementPort;
+import com.klabis.calendar.domain.CalendarSection;
 import com.klabis.calendar.domain.CalendarItem;
 import com.klabis.calendar.domain.EventCalendarItem;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.tagging.TagView;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.infrastructure.restapi.ChangeTagsRequest;
+import com.klabis.common.tagging.infrastructure.restapi.TagDtos;
+import com.klabis.common.tagging.infrastructure.restapi.TagSelectionResponse;
+import com.klabis.common.tagging.infrastructure.restapi.TagsApi;
+import com.klabis.common.tagging.infrastructure.restapi.TaggableObjectTypeParam;
+import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
@@ -28,8 +40,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.*;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -52,6 +68,8 @@ class CalendarController implements CalendarApi {
             LocalDate endDate,
             String sort,
             Boolean mySchedule,
+            Boolean myGroups,
+            Boolean otherItems,
             @ActingUser CurrentUserData currentUser) {
 
         LocalDate effectiveStartDate = startDate != null ? startDate : getCurrentMonthFirstDay();
@@ -59,13 +77,31 @@ class CalendarController implements CalendarApi {
 
         Sort sortObj = parseAndValidateSort(sort);
 
-        boolean myScheduleRequested = Boolean.TRUE.equals(mySchedule);
-        MemberId myScheduleMemberId = myScheduleRequested && currentUser != null ? currentUser.memberId() : null;
+        Set<CalendarSection> sections = EnumSet.noneOf(CalendarSection.class);
+        if (!Boolean.FALSE.equals(mySchedule)) {
+            sections.add(CalendarSection.MY_SCHEDULE);
+        }
+        if (!Boolean.FALSE.equals(myGroups)) {
+            sections.add(CalendarSection.MY_GROUPS);
+        }
+        if (!Boolean.FALSE.equals(otherItems)) {
+            sections.add(CalendarSection.OTHER);
+        }
 
-        List<CalendarItem> calendarItems = calendarManagementService
-                .listCalendarItems(effectiveStartDate, effectiveEndDate, sortObj, myScheduleRequested, myScheduleMemberId);
+        List<CalendarItem> calendarItems = calendarManagementService.listCalendarItems(
+                CalendarItemsQueryBuilder.builder()
+                        .startDate(effectiveStartDate)
+                        .endDate(effectiveEndDate)
+                        .sort(sortObj)
+                        .sections(sections)
+                        .viewer(currentUser.userId())
+                        .viewerMember(currentUser.memberId())
+                        .build());
 
-        List<CalendarItemDto> payload = calendarItems.stream().map(this::toDto).toList();
+        Map<CalendarItemId, List<TagView>> tags = calendarManagementService.tagsOfItems(calendarItems);
+        List<CalendarItemDto> payload = calendarItems.stream()
+                .map(item -> toDto(item, tags.getOrDefault(item.getId(), List.of())))
+                .toList();
 
         HalResponseContext.setDomainList(calendarItems);
         return ResponseEntity.ok(payload);
@@ -105,7 +141,18 @@ class CalendarController implements CalendarApi {
         CalendarItem calendarItem = calendarManagementService.getCalendarItem(new CalendarItemId(id));
 
         HalResponseContext.setDomain(calendarItem);
-        return ResponseEntity.ok(toDto(calendarItem));
+        return ResponseEntity.ok(toDto(calendarItem, null));
+    }
+
+    @Override
+    public ResponseEntity<TagSelectionResponse> getCalendarItemTagSelection(UUID id) {
+        return ResponseEntity.ok(TagDtos.selection(calendarManagementService.assignedTagSelection(new CalendarItemId(id))));
+    }
+
+    @Override
+    public ResponseEntity<Void> changeCalendarItemTags(UUID id, ChangeTagsRequest request) {
+        calendarManagementService.changeItemTags(new CalendarItemId(id), TagDtos.tagIds(request));
+        return ResponseEntity.noContent().build();
     }
 
     @Override
@@ -160,7 +207,7 @@ class CalendarController implements CalendarApi {
         return LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth());
     }
 
-    private CalendarItemDto toDto(CalendarItem calendarItem) {
+    private CalendarItemDto toDto(CalendarItem calendarItem, List<TagView> tags) {
         var eventId = calendarItem instanceof EventCalendarItem linked ? linked.getEventId() : null;
         return CalendarItemDtoBuilder.builder()
                 .id(calendarItem.getId().value())
@@ -169,6 +216,7 @@ class CalendarController implements CalendarApi {
                 .startDate(calendarItem.getStartDate())
                 .endDate(calendarItem.getEndDate())
                 .eventId(eventId != null ? eventId.value() : null)
+                .tags(tags == null ? null : TagDtos.assignedTags(tags))
                 .build();
     }
 
@@ -176,6 +224,12 @@ class CalendarController implements CalendarApi {
 
 @MvcComponent
 class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarItemDto, CalendarItem> {
+
+    private final TaggingPort taggingPort;
+
+    CalendarItemPostprocessor(TaggingPort taggingPort) {
+        this.taggingPort = taggingPort;
+    }
 
     @Override
     public void process(EntityModel<CalendarItemDto> dtoModel, CalendarItem calendarItem) {
@@ -191,12 +245,27 @@ class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarIte
                 var selfLink = selfLinkBuilder.withSelfRel()
                         .andAffordances(klabisAfford(methodOn(CalendarApi.class).updateCalendarItem(calendarItemId, null)))
                         .andAffordances(klabisAfford(methodOn(CalendarApi.class).deleteCalendarItem(calendarItemId)));
+                // The operation has no declarative authority (who may attach depends on the tag), so klabisAfford
+                // would offer it to everyone; offered only when the caller could actually change some tag.
+                if (!taggingPort.assignableTags(TaggableType.CALENDAR_ITEM).isEmpty()) {
+                    selfLink = selfLink.andAffordances(klabisAffordWithOptions(
+                            methodOn(CalendarApi.class).changeCalendarItemTags(calendarItemId, null),
+                            Map.of("tagIds", HalFormsOptionsDef.remote(
+                                    methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.CALENDAR_ITEM, true)))));
+                }
                 dtoModel.add(selfLink);
             }
         });
 
+        TaggableRef tagged = calendarItem instanceof EventCalendarItem eventItem
+                ? new TaggableRef(TaggableType.EVENT, eventItem.getEventId().value())
+                : new TaggableRef(TaggableType.CALENDAR_ITEM, calendarItemId);
+        klabisLinkTo(methodOn(TagsApi.class).listAssignedTags(
+                TaggableObjectTypeParam.valueOf(tagged.type().name()), tagged.id()))
+                .ifPresent(link -> dtoModel.add(link.withRel("tags")));
+
         LocalDate today = LocalDate.now();
-        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(today.withDayOfMonth(1), today.withDayOfMonth(today.lengthOfMonth()), "startDate,asc", null, null))
+        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(today.withDayOfMonth(1), today.withDayOfMonth(today.lengthOfMonth()), "startDate,asc", null, null, null, null))
                 .ifPresent(link -> dtoModel.add(link.withRel("collection")));
     }
 }
@@ -204,7 +273,7 @@ class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarIte
 /**
  * Adds the collection-level create affordance plus month navigation links. The self link itself is
  * built by {@code HalResponseBodyAdvice} from the current request (preserving startDate, endDate,
- * sort and mySchedule), so this processor only contributes to it and adds next/prev.
+ * sort and the section flags), so this processor only contributes to it and adds next/prev.
  */
 @MvcComponent
 class CalendarItemListPostprocessor
@@ -235,17 +304,23 @@ class CalendarItemListPostprocessor
         LocalDate currentStartDate = params.getFirst("startDate") != null
                 ? LocalDate.parse(params.getFirst("startDate")) : getCurrentMonthFirstDay();
         String sort = params.getFirst("sort") != null ? params.getFirst("sort") : "startDate,asc";
-        Boolean mySchedule = params.getFirst("mySchedule") != null ? Boolean.valueOf(params.getFirst("mySchedule")) : null;
+        Boolean mySchedule = booleanParam(params.getFirst("mySchedule"));
+        Boolean myGroups = booleanParam(params.getFirst("myGroups"));
+        Boolean otherItems = booleanParam(params.getFirst("otherItems"));
 
         LocalDate nextMonthStart = currentStartDate.plusMonths(1).withDayOfMonth(1);
         LocalDate nextMonthEnd = nextMonthStart.withDayOfMonth(nextMonthStart.lengthOfMonth());
-        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(nextMonthStart, nextMonthEnd, sort, mySchedule, null))
+        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(nextMonthStart, nextMonthEnd, sort, mySchedule, myGroups, otherItems, null))
                 .ifPresent(link -> model.add(link.withRel("next")));
 
         LocalDate prevMonthStart = currentStartDate.minusMonths(1).withDayOfMonth(1);
         LocalDate prevMonthEnd = prevMonthStart.withDayOfMonth(prevMonthStart.lengthOfMonth());
-        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(prevMonthStart, prevMonthEnd, sort, mySchedule, null))
+        klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(prevMonthStart, prevMonthEnd, sort, mySchedule, myGroups, otherItems, null))
                 .ifPresent(link -> model.add(link.withRel("prev")));
+    }
+
+    private static Boolean booleanParam(String value) {
+        return value != null ? Boolean.valueOf(value) : null;
     }
 
     private LocalDate getCurrentMonthFirstDay() {
@@ -265,7 +340,7 @@ class CalendarRootPostprocessor implements RepresentationModelProcessor<EntityMo
         klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(
                 LocalDate.now().withDayOfMonth(1),
                 LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth()),
-                "startDate,asc", null, null
+                "startDate,asc", null, null, null, null
         )).ifPresent(link -> model.add(link.withRel("calendar")));
         return model;
     }

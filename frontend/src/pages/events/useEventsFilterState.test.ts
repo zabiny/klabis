@@ -451,3 +451,29 @@ describe('useEventsFilterState — coordinator', () => {
         expect(result.current.extraParams).not.toHaveProperty('coordinator');
     });
 });
+
+describe('useEventsFilterState — tag', () => {
+    it('reads tag from the URL and sends it as the tag query parameter', () => {
+        const {result} = renderHook(() => useEventsFilterState(), {
+            wrapper: wrapper('/?tag=t-1'),
+        });
+        expect(result.current.filterValue.tag).toBe('t-1');
+        expect(result.current.extraParams.tag).toBe('t-1');
+    });
+
+    it('omits the tag parameter by default', () => {
+        const {result} = renderHook(() => useEventsFilterState(), {wrapper: wrapper('/')});
+        expect(result.current.filterValue.tag).toBe('');
+        expect(result.current.extraParams).not.toHaveProperty('tag');
+    });
+
+    it('round-trips tag through handleFilterChange and clears it', () => {
+        const {result} = renderHook(() => useEventsFilterState(), {wrapper: wrapper('/')});
+        act(() => result.current.handleFilterChange({...result.current.filterValue, tag: 't-2'}));
+        expect(result.current.filterValue.tag).toBe('t-2');
+        expect(result.current.extraParams.tag).toBe('t-2');
+        act(() => result.current.handleFilterChange({...result.current.filterValue, tag: ''}));
+        expect(result.current.filterValue.tag).toBe('');
+        expect(result.current.extraParams).not.toHaveProperty('tag');
+    });
+});

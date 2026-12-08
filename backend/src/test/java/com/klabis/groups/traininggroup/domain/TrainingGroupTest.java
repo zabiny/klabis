@@ -428,6 +428,18 @@ class TrainingGroupTest {
         }
 
         @Test
+        @DisplayName("assignEligibleMember() is idempotent, so a redelivered MemberCreatedEvent changes nothing")
+        void shouldNotFailWhenMemberIsAlreadyAssigned() {
+            TrainingGroup group = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
+            group.assignEligibleMember(REGULAR_MEMBER);
+
+            group.assignEligibleMember(REGULAR_MEMBER);
+
+            assertThat(group.getMembers()).hasSize(1);
+        }
+
+        @Test
         @DisplayName("assignEligibleMember() still assigns a co-trainer added later and skips the trainer list")
         void shouldSkipAllTrainersAndAssignOthers() {
             TrainingGroup group = TrainingGroup.create(

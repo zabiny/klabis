@@ -1,5 +1,9 @@
 package com.klabis.events.application;
 
+import com.klabis.common.tagging.TagId;
+import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
+import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.*;
 import com.klabis.members.MemberId;
@@ -14,16 +18,19 @@ import java.util.Collection;
 import java.util.Set;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class EventManagementService implements EventManagementPort {
 
     private final EventRepository eventRepository;
     private final Members members;
+    private final TaggingPort taggingPort;
 
-    EventManagementService(EventRepository eventRepository, Members members) {
+    EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort) {
         this.eventRepository = eventRepository;
         this.members = members;
+        this.taggingPort = taggingPort;
     }
 
     @Transactional
@@ -71,6 +78,30 @@ public class EventManagementService implements EventManagementPort {
 
     @Transactional
     @Override
+    public void changeEventTags(EventId eventId, Set<TagId> selected) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        if (event.getStatus() != EventStatus.ACTIVE) {
+            throw new EventTagsNotChangeableException(eventId);
+        }
+        taggingPort.changeTags(taggableRef(eventId), selected);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<TagId> assignedTagSelection(EventId eventId) {
+        if (eventRepository.findById(eventId).isEmpty()) {
+            throw new EventNotFoundException(eventId);
+        }
+        return taggingPort.assignedSelection(taggableRef(eventId));
+    }
+
+    private static TaggableRef taggableRef(EventId eventId) {
+        return new TaggableRef(TaggableType.EVENT, eventId.value());
+    }
+
+    @Transactional
+    @Override
     public void cancelEvent(EventId eventId, Event.CancelEvent command) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
@@ -102,13 +133,24 @@ public class EventManagementService implements EventManagementPort {
     @Override
     @Transactional(readOnly = true)
     public Page<Event> listEvents(EventFilter filter, Pageable pageable, DraftVisibility draftVisibility, MemberId viewerMemberId) {
+        EventFilter resolved = resolveTag(filter);
         if (!(draftVisibility instanceof DraftVisibility.Only(Set<EventId> draftIds))) {
-            return eventRepository.findAll(filter, pageable);
+            return eventRepository.findAll(resolved, pageable);
         }
-        EventFilter visible = filter.withDraftsLimitedTo(draftIds);
+        EventFilter visible = resolved.withDraftsLimitedTo(draftIds);
         visible = viewerMemberId == null
                 ? visible.withExcludedStatus(EventStatus.CANCELLED)
                 : visible.withCancelledVisibleTo(viewerMemberId);
         return eventRepository.findAll(visible, pageable);
+    }
+
+    private EventFilter resolveTag(EventFilter filter) {
+        if (filter.tag() == null) {
+            return filter;
+        }
+        Set<EventId> tagged = taggingPort.objectsTaggedWithAny(Set.of(filter.tag()), TaggableType.EVENT).stream()
+                .map(EventId::new)
+                .collect(Collectors.toUnmodifiableSet());
+        return filter.withEventIds(tagged);
     }
 }

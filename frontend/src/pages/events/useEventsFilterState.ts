@@ -33,6 +33,7 @@ export function useEventsFilterState(): EventsFilterState {
         registeredByMe: {type: 'boolean', param: 'registeredBy', trueValue: REGISTERED_BY_ME},
         eventTypeIds: {type: 'string[]', param: 'eventTypeId'},
         coordinator: {type: 'string'},
+        tag: {type: 'string'},
     });
 
     const parsedYear = values.year === '' ? NaN : parseInt(values.year, 10);
@@ -45,7 +46,7 @@ export function useEventsFilterState(): EventsFilterState {
             ? 'vse'
             : requestedTimeWindow;
 
-    const {q, registeredByMe, eventTypeIds, coordinator} = values;
+    const {q, registeredByMe, eventTypeIds, coordinator, tag} = values;
 
     const filterValue: EventsFilterValue = useMemo(() => ({
         q,
@@ -54,7 +55,8 @@ export function useEventsFilterState(): EventsFilterState {
         eventTypeIds,
         selectedYear,
         coordinator,
-    }), [q, effectiveTimeWindow, registeredByMe, eventTypeIds, selectedYear, coordinator]);
+        tag,
+    }), [q, effectiveTimeWindow, registeredByMe, eventTypeIds, selectedYear, coordinator, tag]);
 
     const handleFilterChange = useCallback((next: EventsFilterValue) => {
         setValues({
@@ -64,6 +66,7 @@ export function useEventsFilterState(): EventsFilterState {
             registeredByMe: next.registeredByMe,
             eventTypeIds: next.eventTypeIds,
             coordinator: next.coordinator,
+            tag: next.tag,
         });
     }, [setValues]);
 
@@ -78,8 +81,9 @@ export function useEventsFilterState(): EventsFilterState {
         if (registeredByMe) params.registeredBy = REGISTERED_BY_ME;
         if (eventTypeIds.length > 0) params.eventTypeId = eventTypeIds;
         if (coordinator) params.coordinator = coordinator;
+        if (tag) params.tag = tag;
         return params;
-    }, [dateFrom, dateTo, q, registeredByMe, eventTypeIds, coordinator]);
+    }, [dateFrom, dateTo, q, registeredByMe, eventTypeIds, coordinator, tag]);
 
     const defaultSort = getDefaultSortForTimeWindow(effectiveTimeWindow);
 

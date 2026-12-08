@@ -23,7 +23,7 @@ import {Section} from "../members/MemberSection.tsx";
 import type {HalFormPanelRenderHelpers} from "../../components/HalNavigator2/HalFormPanel.tsx";
 import {MemberName} from "../../components/members/MemberName.tsx";
 import {ExternalLink, Globe, Pencil, UserMinus, UserPen, UserPlus, XCircle} from "lucide-react";
-import {type CoordinatorOption, EventsFilterBar} from "../../components/events/EventsFilterBar.tsx";
+import {type CoordinatorOption, EventsFilterBar, type TagOption} from "../../components/events/EventsFilterBar.tsx";
 import {EventSiPolicyFields} from "../../components/events/EventSiPolicyFields.tsx";
 import {EventTypeBadge} from "../../components/events/EventTypeBadge.tsx";
 import {SyncStatusIndicator} from "../../components/sync/SyncStatusIndicator.tsx";
@@ -102,6 +102,12 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
     const coordinatorOptionsLink = resourceData._links?.coordinatorOptions;
     const {data: coordinatorOptions} = useAuthorizedQuery<CoordinatorOption[]>(
         coordinatorOptionsLink ? toHref(coordinatorOptionsLink) : undefined,
+        {staleTime: 5 * 60 * 1000},
+    );
+
+    const tagOptionsLink = resourceData._links?.tagOptions;
+    const {data: tagOptions} = useAuthorizedQuery<TagOption[]>(
+        tagOptionsLink ? toHref(tagOptionsLink) : undefined,
         {staleTime: 5 * 60 * 1000},
     );
 
@@ -252,6 +258,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                 showRegisteredByMeToggle={showRegisteredByMeToggle}
                 eventTypes={eventTypes}
                 coordinatorOptions={Array.isArray(coordinatorOptions) ? coordinatorOptions : undefined}
+                tagOptions={Array.isArray(tagOptions) ? tagOptions : undefined}
             />
 
             <HalEmbeddedTable<EventListData>

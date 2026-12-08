@@ -133,8 +133,11 @@ components:
         - /errors/invalid-event-status-transition       # 400, parameters from, to (event status codes DRAFT | ACTIVE | FINISHED | CANCELLED)
         - /errors/unknown-event-category                # 400, no parameters
         - /errors/invalid-oris-registration-deadlines   # 400, parameter orisId (integer)
+        - /errors/event-tags-not-changeable             # 409, no parameters (only ACTIVE events accept tags)
         - /errors/accommodation-list-access-denied      # 403, no parameters
         - /errors/shared-accommodation-not-offered      # 403, no parameters
+        # tagging
+        - /errors/invalid-tag                           # 400, no parameters (unknown tag or tag that cannot be attached to the object type)
         # calendar
         - /errors/calendar-item-not-found               # 404, no parameters
         - /errors/calendar-item-read-only               # 400, no parameters

@@ -24,7 +24,7 @@ public interface EventRepository {
     Optional<Event> findById(EventId eventId);
 
     /**
-     * @param filter   use {@link EventFilter#none()} for unfiltered results
+     * @param filter   use {@link EventFilter#all()} for unfiltered results
      */
     Page<Event> findAll(EventFilter filter, Pageable pageable);
 

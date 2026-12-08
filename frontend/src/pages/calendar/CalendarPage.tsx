@@ -1,14 +1,12 @@
 import {useMemo, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
-import {Button, Modal, Spinner} from '../../components/UI';
+import {Button, FilterCheckbox, Modal, Spinner} from '../../components/UI';
 import {embeddedItems} from '../../hooks/useHalCollection.ts';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {toHref} from '../../api/hateoas.ts';
 import {toRoutePath} from '../../api/apiPath';
 import type {HalResponse} from '../../api';
-import {useUrlFilters} from '../../hooks/useUrlFilters.ts';
 import {labels} from '../../localization';
-import {Filter} from 'lucide-react';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {CalendarFeedSection} from './CalendarFeedSection.tsx';
 
@@ -19,11 +17,20 @@ interface CalendarItem {
     startDate: string;
     endDate: string;
     eventId: string | null;
+    tags?: {id?: string; name?: string}[];
     _links: {
         event?: { href: string };
         self: { href: string };
     };
 }
+
+const SECTIONS = [
+    {param: 'mySchedule', label: labels.ui.mySchedule},
+    {param: 'myGroups', label: labels.ui.myGroups},
+    {param: 'otherItems', label: labels.ui.otherItems},
+] as const;
+
+type SectionParam = typeof SECTIONS[number]['param'];
 
 /**
  * CalendarPage - Display calendar with month view and calendar items
@@ -31,14 +38,18 @@ interface CalendarItem {
  */
 const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-
-    const {values: {mySchedule: myScheduleActive}, setValues} = useUrlFilters({mySchedule: {type: 'boolean'}});
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const [feedOpen, setFeedOpen] = useState(false);
     const icalTokenHref = resourceData._links?.['ical-token'] ? toHref(resourceData._links['ical-token']) : null;
 
-    const handleMyScheduleToggle = () => setValues({mySchedule: !myScheduleActive});
+    const setSectionFlag = (param: SectionParam, checked: boolean) => {
+        setSearchParams((prev) => {
+            const params = new URLSearchParams(prev);
+            params.set(param, String(checked));
+            return params;
+        });
+    };
 
     const currentDate = useMemo(() => {
         // Primary: use startDate from self link (reflects actual fetched month)
@@ -173,21 +184,14 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                     </Button>
                 </div>
                 <div className="flex items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={handleMyScheduleToggle}
-                        aria-pressed={myScheduleActive}
-                        className={`
-                            flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium border transition-colors
-                            ${myScheduleActive
-                                ? 'bg-primary text-white border-primary'
-                                : 'bg-surface-raised text-text-primary border-border hover:bg-surface-hover'
-                            }
-                        `}
-                    >
-                        <Filter size={14}/>
-                        {labels.ui.mySchedule}
-                    </button>
+                    {SECTIONS.map(({param, label}) => (
+                        <FilterCheckbox
+                            key={param}
+                            label={label}
+                            checked={searchParams.get(param) !== 'false'}
+                            onChange={(checked) => setSectionFlag(param, checked)}
+                        />
+                    ))}
                     {icalTokenHref && (
                         <Button
                             variant="secondary"
@@ -255,10 +259,20 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                                             <div
                                                 key={itemIndex}
                                                 onClick={() => handleItemClick(item)}
-                                                className="text-xs bg-accent/15 text-accent p-1 rounded truncate cursor-pointer hover:bg-accent/25 transition-colors"
-                                                title={item.description ? `${item.name}\n${item.description}` : item.name}
+                                                className="text-xs bg-accent/15 text-accent p-1 rounded cursor-pointer hover:bg-accent/25 transition-colors"
                                             >
-                                                {item.name}
+                                                <div
+                                                    className="truncate"
+                                                    title={item.description ? `${item.name}\n${item.description}` : item.name}
+                                                >
+                                                    {item.name}
+                                                </div>
+                                                {item.tags && item.tags.length > 0 && (
+                                                    <div data-testid="calendar-item-tags"
+                                                         className="mt-0.5 break-words text-text-secondary">
+                                                        {item.tags.map(tag => tag.name).join(', ')}
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>

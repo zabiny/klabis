@@ -55,6 +55,9 @@ export const halFormsFieldsFactory = (
             if (conf.prop.options.inline !== undefined && conf.prop.options.inline.length === 0) {
                 return null
             }
+            if (fieldType === 'checkboxGroup') {
+                return <HalFormsCheckboxGroup {...conf} />
+            }
             // Generic multi-value widget for any option-backed field without its own custom
             // widget (e.g. event type disciplineIds) — searchable dropdown + removable chips,
             // working with both inline and remote-link options via useHalFormOptions.
