@@ -188,6 +188,7 @@ public class EventController implements EventsApi {
             String deadlineWithin,
             String notRegisteredBy,
             List<UUID> eventTypeId,
+            UUID tag,
             @PageableDefault(size = 10, sort = "eventDate", direction = Sort.Direction.DESC) @ParameterObject Pageable pageable,
             @ActingUser CurrentUserData currentUser) {
 
@@ -195,7 +196,7 @@ public class EventController implements EventsApi {
 
         Period deadlinePeriod = deadlineWithin != null ? Period.parse(deadlineWithin) : null;
 
-        EventFilter filter = buildFilter(status, q, organizer, coordinator, registeredBy, dateFrom, dateTo, deadlinePeriod, notRegisteredBy, eventTypeId, currentUser);
+        EventFilter filter = buildFilter(status, q, organizer, coordinator, registeredBy, dateFrom, dateTo, deadlinePeriod, notRegisteredBy, eventTypeId, tag, currentUser);
         if (filter == null) {
             Page<Event> empty = new PageImpl<>(List.of(), pageable, 0);
             HalResponseContext.setDomainList(List.of());
@@ -238,6 +239,7 @@ public class EventController implements EventsApi {
             Period deadlineWithin,
             String notRegisteredBy,
             List<UUID> eventTypeId,
+            UUID tag,
             CurrentUserData currentUser) {
 
         EventFilter filter = status != null ? EventFilter.byStatus(toDomainStatus(status)) : EventFilter.none();
@@ -289,6 +291,10 @@ public class EventController implements EventsApi {
                     .map(EventTypeId::new)
                     .toList();
             filter = filter.withEventTypeIds(typeIds);
+        }
+
+        if (tag != null) {
+            filter = filter.withTag(new TagId(tag));
         }
 
         return filter;
@@ -596,7 +602,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         klabisLinkTo(methodOn(TagsApi.class).listAssignedTags(TaggableObjectTypeParam.EVENT, eventId))
                 .ifPresent(link -> dtoModel.add(link.withRel("tags")));
 
-        klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, null, null))
+        klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, null, null, null))
                 .ifPresent(link -> dtoModel.add(link.withRel("collection")));
 
         if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT) {
@@ -704,6 +710,8 @@ class EventListPostprocessor implements RepresentationModelProcessor<PagedModel<
                 .ifPresent(link -> model.add(link.withRel("categoryPresets")));
         klabisLinkTo(methodOn(MembersApi.class).listMemberOptions())
                 .ifPresent(link -> model.add(link.withRel("coordinatorOptions")));
+        klabisLinkTo(methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, null))
+                .ifPresent(link -> model.add(link.withRel("tagOptions")));
         return model;
     }
 }
@@ -748,7 +756,7 @@ class EventsRootPostprocessor implements RepresentationModelProcessor<EntityMode
 
     @Override
     public EntityModel<RootModel> process(EntityModel<RootModel> model) {
-        klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, Pageable.unpaged(), null))
+        klabisLinkTo(methodOn(EventsApi.class).listEvents(null, null, null, null, null, null, null, null, null, null, null, Pageable.unpaged(), null))
                 .ifPresent(link -> model.add(link.withRel("events")));
         klabisLinkTo(methodOn(CategoryPresetsApi.class).createCategoryPreset(null))
                 .ifPresent(link -> model.add(link.withRel("category-presets")));

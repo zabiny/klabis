@@ -2,6 +2,7 @@ package com.klabis.common.tagging.infrastructure.jdbc;
 
 import com.klabis.CleanupTestData;
 import com.klabis.common.tagging.TagSource;
+import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
@@ -134,6 +135,29 @@ class TagRepositoryAdapterTest {
 
         assertThat(tagRepository.findAttachedTagIds(event)).isEmpty();
         assertThat(tagRepository.findAttachedTagIds(other)).containsExactly(first.getId());
+    }
+
+    @Test
+    @DisplayName("findObjectIdsAttachedToAny returns objects of the given type carrying any of the tags")
+    void shouldFindObjectIdsAttachedToAny() {
+        Tag first = tagRepository.save(define("Žáci"));
+        Tag second = tagRepository.save(define("Dorost"));
+        UUID withFirst = UUID.randomUUID();
+        UUID withBoth = UUID.randomUUID();
+        UUID withSecond = UUID.randomUUID();
+        UUID calendarItem = UUID.randomUUID();
+        tagRepository.replaceAttachments(new TaggableRef(TaggableType.EVENT, withFirst), Set.of(first.getId()));
+        tagRepository.replaceAttachments(new TaggableRef(TaggableType.EVENT, withBoth), Set.of(first.getId(), second.getId()));
+        tagRepository.replaceAttachments(new TaggableRef(TaggableType.EVENT, withSecond), Set.of(second.getId()));
+        tagRepository.replaceAttachments(new TaggableRef(TaggableType.CALENDAR_ITEM, calendarItem), Set.of(first.getId()));
+
+        assertThat(tagRepository.findObjectIdsAttachedToAny(Set.of(first.getId()), TaggableType.EVENT))
+                .containsExactlyInAnyOrder(withFirst, withBoth);
+        assertThat(tagRepository.findObjectIdsAttachedToAny(Set.of(first.getId(), second.getId()), TaggableType.EVENT))
+                .containsExactlyInAnyOrder(withFirst, withBoth, withSecond);
+        assertThat(tagRepository.findObjectIdsAttachedToAny(Set.of(new TagId(UUID.randomUUID())), TaggableType.EVENT))
+                .isEmpty();
+        assertThat(tagRepository.findObjectIdsAttachedToAny(Set.of(), TaggableType.EVENT)).isEmpty();
     }
 
     @Test

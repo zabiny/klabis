@@ -1,5 +1,6 @@
 package com.klabis.events.domain;
 
+import com.klabis.common.tagging.TagId;
 import com.klabis.events.EventId;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +38,7 @@ class EventFilterTest {
         @Test
         @DisplayName("explicitly empty statuses stay empty")
         void emptyStaysEmpty() {
-            EventFilter filter = new EventFilter(java.util.Set.of(), null, null, null, null, null, null, null, null, null, null, null);
+            EventFilter filter = new EventFilter(java.util.Set.of(), null, null, null, null, null, null, null, null, null, null, null, null, null);
             assertThat(filter.statuses()).isEmpty();
         }
 
@@ -270,6 +271,8 @@ class EventFilterTest {
                     null,
                     null,
                     null,
+                    null,
+                    null,
                     null
             );
             EventFilter result = base.withExcludedStatus(EventStatus.DRAFT);
@@ -277,6 +280,43 @@ class EventFilterTest {
             assertThat(result.dateFrom()).isEqualTo(java.time.LocalDate.of(2026, 1, 1));
             assertThat(result.dateTo()).isEqualTo(java.time.LocalDate.of(2026, 12, 31));
             assertThat(result.statuses()).containsExactly(EventStatus.ACTIVE);
+        }
+    }
+
+    @Nested
+    @DisplayName("withTag() and withEventIds()")
+    class WithTagAndEventIdsTests {
+
+        @Test
+        @DisplayName("neither restriction is set by default")
+        void defaultsToNoRestriction() {
+            assertThat(EventFilter.none().tag()).isNull();
+            assertThat(EventFilter.none().eventIds()).isNull();
+        }
+
+        @Test
+        @DisplayName("an empty id set is kept, not treated as no restriction")
+        void keepsEmptyEventIds() {
+            assertThat(EventFilter.none().withEventIds(Set.of()).eventIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("null clears the id restriction and other dimensions are preserved")
+        void clearsAndPreserves() {
+            UUID id = UUID.randomUUID();
+            EventFilter filter = EventFilter.byOrganizer("OOB").withEventIds(Set.of(id));
+
+            assertThat(filter.eventIds()).containsExactly(id);
+            assertThat(filter.organizer()).isEqualTo("OOB");
+            assertThat(filter.withEventIds(null).eventIds()).isNull();
+        }
+
+        @Test
+        @DisplayName("withTag() keeps the tag through further changes")
+        void keepsTag() {
+            TagId tag = new TagId(UUID.randomUUID());
+
+            assertThat(EventFilter.none().withTag(tag).withOrganizer("OOB").tag()).isEqualTo(tag);
         }
     }
 

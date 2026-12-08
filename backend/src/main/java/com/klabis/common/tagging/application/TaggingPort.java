@@ -31,6 +31,8 @@ public interface TaggingPort {
 
     void detachAll(TaggableRef object);
 
+    Set<UUID> objectsTaggedWithAny(Set<TagId> tagIds, TaggableType type);
+
     List<TagView> options(TaggableType type);
 
     List<TagView> tagsOf(TaggableRef object);

@@ -2421,4 +2421,64 @@ class EventJdbcRepositoryTest {
             assertThat(afterUpdate.getCategories().get(0).name()).isEqualTo("M21-renamed");
         }
     }
+
+    @Nested
+    @DisplayName("Filter by event ids")
+    class FilterByEventIds {
+
+        private Event save(String name, String organizer) {
+            return eventRepository.save(Event.create(EventCreateEventBuilder.builder()
+                    .name(name).eventDate(LocalDate.of(2026, 6, 10))
+                    .location("Location").organizer(organizer).build()));
+        }
+
+        @Test
+        @DisplayName("should return only events whose id is in the set")
+        void shouldReturnOnlyListedEvents() {
+            Event tagged = save("Tagged", "OOB");
+            save("Untagged", "OOB");
+
+            Page<Event> page = eventRepository.findAll(
+                    EventFilter.none().withEventIds(Set.of(tagged.getId().value())), PageRequest.of(0, 10));
+
+            assertThat(page.getContent()).extracting(Event::getName).containsExactly("Tagged");
+            assertThat(page.getTotalElements()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("should combine with another filter")
+        void shouldCombineWithOtherFilter() {
+            Event oob = save("Tagged OOB", "OOB");
+            Event prg = save("Tagged PRG", "PRG");
+            save("Untagged OOB", "OOB");
+
+            Page<Event> page = eventRepository.findAll(
+                    EventFilter.byOrganizer("OOB").withEventIds(Set.of(oob.getId().value(), prg.getId().value())),
+                    PageRequest.of(0, 10));
+
+            assertThat(page.getContent()).extracting(Event::getName).containsExactly("Tagged OOB");
+        }
+
+        @Test
+        @DisplayName("should return an empty page for an empty set")
+        void shouldReturnEmptyPageForEmptySet() {
+            save("Some event", "OOB");
+
+            Page<Event> page = eventRepository.findAll(EventFilter.none().withEventIds(Set.of()), PageRequest.of(0, 10));
+
+            assertThat(page).isEmpty();
+            assertThat(page.getTotalElements()).isZero();
+        }
+
+        @Test
+        @DisplayName("should not restrict when the set is null")
+        void shouldNotRestrictForNull() {
+            save("A", "OOB");
+            save("B", "OOB");
+
+            Page<Event> page = eventRepository.findAll(EventFilter.none().withEventIds(null), PageRequest.of(0, 10));
+
+            assertThat(page.getContent()).hasSize(2);
+        }
+    }
 }

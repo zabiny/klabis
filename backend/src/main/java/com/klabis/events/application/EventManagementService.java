@@ -138,13 +138,21 @@ public class EventManagementService implements EventManagementPort {
     @Override
     @Transactional(readOnly = true)
     public Page<Event> listEvents(EventFilter filter, Pageable pageable, DraftVisibility draftVisibility, MemberId viewerMemberId) {
+        EventFilter resolved = resolveTag(filter);
         if (!(draftVisibility instanceof DraftVisibility.Only(Set<EventId> draftIds))) {
-            return eventRepository.findAll(filter, pageable);
+            return eventRepository.findAll(resolved, pageable);
         }
-        EventFilter visible = filter.withDraftsLimitedTo(draftIds);
+        EventFilter visible = resolved.withDraftsLimitedTo(draftIds);
         visible = viewerMemberId == null
                 ? visible.withExcludedStatus(EventStatus.CANCELLED)
                 : visible.withCancelledVisibleTo(viewerMemberId);
         return eventRepository.findAll(visible, pageable);
+    }
+
+    private EventFilter resolveTag(EventFilter filter) {
+        if (filter.tag() == null) {
+            return filter;
+        }
+        return filter.withEventIds(taggingPort.objectsTaggedWithAny(Set.of(filter.tag()), TaggableType.EVENT));
     }
 }

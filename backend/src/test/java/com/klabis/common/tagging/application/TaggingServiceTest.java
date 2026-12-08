@@ -126,6 +126,16 @@ class TaggingServiceTest {
     }
 
     @Test
+    @DisplayName("objectsTaggedWithAny() returns the ids of objects of the type carrying any of the tags")
+    void shouldReturnObjectsTaggedWithAny() {
+        TagId tag = new TagId(UUID.randomUUID());
+        UUID object = UUID.randomUUID();
+        when(tagRepository.findObjectIdsAttachedToAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(object));
+
+        assertThat(service().objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).containsExactly(object);
+    }
+
+    @Test
     @DisplayName("listTags() returns every tag")
     void shouldListTags() {
         Tag tag = Tag.define(SOURCE, "Žáci", TYPES);

@@ -71,13 +71,13 @@
 
 ## 3. Events list filter by tag
 
-- [ ] 3.1 Backend (D7):
+- [x] 3.1 Backend (D7):
   - `tag` parameter and `tagOptions` link on `listEvents` in the spec; regenerate.
   - `EventFilter` gets an `eventIds` criterion (`null` means no restriction, an empty set matches nothing).
   - The service fills it from `objectsTaggedWithAny`.
   - Verify with a repository test (only tagged events, combines with another filter, empty set gives an empty page), a service test (unknown tag gives an empty page) and a controller test for the parameter and the link.
-- [ ] 3.2 Frontend events list: single-select "Štítek" filter fed by `tagOptions`, kept in the URL like the other filters, and clearable. Verify with unit tests of the filter state and the request parameters, then run `npm run lint` and `npm run build`.
-- [ ] 3.3 E2E: scenarios of "Filter Events by Tag". Verify by running them locally.
+- [x] 3.2 Frontend events list: single-select "Štítek" filter fed by `tagOptions`, kept in the URL like the other filters, and clearable. Verify with unit tests of the filter state and the request parameters, then run `npm run lint` and `npm run build`.
+- [x] 3.3 E2E: scenarios of "Filter Events by Tag". Verify by running them locally.
 
 ## 4. Tags on calendar items
 

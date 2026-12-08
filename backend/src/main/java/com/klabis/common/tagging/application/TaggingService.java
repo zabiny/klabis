@@ -108,6 +108,12 @@ class TaggingService implements TaggingPort {
 
     @Transactional(readOnly = true)
     @Override
+    public Set<UUID> objectsTaggedWithAny(Set<TagId> tagIds, TaggableType type) {
+        return tagRepository.findObjectIdsAttachedToAny(tagIds, type);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public List<TagView> options(TaggableType type) {
         return tagsOfType(type).stream().map(TaggingService::toView).toList();
     }

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -36,6 +37,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -484,6 +486,55 @@ class EventManagementServiceTest {
     @Nested
     @DisplayName("listEvents() method")
     class ListEventsMethod {
+
+        @Test
+        @DisplayName("tag filter is resolved into the ids of events carrying the tag")
+        void shouldRestrictToTaggedEvents() {
+            TagId tag = new TagId(UUID.randomUUID());
+            UUID taggedEvent = UUID.randomUUID();
+            Pageable pageable = PageRequest.of(0, 10);
+            when(taggingPort.objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(taggedEvent));
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
+
+            service.listEvents(EventFilter.none().withTag(tag), pageable, DraftVisibility.all(), null);
+
+            ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
+            verify(eventRepository).findAll(captor.capture(), eq(pageable));
+            assertThat(captor.getValue().eventIds()).containsExactly(taggedEvent);
+        }
+
+        @Test
+        @DisplayName("unknown tag gives an empty page")
+        void shouldReturnEmptyPageForUnknownTag() {
+            TagId unknown = new TagId(UUID.randomUUID());
+            Pageable pageable = PageRequest.of(0, 10);
+            when(taggingPort.objectsTaggedWithAny(Set.of(unknown), TaggableType.EVENT)).thenReturn(Set.of());
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable)))
+                    .thenAnswer(invocation -> ((EventFilter) invocation.getArgument(0)).eventIds().isEmpty()
+                            ? Page.empty(pageable)
+                            : new PageImpl<>(List.of(Event.create(EventCreateEventBuilder.builder()
+                            .name("E").eventDate(LocalDate.of(2026, 6, 1)).location("L").organizer("OOB").build()))));
+
+            Page<Event> result = service.listEvents(EventFilter.none().withTag(unknown), pageable, DraftVisibility.all(), null);
+
+            assertThat(result).isEmpty();
+        }
+
+        @Test
+        @DisplayName("tag filter is resolved also when draft visibility is limited")
+        void shouldResolveTagWithLimitedDraftVisibility() {
+            TagId tag = new TagId(UUID.randomUUID());
+            UUID taggedEvent = UUID.randomUUID();
+            Pageable pageable = PageRequest.of(0, 10);
+            when(taggingPort.objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(taggedEvent));
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
+
+            service.listEvents(EventFilter.none().withTag(tag), pageable, DraftVisibility.only(Set.of()), null);
+
+            ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
+            verify(eventRepository).findAll(captor.capture(), eq(pageable));
+            assertThat(captor.getValue().eventIds()).containsExactly(taggedEvent);
+        }
 
         @Test
         @DisplayName("manager sees all events including DRAFT when filter is none()")

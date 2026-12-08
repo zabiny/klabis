@@ -2,6 +2,7 @@ package com.klabis.common.tagging.infrastructure.jdbc;
 
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
+import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.domain.Tag;
 import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.tagging.domain.TagRepository;
@@ -74,6 +75,18 @@ class TagRepositoryAdapter implements TagRepository {
                 .list().stream()
                 .map(TagId::new)
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Override
+    public Set<UUID> findObjectIdsAttachedToAny(Set<TagId> tagIds, TaggableType type) {
+        if (tagIds.isEmpty()) {
+            return Set.of();
+        }
+        return jdbcClient.sql("SELECT DISTINCT object_id FROM common.tag_attachments WHERE object_type = :type AND tag_id IN (:tagIds)")
+                .param("type", type.name())
+                .param("tagIds", tagIds.stream().map(TagId::uuid).toList())
+                .query(UUID.class)
+                .set();
     }
 
     @Override

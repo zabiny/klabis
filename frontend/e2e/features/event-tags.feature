@@ -97,3 +97,35 @@ Feature: Event tags
       When Jan deletes training group "Zaci"
       Then Jan sees only the tag "Dorost" on the detail of event "Sprint"
       And Jan is no longer offered the tag "Zaci" for event "Sprint"
+
+  Rule: The event list can be filtered by tag
+
+    Scenario: Member filters events by tag
+      Given training group "Dorost" exists
+      And event "Sprint" is open for registration
+      And event "Middle" is open for registration
+      And event "Long" is open for registration
+      And event "Sprint" is tagged with "Dorost"
+      And event "Middle" is tagged with "Dorost"
+      When Eva filters the event list by tag "Dorost"
+      Then the event list shows only the events "Sprint" and "Middle"
+
+    Scenario: Selecting another tag replaces the selection
+      Given training group "Dorost" exists
+      And training group "Zaci" exists
+      And event "Sprint" is open for registration
+      And event "Middle" is open for registration
+      And event "Sprint" is tagged with "Dorost"
+      And event "Middle" is tagged with "Zaci"
+      And Eva has filtered the event list by tag "Dorost"
+      When Eva filters the event list by tag "Zaci"
+      Then the event list shows only the events "Middle"
+
+    Scenario: Member clears the tag filter
+      Given training group "Dorost" exists
+      And event "Sprint" is open for registration
+      And event "Middle" is open for registration
+      And event "Sprint" is tagged with "Dorost"
+      And Eva has filtered the event list by tag "Dorost"
+      When Eva clears the tag filter
+      Then the event list shows only the events "Sprint" and "Middle"

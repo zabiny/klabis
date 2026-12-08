@@ -610,6 +610,15 @@ paths:
             items:
               type: string
               format: uuid
+        - name: tag
+          in: query
+          description: |
+            Filter by tag UUID (single value). Only events carrying the tag are listed; an unknown tag
+            gives an empty page.
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Paginated list of events retrieved successfully
@@ -636,6 +645,9 @@ paths:
             coordinatorOptions:
               operation: listMemberOptions
               description: Member options for the coordinator filter (present only for callers with MEMBERS:READ)
+            tagOptions:
+              operation: listTagOptions
+              description: Tags attachable to events (listTagOptions with objectType=EVENT), offered by the tag filter
           x-hal-templates:
             createEvent:
               operation: createEvent

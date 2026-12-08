@@ -1188,6 +1188,8 @@ export const labels = {
         eventsFilterYear: 'Rok',
         coordinator: 'Vedoucí',
         coordinatorAll: '—',
+        tag: 'Štítek',
+        tagAll: '—',
         noYear: '—',
         timeWindowDisabledTooltip: 'Není k dispozici pro jiný než aktuální rok',
     },

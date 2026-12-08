@@ -144,6 +144,9 @@ class EventRepositoryAdapter implements EventRepository {
         if (filter.coordinator() != null) {
             activeSets.add(findIdsCoordinatedBy(filter.coordinator()).stream().map(EventId::value).toList());
         }
+        if (filter.eventIds() != null) {
+            activeSets.add(List.copyOf(filter.eventIds()));
+        }
 
         return activeSets.stream()
                 .reduce((a, b) -> {

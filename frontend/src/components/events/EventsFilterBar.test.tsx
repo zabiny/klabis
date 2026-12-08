@@ -19,6 +19,7 @@ const defaultValue: EventsFilterValue = {
     eventTypeIds: [],
     selectedYear: null,
     coordinator: '',
+    tag: '',
 };
 
 const defaultProps: EventsFilterBarProps = {
@@ -489,6 +490,39 @@ describe('EventsFilterBar', () => {
             const called = onChange.mock.calls[0][0] as EventsFilterValue;
             expect(called.selectedYear).toBe(currentYear);
             expect(called.timeWindow).toBe('budouci');
+        });
+    });
+
+    describe('tag filter', () => {
+        const tagOptions = [
+            {value: 't-1', prompt: 'Žáci'},
+            {value: 't-2', prompt: 'Dorost'},
+        ];
+
+        it('is not rendered without tag options', () => {
+            renderFilterBar();
+            expect(screen.queryByLabelText(labels.eventsFilter.tag)).not.toBeInTheDocument();
+        });
+
+        it('lists the options and selects the current one', () => {
+            renderFilterBar({tagOptions, value: {...defaultValue, tag: 't-1'}});
+            const select = screen.getByLabelText(labels.eventsFilter.tag) as HTMLSelectElement;
+            expect(select.value).toBe('t-1');
+            expect(screen.getByRole('option', {name: 'Dorost'})).toBeInTheDocument();
+        });
+
+        it('emits the chosen tag', async () => {
+            const onChange = vi.fn();
+            renderFilterBar({tagOptions, onChange});
+            await userEvent.selectOptions(screen.getByLabelText(labels.eventsFilter.tag), 't-2');
+            expect(onChange).toHaveBeenCalledWith({...defaultValue, tag: 't-2'});
+        });
+
+        it('emits an empty tag when cleared', async () => {
+            const onChange = vi.fn();
+            renderFilterBar({tagOptions, onChange, value: {...defaultValue, tag: 't-1'}});
+            await userEvent.selectOptions(screen.getByLabelText(labels.eventsFilter.tag), '');
+            expect(onChange).toHaveBeenCalledWith({...defaultValue, tag: ''});
         });
     });
 

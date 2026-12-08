@@ -1,12 +1,13 @@
 import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {eventAppPath} from '../support/eventsApi';
-import {openEvent} from '../support/eventsPages';
+import {openEvent, openEventList} from '../support/eventsPages';
 import {test} from '../support/fixtures';
 import {memberIdentity} from '../support/halApi';
 import {expectActing, personas, type Persona} from '../support/personas';
 import {attachEventTags} from '../support/tagsApi';
-import {click, heading, submit} from '../support/ui';
+import {scenarioPrefix} from '../support/parameters';
+import {click, heading, select, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -107,3 +108,35 @@ Then('{persona} is not offered to edit the tags of event {name}', async ({page, 
     await expect(page.getByRole('button', {name: 'Upravit', exact: true}), 'EVENTS:MANAGE is in effect').toBeVisible();
     await expect(page.getByRole('button', {name: 'Upravit štítky'})).toHaveCount(0);
 });
+
+const filterByTag = async ({page, actAs}: any, persona: Persona, tag: string) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    await actAs(persona);
+    if (!page.url().includes('/events')) {
+        await openEventList(page, scenarioPrefix());
+        await expect(page).toHaveURL(/[?&]q=/);
+    }
+    await select(page, 'Štítek', tag);
+};
+
+When('{persona} filters the event list by tag {name}', filterByTag);
+
+Given('{persona} has filtered the event list by tag {name}', filterByTag);
+
+When('{persona} clears the tag filter', async ({page, currentRole}, persona: Persona) => {
+    expectActing(currentRole, persona);
+    await select(page, 'Štítek', '—');
+});
+
+Then('the event list shows only the events {name}', async ({page}, first: string) => {
+    await expectOnlyEvents(page, [first]);
+});
+
+Then('the event list shows only the events {name} and {name}', async ({page}, first: string, second: string) => {
+    await expectOnlyEvents(page, [first, second]);
+});
+
+const expectOnlyEvents = async (page: Page, names: string[]) => {
+    const rows = page.getByRole('table').locator('tbody tr');
+    await expect(rows).toHaveCount(names.length);
+    for (const name of names) await expect(page.getByRole('cell', {name, exact: true})).toBeVisible();
+};
