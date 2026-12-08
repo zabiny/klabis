@@ -22,6 +22,13 @@ export function FulltextSearchInput({
     const [inputValue, setInputValue] = useState(value);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastEmittedRef = useRef<string | null>(null);
+    // The debounced callback must call the latest onChange: an older one closes over a stale filter value
+    // and would overwrite filters changed while the debounce was pending.
+    const onChangeRef = useRef(onChange);
+
+    useEffect(() => {
+        onChangeRef.current = onChange;
+    }, [onChange]);
 
     useEffect(
         () => () => {
@@ -46,10 +53,10 @@ export function FulltextSearchInput({
                 const effectiveValue = trimmed.length >= minChars ? trimmed : '';
                 if (effectiveValue === lastEmittedRef.current) return;
                 lastEmittedRef.current = effectiveValue;
-                onChange(effectiveValue);
+                onChangeRef.current(effectiveValue);
             }, debounceMs);
         },
-        [onChange, minChars, debounceMs],
+        [minChars, debounceMs],
     );
 
     return (

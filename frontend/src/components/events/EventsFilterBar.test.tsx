@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import {useState} from 'react';
 import {act, fireEvent, render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
@@ -70,6 +71,32 @@ describe('EventsFilterBar', () => {
             act(() => { vi.advanceTimersByTime(300); });
             expect(onChange).toHaveBeenCalledWith({ ...defaultValue, q: 'ab' });
             vi.useRealTimers();
+        });
+
+        it('keeps a filter changed while the search debounce is pending', () => {
+            vi.useFakeTimers();
+            try {
+                const StatefulFilterBar = () => {
+                    const [value, setValue] = useState(defaultValue);
+                    return <EventsFilterBar {...defaultProps} value={value} onChange={setValue} />;
+                };
+                render(
+                    <MemoryRouter initialEntries={['/']}>
+                        <StatefulFilterBar />
+                    </MemoryRouter>,
+                );
+
+                fireEvent.change(screen.getByPlaceholderText(labels.eventsFilter.searchPlaceholder), {
+                    target: { value: 'jihlava' },
+                });
+                fireEvent.click(screen.getByRole('button', { name: labels.eventsFilter.vse }));
+                act(() => { vi.advanceTimersByTime(300); });
+
+                expect(screen.getByRole('button', { name: labels.eventsFilter.vse })).toHaveAttribute('aria-pressed', 'true');
+                expect(screen.getByDisplayValue('jihlava')).toBeInTheDocument();
+            } finally {
+                vi.useRealTimers();
+            }
         });
     });
 
