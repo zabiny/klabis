@@ -123,7 +123,7 @@
 
 ## 6. Verification
 
-- [ ] 6.1 Add ADR-015 (tagging component, including the imperative affordance gate as an exception to ADR-010) to `docs/design-decisions.md`, following the design's migration plan.
+- [x] 6.1 Add ADR-015 (tagging component, including the imperative affordance gate as an exception to ADR-010) to `docs/design-decisions.md`, following the design's migration plan.
 - [ ] 6.2 Run the full backend suite, the frontend unit tests with `npm run lint` and `npm run build`, the E2E suite against the local environment, and `openspec validate recommend-events-to-training-groups --strict`. All must pass.
 - [ ] 6.3 Add the label `BackendCompleted` to issues #74 and #110 once the backend tasks pass.
 

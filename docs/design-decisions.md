@@ -478,3 +478,35 @@ Several modules will want to tell users something (a balance drops below zero, l
 - A closed `NotificationType` enum or a table per subtype: every new type would edit shared code or the schema.
 
 **References:** OpenSpec change `introduce-notification-feed` (`design.md` D1, D3, D4, D8, D12), ADR-001, `backend-patterns` skill (`references/notification-types.md`).
+
+## ADR-015: Tags are a generic `common.tagging` component; attaching is authorised by `TAGS:ASSIGN`
+
+**Status:** Accepted
+
+**Context:**
+
+Trainers mark events and manual calendar items as meant for their training group, and the calendar's "Moje skupiny" shows those items to the group's members and their legal guardians. Training groups live in `groups`; `events` and `calendar` do not depend on it and should not start to. Calendar items created from an event must show the event's tags without synchronisation, and later tag kinds (custom tags, other object types) should need no new relation.
+
+**Decision:**
+
+1. **Generic component in `common`.** `common.tagging` owns `Tag` (name, object types, `TagSource` = kind + id of the defining object, at most one tag per source) and the attachments (`common.tag_attachments`: tag id, `TaggableType`, opaque object id). Attachments are rows outside every aggregate; the component never loads the tagged object, and the owner calls `detachAll` when it deletes one. `events` and `calendar` depend only on `TaggingPort`; an event calendar item reads its event's tags (`EVENT`/event id).
+2. **Sources own their tags.** The module that owns the source defines, renames and removes its tag in the same transaction as its own change (`TrainingGroupManagementService` → `defineTag` / `renameTagOf` / `removeTagOf`). There is no other writer of the tag name.
+3. **Attaching is an ADR-010 authority.** `TAGS:ASSIGN` with target type `TAG` (`ALL` + `SPECIFIC`). Trainers get it over their groups' tags through `TrainingGroupRelationshipSource`; administrators get it over all tags in the permissions dialog. `TaggingService.assignableTags(type)` is the single place that computes what the caller may attach, and `changeTags(ref, selected)` replaces only the assignable part of the object's tags, so tags the caller may not attach survive.
+4. **Imperative affordance gate (exception to ADR-010's declarative guard).** The tag operations (`PUT …/tags`), `listTags` and the root `tags` link carry no `x-klabis-authority`: the target is a set of tags and `TAGS:ASSIGN` is `SPECIFIC`-holdable, which the bundle validator allows only with a single `TAG` target id. The service, the postprocessors offering `changeEventTags` / `changeCalendarItemTags` and `listTagOptions?assignable=true` all decide through `assignableTags`, so an offered action is always one the user may perform. Each manual gate carries a one-line "why" comment.
+5. **Followed tags through an SPI.** `TagFollowerSource { tagsFollowedBy(UserId) }` is implemented by `groups` (trainee, trainer, wards' groups via `LegalGuardians.wardsOf`); `TaggingPort.tagsFollowedBy` unions the beans. The calendar asks only the tagging component.
+
+**Consequences:**
+
+- A new taggable object type is a new `TaggableType` constant; a new tag kind is a new source kind with its owner calling the definition methods. No new tables, no new read endpoint (`listAssignedTags` is generic).
+- `events` and `calendar` stay independent of `groups`; ORIS import and synchronisation leave tags alone by construction.
+- The imperative checks need their own tests per endpoint (trainer, administrator, coordinator without a tag, outsider); `TaggingServiceTest` covers the rule itself.
+- A `GROUPS:TRAINING` holder can make themself a trainer and so tag for that group; accepted, managing training groups is a trusted role.
+
+**Alternatives considered:**
+
+- `Event.recommendedGroups: Set<TrainingGroupId>`: `events → groups` and `calendar → groups` dependencies, nothing reusable.
+- Tags stored inside `Event` and `ManualCalendarItem`: a table and mapping per taggable type, and event calendar items would need tag synchronisation through new domain events.
+- An SPI `canAssign(tag, user)` implemented by groups: a second authorization mechanism beside ADR-010 that the evaluator, affordances and field security do not know.
+- Per-tag `PUT`/`DELETE …/tags/{tagId}` guarded declaratively: a cleaner guard, but a checkbox dialog would issue several requests; can be added later without changing the model.
+
+**References:** OpenSpec change `recommend-events-to-training-groups` (`design.md` D1–D6, D9, D10), ADR-010, ADR-011.
