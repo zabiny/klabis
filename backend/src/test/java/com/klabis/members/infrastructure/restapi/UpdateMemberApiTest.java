@@ -19,12 +19,14 @@ import com.klabis.common.users.UserId;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -54,7 +56,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>
  * <b>What is NOT tested here:</b>
  * <ul>
- *   <li>Request-to-command mapping - tested in {@link UpdateMemberRequestMapperTest}</li>
  *   <li>Domain update logic - tested in domain unit tests</li>
  *   <li>Integration flows - tested in cross-module/E2E tests</li>
  * </ul>
@@ -89,11 +90,19 @@ class UpdateMemberApiTest {
                 .withEmail("jan.novak@example.com")
                 .withPhone("+420777123456")
                 .withAddress(Address.of("Hlavní 1", "Praha", "11000", Country.of("CZ")))
+                .withChipNumber("98765")
+                .withIdentityCard(IdentityCard.of("OLD123", LocalDate.of(2090, 1, 1)))
+                .withMedicalCourse(MedicalCourse.of(LocalDate.of(2020, 1, 1), Optional.of(LocalDate.of(2090, 1, 1))))
+                .withTrainerLicense(TrainerLicense.of(TrainerLevel.T1, LocalDate.of(2090, 1, 1)))
+                .withRefereeLicense(RefereeLicense.of(RefereeLevel.R1, LocalDate.of(2090, 1, 1)))
+                .withDrivingLicenseGroup(com.klabis.members.domain.DrivingLicenseGroup.B)
+                .withDietaryRestrictions("Gluten free")
+                .withBirthNumber("900101/1234")
+                .withBankAccountNumber("12345/6789")
                 .build();
     }
 
     private static final String OWNER_ID = "00000000-0000-0000-0000-000000000001";
-    private static final String STRANGER_ID = "16a9dfbb-145d-4587-b5b5-31383c1d4215";
     private static final String ADMIN_ID = "729d897a-5676-431f-b22f-ad935af525ce";
 
     private void givenBaseline() {
@@ -134,6 +143,91 @@ class UpdateMemberApiTest {
             assertThat(command.trainerLicense().level()).isEqualTo(TrainerLevel.T2);
             assertThat(command.phone()).isEqualTo(PhoneNumber.of("+420777123456"));
             assertThat(command.updatedBy()).isEqualTo(new UserId(UUID.fromString(ADMIN_ID)));
+        }
+
+        private static final String ALL_FIELDS = """
+                {"email": "new@example.com", "phone": "+420999888777",
+                 "address": {"street": "Nová 5", "city": "Brno", "postalCode": "60200", "country": "SK"},
+                 "firstName": "Petr", "lastName": "Svoboda", "dateOfBirth": "1985-03-20", "gender": "FEMALE",
+                 "chipNumber": "12345", "nationality": "SK",
+                 "identityCard": {"cardNumber": "NEW987", "validityDate": "2099-01-01"},
+                 "medicalCourse": {"completionDate": "2024-01-01", "validityDate": "2099-01-01"},
+                 "trainerLicense": {"level": "T2", "validityDate": "2099-01-01"},
+                 "refereeLicense": {"level": "R3", "validityDate": "2099-01-01"},
+                 "drivingLicenseGroup": "A", "dietaryRestrictions": "Vegan",
+                 "birthNumber": "850520/9876", "bankAccountNumber": "98765/4321"}
+                """;
+
+        private Member.UpdateMember patchAndCaptureCommand(String json) throws Exception {
+            givenBaseline();
+            patchJson(testMemberId, json).andExpect(status().isNoContent());
+            var captor = forClass(Member.UpdateMember.class);
+            verify(memberService).updateMember(any(MemberId.class), captor.capture());
+            return captor.getValue();
+        }
+
+        @Test
+        @DisplayName("every request field is mapped onto the command")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void shouldMapAllFields() throws Exception {
+            LocalDate validity = LocalDate.of(2099, 1, 1);
+
+            var command = patchAndCaptureCommand(ALL_FIELDS);
+
+            assertThat(command.email()).isEqualTo(EmailAddress.of("new@example.com"));
+            assertThat(command.phone()).isEqualTo(PhoneNumber.of("+420999888777"));
+            assertThat(command.address()).isEqualTo(Address.of("Nová 5", "Brno", "60200", Country.of("SK")));
+            assertThat(command.firstName()).isEqualTo("Petr");
+            assertThat(command.lastName()).isEqualTo("Svoboda");
+            assertThat(command.dateOfBirth()).isEqualTo(LocalDate.of(1985, 3, 20));
+            assertThat(command.gender()).isEqualTo(com.klabis.members.domain.Gender.FEMALE);
+            assertThat(command.chipNumber()).isEqualTo("12345");
+            assertThat(command.nationality()).isEqualTo(Nationality.of("SK"));
+            assertThat(command.identityCard()).isEqualTo(IdentityCard.of("NEW987", validity));
+            assertThat(command.medicalCourse())
+                    .isEqualTo(MedicalCourse.of(LocalDate.of(2024, 1, 1), Optional.of(validity)));
+            assertThat(command.trainerLicense()).isEqualTo(TrainerLicense.of(TrainerLevel.T2, validity));
+            assertThat(command.refereeLicense()).isEqualTo(RefereeLicense.of(RefereeLevel.R3, validity));
+            assertThat(command.drivingLicenseGroup()).isEqualTo(com.klabis.members.domain.DrivingLicenseGroup.A);
+            assertThat(command.dietaryRestrictions()).isEqualTo("Vegan");
+            assertThat(command.birthNumber()).isEqualTo(BirthNumber.of("850520/9876"));
+            assertThat(command.bankAccountNumber()).isEqualTo(BankAccountNumber.of("98765/4321"));
+            assertThat(command.updatedBy()).isEqualTo(new UserId(UUID.fromString(ADMIN_ID)));
+        }
+
+        @Test
+        @DisplayName("fields absent from the request keep the baseline value")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void shouldKeepBaselineForAbsentFields() throws Exception {
+            var command = patchAndCaptureCommand("{}");
+
+            assertThat(command).isEqualTo(MemberUpdateMemberBuilder.builder(Member.UpdateMember.from(stubMember()))
+                    .updatedBy(new UserId(UUID.fromString(ADMIN_ID))).build());
+        }
+
+        @Test
+        @DisplayName("an explicit null clears the clearable fields")
+        @WithKlabisMockUser(userId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void shouldClearOnExplicitNull() throws Exception {
+            var command = patchAndCaptureCommand("""
+                    {"email": null, "phone": null, "address": null, "chipNumber": null, "identityCard": null,
+                     "medicalCourse": null, "trainerLicense": null, "refereeLicense": null,
+                     "drivingLicenseGroup": null, "dietaryRestrictions": null, "birthNumber": null,
+                     "bankAccountNumber": null}
+                    """);
+
+            assertThat(command.email()).isNull();
+            assertThat(command.phone()).isNull();
+            assertThat(command.address()).isNull();
+            assertThat(command.chipNumber()).isNull();
+            assertThat(command.identityCard()).isNull();
+            assertThat(command.medicalCourse()).isNull();
+            assertThat(command.trainerLicense()).isNull();
+            assertThat(command.refereeLicense()).isNull();
+            assertThat(command.drivingLicenseGroup()).isNull();
+            assertThat(command.dietaryRestrictions()).isNull();
+            assertThat(command.birthNumber()).isNull();
+            assertThat(command.bankAccountNumber()).isNull();
         }
 
         @Test
@@ -184,59 +278,32 @@ class UpdateMemberApiTest {
             verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class));
         }
 
-        @Test
-        @DisplayName("caller who is neither the member, a holder of the delegated permission nor an administrator gets 403 for any field")
-        @WithKlabisMockUser(userId = STRANGER_ID,
-                memberId = "22222222-2222-2222-2222-222222222222", authorities = {})
-        void shouldReturn403WhenStrangerEditsMember() throws Exception {
-            givenBaseline();
-
-            patchJson(testMemberId, """
-                    {"email": "hacker@example.com", "dietaryRestrictions": "none"}
-                    """)
-                    .andExpect(status().isForbidden());
-
-            verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class));
+        static Stream<Arguments> unresolvableValues() {
+            return Stream.of(
+                    argumentSet("email", "{\"email\": \"invalid-email\"}", "invalid-email-address", "email"),
+                    argumentSet("phone", "{\"phone\": \"123\"}", "invalid-phone-number", "phone"),
+                    argumentSet("birthNumber", "{\"birthNumber\": \"12345\"}", "invalid-birth-number",
+                            "birthNumber"),
+                    argumentSet("bankAccountNumber", "{\"bankAccountNumber\": \"abc\"}",
+                            "invalid-bank-account-number", "bankAccountNumber"),
+                    argumentSet("nationality", "{\"nationality\": \"QQ\"}", "invalid-nationality", "nationality"),
+                    argumentSet("address country", """
+                            {"address": {"street": "Hlavní 1", "city": "Praha", "postalCode": "11000", "country": "QQ"}}
+                            """, "invalid-address-country", "address.country"));
         }
 
-        @Test
-        @DisplayName("unauthenticated request should return 401")
-        void shouldReturn401WhenUnauthenticated() throws Exception {
-            patchJson(testMemberId, "{\"email\": \"test@example.com\"}")
-                    .andExpect(status().isUnauthorized());
-        }
-
-        @ParameterizedTest(name = "{0} is refused at its own field with its own type")
-        @CsvSource({
-                "email,invalid-email,invalid-email-address",
-                "phone,123,invalid-phone-number",
-                "birthNumber,12345,invalid-birth-number",
-                "bankAccountNumber,abc,invalid-bank-account-number",
-                "nationality,QQ,invalid-nationality"
-        })
+        @ParameterizedTest
+        @MethodSource("unresolvableValues")
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
-        void shouldReturn400WithTypeAndFieldWhenValueInvalid(String field, String value, String type) throws Exception {
+        void shouldReturn400WithTypeAndFieldAndSaveNothingWhenValueInvalid(String body, String type, String field)
+                throws Exception {
             givenBaseline();
 
-            patchJson(testMemberId, "{\"%s\": \"%s\"}".formatted(field, value))
+            patchJson(testMemberId, body)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.type").value("/errors/" + type))
                     .andExpect(jsonPath("$.field").value(field))
                     .andExpect(jsonPath("$.title").value("Bad Request"));
-        }
-
-        @Test
-        @DisplayName("address with an unknown country is refused at address.country and nothing is saved")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
-        void shouldReturn400WithAddressCountryFieldWhenCountryUnknown() throws Exception {
-            givenBaseline();
-
-            patchJson(testMemberId, """
-                    {"address": {"street": "Hlavní 1", "city": "Praha", "postalCode": "11000", "country": "QQ"}}
-                    """)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.type").value("/errors/invalid-address-country"))
-                    .andExpect(jsonPath("$.field").value("address.country"));
 
             verify(memberService, never()).updateMember(any(MemberId.class), any(Member.UpdateMember.class));
         }

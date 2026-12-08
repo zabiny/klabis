@@ -1,6 +1,7 @@
 package com.klabis.members.application;
 
 import com.klabis.CleanupTestData;
+import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.Authority;
@@ -13,17 +14,12 @@ import com.klabis.members.legalguardian.application.LegalGuardianPort;
 import com.klabis.members.legalguardian.application.LegalGuardianPort.GuardianInput;
 import com.klabis.members.legalguardian.application.LegalGuardianPort.NewLegalGuardian;
 import com.klabis.members.legalguardian.application.LegalGuardianProfile;
-import com.klabis.members.legalguardian.application.LegalGuardianNotFoundException;
-import com.klabis.members.legalguardian.domain.LegalGuardianEmailAlreadyInUseException;
 import com.klabis.members.legalguardian.domain.LegalGuardianRepository;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -32,9 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
+@KlabisModuleTest(extraIncludes = "sync")
 @CleanupTestData
 @Import(TestApplicationConfiguration.class)
 @DisplayName("Member registration with legal guardians integration test")
@@ -91,45 +85,6 @@ class RegisterMemberWithGuardiansIntegrationTest {
         assertThat(guardian.getEmail().value()).isEqualTo(email);
         assertThat(userRepository.findById(guardian.getId()).orElseThrow().getUsername()).startsWith("EXT");
         assertThat(memberRepository.findById(minor.getId()).orElseThrow().isDataIncomplete()).isFalse();
-    }
-
-    @Test
-    @DisplayName("registers a minor with two guardians, an existing one and a new one")
-    void registersMinorWithTwoGuardians() {
-        LegalGuardianProfile existing = legalGuardianPort.register(newGuardian("first." + unique() + "@example.com"));
-
-        Member minor = registrationPort.registerMember(minor("Dvojice", List.of(
-                GuardianInput.existing(existing.guardian().getId()),
-                GuardianInput.created(newGuardian("second." + unique() + "@example.com")))));
-
-        assertThat(legalGuardianGroupPort.guardiansOf(minor.getId())).hasSize(2).contains(existing.guardian().getId());
-    }
-
-    @Test
-    @DisplayName("creates neither the member nor the guardian when the new guardian's e-mail is already in use")
-    void createsNothingWhenGuardianEmailIsInUse() {
-        String email = "used." + unique() + "@example.com";
-        legalGuardianPort.register(newGuardian(email));
-        String lastName = "Nevznikne" + unique();
-
-        assertThatThrownBy(() -> registrationPort.registerMember(
-                minor(lastName, List.of(GuardianInput.created(newGuardian(email))))))
-                .isInstanceOf(LegalGuardianEmailAlreadyInUseException.class);
-
-        assertThat(memberRepository.findAll()).noneMatch(member -> member.getLastName().equals(lastName));
-    }
-
-    @Test
-    @DisplayName("rejects taking over a user who is a member rather than a non-member guardian")
-    void rejectsTakeOverOfMember() {
-        Member existing = registrationPort.registerMember(adult("member." + unique() + "@example.com", null));
-        String email = "another." + unique() + "@example.com";
-
-        assertThatThrownBy(() -> registrationPort.registerMember(adult(email, existing.getId().toUserId())))
-                .isInstanceOf(LegalGuardianNotFoundException.class);
-
-        assertThat(memberRepository.findAll()).noneMatch(member -> member.getEmail() != null
-                && member.getEmail().value().equals(email));
     }
 
     @Test

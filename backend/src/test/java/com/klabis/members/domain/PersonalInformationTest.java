@@ -3,9 +3,10 @@ package com.klabis.members.domain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDate;
-import java.time.Period;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -84,112 +85,20 @@ class PersonalInformationTest {
         }
     }
 
-    @Nested
-    @DisplayName("getAge() method")
-    class GetAgeMethod {
-
-        @Test
-        @DisplayName("Should calculate age correctly")
-        void shouldCalculateAgeCorrectly() {
-            // Given
-            LocalDate birthDate = LocalDate.of(2005, 3, 15);
-            PersonalInformation info = PersonalInformation.of(
-                    "Jan", "Novák", birthDate, Nationality.of("CZ"), Gender.MALE
-            );
-
-            // When
-            int age = info.getAge();
-
-            // Then
-            int expectedAge = Period.between(birthDate, LocalDate.now()).getYears();
-            assertThat(age).isEqualTo(expectedAge);
-        }
+    @ParameterizedTest(name = "born {0}, on {1}: minor = {2}")
+    @CsvSource({
+            "2010-06-15, 2025-06-15, true",
+            "2007-06-15, 2025-06-14, true",
+            "2007-06-15, 2025-06-15, false",
+            "2000-01-01, 2025-06-15, false"
+    })
+    @DisplayName("Should identify minor by age on given day")
+    void shouldIdentifyMinorByAgeOnGivenDay(LocalDate dateOfBirth, LocalDate today, boolean expectedMinor) {
+        assertThat(PersonalInformation.isMinor(dateOfBirth, today)).isEqualTo(expectedMinor);
     }
 
     @Nested
-    @DisplayName("isMinor() method")
-    class IsMinorMethod {
-
-        @Test
-        @DisplayName("Should identify minor correctly")
-        void shouldIdentifyMinorCorrectly() {
-            // Given - person born 15 years ago
-            PersonalInformation minor = PersonalInformation.of(
-                    "Jan", "Novák", LocalDate.now().minusYears(15), Nationality.of("CZ"), Gender.MALE
-            );
-
-            // Then
-            assertThat(minor.isMinor()).isTrue();
-            assertThat(minor.getAge()).isEqualTo(15);
-        }
-
-        @Test
-        @DisplayName("Should identify adult correctly")
-        void shouldIdentifyAdultCorrectly() {
-            // Given - person born 20 years ago
-            PersonalInformation adult = PersonalInformation.of(
-                    "Jan", "Novák", LocalDate.now().minusYears(20), Nationality.of("CZ"), Gender.MALE
-            );
-
-            // Then
-            assertThat(adult.isMinor()).isFalse();
-            assertThat(adult.getAge()).isEqualTo(20);
-        }
-
-        @Test
-        @DisplayName("Should identify exactly 18 as adult")
-        void shouldIdentifyExactly18AsAdult() {
-            // Given - person born exactly 18 years ago
-            PersonalInformation adult = PersonalInformation.of(
-                    "Jan", "Novák", LocalDate.now().minusYears(18), Nationality.of("CZ"), Gender.MALE
-            );
-
-            // Then
-            assertThat(adult.isMinor()).isFalse();
-            assertThat(adult.getAge()).isGreaterThanOrEqualTo(18);
-        }
-    }
-
-    @Nested
-    @DisplayName("getFullName() method")
-    class GetFullNameMethod {
-
-        @Test
-        @DisplayName("Should return full name")
-        void shouldReturnFullName() {
-            // Given
-            PersonalInformation info = PersonalInformation.of(
-                    "Jan", "Novák", LocalDate.of(2005, 3, 15), Nationality.of("CZ"), Gender.MALE
-            );
-
-            // When
-            String fullName = info.getFullName();
-
-            // Then
-            assertThat(fullName).isEqualTo("Jan Novák");
-        }
-
-        @Test
-        @DisplayName("Should trim whitespace from full name")
-        void shouldTrimWhitespaceFromFullName() {
-            // Given - note: PersonalInformation validates that names are not blank,
-            // but we should still handle any edge cases in getFullName()
-            PersonalInformation info = PersonalInformation.of(
-                    "Jan", "Novák", LocalDate.of(2005, 3, 15), Nationality.of("CZ"), Gender.MALE
-            );
-
-            // When
-            String fullName = info.getFullName();
-
-            // Then - no leading/trailing spaces, single space between names
-            assertThat(fullName).doesNotStartWith(" ");
-            assertThat(fullName).doesNotEndWith(" ");
-            assertThat(fullName).doesNotContain("  ");
-        }
-    }
-
-    @Nested
-    @DisplayName("Object methods (equals, hashCode, toString)")
+    @DisplayName("Object methods (equals, hashCode)")
     class ObjectMethods {
 
         @Test
@@ -210,26 +119,6 @@ class PersonalInformationTest {
             assertThat(info1).isEqualTo(info2);
             assertThat(info1).isNotEqualTo(info3);
             assertThat(info1.hashCode()).isEqualTo(info2.hashCode());
-        }
-
-        @Test
-        @DisplayName("Should have proper toString")
-        void shouldHaveProperToString() {
-            // Given
-            PersonalInformation info = PersonalInformation.of(
-                    "Jan", "Novák", LocalDate.of(2005, 3, 15), Nationality.of("CZ"), Gender.MALE
-            );
-
-            // When
-            String str = info.toString();
-
-            // Then
-            assertThat(str)
-                    .contains("Jan")
-                    .contains("Novák")
-                    .contains("2005-03-15")
-                    .contains("CZ")
-                    .contains("MALE");
         }
     }
 }

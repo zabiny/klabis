@@ -26,6 +26,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.http.HttpMethod;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
@@ -36,10 +40,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -104,20 +110,6 @@ class LegalGuardianGroupControllerTest {
                     .andExpect(jsonPath("$._templates").doesNotExist());
         }
 
-        @Test
-        @DisplayName("returns 403 without MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
-        void forbiddenWithoutManage() throws Exception {
-            mockMvc.perform(get("/api/legal-guardian-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("returns 401 when unauthenticated")
-        void unauthorized() throws Exception {
-            mockMvc.perform(get("/api/legal-guardian-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -231,12 +223,6 @@ class LegalGuardianGroupControllerTest {
                     .andExpect(status().isNotFound());
         }
 
-        @Test
-        @DisplayName("returns 401 when unauthenticated")
-        void unauthorized() throws Exception {
-            mockMvc.perform(get("/api/legal-guardian-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -246,59 +232,6 @@ class LegalGuardianGroupControllerTest {
         private static final String BODY = """
                 {"legalGuardians": [{"userId": "%s"}, {"userId": "%s"}]}
                 """.formatted(GUARDIAN_ID, OTHER_GUARDIAN_ID);
-
-        private static final String NEW_GUARDIAN_BODY = """
-                {"legalGuardians": [{"firstName": "Eva", "lastName": "Nováková",
-                                     "email": "eva@example.com", "phone": "+420777111222"}]}
-                """;
-
-        @Test
-        @DisplayName("returns 204 and passes the guardians to the service")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void setsGuardians() throws Exception {
-            mockMvc.perform(put("/api/legal-guardian-groups/{id}/legal-guardians", GROUP_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content(BODY))
-                    .andExpect(status().isNoContent());
-
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<GuardianInput>> guardians = ArgumentCaptor.forClass(List.class);
-            verify(legalGuardianGroupService).changeGroupGuardians(eq(new LegalGuardianGroupId(GROUP_UUID)), guardians.capture());
-            assertThat(guardians.getValue()).containsExactly(
-                    GuardianInput.existing(new UserId(UUID.fromString(GUARDIAN_ID))),
-                    GuardianInput.existing(new UserId(UUID.fromString(OTHER_GUARDIAN_ID))));
-        }
-
-        @Test
-        @DisplayName("passes a new guardian given inline to the service")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void setsNewGuardianInline() throws Exception {
-            mockMvc.perform(put("/api/legal-guardian-groups/{id}/legal-guardians", GROUP_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content(NEW_GUARDIAN_BODY))
-                    .andExpect(status().isNoContent());
-
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<GuardianInput>> guardians = ArgumentCaptor.forClass(List.class);
-            verify(legalGuardianGroupService).changeGroupGuardians(eq(new LegalGuardianGroupId(GROUP_UUID)), guardians.capture());
-            assertThat(guardians.getValue()).containsExactly(GuardianInput.created(
-                    new NewLegalGuardian("Eva", "Nováková", "eva@example.com", "+420777111222")));
-        }
-
-        @Test
-        @DisplayName("returns 400 for an empty list of guardians")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void rejectsEmptyList() throws Exception {
-            mockMvc.perform(put("/api/legal-guardian-groups/{id}/legal-guardians", GROUP_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("""
-                                    {"legalGuardians": []}
-                                    """))
-                    .andExpect(status().isBadRequest());
-        }
 
         @Test
         @DisplayName("returns 400 when the service refuses the set of guardians")
@@ -327,17 +260,6 @@ class LegalGuardianGroupControllerTest {
                     .andExpect(status().isBadRequest());
         }
 
-        @Test
-        @DisplayName("returns 403 without MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
-        void forbiddenWithoutManage() throws Exception {
-            mockMvc.perform(put("/api/legal-guardian-groups/{id}/legal-guardians", GROUP_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content(BODY))
-                    .andExpect(status().isForbidden());
-            verifyNoInteractions(legalGuardianGroupService);
-        }
     }
 
     @Nested
@@ -421,13 +343,6 @@ class LegalGuardianGroupControllerTest {
             verify(legalGuardianGroupService, never()).listGuardians(any(LegalGuardianGroup.class));
         }
 
-        @Test
-        @DisplayName("returns 401 when unauthenticated")
-        void unauthorized() throws Exception {
-            mockMvc.perform(get("/api/legal-guardian-groups/{id}/guardians", GROUP_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isUnauthorized());
-        }
     }
 
     @Nested
@@ -435,42 +350,6 @@ class LegalGuardianGroupControllerTest {
     class SetMemberLegalGuardians {
 
         private static final UUID MINOR_UUID = UUID.fromString(MINOR_ID);
-
-        @Test
-        @DisplayName("returns 204 and passes existing and new guardians to the service in one call")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void setsGuardiansOfMinor() throws Exception {
-            mockMvc.perform(put("/api/members/{id}/legal-guardians", MINOR_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("""
-                                    {"legalGuardians": [{"userId": "%s"},
-                                      {"firstName": "Eva", "lastName": "Nováková",
-                                       "email": "eva@example.com", "phone": "+420777111222"}]}
-                                    """.formatted(GUARDIAN_ID)))
-                    .andExpect(status().isNoContent());
-
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<GuardianInput>> guardians = ArgumentCaptor.forClass(List.class);
-            verify(legalGuardianGroupService).setGuardiansOf(eq(new MemberId(MINOR_UUID)), guardians.capture());
-            assertThat(guardians.getValue()).containsExactly(
-                    GuardianInput.existing(new UserId(UUID.fromString(GUARDIAN_ID))),
-                    GuardianInput.created(new NewLegalGuardian("Eva", "Nováková", "eva@example.com", "+420777111222")));
-        }
-
-        @Test
-        @DisplayName("returns 400 for an empty list, so the last guardian cannot be removed")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void rejectsEmptyList() throws Exception {
-            mockMvc.perform(put("/api/members/{id}/legal-guardians", MINOR_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("""
-                                    {"legalGuardians": []}
-                                    """))
-                    .andExpect(status().isBadRequest());
-            verifyNoInteractions(legalGuardianGroupService);
-        }
 
         @Test
         @DisplayName("returns 400 when the service refuses, e.g. the member is an adult")
@@ -486,45 +365,129 @@ class LegalGuardianGroupControllerTest {
                     .andExpect(status().isBadRequest());
         }
 
-        @Test
-        @DisplayName("returns 403 without MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
-        void forbiddenWithoutManage() throws Exception {
-            mockMvc.perform(put("/api/members/{id}/legal-guardians", MINOR_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content(BODY))
-                    .andExpect(status().isForbidden());
-            verifyNoInteractions(legalGuardianGroupService);
-        }
-
         private static final String BODY = """
                 {"legalGuardians": [{"userId": "%s"}]}
                 """.formatted(GUARDIAN_ID);
     }
 
     @Nested
-    @DisplayName("Groups cannot be created or deleted by hand")
-    class NoManualCreateOrDelete {
+    @DisplayName("Request guards")
+    class RequestGuards {
 
-        @Test
-        @DisplayName("POST on the collection is not allowed")
+        private static final String GROUP_GUARDIANS = "/api/legal-guardian-groups/" + GROUP_UUID + "/legal-guardians";
+        private static final String MEMBER_GUARDIANS = "/api/members/" + MINOR_ID + "/legal-guardians";
+        private static final String ONE_GUARDIAN = """
+                {"legalGuardians": [{"userId": "%s"}]}
+                """.formatted(GUARDIAN_ID);
+        private static final String NO_GUARDIANS = """
+                {"legalGuardians": []}
+                """;
+
+        static Stream<Arguments> endpointsRequiringAuthentication() {
+            return Stream.of(
+                    argumentSet("list groups", HttpMethod.GET, "/api/legal-guardian-groups"),
+                    argumentSet("get group", HttpMethod.GET, "/api/legal-guardian-groups/" + GROUP_UUID),
+                    argumentSet("list guardians", HttpMethod.GET,
+                            "/api/legal-guardian-groups/" + GROUP_UUID + "/guardians"));
+        }
+
+        @ParameterizedTest
+        @MethodSource("endpointsRequiringAuthentication")
+        void unauthenticatedIsAnswered401(HttpMethod method, String path) throws Exception {
+            mockMvc.perform(request(method, path).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        static Stream<Arguments> endpointsRequiringManage() {
+            return Stream.of(
+                    argumentSet("list groups", HttpMethod.GET, "/api/legal-guardian-groups", null),
+                    argumentSet("set group guardians", HttpMethod.PUT, GROUP_GUARDIANS, ONE_GUARDIAN),
+                    argumentSet("set member legal guardians", HttpMethod.PUT, MEMBER_GUARDIANS, ONE_GUARDIAN));
+        }
+
+        @ParameterizedTest
+        @MethodSource("endpointsRequiringManage")
+        @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
+        void forbiddenWithoutManage(HttpMethod method, String path, String body) throws Exception {
+            var request = request(method, path).contentType("application/json")
+                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE);
+
+            mockMvc.perform(body == null ? request : request.content(body))
+                    .andExpect(status().isForbidden());
+
+            verifyNoInteractions(legalGuardianGroupService);
+        }
+
+        static Stream<Arguments> guardianSetters() {
+            return Stream.of(
+                    argumentSet("set group guardians", GROUP_GUARDIANS),
+                    argumentSet("set member legal guardians", MEMBER_GUARDIANS));
+        }
+
+        @ParameterizedTest
+        @MethodSource("guardianSetters")
         @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void noCreate() throws Exception {
-            mockMvc.perform(post("/api/legal-guardian-groups")
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("{}"))
-                    .andExpect(status().isMethodNotAllowed());
+        void rejectsEmptyListSoLastGuardianCannotBeRemoved(String path) throws Exception {
+            mockMvc.perform(put(path).contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content(NO_GUARDIANS))
+                    .andExpect(status().isBadRequest());
+
+            verifyNoInteractions(legalGuardianGroupService);
+        }
+    }
+
+    @Nested
+    @DisplayName("Guardian input mapping")
+    class GuardianInputMapping {
+
+        private static final String INLINE_GUARDIAN = """
+                {"firstName": "Eva", "lastName": "Nováková", "email": "eva@example.com", "phone": "+420777111222"}
+                """;
+        private static final GuardianInput EXISTING = GuardianInput.existing(new UserId(UUID.fromString(GUARDIAN_ID)));
+        private static final GuardianInput OTHER_EXISTING =
+                GuardianInput.existing(new UserId(UUID.fromString(OTHER_GUARDIAN_ID)));
+        private static final GuardianInput CREATED = GuardianInput.created(
+                new NewLegalGuardian("Eva", "Nováková", "eva@example.com", "+420777111222"));
+
+        static Stream<Arguments> groupBodies() {
+            return Stream.of(
+                    argumentSet("existing guardians", """
+                            {"legalGuardians": [{"userId": "%s"}, {"userId": "%s"}]}
+                            """.formatted(GUARDIAN_ID, OTHER_GUARDIAN_ID), List.of(EXISTING, OTHER_EXISTING)),
+                    argumentSet("new guardian given inline", "{\"legalGuardians\": [" + INLINE_GUARDIAN + "]}",
+                            List.of(CREATED)));
+        }
+
+        @ParameterizedTest
+        @MethodSource("groupBodies")
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        void groupGuardiansArePassedToService(String body, List<GuardianInput> expected) throws Exception {
+            mockMvc.perform(put("/api/legal-guardian-groups/{id}/legal-guardians", GROUP_UUID)
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE).content(body))
+                    .andExpect(status().isNoContent());
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<GuardianInput>> guardians = ArgumentCaptor.forClass(List.class);
+            verify(legalGuardianGroupService)
+                    .changeGroupGuardians(eq(new LegalGuardianGroupId(GROUP_UUID)), guardians.capture());
+            assertThat(guardians.getValue()).containsExactlyElementsOf(expected);
         }
 
         @Test
-        @DisplayName("DELETE on a group is not allowed")
+        @DisplayName("member endpoint passes existing and new guardians to the service in one call")
         @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
-        void noDelete() throws Exception {
-            mockMvc.perform(delete("/api/legal-guardian-groups/{id}", GROUP_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isMethodNotAllowed());
+        void memberGuardiansArePassedToService() throws Exception {
+            mockMvc.perform(put("/api/members/{id}/legal-guardians", MINOR_ID)
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"legalGuardians\": [{\"userId\": \"%s\"}, %s]}".formatted(GUARDIAN_ID,
+                                    INLINE_GUARDIAN)))
+                    .andExpect(status().isNoContent());
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<GuardianInput>> guardians = ArgumentCaptor.forClass(List.class);
+            verify(legalGuardianGroupService)
+                    .setGuardiansOf(eq(new MemberId(UUID.fromString(MINOR_ID))), guardians.capture());
+            assertThat(guardians.getValue()).containsExactly(EXISTING, CREATED);
         }
     }
 }

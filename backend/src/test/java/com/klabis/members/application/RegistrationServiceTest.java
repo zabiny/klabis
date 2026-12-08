@@ -6,7 +6,6 @@ import com.klabis.common.users.UserId;
 import com.klabis.common.users.UserService;
 import com.klabis.common.users.UsernameAlreadyInUseException;
 import com.klabis.common.users.application.PermissionService;
-import com.klabis.members.MemberAssert;
 import com.klabis.members.MemberId;
 import com.klabis.members.domain.*;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;
@@ -19,7 +18,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -39,6 +37,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -112,44 +111,8 @@ class RegistrationServiceTest {
 
             Member result = service.registerMember(command);
 
-            ArgumentCaptor<Member> memberCaptor = ArgumentCaptor.forClass(Member.class);
-            verify(memberRepository).save(memberCaptor.capture());
-            Member savedMember = memberCaptor.getValue();
-            MemberAssert.assertThat(savedMember)
-                    .hasFirstName("Jan")
-                    .hasLastName("Novák")
-                    .hasDateOfBirth(dateOfBirth)
-                    .hasGender(Gender.MALE);
-            assertThat(savedMember.getRegistrationNumber().getValue()).isEqualTo("ZBM0507");
-            assertThat(savedMember.getBirthNumber().value()).isEqualTo("050615/1234");
-            assertThat(savedMember.getBankAccountNumber().value()).isEqualTo("CZ6508000000192000145399");
-
             verify(userService).createUser("ZBM0507", Set.of(Authority.MEMBERS_READ, Authority.EVENTS_READ));
             assertThat(result.getId().toUserId()).isEqualTo(SHARED_ID);
-        }
-
-        @Test
-        @DisplayName("should register non-CZ member without birth number and bank account")
-        void shouldRegisterNonCzechMemberWithoutOptionalFields() {
-            stubUserCreation(SHARED_ID);
-            stubMemberSave();
-
-            RegistrationPort.RegisterNewMember command = new RegistrationPort.RegisterNewMember(
-                    PersonalInformation.of("Eva", "Svobodová", LocalDate.of(2005, 3, 20), Nationality.of("SK"), Gender.FEMALE),
-                    Address.of("Štúrova 45", "Bratislava", "81101", Country.of("SK")),
-                    EmailAddress.of("eva@example.com"),
-                    PhoneNumber.of("+421777888999"),
-                    null,
-                    null,
-                    null
-            );
-
-            Member result = service.registerMember(command);
-
-            assertThat(result.getId().toUserId()).isEqualTo(SHARED_ID);
-            assertThat(result.getBirthNumber()).isNull();
-            assertThat(result.getBankAccountNumber()).isNull();
-            verify(userService).createUser(eq("ZBM0500"), any(Set.class));
         }
     }
 
@@ -175,25 +138,6 @@ class RegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("should register a minor without own contacts when a guardian covers them")
-        void shouldRegisterMinorWithoutOwnContactsWhenGuardianCoversThem() {
-            List<GuardianInput> guardians = List.of(GuardianInput.existing(GUARDIAN_ID));
-            when(legalGuardianPort.resolveGuardians(guardians)).thenReturn(Set.of(GUARDIAN_ID));
-            when(memberCompletenessPort.contactsOfChosenGuardians(Set.of(GUARDIAN_ID)))
-                    .thenReturn(new GuardianContacts(true, true, true));
-
-            stubUserCreation(MINOR_ID);
-            stubMemberSave();
-
-            Member result = service.registerMember(minorCommand(null, null, guardians));
-
-            assertThat(result.getEmail()).isNull();
-            assertThat(result.isDataIncomplete()).isFalse();
-            verify(userService).createUser(result.getRegistrationNumber().getValue(),
-                    Set.of(Authority.MEMBERS_READ, Authority.EVENTS_READ));
-        }
-
-        @Test
         @DisplayName("should set guardians of the minor after the member is saved")
         void shouldSetGuardiansAfterMemberIsSaved() {
             List<GuardianInput> guardians = List.of(GuardianInput.existing(GUARDIAN_ID));
@@ -205,28 +149,29 @@ class RegistrationServiceTest {
 
             service.registerMember(minorCommand(null, null, guardians));
 
+            verify(memberCompletenessPort).contactsOfChosenGuardians(Set.of(GUARDIAN_ID));
             var order = inOrder(memberRepository, legalGuardianGroupPort);
             order.verify(memberRepository).save(any(Member.class));
             order.verify(legalGuardianGroupPort).setGuardiansOf(MemberId.fromUserId(MINOR_ID), Set.of(GUARDIAN_ID));
         }
 
         @Test
-        @DisplayName("should reject a minor without any guardian and save no member")
-        void shouldRejectMinorWithoutGuardianAndSaveNoMember() {
+        @DisplayName("should save nothing when the domain refuses a minor without any guardian")
+        void shouldSaveNothingForMinorWithoutGuardian() {
             stubUserCreation(MINOR_ID);
 
             assertThatThrownBy(() -> service.registerMember(
                     minorCommand(EmailAddress.of("child@example.com"), PhoneNumber.of("+420777333444"), List.of())))
-                    .isInstanceOf(BusinessRuleViolationException.class)
-                    .hasMessageContaining("Guardian is required");
+                    .isInstanceOf(BusinessRuleViolationException.class);
 
+            verifyNoInteractions(memberCompletenessPort);
             verify(memberRepository, never()).save(any(Member.class));
             verify(legalGuardianGroupPort, never()).setGuardiansOf(any(MemberId.class), any(Set.class));
         }
 
         @Test
-        @DisplayName("should reject a minor whose contacts nobody provides")
-        void shouldRejectMinorWithoutContacts() {
+        @DisplayName("should save nothing when the domain refuses a minor whose guardians cover no contacts")
+        void shouldSaveNothingWhenGuardiansCoverNoContacts() {
             List<GuardianInput> guardians = List.of(GuardianInput.existing(GUARDIAN_ID));
             when(legalGuardianPort.resolveGuardians(guardians)).thenReturn(Set.of(GUARDIAN_ID));
             when(memberCompletenessPort.contactsOfChosenGuardians(Set.of(GUARDIAN_ID)))
@@ -237,6 +182,7 @@ class RegistrationServiceTest {
                     .isInstanceOf(MemberDataRequiredException.class);
 
             verify(memberRepository, never()).save(any(Member.class));
+            verify(legalGuardianGroupPort, never()).setGuardiansOf(any(MemberId.class), any(Set.class));
         }
 
         @Test

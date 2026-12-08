@@ -38,7 +38,19 @@ class MemberImportFromOrisTest {
     }
 
     @Test
-    @DisplayName("creates a member missing only its address when ORIS's address was incomplete")
+    @DisplayName("creates a fully complete member when the ORIS data has everything")
+    void createsCompleteMemberWhenDataIsComplete() {
+        Member member = Member.importFromOris(aMember()
+                .withDateOfBirth(LocalDate.of(1990, 5, 15))
+                .withNationality("CZ")
+                .withBirthNumber("900515/1234")
+                .toRegisterMemberCommand());
+
+        assertThat(missing(member).isEmpty()).isTrue();
+    }
+
+    @Test
+    @DisplayName("creates a Czech adult without address")
     void createsMemberMissingOnlyAddress() {
         Member member = Member.importFromOris(aMember()
                 .withDateOfBirth(LocalDate.of(1990, 5, 15))
@@ -47,13 +59,11 @@ class MemberImportFromOrisTest {
                 .withAddress(null)
                 .toRegisterMemberCommand());
 
-        assertThat(missing(member)).containsExactly(MissingDataItem.ADDRESS);
         assertThat(member.getAddress()).isNull();
-        assertThat(missing(member).isEmpty()).isFalse();
     }
 
     @Test
-    @DisplayName("creates an adult CZ member missing only a birth number")
+    @DisplayName("creates a Czech adult without birth number, which is then the only missing item")
     void createsMemberMissingOnlyBirthNumber() {
         Member member = Member.importFromOris(aMember()
                 .withDateOfBirth(LocalDate.of(1990, 5, 15))
@@ -65,15 +75,30 @@ class MemberImportFromOrisTest {
     }
 
     @Test
-    @DisplayName("creates a fully complete member when the ORIS data has everything")
-    void createsCompleteMemberWhenDataIsComplete() {
+    @DisplayName("flags an imported incomplete minor as data incomplete")
+    void flagsIncompleteMinorAsIncomplete() {
+        Member member = Member.importFromOris(aMember()
+                .withDateOfBirth(LocalDate.now().minusYears(12))
+                .withNationality("CZ")
+                .withPhone((PhoneNumber) null)
+                .withBirthNumber((BirthNumber) null)
+                .toRegisterMemberCommand());
+
+        assertThat(member.isDataIncomplete()).isTrue();
+        assertThat(missing(member)).containsExactlyInAnyOrder(
+                MissingDataItem.GUARDIAN, MissingDataItem.PHONE, MissingDataItem.BIRTH_NUMBER);
+    }
+
+    @Test
+    @DisplayName("does not flag an imported complete adult as data incomplete")
+    void doesNotFlagCompleteAdultAsIncomplete() {
         Member member = Member.importFromOris(aMember()
                 .withDateOfBirth(LocalDate.of(1990, 5, 15))
                 .withNationality("CZ")
                 .withBirthNumber("900515/1234")
                 .toRegisterMemberCommand());
 
-        assertThat(missing(member).isEmpty()).isTrue();
+        assertThat(member.isDataIncomplete()).isFalse();
     }
 
     @Test

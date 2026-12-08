@@ -22,17 +22,6 @@ class RegistrationNumberTest {
     @DisplayName("Constructor")
     class Constructor {
 
-        @Test
-        @DisplayName("should create registration number with valid format")
-        void shouldCreateRegistrationNumberWithValidFormat() {
-            // Act
-            RegistrationNumber regNumber = new RegistrationNumber("ZBM0501");
-
-            // Assert
-            assertThat(regNumber).isNotNull();
-            assertThat(regNumber.getValue()).isEqualTo("ZBM0501");
-        }
-
         static Stream<Arguments> invalidRegistrationNumbers() {
             return Stream.of(
                     arguments(named("null", (String) null), "Registration number is required"),

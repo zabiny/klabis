@@ -2,9 +2,16 @@ package com.klabis.members.domain;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @DisplayName("PersonName Value Object Tests")
 class PersonNameTest {
@@ -39,38 +46,22 @@ class PersonNameTest {
         assertThat(name.lastName()).isEqualTo("Novák");
     }
 
-    @Test
-    @DisplayName("Should throw exception when first name is null")
-    void shouldThrowWhenFirstNameIsNull() {
-        assertThatThrownBy(() -> PersonName.of(null, "Novák"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("First name");
+    static Stream<Arguments> invalidNames() {
+        return Stream.of(
+                arguments(named("first name null", (Runnable) () -> PersonName.of(null, "Novák")), "First name"),
+                arguments(named("first name blank", (Runnable) () -> PersonName.of("   ", "Novák")), "First name cannot be blank"),
+                arguments(named("last name null", (Runnable) () -> PersonName.of("Jan", null)), "Last name"),
+                arguments(named("last name blank", (Runnable) () -> PersonName.of("Jan", "   ")), "Last name cannot be blank")
+        );
     }
 
-    @Test
-    @DisplayName("Should throw exception when first name is blank")
-    void shouldThrowWhenFirstNameIsBlank() {
-        assertThatThrownBy(() -> PersonName.of("   ", "Novák"))
+    @ParameterizedTest
+    @MethodSource("invalidNames")
+    @DisplayName("Should reject missing or blank name")
+    void shouldRejectMissingOrBlankName(Runnable creation, String expectedMessage) {
+        assertThatThrownBy(creation::run)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("First name")
-                .hasMessageContaining("blank");
-    }
-
-    @Test
-    @DisplayName("Should throw exception when last name is null")
-    void shouldThrowWhenLastNameIsNull() {
-        assertThatThrownBy(() -> PersonName.of("Jan", null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Last name");
-    }
-
-    @Test
-    @DisplayName("Should throw exception when last name is blank")
-    void shouldThrowWhenLastNameIsBlank() {
-        assertThatThrownBy(() -> PersonName.of("Jan", "   "))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Last name")
-                .hasMessageContaining("blank");
+                .hasMessageContaining(expectedMessage);
     }
 
     @Test
@@ -87,18 +78,11 @@ class PersonNameTest {
     }
 
     @Test
-    @DisplayName("Should handle names with multiple spaces in fullName")
-    void shouldHandleMultipleSpacesInFullName() {
-        // Given - PersonName will trim the input, but fullName() should still handle edge cases
-        PersonName name = PersonName.of("Jan", "Novák");
+    @DisplayName("Should collapse inner whitespace in full name")
+    void shouldCollapseInnerWhitespaceInFullName() {
+        PersonName name = PersonName.of("Jan  Karel", "de   Novák");
 
-        // When
-        String fullName = name.fullName();
-
-        // Then
-        assertThat(fullName).doesNotContain("  ");
-        assertThat(fullName).doesNotStartWith(" ");
-        assertThat(fullName).doesNotEndWith(" ");
+        assertThat(name.fullName()).isEqualTo("Jan Karel de Novák");
     }
 
     @Test
@@ -112,56 +96,5 @@ class PersonNameTest {
 
         // Then
         assertThat(str).isEqualTo("Jan Novák");
-    }
-
-    @Test
-    @DisplayName("Should handle names with diacritics")
-    void shouldHandleNamesWithDiacritics() {
-        // Given
-        PersonName name = PersonName.of("François", "Müller");
-
-        // When & Then
-        assertThat(name.firstName()).isEqualTo("François");
-        assertThat(name.lastName()).isEqualTo("Müller");
-        assertThat(name.fullName()).isEqualTo("François Müller");
-    }
-
-    @Test
-    @DisplayName("Should handle compound last names")
-    void shouldHandleCompoundLastNames() {
-        // Given
-        PersonName name = PersonName.of("Jean", "de La Fontaine");
-
-        // When
-        String fullName = name.fullName();
-
-        // Then
-        assertThat(fullName).isEqualTo("Jean de La Fontaine");
-    }
-
-    @Test
-    @DisplayName("Should handle single character names")
-    void shouldHandleSingleCharacterNames() {
-        // Given
-        PersonName name = PersonName.of("J", "N");
-
-        // When & Then
-        assertThat(name.firstName()).isEqualTo("J");
-        assertThat(name.lastName()).isEqualTo("N");
-    }
-
-    @Test
-    @DisplayName("Should handle very long names")
-    void shouldHandleVeryLongNames() {
-        // Given
-        String longFirstName = "A".repeat(100);
-        String longLastName = "B".repeat(100);
-
-        // When
-        PersonName name = PersonName.of(longFirstName, longLastName);
-
-        // Then
-        assertThat(name.firstName()).hasSize(100);
-        assertThat(name.lastName()).hasSize(100);
     }
 }

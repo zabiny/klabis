@@ -8,8 +8,11 @@ import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -75,14 +78,6 @@ class LegalGuardianGroupTest {
         }
 
         @Test
-        @DisplayName("name is generated from guardians' surnames")
-        void nameIsGenerated() {
-            LegalGuardianGroup group = LegalGuardianGroup.create(Set.of(SVOBODOVA, NOVAK), MINOR_A);
-
-            assertThat(group.getName()).isEqualTo("Novák a Svobodová");
-        }
-
-        @Test
         @DisplayName("rejects empty set of guardians")
         void rejectsEmptyGuardians() {
             assertThatThrownBy(() -> LegalGuardianGroup.create(Set.of(), MINOR_A))
@@ -103,19 +98,23 @@ class LegalGuardianGroupTest {
     @DisplayName("Minor")
     class MinorValue {
 
-        @Test
-        @DisplayName("rejects a member who is 18 or older")
-        void rejectsAdult() {
-            MemberId adult = new MemberId(UUID.randomUUID());
+        @ParameterizedTest(name = "member born {0} years and {1} days ago is accepted = {2}")
+        @CsvSource({
+                "18, 0, false",
+                "18, 1, true",
+                "10, 0, true"
+        })
+        @DisplayName("accepts a member only while younger than 18")
+        void acceptsOnlyMembersYoungerThan18(int yearsAgo, int extraDays, boolean accepted) {
+            LocalDate dateOfBirth = LocalDate.now().minusYears(yearsAgo).plusDays(extraDays);
+            MemberId member = new MemberId(UUID.randomUUID());
 
-            assertThatThrownBy(() -> new Minor(adult, LocalDate.now().minusYears(18)))
-                    .isInstanceOf(OnlyMinorsAllowedException.class);
-        }
-
-        @Test
-        @DisplayName("accepts a member who turns 18 tomorrow")
-        void acceptsAlmostAdult() {
-            new Minor(new MemberId(UUID.randomUUID()), LocalDate.now().minusYears(18).plusDays(1));
+            if (accepted) {
+                assertThat(new Minor(member, dateOfBirth).id()).isEqualTo(member);
+            } else {
+                assertThatThrownBy(() -> new Minor(member, dateOfBirth))
+                        .isInstanceOf(OnlyMinorsAllowedException.class);
+            }
         }
     }
 
@@ -123,32 +122,24 @@ class LegalGuardianGroupTest {
     @DisplayName("generated name")
     class GeneratedName {
 
-        @Test
-        @DisplayName("is ordered alphabetically using Czech collation")
-        void usesCzechCollation() {
-            Guardian capek = guardian("44444444-4444-4444-4444-444444444444", "Čapek");
+        @ParameterizedTest(name = "{0} -> {1}")
+        @CsvSource(delimiterString = ";", value = {
+                "Svobodová,Novák; Novák a Svobodová",
+                "Dvořák,Čapek; Čapek a Dvořák",
+                "Novák,Novák; Novák",
+                "Svobodová,Novák,Dvořák; Dvořák a Novák a Svobodová"
+        })
+        @DisplayName("is generated from guardians' surnames, Czech-collated, deduplicated and joined with 'a'")
+        void isGeneratedFromSurnames(String surnames, String expectedName) {
+            Set<Guardian> guardians = new LinkedHashSet<>();
+            String[] lastNames = surnames.split(",");
+            for (int i = 0; i < lastNames.length; i++) {
+                guardians.add(guardian("00000000-0000-0000-0000-00000000000%d".formatted(i), lastNames[i]));
+            }
 
-            LegalGuardianGroup group = LegalGuardianGroup.create(Set.of(DVORAK, capek), MINOR_A);
+            LegalGuardianGroup group = LegalGuardianGroup.create(guardians, MINOR_A);
 
-            assertThat(group.getName()).isEqualTo("Čapek a Dvořák");
-        }
-
-        @Test
-        @DisplayName("does not repeat a shared surname")
-        void deduplicatesSurnames() {
-            Guardian otherNovak = guardian("55555555-5555-5555-5555-555555555555", "Novák");
-
-            LegalGuardianGroup group = LegalGuardianGroup.create(Set.of(NOVAK, otherNovak), MINOR_A);
-
-            assertThat(group.getName()).isEqualTo("Novák");
-        }
-
-        @Test
-        @DisplayName("joins three surnames with 'a'")
-        void joinsAll() {
-            LegalGuardianGroup group = LegalGuardianGroup.create(Set.of(SVOBODOVA, NOVAK, DVORAK), MINOR_A);
-
-            assertThat(group.getName()).isEqualTo("Dvořák a Novák a Svobodová");
+            assertThat(group.getName()).isEqualTo(expectedName);
         }
     }
 

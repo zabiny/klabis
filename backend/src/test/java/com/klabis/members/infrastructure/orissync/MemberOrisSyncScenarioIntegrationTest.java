@@ -4,8 +4,7 @@ import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.OrisWebUrls;
 import com.dpolach.api.orisclient.dto.ClubMember;
 import com.dpolach.api.orisclient.dto.ClubMemberBuilder;
-import com.klabis.CleanupTestData;
-import com.klabis.TestApplicationConfiguration;
+import com.klabis.CrossModuleTest;
 import com.klabis.common.email.EmailMessage;
 import com.klabis.common.email.EmailService;
 import com.klabis.common.email.LoggingEmailService;
@@ -21,8 +20,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -42,11 +39,9 @@ import static org.mockito.Mockito.when;
  * ORIS change reaches them, and a Klabis-held chip number is protected as a conflict. Field mapping
  * lives in {@link MemberProjectionMapperTest}.
  */
-@SpringBootTest
+@CrossModuleTest(extraIncludes = "sync")
 @ActiveProfiles({"test", "oris"})
 @MockitoBean(types = {OrisApiClient.class, OrisWebUrls.class})
-@Import(TestApplicationConfiguration.class)
-@CleanupTestData
 @DisplayName("Members on the sync engine")
 class MemberOrisSyncScenarioIntegrationTest {
 
@@ -79,30 +74,39 @@ class MemberOrisSyncScenarioIntegrationTest {
     }
 
     @Test
-    @DisplayName("discovery brings new ORIS members in with the ORIS registration number and a PENDING_ACTIVATION user, with or without e-mail, sending no e-mail")
-    void discoveryBringsNewMembersIn() {
-        int withEmailId = nextOrisId();
-        String withEmailRegNum = regNumOf(withEmailId);
-        int withoutEmailId = nextOrisId();
-        String withoutEmailRegNum = regNumOf(withoutEmailId);
+    @DisplayName("discovery brings a new ORIS member in complete, with the ORIS registration number and a PENDING_ACTIVATION user, sending no e-mail")
+    void discoveryBringsNewMemberIn() {
+        int orisId = nextOrisId();
+        String regNum = regNumOf(orisId);
         Optional<EmailMessage> lastEmailBefore = loggingEmailService().getLastEmailSent();
-        stubClubMembers(
-                orisClubMember(withEmailId, withEmailRegNum, "700000001"),
-                memberWithoutEmail(withoutEmailId, withoutEmailRegNum));
+        stubClubMembers(orisClubMember(orisId, regNum, "700000001"));
 
         memberDiscoveryJob.discoverNewMembers();
 
-        SyncRecord record = enrolledRecord(withEmailId);
+        SyncRecord record = enrolledRecord(orisId);
         assertThat(record.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
         assertThat(managementPort.getMember(memberIdOf(record)).getRegistrationNumber().getValue())
-                .isEqualTo(withEmailRegNum);
+                .isEqualTo(regNum);
         assertThat(managementPort.getMember(memberIdOf(record)).isDataIncomplete()).isFalse();
-        SyncRecord recordWithoutEmail = enrolledRecord(withoutEmailId);
-        assertThat(recordWithoutEmail.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
-        assertThat(managementPort.getMember(memberIdOf(recordWithoutEmail)).isDataIncomplete()).isTrue();
-        assertThat(userService.findUserByAnyUsername(withEmailRegNum))
+        assertThat(userService.findUserByAnyUsername(regNum))
                 .hasValueSatisfying(user -> assertThat(user.getAccountStatus()).isEqualTo(AccountStatus.PENDING_ACTIVATION));
-        assertThat(userService.findUserByAnyUsername(withoutEmailRegNum))
+        assertThat(loggingEmailService().getLastEmailSent()).isEqualTo(lastEmailBefore);
+    }
+
+    @Test
+    @DisplayName("discovery brings in an ORIS member without e-mail and birth number as data-incomplete, with a PENDING_ACTIVATION user, sending no e-mail")
+    void discoveryBringsInMemberWithoutEmailAsDataIncomplete() {
+        int orisId = nextOrisId();
+        String regNum = regNumOf(orisId);
+        Optional<EmailMessage> lastEmailBefore = loggingEmailService().getLastEmailSent();
+        stubClubMembers(memberWithoutEmail(orisId, regNum));
+
+        memberDiscoveryJob.discoverNewMembers();
+
+        SyncRecord record = enrolledRecord(orisId);
+        assertThat(record.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
+        assertThat(managementPort.getMember(memberIdOf(record)).isDataIncomplete()).isTrue();
+        assertThat(userService.findUserByAnyUsername(regNum))
                 .hasValueSatisfying(user -> assertThat(user.getAccountStatus()).isEqualTo(AccountStatus.PENDING_ACTIVATION));
         assertThat(loggingEmailService().getLastEmailSent()).isEqualTo(lastEmailBefore);
     }

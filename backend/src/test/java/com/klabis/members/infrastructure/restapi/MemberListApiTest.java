@@ -1,6 +1,7 @@
 package com.klabis.members.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
+import com.klabis.common.security.JwtParams;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.MembersWebMvcTest;
@@ -18,9 +19,14 @@ import com.klabis.sync.domain.SyncTarget;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageImpl;
@@ -28,6 +34,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -92,7 +100,7 @@ class MemberListApiTest extends MemberApiTestBase {
     }
 
     @Test
-    @DisplayName("caller with MEMBERS:MANAGE sees email, active, dataIncomplete, guardian fallback contact and the suspend template in summary items")
+    @DisplayName("caller with MEMBERS:MANAGE sees email, active, dataIncomplete and the suspend template in summary items")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
     void manageCallerSeesManagementFieldsInSummaryItems() throws Exception {
         Member adult = incompleteAdultWithEmail();
@@ -150,17 +158,18 @@ class MemberListApiTest extends MemberApiTestBase {
     }
 
     @Test
-    @DisplayName("should pass explicit page, size and sort parameters to the service")
+    @DisplayName("should pass explicit page, size and whitelisted sort parameters to the service")
     @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void shouldCallRepositoryWithCorrectSortParameters() throws Exception {
+    void shouldCallServiceWithExplicitPageSizeAndSort() throws Exception {
         when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(getApiMembers()
-                .param("page", "2")
-                .param("size", "20")
-                .param("sort", "firstName,desc")
-                .param("sort", "registrationNumber,asc"));
+                        .param("page", "2")
+                        .param("size", "20")
+                        .param("sort", "firstName,desc")
+                        .param("sort", "registrationNumber,asc"))
+                .andExpect(status().isOk());
 
         Mockito.verify(managementService).listMembers(any(MemberFilter.class), argThat(pageable ->
                 pageable.getPageNumber() == 2 &&
@@ -196,6 +205,12 @@ class MemberListApiTest extends MemberApiTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.memberSummaryResponseList[*].id")
                         .value(Matchers.contains(memberId1.toString(), memberId2.toString())))
+                .andExpect(jsonPath("$._embedded.memberSummaryResponseList[*].firstName")
+                        .value(Matchers.contains("Jan", "Petra")))
+                .andExpect(jsonPath("$._embedded.memberSummaryResponseList[*].lastName")
+                        .value(Matchers.contains("Novák", "Svobodová")))
+                .andExpect(jsonPath("$._embedded.memberSummaryResponseList[*].registrationNumber")
+                        .value(Matchers.contains("ZBM0001", "ZBM0002")))
                 .andExpect(jsonPath("$._embedded.memberSummaryResponseList[*]._links.self.href")
                         .value(Matchers.hasSize(2)))
                 .andExpect(jsonPath("$.page.size").value(10))
@@ -260,58 +275,40 @@ class MemberListApiTest extends MemberApiTestBase {
                         .param("sort", "invalidField,asc")
                 )
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value("Bad Request"))
-                .andExpect(jsonPath("$.detail").value(Matchers.containsString(
-                        "Invalid sort field")));
+                .andExpect(jsonPath("$.detail").value(Matchers.containsString("Invalid sort field")));
     }
 
-    @Test
-    @DisplayName("HAL+FORMS: user with MEMBERS:PERMISSIONS should see permissions link on active summary item")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_PERMISSIONS})
-    void userWithPermissionsAuthorityShouldSeePermissionsLinkOnActiveSummaryItem() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withActive(true)
-                .build();
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(member), PageRequest.of(0, 10), 1));
-
-        mockMvc.perform(getApiMembers())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.memberSummaryResponseList[0]._links.permissions.href")
-                        .value("http://localhost/api/users/" + memberId + "/permissions"));
+    static Stream<Arguments> permissionsLinkCases() {
+        return Stream.of(
+                argumentSet("PERMISSIONS authority, active member: link present", true, true),
+                argumentSet("PERMISSIONS authority, suspended member: no link", true, false),
+                argumentSet("no PERMISSIONS authority, active member: no link", false, true));
     }
 
-    @Test
-    @DisplayName("HAL+FORMS: user with MEMBERS:PERMISSIONS should not see permissions link on inactive summary item")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_PERMISSIONS})
-    void userWithPermissionsAuthorityShouldNotSeePermissionsLinkOnInactiveSummaryItem() throws Exception {
+    @ParameterizedTest
+    @MethodSource("permissionsLinkCases")
+    @DisplayName("HAL+FORMS: permissions link on summary item only for MEMBERS:PERMISSIONS authority and an active member")
+    void permissionsLinkIsOfferedOnlyForPermissionsAuthorityAndActiveMember(boolean hasPermissions, boolean active) throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withActive(false)
+                .withActive(active)
                 .build();
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(member), PageRequest.of(0, 10), 1));
+        listReturns(member);
+        Authority[] authorities = hasPermissions
+                ? new Authority[]{Authority.MEMBERS_READ, Authority.MEMBERS_PERMISSIONS}
+                : new Authority[]{Authority.MEMBERS_READ};
 
-        mockMvc.perform(getApiMembers())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.memberSummaryResponseList[0]._links.permissions").doesNotExist());
-    }
+        var result = mockMvc.perform(getApiMembers()
+                        .with(klabisAuthentication(JwtParams.jwtTokenParams(ADMIN_USERNAME, UUID.randomUUID())
+                                .withAuthorities(authorities))))
+                .andExpect(status().isOk());
 
-    @Test
-    @DisplayName("HAL+FORMS: user without MEMBERS:PERMISSIONS should not see permissions link on summary items")
-    @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void userWithoutPermissionsAuthorityShouldNotSeePermissionsLinkOnSummaryItems() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        Member member = MemberTestDataBuilder.aMemberWithId(memberId)
-                .withActive(true)
-                .build();
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(member), PageRequest.of(0, 10), 1));
-
-        mockMvc.perform(getApiMembers())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.memberSummaryResponseList[0]._links.permissions").doesNotExist());
+        if (hasPermissions && active) {
+            result.andExpect(jsonPath(link("permissions"))
+                    .value("http://localhost/api/users/" + memberId + "/permissions"));
+        } else {
+            result.andExpect(jsonPath("$._embedded.memberSummaryResponseList[0]._links.permissions").doesNotExist());
+        }
     }
 
 
@@ -319,38 +316,27 @@ class MemberListApiTest extends MemberApiTestBase {
         return "$._embedded.memberSummaryResponseList[0]._links." + name + ".href";
     }
 
-    @Test
-    @DisplayName("ORIS-enrolled member row carries a sync link")
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("member row carries a sync link only for an ORIS-enrolled member")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void enrolledRowCarriesSyncLink() throws Exception {
+    void syncLinkIsCarriedOnlyByEnrolledRow(boolean enrolled) throws Exception {
         UUID memberId = UUID.randomUUID();
-        Member orisMember = MemberTestDataBuilder.aMemberWithId(memberId).build();
-
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(orisMember), PageRequest.of(0, 10), 1));
-
+        listReturns(MemberTestDataBuilder.aMemberWithId(memberId).build());
         SyncTarget target = new SyncTarget(SyncEntityType.MEMBER, memberId.toString());
-        when(pairingLookup.pairingOf(target)).thenReturn(SyncPairing.ACTIVE);
+        if (enrolled) {
+            when(pairingLookup.pairingOf(target)).thenReturn(SyncPairing.ACTIVE);
+        }
 
-        mockMvc.perform(get("/api/members").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath(link("sync")).exists());
+        var result = mockMvc.perform(getApiMembers())
+                .andExpect(status().isOk());
 
-        Mockito.verify(pairingLookup, Mockito.times(1)).pairingOf(target);
+        if (enrolled) {
+            result.andExpect(jsonPath(link("sync")).exists());
+            Mockito.verify(pairingLookup, Mockito.times(1)).pairingOf(target);
+        } else {
+            result.andExpect(jsonPath("$._embedded.memberSummaryResponseList[0]._links.sync").doesNotExist());
+        }
     }
 
-    @Test
-    @DisplayName("hand-registered member row does NOT carry a sync link")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void nonEnrolledRowDoesNotCarrySyncLink() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        Member handRegisteredMember = MemberTestDataBuilder.aMemberWithId(memberId).build();
-
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(handRegisteredMember), PageRequest.of(0, 10), 1));
-
-        mockMvc.perform(get("/api/members").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.memberSummaryResponseList[0]._links.sync").doesNotExist());
-    }
 }

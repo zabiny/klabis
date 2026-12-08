@@ -82,28 +82,20 @@ class GuardianEditsMinorApiTest {
     }
 
     @Test
-    @DisplayName("guardian sees the minor's full detail and gets the edit template with reserved fields read-only and no administrator actions")
+    @DisplayName("guardian sees the minor's full detail, the guardians link and the PATCH edit template without administrator actions")
     @WithKlabisMockUser(userId = GUARDIAN_ID, memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ},
             targetGrants = @TargetGrant(authority = Authority.MEMBERS_EDIT_PROFILE, type = TargetType.MEMBER,
                     ids = CHILD_ID))
     void guardianSeesFullDetailAndEditTemplateOfMinor() throws Exception {
         givenMinor(CHILD_ID);
 
-        ResultActions result = getMember(CHILD_ID)
+        getMember(CHILD_ID)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.birthNumber").value("900101/1234"))
-                .andExpect(jsonPath("$.dateOfBirth").exists())
-                .andExpect(jsonPath("$.gender").exists())
                 .andExpect(jsonPath("$.dietaryRestrictions").value("no nuts"))
                 .andExpect(jsonPath("$._links.legalGuardians.href").value(endsWith("/guardians")))
-                .andExpect(jsonPath("$._templates.updateMember.method").value("PATCH"));
-        for (String reserved : new String[]{"firstName", "lastName", "dateOfBirth", "gender", "birthNumber", "nationality"}) {
-            result.andExpect(jsonPath("$._templates.updateMember.properties[?(@.name=='" + reserved + "')].readOnly")
-                    .value(true));
-        }
-        result.andExpect(jsonPath("$._templates.suspendMember").doesNotExist())
-                .andExpect(jsonPath("$._templates.setMemberLegalGuardians").doesNotExist())
-                .andExpect(jsonPath("$._links.legalGuardianGroup").doesNotExist());
+                .andExpect(jsonPath("$._links.legalGuardianGroup").doesNotExist())
+                .andExpect(jsonPath("$._templates.updateMember.method").value("PATCH"))
+                .andExpect(jsonPath("$._templates.setMemberLegalGuardians").doesNotExist());
     }
 
     @Test

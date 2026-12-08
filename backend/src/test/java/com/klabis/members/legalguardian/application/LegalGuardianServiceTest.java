@@ -14,7 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -107,6 +106,16 @@ class LegalGuardianServiceTest {
         }
 
         @Test
+        @DisplayName("rejects a guardian without phone before creating their user account")
+        void rejectsMissingPhone() {
+            assertThatThrownBy(() -> service.register(new LegalGuardianPort.NewLegalGuardian(
+                    "Jan", "Novák", "jan@example.com", null)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            verify(userService, never()).createUser(anyString(), any());
+            verify(legalGuardianRepository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("accepts an e-mail that only a minor member uses")
         void acceptsEmailOfMinorMember() {
             when(memberRepository.findAllByEmail("jan@example.com")).thenReturn(List.of(
@@ -116,18 +125,6 @@ class LegalGuardianServiceTest {
             when(legalGuardianRepository.save(any(LegalGuardian.class))).thenAnswer(inv -> inv.getArgument(0));
 
             assertThat(service.register(NEW_GUARDIAN).guardian().getId()).isEqualTo(USER_ID);
-        }
-
-        @Test
-        @DisplayName("rejects a guardian without phone before anything is created")
-        void rejectsMissingPhone() {
-            when(loginNumberSequence.next()).thenReturn("EXT0001");
-            when(userService.createUser(anyString(), any())).thenReturn(USER_ID);
-
-            assertThatThrownBy(() -> service.register(new LegalGuardianPort.NewLegalGuardian(
-                    "Jan", "Novák", "jan@example.com", null)))
-                    .isInstanceOf(IllegalArgumentException.class);
-            verify(legalGuardianRepository, never()).save(any());
         }
     }
 
@@ -158,15 +155,15 @@ class LegalGuardianServiceTest {
         @Test
         @DisplayName("saves the updated contact details")
         void savesUpdate() {
-            when(legalGuardianRepository.findById(USER_ID)).thenReturn(Optional.of(existingGuardian()));
             when(legalGuardianRepository.save(any(LegalGuardian.class))).thenAnswer(inv -> inv.getArgument(0));
             givenUserAccount("EXT0001");
 
+            LegalGuardian loaded = existingGuardian();
+            when(legalGuardianRepository.findById(USER_ID)).thenReturn(Optional.of(loaded));
+
             service.update(USER_ID, new LegalGuardian.UpdateLegalGuardian(null, null, null, "+420 601 000 000"));
 
-            ArgumentCaptor<LegalGuardian> saved = ArgumentCaptor.forClass(LegalGuardian.class);
-            verify(legalGuardianRepository).save(saved.capture());
-            assertThat(saved.getValue().getPhone().value()).isEqualTo("+420 601 000 000");
+            verify(legalGuardianRepository).save(loaded);
         }
 
         @Test
@@ -245,6 +242,22 @@ class LegalGuardianServiceTest {
         void rejectsAmbiguousInput() {
             assertThatThrownBy(() -> new LegalGuardianPort.GuardianInput(chosen, NEW_GUARDIAN))
                     .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("releaseForMembership")
+    class ReleaseForMembership {
+
+        @Test
+        @DisplayName("rejects a user who is not a legal guardian, e.g. an existing member")
+        void rejectsUserWhoIsNotLegalGuardian() {
+            when(legalGuardianRepository.findById(USER_ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.releaseForMembership(USER_ID))
+                    .isInstanceOf(LegalGuardianNotFoundException.class);
+
+            verify(legalGuardianRepository, never()).delete(any());
         }
     }
 }

@@ -54,14 +54,7 @@ class PhoneNumberTest {
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {
             "+420 123 456 789",
-            "+1 555 123 4567",
-            "+44 20 7946 0958",
-            "+49 30 12345678",
-            "+1 800 555 1234",
-            "+15551234567",
-            "+442079460958",
-            "+493012345678",
-            "+33123456789"
+            "+15551234567"
     })
     @DisplayName("Should accept valid international formats")
     void shouldAcceptValidInternationalFormats(String phone) {

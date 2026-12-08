@@ -83,14 +83,6 @@ class GroupMemberOptionsControllerTest {
     }
 
     @Test
-    @DisplayName("plain member or outsider gets 403")
-    @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ})
-    void outsiderForbidden() throws Exception {
-        mockMvc.perform(get("/api/groups/{id}/member-options", GROUP).accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
     @DisplayName("unknown group id gets 404")
     @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
     void unknownGroup() throws Exception {

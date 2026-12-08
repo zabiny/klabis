@@ -26,7 +26,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import static com.klabis.common.ProblemDetailAssertions.noIdentifiersInParameters;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -253,33 +255,10 @@ class MemberRegistrationApiTest extends MemberApiTestBase {
                 )
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("/errors/email-required"))
+                .andExpect(noIdentifiersInParameters())
                 .andExpect(jsonPath("$.field").value("email"));
 
         Mockito.verify(registrationService).registerMember(argThat(cmd -> cmd.email() == null));
-    }
-
-    @Test
-    @DisplayName("with a malformed birth number should return 400 typed and bound to the birth number field")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_MANAGE})
-    void shouldReturn400WithTypeAndFieldWhenBirthNumberMalformed() throws Exception {
-        mockMvc.perform(postMembers().content("""
-                        {
-                            "firstName": "Jan",
-                            "lastName": "Novák",
-                            "dateOfBirth": "1990-05-15",
-                            "nationality": "CZ",
-                            "gender": "MALE",
-                            "email": "jan@example.com",
-                            "phone": "+420777123456",
-                            "birthNumber": "12345",
-                            "address": {"street": "Hlavní 123", "city": "Praha", "postalCode": "11000", "country": "CZ"}
-                        }
-                        """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("/errors/invalid-birth-number"))
-                .andExpect(jsonPath("$.field").value("birthNumber"));
-
-        Mockito.verifyNoInteractions(registrationService);
     }
 
     @Test
@@ -302,6 +281,7 @@ class MemberRegistrationApiTest extends MemberApiTestBase {
                         """.formatted(LocalDate.now().minusYears(10), UUID.randomUUID())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("/errors/minor-cannot-take-over-guardian"))
+                .andExpect(noIdentifiersInParameters())
                 .andExpect(jsonPath("$.field").value("legalGuardianUserId"));
     }
 
@@ -326,62 +306,47 @@ class MemberRegistrationApiTest extends MemberApiTestBase {
                         """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("/errors/adult-member-cannot-have-guardians"))
+                .andExpect(noIdentifiersInParameters())
                 .andExpect(jsonPath("$.field").value("legalGuardians"));
     }
 
-    @Test
-    @DisplayName("with nationality naming no existing country should return 400 bound to the nationality field and register nobody")
-    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_MANAGE})
-    void shouldReturn400WithNationalityFieldWhenNationalityUnknown() throws Exception {
-        mockMvc.perform(postMembers().content("""
-                        {
-                            "firstName": "Jan",
-                            "lastName": "Novák",
-                            "dateOfBirth": "2005-05-15",
-                            "nationality": "QQ",
-                            "gender": "MALE",
-                            "email": "jan@example.com",
-                            "phone": "+420777123456",
-                            "address": {
-                                "street": "Hlavní 123",
-                                "city": "Praha",
-                                "postalCode": "11000",
-                                "country": "CZ"
-                            }
-                        }
-                        """)
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("/errors/invalid-nationality"))
-                .andExpect(jsonPath("$.field").value("nationality"));
-
-        Mockito.verifyNoInteractions(registrationService);
+    private static String registrationBody(String birthNumber, String nationality, String addressCountry) {
+        return """
+                {
+                    "firstName": "Jan",
+                    "lastName": "Novák",
+                    "dateOfBirth": "2005-05-15",
+                    "nationality": "%s",
+                    "gender": "MALE",
+                    "email": "jan@example.com",
+                    "phone": "+420777123456",
+                    %s
+                    "address": {"street": "Hlavní 123", "city": "Praha", "postalCode": "11000", "country": "%s"}
+                }
+                """.formatted(nationality, birthNumber == null ? "" : "\"birthNumber\": \"%s\",".formatted(birthNumber),
+                addressCountry);
     }
 
-    @Test
-    @DisplayName("with unknown address country code should return field-level error")
+    static Stream<Arguments> unresolvableValues() {
+        return Stream.of(
+                argumentSet("malformed birth number", registrationBody("12345", "CZ", "CZ"),
+                        "invalid-birth-number", "birthNumber"),
+                argumentSet("unknown nationality", registrationBody(null, "QQ", "CZ"),
+                        "invalid-nationality", "nationality"),
+                argumentSet("unknown address country", registrationBody(null, "CZ", "QQ"),
+                        "invalid-address-country", "address.country"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("unresolvableValues")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_MANAGE})
-    void shouldReturn400WithAddressCountryFieldWhenCountryUnknown() throws Exception {
-        mockMvc.perform(postMembers().content("""
-                        {
-                            "firstName": "Jan",
-                            "lastName": "Novák",
-                            "dateOfBirth": "2005-05-15",
-                            "nationality": "CZ",
-                            "gender": "MALE",
-                            "email": "jan@example.com",
-                            "phone": "+420777123456",
-                            "address": {
-                                "street": "Hlavní 123",
-                                "city": "Praha",
-                                "postalCode": "11000",
-                                "country": "QQ"
-                            }
-                        }
-                        """)
-                )
+    void shouldReturn400WithTypeAndFieldAndRegisterNobodyWhenValueUnresolvable(String body, String type, String field)
+            throws Exception {
+        mockMvc.perform(postMembers().content(body))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("/errors/invalid-address-country"))
-                .andExpect(jsonPath("$.field").value("address.country"));
+                .andExpect(jsonPath("$.type").value("/errors/" + type))
+                .andExpect(jsonPath("$.field").value(field));
+
+        Mockito.verifyNoInteractions(registrationService);
     }
 }

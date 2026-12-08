@@ -10,6 +10,10 @@ import com.klabis.members.domain.MemberFilter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import com.klabis.common.security.JwtParams;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageImpl;
@@ -18,7 +22,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
 
+import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -81,41 +89,31 @@ class MemberOrisImportEnabledApiTest {
                     .thenReturn(new PageImpl<>(List.of()));
         }
 
-        @Test
-        @DisplayName("SYNC:MANAGE held and club key held -> affordance present")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ, Authority.SYNC_MANAGE})
-        void syncManageAndKeyHeld_affordancePresent() throws Exception {
-            givenEmptyMemberList();
-            when(orisClubKeyManagementPort.isSet()).thenReturn(true);
-
-            mockMvc.perform(get("/api/members").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.importFromOris").exists())
-                    .andExpect(jsonPath("$._templates.importFromOris.method").value("POST"));
+        static Stream<Arguments> authorityAndKey() {
+            return Stream.of(
+                    argumentSet("SYNC:MANAGE and club key held", Authority.SYNC_MANAGE, true, true),
+                    argumentSet("SYNC:MANAGE held, no club key", Authority.SYNC_MANAGE, false, false),
+                    argumentSet("club key held, no SYNC:MANAGE", Authority.MEMBERS_READ, true, false),
+                    argumentSet("neither SYNC:MANAGE nor club key", Authority.MEMBERS_READ, false, false));
         }
 
-        @Test
-        @DisplayName("SYNC:MANAGE held but no club key held -> affordance absent")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ, Authority.SYNC_MANAGE})
-        void syncManageHeldButNoKey_affordanceAbsent() throws Exception {
+        @ParameterizedTest
+        @MethodSource("authorityAndKey")
+        void importFromOrisAffordanceFollowsAuthorityAndKey(Authority extra, boolean keySet, boolean expectedPresent)
+                throws Exception {
             givenEmptyMemberList();
-            when(orisClubKeyManagementPort.isSet()).thenReturn(false);
+            when(orisClubKeyManagementPort.isSet()).thenReturn(keySet);
 
-            mockMvc.perform(get("/api/members").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.importFromOris").doesNotExist());
-        }
+            var result = mockMvc.perform(get("/api/members").accept(MediaTypes.HAL_FORMS_JSON)
+                            .with(klabisAuthentication(JwtParams.jwtTokenParams("ZBM0102", UUID.randomUUID())
+                                    .withAuthorities(Authority.MEMBERS_READ, extra))))
+                    .andExpect(status().isOk());
 
-        @Test
-        @DisplayName("club key held but no SYNC:MANAGE -> affordance absent")
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_READ)
-        void keyHeldButNoSyncManage_affordanceAbsent() throws Exception {
-            givenEmptyMemberList();
-            when(orisClubKeyManagementPort.isSet()).thenReturn(true);
-
-            mockMvc.perform(get("/api/members").accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.importFromOris").doesNotExist());
+            if (expectedPresent) {
+                result.andExpect(jsonPath("$._templates.importFromOris.method").value("POST"));
+            } else {
+                result.andExpect(jsonPath("$._templates.importFromOris").doesNotExist());
+            }
         }
     }
 }

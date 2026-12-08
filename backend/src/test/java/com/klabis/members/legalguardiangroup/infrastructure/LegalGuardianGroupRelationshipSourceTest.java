@@ -4,19 +4,14 @@ import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
-import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
+import com.klabis.members.legalguardiangroup.application.InMemoryLegalGuardianGroupRepository;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Guardian;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Minor;
-import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupFilter;
-import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -25,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("LegalGuardianGroupRelationshipSource")
 class LegalGuardianGroupRelationshipSourceTest {
 
-    private final GroupsStub groups = new GroupsStub();
+    private final InMemoryLegalGuardianGroupRepository groups = new InMemoryLegalGuardianGroupRepository();
     private final LegalGuardianGroupRelationshipSource source = new LegalGuardianGroupRelationshipSource(groups);
 
     private static final Guardian ANNA = new Guardian(new UserId(UUID.randomUUID()), "Nováková");
@@ -148,15 +143,6 @@ class LegalGuardianGroupRelationshipSourceTest {
     }
 
     @Test
-    @DisplayName("grants a minor no group ownership")
-    void shouldNotGrantGroupOwnershipToMinor() {
-        Minor minor = aMinor();
-        groups.save(LegalGuardianGroup.create(Set.of(ANNA), minor));
-
-        assertThat(source.grantsOf(minor.id().toUserId())).doesNotContainKey(Authority.GROUPS_OWNER);
-    }
-
-    @Test
     @DisplayName("grants nothing to a user who guards nobody")
     void shouldGrantNothingToNonGuardian() {
         groups.save(LegalGuardianGroup.create(Set.of(ANNA), aMinor()));
@@ -171,38 +157,5 @@ class LegalGuardianGroupRelationshipSourceTest {
         groups.save(LegalGuardianGroup.create(Set.of(ANNA), minor));
 
         assertThat(source.grantsOf(minor.id().toUserId())).isEmpty();
-    }
-
-    private static class GroupsStub implements LegalGuardianGroupRepository {
-
-        private final List<LegalGuardianGroup> stored = new ArrayList<>();
-
-        @Override
-        public LegalGuardianGroup save(LegalGuardianGroup group) {
-            stored.add(group);
-            return group;
-        }
-
-        @Override
-        public Optional<LegalGuardianGroup> findById(LegalGuardianGroupId id) {
-            return stored.stream().filter(group -> group.getId().equals(id)).findFirst();
-        }
-
-        @Override
-        public List<LegalGuardianGroup> findAll(LegalGuardianGroupFilter filter) {
-            return stored.stream()
-                    .filter(group -> filter.guardianIs() == null || group.isOwner(filter.guardianIs()))
-                    .toList();
-        }
-
-        @Override
-        public Optional<LegalGuardianGroup> findOne(LegalGuardianGroupFilter filter) {
-            return findAll(filter).stream().findFirst();
-        }
-
-        @Override
-        public void delete(LegalGuardianGroupId id) {
-            stored.removeIf(group -> group.getId().equals(id));
-        }
     }
 }

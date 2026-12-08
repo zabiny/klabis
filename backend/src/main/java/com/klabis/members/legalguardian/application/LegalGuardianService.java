@@ -5,6 +5,7 @@ import com.klabis.common.users.UserId;
 import com.klabis.common.users.UserService;
 import com.klabis.members.domain.EmailAddress;
 import com.klabis.members.domain.MemberRepository;
+import com.klabis.members.domain.PhoneNumber;
 import com.klabis.members.legalguardian.domain.LegalGuardian;
 import com.klabis.members.legalguardian.domain.LegalGuardianEmailAlreadyInUseException;
 import com.klabis.members.legalguardian.domain.LegalGuardianRepository;
@@ -37,6 +38,7 @@ class LegalGuardianService implements LegalGuardianPort {
     @Override
     public LegalGuardianProfile register(NewLegalGuardian command) {
         String email = EmailAddress.of(command.email()).value();
+        String phone = PhoneNumber.of(command.phone()).value();
         requireEmailNotInUse(email, null);
 
         String loginName = loginNumberSequence.next();
@@ -44,7 +46,7 @@ class LegalGuardianService implements LegalGuardianPort {
 
         LegalGuardian guardian = legalGuardianRepository.save(LegalGuardian.create(
                 new LegalGuardian.CreateLegalGuardian(userId, command.firstName(), command.lastName(),
-                        email, command.phone())));
+                        email, phone)));
         return new LegalGuardianProfile(guardian, loginName);
     }
 

@@ -85,28 +85,15 @@ class SelfRelationshipSourceTest {
         }
     }
 
-    @Test
-    @DisplayName("grants a member turning 18 today notification settings management")
-    void shouldGrantNotificationSettingsToMemberTurningEighteenToday() {
-        UserId userId = givenMemberBornOn(LocalDate.now().minusYears(18));
+    @ParameterizedTest(name = "member turning 18 in {0} day(s): profile editing and notification settings granted = {1}")
+    @CsvSource({"0, true", "1, false"})
+    void shouldGrantAdultAuthoritiesFromTheDayOfTurningEighteen(int daysUntilEighteenthBirthday, boolean granted) {
+        UserId userId = givenMemberBornOn(LocalDate.now().minusYears(18).plusDays(daysUntilEighteenthBirthday));
 
-        assertThat(source().grantsOf(userId)).containsKey(Authority.NOTIFICATIONS_MANAGE_SETTINGS);
-    }
+        var grants = source().grantsOf(userId);
 
-    @Test
-    @DisplayName("grants a member turning 18 today profile editing")
-    void shouldGrantMemberTurningEighteenToday() {
-        UserId userId = givenMemberBornOn(LocalDate.now().minusYears(18));
-
-        assertThat(source().grantsOf(userId)).containsKey(Authority.MEMBERS_EDIT_PROFILE);
-    }
-
-    @Test
-    @DisplayName("grants no profile editing to a member turning 18 tomorrow")
-    void shouldGrantNoEditToMemberTurningEighteenTomorrow() {
-        UserId userId = givenMemberBornOn(LocalDate.now().minusYears(18).plusDays(1));
-
-        assertThat(source().grantsOf(userId)).doesNotContainKey(Authority.MEMBERS_EDIT_PROFILE);
+        assertThat(grants.containsKey(Authority.MEMBERS_EDIT_PROFILE)).isEqualTo(granted);
+        assertThat(grants.containsKey(Authority.NOTIFICATIONS_MANAGE_SETTINGS)).isEqualTo(granted);
     }
 
     @Test

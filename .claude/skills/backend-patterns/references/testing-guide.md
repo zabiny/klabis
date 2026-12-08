@@ -5,7 +5,7 @@ Test levels, mocking rules and per-layer conventions. Controller tests (`@<Modul
 
 ## Contents
 - Test levels & placement
-- Per-layer tests (domain, service, repository, memento, converter)
+- Per-layer tests (domain, service, repository)
 - `@KlabisModuleTest`, `@CrossModuleTest`
 - Security: `@WithKlabisMockUser`
 - Test data
@@ -17,11 +17,12 @@ Each behaviour is tested **once, at the lowest level that can verify it**.
 
 | Level | Scope | Backend | Frontend |
 |-------|-------|---------|----------|
-| Unit | Confined to one module, with or without Spring | domain/service tests (no Spring), `@DataJdbcTest`, converter tests, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` | component, hook and util tests |
+| Unit | Confined to one module, with or without Spring | domain/service tests (no Spring), `@DataJdbcTest`, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` | component, hook and util tests |
 | Integration | Backend: real application/domain logic of >1 module. Frontend: Page tests | `@CrossModuleTest`, `@KlabisModuleTest` with business modules in `extraIncludes` / `ALL_DEPENDENCIES` | page tests |
 | End-to-end | Backend + frontend together | — | playwright-bdd scenarios in `frontend/e2e` |
 
 Rules:
+- **Test only public entry points.** A test calls an entry point of its layer: aggregate or value object, primary port (service), repository adapter, controller (REST API), listener. Converters, mappers, mementos and other internal helpers get no dedicated test; they are verified through the entry point that uses them (request/response mapping in the `@<Module>WebMvcTest`, persistence round-trip in the repository test). Tests must survive replacing such a class.
 - **Most tests are unit tests.** Business rules, invariants, validation, edge cases, error branches, security (401/403), response shape and HAL links/affordances all belong at unit level.
 - **Mock only boundaries.** A unit test may mock only:
   - layer boundaries inside the module: secondary ports (repositories, `@Port`) in application tests and primary ports in REST adapter tests. The real implementation behind the mock (e.g. the repository adapter) gets its own unit test.
@@ -34,7 +35,7 @@ Rules:
   - An end-to-end test verifies only that a user journey works through UI + API. No validation messages, authorization matrix or field-by-field checks.
 - Before writing a higher-level test, name what it verifies that no lower-level test can. If nothing, don't write it.
 - **Don't test what the compiler or a framework generates.** No tests of record `equals`/`hashCode`/`toString`, MapStruct null guards, Spring property binding, Spring `Pageable` handling or a one-line delegation. Keep equality tests only for a hand-written `equals`.
-- **Relationship rules live in `*RelationshipSource` tests.** In a `@<Module>WebMvcTest`, `@WithKlabisMockUser(targetGrants = …)` emulates the grant. The slice therefore cannot tell a guardian, a group owner or an adult editing their own profile apart, and it never reads the date of birth. Test who gets which grant (minor, turning 18, guardian, group owner) in the relationship source; the slice needs one test per grant shape.
+- **Relationship rules live in `*RelationshipSource` tests** — the one exception to the entry-point rule. In a `@<Module>WebMvcTest`, `@WithKlabisMockUser(targetGrants = …)` emulates the grant. The slice therefore cannot tell a guardian, a group owner or an adult editing their own profile apart, and it never reads the date of birth. Test who gets which grant (minor, turning 18, guardian, group owner) in the relationship source; the slice needs one test per grant shape.
 - **Matrices are one parameterized test.** 400 per invalid field, 401 per endpoint, 403 per required authority → one `@ParameterizedTest` with a readable `name`. Assert the error's field key, not the localized message text.
 - **Test data does not depend on the date.** Builder defaults are an adult with a fixed date of birth. Build minors and age boundaries relative to `LocalDate.now()` (or a fixed clock where the code takes one). Never hard-code a birth year that makes someone a minor.
 - **A new Spring context needs a reason.** Every distinct combination of `@MockitoBean`, `@Import` or properties in a Spring test starts a new context, so prefer the shared ones. Don't `@MockitoBean` a class of the module under test in an integration test.
@@ -43,7 +44,7 @@ Rules:
 |-----------|-----------|-------|---------|
 | Domain and value object | plain JUnit | Unit | Business rules, invariants, state transitions |
 | Service | `@ExtendWith(MockitoExtension.class)` | Unit | Orchestration; repositories and foreign ports mocked |
-| Repository | `@DataJdbcTest` | Unit | CRUD, custom queries |
+| Repository | `@DataJdbcTest` | Unit | Persistence round-trip (incl. memento mapping), domain event publication on save, custom queries |
 | Controller (REST adapter) | `@<Module>WebMvcTest` → `testing-webmvc.md` | Unit | HTTP status, request mapping, security (401/403), HAL links/affordances incl. postprocessors |
 | Single-module Spring | `@KlabisModuleTest` | Unit | What needs real wiring inside the module (transactions, listeners, persistence + application together) |
 | Cross-module | `@CrossModuleTest` | Integration | Flows crossing module boundaries |
@@ -59,13 +60,8 @@ Rules:
   @ActiveProfiles("test")
   ```
   `includeFilters` is needed because the adapters carry jMolecules' own `@Repository`. Autowire the `*RepositoryAdapter`, not the Spring Data interface.
-- **Memento:** every memento gets a round-trip test (`MemberMementoTest`): `from(aggregate).toAggregate()` equals the original by `usingRecursiveComparison()`, once with all optional fields set and once with them empty.
-- **Converter:** use a plain Spring context with only the generated impl, no MVC slice. Cover the relevant domain states (active/suspended, adult/minor, optional fields present or absent).
-  ```java
-  @ExtendWith(SpringExtension.class)
-  @Import({MemberDetailsConverterImpl.class})
-  class MemberMappingTests { @Autowired MemberDetailsConverter detailsConverter; … }
-  ```
+  Every aggregate gets a round-trip test here: save, read back, compare by `usingRecursiveComparison()`, once with all optional fields set and once with them empty (`MemberRepositoryTest.RoundTrip`). This covers the memento mapping; no separate memento test.
+  The repository test also asserts that saving publishes the aggregate's pending domain events and clears them (`@RecordApplicationEvents` + `ApplicationEvents`, `MemberRepositoryTest.DomainEvents`). A higher-layer test that only sees a listener's effect is not enough.
 
 ## Single-module Spring Tests (`@KlabisModuleTest`)
 

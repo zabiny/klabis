@@ -1,6 +1,7 @@
 package com.klabis.members.legalguardiangroup;
 
 import com.klabis.CleanupTestData;
+import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.users.UserId;
 import com.klabis.members.application.ManagementPort;
@@ -20,11 +21,9 @@ import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.modulith.test.EnableScenarios;
 import org.springframework.modulith.test.Scenario;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -34,9 +33,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
+@KlabisModuleTest(extraIncludes = "sync")
 @EnableScenarios
-@ActiveProfiles("test")
 @Import(TestApplicationConfiguration.class)
 @CleanupTestData
 @DisplayName("Suspended guardian is removed from groups with another guardian (integration)")

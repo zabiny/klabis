@@ -9,14 +9,21 @@ import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Guardian;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Minor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @DisplayName("LegalGuardianCascadeAdapter")
 class LegalGuardianCascadeAdapterTest {
@@ -61,31 +68,30 @@ class LegalGuardianCascadeAdapterTest {
                 .containsExactlyInAnyOrder(CHILD_A, CHILD_B);
     }
 
-    @Test
-    @DisplayName("rejects a group that has another guardian")
-    void rejectsGroupWithAnotherGuardian() {
-        LegalGuardianGroup group = group(Set.of(GUARDIAN, OTHER_GUARDIAN), CHILD_A);
-        repository.save(group);
-
-        assertThatThrownBy(() -> adapter.minorsOfSoleGuardianGroups(GUARDIAN, Set.of(group.getId())))
-                .isInstanceOf(NotSoleGuardianGroupException.class);
+    static Stream<Arguments> groupsNotSolelyGuardedByMember() {
+        return Stream.of(
+                arguments(Named.<Function<InMemoryLegalGuardianGroupRepository, LegalGuardianGroupId>>of(
+                        "group with another guardian",
+                        repo -> saved(repo, group(Set.of(GUARDIAN, OTHER_GUARDIAN), CHILD_A)))),
+                arguments(Named.<Function<InMemoryLegalGuardianGroupRepository, LegalGuardianGroupId>>of(
+                        "group of someone else",
+                        repo -> saved(repo, group(Set.of(OTHER_GUARDIAN), CHILD_A)))),
+                arguments(Named.<Function<InMemoryLegalGuardianGroupRepository, LegalGuardianGroupId>>of(
+                        "unknown group",
+                        repo -> new LegalGuardianGroupId(UUID.randomUUID()))));
     }
 
-    @Test
-    @DisplayName("rejects a group of someone else")
-    void rejectsForeignGroup() {
-        LegalGuardianGroup group = group(Set.of(OTHER_GUARDIAN), CHILD_A);
+    private static LegalGuardianGroupId saved(InMemoryLegalGuardianGroupRepository repository, LegalGuardianGroup group) {
         repository.save(group);
-
-        assertThatThrownBy(() -> adapter.minorsOfSoleGuardianGroups(GUARDIAN, Set.of(group.getId())))
-                .isInstanceOf(NotSoleGuardianGroupException.class);
+        return group.getId();
     }
 
-    @Test
-    @DisplayName("rejects an unknown group")
-    void rejectsUnknownGroup() {
-        LegalGuardianGroupId unknown = new LegalGuardianGroupId(UUID.randomUUID());
-        assertThatThrownBy(() -> adapter.minorsOfSoleGuardianGroups(GUARDIAN, Set.of(unknown)))
+    @ParameterizedTest
+    @MethodSource("groupsNotSolelyGuardedByMember")
+    void rejectsGroupNotSolelyGuardedByMember(Function<InMemoryLegalGuardianGroupRepository, LegalGuardianGroupId> givenGroup) {
+        LegalGuardianGroupId groupId = givenGroup.apply(repository);
+
+        assertThatThrownBy(() -> adapter.minorsOfSoleGuardianGroups(GUARDIAN, Set.of(groupId)))
                 .isInstanceOf(NotSoleGuardianGroupException.class);
     }
 }

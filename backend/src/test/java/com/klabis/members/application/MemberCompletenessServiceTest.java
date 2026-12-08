@@ -65,9 +65,9 @@ class MemberCompletenessServiceTest {
     @Test
     @DisplayName("does not resolve given guardians for an adult")
     void skipsGivenGuardiansOfAdult() {
-        service.missingData(adult(), Set.of(GUARDIAN));
+        assertThat(service.missingData(adult(), Set.of(GUARDIAN))).doesNotContain(MissingDataItem.GUARDIAN);
 
-        verify(guardianContactResolver, never()).resolve(any());
+        verifyNoInteractions(guardianContactResolver);
     }
 
     @Test
