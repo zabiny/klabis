@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {QueryClientProvider} from '@tanstack/react-query';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, useLocation} from 'react-router-dom';
 import {vi} from 'vitest';
 import {HalRouteContext} from '../../contexts/halRouteContext.ts';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
@@ -10,6 +10,7 @@ import {HalFormProvider} from '../../contexts/HalFormContext';
 import {
     createTestQueryClient,
     halRouteValue,
+    LocationProbe,
     stubFetch as stubWriteFetch,
     ToastProbe,
 } from '../../__mocks__/halDialogTest.tsx';
@@ -53,6 +54,8 @@ const itemResource = (extra: Record<string, unknown> = {}): HalResponse => ({
     ...extra,
 } as HalResponse);
 
+const SearchProbe = () => <span data-testid="search">{useLocation().search}</span>;
+
 const renderPage = (resource: HalResponse) => {
     render(
         <QueryClientProvider client={createTestQueryClient()}>
@@ -62,6 +65,8 @@ const renderPage = (resource: HalResponse) => {
                         <HalRouteContext.Provider value={halRouteValue(resource, '/calendar-items/7')}>
                             <CalendarItemDetailPage/>
                             <ToastProbe/>
+                            <LocationProbe/>
+                            <SearchProbe/>
                         </HalRouteContext.Provider>
                     </HalFormProvider>
                 </ToastProvider>
@@ -190,5 +195,7 @@ describe('CalendarItemDetailPage update and delete', () => {
         expect(url).toBe('/api/calendar-items/7');
         expect(init.method).toBe('DELETE');
         await waitFor(() => expect(screen.queryByTestId('modal-title')).not.toBeInTheDocument());
+        expect(screen.getByTestId('location').textContent).toBe('/calendar-items');
+        expect(screen.getByTestId('search')).toHaveTextContent('?referenceDate=2025-06-10');
     });
 });
