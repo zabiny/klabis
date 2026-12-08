@@ -18,7 +18,10 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -105,9 +108,12 @@ class TaggingService implements TaggingPort {
     @Transactional
     @Override
     public void changeTags(TaggableRef object, Set<TagId> selected) {
-        requireTagsForType(selected, object.type());
         Set<TagId> assignable = assignableTags(object.type());
-        if (assignable.isEmpty() || !assignable.containsAll(selected)) {
+        if (assignable.isEmpty()) {
+            throw new InsufficientAuthorityException(Authority.TAGS_ASSIGN.getValue());
+        }
+        requireTagsForType(selected, object.type());
+        if (!assignable.containsAll(selected)) {
             throw new InsufficientAuthorityException(Authority.TAGS_ASSIGN.getValue());
         }
         // Tags outside the assignable set stay attached, so saving never drops another group's tag.
@@ -157,12 +163,18 @@ class TaggingService implements TaggingPort {
     public Map<TaggableRef, List<TagView>> tagsOf(Set<TaggableRef> objects) {
         Map<TaggableRef, Set<TagId>> attached = tagRepository.findAttachedTagIds(objects);
         Set<TagId> allTagIds = attached.values().stream().flatMap(Set::stream).collect(Collectors.toSet());
-        List<TagView> byName = tagRepository.findAll(TagFilter.all().withIdIn(uuids(allTagIds))).stream()
+        Map<TagId, TagView> viewsById = tagRepository.findAll(TagFilter.all().withIdIn(uuids(allTagIds))).stream()
                 .map(TaggingService::toView)
-                .toList();
+                .collect(Collectors.toMap(TagView::id, view -> view, (a, b) -> a, LinkedHashMap::new));
+        Map<TagId, Integer> rank = new HashMap<>();
+        viewsById.keySet().forEach(id -> rank.put(id, rank.size()));
         return attached.entrySet().stream().collect(Collectors.toUnmodifiableMap(
                 Map.Entry::getKey,
-                entry -> byName.stream().filter(view -> entry.getValue().contains(view.id())).toList()));
+                entry -> entry.getValue().stream()
+                        .filter(rank::containsKey)
+                        .sorted(Comparator.comparing(rank::get))
+                        .map(viewsById::get)
+                        .toList()));
     }
 
     private void requireTagsForType(Set<TagId> selected, TaggableType type) {

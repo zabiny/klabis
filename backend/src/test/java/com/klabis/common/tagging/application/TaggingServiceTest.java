@@ -301,7 +301,6 @@ class TaggingServiceTest {
             allTagsExist();
             when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(false);
             when(authorizationEvaluator.targetIdsOf(Authority.TAGS_ASSIGN, TargetType.TAG)).thenReturn(Set.of());
-            selectionResolves();
 
             assertThatThrownBy(() -> service().changeTags(event, Set.of()))
                     .isInstanceOf(InsufficientAuthorityException.class);
@@ -309,8 +308,22 @@ class TaggingServiceTest {
         }
 
         @Test
+        @DisplayName("changeTags() denies a user with nothing assignable before revealing unknown tags")
+        void shouldDenyBeforeValidatingTags() {
+            allTagsExist();
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(false);
+            when(authorizationEvaluator.targetIdsOf(Authority.TAGS_ASSIGN, TargetType.TAG)).thenReturn(Set.of());
+
+            assertThatThrownBy(() -> service().changeTags(event, Set.of(TagId.generate())))
+                    .isInstanceOf(InsufficientAuthorityException.class);
+            verify(tagRepository, never()).replaceAttachments(any(), any());
+        }
+
+        @Test
         @DisplayName("changeTags() rejects an unknown tag as invalid")
         void shouldRejectUnknownTag() {
+            allTagsExist();
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(true);
             TagId unknown = TagId.generate();
             when(tagRepository.findAll(TagFilter.all().withIdIn(Set.of(unknown.uuid())))).thenReturn(List.of());
 
@@ -322,6 +335,8 @@ class TaggingServiceTest {
         @Test
         @DisplayName("changeTags() rejects a tag that does not list the object type as invalid")
         void shouldRejectTagNotListingType() {
+            allTagsExist();
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(true);
             selectionResolves(calendarOnly);
 
             assertThatThrownBy(() -> service().changeTags(event, Set.of(calendarOnly.getId())))
