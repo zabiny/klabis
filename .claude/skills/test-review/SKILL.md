@@ -70,7 +70,7 @@ Apply the fixes directly only with the `apply` argument or when the user explici
 
 - Backend tests follow `backend-patterns`; frontend tests follow `frontend/CLAUDE.md` Testing; E2E follows `frontend/e2e/README.md` and `gherkin-bdd` (delegate E2E work to the `e2e-tester` agent). A removed scenario goes into the feature's "Not automated" header with the test that now covers it.
 - Never change production code. A move that needs a production change (missing accessible name, untestable seam) is reported instead.
-- Write the lower-level test first and make it pass, then remove or slim the higher-level one.
+- Write the lower-level test first and make it pass, then remove or slim the higher-level one. Never remove a test whose behaviour no same-or-lower-level test asserts (`references/criteria.md`, Removal); before finishing, list every removed test method with its replacement.
 - Run tests only via the `test-runner` agent, foreground, one module at a time, never Gradle in parallel. E2E needs a running instance (`./runLocalEnvironment.sh`, check ports 8443/3000 first).
 
 ## Additional Resources

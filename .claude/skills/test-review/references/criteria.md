@@ -42,6 +42,8 @@ For each test (method, `it`, `Scenario`):
 
 A test may **split**: some assertions move down, a thin journey stays.
 
+**Removal needs a replacement at the same or lower level.** Remove or slim a test only when another test at the same or lower level asserts the same behaviour, including the same inputs and boundary values (a parameterized row counts only if that exact input is among the rows). Name that test in `action`. Coverage only through a higher layer (e.g. a listener's effect in a module test instead of event publication in the repository test) does not count: write the replacement first. A test of framework or generated behaviour may go without replacement only when the user agrees explicitly; mark it `remove (no replacement: <reason>)`.
+
 Never propose a move that needs mocking a class of the module under test, a new Spring context without reason, or asserting localized message text instead of field keys.
 
 ## B. Construction
@@ -74,7 +76,7 @@ One entry per candidate:
   asserts: <one sentence>
   problem: <what is wrong; for placement: current → target layer>
   target: <concrete test class/file, new or existing>
-  action: move | split (<what stays>) | remove (duplicate of <test>) | rewrite
+  action: move | split (<what stays>) | remove (duplicate of <same-or-lower-level test>) | remove (no replacement: <reason>) | rewrite
   why: <deciding code and why the target exercises it for real>
 ```
 
