@@ -209,6 +209,8 @@ paths:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1members'
   /api/training-groups/{id}/members/{memberId}:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1members~1{memberId}'
+  /api/training-groups/{id}/members/{memberId}/move:
+    $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1members~1{memberId}~1move'
   /api/training-groups/{id}/trainers:
     $ref: './groups.yaml#/paths/~1api~1training-groups~1{id}~1trainers'
   /api/training-groups/{id}/trainers/{memberId}:

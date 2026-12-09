@@ -4,6 +4,7 @@ import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
 import com.klabis.common.users.Authority;
+import com.klabis.groups.MemberMovedBetweenTrainingGroupsEvent;
 import com.klabis.groups.MemberPlacedInTrainingGroupEvent;
 import com.klabis.groups.PlacementKind;
 import com.klabis.groups.TrainingGroupId;
@@ -116,6 +117,17 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
     public void addTrainee(MemberId memberId, PlacementKind kind, @Nullable MemberId actor) {
         addMember(memberId);
         registerEvent(new MemberPlacedInTrainingGroupEvent(memberId, id, getName(), Set.copyOf(getTrainers()), actor, kind));
+    }
+
+    /**
+     * The caller removes the member from {@code from} itself; this group only records the placement together
+     * with the snapshot of the group left behind.
+     */
+    public void addMovedTrainee(MemberId memberId, @Nullable MemberId actor, TrainingGroup from) {
+        Assert.notNull(from, "Previous group is required");
+        addMember(memberId);
+        registerEvent(new MemberMovedBetweenTrainingGroupsEvent(memberId, actor, id, getName(),
+                Set.copyOf(getTrainers()), from.getId(), from.getName(), Set.copyOf(from.getTrainers())));
     }
 
     /**

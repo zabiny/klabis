@@ -55,13 +55,13 @@
 
 ## 3. Move a trainee to another group
 
-- [ ] 3.1 API spec (D4):
+- [x] 3.1 API spec (D4):
   - Operation `moveTrainingGroupMember` with `MoveTrainingGroupMemberRequest`, `x-klabis-authority: [GROUPS_TRAINING, GROUPS_OWNER]` and `x-klabis-target-id: GROUP`.
   - Item template `moveTrainingGroupMember` with inline options per row: other groups, minus the groups the trainee trains.
   - Error responses 400 and 422 as in the design.
   - Regenerate.
   - Verify with `./gradlew openapiBundle -PopenapiCheck` and compilation.
-- [ ] 3.2 Domain, service and controller (D1, D4):
+- [x] 3.2 Domain, service and controller (D1, D4):
   - `TrainingGroup.addMovedTrainee(member, actor, from)` registers `MemberMovedBetweenTrainingGroupsEvent` with the snapshots of both groups.
   - The port method takes the actor.
   - The move runs in one transaction.
@@ -70,8 +70,8 @@
     - service tests, including that a rollback leaves the member in the old group;
     - a module test asserting the published event;
     - `@WebMvcTest`s for a trainer of the group, a trainer of another group (403, no template), GROUPS:TRAINING, and inline options that exclude the current group and the groups the trainee trains.
-- [ ] 3.3 Frontend: "Přeřadit do jiné skupiny" row action opening the template dialog. Verify with page unit tests (action shown only with the template, dialog offers the template options, refresh after save), then run `npm run lint` and `npm run build`.
-- [ ] 3.4 E2E (trainer created through API fixtures): scenarios for "Moving A Trainee To Another Training Group" (a trainer moves a trainee, a trainer of another group sees no action), "Members Outside The Age Range Are Marked" and the trainer part of "Training Groups Page". Verify by running them locally.
+- [x] 3.3 Frontend: "Přeřadit do jiné skupiny" row action opening the template dialog. Verify with page unit tests (action shown only with the template, dialog offers the template options, refresh after save), then run `npm run lint` and `npm run build`.
+- [x] 3.4 E2E (trainer created through API fixtures): scenarios for "Moving A Trainee To Another Training Group" (a trainer moves a trainee, a trainer of another group sees no action), "Members Outside The Age Range Are Marked" and the trainer part of "Training Groups Page". Verify by running them locally.
 
 ## 4. Notifications about placement
 

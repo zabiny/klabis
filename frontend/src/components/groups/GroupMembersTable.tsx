@@ -6,7 +6,7 @@ import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import {MemberNameWithRegNumber} from '../members/MemberNameWithRegNumber.tsx';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {labels} from '../../localization';
-import {UserMinus} from 'lucide-react';
+import {ArrowRightLeft, UserMinus} from 'lucide-react';
 import type {HalResourceLinks} from '../../api';
 import {toHref} from '../../api/hateoas.ts';
 
@@ -19,6 +19,8 @@ export interface GroupMemberRow {
     badge?: ReactElement;
     removeAriaLabel?: string;
     onRemove?: () => void;
+    moveAriaLabel?: string;
+    onMove?: () => void;
 }
 
 interface GroupMembersTableProps {
@@ -69,6 +71,16 @@ export const GroupMembersTable = ({members, emptyMessage, linkMembers = false}: 
                             </td>
                             <td className="px-4 py-3 text-text-secondary">{formatDate(member.joinedAt)}</td>
                             <td className="px-4 py-3 text-right">
+                                {member.onMove && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label={member.moveAriaLabel}
+                                        onClick={member.onMove}
+                                    >
+                                        <ArrowRightLeft className="w-4 h-4"/>
+                                    </Button>
+                                )}
                                 {member.onRemove && (
                                     <Button
                                         variant="ghost"

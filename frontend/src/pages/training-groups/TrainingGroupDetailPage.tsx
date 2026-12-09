@@ -48,6 +48,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     const addMemberDialog = useTemplateDialog({fieldsFactory: addMemberFactory});
     const removeMemberDialog = useTemplateDialog();
     const addTrainerDialog = useTemplateDialog({fieldsFactory: addTrainerFactory});
+    const moveMemberDialog = useTemplateDialog();
     const removeTrainerDialog = useTemplateDialog();
     const deleteDialog = useTemplateDialog({
         onSubmitSuccess: () => navigate('/training-groups'),
@@ -56,6 +57,13 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     const openRemoveMember = (action: HalTemplateAction) => {
         removeMemberDialog.open(action, {
             title: (template) => template.title ?? labels.templates.removeTrainingGroupMember,
+        });
+    };
+
+    const openMoveMember = (action: HalTemplateAction) => {
+        moveMemberDialog.open(action, {
+            title: (template) => template.title ?? labels.templates.moveTrainingGroupMember,
+            successMessage: labels.ui.savedSuccessfully,
         });
     };
 
@@ -176,6 +184,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                     members={members.map((member) => {
                         const removeMemberAction = halResource(member).template('removeTrainingGroupMember');
                         const canRemove = removeMemberAction !== undefined && member._links?.self !== undefined;
+                        const moveMemberAction = halResource(member).template('moveTrainingGroupMember');
                         const range = resourceData.ageRange;
                         const showOutsideAge = member.outsideAgeRange === true;
                         return {
@@ -191,6 +200,8 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                             joinedAt: member.joinedAt ?? '',
                             memberLink: member._links?.member,
                             removeAriaLabel: labels.templates.removeTrainingGroupMember,
+                            moveAriaLabel: labels.templates.moveTrainingGroupMember,
+                            onMove: moveMemberAction ? () => openMoveMember(moveMemberAction) : undefined,
                             onRemove: canRemove && removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
                         };
                     })}
@@ -199,6 +210,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
 
             {addMemberDialog.dialog}
             {removeMemberDialog.dialog}
+            {moveMemberDialog.dialog}
             {addTrainerDialog.dialog}
             {removeTrainerDialog.dialog}
             {deleteDialog.dialog}

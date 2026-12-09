@@ -6,14 +6,15 @@ import com.klabis.common.authorization.TargetType;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsInlineOption;
 import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
-import com.klabis.groups.infrastructure.restapi.*;
 import com.klabis.groups.TrainingGroupId;
+import com.klabis.groups.infrastructure.restapi.*;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
@@ -23,9 +24,12 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.members.infrastructure.restapi.MembersApi;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
-import org.springframework.hateoas.CollectionModel;
 import org.jspecify.annotations.Nullable;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.Affordance;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.server.ExposesResourceFor;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
@@ -35,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -118,7 +123,8 @@ class TrainingGroupController implements TrainingGroupsApi {
 
         HalResponseContext.setDomain(group);
         HalResponseContext.setDeferredContext(TrainingGroupItemContext.class,
-                () -> new TrainingGroupItemContext(group, hasTrainingAuthority));
+                () -> new TrainingGroupItemContext(group, hasTrainingAuthority,
+                        trainingGroupManagementService.listTrainingGroups()));
         return ResponseEntity.ok(response);
     }
 
@@ -164,6 +170,15 @@ class TrainingGroupController implements TrainingGroupsApi {
         TrainingGroupId groupId = new TrainingGroupId(id);
         MemberId memberToRemove = new MemberId(memberId);
         trainingGroupManagementService.removeMemberFromTrainingGroup(groupId, memberToRemove);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> moveTrainingGroupMember(UUID id, UUID memberId,
+                                                        MoveTrainingGroupMemberRequest request,
+                                                        @ActingUser CurrentUserData currentUser) {
+        trainingGroupManagementService.moveTrainingGroupMember(new TrainingGroupId(id), new MemberId(memberId),
+                new TrainingGroupId(request.targetGroupId()), currentUser.memberId());
         return ResponseEntity.noContent().build();
     }
 
@@ -239,7 +254,14 @@ class TrainingGroupController implements TrainingGroupsApi {
  * request so the stateless item postprocessors can read it. Item remove affordances are offered only
  * to callers holding GROUPS:TRAINING; plain members get just the member link.
  */
-record TrainingGroupItemContext(TrainingGroup group, boolean hasTrainingAuthority) {
+record TrainingGroupItemContext(TrainingGroup group, boolean hasTrainingAuthority, List<TrainingGroup> allGroups) {
+
+    HalFormsOptionsDef moveTargets(MemberId trainee) {
+        return new HalFormsOptionsDef.Inline(allGroups.stream()
+                .filter(candidate -> !candidate.getId().equals(group.getId()) && !candidate.hasTrainer(trainee))
+                .map(candidate -> new HalFormsInlineOption(candidate.getId().uuid().toString(), candidate.getName()))
+                .toList());
+    }
 
     // Null outside the group-detail request: item postprocessors are global per item DTO type, so the
     // same DTO rendered elsewhere must pass through unchanged.
@@ -288,11 +310,20 @@ class TrainingGroupMembershipItemPostprocessor implements RepresentationModelPro
         klabisLinkTo(methodOn(MembersApi.class).getMember(memberUuid, null))
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
+        // Remove and move are different operations on the same trainee row, so they share one self link.
+        List<Affordance> affordances = new ArrayList<>();
         if (context.hasTrainingAuthority()) {
-            klabisLinkTo(methodOn(TrainingGroupsApi.class).removeTrainingGroupMember(groupUuid, memberUuid))
-                    .ifPresent(link -> model.add(link.withSelfRel()
-                            .andAffordances(klabisAfford(methodOn(TrainingGroupsApi.class)
-                                    .removeTrainingGroupMember(groupUuid, memberUuid)))));
+            affordances.addAll(klabisAfford(
+                    methodOn(TrainingGroupsApi.class).removeTrainingGroupMember(groupUuid, memberUuid)));
+        }
+        affordances.addAll(klabisAffordWithOptions(
+                methodOn(TrainingGroupsApi.class).moveTrainingGroupMember(groupUuid, memberUuid, null, null),
+                Map.of("targetGroupId", context.moveTargets(new MemberId(memberUuid)))));
+        if (!affordances.isEmpty()) {
+            // Plain Link from the URI: linkTo(methodOn(remove..)).withSelfRel() would also attach the remove affordance to trainers.
+            String href = linkTo(methodOn(TrainingGroupsApi.class).removeTrainingGroupMember(groupUuid, memberUuid))
+                    .toUri().toString();
+            model.add(Link.of(href, IanaLinkRelations.SELF).andAffordances(affordances));
         }
         return model;
     }

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {TrainingGroupDetailPage} from './TrainingGroupDetailPage';
 import {vi} from 'vitest';
-import type {HalResponse} from '../../api';
+import type {HalFormsTemplate, HalResponse} from '../../api';
 import {stubFetch} from '../../__mocks__/halDialogTest';
 import {
     confirmTemplate,
@@ -259,5 +259,48 @@ describe('TrainingGroupDetailPage — trainees and deletion', () => {
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/training-groups/tg-1');
         await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/training-groups$/));
+    });
+
+    describe('moving a trainee', () => {
+        const moveTemplate = (overrides?: Partial<HalFormsTemplate>) => mockHalFormsTemplate({
+            method: 'POST',
+            target: '/api/training-groups/tg-1/members/member-2/move',
+            properties: [{
+                name: 'targetGroupId',
+                type: 'UUID',
+                required: true,
+                options: {inline: [{value: 'tg-2', prompt: 'Skupina U12'}, {value: 'tg-3', prompt: 'Skupina U14'}]},
+            }],
+            ...overrides,
+        });
+
+        it('offers the move action only on rows that carry the template', () => {
+            renderPage(buildTrainingGroupDetail({
+                members: [
+                    buildTrainee({_templates: {moveTrainingGroupMember: moveTemplate()}}),
+                    buildTrainee({memberId: 'member-3'}),
+                ],
+            }));
+            expect(screen.getAllByRole('button', {name: 'Přeřadit do jiné skupiny'})).toHaveLength(1);
+        });
+
+        it('offers the template options, submits to the move target and closes with a toast', async () => {
+            const user = userEvent.setup();
+            renderPage(buildTrainingGroupDetail({
+                members: [buildTrainee({_templates: {moveTrainingGroupMember: moveTemplate()}})],
+            }));
+
+            await user.click(screen.getByRole('button', {name: 'Přeřadit do jiné skupiny'}));
+
+            expect(await screen.findByRole('option', {name: 'Skupina U12'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: 'Skupina U14'})).toBeInTheDocument();
+            await user.selectOptions(screen.getByLabelText(/Cílová skupina/), 'tg-2');
+            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+
+            await waitFor(() => expect(writeCalls()).toHaveLength(1));
+            expect(writeCalls()[0][0]).toBe('/api/training-groups/tg-1/members/member-2/move');
+            await waitFor(() => expect(screen.queryByTestId('modal-title')).not.toBeInTheDocument());
+            expect(screen.getByTestId('toast')).toBeInTheDocument();
+        });
     });
 });

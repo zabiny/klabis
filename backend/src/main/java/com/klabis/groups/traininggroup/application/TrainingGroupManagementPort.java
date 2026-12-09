@@ -4,6 +4,7 @@ import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,4 +38,7 @@ public interface TrainingGroupManagementPort {
     void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId);
 
     void removeMemberFromTrainingGroup(TrainingGroupId id, MemberId memberId);
+
+    void moveTrainingGroupMember(TrainingGroupId id, MemberId memberId, TrainingGroupId targetGroupId,
+                                @Nullable MemberId actor);
 }

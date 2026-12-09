@@ -9,6 +9,7 @@ import com.klabis.groups.traininggroup.TrainingGroupTagSource;
 import com.klabis.groups.traininggroup.domain.*;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -125,6 +126,24 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
         TrainingGroup group = loadTrainingGroup(id);
         group.removeMember(memberId);
         trainingGroupRepository.save(group);
+    }
+
+    @Transactional
+    @Override
+    public void moveTrainingGroupMember(TrainingGroupId id, MemberId memberId, TrainingGroupId targetGroupId,
+                                        @Nullable MemberId actor) {
+        if (id.equals(targetGroupId)) {
+            throw new IllegalArgumentException("Target group must differ from the current group");
+        }
+        TrainingGroup from = loadTrainingGroup(id);
+        TrainingGroup to = trainingGroupRepository.findById(targetGroupId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Target group %s is not a training group".formatted(targetGroupId)));
+
+        from.removeMember(memberId);
+        trainingGroupRepository.save(from);
+        to.addMovedTrainee(memberId, actor, from);
+        trainingGroupRepository.save(to);
     }
 
     private TrainingGroup loadTrainingGroup(TrainingGroupId id) {

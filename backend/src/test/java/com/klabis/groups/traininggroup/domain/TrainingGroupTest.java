@@ -2,6 +2,7 @@ package com.klabis.groups.traininggroup.domain;
 
 import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
+import com.klabis.groups.MemberMovedBetweenTrainingGroupsEvent;
 import com.klabis.groups.MemberPlacedInTrainingGroupEvent;
 import com.klabis.groups.PlacementKind;
 import com.klabis.groups.TrainingGroupId;
@@ -172,6 +173,46 @@ class TrainingGroupTest {
                         assertThat(event.actor()).isEqualTo(TRAINER_2);
                         assertThat(event.kind()).isEqualTo(PlacementKind.MANUAL_ADD);
                     });
+        }
+
+        @Test
+        @DisplayName("addMovedTrainee() registers MemberMovedBetweenTrainingGroupsEvent with snapshots of both groups")
+        void addMovedTraineeRegistersMovedEvent() {
+            TrainingGroup from = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Dorost", TRAINER_2, new AgeRange(13, 15)));
+            TrainingGroup to = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Žáci", TRAINER, new AgeRange(10, 12)));
+            to.clearDomainEvents();
+
+            to.addMovedTrainee(REGULAR_MEMBER, TRAINER_2, from);
+
+            assertThat(to.hasMember(REGULAR_MEMBER)).isTrue();
+            assertThat(to.getDomainEvents())
+                    .singleElement()
+                    .isInstanceOfSatisfying(MemberMovedBetweenTrainingGroupsEvent.class, event -> {
+                        assertThat(event.member()).isEqualTo(REGULAR_MEMBER);
+                        assertThat(event.actor()).isEqualTo(TRAINER_2);
+                        assertThat(event.group()).isEqualTo(to.getId());
+                        assertThat(event.groupName()).isEqualTo("Žáci");
+                        assertThat(event.trainers()).containsExactly(TRAINER);
+                        assertThat(event.previousGroup()).isEqualTo(from.getId());
+                        assertThat(event.previousGroupName()).isEqualTo("Dorost");
+                        assertThat(event.previousTrainers()).containsExactly(TRAINER_2);
+                    });
+        }
+
+        @Test
+        @DisplayName("addMovedTrainee() rejects a trainer of the group and registers no event")
+        void addMovedTraineeRejectsTrainerOfTarget() {
+            TrainingGroup from = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Dorost", TRAINER_2, new AgeRange(13, 15)));
+            TrainingGroup to = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Žáci", TRAINER, new AgeRange(10, 12)));
+            to.clearDomainEvents();
+
+            assertThatThrownBy(() -> to.addMovedTrainee(TRAINER, TRAINER_2, from))
+                    .isInstanceOf(OwnerCannotBeMemberException.class);
+            assertThat(to.getDomainEvents()).isEmpty();
         }
 
         @Test

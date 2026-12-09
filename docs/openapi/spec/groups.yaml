@@ -871,6 +871,55 @@ paths:
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
+  /api/training-groups/{id}/members/{memberId}/move:
+    post:
+      operationId: moveTrainingGroupMember
+      tags: [TrainingGroups]
+      summary: Move a trainee to another training group
+      description: >-
+        Moves a trainee of the training group to another training group in one step. Requires
+        GROUPS:TRAINING or being a trainer of the group. The targetGroupId property carries the
+        training groups the trainee may be moved to as inline options: every training group except
+        the current one and the groups the trainee trains.
+      security:
+        - KlabisAuth: [MEMBERS]
+      x-klabis-authority: [GROUPS_TRAINING, GROUPS_OWNER]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/TrainingGroupTargetIdParam'
+        - name: memberId
+          in: path
+          required: true
+          description: Trainee member UUID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveTrainingGroupMemberRequest'
+      responses:
+        '204':
+          description: Member moved
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
   /api/training-groups/{id}/trainers:
     post:
       operationId: addTrainer
@@ -984,6 +1033,16 @@ components:
       in: path
       required: true
       description: Training group UUID
+      schema:
+        type: string
+        format: uuid
+
+    TrainingGroupTargetIdParam:
+      name: id
+      in: path
+      required: true
+      description: Training group UUID
+      x-klabis-target-id: GROUP
       schema:
         type: string
         format: uuid
@@ -1327,6 +1386,11 @@ components:
             removeTrainingGroupMember:
               operation: removeTrainingGroupMember
               description: Present only for callers with GROUPS:TRAINING
+            moveTrainingGroupMember:
+              operation: moveTrainingGroupMember
+              description: >-
+                Present for callers with GROUPS:TRAINING and for trainers of the group; carries the
+                targetGroupId options per row
           items:
             $ref: '#/components/schemas/GroupMembershipResponse'
 
@@ -1344,6 +1408,14 @@ components:
       type: object
       properties:
         memberId:
+          type: string
+          format: uuid
+
+    MoveTrainingGroupMemberRequest:
+      type: object
+      required: [targetGroupId]
+      properties:
+        targetGroupId:
           type: string
           format: uuid
 

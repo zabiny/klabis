@@ -2,6 +2,7 @@ package com.klabis.groups.traininggroup.application;
 
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.GroupNotFoundException;
+import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -355,6 +357,78 @@ class TrainingGroupManagementServiceTest {
             assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER))
                     .isInstanceOf(OwnerCannotBeMemberException.class);
             verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("moveTrainingGroupMember()")
+    class MoveTrainingGroupMemberMethod {
+
+        private static final MemberId MEMBER = new MemberId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+        private static final TrainingGroupId TARGET_ID = new TrainingGroupId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+
+        private TrainingGroup from;
+        private TrainingGroup to;
+
+        @BeforeEach
+        void setUp() {
+            from = TrainingGroup.reconstruct(GROUP_ID, "Dorost", Set.of(TRAINER),
+                    Set.of(GroupMembership.of(MEMBER)), new AgeRange(13, 15), null);
+            to = TrainingGroup.reconstruct(TARGET_ID, "Žáci", Set.of(TRAINER_2), Set.of(), new AgeRange(10, 12), null);
+            lenient().when(trainingGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(from));
+            lenient().when(trainingGroupRepository.findById(TARGET_ID)).thenReturn(Optional.of(to));
+        }
+
+        @Test
+        @DisplayName("should take the member out of the old group and place them in the target group")
+        void shouldMoveMember() {
+            service.moveTrainingGroupMember(GROUP_ID, MEMBER, TARGET_ID, TRAINER);
+
+            assertThat(from.hasMember(MEMBER)).isFalse();
+            assertThat(to.hasMember(MEMBER)).isTrue();
+            verify(trainingGroupRepository).save(from);
+            verify(trainingGroupRepository).save(to);
+            assertThat(to.getDomainEvents()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("should reject a member who is not a trainee of the group")
+        void shouldRejectNonTrainee() {
+            MemberId stranger = new MemberId(UUID.randomUUID());
+
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, stranger, TARGET_ID, TRAINER))
+                    .isInstanceOf(MemberNotInGroupException.class);
+            verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
+        }
+
+        @Test
+        @DisplayName("should reject moving to the same group")
+        void shouldRejectSameGroup() {
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, GROUP_ID, TRAINER))
+                    .isInstanceOf(IllegalArgumentException.class);
+            verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
+        }
+
+        @Test
+        @DisplayName("should reject a target that is not a training group")
+        void shouldRejectUnknownTarget() {
+            TrainingGroupId notTraining = new TrainingGroupId(UUID.randomUUID());
+            when(trainingGroupRepository.findById(notTraining)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, notTraining, TRAINER))
+                    .isInstanceOf(IllegalArgumentException.class);
+            verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
+        }
+
+        @Test
+        @DisplayName("should reject a member who trains the target group")
+        void shouldRejectTrainerOfTarget() {
+            TrainingGroup trainedByMember = TrainingGroup.reconstruct(TARGET_ID, "Žáci", Set.of(MEMBER), Set.of(),
+                    new AgeRange(10, 12), null);
+            when(trainingGroupRepository.findById(TARGET_ID)).thenReturn(Optional.of(trainedByMember));
+
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, TARGET_ID, TRAINER))
+                    .isInstanceOf(OwnerCannotBeMemberException.class);
         }
     }
 }
