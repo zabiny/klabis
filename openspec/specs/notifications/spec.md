@@ -133,6 +133,7 @@ The "Nastavení notifikací" tab SHALL offer every notification type the system 
 | Type | Sent when | Push by default | E-mail by default |
 |------|-----------|-----------------|-------------------|
 | Záporný zůstatek | the balance drops below zero (`member-accounts`) | on | on |
+| Zařazení do tréninkové skupiny | a member is placed into a training group (`user-groups`) | on | off |
 
 #### Scenario: Settings list every notification type
 
