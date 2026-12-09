@@ -18,9 +18,9 @@ A registration today is either there or deleted. After the deadline a member who
 
 ## What Changes
 
-- **Excuse ([#96](https://github.com/zabiny/klabis/issues/96)).** A registration can be marked "Omluven", only after the registration deadline (before it the member simply unregisters) and at the latest on the event day. The member or anyone who manages their registrations (for example a parent) excuses them in the member's registration row on the event, with an optional reason, and can take the excuse back. The excused member stays registered. The "Správa přihlášek" table from part D does not handle excuses.
-- **Who sees excused members.** Ordinary members do not see them in the registrations list. The coordinator and the registrations manager see them with the flag "omluven" and the reason. Excused members are left out of the accommodation list, the transport list and the roll-call.
-- **Roll-call ([#29](https://github.com/zabiny/klabis/issues/29), [#32](https://github.com/zabiny/klabis/issues/32)).** The coordinator and the registrations manager get "Prezenčka" on the event from the first day of the event on, also when the event is FINISHED. It lists every registered member except the excused ones, not only those using shared transport: first name, last name, telephone and a checkbox. A change of a checkbox is saved at once as "přítomen" and can be undone. Signal coverage is not handled.
+- **Excuse ([#96](https://github.com/zabiny/klabis/issues/96)).** A registration can be marked "Omluven", only after the registration deadline (before it the member simply unregisters) and at the latest on the event day. The member or anyone who manages their registrations (for example a parent) excuses them in the member's registration row on the event, with a required reason, and can take the excuse back. The coordinator and the registrations manager can also excuse a member who phoned in. The excused member stays registered. The "Správa přihlášek" table from part D does not handle excuses.
+- **Who sees excused members.** Everyone who sees the registrations list sees excused members with the flag "omluven". Only the coordinator and the registrations manager see the reason. Excused members are left out of the accommodation list, the transport list and the roll-call.
+- **Roll-call ([#29](https://github.com/zabiny/klabis/issues/29), [#32](https://github.com/zabiny/klabis/issues/32)).** The coordinator and the registrations manager get "Prezenčka" on the event from the first day of the event on, also when the event is FINISHED. There is one roll-call per event, also for multi-day events. It lists every registered member except the excused ones, not only those using shared transport: first name, last name, telephone and a checkbox. A change of a checkbox is saved at once as "přítomen" and can be undone. Signal coverage is not handled.
 - **Absence follows from the roll-call.** A member is absent when they are registered, not excused and not checked on an event whose roll-call was used (at least one check). There is no separate absence state and no absence action on the registration. Without a roll-call every non-excused registrant counts as attended. Absent members stay registered and stay in the ordinary registrations list. Trainers keep the roll-call only when they coordinate the event.
 
   ```mermaid
@@ -54,7 +54,7 @@ None.
 ## Impact
 
 **Affected specs:**
-- `openspec/specs/event-registrations/spec.md` — "List Event Registrations" (excused hidden from ordinary members, flagged for coordinator and manager), "Generate Accommodation List for Event Registrations" (without excused), "View Own Registration" / "Registration Edit Dialog Offers Unregistering" (excuse action next to unregister); new requirements for the excuse, the roll-call, the registered list and the transport list.
+- `openspec/specs/event-registrations/spec.md` — "List Event Registrations" (excused flagged "omluven" for everyone, reason for coordinator and manager), "Generate Accommodation List for Event Registrations" (without excused), "View Own Registration" / "Registration Edit Dialog Offers Unregistering" (excuse action next to unregister); new requirements for the excuse, the roll-call, the registered list and the transport list.
 
 **Affected code (backend):** events module: participation state and excuse reason on `EventRegistration`, roll-call check on the registration, the "roll-call used" fact derived from the checks, excuse and roll-call operations with timing rules, transport list and registered list (print and CSV) next to `AccommodationListService`, members port for telephone and registration number. ORIS synchronisation must leave the Klabis-only participation fields alone.
 
@@ -74,6 +74,4 @@ None.
 
 ## Open Questions
 
-1. Multi-day events: one roll-call for the whole event (proposed), or one per day?
-2. Does the excuse end "at the latest on the event day" (proposed, event day included) or before the event starts?
-3. May the excuse be given by the coordinator or the registrations manager on behalf of a member who phoned in? Proposed yes, they manage everybody's registrations on that event.
+None. All questions were answered on 2026-12-09.

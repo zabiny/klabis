@@ -15,8 +15,8 @@ The finance manager needs to know how often members took part in club events, fo
 
 ## What Changes
 
-- **"Přehled účasti" page** for holders of `FINANCE:MANAGE` or `EVENTS:MANAGE`.
-- **One row per member** with the number of attended events, excuses and absences in the chosen period, by default the current calendar year.
+- **"Přehled účasti" page** for holders of `FINANCE:MANAGE` or of `EVENTS:REGISTER_MEMBER` over all members (the registrations manager). `EVENTS:MANAGE` alone does not open it.
+- **One row per member** with the number of attended events, excuses and absences in the chosen year, by default the current calendar year. Every member who was active in that year has a row, including members with no participation.
 - **Filters** by event type and training group, sorting by any column, and a CSV download.
 - **What counts:** attended = registered, not excused and not absent according to the roll-call (on an event without a roll-call every non-excused registrant counts as attended). Only events that have already taken place count; cancelled events do not.
 - The page is only a basis: fee discounts are not computed from it, and members do not see their own numbers.
@@ -35,9 +35,9 @@ The finance manager needs to know how often members took part in club events, fo
 
 **Affected specs:** new `openspec/specs/attendance-overview/spec.md`; `openspec/specs/application-navigation/spec.md` (menu entry).
 
-**Affected code (backend):** a read-only query in the events module over registrations, their participation state and roll-call checks, grouped by member, with event type and period filters; training group membership through the groups module's primary port; a CSV endpoint.
+**Affected code (backend):** a read-only query in the events module over registrations, their participation state and roll-call checks, grouped by member, with year, event type and training group filters; training group membership through the groups module's primary port; a CSV endpoint.
 
-**Affected code (frontend):** the overview page with period, event type and training group filters, sortable table, CSV download, menu entry.
+**Affected code (frontend):** the overview page with year, event type and training group filters, sortable table, CSV download, menu entry.
 
 **APIs (REST):** one overview endpoint with filters and its CSV variant.
 
@@ -52,5 +52,4 @@ The finance manager needs to know how often members took part in club events, fo
 
 ## Open Questions
 
-1. Period selection: a year picker (proposed) or free from-to dates?
-2. Which members are rows: every member who was active in the period (proposed, including those with zero participation), or only members with at least one registration?
+None. All questions were answered on 2026-12-09.
