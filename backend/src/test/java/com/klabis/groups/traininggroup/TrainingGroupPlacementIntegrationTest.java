@@ -100,7 +100,33 @@ class TrainingGroupPlacementIntegrationTest {
                 .satisfies(event -> {
                     assertThat(event.kind()).isEqualTo(PlacementKind.REGISTRATION);
                     assertThat(event.member()).isEqualTo(UNPLACED);
+                    assertThat(event.groupName()).isEqualTo("Žáci");
+                    assertThat(event.trainers()).containsExactly(TRAINER);
                     assertThat(event.actor()).isNull();
+                });
+    }
+
+    @Test
+    @DisplayName("Manual addition publishes the placement with the acting member")
+    void manualAdditionPublishesActor(Scenario scenario, PublishedEvents events) {
+        TrainingGroup group = saveGroup("Žáci", 10, 12);
+        MemberId actor = newMemberId();
+
+        scenario.stimulate((tx, publisher) -> {
+                    trainingGroupManagement.addMemberToTrainingGroup(group.getId(), UNPLACED, actor);
+                })
+                .andWaitForEventOfType(MemberPlacedInTrainingGroupEvent.class)
+                .toArrive();
+
+        assertThat(events.ofType(MemberPlacedInTrainingGroupEvent.class))
+                .singleElement()
+                .satisfies(event -> {
+                    assertThat(event.kind()).isEqualTo(PlacementKind.MANUAL_ADD);
+                    assertThat(event.member()).isEqualTo(UNPLACED);
+                    assertThat(event.group()).isEqualTo(group.getId());
+                    assertThat(event.groupName()).isEqualTo("Žáci");
+                    assertThat(event.trainers()).containsExactly(TRAINER);
+                    assertThat(event.actor()).isEqualTo(actor);
                 });
     }
 

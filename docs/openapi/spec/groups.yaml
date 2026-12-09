@@ -808,6 +808,8 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       x-klabis-authority: GROUPS_TRAINING
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/TrainingGroupIdParam'
       requestBody:

@@ -109,14 +109,14 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
     @Transactional
     @Override
-    public void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId) {
+    public void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, @Nullable MemberId actor) {
         trainingGroupRepository.findOne(TrainingGroupFilter.all().withMemberIs(memberId))
                 .filter(existing -> !existing.getId().equals(id))
                 .ifPresent(existing -> {
                     throw new MemberAlreadyInTrainingGroupException(memberId, existing.getId(), existing.getName());
                 });
         TrainingGroup group = loadTrainingGroup(id);
-        group.addTrainee(memberId, PlacementKind.MANUAL_ADD, null);
+        group.addTrainee(memberId, PlacementKind.MANUAL_ADD, actor);
         trainingGroupRepository.save(group);
     }
 

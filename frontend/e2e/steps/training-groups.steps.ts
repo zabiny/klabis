@@ -2,7 +2,8 @@ import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test} from '../support/fixtures';
 import type {Linked} from '../support/halApi';
-import {addTrainee, createTrainingGroup, registerUnplacedMember, registerUnplacedMemberBornIn, trainingGroupPath} from '../support/membersApi';
+import {REGISTERED_FIRST_NAME, addTrainee, createTrainingGroup, registerUnplacedMember, registerUnplacedMemberBornIn, trainingGroupPath} from '../support/membersApi';
+import {eventually, openFeed} from '../support/notificationsPages';
 import {expectActing, type Persona} from '../support/personas';
 import {action, heading, openAddress, openFromMenu, select, submit} from '../support/ui';
 
@@ -72,6 +73,17 @@ Then('training group {name} no longer has member {name} among its trainees', asy
     await openGroupFromMenu(page, groupName);
     await expect(page.getByText('Skupina nemá žádné členy.')).toBeVisible();
     await expect(traineeRow(page, lastName)).toHaveCount(0);
+});
+
+Then('{persona} is notified that member {name} moved from training group {name} to training group {name}', async ({page, actAs}, persona: Persona, lastName: string, from: string, to: string) => {
+    const member = `${REGISTERED_FIRST_NAME} ${lastName}`;
+    await actAs(persona);
+    await openFeed(page);
+    await eventually(page, async () => {
+        const newest = page.getByRole('listitem').first();
+        await expect(newest).toContainText(`Zařazení do tréninkové skupiny: ${member}`);
+        await expect(newest).toContainText(`${member} přechází z tréninkové skupiny ${from} do skupiny ${to}.`);
+    });
 });
 
 Then('{persona} is denied access to the training group detail', async ({page, currentRole}, persona: Persona) => {

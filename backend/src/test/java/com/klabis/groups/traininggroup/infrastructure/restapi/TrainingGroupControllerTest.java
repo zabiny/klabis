@@ -740,7 +740,7 @@ class TrainingGroupControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldReturn422WhenDirectMemberAdditionNotAllowed() throws Exception {
             doThrow(new DirectMemberAdditionNotAllowedException("Žáci"))
-                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class));
+                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class), any());
 
             mockMvc.perform(
                             post("/api/training-groups/{id}/members", GROUP_UUID)
@@ -762,7 +762,7 @@ class TrainingGroupControllerTest {
             MemberId conflictMember = new MemberId(UUID.fromString(MEMBER_ID));
             TrainingGroupId conflictGroup = new TrainingGroupId(UUID.randomUUID());
             doThrow(new MemberAlreadyInTrainingGroupException(conflictMember, conflictGroup, "Mladší žáci"))
-                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class));
+                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class), any());
 
             mockMvc.perform(
                             post("/api/training-groups/{id}/members", GROUP_UUID)
@@ -807,7 +807,7 @@ class TrainingGroupControllerTest {
 
         private org.springframework.test.web.servlet.ResultActions performOwnerCannotBeMember() throws Exception {
             doThrow(new OwnerCannotBeMemberException(new MemberId(UUID.fromString(MEMBER_ID)), "Žáci"))
-                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class));
+                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class), any());
             return mockMvc.perform(
                     post("/api/training-groups/{id}/members", GROUP_UUID)
                             .contentType("application/json")
@@ -823,7 +823,7 @@ class TrainingGroupControllerTest {
         void shouldReturn422WhenMemberIsTrainerOfThisGroup() throws Exception {
             MemberId trainer = new MemberId(UUID.fromString(MEMBER_ID));
             doThrow(new OwnerCannotBeMemberException(trainer, "Žáci"))
-                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class));
+                    .when(trainingGroupManagementService).addMemberToTrainingGroup(any(TrainingGroupId.class), any(MemberId.class), any());
 
             mockMvc.perform(
                             post("/api/training-groups/{id}/members", GROUP_UUID)

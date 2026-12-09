@@ -35,7 +35,7 @@ public interface TrainingGroupManagementPort {
 
     void removeTrainer(TrainingGroupId id, MemberId trainerId);
 
-    void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId);
+    void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, @Nullable MemberId actor);
 
     void removeMemberFromTrainingGroup(TrainingGroupId id, MemberId memberId);
 

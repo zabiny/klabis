@@ -16,6 +16,13 @@ Feature: Training groups
       Then training group "Žáci" now has member "Novák" among its trainees
       And training group "Dorost" no longer has member "Novák" among its trainees
 
+    Scenario: Trainers learn about a member moved into their group
+      Given Tomáš trains training group "Žáci"
+      And Eva trains training group "Dorost"
+      And member "Novák" is a trainee of training group "Dorost"
+      When Eva moves member "Novák" from training group "Dorost" to training group "Žáci"
+      Then Tomáš is notified that member "Novák" moved from training group "Dorost" to training group "Žáci"
+
     Scenario: Trainer of another group cannot move the trainee
       Given Tomáš trains training group "Žáci"
       And training group "Dorost" exists

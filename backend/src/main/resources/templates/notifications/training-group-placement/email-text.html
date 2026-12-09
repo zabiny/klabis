@@ -1,0 +1,4 @@
+<p><span th:text="${memberName}">Jan Novák</span>
+    <span th:if="${previousGroupName != null}">přechází z tréninkové skupiny <span th:text="${previousGroupName}">Dorost</span> do skupiny <span th:text="${groupName}">Žáci</span>.</span>
+    <span th:unless="${previousGroupName != null}">je nově v tréninkové skupině <span th:text="${groupName}">Žáci</span>.</span></p>
+<p><a th:href="${link}" th:text="${link}">odkaz</a></p>

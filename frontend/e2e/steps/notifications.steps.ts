@@ -1,31 +1,16 @@
 import {expect, type Page} from '@playwright/test';
-import {createBdd} from 'playwright-bdd';
+import {createBdd, type DataTable} from 'playwright-bdd';
 import {test, type ApiClient} from '../support/fixtures';
 import {chargeTo, findMemberIdByName, setBalance, splitName} from '../support/membersApi';
 import {expectActing, personas, type Persona} from '../support/personas';
 import type {Linked} from '../support/halApi';
 import {select} from '../support/ui';
+import {bell, eventually, openFeed} from '../support/notificationsPages';
 
 const {Given, When, Then} = createBdd(test);
 
-const bell = (page: Page) => page.getByRole('link', {name: /^Notifikace/});
-
 const feedItem = (page: Page, title: string) =>
     page.getByRole('listitem').filter({hasText: title}).first();
-
-// Notifications are delivered asynchronously after the commit of the transaction, so the page is reloaded until they arrive.
-const eventually = async (page: Page, check: () => Promise<void>) => {
-    let attempt = 0;
-    await expect(async () => {
-        if (attempt++ > 0) await page.reload();
-        await check();
-    }).toPass({timeout: 20_000, intervals: [500, 1000, 1500]});
-};
-
-const openFeed = async (page: Page) => {
-    await bell(page).click();
-    await expect(page.getByRole('heading', {name: 'Notifikace', exact: true})).toBeVisible();
-};
 
 const openFeedAs = async (actAs: (persona: Persona) => Promise<unknown>, page: Page, persona: Persona) => {
     await actAs(persona);
@@ -68,13 +53,15 @@ Then('{persona} has {int} unread notification', async ({page, actAs}, persona: P
     await eventually(page, () => expect(bell(page)).toHaveAccessibleName(`Notifikace, nepřečtené: ${count}`));
 });
 
-Then('{persona}\'s newest notification is {string} saying {string}', async ({page, currentRole}, persona: Persona, title: string, text: string) => {
-    expectActing(currentRole, persona);
+Then('{persona}\'s newest notification is {string} saying {string}', async ({page, actAs}, persona: Persona, title: string, text: string) => {
+    await actAs(persona);
     await openFeed(page);
-    const newest = page.getByRole('listitem').first();
-    await expect(newest).toContainText(title);
-    await expect(newest).toContainText(text);
-    await expect(newest.getByText('Nepřečtené')).toBeVisible();
+    await eventually(page, async () => {
+        const newest = page.getByRole('listitem').first();
+        await expect(newest).toContainText(title);
+        await expect(newest).toContainText(text);
+        await expect(newest.getByText('Nepřečtené')).toBeVisible();
+    });
 });
 
 const TOMAS_FULL_NAME = 'Tomáš Testovací';
@@ -134,9 +121,9 @@ Then('{persona} sees only notifications of the type {string}', async ({page, cur
     await expectEveryItemContains(page, type);
 });
 
-Then('{persona} can choose between {string} and {string}', async ({page, currentRole}, persona: Persona, first: string, second: string) => {
+Then('{persona} can choose between "Vše" and these notification types:', async ({page, currentRole}, persona: Persona, types: DataTable) => {
     expectActing(currentRole, persona);
-    await expect(page.getByLabel('Typ notifikace').getByRole('option')).toHaveText([first, second]);
+    await expect(page.getByLabel('Typ notifikace').getByRole('option')).toHaveText(['Vše', ...types.raw().flat()]);
 });
 
 const showOnlyUnread = (page: Page) =>

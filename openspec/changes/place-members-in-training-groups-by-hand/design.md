@@ -187,7 +187,7 @@ Following ADR-014, `TrainingGroupPlacementListener` in `notifications.infrastruc
 
 The addressee of a trainer's notification is the trainer, so trainers get no guardian copies and their own channel settings apply. Only the moved member's notification has the member as addressee.
 
-Attributes: `member`, `group`, `groupName`, `previousGroup`, `previousGroupName`. Group names come from the event (the names at the time of the event). The member's name is resolved by the mapper through `Members`, as in other types. Defaults: push on, e-mail off, the same for adults and minors.
+Attributes: `member`, `group`, `groupName`, `previousGroup`, `previousGroupName`, `linkedGroup` (the group the notification links to: the previous group for its trainers, the new group otherwise). Group names come from the event (the names at the time of the event). The member's name is resolved by the mapper through `Members`, as in other types. Defaults: push on, e-mail off, the same for adults and minors.
 
 ```mermaid
 flowchart LR

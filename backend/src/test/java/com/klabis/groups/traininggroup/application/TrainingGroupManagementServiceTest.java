@@ -309,7 +309,7 @@ class TrainingGroupManagementServiceTest {
 
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.of(conflictingGroup));
 
-            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER))
+            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER))
                     .isInstanceOf(MemberAlreadyInTrainingGroupException.class);
         }
 
@@ -323,7 +323,7 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.addMemberToTrainingGroup(GROUP_ID, MEMBER);
+            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER);
 
             verify(trainingGroupRepository).save(any(TrainingGroup.class));
         }
@@ -340,7 +340,7 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.addMemberToTrainingGroup(GROUP_ID, MEMBER);
+            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER);
 
             verify(trainingGroupRepository).save(any(TrainingGroup.class));
         }
@@ -354,7 +354,7 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(targetGroup));
 
-            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER))
+            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER))
                     .isInstanceOf(OwnerCannotBeMemberException.class);
             verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
         }

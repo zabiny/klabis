@@ -75,11 +75,11 @@
 
 ## 4. Notifications about placement
 
-- [ ] 4.1 Placement events from registration and manual addition (D1):
+- [x] 4.1 Placement events from registration and manual addition (D1):
   - `MemberCreatedListener` uses `addTrainee(member, REGISTRATION, null)`.
   - `addTrainingGroupMember` takes the actor and uses `addTrainee(member, MANUAL_ADD, actor)`.
   - Verify with module tests asserting the published events (trainers snapshot, group name, actor).
-- [ ] 4.2 Notification type (D5):
+- [x] 4.2 Notification type (D5):
   - `TrainingGroupPlacementListener` in `notifications.infrastructure.types` handles both events and calls `TrainingGroupPlacementHandler` with plain values.
   - Add `TrainingGroupPlacementNotification` with the attributes from the design.
   - Recipients, addressees and links follow the D5 table.
@@ -89,7 +89,7 @@
     - handler tests for each scenario of "Notifications About Training Group Placement": the actor is excluded, previous-group trainers are notified, a trainer of both groups gets one notification, a minor's guardians get copies only of the member's notification, and "Creating a group sends no notifications";
     - a test that a trainer's notification about a minor has the trainer as addressee;
     - a template rendering test.
-- [ ] 4.3 E2E:
+- [x] 4.3 E2E:
   - Scenario "Trainers learn about a member moved into their group", checking the feed.
   - The settings page row.
   - Update notification-feed.feature "User shows only one type", which asserts exactly the current list of types (`notifications.steps.ts`).

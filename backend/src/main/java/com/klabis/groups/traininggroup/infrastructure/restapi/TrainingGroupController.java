@@ -157,10 +157,12 @@ class TrainingGroupController implements TrainingGroupsApi {
     }
 
     @Override
-    public ResponseEntity<Void> addTrainingGroupMember(UUID id, TrainingGroupAddMemberRequest request) {
+    public ResponseEntity<Void> addTrainingGroupMember(UUID id, TrainingGroupAddMemberRequest request,
+                                                       @ActingUser CurrentUserData currentUser) {
 
         TrainingGroupId groupId = new TrainingGroupId(id);
-        trainingGroupManagementService.addMemberToTrainingGroup(groupId, new MemberId(request.memberId()));
+        trainingGroupManagementService.addMemberToTrainingGroup(groupId, new MemberId(request.memberId()),
+                currentUser.memberId());
         return ResponseEntity.noContent().build();
     }
 
@@ -384,7 +386,7 @@ class TrainingGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<Tra
                                 Map.of("trainers", memberOptions)))
                         .andAffordances(klabisAfford(methodOn(TrainingGroupsApi.class).deleteTrainingGroup(id)))
                         .andAffordances(klabisAffordWithOptions(
-                                methodOn(TrainingGroupsApi.class).addTrainingGroupMember(id, null),
+                                methodOn(TrainingGroupsApi.class).addTrainingGroupMember(id, null, null),
                                 Map.of("memberId", memberOptions)))
                         .andAffordances(klabisAffordWithOptions(
                                 methodOn(TrainingGroupsApi.class).addTrainer(id, null),
