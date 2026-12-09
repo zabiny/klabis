@@ -71,7 +71,7 @@ class TrainingGroupMoveIntegrationTest {
         TrainingGroup to = saveGroup("Žáci", OTHER_TRAINER, 10, 12);
 
         scenario.stimulate((tx, publisher) -> {
-                    trainingGroupManagement.moveTrainingGroupMember(from.getId(), TRAINEE, to.getId(), TRAINER);
+                    trainingGroupManagement.moveTrainingGroupMember(from.getId(), TRAINEE, to.getId(), TRAINER.toUserId());
                 })
                 .andWaitForEventOfType(MemberMovedBetweenTrainingGroupsEvent.class)
                 .toArrive();
@@ -82,7 +82,7 @@ class TrainingGroupMoveIntegrationTest {
                 .singleElement()
                 .satisfies(event -> {
                     assertThat(event.member()).isEqualTo(TRAINEE);
-                    assertThat(event.actor()).isEqualTo(TRAINER);
+                    assertThat(event.actor()).isEqualTo(TRAINER.toUserId());
                     assertThat(event.group()).isEqualTo(to.getId());
                     assertThat(event.groupName()).isEqualTo("Žáci");
                     assertThat(event.trainers()).containsExactly(OTHER_TRAINER);
@@ -99,7 +99,7 @@ class TrainingGroupMoveIntegrationTest {
         TrainingGroup trainedByTrainee = saveGroup("Žáci", TRAINEE, 10, 12);
 
         assertThatThrownBy(() -> trainingGroupManagement.moveTrainingGroupMember(
-                from.getId(), TRAINEE, trainedByTrainee.getId(), TRAINER))
+                from.getId(), TRAINEE, trainedByTrainee.getId(), TRAINER.toUserId()))
                 .isInstanceOf(OwnerCannotBeMemberException.class);
 
         assertThat(trainingGroupRepository.findById(from.getId()).orElseThrow().hasMember(TRAINEE)).isTrue();

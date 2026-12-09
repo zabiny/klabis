@@ -32,12 +32,16 @@ class TrainingGroupPlacementHandlerTest {
 
     private List<TrainingGroupPlacementNotification> placed(Set<MemberId> trainers, MemberId actor,
                                                            boolean groupCreation) {
-        return handler.onPlaced(member, zaci, "Žáci", trainers, actor, groupCreation, NOW);
+        return handler.onPlaced(member, zaci, "Žáci", trainers, toUserId(actor), groupCreation, NOW);
     }
 
     private List<TrainingGroupPlacementNotification> moved(MemberId actor, Set<MemberId> trainers,
                                                           Set<MemberId> previousTrainers) {
-        return handler.onMoved(member, actor, zaci, "Žáci", trainers, dorost, "Dorost", previousTrainers, NOW);
+        return handler.onMoved(member, toUserId(actor), zaci, "Žáci", trainers, dorost, "Dorost", previousTrainers, NOW);
+    }
+
+    private static com.klabis.common.users.UserId toUserId(MemberId actor) {
+        return actor == null ? null : actor.toUserId();
     }
 
     private static List<MemberId> recipients(List<TrainingGroupPlacementNotification> notifications) {

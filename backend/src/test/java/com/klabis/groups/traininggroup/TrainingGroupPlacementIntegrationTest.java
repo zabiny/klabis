@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup;
 
+import com.klabis.common.users.UserId;
 import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.common.groups.domain.GroupMembership;
@@ -107,10 +108,10 @@ class TrainingGroupPlacementIntegrationTest {
     }
 
     @Test
-    @DisplayName("Manual addition publishes the placement with the acting member")
+    @DisplayName("Manual addition publishes the placement with the acting user")
     void manualAdditionPublishesActor(Scenario scenario, PublishedEvents events) {
         TrainingGroup group = saveGroup("Žáci", 10, 12);
-        MemberId actor = newMemberId();
+        UserId actor = newMemberId().toUserId();
 
         scenario.stimulate((tx, publisher) -> {
                     trainingGroupManagement.addMemberToTrainingGroup(group.getId(), UNPLACED, actor);

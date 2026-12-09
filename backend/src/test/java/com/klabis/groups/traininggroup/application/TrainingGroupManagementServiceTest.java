@@ -309,7 +309,7 @@ class TrainingGroupManagementServiceTest {
 
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.of(conflictingGroup));
 
-            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER))
+            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER.toUserId()))
                     .isInstanceOf(MemberAlreadyInTrainingGroupException.class);
         }
 
@@ -323,7 +323,7 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER);
+            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER.toUserId());
 
             verify(trainingGroupRepository).save(any(TrainingGroup.class));
         }
@@ -340,7 +340,7 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER);
+            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER.toUserId());
 
             verify(trainingGroupRepository).save(any(TrainingGroup.class));
         }
@@ -354,7 +354,7 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(targetGroup));
 
-            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER))
+            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER.toUserId()))
                     .isInstanceOf(OwnerCannotBeMemberException.class);
             verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
         }
@@ -382,7 +382,7 @@ class TrainingGroupManagementServiceTest {
         @Test
         @DisplayName("should take the member out of the old group and place them in the target group")
         void shouldMoveMember() {
-            service.moveTrainingGroupMember(GROUP_ID, MEMBER, TARGET_ID, TRAINER);
+            service.moveTrainingGroupMember(GROUP_ID, MEMBER, TARGET_ID, TRAINER.toUserId());
 
             assertThat(from.hasMember(MEMBER)).isFalse();
             assertThat(to.hasMember(MEMBER)).isTrue();
@@ -396,7 +396,7 @@ class TrainingGroupManagementServiceTest {
         void shouldRejectNonTrainee() {
             MemberId stranger = new MemberId(UUID.randomUUID());
 
-            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, stranger, TARGET_ID, TRAINER))
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, stranger, TARGET_ID, TRAINER.toUserId()))
                     .isInstanceOf(MemberNotInGroupException.class);
             verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
         }
@@ -404,7 +404,7 @@ class TrainingGroupManagementServiceTest {
         @Test
         @DisplayName("should reject moving to the same group")
         void shouldRejectSameGroup() {
-            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, GROUP_ID, TRAINER))
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, GROUP_ID, TRAINER.toUserId()))
                     .isInstanceOf(IllegalArgumentException.class);
             verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
         }
@@ -415,7 +415,7 @@ class TrainingGroupManagementServiceTest {
             TrainingGroupId notTraining = new TrainingGroupId(UUID.randomUUID());
             when(trainingGroupRepository.findById(notTraining)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, notTraining, TRAINER))
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, notTraining, TRAINER.toUserId()))
                     .isInstanceOf(IllegalArgumentException.class);
             verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
         }
@@ -427,7 +427,7 @@ class TrainingGroupManagementServiceTest {
                     new AgeRange(10, 12), null);
             when(trainingGroupRepository.findById(TARGET_ID)).thenReturn(Optional.of(trainedByMember));
 
-            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, TARGET_ID, TRAINER))
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, TARGET_ID, TRAINER.toUserId()))
                     .isInstanceOf(OwnerCannotBeMemberException.class);
         }
     }

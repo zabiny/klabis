@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup.domain;
 
+import com.klabis.common.users.UserId;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
@@ -114,7 +115,7 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
      * Manual path: the caller named a specific person, so being a trainer of this group is rejected by
      * {@link #addMember} rather than silently skipped the way the automatic age-based paths skip.
      */
-    public void addTrainee(MemberId memberId, PlacementKind kind, @Nullable MemberId actor) {
+    public void addTrainee(MemberId memberId, PlacementKind kind, @Nullable UserId actor) {
         addMember(memberId);
         registerEvent(new MemberPlacedInTrainingGroupEvent(memberId, id, getName(), Set.copyOf(getTrainers()), actor, kind));
     }
@@ -123,7 +124,7 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
      * The caller removes the member from {@code from} itself; this group only records the placement together
      * with the snapshot of the group left behind.
      */
-    public void addMovedTrainee(MemberId memberId, @Nullable MemberId actor, TrainingGroup from) {
+    public void addMovedTrainee(MemberId memberId, UserId actor, TrainingGroup from) {
         Assert.notNull(from, "Previous group is required");
         addMember(memberId);
         registerEvent(new MemberMovedBetweenTrainingGroupsEvent(memberId, actor, id, getName(),

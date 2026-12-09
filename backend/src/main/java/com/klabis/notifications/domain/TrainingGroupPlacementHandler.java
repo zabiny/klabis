@@ -1,5 +1,6 @@
 package com.klabis.notifications.domain;
 
+import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import org.jspecify.annotations.Nullable;
 
@@ -16,7 +17,7 @@ public class TrainingGroupPlacementHandler implements NotificationTypeHandler<Tr
      * @param groupCreation initial placement when a group is created: nobody is told about it
      */
     public List<TrainingGroupPlacementNotification> onPlaced(MemberId member, UUID group, String groupName,
-                                                            Set<MemberId> trainers, @Nullable MemberId actor,
+                                                            Set<MemberId> trainers, @Nullable UserId actor,
                                                             boolean groupCreation, Instant occurredAt) {
         if (groupCreation) {
             return List.of();
@@ -26,7 +27,7 @@ public class TrainingGroupPlacementHandler implements NotificationTypeHandler<Tr
                 .toList();
     }
 
-    public List<TrainingGroupPlacementNotification> onMoved(MemberId member, @Nullable MemberId actor,
+    public List<TrainingGroupPlacementNotification> onMoved(MemberId member, @Nullable UserId actor,
                                                            UUID group, String groupName, Set<MemberId> trainers,
                                                            UUID previousGroup, String previousGroupName,
                                                            Set<MemberId> previousTrainers, Instant occurredAt) {
@@ -43,17 +44,17 @@ public class TrainingGroupPlacementHandler implements NotificationTypeHandler<Tr
                     previousGroup, occurredAt));
             notified.add(trainer);
         }
-        if (!member.equals(actor) && !notified.contains(member)) {
+        if (!member.toUserId().equals(actor) && !notified.contains(member)) {
             notifications.add(new TrainingGroupPlacementNotification(member.toUserId(), member.toUserId(), occurredAt,
                     member, group, groupName, previousGroup, previousGroupName, group));
         }
         return notifications;
     }
 
-    private static Set<MemberId> trainersExcept(Set<MemberId> trainers, @Nullable MemberId actor,
+    private static Set<MemberId> trainersExcept(Set<MemberId> trainers, @Nullable UserId actor,
                                                 Set<MemberId> alreadyNotified) {
         Set<MemberId> recipients = new LinkedHashSet<>(trainers);
-        recipients.remove(actor);
+        recipients.removeIf(recipient -> recipient.toUserId().equals(actor));
         recipients.removeAll(alreadyNotified);
         return recipients;
     }

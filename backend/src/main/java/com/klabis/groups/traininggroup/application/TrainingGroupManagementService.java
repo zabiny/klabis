@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup.application;
 
+import com.klabis.common.users.UserId;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
@@ -115,7 +116,7 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
     @Transactional
     @Override
-    public void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, @Nullable MemberId actor) {
+    public void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, UserId actor) {
         trainingGroupRepository.findOne(TrainingGroupFilter.all().withMemberIs(memberId))
                 .filter(existing -> !existing.getId().equals(id))
                 .ifPresent(existing -> {
@@ -137,7 +138,7 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
     @Transactional
     @Override
     public void moveTrainingGroupMember(TrainingGroupId id, MemberId memberId, TrainingGroupId targetGroupId,
-                                        @Nullable MemberId actor) {
+                                        UserId actor) {
         if (id.equals(targetGroupId)) {
             throw new IllegalArgumentException("Target group must differ from the current group");
         }

@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup.application;
 
+import com.klabis.common.users.UserId;
 import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.MemberId;
@@ -38,10 +39,10 @@ public interface TrainingGroupManagementPort {
 
     void removeTrainer(TrainingGroupId id, MemberId trainerId);
 
-    void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, @Nullable MemberId actor);
+    void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, UserId actor);
 
     void removeMemberFromTrainingGroup(TrainingGroupId id, MemberId memberId);
 
     void moveTrainingGroupMember(TrainingGroupId id, MemberId memberId, TrainingGroupId targetGroupId,
-                                @Nullable MemberId actor);
+                                UserId actor);
 }

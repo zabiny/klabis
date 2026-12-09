@@ -9,6 +9,7 @@ import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberNameLookup;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
 import com.klabis.common.users.Authority;
+import com.klabis.common.users.UserId;
 import com.klabis.groups.GroupsWebMvcTest;
 import com.klabis.groups.TrainingGroupId;
 import com.klabis.common.groups.domain.MemberNotInGroupException;
@@ -48,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TrainingGroupControllerTest {
 
     private static final String MEMBER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    private static final String ACCOUNT_USER_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
     private static final String TRAINER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final UUID GROUP_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
     private static final UUID OTHER_GROUP_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
@@ -869,7 +871,7 @@ class TrainingGroupControllerTest {
 
             verify(trainingGroupManagementService).moveTrainingGroupMember(
                     new TrainingGroupId(GROUP_UUID), new MemberId(UUID.fromString(MEMBER_ID)),
-                    new TrainingGroupId(UUID.fromString(TARGET_ID)), new MemberId(UUID.fromString(TRAINER_ID)));
+                    new TrainingGroupId(UUID.fromString(TARGET_ID)), new UserId(UUID.fromString(TRAINER_ID)));
         }
 
         @Test
@@ -880,14 +882,14 @@ class TrainingGroupControllerTest {
         }
 
         @Test
-        @DisplayName("a GROUPS:TRAINING account without a member profile moves the trainee with no actor")
-        @WithKlabisMockUser(authorities = {Authority.GROUPS_TRAINING})
+        @DisplayName("a GROUPS:TRAINING account without a member profile moves the trainee recorded under their user id")
+        @WithKlabisMockUser(userId = ACCOUNT_USER_ID, authorities = {Authority.GROUPS_TRAINING})
         void accountWithoutMemberProfileMoves() throws Exception {
             performMove().andExpect(status().isNoContent());
 
             verify(trainingGroupManagementService).moveTrainingGroupMember(
                     new TrainingGroupId(GROUP_UUID), new MemberId(UUID.fromString(MEMBER_ID)),
-                    new TrainingGroupId(UUID.fromString(TARGET_ID)), null);
+                    new TrainingGroupId(UUID.fromString(TARGET_ID)), new UserId(UUID.fromString(ACCOUNT_USER_ID)));
         }
 
         @Test

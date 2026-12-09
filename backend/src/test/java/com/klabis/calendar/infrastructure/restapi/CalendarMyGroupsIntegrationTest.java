@@ -87,7 +87,7 @@ class CalendarMyGroupsIntegrationTest {
 
         group = trainingGroups.createTrainingGroup(
                 new TrainingGroup.CreateTrainingGroup("Dorost", trainer.getId(), new AgeRange(15, 17)));
-        trainingGroups.addMemberToTrainingGroup(group.getId(), trainee.getId(), null);
+        trainingGroups.addMemberToTrainingGroup(group.getId(), trainee.getId(), UserId.newId());
 
         taggedEvent = publishedEvent("Tagged event", taggedDate, taggedDeadline);
         untaggedEvent = publishedEvent("Untagged event", untaggedDate, LocalDate.now().plusDays(6));

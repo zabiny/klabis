@@ -161,7 +161,7 @@ class TrainingGroupTest {
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
             group.clearDomainEvents();
 
-            group.addTrainee(REGULAR_MEMBER, PlacementKind.MANUAL_ADD, TRAINER_2);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.MANUAL_ADD, TRAINER_2.toUserId());
 
             assertThat(group.getDomainEvents())
                     .singleElement()
@@ -170,7 +170,7 @@ class TrainingGroupTest {
                         assertThat(event.group()).isEqualTo(group.getId());
                         assertThat(event.groupName()).isEqualTo("Juniors");
                         assertThat(event.trainers()).containsExactly(TRAINER);
-                        assertThat(event.actor()).isEqualTo(TRAINER_2);
+                        assertThat(event.actor()).isEqualTo(TRAINER_2.toUserId());
                         assertThat(event.kind()).isEqualTo(PlacementKind.MANUAL_ADD);
                     });
         }
@@ -184,14 +184,14 @@ class TrainingGroupTest {
                     new TrainingGroup.CreateTrainingGroup("Žáci", TRAINER, new AgeRange(10, 12)));
             to.clearDomainEvents();
 
-            to.addMovedTrainee(REGULAR_MEMBER, TRAINER_2, from);
+            to.addMovedTrainee(REGULAR_MEMBER, TRAINER_2.toUserId(), from);
 
             assertThat(to.hasMember(REGULAR_MEMBER)).isTrue();
             assertThat(to.getDomainEvents())
                     .singleElement()
                     .isInstanceOfSatisfying(MemberMovedBetweenTrainingGroupsEvent.class, event -> {
                         assertThat(event.member()).isEqualTo(REGULAR_MEMBER);
-                        assertThat(event.actor()).isEqualTo(TRAINER_2);
+                        assertThat(event.actor()).isEqualTo(TRAINER_2.toUserId());
                         assertThat(event.group()).isEqualTo(to.getId());
                         assertThat(event.groupName()).isEqualTo("Žáci");
                         assertThat(event.trainers()).containsExactly(TRAINER);
@@ -210,7 +210,7 @@ class TrainingGroupTest {
                     new TrainingGroup.CreateTrainingGroup("Žáci", TRAINER, new AgeRange(10, 12)));
             to.clearDomainEvents();
 
-            assertThatThrownBy(() -> to.addMovedTrainee(TRAINER, TRAINER_2, from))
+            assertThatThrownBy(() -> to.addMovedTrainee(TRAINER, TRAINER_2.toUserId(), from))
                     .isInstanceOf(OwnerCannotBeMemberException.class);
             assertThat(to.getDomainEvents()).isEmpty();
         }

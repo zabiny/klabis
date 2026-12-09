@@ -1,5 +1,6 @@
 package com.klabis.groups;
 
+import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.event.annotation.DomainEvent;
@@ -23,13 +24,13 @@ public record MemberPlacedInTrainingGroupEvent(
         TrainingGroupId group,
         String groupName,
         Set<MemberId> trainers,
-        @Nullable MemberId actor,
+        @Nullable UserId actor,
         PlacementKind kind,
         Instant occurredAt
 ) {
 
     public MemberPlacedInTrainingGroupEvent(MemberId member, TrainingGroupId group, String groupName,
-                                            Set<MemberId> trainers, @Nullable MemberId actor, PlacementKind kind) {
+                                            Set<MemberId> trainers, @Nullable UserId actor, PlacementKind kind) {
         this(UUID.randomUUID(), member, group, groupName, trainers, actor, kind, Instant.now());
     }
 

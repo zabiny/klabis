@@ -1,5 +1,6 @@
 package com.klabis.notifications.infrastructure.types;
 
+import com.klabis.common.users.UserId;
 import com.klabis.groups.MemberMovedBetweenTrainingGroupsEvent;
 import com.klabis.groups.MemberPlacedInTrainingGroupEvent;
 import com.klabis.groups.PlacementKind;
@@ -59,7 +60,7 @@ class TrainingGroupPlacementListenerTest {
     @Test
     @DisplayName("hands notifications for both groups' trainers and the member to the notification port after a move")
     void move() {
-        listener.on(new MemberMovedBetweenTrainingGroupsEvent(member, null, zaci, "Žáci", Set.of(trainer), dorost,
+        listener.on(new MemberMovedBetweenTrainingGroupsEvent(member, UserId.newId(), zaci, "Žáci", Set.of(trainer), dorost,
                 "Dorost", Set.of(previousTrainer)));
 
         verify(notificationPort, times(3)).notify(any(TrainingGroupPlacementNotification.class));

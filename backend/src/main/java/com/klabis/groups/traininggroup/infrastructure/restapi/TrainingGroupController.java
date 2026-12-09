@@ -161,7 +161,7 @@ class TrainingGroupController implements TrainingGroupsApi {
 
         TrainingGroupId groupId = new TrainingGroupId(id);
         trainingGroupManagementService.addMemberToTrainingGroup(groupId, new MemberId(request.memberId()),
-                currentUser.memberId());
+                currentUser.userId());
         return ResponseEntity.noContent().build();
     }
 
@@ -179,7 +179,7 @@ class TrainingGroupController implements TrainingGroupsApi {
                                                         MoveTrainingGroupMemberRequest request,
                                                         @ActingUser CurrentUserData currentUser) {
         trainingGroupManagementService.moveTrainingGroupMember(new TrainingGroupId(id), new MemberId(memberId),
-                new TrainingGroupId(request.targetGroupId()), currentUser.memberId());
+                new TrainingGroupId(request.targetGroupId()), currentUser.userId());
         return ResponseEntity.noContent().build();
     }
 
