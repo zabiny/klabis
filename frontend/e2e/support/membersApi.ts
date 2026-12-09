@@ -1,3 +1,4 @@
+import {randomInt} from 'node:crypto';
 import {expect} from '@playwright/test';
 import type {ApiClient} from './fixtures';
 import {minorDateOfBirth} from './dates';
@@ -11,17 +12,17 @@ let sequence = 0;
 const birthNumber = (dateOfBirth: string) => {
     const [year, month, day] = dateOfBirth.split('-');
     const datePart = `${year.slice(2)}${month}${day}`;
-    const serial = String((Math.floor(Math.random() * 1000) + sequence++) % 1000).padStart(3, '0');
+    const serial = String((randomInt(1000) + sequence++) % 1000).padStart(3, '0');
     return `${datePart}/${serial}${Number(`${datePart}${serial}`) % 11 % 10}`;
 };
 
 // Registration numbers allow 100 members per birth year and nothing is cleaned up, so adults are spread over
 // birth years 1954-2005 (ten-digit birth numbers, always adult).
-export const adultDateOfBirth = () => `${1954 + Math.floor(Math.random() * 52)}-05-17`;
+export const adultDateOfBirth = () => `${1954 + randomInt(52)}-05-17`;
 
 // Training groups count age by birth year and the example groups cover every age up to 100, so adults who must stay
 // in no training group (move and notification scenarios) are born in 1900-1925, older than every example range.
-export const unplacedAdultDateOfBirth = () => `${1900 + Math.floor(Math.random() * 26)}-05-17`;
+export const unplacedAdultDateOfBirth = () => `${1900 + randomInt(26)}-05-17`;
 
 export const guardianEmail = (lastName: string) =>
     `${lastName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9-]/g, '')}@example.com`;
