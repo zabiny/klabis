@@ -54,7 +54,7 @@ None.
 ## Impact
 
 **Affected specs:**
-- `openspec/specs/event-registrations/spec.md` — "List Event Registrations" (excused flagged "omluven" for everyone, reason for coordinator and manager), "Generate Accommodation List for Event Registrations" (without excused), "View Own Registration" / "Registration Edit Dialog Offers Unregistering" (excuse action next to unregister); new requirements for the excuse, the roll-call, the registered list and the transport list.
+- `openspec/specs/event-registrations/spec.md` — new requirements "Excusing A Registration", "Excused Registrations Are Flagged In The Registrations List", "Excused Members Are Left Out Of Event Lists" (also narrows the accommodation list), "Roll-Call", "Absence Follows From The Roll-Call", "Registered List For Printing" and "Transport List".
 
 **Affected code (backend):** events module: participation state and excuse reason on `EventRegistration`, roll-call check on the registration, the "roll-call used" fact derived from the checks, excuse and roll-call operations with timing rules, transport list and registered list (print and CSV) next to `AccommodationListService`, members port for telephone and registration number. ORIS synchronisation must leave the Klabis-only participation fields alone.
 
