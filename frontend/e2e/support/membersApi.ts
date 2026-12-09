@@ -1,3 +1,4 @@
+import {expect} from '@playwright/test';
 import type {ApiClient} from './fixtures';
 import {minorDateOfBirth} from './dates';
 import {embeddedList, type Linked} from './halApi';
@@ -18,6 +19,10 @@ const birthNumber = (dateOfBirth: string) => {
 // birth years 1954-2005 (ten-digit birth numbers, always adult).
 export const adultDateOfBirth = () => `${1954 + Math.floor(Math.random() * 52)}-05-17`;
 
+// Training groups count age by birth year and the example groups cover every age up to 100, so adults who must stay
+// in no training group (move and notification scenarios) are born in 1900-1925, older than every example range.
+export const unplacedAdultDateOfBirth = () => `${1900 + Math.floor(Math.random() * 26)}-05-17`;
+
 export const registrationBody = (lastName: string, dateOfBirth = adultDateOfBirth()) => ({
     firstName: REGISTERED_FIRST_NAME,
     lastName,
@@ -30,10 +35,13 @@ export const registrationBody = (lastName: string, dateOfBirth = adultDateOfBirt
     address: {street: 'Hlavní 1', city: 'Brno', postalCode: '60200', country: 'CZ'},
 });
 
-export const registerMember = async (admin: ApiClient, lastName: string) => {
+export const registerMember = async (admin: ApiClient, lastName: string, dateOfBirth = adultDateOfBirth()) => {
     const members = await admin.follow(await admin.root(), 'members');
-    return admin.create(admin.templateTarget(members, 'registerMember'), registrationBody(lastName));
+    return admin.create(admin.templateTarget(members, 'registerMember'), registrationBody(lastName, dateOfBirth));
 };
+
+export const registerUnplacedMember = (admin: ApiClient, lastName: string) =>
+    registerMember(admin, lastName, unplacedAdultDateOfBirth());
 
 export const guardianEmail = (guardianLastName: string) => `${guardianLastName.toLowerCase()}@example.com`;
 
@@ -95,6 +103,12 @@ export const createTrainingGroup = async (admin: ApiClient, name: string, traine
         maxAge: age,
     });
 };
+
+// Initial trainees of a new group are placed asynchronously a moment after the group is created.
+export const awaitTraineeCount = async (admin: ApiClient, groupPath: string, count: number) =>
+    expect.poll(async () => embeddedOrMembers(await admin.get(groupPath)).length, {timeout: 15_000}).toBe(count);
+
+const embeddedOrMembers = (group: Linked) => (group.members ?? []) as unknown[];
 
 export const memberBalance = async (admin: ApiClient, memberPath: string) =>
     (await memberAccount(admin, memberPath)).balance as number;

@@ -10,7 +10,7 @@ import com.klabis.common.groups.domain.MemberNameLookup;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.GroupsWebMvcTest;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupException;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;

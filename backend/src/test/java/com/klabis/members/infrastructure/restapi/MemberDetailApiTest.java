@@ -6,7 +6,7 @@ import com.klabis.common.authorization.TargetType;
 import com.klabis.common.security.JwtParams;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;

@@ -1,5 +1,6 @@
 package com.klabis.common.groups.infrastructure.jdbc;
 
+import com.klabis.groups.PlacementKind;
 import com.klabis.CleanupTestData;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.domain.FreeGroup;
@@ -129,7 +130,7 @@ class GroupsCoexistenceTest {
     private TrainingGroup saveTrainingGroupWithMember() {
         TrainingGroup group = TrainingGroup.create(
                 new TrainingGroup.CreateTrainingGroup("Training Group", OWNER, new AgeRange(5, 18)));
-        group.assignEligibleMember(SHARED_MEMBER);
+        group.assignEligibleMember(SHARED_MEMBER, PlacementKind.REGISTRATION);
         group.clearDomainEvents();
         return trainingGroupRepository.save(group);
     }

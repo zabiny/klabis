@@ -1,6 +1,6 @@
 package com.klabis.groups.traininggroup.domain;
 
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 
 import java.util.List;
 import java.util.Optional;

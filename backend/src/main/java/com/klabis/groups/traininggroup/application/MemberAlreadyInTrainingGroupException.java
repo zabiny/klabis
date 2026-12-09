@@ -2,7 +2,7 @@ package com.klabis.groups.traininggroup.application;
 
 import com.klabis.common.exceptions.ConflictException;
 import com.klabis.common.exceptions.UserFacingError;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.members.MemberId;
 
 import java.util.Map;

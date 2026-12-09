@@ -1,6 +1,6 @@
 package com.klabis.groups.traininggroup.application;
 
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;

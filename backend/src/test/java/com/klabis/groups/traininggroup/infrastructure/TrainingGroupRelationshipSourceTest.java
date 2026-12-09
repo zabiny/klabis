@@ -1,12 +1,13 @@
 package com.klabis.groups.traininggroup.infrastructure;
 
+import com.klabis.groups.PlacementKind;
 import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
@@ -95,7 +96,7 @@ class TrainingGroupRelationshipSourceTest {
     void shouldNotGrantTrainee() {
         MemberId trainee = memberId();
         TrainingGroup group = groupOf(TRAINER);
-        group.addTrainee(trainee);
+        group.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
 
         assertThat(source.grantsOf(trainee.toUserId())).isEmpty();
     }

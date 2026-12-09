@@ -4,6 +4,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -45,39 +47,41 @@ class AgeRangeTest {
     }
 
     @Nested
-    @DisplayName("includes()")
-    class IncludesMethod {
+    @DisplayName("includesAgeInYear()")
+    class IncludesAgeInYearMethod {
 
-        private final AgeRange range = new AgeRange(10, 20);
+        private final AgeRange range = new AgeRange(10, 12);
 
         @Test
-        @DisplayName("should return true for age at minimum boundary")
-        void shouldReturnTrueAtMinBoundary() {
-            assertThat(range.includes(10)).isTrue();
+        @DisplayName("should compute age as year minus birth year regardless of birthday")
+        void shouldIgnoreDayOfYear() {
+            assertThat(range.includesAgeInYear(LocalDate.of(2014, 12, 20), 2027)).isFalse();
+            assertThat(range.includesAgeInYear(LocalDate.of(2017, 12, 31), 2027)).isTrue();
+            assertThat(range.includesAgeInYear(LocalDate.of(2015, 1, 1), 2027)).isTrue();
         }
 
         @Test
-        @DisplayName("should return true for age at maximum boundary")
-        void shouldReturnTrueAtMaxBoundary() {
-            assertThat(range.includes(20)).isTrue();
+        @DisplayName("should exclude one year outside either edge")
+        void shouldExcludeOutsideEdges() {
+            assertThat(range.includesAgeInYear(LocalDate.of(2018, 6, 1), 2027)).isFalse();
+            assertThat(range.includesAgeInYear(LocalDate.of(2014, 6, 1), 2027)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("birthYears()")
+    class BirthYearsMethod {
+
+        @Test
+        @DisplayName("should return oldest to youngest birth year for the given calendar year")
+        void shouldReturnBirthYears() {
+            assertThat(new AgeRange(10, 12).birthYears(2027)).isEqualTo(new YearRange(2015, 2017));
         }
 
         @Test
-        @DisplayName("should return true for age within range")
-        void shouldReturnTrueForAgeWithinRange() {
-            assertThat(range.includes(15)).isTrue();
-        }
-
-        @Test
-        @DisplayName("should return false for age below minimum")
-        void shouldReturnFalseForAgeBelowMin() {
-            assertThat(range.includes(9)).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return false for age above maximum")
-        void shouldReturnFalseForAgeAboveMax() {
-            assertThat(range.includes(21)).isFalse();
+        @DisplayName("should return a single year for a single-age range")
+        void shouldReturnSingleYear() {
+            assertThat(new AgeRange(5, 5).birthYears(2027)).isEqualTo(new YearRange(2022, 2022));
         }
     }
 

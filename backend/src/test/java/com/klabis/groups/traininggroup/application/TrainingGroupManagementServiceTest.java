@@ -5,13 +5,12 @@ import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.TrainingGroupTagSource;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
-import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,16 +46,13 @@ class TrainingGroupManagementServiceTest {
     private TrainingGroupRepository trainingGroupRepository;
 
     @Mock
-    private ActiveMembersByAgeProvider activeMembersByAgeProvider;
-
-    @Mock
     private TaggingPort taggingPort;
 
     private TrainingGroupManagementService service;
 
     @BeforeEach
     void setUp() {
-        service = new TrainingGroupManagementService(trainingGroupRepository, activeMembersByAgeProvider, taggingPort);
+        service = new TrainingGroupManagementService(trainingGroupRepository, taggingPort);
     }
 
     @Test
@@ -82,7 +78,6 @@ class TrainingGroupManagementServiceTest {
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
             TrainingGroup expected = TrainingGroup.create(command);
             when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(anyInt(), anyInt())).thenReturn(List.of());
             when(trainingGroupRepository.save(any())).thenReturn(expected);
 
             TrainingGroup result = service.createTrainingGroup(command);
@@ -97,7 +92,6 @@ class TrainingGroupManagementServiceTest {
             TrainingGroup.CreateTrainingGroup command =
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18));
             when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18)).thenReturn(List.of());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             TrainingGroup created = service.createTrainingGroup(command);
@@ -114,7 +108,6 @@ class TrainingGroupManagementServiceTest {
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
 
             when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18)).thenReturn(List.of());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             service.createTrainingGroup(command);
@@ -122,48 +115,6 @@ class TrainingGroupManagementServiceTest {
             ArgumentCaptor<TrainingGroup> captor = ArgumentCaptor.forClass(TrainingGroup.class);
             verify(trainingGroupRepository).save(captor.capture());
             assertThat(captor.getValue().getTrainers()).containsExactly(TRAINER);
-        }
-
-        @Test
-        @DisplayName("should auto-assign existing active members matching the age range when group is created")
-        void shouldAutoAssignExistingMembersMatchingAgeRange() {
-            AgeRange newRange = new AgeRange(10, 18);
-            MemberId matchingMember1 = new MemberId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
-            MemberId matchingMember2 = new MemberId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
-            TrainingGroup.CreateTrainingGroup command =
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
-
-            when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18))
-                    .thenReturn(List.of(matchingMember1, matchingMember2));
-            when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.createTrainingGroup(command);
-
-            ArgumentCaptor<TrainingGroup> captor = ArgumentCaptor.forClass(TrainingGroup.class);
-            verify(trainingGroupRepository).save(captor.capture());
-            TrainingGroup saved = captor.getValue();
-            assertThat(saved.getMembers())
-                    .extracting(GroupMembership::memberId)
-                    .containsExactlyInAnyOrder(matchingMember1, matchingMember2);
-        }
-
-        @Test
-        @DisplayName("should create group with no pre-assigned members when no active members match")
-        void shouldCreateGroupWithNoMembersWhenNoMatchingActiveMembers() {
-            AgeRange newRange = new AgeRange(10, 18);
-            TrainingGroup.CreateTrainingGroup command =
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
-
-            when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18)).thenReturn(List.of());
-            when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.createTrainingGroup(command);
-
-            ArgumentCaptor<TrainingGroup> captor = ArgumentCaptor.forClass(TrainingGroup.class);
-            verify(trainingGroupRepository).save(captor.capture());
-            assertThat(captor.getValue().getMembers()).isEmpty();
         }
 
         @Test
@@ -404,27 +355,6 @@ class TrainingGroupManagementServiceTest {
             assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER))
                     .isInstanceOf(OwnerCannotBeMemberException.class);
             verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
-        }
-
-        @Test
-        @DisplayName("7.5 automatic assignEligibleMember path during createTrainingGroup is NOT checked — auto-assign still runs without exclusivity guard")
-        void shouldNotApplyExclusivityCheckOnAutoAssignPath() {
-            // Auto-assign path: createTrainingGroup calls assignEligibleMember in a loop, not addMemberToTrainingGroup.
-            // findGroupForMember must NOT be called during createTrainingGroup.
-            AgeRange newRange = new AgeRange(10, 18);
-            TrainingGroup.CreateTrainingGroup command =
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
-
-            when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18))
-                    .thenReturn(List.of(MEMBER));
-            when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.createTrainingGroup(command);
-
-            // findOne(filter.withMemberIs(...)) must never be called during the automatic path
-            org.mockito.Mockito.verify(trainingGroupRepository, org.mockito.Mockito.never())
-                    .findOne(any(TrainingGroupFilter.class));
         }
     }
 }

@@ -11,7 +11,7 @@ import com.klabis.common.ui.RootModel;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.infrastructure.restapi.*;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;

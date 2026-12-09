@@ -7,8 +7,6 @@ import com.klabis.members.domain.MemberFilter;
 import com.klabis.members.domain.MemberRepository;
 import org.jmolecules.ddd.annotation.Service;
 
-import java.time.LocalDate;
-import java.time.Period;
 import java.util.List;
 
 @Service
@@ -21,13 +19,12 @@ class ActiveMembersByAgeProviderImpl implements ActiveMembersByAgeProvider {
     }
 
     @Override
-    public List<MemberId> findActiveMemberIdsByAgeRange(int minAge, int maxAge) {
-        LocalDate today = LocalDate.now();
+    public List<MemberId> findActiveMemberIdsBornBetween(int fromYear, int toYear) {
         return memberRepository.findAll(MemberFilter.activeOnly()).stream()
                 .filter(member -> member.getDateOfBirth() != null)
                 .filter(member -> {
-                    int age = Period.between(member.getDateOfBirth(), today).getYears();
-                    return age >= minAge && age <= maxAge;
+                    int birthYear = member.getDateOfBirth().getYear();
+                    return birthYear >= fromYear && birthYear <= toYear;
                 })
                 .map(Member::getId)
                 .toList();

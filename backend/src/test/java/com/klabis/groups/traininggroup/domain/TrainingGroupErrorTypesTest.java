@@ -1,7 +1,7 @@
 package com.klabis.groups.traininggroup.domain;
 
 import com.klabis.common.exceptions.InvalidDataException;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupException;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;

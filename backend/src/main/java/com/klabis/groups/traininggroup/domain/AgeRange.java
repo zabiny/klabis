@@ -3,6 +3,7 @@ package com.klabis.groups.traininggroup.domain;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.exceptions.UserFacingError;
 
+import java.time.LocalDate;
 import java.util.Map;
 import org.springframework.util.Assert;
 
@@ -15,8 +16,17 @@ public record AgeRange(int minAge, int maxAge) {
         }
     }
 
-    public boolean includes(int age) {
+    private boolean includes(int age) {
         return age >= minAge && age <= maxAge;
+    }
+
+    public boolean includesAgeInYear(LocalDate birthDate, int year) {
+        Assert.notNull(birthDate, "Date of birth is required");
+        return includes(year - birthDate.getYear());
+    }
+
+    public YearRange birthYears(int year) {
+        return new YearRange(year - maxAge, year - minAge);
     }
 
     public boolean overlaps(AgeRange other) {

@@ -3,10 +3,10 @@ package com.klabis.groups.traininggroup.application;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.PlacementKind;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.TrainingGroupTagSource;
 import com.klabis.groups.traininggroup.domain.*;
-import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,14 +20,11 @@ import java.util.Set;
 class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
     private final TrainingGroupRepository trainingGroupRepository;
-    private final ActiveMembersByAgeProvider activeMembersByAgeProvider;
     private final TaggingPort taggingPort;
 
     TrainingGroupManagementService(TrainingGroupRepository trainingGroupRepository,
-                                   ActiveMembersByAgeProvider activeMembersByAgeProvider,
                                    TaggingPort taggingPort) {
         this.trainingGroupRepository = trainingGroupRepository;
-        this.activeMembersByAgeProvider = activeMembersByAgeProvider;
         this.taggingPort = taggingPort;
     }
 
@@ -54,9 +51,6 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
     public TrainingGroup createTrainingGroup(TrainingGroup.CreateTrainingGroup command) {
         validateNoOverlappingAgeRange(command.ageRange(), null);
         TrainingGroup group = TrainingGroup.create(command);
-        activeMembersByAgeProvider
-                .findActiveMemberIdsByAgeRange(command.ageRange().minAge(), command.ageRange().maxAge())
-                .forEach(group::assignEligibleMember);
         TrainingGroup saved = trainingGroupRepository.save(group);
         taggingPort.defineTag(TrainingGroupTagSource.of(saved.getId()), saved.getName(),
                 Set.of(TaggableType.EVENT, TaggableType.CALENDAR_ITEM));
@@ -121,7 +115,7 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
                     throw new MemberAlreadyInTrainingGroupException(memberId, existing.getId(), existing.getName());
                 });
         TrainingGroup group = loadTrainingGroup(id);
-        group.addTrainee(memberId);
+        group.addTrainee(memberId, PlacementKind.MANUAL_ADD, null);
         trainingGroupRepository.save(group);
     }
 

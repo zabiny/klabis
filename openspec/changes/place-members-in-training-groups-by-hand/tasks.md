@@ -2,19 +2,19 @@
 
 ## 1. Age by birth year and placement of unplaced members only
 
-- [ ] 1.1 Module exposure (D1):
+- [x] 1.1 Module exposure (D1):
   - Move `TrainingGroupId` to the module root `com.klabis.groups`.
   - Add `@NamedInterface("groups.rest")` on `groups.infrastructure.restapi`. Skip this if the free groups change already added it.
   - Verify with `ModuleStructureVerificationTest` and compilation.
-- [ ] 1.2 Domain (D1), test first:
+- [x] 1.2 Domain (D1), test first:
   - Replace exact-age matching with `AgeRange.includesAgeInYear`, `AgeRange.birthYears(year)` and `TrainingGroup.matchesByBirthYear(birthDate, today)`. Take today from the injected `Clock`.
   - Verify with domain unit tests, including the spec example (born 20 December 2014, checked on 3 March 2027, range 10–12 → not matched) and both range edges.
-- [ ] 1.3 Members port (D3):
+- [x] 1.3 Members port (D3):
   - Replace `ActiveMembersByAgeProvider.findActiveMemberIdsByAgeRange` with `findActiveMemberIdsBornBetween(fromYear, toYear)` and remove the age logic from `ActiveMembersByAgeProviderImpl`.
   - Add `Members.birthDatesOf(Collection<MemberId>)`.
   - `MemberCreatedListener` uses the new matching.
   - Verify with members module tests for both port methods, and groups module tests for "New member is placed by age", "Age counts by birth year" and "New member without a matching group stays unplaced".
-- [ ] 1.4 Asynchronous initial placement (D1, D2):
+- [x] 1.4 Asynchronous initial placement (D1, D2):
   - `TrainingGroup.create` registers `TrainingGroupCreatedEvent` (module-internal).
   - `createTrainingGroup` no longer places members.
   - `InitialTraineesPlacementListener` places active members born in the range's birth years who are trainees of no training group and are not trainers of the new group. It does nothing when the group no longer exists.
@@ -26,7 +26,7 @@
     - a deleted group (no failure);
     - one `GROUP_CREATION` event per initial trainee.
   - Update the existing group creation tests.
-- [ ] 1.5 E2E fixtures: adults registered by move and notification scenarios get fixed birth years that fall outside every example range. Scenarios that create a group wait for the initial trainees to appear. Check the scenarios that depend on example members now being placed by the bootstrap (D2). Verify by running the affected scenarios locally.
+- [x] 1.5 E2E fixtures: adults registered by move and notification scenarios get fixed birth years that fall outside every example range. Scenarios that create a group wait for the initial trainees to appear. Check the scenarios that depend on example members now being placed by the bootstrap (D2). Verify by running the affected scenarios locally.
 
 ## 2. "Mimo věk" label, trainee names and trainer access
 

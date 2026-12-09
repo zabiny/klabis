@@ -2,7 +2,7 @@ package com.klabis.groups.traininggroup.infrastructure.jdbc;
 
 import com.klabis.common.groups.infrastructure.jdbc.GroupJdbcRepository;
 import com.klabis.common.groups.infrastructure.jdbc.GroupMemento;
-import com.klabis.groups.traininggroup.TrainingGroupId;
+import com.klabis.groups.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.*;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
