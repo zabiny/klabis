@@ -4,7 +4,7 @@
 
 See proposal.md for motivation and specs/ for the required behaviour.
 
-- `FreeGroup` (`groups.freegroup.domain`) extends `MemberGroup` (`common.groups`) and `KlabisAggregateRoot`, so it can register domain events, but the groups module publishes none today.
+- `FreeGroup` (`groups.freegroup.domain`) extends `MemberGroup` (`common.groups`) and `KlabisAggregateRoot`, so it can register domain events, but the free group module (`groups.freegroup`) publishes none today.
   - Invitations are entities of the aggregate, and `cancelInvitation` already takes the actor and a reason.
   - Next to the actor-taking methods, single-argument public methods exist (`acceptInvitation(InvitationId)`, `rejectInvitation(InvitationId)`, `addOwner(MemberId)`, `removeMember(MemberId)`). `WithInvitations` has one implementer.
   - `MemberGroup.removeOwner` promises that giving up ownership never downgrades the person to a member.
@@ -15,7 +15,7 @@ See proposal.md for motivation and specs/ for the required behaviour.
 - `cancelInvitation` is a `DELETE` with an optional request body carrying the reason, so a body on `DELETE` is an accepted pattern here. `MemberSuspendedListener` cancels with the English reason "Member was deactivated".
 - The group detail's member, owner and invitation items carry only ids; each row loads its name separately. The invite picker uses `listMemberOptions` (all active members), and the frontend hides only current members.
 - `getPendingInvitations` items show the group name and the delegated permissions. They carry the inviter only as a UUID the invitee cannot resolve. Rejecting is a direct POST on a link, with no dialog.
-- `FreeGroupId` lives in the internal package `groups.freegroup`. The groups module has no named interface, and no other module imports it.
+- `groups.freegroup` and `groups.traininggroup` are separate application modules. `FreeGroupId` lives in the free group module root `com.klabis.groups.freegroup`, which other modules may import. The code generated from `groups.yaml` (`GroupsApi`, `InvitationsApi`, requests and responses) lives in `common.groups.infrastructure.restapi` in the shared `common` module.
 - Notifications follow ADR-014:
   - a listener in `notifications.infrastructure.types` is the only class that knows the producer event;
   - it calls a plain handler in `notifications.domain` with plain values;
@@ -125,10 +125,9 @@ classDiagram
 | `FreeGroup.returnOwnerToMembers` | added | returns the owner to the members; `MemberGroup.removeOwner` keeps its contract |
 | `FreeGroup.markDeleted` | added | registers `FreeGroupDeletedEvent` with the snapshot of owners, members and pending invitees |
 | `FreeGroupRepository.delete(FreeGroup)` | replaces `delete(FreeGroupId)` | publishes the aggregate's registered events through `ApplicationEventPublisher` in the service transaction, then runs the DELETE |
-| `FreeGroupInvitationEvent` | added, public in `com.klabis.groups` | sealed interface with the nested records `Created`, `Cancelled`, `Accepted`, `Rejected`; only the subtypes whose recipients include owners carry the owner snapshot; `Cancelled.actor` is empty for the auto-cancel |
-| `FreeGroupMembershipChangedEvent` | added, public in `com.klabis.groups` | sealed interface with the nested records `MemberRemoved`, `MemberLeft`, `OwnerPromoted`, `OwnerReturnedToMembers` |
-| `FreeGroupDeletedEvent` | added, public in `com.klabis.groups` | snapshots, because the group no longer exists when the event is handled |
-| `FreeGroupId` | moved to `com.klabis.groups` | public ID type in the module root, like `EventId` |
+| `FreeGroupInvitationEvent` | added, public in the module root `com.klabis.groups.freegroup` | sealed interface with the nested records `Created`, `Cancelled`, `Accepted`, `Rejected`; only the subtypes whose recipients include owners carry the owner snapshot; `Cancelled.actor` is empty for the auto-cancel |
+| `FreeGroupMembershipChangedEvent` | added, public in the module root `com.klabis.groups.freegroup` | sealed interface with the nested records `MemberRemoved`, `MemberLeft`, `OwnerPromoted`, `OwnerReturnedToMembers` |
+| `FreeGroupDeletedEvent` | added, public in the module root `com.klabis.groups.freegroup` | snapshots, because the group no longer exists when the event is handled |
 
 All events carry `eventId` and `occurredAt` per the domain event convention. `MemberSuspendedListener` (auto-cancel on suspension) passes no actor. "Automatic" means `actor` is empty, so there is no separate flag.
 
@@ -139,7 +138,7 @@ Events are grouped by what happened:
 
 Each concrete event is a record nested in its group's sealed interface (`FreeGroupInvitationEvent.Rejected`), so its origin is visible in its name and it carries only its own attributes. The rule, recorded in backend-patterns by the training group placement change: use `kind` for one source method that needs only context; use a sealed family or separate events for different actions or attributes.
 
-`groups.infrastructure.restapi` gets `@NamedInterface("groups.rest")` so notification links can use the group controllers. Whichever of this change and the training group placement change lands first adds it.
+Notification links use the generated `GroupsApi` and `InvitationsApi` from `common.groups.infrastructure.restapi`, as the training group placement notifications use `TrainingGroupsApi`. No named interface is needed.
 
 *Alternative:* one record per group with a `kind` enum. Rejected: the events come from different actions with different attributes (`invitedBy`, `reason`).
 
@@ -178,7 +177,7 @@ A missing actor excludes nobody. The invitation event and the deletion event are
 - `member`;
 - `reason`.
 
-The group name comes from the event (the name at the time of the change). Notifications therefore need no query port into `groups`, and they keep their name after the group is deleted. The member's name is resolved by the mapper through `Members`, as in other types. Templates branch on `change`.
+The group name comes from the event (the name at the time of the change). Notifications therefore need no query port into `groups.freegroup`, and they keep their name after the group is deleted. The member's name is resolved by the mapper through `Members`, as in other types. Templates branch on `change`.
 
 **Template rules.**
 - The automatic cancellation uses fixed Czech wording ("Pozvánka zanikla, protože člen byl deaktivován") and ignores the stored reason.
@@ -202,7 +201,7 @@ The group name comes from the event (the name at the time of the change). Notifi
 
 ### D4: Search in the browser
 
-The free group detail carries members and pending invitations whole (tens of rows), now with names (D3). The frontend filters each list by first and last name, case- and diacritics-insensitive. The training group change uses the same filtering; whichever change lands first creates a shared helper.
+The free group detail carries members and pending invitations whole (tens of rows), now with names (D3). The frontend filters each list by first and last name, case- and diacritics-insensitive. The training group detail already filters this way through the shared helper `utils/nameSearch`.
 
 ## API
 
@@ -232,7 +231,7 @@ The templates `removeGroupMember` (used for removal on member rows and, at group
 - [Changing `removeGroupOwner` semantics, `inviteMember` body] → breaking changes; the frontend is the only client and is changed in the same change. The suspension flow uses `addGroupOwner` and `deleteGroup`, not `removeGroupOwner`.
 - [Owner snapshot in events can differ from the owners at delivery] → intended: recipients are the owners at the moment of the change, as #271 asked.
 - [Group names in notifications are those at the time of the change] → a renamed group shows its old name in older notifications; accepted for a stable, query-free rendering that survives deletion.
-- [Deletion events bypass `@DomainEvents`] → `FreeGroupRepository.delete(FreeGroup)` publishes them explicitly; a module test asserts the notifications are created.
+- [Deletion events bypass `@DomainEvents`] → `FreeGroupRepository.delete(FreeGroup)` publishes them explicitly; a repository test asserts that deletion publishes the registered events.
 - [Reasons are stored beyond the notifications] → event payloads stay in `event_publication` (`completion-mode: UPDATE`). Accepted: the table is internal and the reasons are short, voluntary texts. Push texts never contain them.
 - [This change and the training group placement change both modify "Notification Types In The Settings"] → whichever change is archived second re-bases its delta on the main spec first, so all rows survive.
 - [Leaving and removal share one operation] → the handler distinguishes by actor = member; a test pins both.
