@@ -16,6 +16,7 @@ export interface GroupMemberRow {
     memberLink: HalResourceLinks | undefined;
     /** Display name already known to the caller; skips loading the member resource for the row. */
     memberName?: string;
+    badge?: ReactElement;
     removeAriaLabel?: string;
     onRemove?: () => void;
 }
@@ -55,13 +56,16 @@ export const GroupMembersTable = ({members, emptyMessage, linkMembers = false}: 
                         <tr key={member.memberId}
                             className="border-b border-border last:border-0 hover:bg-slate-50 dark:hover:bg-zinc-800/50">
                             <td className="px-4 py-3">
-                                {member.memberName !== undefined ? (
-                                    cell(<span className="text-text-primary">{member.memberName}</span>)
-                                ) : member.memberLink && (
-                                    <HalRouteProvider routeLink={member.memberLink}>
-                                        {cell(<MemberNameWithRegNumber/>)}
-                                    </HalRouteProvider>
-                                )}
+                                <div className="flex items-center gap-2">
+                                    {member.memberName !== undefined ? (
+                                        cell(<span className="text-text-primary">{member.memberName}</span>)
+                                    ) : member.memberLink && (
+                                        <HalRouteProvider routeLink={member.memberLink}>
+                                            {cell(<MemberNameWithRegNumber/>)}
+                                        </HalRouteProvider>
+                                    )}
+                                    {member.badge}
+                                </div>
                             </td>
                             <td className="px-4 py-3 text-text-secondary">{formatDate(member.joinedAt)}</td>
                             <td className="px-4 py-3 text-right">

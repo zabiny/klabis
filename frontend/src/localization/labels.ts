@@ -923,6 +923,11 @@ export const labels = {
         CR: 'ČR',
     } as Record<string, string>,
 
+    trainingGroupMembership: {
+        outsideAgeRange: 'Mimo věk',
+        outsideAgeRangeTooltip: (age: number, minAge: number, maxAge: number) => `${age} let, skupina ${minAge}–${maxAge}`,
+    },
+
     ui: {
         guardianContact: (guardianName?: string) =>
             guardianName ? `kontakt zákonného zástupce (${guardianName})` : 'kontakt zákonného zástupce',

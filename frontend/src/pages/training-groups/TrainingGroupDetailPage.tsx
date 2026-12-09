@@ -1,6 +1,6 @@
 import {type ReactElement, useMemo, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
-import {Button, Card} from '../../components/UI';
+import {Badge, Button, Card, Tooltip} from '../../components/UI';
 import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {createMemberFilteredFactory} from '../../components/KlabisFieldsFactory.tsx';
@@ -176,8 +176,18 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                     members={members.map((member) => {
                         const removeMemberAction = halResource(member).template('removeTrainingGroupMember');
                         const canRemove = removeMemberAction !== undefined && member._links?.self !== undefined;
+                        const range = resourceData.ageRange;
+                        const showOutsideAge = member.outsideAgeRange === true;
                         return {
                             memberId: member.memberId ?? '',
+                            memberName: `${member.firstName ?? ''} ${member.lastName ?? ''}`.trim(),
+                            badge: showOutsideAge ? (
+                                <Tooltip content={member.ageThisYear != null && range
+                                    ? labels.trainingGroupMembership.outsideAgeRangeTooltip(member.ageThisYear, range.minAge ?? 0, range.maxAge ?? 0)
+                                    : labels.trainingGroupMembership.outsideAgeRange}>
+                                    <Badge variant="warning" size="sm">{labels.trainingGroupMembership.outsideAgeRange}</Badge>
+                                </Tooltip>
+                            ) : undefined,
                             joinedAt: member.joinedAt ?? '',
                             memberLink: member._links?.member,
                             removeAriaLabel: labels.templates.removeTrainingGroupMember,

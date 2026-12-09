@@ -50,4 +50,22 @@ describe('TrainingGroupsPage', () => {
         expect(screen.getByRole('heading', {name: 'Tréninkové skupiny', level: 1})).toBeInTheDocument();
         expect(screen.getByText('Název')).toBeInTheDocument();
     });
+
+    it('offers the create action only when the template exists', () => {
+        renderPage({
+            _links: {self: {href: 'http://localhost/api/training-groups'}},
+            _templates: {createTrainingGroup: {method: 'POST', properties: []}},
+        } as HalResponse);
+
+        expect(screen.getByRole('button', {name: 'Vytvořit tréninkovou skupinu'})).toBeInTheDocument();
+    });
+
+    it('shows no create action for a trainer without the template', () => {
+        renderPage({
+            _links: {self: {href: 'http://localhost/api/training-groups'}},
+            _embedded: {trainingGroupSummaryResponseList: [{id: 'g1', name: 'Žáci', _links: {self: {href: '/api/training-groups/g1'}}}]},
+        } as HalResponse);
+
+        expect(screen.queryByRole('button', {name: 'Vytvořit tréninkovou skupinu'})).not.toBeInTheDocument();
+    });
 });

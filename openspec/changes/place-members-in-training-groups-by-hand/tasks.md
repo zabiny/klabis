@@ -30,14 +30,14 @@
 
 ## 2. "Mimo věk" label, trainee names and trainer access
 
-- [ ] 2.1 API spec (D3, D7):
+- [x] 2.1 API spec (D3, D7):
   - `GroupMembershipResponse` gains `firstName`, `lastName`, `ageThisYear` and `outsideAgeRange`.
   - Describe that trainers of the group get the full shape.
   - `listTrainingGroups` and the root link change to an imperative check, with a spec comment.
   - Amend the authorization comment at the top of `groups.yaml`.
   - Regenerate the bundle and the frontend types.
   - Verify that the bundle validates and the code compiles.
-- [ ] 2.2 Controller (D3):
+- [x] 2.2 Controller (D3):
   - Full shape for `has(GROUPS_OWNER, group)` as well as for GROUPS:TRAINING.
   - Names come from `Members.findByIds`. Age fields are computed in `groups` from `Members.birthDatesOf` with `AgeRange` and the `Clock`.
   - Verify with `@WebMvcTest`s:
@@ -45,13 +45,13 @@
     - a trainee gets the reduced shape;
     - GROUPS:TRAINING is unchanged;
     - `outsideAgeRange` is true for a member outside the range.
-- [ ] 2.3 Trainer access to the list (D7): `listTrainingGroups` returns the trained groups to trainers and keeps 403 for others. The root `trainingGroups` link is offered to trainers. The create template stays GROUPS:TRAINING only. Verify with `@WebMvcTest`s for each scenario of "Training Groups Page", plus a root link test.
-- [ ] 2.4 Frontend:
+- [x] 2.3 Trainer access to the list (D7): `listTrainingGroups` returns the trained groups to trainers and keeps 403 for others. The root `trainingGroups` link is offered to trainers. The create template stays GROUPS:TRAINING only. Verify with `@WebMvcTest`s for each scenario of "Training Groups Page", plus a root link test.
+- [x] 2.4 Frontend:
   - Training group detail: "Mimo věk" badge with the tooltip "{age} let, skupina {min}–{max}" for trainees with `outsideAgeRange`. Trainee names come from the item instead of a separate request.
   - The training groups menu entry and list work for trainers.
   - Add the new labels to `labels.ts`.
   - Verify with page unit tests (badge and tooltip shown, absent within the range, absent in the reduced shape, trainer sees only their groups and no create action), then run `npm run lint` and `npm run build`.
-- [ ] 2.5 Update ADR-011 (decision 2) in `docs/design-decisions.md`: on training groups, `GROUPS:OWNER` allows viewing the group and its trainees and moving them.
+- [x] 2.5 Update ADR-011 (decision 2) in `docs/design-decisions.md`: on training groups, `GROUPS:OWNER` allows viewing the group and its trainees and moving them.
 
 ## 3. Move a trainee to another group
 

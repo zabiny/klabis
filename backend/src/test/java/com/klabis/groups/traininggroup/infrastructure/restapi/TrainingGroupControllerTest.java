@@ -15,7 +15,9 @@ import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupE
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
+import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -24,7 +26,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -43,6 +48,7 @@ class TrainingGroupControllerTest {
     private static final String MEMBER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private static final String TRAINER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final UUID GROUP_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+    private static final UUID OTHER_GROUP_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
 
     @Autowired
     private MockMvc mockMvc;
@@ -53,9 +59,22 @@ class TrainingGroupControllerTest {
     @Autowired
     private MemberNameLookup memberNames;
 
+    @Autowired
+    private Members members;
+
+    @Autowired
+    private Clock clock;
+
     @BeforeEach
     void stubMemberName() {
         when(memberNames.nameOf(any())).thenReturn(Optional.of("Jan Novák"));
+    }
+
+    private void stubTrainee(int birthYear) {
+        MemberId member = new MemberId(UUID.fromString(MEMBER_ID));
+        when(members.findByIds(any())).thenReturn(Map.of(member,
+                MemberDtoBuilder.builder().memberId(member.uuid()).firstName("Adam").lastName("Dlouhý").build()));
+        when(members.birthDatesOf(any())).thenReturn(Map.of(member, LocalDate.of(birthYear, 6, 1)));
     }
 
     private TrainingGroup buildTrainingGroup(UUID groupUuid, String name, AgeRange ageRange, String trainerUuidStr) {
@@ -177,6 +196,49 @@ class TrainingGroupControllerTest {
         }
 
         @Test
+        @DisplayName("should return every group to GROUPS:TRAINING")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
+        void shouldReturnAllGroupsToTrainingAuthority() throws Exception {
+            when(trainingGroupManagementService.listTrainingGroups()).thenReturn(List.of(
+                    buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID),
+                    buildTrainingGroup(OTHER_GROUP_UUID, "Seniors", new AgeRange(19, 40), TRAINER_ID)));
+
+            mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList.length()").value(2));
+        }
+
+        @Test
+        @DisplayName("should return only the trained groups to a trainer, without the create template")
+        @WithKlabisMockUser(memberId = TRAINER_ID,
+                targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
+                        ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+        void shouldReturnOnlyTrainedGroupsToTrainer() throws Exception {
+            when(trainingGroupManagementService.listTrainingGroups()).thenReturn(List.of(
+                    buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID),
+                    buildTrainingGroup(OTHER_GROUP_UUID, "Seniors", new AgeRange(19, 40), MEMBER_ID)));
+
+            mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList.length()").value(1))
+                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].name").value("Juniors"))
+                    .andExpect(jsonPath("$._templates.createTrainingGroup").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("should return 403 to a holder of GROUPS:OWNER over a group that is not a training group")
+        @WithKlabisMockUser(memberId = MEMBER_ID,
+                targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
+                        ids = "dddddddd-dddd-dddd-dddd-dddddddddddd"))
+        void shouldReturn403ToOwnerOfNonTrainingGroup() throws Exception {
+            when(trainingGroupManagementService.listTrainingGroups()).thenReturn(List.of(
+                    buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID)));
+
+            mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
         @DisplayName("createTrainingGroup template should expose trainerId property with an options.link pointing at the member options endpoint")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldExposeTrainerIdOptionsLinkOnCreateTemplate() throws Exception {
@@ -263,22 +325,74 @@ class TrainingGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 200 with the reduced response when user is a trainer of the group (holds GROUPS:OWNER over it)")
+        @DisplayName("should return members with names and age fields to a trainer of the group, without GROUPS:TRAINING templates")
         @WithKlabisMockUser(memberId = TRAINER_ID, authorities = {Authority.MEMBERS_READ},
                 targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
                         ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
-        void shouldReturnReducedDetailsForTrainer() throws Exception {
-            TrainingGroup group = buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID);
+        void shouldReturnFullDetailsWithTraineeNamesAndAgeToTrainer() throws Exception {
+            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
+            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
+            when(trainingGroupManagementService.listTrainingGroups()).thenReturn(List.of(group));
+            stubTrainee(LocalDate.now(clock).getYear() - 12);
+
+            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.ageRange.minAge").value(10))
+                    .andExpect(jsonPath("$.members.length()").value(1))
+                    .andExpect(jsonPath("$.members[0].firstName").value("Adam"))
+                    .andExpect(jsonPath("$.members[0].lastName").value("Dlouhý"))
+                    .andExpect(jsonPath("$.members[0].ageThisYear").value(12))
+                    .andExpect(jsonPath("$.members[0].outsideAgeRange").value(false))
+                    .andExpect(jsonPath("$.members[0]._links.member.href").exists())
+                    .andExpect(jsonPath("$.members[0]._templates").doesNotExist())
+                    .andExpect(jsonPath("$._templates.updateTrainingGroup").doesNotExist())
+                    .andExpect(jsonPath("$._templates.deleteTrainingGroup").doesNotExist())
+                    .andExpect(jsonPath("$._templates.addTrainingGroupMember").doesNotExist())
+                    .andExpect(jsonPath("$._templates.addTrainer").doesNotExist())
+                    .andExpect(jsonPath("$.trainers[0]._templates").doesNotExist())
+                    .andExpect(jsonPath("$._links.collection.href").exists());
+        }
+
+        @Test
+        @DisplayName("should mark a member outside the age range of the group")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
+        void shouldMarkTraineeOutsideAgeRange() throws Exception {
+            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
+            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
+            stubTrainee(LocalDate.now(clock).getYear() - 9);
+
+            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.members[0].ageThisYear").value(9))
+                    .andExpect(jsonPath("$.members[0].outsideAgeRange").value(true));
+        }
+
+        @Test
+        @DisplayName("should return the reduced response without members to a trainee")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_READ})
+        void shouldReturnReducedDetailsToTrainee() throws Exception {
+            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
             when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
 
-            mockMvc.perform(
-                            get("/api/training-groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
+            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.name").value("Juniors"))
                     .andExpect(jsonPath("$.trainers").isArray())
-                    .andExpect(jsonPath("$.members").doesNotExist());
+                    .andExpect(jsonPath("$.members").doesNotExist())
+                    .andExpect(jsonPath("$.ageRange").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("should offer the member remove template on trainee items to GROUPS:TRAINING")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
+        void shouldOfferRemoveTemplateOnTraineeToTrainingAuthority() throws Exception {
+            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
+            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
+            stubTrainee(LocalDate.now(clock).getYear() - 12);
+
+            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.members[0]._templates.removeTrainingGroupMember").exists());
         }
 
         @Test
