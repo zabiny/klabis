@@ -329,7 +329,7 @@ openApiModule(
 
 openApiModule(
     module = "groups",
-    pkg = "com.klabis.groups.infrastructure.restapi",
+    pkg = "com.klabis.common.groups.infrastructure.restapi",
     specFile = "groups.yaml",
     // The LegalGuardianGroup/Group/TrainingGroup response payloads have array properties whose items each
     // carry their own _links (parents/members/owners/pendingInvitations/trainers). Those arrays are

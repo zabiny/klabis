@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@CrossModuleTest(extraIncludes = "groups")
+@CrossModuleTest(extraIncludes = "groups.traininggroup")
 @DisplayName("Importing a member brings its usual consequences")
 class ImportMemberUsualConsequencesTest {
 

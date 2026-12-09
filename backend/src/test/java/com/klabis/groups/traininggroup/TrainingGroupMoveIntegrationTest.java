@@ -3,8 +3,6 @@ package com.klabis.groups.traininggroup;
 import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
-import com.klabis.groups.MemberMovedBetweenTrainingGroupsEvent;
-import com.klabis.groups.PlacementKind;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;

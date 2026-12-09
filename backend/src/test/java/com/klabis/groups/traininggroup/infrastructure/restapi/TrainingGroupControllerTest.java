@@ -3,16 +3,11 @@ package com.klabis.groups.traininggroup.infrastructure.restapi;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
-import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
-import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
-import com.klabis.common.groups.domain.GroupMembership;
-import com.klabis.common.groups.domain.MemberNameLookup;
-import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
+import com.klabis.common.groups.domain.*;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
-import com.klabis.groups.GroupsWebMvcTest;
-import com.klabis.groups.TrainingGroupId;
-import com.klabis.common.groups.domain.MemberNotInGroupException;
+import com.klabis.groups.traininggroup.TrainingGroupWebMvcTest;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupException;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
@@ -30,22 +25,16 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 import static com.klabis.common.ProblemDetailAssertions.noIdentifiersInParameters;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @DisplayName("TrainingGroupController API tests")
-@GroupsWebMvcTest
+@TrainingGroupWebMvcTest
 class TrainingGroupControllerTest {
 
     private static final String MEMBER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";

@@ -1,11 +1,11 @@
 package com.klabis.groups.traininggroup.infrastructure;
 
-import com.klabis.groups.PlacementKind;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.UserId;
-import com.klabis.groups.TrainingGroupId;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;

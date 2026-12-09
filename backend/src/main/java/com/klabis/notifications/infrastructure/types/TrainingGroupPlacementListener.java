@@ -1,8 +1,8 @@
 package com.klabis.notifications.infrastructure.types;
 
-import com.klabis.groups.MemberMovedBetweenTrainingGroupsEvent;
-import com.klabis.groups.MemberPlacedInTrainingGroupEvent;
-import com.klabis.groups.PlacementKind;
+import com.klabis.groups.traininggroup.MemberMovedBetweenTrainingGroupsEvent;
+import com.klabis.groups.traininggroup.MemberPlacedInTrainingGroupEvent;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.notifications.application.NotificationPort;
 import com.klabis.notifications.domain.TrainingGroupPlacementHandler;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;

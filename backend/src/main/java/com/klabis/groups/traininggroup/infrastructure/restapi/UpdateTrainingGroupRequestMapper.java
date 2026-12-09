@@ -1,7 +1,7 @@
 package com.klabis.groups.traininggroup.infrastructure.restapi;
 
-import com.klabis.groups.infrastructure.restapi.AgeRangeRequest;
-import com.klabis.groups.infrastructure.restapi.UpdateTrainingGroupRequest;
+import com.klabis.common.groups.infrastructure.restapi.AgeRangeRequest;
+import com.klabis.common.groups.infrastructure.restapi.UpdateTrainingGroupRequest;
 import com.klabis.groups.traininggroup.application.UpdateTrainingGroupCommand;
 import com.klabis.groups.traininggroup.application.UpdateTrainingGroupCommandBuilder;
 import com.klabis.groups.traininggroup.domain.AgeRange;

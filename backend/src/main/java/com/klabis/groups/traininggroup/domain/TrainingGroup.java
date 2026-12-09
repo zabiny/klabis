@@ -1,14 +1,14 @@
 package com.klabis.groups.traininggroup.domain;
 
-import com.klabis.common.users.UserId;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
 import com.klabis.common.users.Authority;
-import com.klabis.groups.MemberMovedBetweenTrainingGroupsEvent;
-import com.klabis.groups.MemberPlacedInTrainingGroupEvent;
-import com.klabis.groups.PlacementKind;
-import com.klabis.groups.TrainingGroupId;
+import com.klabis.common.users.UserId;
+import com.klabis.groups.traininggroup.MemberMovedBetweenTrainingGroupsEvent;
+import com.klabis.groups.traininggroup.MemberPlacedInTrainingGroupEvent;
+import com.klabis.groups.traininggroup.PlacementKind;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.ddd.annotation.AggregateRoot;

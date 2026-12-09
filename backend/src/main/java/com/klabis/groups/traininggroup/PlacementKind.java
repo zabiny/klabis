@@ -1,4 +1,4 @@
-package com.klabis.groups;
+package com.klabis.groups.traininggroup;
 
 public enum PlacementKind {
     REGISTRATION,

@@ -1,4 +1,4 @@
-package com.klabis.groups;
+package com.klabis.groups.freegroup;
 
 import com.klabis.common.CommonWebMvcMockitoBeans;
 import com.klabis.members.MembersWebMvcMockitoBeans;
@@ -13,10 +13,10 @@ import org.springframework.test.context.ActiveProfiles;
 import java.lang.annotation.*;
 
 /**
- * Single shared {@code @WebMvcTest} context for all REST adapter tests of the groups module.
+ * Single shared {@code @WebMvcTest} context for all REST adapter tests of the free group module.
  * <p>
- * STANDALONE slicing loads groups and shared {@code common}; {@code members} is included because its
- * {@code @ActingMember} argument resolver is used by the groups controllers, and {@code sync} because members web
+ * STANDALONE slicing loads groups.freegroup and shared {@code common}; {@code members} is included because its
+ * {@code @ActingMember} argument resolver is used by the free group controllers, and {@code sync} because members web
  * beans inject {@code SynchronizationPort}. Every collaborator is a primary port mocked through the
  * per-module {@code *WebMvcMockitoBeans}.
  * <p>
@@ -27,12 +27,12 @@ import java.lang.annotation.*;
 @Target(ElementType.TYPE)
 @Documented
 @WebMvcTest
-@ModuleSlicing(module = "groups", extraIncludes = {"members", "sync"}, mode = ApplicationModuleTest.BootstrapMode.STANDALONE, verifyAutomatically = false)
+@ModuleSlicing(module = "groups.freegroup", extraIncludes = {"members", "sync"}, mode = ApplicationModuleTest.BootstrapMode.STANDALONE, verifyAutomatically = false)
 @ActiveProfiles("test")
 @Import(KlabisWebMvcSliceConfiguration.class)
-@GroupsWebMvcMockitoBeans
+@FreeGroupWebMvcMockitoBeans
 @CommonWebMvcMockitoBeans
 @MembersWebMvcMockitoBeans
 @SyncWebMvcMockitoBeans
-public @interface GroupsWebMvcTest {
+public @interface FreeGroupWebMvcTest {
 }

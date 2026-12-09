@@ -6,11 +6,7 @@ import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.UserId;
-import com.klabis.groups.MemberMovedBetweenTrainingGroupsEvent;
-import com.klabis.groups.MemberPlacedInTrainingGroupEvent;
-import com.klabis.groups.PlacementKind;
-import com.klabis.groups.TrainingGroupId;
-import com.klabis.groups.traininggroup.TrainingGroupTagSource;
+import com.klabis.groups.traininggroup.*;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
@@ -25,7 +21,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -33,11 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @DisplayName("TrainingGroupManagementService")
 @ExtendWith(MockitoExtension.class)

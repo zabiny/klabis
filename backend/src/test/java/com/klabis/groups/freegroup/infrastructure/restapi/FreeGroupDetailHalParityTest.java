@@ -6,7 +6,7 @@ import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.users.Authority;
-import com.klabis.groups.GroupsWebMvcTest;
+import com.klabis.groups.freegroup.FreeGroupWebMvcTest;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
 import com.klabis.groups.freegroup.domain.FreeGroup;
@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("Free group detail HAL parity (owners, members, pendingInvitations)")
-@GroupsWebMvcTest
+@FreeGroupWebMvcTest
 class FreeGroupDetailHalParityTest {
 
     private static final String OWNER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";

@@ -1,6 +1,6 @@
 package com.klabis.groups.traininggroup.infrastructure.listeners;
 
-import com.klabis.groups.PlacementKind;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;

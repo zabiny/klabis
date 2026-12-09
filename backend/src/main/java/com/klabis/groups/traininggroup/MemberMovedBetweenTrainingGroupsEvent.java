@@ -1,10 +1,9 @@
-package com.klabis.groups;
+package com.klabis.groups.traininggroup;
 
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.event.annotation.DomainEvent;
-import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.Objects;

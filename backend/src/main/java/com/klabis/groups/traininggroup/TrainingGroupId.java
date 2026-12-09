@@ -1,4 +1,4 @@
-package com.klabis.groups;
+package com.klabis.groups.traininggroup;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.jmolecules.ddd.types.Identifier;

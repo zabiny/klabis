@@ -1,6 +1,6 @@
 package com.klabis.groups.traininggroup.infrastructure.restapi;
 
-import com.klabis.groups.TrainingGroupId;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Configuration;
 

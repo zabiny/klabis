@@ -1,12 +1,8 @@
 package com.klabis.groups.traininggroup.infrastructure.listeners;
 
-import com.klabis.groups.PlacementKind;
-import com.klabis.groups.traininggroup.domain.TrainingGroup;
-import com.klabis.groups.traininggroup.domain.TrainingGroupCreatedEvent;
-import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
-import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
-import com.klabis.groups.traininggroup.domain.YearRange;
 import com.klabis.common.groups.domain.GroupMembership;
+import com.klabis.groups.traininggroup.PlacementKind;
+import com.klabis.groups.traininggroup.domain.*;
 import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;

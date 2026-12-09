@@ -1,6 +1,6 @@
 package com.klabis.notifications.infrastructure.types;
 
-import com.klabis.groups.infrastructure.restapi.TrainingGroupsApi;
+import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.Notification.NotificationData;

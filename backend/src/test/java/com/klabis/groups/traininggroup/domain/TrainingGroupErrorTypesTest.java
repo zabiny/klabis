@@ -1,7 +1,7 @@
 package com.klabis.groups.traininggroup.domain;
 
 import com.klabis.common.exceptions.InvalidDataException;
-import com.klabis.groups.TrainingGroupId;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupException;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +33,7 @@ class TrainingGroupErrorTypesTest {
     @Test
     @DisplayName("the member field exists on the add-member request")
     void boundFieldIsRequestProperty() throws Exception {
-        assertThat(Arrays.stream(Class.forName("com.klabis.groups.infrastructure.restapi.TrainingGroupAddMemberRequest")
+        assertThat(Arrays.stream(Class.forName("com.klabis.common.groups.infrastructure.restapi.TrainingGroupAddMemberRequest")
                 .getRecordComponents()).map(RecordComponent::getName)).contains("memberId");
     }
 
@@ -74,7 +74,7 @@ class TrainingGroupErrorTypesTest {
     @Test
     @DisplayName("the trainers field exists on the update request")
     void trainersIsRequestProperty() throws Exception {
-        assertThat(Arrays.stream(Class.forName("com.klabis.groups.infrastructure.restapi.UpdateTrainingGroupRequest")
+        assertThat(Arrays.stream(Class.forName("com.klabis.common.groups.infrastructure.restapi.UpdateTrainingGroupRequest")
                 .getRecordComponents()).map(RecordComponent::getName)).contains("trainers");
     }
 }

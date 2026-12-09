@@ -1,4 +1,4 @@
-package com.klabis.groups;
+package com.klabis.groups.traininggroup;
 
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;

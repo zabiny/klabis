@@ -1,6 +1,6 @@
 package com.klabis.groups.traininggroup.domain;
 
-import com.klabis.groups.TrainingGroupId;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.event.annotation.DomainEvent;
 

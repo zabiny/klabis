@@ -16,7 +16,7 @@ import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.Invitation;
 import com.klabis.groups.freegroup.domain.InvitationId;
-import com.klabis.groups.infrastructure.restapi.*;
+import com.klabis.common.groups.infrastructure.restapi.*;
 import com.klabis.members.ActingMember;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;

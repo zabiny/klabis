@@ -4,8 +4,8 @@ import com.klabis.common.HalShape;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.users.Authority;
-import com.klabis.groups.GroupsWebMvcTest;
-import com.klabis.groups.TrainingGroupId;
+import com.klabis.groups.traininggroup.TrainingGroupWebMvcTest;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("Training group detail HAL parity (trainers, members)")
-@GroupsWebMvcTest
+@TrainingGroupWebMvcTest
 class TrainingGroupDetailHalParityTest {
 
     private static final String TRAINER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";

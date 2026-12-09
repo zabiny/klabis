@@ -1,6 +1,6 @@
 package com.klabis.groups.traininggroup.domain;
 
-import com.klabis.groups.TrainingGroupId;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.springframework.util.Assert;
 

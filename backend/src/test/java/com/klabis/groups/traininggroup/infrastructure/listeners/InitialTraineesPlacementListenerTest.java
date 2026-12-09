@@ -1,13 +1,9 @@
 package com.klabis.groups.traininggroup.infrastructure.listeners;
 
 import com.klabis.common.groups.domain.GroupMembership;
-import com.klabis.groups.MemberPlacedInTrainingGroupEvent;
-import com.klabis.groups.PlacementKind;
-import com.klabis.groups.traininggroup.domain.AgeRange;
-import com.klabis.groups.traininggroup.domain.TrainingGroup;
-import com.klabis.groups.traininggroup.domain.TrainingGroupCreatedEvent;
-import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
-import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
+import com.klabis.groups.traininggroup.MemberPlacedInTrainingGroupEvent;
+import com.klabis.groups.traininggroup.PlacementKind;
+import com.klabis.groups.traininggroup.domain.*;
 import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,10 +24,7 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("InitialTraineesPlacementListener")

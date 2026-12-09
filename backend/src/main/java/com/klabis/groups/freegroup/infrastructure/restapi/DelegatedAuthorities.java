@@ -1,7 +1,7 @@
 package com.klabis.groups.freegroup.infrastructure.restapi;
 
 import com.klabis.common.users.Authority;
-import com.klabis.groups.infrastructure.restapi.DelegatedAuthority;
+import com.klabis.common.groups.infrastructure.restapi.DelegatedAuthority;
 import org.springframework.lang.Nullable;
 
 import java.util.EnumSet;
