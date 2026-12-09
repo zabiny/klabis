@@ -39,6 +39,7 @@ class TrainingGroupsRootLinkTest {
     private TrainingGroupManagementPort trainingGroupManagementService;
 
     private void stubGroup() {
+        when(trainingGroupManagementService.existsAnyTrainingGroup(Set.of(new TrainingGroupId(GROUP_UUID)))).thenReturn(true);
         when(trainingGroupManagementService.listTrainingGroups()).thenReturn(List.of(
                 TrainingGroup.reconstruct(new TrainingGroupId(GROUP_UUID), "Juniors",
                         Set.of(new MemberId(UUID.fromString(TRAINER_ID))), Set.of(), new AgeRange(10, 18), null)));

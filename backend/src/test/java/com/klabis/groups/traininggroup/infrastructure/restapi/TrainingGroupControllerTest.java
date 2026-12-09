@@ -334,7 +334,7 @@ class TrainingGroupControllerTest {
         void shouldReturnFullDetailsWithTraineeNamesAndAgeToTrainer() throws Exception {
             TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
             when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
-            when(trainingGroupManagementService.listTrainingGroups()).thenReturn(List.of(group));
+            when(trainingGroupManagementService.existsAnyTrainingGroup(Set.of(new TrainingGroupId(GROUP_UUID)))).thenReturn(true);
             stubTrainee(LocalDate.now(clock).getYear() - 12);
 
             mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))

@@ -21,8 +21,12 @@ public record AgeRange(int minAge, int maxAge) {
     }
 
     public boolean includesAgeInYear(LocalDate birthDate, int year) {
+        return includes(ageInYear(birthDate, year));
+    }
+
+    public static int ageInYear(LocalDate birthDate, int year) {
         Assert.notNull(birthDate, "Date of birth is required");
-        return includes(year - birthDate.getYear());
+        return year - birthDate.getYear();
     }
 
     public YearRange birthYears(int year) {

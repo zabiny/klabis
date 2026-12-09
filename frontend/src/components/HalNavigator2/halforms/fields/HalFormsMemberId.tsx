@@ -8,19 +8,12 @@ import {labels} from '../../../../localization'
 import {ReadOnlyDisplay} from '../HalFormsForm.tsx'
 import {ClearSelectionButton} from './ClearSelectionButton.tsx'
 import {fieldLabel} from './fieldLabel.ts'
+import {matchesNameSearch} from '../../../../utils/nameSearch.ts'
 
 interface HalFormsMemberIdProps extends HalFormsInputProps {
     /** Member IDs to exclude from the picker options */
     excludeIds?: string[];
 }
-
-const normalize = (text: string): string =>
-    text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-const matchesSearch = (label: string, query: string): boolean => {
-    const haystack = normalize(label);
-    return normalize(query).split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
-};
 
 /**
  * HalFormsMemberId component - dropdown selection for member ID with clear button
@@ -58,7 +51,7 @@ export const HalFormsMemberId = ({prop, errorText, renderMode = 'field', exclude
                 const selectValue = (fieldValue === undefined || fieldValue === null || fieldValue === '') ? '' : fieldValue;
                 const hasValue = selectValue !== '';
                 const visibleOptions = options.filter(opt =>
-                    String(opt.value) === String(selectValue) || matchesSearch(opt.label, search));
+                    String(opt.value) === String(selectValue) || matchesNameSearch(search, opt.label));
 
                 const handleClear = () => {
                     field.onChange({

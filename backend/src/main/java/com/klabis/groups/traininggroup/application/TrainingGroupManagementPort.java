@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @PrimaryPort
 public interface TrainingGroupManagementPort {
@@ -15,6 +16,8 @@ public interface TrainingGroupManagementPort {
     List<TrainingGroup> listTrainingGroups();
 
     TrainingGroup getTrainingGroup(TrainingGroupId id);
+
+    boolean existsAnyTrainingGroup(Set<TrainingGroupId> ids);
 
     Optional<TrainingGroup> findTrainingGroupOfMember(MemberId memberId);
 

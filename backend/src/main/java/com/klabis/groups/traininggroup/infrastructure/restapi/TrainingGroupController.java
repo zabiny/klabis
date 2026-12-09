@@ -26,7 +26,6 @@ import com.klabis.members.infrastructure.restapi.MembersApi;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.CollectionModel;
-import org.springframework.hateoas.Affordance;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -39,12 +38,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.*;
@@ -122,9 +121,9 @@ class TrainingGroupController implements TrainingGroupsApi {
                 : buildLimitedGroupResponse(group);
 
         HalResponseContext.setDomain(group);
+        Supplier<List<TrainingGroup>> allGroups = memoize(trainingGroupManagementService::listTrainingGroups);
         HalResponseContext.setDeferredContext(TrainingGroupItemContext.class,
-                () -> new TrainingGroupItemContext(group, hasTrainingAuthority,
-                        trainingGroupManagementService.listTrainingGroups()));
+                () -> new TrainingGroupItemContext(group, hasTrainingAuthority, allGroups));
         return ResponseEntity.ok(response);
     }
 
@@ -224,7 +223,7 @@ class TrainingGroupController implements TrainingGroupsApi {
                             .memberId(m.memberId().uuid())
                             .firstName(name == null ? null : name.firstName())
                             .lastName(name == null ? null : name.lastName())
-                            .ageThisYear(birthDate == null ? null : year - birthDate.getYear())
+                            .ageThisYear(birthDate == null ? null : AgeRange.ageInYear(birthDate, year))
                             .outsideAgeRange(birthDate == null ? null
                                     : !group.getAgeRange().includesAgeInYear(birthDate, year))
                             .joinedAt(m.joinedAt())
@@ -244,6 +243,20 @@ class TrainingGroupController implements TrainingGroupsApi {
                 .build();
     }
 
+    private static <T> Supplier<T> memoize(Supplier<T> source) {
+        return new Supplier<>() {
+            private @Nullable T value;
+
+            @Override
+            public T get() {
+                if (value == null) {
+                    value = source.get();
+                }
+                return value;
+            }
+        };
+    }
+
     private List<EntityModel<TrainerResponse>> trainerModels(TrainingGroup group) {
         return group.getTrainers().stream()
                 .map(trainerId -> EntityModel.of(TrainerResponseBuilder.builder().memberId(trainerId.uuid()).build()))
@@ -256,10 +269,11 @@ class TrainingGroupController implements TrainingGroupsApi {
  * request so the stateless item postprocessors can read it. Item remove affordances are offered only
  * to callers holding GROUPS:TRAINING; plain members get just the member link.
  */
-record TrainingGroupItemContext(TrainingGroup group, boolean hasTrainingAuthority, List<TrainingGroup> allGroups) {
+record TrainingGroupItemContext(TrainingGroup group, boolean hasTrainingAuthority,
+                                Supplier<List<TrainingGroup>> allGroups) {
 
     HalFormsOptionsDef moveTargets(MemberId trainee) {
-        return new HalFormsOptionsDef.Inline(allGroups.stream()
+        return new HalFormsOptionsDef.Inline(allGroups.get().stream()
                 .filter(candidate -> !candidate.getId().equals(group.getId()) && !candidate.hasTrainer(trainee))
                 .map(candidate -> new HalFormsInlineOption(candidate.getId().uuid().toString(), candidate.getName()))
                 .toList());
@@ -312,21 +326,17 @@ class TrainingGroupMembershipItemPostprocessor implements RepresentationModelPro
         klabisLinkTo(methodOn(MembersApi.class).getMember(memberUuid, null))
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
-        // Remove and move are different operations on the same trainee row, so they share one self link.
-        List<Affordance> affordances = new ArrayList<>();
+        // Plain Link from the URI: linkTo(methodOn(remove..)).withSelfRel() would also attach the remove affordance to trainers.
+        String href = linkTo(methodOn(TrainingGroupsApi.class).removeTrainingGroupMember(groupUuid, memberUuid))
+                .toUri().toString();
+        Link self = Link.of(href, IanaLinkRelations.SELF);
         if (context.hasTrainingAuthority()) {
-            affordances.addAll(klabisAfford(
+            self = self.andAffordances(klabisAfford(
                     methodOn(TrainingGroupsApi.class).removeTrainingGroupMember(groupUuid, memberUuid)));
         }
-        affordances.addAll(klabisAffordWithOptions(
+        model.add(self.andAffordances(klabisAffordWithOptions(
                 methodOn(TrainingGroupsApi.class).moveTrainingGroupMember(groupUuid, memberUuid, null, null),
-                Map.of("targetGroupId", context.moveTargets(new MemberId(memberUuid)))));
-        if (!affordances.isEmpty()) {
-            // Plain Link from the URI: linkTo(methodOn(remove..)).withSelfRel() would also attach the remove affordance to trainers.
-            String href = linkTo(methodOn(TrainingGroupsApi.class).removeTrainingGroupMember(groupUuid, memberUuid))
-                    .toUri().toString();
-            model.add(Link.of(href, IanaLinkRelations.SELF).andAffordances(affordances));
-        }
+                Map.of("targetGroupId", context.moveTargets(new MemberId(memberUuid))))));
         return model;
     }
 }
@@ -362,7 +372,12 @@ class TrainingGroupListAccess {
     }
 
     boolean mayList() {
-        return visibleGroups().isPresent();
+        if (authorizationEvaluator.has(Authority.GROUPS_TRAINING)) {
+            return true;
+        }
+        Set<TrainingGroupId> owned = authorizationEvaluator.targetIdsOf(Authority.GROUPS_OWNER, TargetType.GROUP)
+                .stream().map(TrainingGroupId::new).collect(Collectors.toSet());
+        return !owned.isEmpty() && trainingGroupManagementService.existsAnyTrainingGroup(owned);
     }
 }
 

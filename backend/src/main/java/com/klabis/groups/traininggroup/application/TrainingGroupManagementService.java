@@ -43,6 +43,12 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
     @Transactional(readOnly = true)
     @Override
+    public boolean existsAnyTrainingGroup(Set<TrainingGroupId> ids) {
+        return ids.stream().anyMatch(id -> trainingGroupRepository.findById(id).isPresent());
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public Optional<TrainingGroup> findTrainingGroupOfMember(MemberId memberId) {
         return trainingGroupRepository.findOne(TrainingGroupFilter.all().withMemberIs(memberId));
     }
