@@ -5,6 +5,8 @@ Feature: Notification settings
 
   # Not automated: "Settings are shown even without push devices" and the effect of a setting
   # on the next delivered notification (covered by backend tests).
+  # - "Settings list every notification type": backend `NotificationTemplatesTest` (the registry holds the spec's types with
+  #   labels and defaults) and frontend `NotificationPreferencesTable.test` "shows a row per type with push and e-mail switches".
 
   Rule: The user switches each channel on or off for each notification type independently
 
@@ -17,11 +19,3 @@ Feature: Notification settings
       Given push is switched off for the notification type "Záporný zůstatek" of Tomáš
       When Tomáš opens the notification settings
       Then push is shown switched off for the notification type "Záporný zůstatek"
-
-  Rule: The settings list every notification type the system sends
-
-    Scenario: Settings list every notification type
-      When Tomáš opens the notification settings
-      Then the notification settings list these types:
-        | Záporný zůstatek               |
-        | Zařazení do tréninkové skupiny  |

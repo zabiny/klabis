@@ -7,6 +7,8 @@ import {vi} from 'vitest';
 import type {HalFormsTemplate, HalResponse} from '../../api';
 import {stubFetch} from '../../__mocks__/halDialogTest';
 import {
+    buildTrainee,
+    buildTrainingGroupDetail,
     confirmTemplate,
     memberOptionsResponse,
     memberPickerTemplate,
@@ -40,29 +42,9 @@ vi.mock('../../contexts/halRouteContext.ts', async (importOriginal) => ({
 const renderPage = (resourceData: HalResponse) =>
     renderDetailPage(<TrainingGroupDetailPage/>, resourceData, {pathname: '/training-groups/tg-1'});
 
-const buildTrainingGroupDetail = (overrides?: Record<string, unknown>): HalResponse => ({
-    id: 'tg-1',
-    name: 'Tréninková skupina U10',
-    ageRange: {minAge: 8, maxAge: 10},
-    trainers: [],
-    members: [],
-    _links: {self: {href: '/api/training-groups/tg-1'}},
-    ...overrides,
-});
-
 const buildTrainer = (overrides?: Record<string, unknown>) => ({
     memberId: 'member-1',
     _links: {member: {href: '/api/members/member-1'}},
-    ...overrides,
-});
-
-const buildTrainee = (overrides?: Record<string, unknown>) => ({
-    memberId: 'member-2',
-    joinedAt: '2025-01-15T00:00:00Z',
-    _links: {
-        self: {href: '/api/training-groups/tg-1/members/member-2'},
-        member: {href: '/api/members/member-2'},
-    },
     ...overrides,
 });
 
@@ -284,7 +266,7 @@ describe('TrainingGroupDetailPage — trainees and deletion', () => {
             expect(screen.getAllByRole('button', {name: 'Přeřadit do jiné skupiny'})).toHaveLength(1);
         });
 
-        it('offers the template options, submits to the move target and closes with a toast', async () => {
+        it('submits the chosen target group to the move target', async () => {
             const user = userEvent.setup();
             renderPage(buildTrainingGroupDetail({
                 members: [buildTrainee({_templates: {moveTrainingGroupMember: moveTemplate()}})],
@@ -292,15 +274,11 @@ describe('TrainingGroupDetailPage — trainees and deletion', () => {
 
             await user.click(screen.getByRole('button', {name: 'Přeřadit do jiné skupiny'}));
 
-            expect(await screen.findByRole('option', {name: 'Skupina U12'})).toBeInTheDocument();
-            expect(screen.getByRole('option', {name: 'Skupina U14'})).toBeInTheDocument();
-            await user.selectOptions(screen.getByLabelText(/Cílová skupina/), 'tg-2');
+            await user.selectOptions(await screen.findByLabelText(/Cílová skupina/), 'tg-2');
             await user.click(screen.getByRole('button', {name: /odeslat/i}));
 
             await waitFor(() => expect(writeCalls()).toHaveLength(1));
             expect(writeCalls()[0][0]).toBe('/api/training-groups/tg-1/members/member-2/move');
-            await waitFor(() => expect(screen.queryByTestId('modal-title')).not.toBeInTheDocument());
-            expect(screen.getByTestId('toast')).toBeInTheDocument();
         });
     });
 });

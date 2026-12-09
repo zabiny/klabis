@@ -3,6 +3,8 @@ package com.klabis.groups.traininggroup.domain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDate;
 
@@ -52,19 +54,16 @@ class AgeRangeTest {
 
         private final AgeRange range = new AgeRange(10, 12);
 
-        @Test
-        @DisplayName("should compute age as year minus birth year regardless of birthday")
-        void shouldIgnoreDayOfYear() {
-            assertThat(range.includesAgeInYear(LocalDate.of(2014, 12, 20), 2027)).isFalse();
-            assertThat(range.includesAgeInYear(LocalDate.of(2017, 12, 31), 2027)).isTrue();
-            assertThat(range.includesAgeInYear(LocalDate.of(2015, 1, 1), 2027)).isTrue();
-        }
-
-        @Test
-        @DisplayName("should exclude one year outside either edge")
-        void shouldExcludeOutsideEdges() {
-            assertThat(range.includesAgeInYear(LocalDate.of(2018, 6, 1), 2027)).isFalse();
-            assertThat(range.includesAgeInYear(LocalDate.of(2014, 6, 1), 2027)).isFalse();
+        @ParameterizedTest(name = "born {0} in 2027 -> included: {1}")
+        @CsvSource({
+                "2017-12-31, true",
+                "2015-01-01, true",
+                "2018-01-01, false",
+                "2014-12-31, false"
+        })
+        @DisplayName("should count age by birth year only, including both edges and excluding one year outside")
+        void shouldCountAgeByBirthYear(LocalDate birthDate, boolean expected) {
+            assertThat(range.includesAgeInYear(birthDate, 2027)).isEqualTo(expected);
         }
     }
 

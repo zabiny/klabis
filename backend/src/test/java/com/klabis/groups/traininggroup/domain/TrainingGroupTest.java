@@ -107,27 +107,9 @@ class TrainingGroupTest {
         private final LocalDate today = LocalDate.of(2027, 3, 3);
 
         @Test
-        @DisplayName("should not match a member born late in 2014 for range 10-12 checked in early 2027 — age counts by birth year only")
-        void shouldIgnoreDayOfYear() {
-            assertThat(group.matchesByBirthYear(LocalDate.of(2014, 12, 20), today)).isFalse();
-        }
-
-        @Test
         @DisplayName("should match at the minimum age boundary")
         void shouldMatchAtMinAgeBoundary() {
             assertThat(group.matchesByBirthYear(LocalDate.of(2017, 12, 31), today)).isTrue();
-        }
-
-        @Test
-        @DisplayName("should match at the maximum age boundary")
-        void shouldMatchAtMaxAgeBoundary() {
-            assertThat(group.matchesByBirthYear(LocalDate.of(2015, 1, 1), today)).isTrue();
-        }
-
-        @Test
-        @DisplayName("should not match when one year too young")
-        void shouldNotMatchWhenTooYoung() {
-            assertThat(group.matchesByBirthYear(LocalDate.of(2018, 1, 1), today)).isFalse();
         }
 
         @Test

@@ -2,6 +2,7 @@ package com.klabis.notifications;
 
 import com.klabis.KlabisModuleTest;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
+import com.klabis.notifications.domain.ChannelDefaults;
 import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.junit.jupiter.api.DisplayName;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @KlabisModuleTest(extraIncludes = {"members", "sync"})
 @DisplayName("Notification templates of registered types")
@@ -25,5 +27,15 @@ class NotificationTemplatesTest {
                     .as("missing templates of type %s", handler.type())
                     .isEmpty();
         }
+    }
+
+    @Test
+    @DisplayName("registry holds exactly the notification types of the settings spec, with their default channels")
+    void registryMatchesSpecTable() {
+        assertThat(registry.all())
+                .extracting(NotificationTypeHandler::label, NotificationTypeHandler::defaults)
+                .containsExactlyInAnyOrder(
+                        tuple("Záporný zůstatek", new ChannelDefaults(true, true)),
+                        tuple("Zařazení do tréninkové skupiny", new ChannelDefaults(true, false)));
     }
 }

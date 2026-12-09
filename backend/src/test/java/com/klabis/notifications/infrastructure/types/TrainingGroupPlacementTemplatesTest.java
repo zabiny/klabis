@@ -15,6 +15,9 @@ import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -28,6 +31,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -85,23 +89,27 @@ class TrainingGroupPlacementTemplatesTest {
                 .stream().filter(n -> n.getRecipient().equals(TRAINER.toUserId())).findFirst().orElseThrow();
     }
 
-    @Test
-    @DisplayName("feed of a placement names the member and the group")
-    void feedPlacement() {
-        RenderedNotification rendered = renderer.render(placement(), NotificationChannel.FEED, "");
+    private static final String PLACEMENT_TEXT = "Jan Novák je nově v tréninkové skupině Žáci.";
+    private static final String MOVE_TEXT = "Jan Novák přechází z tréninkové skupiny Dorost do skupiny Žáci.";
 
-        assertThat(rendered.title()).isEqualTo("Zařazení do tréninkové skupiny: Jan Novák");
-        assertThat(rendered.text()).isEqualTo("Jan Novák je nově v tréninkové skupině Žáci.");
+    static Stream<Arguments> feedAndPushTexts() {
+        return Stream.of(
+                Arguments.of(NotificationChannel.FEED, false, PLACEMENT_TEXT),
+                Arguments.of(NotificationChannel.FEED, true, MOVE_TEXT),
+                Arguments.of(NotificationChannel.PUSH, false, PLACEMENT_TEXT),
+                Arguments.of(NotificationChannel.PUSH, true, MOVE_TEXT));
     }
 
-    @Test
-    @DisplayName("feed of a move names the member and both groups")
-    void feedMove() {
-        RenderedNotification rendered = renderer.render(move(), NotificationChannel.FEED, "");
+    @ParameterizedTest(name = "{0} of a {1}")
+    @MethodSource("feedAndPushTexts")
+    @DisplayName("feed and push of a placement or a move name the member and the groups")
+    void feedAndPushNameMemberAndGroups(NotificationChannel channel, boolean isMove, String expectedText) {
+        TrainingGroupPlacementNotification notification = isMove ? move() : placement();
+
+        RenderedNotification rendered = renderer.render(notification, channel, "");
 
         assertThat(rendered.title()).isEqualTo("Zařazení do tréninkové skupiny: Jan Novák");
-        assertThat(rendered.text())
-                .isEqualTo("Jan Novák přechází z tréninkové skupiny Dorost do skupiny Žáci.");
+        assertThat(rendered.text()).isEqualTo(expectedText);
     }
 
     @Test
@@ -114,23 +122,6 @@ class TrainingGroupPlacementTemplatesTest {
         RenderedNotification rendered = renderer.render(forMember.copyFor(guardian), NotificationChannel.FEED, "");
 
         assertThat(rendered.text()).startsWith("Jan Novák přechází");
-    }
-
-    @Test
-    @DisplayName("push of a move names the member and both groups")
-    void pushMove() {
-        RenderedNotification rendered = renderer.render(move(), NotificationChannel.PUSH, "");
-
-        assertThat(rendered.title()).isEqualTo("Zařazení do tréninkové skupiny: Jan Novák");
-        assertThat(rendered.text()).isEqualTo("Jan Novák přechází z tréninkové skupiny Dorost do skupiny Žáci.");
-    }
-
-    @Test
-    @DisplayName("push of a first placement names the member and the group")
-    void pushPlacement() {
-        RenderedNotification rendered = renderer.render(placement(), NotificationChannel.PUSH, "");
-
-        assertThat(rendered.text()).isEqualTo("Jan Novák je nově v tréninkové skupině Žáci.");
     }
 
     @Test

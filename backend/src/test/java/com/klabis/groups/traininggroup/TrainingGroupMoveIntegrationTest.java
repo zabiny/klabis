@@ -66,7 +66,7 @@ class TrainingGroupMoveIntegrationTest {
 
     @Test
     @DisplayName("Move publishes MemberMovedBetweenTrainingGroupsEvent and changes the trainee's group")
-    void movePublishesEvent(Scenario scenario, PublishedEvents events) {
+    void movePublishesEvent(Scenario scenario) {
         TrainingGroup from = saveGroup("Dorost", TRAINER, 13, 15, TRAINEE);
         TrainingGroup to = saveGroup("Žáci", OTHER_TRAINER, 10, 12);
 
@@ -78,18 +78,6 @@ class TrainingGroupMoveIntegrationTest {
 
         assertThat(trainingGroupRepository.findById(from.getId()).orElseThrow().hasMember(TRAINEE)).isFalse();
         assertThat(trainingGroupRepository.findById(to.getId()).orElseThrow().hasMember(TRAINEE)).isTrue();
-        assertThat(events.ofType(MemberMovedBetweenTrainingGroupsEvent.class))
-                .singleElement()
-                .satisfies(event -> {
-                    assertThat(event.member()).isEqualTo(TRAINEE);
-                    assertThat(event.actor()).isEqualTo(TRAINER.toUserId());
-                    assertThat(event.group()).isEqualTo(to.getId());
-                    assertThat(event.groupName()).isEqualTo("Žáci");
-                    assertThat(event.trainers()).containsExactly(OTHER_TRAINER);
-                    assertThat(event.previousGroup()).isEqualTo(from.getId());
-                    assertThat(event.previousGroupName()).isEqualTo("Dorost");
-                    assertThat(event.previousTrainers()).containsExactly(TRAINER);
-                });
     }
 
     @Test

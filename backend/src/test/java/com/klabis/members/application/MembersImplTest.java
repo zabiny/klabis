@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static com.klabis.members.MemberTestDataBuilder.aMember;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -65,5 +66,6 @@ class MembersImplTest {
     @DisplayName("birthDatesOf without ids queries nothing")
     void birthDatesOfNoIds() {
         assertThat(new MembersImpl(memberRepository, CLOCK).birthDatesOf(List.of())).isEmpty();
+        verifyNoInteractions(memberRepository);
     }
 }

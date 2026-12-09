@@ -1,6 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {expect} from '@playwright/test';
-import type {ApiClient} from './fixtures';
+import type {ApiClient, TrainingGroupPaths} from './fixtures';
 import {minorDateOfBirth} from './dates';
 import {embeddedList, type Linked} from './halApi';
 
@@ -46,20 +45,15 @@ export const registerMember = async (admin: ApiClient, lastName: string, dateOfB
 
 // Registration numbers keep only two birth year digits, so a member born in 1914 can collide with one born in 2014;
 // a collision is retried with another birth year.
-export const registerUnplacedMemberBornIn = async (admin: ApiClient, lastName: string) => {
+export const registerUnplacedMember = async (admin: ApiClient, lastName: string) => {
     for (let attempt = 1; ; attempt++) {
-        const dateOfBirth = unplacedAdultDateOfBirth();
         try {
-            return {path: await registerMember(admin, lastName, dateOfBirth), birthYear: Number(dateOfBirth.slice(0, 4))};
+            return await registerMember(admin, lastName, unplacedAdultDateOfBirth());
         } catch (error) {
             if (attempt === 10 || !String(error).includes('registration-number-already-in-use')) throw error;
         }
     }
 };
-
-export const registerUnplacedMember = async (admin: ApiClient, lastName: string) =>
-    (await registerUnplacedMemberBornIn(admin, lastName)).path;
-
 
 export const registerMinorWithNewGuardian = async (admin: ApiClient, lastName: string, guardianLastName: string) => {
     const members = await admin.follow(await admin.root(), 'members');
@@ -109,10 +103,8 @@ let ageSequence = 0;
 
 export const uniqueGroupAge = () => 1000 + ((Date.now() + ageSequence++) % 1_000_000_000);
 
-const groupPaths = new Map<string, string>();
-
-export const trainingGroupPath = (name: string) => {
-    const path = groupPaths.get(name);
+export const trainingGroupPath = (groups: TrainingGroupPaths, name: string) => {
+    const path = groups[name];
     if (!path) throw new Error(`membersApi: training group "${name}" was not created by this scenario`);
     return path;
 };
@@ -126,18 +118,11 @@ export const createTrainingGroup = async (admin: ApiClient, name: string, traine
         minAge: age,
         maxAge: age,
     });
-    groupPaths.set(name, path);
     return path;
 };
 
 export const addTrainee = async (admin: ApiClient, groupPath: string, memberPath: string) =>
     admin.post(admin.templateTarget(await admin.get(groupPath), 'addTrainingGroupMember'), {memberId: memberPath.split('/').pop()});
-
-// Initial trainees of a new group are placed asynchronously a moment after the group is created.
-export const awaitTraineeCount = async (admin: ApiClient, groupPath: string, count: number) =>
-    expect.poll(async () => embeddedOrMembers(await admin.get(groupPath)).length, {timeout: 15_000}).toBe(count);
-
-const embeddedOrMembers = (group: Linked) => (group.members ?? []) as unknown[];
 
 export const memberBalance = async (admin: ApiClient, memberPath: string) =>
     (await memberAccount(admin, memberPath)).balance as number;

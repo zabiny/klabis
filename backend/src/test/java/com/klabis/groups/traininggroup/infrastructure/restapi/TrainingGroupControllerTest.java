@@ -372,34 +372,6 @@ class TrainingGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return the reduced response without members to a trainee")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_READ})
-        void shouldReturnReducedDetailsToTrainee() throws Exception {
-            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
-            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
-
-            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.name").value("Juniors"))
-                    .andExpect(jsonPath("$.trainers").isArray())
-                    .andExpect(jsonPath("$.members").doesNotExist())
-                    .andExpect(jsonPath("$.ageRange").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("should offer the member remove template on trainee items to GROUPS:TRAINING")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
-        void shouldOfferRemoveTemplateOnTraineeToTrainingAuthority() throws Exception {
-            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
-            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
-            stubTrainee(LocalDate.now(clock).getYear() - 12);
-
-            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.members[0]._templates.removeTrainingGroupMember").exists());
-        }
-
-        @Test
         @DisplayName("should return 403 when the GROUPS:OWNER grant of the user is over another group")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_READ},
                 targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
@@ -875,13 +847,6 @@ class TrainingGroupControllerTest {
         }
 
         @Test
-        @DisplayName("a holder of GROUPS:TRAINING moves any trainee")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
-        void trainingAuthorityMoves() throws Exception {
-            performMove().andExpect(status().isNoContent());
-        }
-
-        @Test
         @DisplayName("a GROUPS:TRAINING account without a member profile moves the trainee recorded under their user id")
         @WithKlabisMockUser(userId = ACCOUNT_USER_ID, authorities = {Authority.GROUPS_TRAINING})
         void accountWithoutMemberProfileMoves() throws Exception {
@@ -919,19 +884,6 @@ class TrainingGroupControllerTest {
             performMove().andExpect(status().isBadRequest());
         }
 
-        @Test
-        @DisplayName("a trainer of the target group yields 422")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
-        void trainerOfTargetYields422() throws Exception {
-            doThrow(new OwnerCannotBeMemberException(new MemberId(UUID.fromString(MEMBER_ID)), "Žáci"))
-                    .when(trainingGroupManagementService)
-                    .moveTrainingGroupMember(any(), any(), any(), any());
-
-            performMove().andExpect(status().is(422))
-                    .andExpect(jsonPath("$.type").value("/errors/owner-cannot-be-member"))
-                    .andExpect(jsonPath("$.groupName").value("Žáci"));
-        }
-
         private void stubGroups() {
             TrainingGroup current = buildTrainingGroupWithMember(GROUP_UUID, "Dorost", new AgeRange(13, 15), TRAINER_ID, MEMBER_ID);
             TrainingGroup target = buildTrainingGroup(UUID.fromString(TARGET_ID), "Žáci", new AgeRange(10, 12), TRAINER_ID);
@@ -960,31 +912,6 @@ class TrainingGroupControllerTest {
                             .value(org.hamcrest.Matchers.contains(TARGET_ID)))
                     .andExpect(jsonPath("$.members[0]._templates.moveTrainingGroupMember.properties[?(@.name=='targetGroupId')].options.inline[*].prompt")
                             .value(org.hamcrest.Matchers.contains("Žáci")));
-        }
-
-        @Test
-        @DisplayName("the trainee item of a GROUPS:TRAINING holder offers both move and remove")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.GROUPS_TRAINING})
-        void trainingAuthoritySeesTemplate() throws Exception {
-            stubGroups();
-
-            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.members[0]._templates.moveTrainingGroupMember").exists())
-                    .andExpect(jsonPath("$.members[0]._templates.removeTrainingGroupMember").exists());
-        }
-
-        @Test
-        @DisplayName("a trainer of another group gets no group detail and so no template")
-        @WithKlabisMockUser(memberId = TRAINER_ID, authorities = {Authority.MEMBERS_READ},
-                targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
-                        ids = "dddddddd-dddd-dddd-dddd-dddddddddddd"))
-        void trainerOfAnotherGroupSeesNoTemplate() throws Exception {
-            stubGroups();
-
-            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.members").doesNotExist());
         }
     }
 

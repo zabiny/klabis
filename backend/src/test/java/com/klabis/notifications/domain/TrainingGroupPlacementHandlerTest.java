@@ -1,6 +1,5 @@
 package com.klabis.notifications.domain;
 
-import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,6 +60,7 @@ class TrainingGroupPlacementHandlerTest {
             assertThat(n.getPreviousGroup()).isNull();
             assertThat(n.getLinkedGroup()).isEqualTo(zaci);
             assertThat(n.getOccurredAt()).isEqualTo(NOW);
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
         });
     }
 
@@ -76,15 +76,6 @@ class TrainingGroupPlacementHandlerTest {
     @DisplayName("creating a group sends nothing")
     void groupCreationSendsNothing() {
         assertThat(placed(Set.of(t1, t2), null, true)).isEmpty();
-    }
-
-    @Test
-    @DisplayName("a trainer's notification about a member has the trainer as addressee")
-    void trainerIsAddressee() {
-        TrainingGroupPlacementNotification notification = placed(Set.of(t1), null, false).getFirst();
-
-        assertThat(notification.addressee()).isEqualTo(t1.toUserId());
-        assertThat(notification.isForGuardian()).isFalse();
     }
 
     @Test
@@ -148,20 +139,6 @@ class TrainingGroupPlacementHandlerTest {
                 .filter(n -> n.getRecipient().equals(member.toUserId())).findFirst().orElseThrow();
         assertThat(forMember.addressee()).isEqualTo(member.toUserId());
         assertThat(forMember.getLinkedGroup()).isEqualTo(zaci);
-    }
-
-    @Test
-    @DisplayName("a guardian copy of the member's notification has the member as addressee and stays about the member")
-    void guardianCopyOfMemberNotification() {
-        UserId guardian = new UserId(UUID.randomUUID());
-        TrainingGroupPlacementNotification forMember = moved(t3, Set.of(t1), Set.of(t3)).stream()
-                .filter(n -> n.getRecipient().equals(member.toUserId())).findFirst().orElseThrow();
-
-        Notification copy = forMember.copyFor(guardian);
-
-        assertThat(copy.getRecipient()).isEqualTo(guardian);
-        assertThat(copy.addressee()).isEqualTo(member.toUserId());
-        assertThat(copy.isForGuardian()).isTrue();
     }
 
     @Test

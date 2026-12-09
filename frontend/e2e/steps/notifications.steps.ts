@@ -1,5 +1,5 @@
 import {expect, type Page} from '@playwright/test';
-import {createBdd, type DataTable} from 'playwright-bdd';
+import {createBdd} from 'playwright-bdd';
 import {test, type ApiClient} from '../support/fixtures';
 import {chargeTo, findMemberIdByName, setBalance, splitName} from '../support/membersApi';
 import {expectActing, personas, type Persona} from '../support/personas';
@@ -119,11 +119,6 @@ When('{persona} shows only notifications of the type {string}', async ({page, cu
 Then('{persona} sees only notifications of the type {string}', async ({page, currentRole}, persona: Persona, type: string) => {
     expectActing(currentRole, persona);
     await expectEveryItemContains(page, type);
-});
-
-Then('{persona} can choose between "Vše" and these notification types:', async ({page, currentRole}, persona: Persona, types: DataTable) => {
-    expectActing(currentRole, persona);
-    await expect(page.getByLabel('Typ notifikace').getByRole('option')).toHaveText(['Vše', ...types.raw().flat()]);
 });
 
 const showOnlyUnread = (page: Page) =>

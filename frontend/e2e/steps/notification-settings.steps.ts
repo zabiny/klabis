@@ -1,5 +1,5 @@
 import {expect, type Page} from '@playwright/test';
-import {createBdd, type DataTable} from 'playwright-bdd';
+import {createBdd} from 'playwright-bdd';
 import {test} from '../support/fixtures';
 import {expectActing, type Persona} from '../support/personas';
 import {openFromMenu, submitWith, action} from '../support/ui';
@@ -54,12 +54,4 @@ Then('e-mail is shown switched off for the notification type {string} after {per
 
 Then('push is shown switched off for the notification type {string}', async ({page}, type: string) => {
     await expect(channelSwitch(page, type, 'push')).not.toBeChecked();
-});
-
-Then('the notification settings list these types:', async ({page}, types: DataTable) => {
-    const rows = types.raw().flat();
-    for (const type of rows) {
-        await expect(channelSwitch(page, type, 'push')).toBeVisible();
-        await expect(channelSwitch(page, type, 'email')).toBeVisible();
-    }
 });

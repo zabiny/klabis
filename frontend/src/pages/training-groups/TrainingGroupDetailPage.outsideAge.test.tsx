@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {TrainingGroupDetailPage} from './TrainingGroupDetailPage';
-import {renderDetailPage} from '../../__mocks__/halGroupPageTest';
+import {buildTrainee, buildTrainingGroupDetail, renderDetailPage} from '../../__mocks__/halGroupPageTest';
 
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
@@ -18,24 +18,8 @@ vi.mock('../../hooks/useHalPageData', () => ({
 
 const fetchSpy = vi.fn();
 
-const buildGroup = (members?: unknown[]): HalResponse => ({
-    id: 'tg-1',
-    name: 'Žáci',
-    ageRange: {minAge: 8, maxAge: 10},
-    trainers: [],
-    ...(members ? {members} : {}),
-    _links: {self: {href: '/api/training-groups/tg-1'}},
-});
-
-const trainee = (overrides: Record<string, unknown>) => ({
-    memberId: 'm-1',
-    firstName: 'Jan',
-    lastName: 'Novák',
-    ageThisYear: 12,
-    outsideAgeRange: false,
-    joinedAt: '2025-01-15T00:00:00Z',
-    _links: {self: {href: '/api/training-groups/tg-1/members/m-1'}, member: {href: '/api/members/m-1'}},
-    ...overrides,
+const groupWithTrainee = (outsideAgeRange: boolean): HalResponse => buildTrainingGroupDetail({
+    members: [buildTrainee({memberId: 'm-1', firstName: 'Jan', lastName: 'Novák', ageThisYear: 12, outsideAgeRange})],
 });
 
 const renderPage = (resourceData: HalResponse) =>
@@ -52,32 +36,35 @@ describe('TrainingGroupDetailPage — outside age range', () => {
     });
 
     it('shows trainee name from the item without fetching the member', () => {
-        renderPage(buildGroup([trainee({})]));
+        renderPage(groupWithTrainee(false));
 
         expect(screen.getByText('Jan Novák')).toBeInTheDocument();
         expect(fetchSpy).not.toHaveBeenCalled();
     });
 
-    it('shows badge with tooltip for a trainee outside the age range', async () => {
-        const user = userEvent.setup();
-        renderPage(buildGroup([trainee({outsideAgeRange: true})]));
+    it.each([
+        {title: 'shows', outsideAgeRange: true},
+        {title: 'hides', outsideAgeRange: false},
+    ])('$title the "Mimo věk" badge when outsideAgeRange is $outsideAgeRange', ({outsideAgeRange}) => {
+        renderPage(groupWithTrainee(outsideAgeRange));
 
-        const badge = screen.getByText('Mimo věk');
-        await user.hover(badge);
+        expect(screen.queryByText('Mimo věk') !== null).toBe(outsideAgeRange);
+    });
+
+    it('explains the badge in a tooltip with the trainee age and group range', async () => {
+        const user = userEvent.setup();
+        renderPage(groupWithTrainee(true));
+
+        await user.hover(screen.getByText('Mimo věk'));
 
         expect(await screen.findByRole('tooltip')).toHaveTextContent('12 let, skupina 8–10');
     });
 
-    it('shows no badge for a trainee within the age range', () => {
-        renderPage(buildGroup([trainee({outsideAgeRange: false})]));
+    it('renders the reduced shape without trainees', () => {
+        const reduced = buildTrainingGroupDetail();
+        delete reduced.members;
+        renderPage(reduced);
 
-        expect(screen.queryByText('Mimo věk')).not.toBeInTheDocument();
-    });
-
-    it('shows no badge and no trainees in the reduced shape', () => {
-        renderPage(buildGroup());
-
-        expect(screen.queryByText('Mimo věk')).not.toBeInTheDocument();
         expect(screen.getByText('Skupina nemá žádné členy.')).toBeInTheDocument();
     });
 });
