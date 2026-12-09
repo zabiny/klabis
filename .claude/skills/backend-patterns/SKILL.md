@@ -2,7 +2,7 @@
 name: backend-patterns
 description: Klabis backend Java conventions. Use whenever implementing, modifying or fixing backend code — aggregates, application ports/services, spec-first controllers implementing generated *Api interfaces, HAL links/affordances/HAL-FORMS options, PATCH with JsonNullable, DTO converters, mementos/repositories, domain events, authorization and field-level security, notification types, sync adapters, or backend tests (@WebMvcTest, @KlabisModuleTest). Authoritative for HalResponseContext, klabisAfford, ConversionService converters, @HasAuthority/@TargetId and the memento pattern.
 user-invocable: false
-version: 0.18.0
+version: 0.18.1
 ---
 
 # Klabis Backend Patterns
