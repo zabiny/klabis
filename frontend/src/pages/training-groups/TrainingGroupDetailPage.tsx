@@ -15,16 +15,24 @@ import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {Pencil, Trash2, UserPlus} from 'lucide-react';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
+import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
+import {matchesNameSearch} from '../../utils/nameSearch.ts';
 import {HalPageGate} from '../HalPageGate.tsx';
 
 const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGroupResource}): ReactElement => {
     const navigate = useNavigate();
     const [isEditing, setIsEditing] = useState(false);
+    const [traineeSearch, setTraineeSearch] = useState('');
 
     const editTemplate = resourceData._templates?.updateTrainingGroup ?? null;
 
-    const trainers: GetTrainingGroupTrainersItemResource[] = resourceData.trainers ?? [];
-    const members: GetTrainingGroupMembersItemResource[] = resourceData.members ?? [];
+    const trainers = useMemo<GetTrainingGroupTrainersItemResource[]>(() => resourceData.trainers ?? [], [resourceData.trainers]);
+    const members = useMemo<GetTrainingGroupMembersItemResource[]>(() => resourceData.members ?? [], [resourceData.members]);
+
+    const visibleMembers = useMemo(
+        () => members.filter(m => matchesNameSearch(traineeSearch, m.firstName, m.lastName)),
+        [members, traineeSearch],
+    );
 
     const trainerIds = useMemo(() => trainers.flatMap(t => t.memberId ? [t.memberId] : []), [trainers]);
     const memberIds = useMemo(() => members.flatMap(m => m.memberId ? [m.memberId] : []), [members]);
@@ -179,9 +187,19 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                     )}
                 </div>
 
+                {members.length > 0 && (
+                    <FulltextSearchInput
+                        value={traineeSearch}
+                        onChange={setTraineeSearch}
+                        placeholder={labels.trainingGroupMembership.searchTraineesPlaceholder}
+                        ariaLabel={labels.trainingGroupMembership.searchTrainees}
+                        minChars={1}
+                    />
+                )}
+
                 <GroupMembersTable
                     emptyMessage="Skupina nemá žádné členy."
-                    members={members.map((member) => {
+                    members={visibleMembers.map((member) => {
                         const removeMemberAction = halResource(member).template('removeTrainingGroupMember');
                         const canRemove = removeMemberAction !== undefined && member._links?.self !== undefined;
                         const moveMemberAction = halResource(member).template('moveTrainingGroupMember');

@@ -926,6 +926,8 @@ export const labels = {
     } as Record<string, string>,
 
     trainingGroupMembership: {
+        searchTrainees: 'Hledat trenovaného člena',
+        searchTraineesPlaceholder: 'Hledat podle jména',
         outsideAgeRange: 'Mimo věk',
         outsideAgeRangeTooltip: (age: number, minAge: number, maxAge: number) => `${age} let, skupina ${minAge}–${maxAge}`,
     },

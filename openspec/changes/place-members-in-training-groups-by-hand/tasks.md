@@ -97,11 +97,11 @@
 
 ## 5. Search in the trainee list
 
-- [ ] 5.1 Frontend: search field above the trainee list filtering by first and last name from the items, case- and diacritics-insensitive (D6). Verify with unit tests for each scenario of "Searching The Trainee List", then run `npm run lint` and `npm run build`.
+- [x] 5.1 Frontend: search field above the trainee list filtering by first and last name from the items, case- and diacritics-insensitive (D6). Verify with unit tests for each scenario of "Searching The Trainee List", then run `npm run lint` and `npm run build`.
 
 ## 6. Verification
 
-- [ ] 6.1 Add the event style rule (D1: `kind` for one source method, a separate event or sealed family for different actions or attributes) to `backend-patterns/references/domain-events.md`.
+- [x] 6.1 Add the event style rule (D1: `kind` for one source method, a separate event or sealed family for different actions or attributes) to `backend-patterns/references/domain-events.md`.
 - [ ] 6.2 Run the full backend suite, `npm run lint` and `npm run build` with the frontend unit tests, the E2E suite against the local environment, and `openspec validate place-members-in-training-groups-by-hand`. All must pass. `--strict` reports only the length warnings of the two copied main-spec requirements.
 - [ ] 6.3 Add the label `BackendCompleted` to issues #382 and #240 once the backend tasks pass.
 
