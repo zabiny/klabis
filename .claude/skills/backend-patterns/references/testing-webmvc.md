@@ -20,13 +20,14 @@ Reference: `com.klabis.members.MembersWebMvcTest`, plus `MemberDetailApiTest`, `
 
 ```java
 @WebMvcTest                                   // no `controllers` filter — all module controllers share one context
-@ModuleSlicing(module = "members", extraIncludes = {"groups", "calendar", "sync"},
+@ModuleSlicing(module = "members", extraIncludes = {"groups.freegroup", "groups.traininggroup", "calendar", "sync"},
         mode = ApplicationModuleTest.BootstrapMode.STANDALONE, verifyAutomatically = false)
 @ActiveProfiles("test")
 @Import(KlabisWebMvcSliceConfiguration.class)
 @MembersWebMvcMockitoBeans
 @CommonWebMvcMockitoBeans
-@GroupsWebMvcMockitoBeans
+@FreeGroupWebMvcMockitoBeans
+@TrainingGroupWebMvcMockitoBeans
 @CalendarWebMvcMockitoBeans
 @SyncWebMvcMockitoBeans
 public @interface MembersWebMvcTest {}
@@ -34,7 +35,7 @@ public @interface MembersWebMvcTest {}
 
 - `@ModuleSlicing` loads the module's real beans (controllers, postprocessors, converters) plus shared `common`. The meta-annotation lives in `com.klabis.<module>` and names `module` explicitly.
 - `KlabisWebMvcSliceConfiguration` provides the clock, encryption, `HalFormsSupport`, `AuthorizationEvaluator` and `AuthorizationSnapshotProvider`. A new slice imports this one class instead of listing those beans.
-- List a module in `extraIncludes` only if its postprocessors add links that the tests assert (members: `groups` → `trainingGroup`, `calendar` → `ical-token`, `sync` → sync link). The same applies to a module whose port another module's controller injects, such as `sync`'s `SynchronizationPort`. Add that module and compose its `*WebMvcMockitoBeans`; do not mock the port directly. An included module loads **all** its web beans, so each one needs its `*WebMvcMockitoBeans`. A `@KlabisModuleTest` whose controllers need a foreign port likewise needs `extraIncludes = "sync"`.
+- List a module in `extraIncludes` only if its postprocessors add links that the tests assert (members: `groups.traininggroup` → `trainingGroup`, `calendar` → `ical-token`, `sync` → sync link). The same applies to a module whose port another module's controller injects, such as `sync`'s `SynchronizationPort`. Add that module and compose its `*WebMvcMockitoBeans`; do not mock the port directly. An included module loads **all** its web beans, so each one needs its `*WebMvcMockitoBeans`. A `@KlabisModuleTest` whose controllers need a foreign port likewise needs `extraIncludes = "sync"`.
 
 ## What to mock
 
@@ -43,7 +44,7 @@ The test mocks only **primary ports** (`@PrimaryPort`, its own module's and othe
 - Never mock repositories or secondary ports. If a controller or postprocessor needs one, it is bypassing the primary port: extend the primary port instead.
 - An external client (`OrisApiClient`) may be mocked only when the adapter calls it directly.
 
-`<Module>WebMvcMockitoBeans` lives in the owning module's test sources (e.g. `com.klabis.groups.GroupsWebMvcMockitoBeans`). It bundles `@MockitoBean(types=...)` for every port that the module's web beans need. Each type is mocked in exactly one such annotation, the one of the module that defines it. For example, `common` owns `UserService`, `UserDetailsService`, `PasswordChangePort`, `PermissionService` and `OrisClubKeyPort`. When a web bean gains a dependency, add the mock there, not in a test.
+`<Module>WebMvcMockitoBeans` lives in the owning module's test sources (e.g. `com.klabis.groups.freegroup.FreeGroupWebMvcMockitoBeans`). It bundles `@MockitoBean(types=...)` for every port that the module's web beans need. Each type is mocked in exactly one such annotation, the one of the module that defines it. For example, `common` owns `UserService`, `UserDetailsService`, `PasswordChangePort`, `PermissionService` and `OrisClubKeyPort`. When a web bean gains a dependency, add the mock there, not in a test.
 
 Optional, feature-flag and profile-gated beans (`Optional<T>`, e.g. `MemberDiscoveryPort`) never go into a `*WebMvcMockitoBeans`. A dedicated test class declares that mock itself (`MemberOrisImportEnabledApiTest`). A shared-context class (`MemberOrisImportDisabledApiTest`) covers "feature off": endpoint 404, affordance absent. Do not make a required dependency `Optional<T>` just to simplify tests.
 

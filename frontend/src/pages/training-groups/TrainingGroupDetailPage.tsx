@@ -1,6 +1,6 @@
 import {type ReactElement, useMemo, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
-import {Button, Card} from '../../components/UI';
+import {Badge, Button, Card, Tooltip} from '../../components/UI';
 import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {createMemberFilteredFactory} from '../../components/KlabisFieldsFactory.tsx';
@@ -15,16 +15,24 @@ import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {Pencil, Trash2, UserPlus} from 'lucide-react';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
+import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
+import {matchesNameSearch} from '../../utils/nameSearch.ts';
 import {HalPageGate} from '../HalPageGate.tsx';
 
 const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGroupResource}): ReactElement => {
     const navigate = useNavigate();
     const [isEditing, setIsEditing] = useState(false);
+    const [traineeSearch, setTraineeSearch] = useState('');
 
     const editTemplate = resourceData._templates?.updateTrainingGroup ?? null;
 
-    const trainers: GetTrainingGroupTrainersItemResource[] = resourceData.trainers ?? [];
-    const members: GetTrainingGroupMembersItemResource[] = resourceData.members ?? [];
+    const trainers = useMemo<GetTrainingGroupTrainersItemResource[]>(() => resourceData.trainers ?? [], [resourceData.trainers]);
+    const members = useMemo<GetTrainingGroupMembersItemResource[]>(() => resourceData.members ?? [], [resourceData.members]);
+
+    const visibleMembers = useMemo(
+        () => members.filter(m => matchesNameSearch(traineeSearch, m.firstName, m.lastName)),
+        [members, traineeSearch],
+    );
 
     const trainerIds = useMemo(() => trainers.flatMap(t => t.memberId ? [t.memberId] : []), [trainers]);
     const memberIds = useMemo(() => members.flatMap(m => m.memberId ? [m.memberId] : []), [members]);
@@ -48,6 +56,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     const addMemberDialog = useTemplateDialog({fieldsFactory: addMemberFactory});
     const removeMemberDialog = useTemplateDialog();
     const addTrainerDialog = useTemplateDialog({fieldsFactory: addTrainerFactory});
+    const moveMemberDialog = useTemplateDialog();
     const removeTrainerDialog = useTemplateDialog();
     const deleteDialog = useTemplateDialog({
         onSubmitSuccess: () => navigate('/training-groups'),
@@ -56,6 +65,13 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     const openRemoveMember = (action: HalTemplateAction) => {
         removeMemberDialog.open(action, {
             title: (template) => template.title ?? labels.templates.removeTrainingGroupMember,
+        });
+    };
+
+    const openMoveMember = (action: HalTemplateAction) => {
+        moveMemberDialog.open(action, {
+            title: (template) => template.title ?? labels.templates.moveTrainingGroupMember,
+            successMessage: labels.ui.savedSuccessfully,
         });
     };
 
@@ -171,16 +187,39 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                     )}
                 </div>
 
+                {members.length > 0 && (
+                    <FulltextSearchInput
+                        value={traineeSearch}
+                        onChange={setTraineeSearch}
+                        placeholder={labels.trainingGroupMembership.searchTraineesPlaceholder}
+                        ariaLabel={labels.trainingGroupMembership.searchTrainees}
+                        minChars={1}
+                    />
+                )}
+
                 <GroupMembersTable
                     emptyMessage="Skupina nemá žádné členy."
-                    members={members.map((member) => {
+                    members={visibleMembers.map((member) => {
                         const removeMemberAction = halResource(member).template('removeTrainingGroupMember');
                         const canRemove = removeMemberAction !== undefined && member._links?.self !== undefined;
+                        const moveMemberAction = halResource(member).template('moveTrainingGroupMember');
+                        const range = resourceData.ageRange;
+                        const showOutsideAge = member.outsideAgeRange === true;
                         return {
                             memberId: member.memberId ?? '',
+                            memberName: `${member.firstName ?? ''} ${member.lastName ?? ''}`.trim(),
+                            badge: showOutsideAge ? (
+                                <Tooltip content={member.ageThisYear != null && range
+                                    ? labels.trainingGroupMembership.outsideAgeRangeTooltip(member.ageThisYear, range.minAge ?? 0, range.maxAge ?? 0)
+                                    : labels.trainingGroupMembership.outsideAgeRange}>
+                                    <Badge variant="warning" size="sm">{labels.trainingGroupMembership.outsideAgeRange}</Badge>
+                                </Tooltip>
+                            ) : undefined,
                             joinedAt: member.joinedAt ?? '',
                             memberLink: member._links?.member,
                             removeAriaLabel: labels.templates.removeTrainingGroupMember,
+                            moveAriaLabel: labels.templates.moveTrainingGroupMember,
+                            onMove: moveMemberAction ? () => openMoveMember(moveMemberAction) : undefined,
                             onRemove: canRemove && removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
                         };
                     })}
@@ -189,6 +228,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
 
             {addMemberDialog.dialog}
             {removeMemberDialog.dialog}
+            {moveMemberDialog.dialog}
             {addTrainerDialog.dialog}
             {removeTrainerDialog.dialog}
             {deleteDialog.dialog}

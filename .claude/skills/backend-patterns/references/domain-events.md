@@ -21,6 +21,8 @@ Carry ids plus only what current listeners actually read; listeners load the res
 
 Events consumed by other modules live in the module root package (public API); module-internal events may stay in `domain/`.
 
+**One event or several.** When one source method only needs its context told apart, use one event with a `kind` enum (e.g. `MemberPlacedInTrainingGroupEvent` with `PlacementKind` REGISTRATION / MANUAL_ADD / GROUP_CREATION). When the source actions differ or carry different attributes, use a separate event or a sealed family (e.g. `MemberMovedBetweenTrainingGroupsEvent`, which adds the previous group) — not one event with optional fields that only some kinds fill.
+
 ## Cross-Module Event Listeners
 
 ```java

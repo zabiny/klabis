@@ -1,4 +1,4 @@
-package com.klabis.groups;
+package com.klabis.groups.freegroup;
 
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
@@ -11,15 +11,7 @@ import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.InvitationId;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.RegistrationPort;
-import com.klabis.members.domain.Address;
-import com.klabis.members.domain.BirthNumber;
-import com.klabis.members.domain.Country;
-import com.klabis.members.domain.EmailAddress;
-import com.klabis.members.domain.Gender;
-import com.klabis.members.domain.Member;
-import com.klabis.members.domain.Nationality;
-import com.klabis.members.domain.PersonalInformation;
-import com.klabis.members.domain.PhoneNumber;
+import com.klabis.members.domain.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

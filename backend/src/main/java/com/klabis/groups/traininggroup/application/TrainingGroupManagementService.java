@@ -1,12 +1,13 @@
 package com.klabis.groups.traininggroup.application;
 
+import com.klabis.common.users.UserId;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.TrainingGroupTagSource;
 import com.klabis.groups.traininggroup.domain.*;
-import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,14 +21,11 @@ import java.util.Set;
 class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
     private final TrainingGroupRepository trainingGroupRepository;
-    private final ActiveMembersByAgeProvider activeMembersByAgeProvider;
     private final TaggingPort taggingPort;
 
     TrainingGroupManagementService(TrainingGroupRepository trainingGroupRepository,
-                                   ActiveMembersByAgeProvider activeMembersByAgeProvider,
                                    TaggingPort taggingPort) {
         this.trainingGroupRepository = trainingGroupRepository;
-        this.activeMembersByAgeProvider = activeMembersByAgeProvider;
         this.taggingPort = taggingPort;
     }
 
@@ -45,6 +43,12 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
     @Transactional(readOnly = true)
     @Override
+    public boolean existsAnyTrainingGroup(Set<TrainingGroupId> ids) {
+        return ids.stream().anyMatch(id -> trainingGroupRepository.findById(id).isPresent());
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public Optional<TrainingGroup> findTrainingGroupOfMember(MemberId memberId) {
         return trainingGroupRepository.findOne(TrainingGroupFilter.all().withMemberIs(memberId));
     }
@@ -54,9 +58,6 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
     public TrainingGroup createTrainingGroup(TrainingGroup.CreateTrainingGroup command) {
         validateNoOverlappingAgeRange(command.ageRange(), null);
         TrainingGroup group = TrainingGroup.create(command);
-        activeMembersByAgeProvider
-                .findActiveMemberIdsByAgeRange(command.ageRange().minAge(), command.ageRange().maxAge())
-                .forEach(group::assignEligibleMember);
         TrainingGroup saved = trainingGroupRepository.save(group);
         taggingPort.defineTag(TrainingGroupTagSource.of(saved.getId()), saved.getName(),
                 Set.of(TaggableType.EVENT, TaggableType.CALENDAR_ITEM));
@@ -114,14 +115,14 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
 
     @Transactional
     @Override
-    public void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId) {
+    public void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, UserId actor) {
         trainingGroupRepository.findOne(TrainingGroupFilter.all().withMemberIs(memberId))
                 .filter(existing -> !existing.getId().equals(id))
                 .ifPresent(existing -> {
                     throw new MemberAlreadyInTrainingGroupException(memberId, existing.getId(), existing.getName());
                 });
         TrainingGroup group = loadTrainingGroup(id);
-        group.addTrainee(memberId);
+        group.addTrainee(memberId, PlacementKind.MANUAL_ADD, actor);
         trainingGroupRepository.save(group);
     }
 
@@ -131,6 +132,24 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
         TrainingGroup group = loadTrainingGroup(id);
         group.removeMember(memberId);
         trainingGroupRepository.save(group);
+    }
+
+    @Transactional
+    @Override
+    public void moveTrainingGroupMember(TrainingGroupId id, MemberId memberId, TrainingGroupId targetGroupId,
+                                        UserId actor) {
+        if (id.equals(targetGroupId)) {
+            throw new IllegalArgumentException("Target group must differ from the current group");
+        }
+        TrainingGroup from = loadTrainingGroup(id);
+        TrainingGroup to = trainingGroupRepository.findById(targetGroupId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Target group %s is not a training group".formatted(targetGroupId)));
+
+        from.removeMember(memberId);
+        trainingGroupRepository.save(from);
+        to.addMovedTrainee(memberId, actor, from);
+        trainingGroupRepository.save(to);
     }
 
     private TrainingGroup loadTrainingGroup(TrainingGroupId id) {

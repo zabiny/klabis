@@ -1,11 +1,12 @@
 package com.klabis.groups.traininggroup.infrastructure;
 
-import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
@@ -15,17 +16,10 @@ import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -95,7 +89,7 @@ class TrainingGroupRelationshipSourceTest {
     void shouldNotGrantTrainee() {
         MemberId trainee = memberId();
         TrainingGroup group = groupOf(TRAINER);
-        group.addTrainee(trainee);
+        group.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
 
         assertThat(source.grantsOf(trainee.toUserId())).isEmpty();
     }

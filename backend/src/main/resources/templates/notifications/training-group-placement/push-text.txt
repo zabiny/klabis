@@ -1,0 +1,1 @@
+[(${memberName})] [# th:if="${previousGroupName != null}"]přechází z tréninkové skupiny [(${previousGroupName})] do skupiny [(${groupName})].[/][# th:unless="${previousGroupName != null}"]je nově v tréninkové skupině [(${groupName})].[/]

@@ -533,6 +533,7 @@ export const labels = {
         deleteTrainingGroup: 'Smazat tréninkovou skupinu',
         addTrainingGroupMember: 'Přidat člena',
         removeTrainingGroupMember: 'Odebrat',
+        moveTrainingGroupMember: 'Přeřadit do jiné skupiny',
         addOwner: 'Přidat správce',
         removeOwner: 'Odebrat správce',
         addGroupOwner: 'Přidat správce',
@@ -726,6 +727,7 @@ export const labels = {
         dietaryRestrictions: 'Stravovací omezení',
         drivingLicenseGroup: 'Řidičský průkaz',
         memberId: 'Člen',
+        targetGroupId: 'Cílová skupina',
         memberIds: 'Členové',
         userId: 'Uživatel',
         trainerId: 'Trenér',
@@ -922,6 +924,13 @@ export const labels = {
         MORAVA: 'Žebříček Morava',
         CR: 'ČR',
     } as Record<string, string>,
+
+    trainingGroupMembership: {
+        searchTrainees: 'Hledat trenovaného člena',
+        searchTraineesPlaceholder: 'Hledat podle jména',
+        outsideAgeRange: 'Mimo věk',
+        outsideAgeRangeTooltip: (age: number, minAge: number, maxAge: number) => `${age} let, skupina ${minAge}–${maxAge}`,
+    },
 
     ui: {
         guardianContact: (guardianName?: string) =>

@@ -43,8 +43,8 @@ classDiagram
         Set~MemberId~ trainers
         Set~MemberId~ trainees
         matchesByBirthYear(birthDate, today) bool
-        addTrainee(MemberId, PlacementKind, MemberId actor)
-        addMovedTrainee(MemberId, MemberId actor, TrainingGroup from)
+        addTrainee(MemberId, PlacementKind, UserId actor)
+        addMovedTrainee(MemberId, UserId actor, TrainingGroup from)
         removeMember(MemberId)
     }
     class AgeRange {
@@ -58,12 +58,12 @@ classDiagram
         TrainingGroupId group
         String groupName
         Set~MemberId~ trainers
-        MemberId actor
+        UserId actor
         PlacementKind kind
     }
     class MemberMovedBetweenTrainingGroupsEvent {
         MemberId member
-        MemberId actor
+        UserId actor
         TrainingGroupId group
         String groupName
         Set~MemberId~ trainers
@@ -103,6 +103,8 @@ Both public events carry `eventId` and `occurredAt` per the domain event convent
 - `TrainingGroupId` moves to the module root `com.klabis.groups`, like `EventId` in `events`.
 - `groups.infrastructure.restapi` gets `@NamedInterface("groups.rest")` so notification links can use `TrainingGroupsApi`.
 - The free groups change needs the same for `FreeGroupId`. Whichever change lands first adds the named interface.
+
+**Actor.** The actor is a `com.klabis.common.users.UserId` (`CurrentUserData.userId()`, always present), not a `MemberId`, so a GROUPS:TRAINING account without a member profile is still recorded. It is null on `MemberPlacedInTrainingGroupEvent` only for REGISTRATION and GROUP_CREATION.
 
 **Port signatures.** The port methods carry the actor:
 - `addTrainingGroupMember(groupId, memberId, actor)`
@@ -180,14 +182,14 @@ Following ADR-014, `TrainingGroupPlacementListener` in `notifications.infrastruc
 | Event | Recipients | Addressee | Link |
 |---|---|---|---|
 | `MemberPlacedInTrainingGroupEvent`, kind GROUP_CREATION | nobody, skipped | | |
-| `MemberPlacedInTrainingGroupEvent`, REGISTRATION or MANUAL_ADD | `trainers − actor` (REGISTRATION has no actor; the registrar is not excluded because `MemberCreatedEvent` does not name them) | the trainer | the group |
+| `MemberPlacedInTrainingGroupEvent`, REGISTRATION or MANUAL_ADD | `trainers − actor` (compared through `MemberId.toUserId()`) (REGISTRATION has no actor; the registrar is not excluded because `MemberCreatedEvent` does not name them) | the trainer | the group |
 | `MemberMovedBetweenTrainingGroupsEvent` | `trainers − actor` | the trainer | the new group |
 | | `previousTrainers − actor` (a trainer of both groups gets one notification) | the trainer | the previous group |
 | | `member` | the member (the notification module routes a minor's copy to the guardians) | the new group |
 
 The addressee of a trainer's notification is the trainer, so trainers get no guardian copies and their own channel settings apply. Only the moved member's notification has the member as addressee.
 
-Attributes: `member`, `group`, `groupName`, `previousGroup`, `previousGroupName`. Group names come from the event (the names at the time of the event). The member's name is resolved by the mapper through `Members`, as in other types. Defaults: push on, e-mail off, the same for adults and minors.
+Attributes: `member`, `group`, `groupName`, `previousGroup`, `previousGroupName`, `linkedGroup` (the group the notification links to: the previous group for its trainers, the new group otherwise). Group names come from the event (the names at the time of the event). The member's name is resolved by the mapper through `Members`, as in other types. Defaults: push on, e-mail off, the same for adults and minors.
 
 ```mermaid
 flowchart LR

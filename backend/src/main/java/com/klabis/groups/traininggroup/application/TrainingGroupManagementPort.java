@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup.application;
 
+import com.klabis.common.users.UserId;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.MemberId;
@@ -7,6 +8,7 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @PrimaryPort
 public interface TrainingGroupManagementPort {
@@ -14,6 +16,8 @@ public interface TrainingGroupManagementPort {
     List<TrainingGroup> listTrainingGroups();
 
     TrainingGroup getTrainingGroup(TrainingGroupId id);
+
+    boolean existsAnyTrainingGroup(Set<TrainingGroupId> ids);
 
     Optional<TrainingGroup> findTrainingGroupOfMember(MemberId memberId);
 
@@ -34,7 +38,10 @@ public interface TrainingGroupManagementPort {
 
     void removeTrainer(TrainingGroupId id, MemberId trainerId);
 
-    void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId);
+    void addMemberToTrainingGroup(TrainingGroupId id, MemberId memberId, UserId actor);
 
     void removeMemberFromTrainingGroup(TrainingGroupId id, MemberId memberId);
+
+    void moveTrainingGroupMember(TrainingGroupId id, MemberId memberId, TrainingGroupId targetGroupId,
+                                UserId actor);
 }

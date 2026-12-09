@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup.infrastructure;
 
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.common.tagging.domain.TagFilter;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.application.TaggingPort;
@@ -54,7 +55,7 @@ class TrainingGroupTagFollowerSourceTest {
         TrainingGroup group = TrainingGroup.create(
                 new TrainingGroup.CreateTrainingGroup("Žáci", trainer, new AgeRange(10, 12)));
         for (MemberId trainee : trainees) {
-            group.addTrainee(trainee);
+            group.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
         }
         groups.save(group);
         tagOfGroup.put(group.getId().uuid(), TagId.generate());

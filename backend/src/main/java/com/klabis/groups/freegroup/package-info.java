@@ -1,2 +1,2 @@
 @org.springframework.modulith.ApplicationModule(displayName = "Uživatelské skupiny")
-package com.klabis.groups;
+package com.klabis.groups.freegroup;

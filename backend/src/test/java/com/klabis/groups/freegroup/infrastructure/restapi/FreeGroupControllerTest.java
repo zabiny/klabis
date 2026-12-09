@@ -7,8 +7,8 @@ import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.groups.domain.MemberNameLookup;
 import com.klabis.common.users.Authority;
-import com.klabis.groups.GroupsWebMvcTest;
-import com.klabis.groups.WithGroupOwner;
+import com.klabis.groups.freegroup.FreeGroupWebMvcTest;
+import com.klabis.groups.freegroup.WithGroupOwner;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
 import com.klabis.groups.freegroup.application.PendingInvitationView;
@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @DisplayName("FreeGroupController API tests")
-@GroupsWebMvcTest
+@FreeGroupWebMvcTest
 class FreeGroupControllerTest {
 
     private static final String MEMBER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";

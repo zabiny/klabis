@@ -5,13 +5,12 @@ import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
-import com.klabis.groups.traininggroup.TrainingGroupId;
-import com.klabis.groups.traininggroup.TrainingGroupTagSource;
+import com.klabis.common.users.UserId;
+import com.klabis.groups.traininggroup.*;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
-import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +21,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -30,10 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @DisplayName("TrainingGroupManagementService")
 @ExtendWith(MockitoExtension.class)
@@ -47,16 +42,13 @@ class TrainingGroupManagementServiceTest {
     private TrainingGroupRepository trainingGroupRepository;
 
     @Mock
-    private ActiveMembersByAgeProvider activeMembersByAgeProvider;
-
-    @Mock
     private TaggingPort taggingPort;
 
     private TrainingGroupManagementService service;
 
     @BeforeEach
     void setUp() {
-        service = new TrainingGroupManagementService(trainingGroupRepository, activeMembersByAgeProvider, taggingPort);
+        service = new TrainingGroupManagementService(trainingGroupRepository, taggingPort);
     }
 
     @Test
@@ -82,7 +74,6 @@ class TrainingGroupManagementServiceTest {
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
             TrainingGroup expected = TrainingGroup.create(command);
             when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(anyInt(), anyInt())).thenReturn(List.of());
             when(trainingGroupRepository.save(any())).thenReturn(expected);
 
             TrainingGroup result = service.createTrainingGroup(command);
@@ -97,7 +88,6 @@ class TrainingGroupManagementServiceTest {
             TrainingGroup.CreateTrainingGroup command =
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18));
             when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18)).thenReturn(List.of());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             TrainingGroup created = service.createTrainingGroup(command);
@@ -114,7 +104,6 @@ class TrainingGroupManagementServiceTest {
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
 
             when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18)).thenReturn(List.of());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             service.createTrainingGroup(command);
@@ -122,48 +111,6 @@ class TrainingGroupManagementServiceTest {
             ArgumentCaptor<TrainingGroup> captor = ArgumentCaptor.forClass(TrainingGroup.class);
             verify(trainingGroupRepository).save(captor.capture());
             assertThat(captor.getValue().getTrainers()).containsExactly(TRAINER);
-        }
-
-        @Test
-        @DisplayName("should auto-assign existing active members matching the age range when group is created")
-        void shouldAutoAssignExistingMembersMatchingAgeRange() {
-            AgeRange newRange = new AgeRange(10, 18);
-            MemberId matchingMember1 = new MemberId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
-            MemberId matchingMember2 = new MemberId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
-            TrainingGroup.CreateTrainingGroup command =
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
-
-            when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18))
-                    .thenReturn(List.of(matchingMember1, matchingMember2));
-            when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.createTrainingGroup(command);
-
-            ArgumentCaptor<TrainingGroup> captor = ArgumentCaptor.forClass(TrainingGroup.class);
-            verify(trainingGroupRepository).save(captor.capture());
-            TrainingGroup saved = captor.getValue();
-            assertThat(saved.getMembers())
-                    .extracting(GroupMembership::memberId)
-                    .containsExactlyInAnyOrder(matchingMember1, matchingMember2);
-        }
-
-        @Test
-        @DisplayName("should create group with no pre-assigned members when no active members match")
-        void shouldCreateGroupWithNoMembersWhenNoMatchingActiveMembers() {
-            AgeRange newRange = new AgeRange(10, 18);
-            TrainingGroup.CreateTrainingGroup command =
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
-
-            when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18)).thenReturn(List.of());
-            when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.createTrainingGroup(command);
-
-            ArgumentCaptor<TrainingGroup> captor = ArgumentCaptor.forClass(TrainingGroup.class);
-            verify(trainingGroupRepository).save(captor.capture());
-            assertThat(captor.getValue().getMembers()).isEmpty();
         }
 
         @Test
@@ -356,7 +303,7 @@ class TrainingGroupManagementServiceTest {
 
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.of(conflictingGroup));
 
-            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER))
+            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER.toUserId()))
                     .isInstanceOf(MemberAlreadyInTrainingGroupException.class);
         }
 
@@ -370,9 +317,35 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.addMemberToTrainingGroup(GROUP_ID, MEMBER);
+            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER.toUserId());
 
             verify(trainingGroupRepository).save(any(TrainingGroup.class));
+        }
+
+        @Test
+        @DisplayName("should register a MANUAL_ADD placement event carrying the acting user")
+        void shouldRegisterPlacementEventWithActor() {
+            TrainingGroup targetGroup = TrainingGroup.reconstruct(
+                    GROUP_ID, "Juniors", Set.of(TRAINER), Set.of(), new AgeRange(10, 18), null);
+            UserId actor = TRAINER.toUserId();
+
+            when(trainingGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(targetGroup));
+            when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
+            when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, actor);
+
+            ArgumentCaptor<TrainingGroup> saved = ArgumentCaptor.forClass(TrainingGroup.class);
+            verify(trainingGroupRepository).save(saved.capture());
+            assertThat(saved.getValue().getDomainEvents())
+                    .filteredOn(MemberPlacedInTrainingGroupEvent.class::isInstance)
+                    .map(MemberPlacedInTrainingGroupEvent.class::cast)
+                    .singleElement()
+                    .satisfies(event -> {
+                        assertThat(event.kind()).isEqualTo(PlacementKind.MANUAL_ADD);
+                        assertThat(event.member()).isEqualTo(MEMBER);
+                        assertThat(event.actor()).isEqualTo(actor);
+                    });
         }
 
         @Test
@@ -387,7 +360,7 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.addMemberToTrainingGroup(GROUP_ID, MEMBER);
+            service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER.toUserId());
 
             verify(trainingGroupRepository).save(any(TrainingGroup.class));
         }
@@ -401,30 +374,67 @@ class TrainingGroupManagementServiceTest {
             when(trainingGroupRepository.findOne(any(TrainingGroupFilter.class))).thenReturn(Optional.empty());
             when(trainingGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(targetGroup));
 
-            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER))
+            assertThatThrownBy(() -> service.addMemberToTrainingGroup(GROUP_ID, MEMBER, TRAINER.toUserId()))
                     .isInstanceOf(OwnerCannotBeMemberException.class);
+            verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("moveTrainingGroupMember()")
+    class MoveTrainingGroupMemberMethod {
+
+        private static final MemberId MEMBER = new MemberId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+        private static final TrainingGroupId TARGET_ID = new TrainingGroupId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+
+        private TrainingGroup from;
+        private TrainingGroup to;
+
+        @BeforeEach
+        void setUp() {
+            from = TrainingGroup.reconstruct(GROUP_ID, "Dorost", Set.of(TRAINER),
+                    Set.of(GroupMembership.of(MEMBER)), new AgeRange(13, 15), null);
+            to = TrainingGroup.reconstruct(TARGET_ID, "Žáci", Set.of(TRAINER_2), Set.of(), new AgeRange(10, 12), null);
+            lenient().when(trainingGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(from));
+            lenient().when(trainingGroupRepository.findById(TARGET_ID)).thenReturn(Optional.of(to));
+        }
+
+        @Test
+        @DisplayName("should take the member out of the old group and place them in the target group")
+        void shouldMoveMember() {
+            service.moveTrainingGroupMember(GROUP_ID, MEMBER, TARGET_ID, TRAINER.toUserId());
+
+            assertThat(from.hasMember(MEMBER)).isFalse();
+            assertThat(to.hasMember(MEMBER)).isTrue();
+            verify(trainingGroupRepository).save(from);
+            verify(trainingGroupRepository).save(to);
+            assertThat(to.getDomainEvents())
+                    .singleElement()
+                    .isInstanceOfSatisfying(MemberMovedBetweenTrainingGroupsEvent.class, event -> {
+                        assertThat(event.actor()).isEqualTo(TRAINER.toUserId());
+                        assertThat(event.member()).isEqualTo(MEMBER);
+                        assertThat(event.group()).isEqualTo(TARGET_ID);
+                        assertThat(event.previousGroup()).isEqualTo(GROUP_ID);
+                    });
+        }
+
+        @Test
+        @DisplayName("should reject moving to the same group")
+        void shouldRejectSameGroup() {
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, GROUP_ID, TRAINER.toUserId()))
+                    .isInstanceOf(IllegalArgumentException.class);
             verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
         }
 
         @Test
-        @DisplayName("7.5 automatic assignEligibleMember path during createTrainingGroup is NOT checked — auto-assign still runs without exclusivity guard")
-        void shouldNotApplyExclusivityCheckOnAutoAssignPath() {
-            // Auto-assign path: createTrainingGroup calls assignEligibleMember in a loop, not addMemberToTrainingGroup.
-            // findGroupForMember must NOT be called during createTrainingGroup.
-            AgeRange newRange = new AgeRange(10, 18);
-            TrainingGroup.CreateTrainingGroup command =
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, newRange);
+        @DisplayName("should reject a target that is not a training group")
+        void shouldRejectUnknownTarget() {
+            TrainingGroupId notTraining = new TrainingGroupId(UUID.randomUUID());
+            when(trainingGroupRepository.findById(notTraining)).thenReturn(Optional.empty());
 
-            when(trainingGroupRepository.exists(any(TrainingGroupFilter.class))).thenReturn(false);
-            when(activeMembersByAgeProvider.findActiveMemberIdsByAgeRange(10, 18))
-                    .thenReturn(List.of(MEMBER));
-            when(trainingGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.createTrainingGroup(command);
-
-            // findOne(filter.withMemberIs(...)) must never be called during the automatic path
-            org.mockito.Mockito.verify(trainingGroupRepository, org.mockito.Mockito.never())
-                    .findOne(any(TrainingGroupFilter.class));
+            assertThatThrownBy(() -> service.moveTrainingGroupMember(GROUP_ID, MEMBER, notTraining, TRAINER.toUserId()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            verify(trainingGroupRepository, never()).save(any(TrainingGroup.class));
         }
     }
 }

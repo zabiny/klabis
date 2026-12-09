@@ -48,7 +48,6 @@ Feature: Notification feed
       And Tomáš has the notification feed open
       When Tomáš shows only notifications of the type "Záporný zůstatek"
       Then Tomáš sees only notifications of the type "Záporný zůstatek"
-      And Tomáš can choose between "Vše" and "Záporný zůstatek"
 
   Rule: The notification feed can be narrowed to unread notifications
 

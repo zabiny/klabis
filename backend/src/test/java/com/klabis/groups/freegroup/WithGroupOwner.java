@@ -1,4 +1,4 @@
-package com.klabis.groups;
+package com.klabis.groups.freegroup;
 
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;

@@ -1,6 +1,5 @@
-package com.klabis.groups;
+package com.klabis.groups.traininggroup;
 
-import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -11,16 +10,14 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Mocks the ports required by the web beans of the groups module (free group and training group
- * controllers, exception handlers, member link processor) so that other modules' {@code @WebMvcTest}
- * slices can load groups web beans without its application layer.
+ * Mocks the ports required by the web beans of the training group module (controllers, exception handlers, link
+ * processors) so that other modules' {@code @WebMvcTest} slices can load its web beans without its application layer.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 @Documented
 @MockitoBean(types = {
-        FreeGroupManagementPort.class,
         TrainingGroupManagementPort.class
 })
-public @interface GroupsWebMvcMockitoBeans {
+public @interface TrainingGroupWebMvcMockitoBeans {
 }

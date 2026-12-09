@@ -1,0 +1,1 @@
+Zařazení do tréninkové skupiny: [(${memberName})]

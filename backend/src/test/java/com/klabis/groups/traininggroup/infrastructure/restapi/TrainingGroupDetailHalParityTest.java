@@ -4,7 +4,7 @@ import com.klabis.common.HalShape;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.users.Authority;
-import com.klabis.groups.GroupsWebMvcTest;
+import com.klabis.groups.traininggroup.TrainingGroupWebMvcTest;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("Training group detail HAL parity (trainers, members)")
-@GroupsWebMvcTest
+@TrainingGroupWebMvcTest
 class TrainingGroupDetailHalParityTest {
 
     private static final String TRAINER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -62,13 +62,13 @@ class TrainingGroupDetailHalParityTest {
     }
 
     @Test
-    @DisplayName("training manager sees removal affordances on trainers (when more than one) and members")
+    @DisplayName("training manager sees removal affordances on trainers (when more than one) and removal and move affordances on members")
     @WithKlabisMockUser(memberId = TRAINER_ID, authorities = {Authority.MEMBERS_READ, Authority.GROUPS_TRAINING})
     void itemsForTrainingManager() throws Exception {
         String body = getGroupBody(Set.of(member(TRAINER_ID), member(SECOND_TRAINER_ID)));
 
         assertThat(item(body, "trainers", SECOND_TRAINER_ID)).isEqualTo(List.of("link member -> /api/members/" + SECOND_TRAINER_ID, "link self -> " + GROUP + "/trainers/" + SECOND_TRAINER_ID, "template removeTrainer DELETE []"));
-        assertThat(item(body, "members", MEMBER_ID)).isEqualTo(List.of("link member -> /api/members/" + MEMBER_ID, "link self -> " + GROUP + "/members/" + MEMBER_ID, "template removeTrainingGroupMember DELETE []"));
+        assertThat(item(body, "members", MEMBER_ID)).isEqualTo(List.of("link member -> /api/members/" + MEMBER_ID, "link self -> " + GROUP + "/members/" + MEMBER_ID, "template moveTrainingGroupMember POST " + GROUP + "/members/" + MEMBER_ID + "/move [targetGroupId]", "template removeTrainingGroupMember DELETE []"));
     }
 
     @Test
@@ -87,7 +87,7 @@ class TrainingGroupDetailHalParityTest {
         String body = getGroupBody(Set.of(member(TRAINER_ID), member(SECOND_TRAINER_ID)));
 
         assertThat(item(body, "trainers", SECOND_TRAINER_ID)).isEqualTo(List.of("link self -> " + GROUP + "/trainers/" + SECOND_TRAINER_ID, "template removeTrainer DELETE []"));
-        assertThat(item(body, "members", MEMBER_ID)).isEqualTo(List.of("link self -> " + GROUP + "/members/" + MEMBER_ID, "template removeTrainingGroupMember DELETE []"));
+        assertThat(item(body, "members", MEMBER_ID)).isEqualTo(List.of("link self -> " + GROUP + "/members/" + MEMBER_ID, "template moveTrainingGroupMember POST " + GROUP + "/members/" + MEMBER_ID + "/move [targetGroupId]", "template removeTrainingGroupMember DELETE []"));
     }
 
     @Test

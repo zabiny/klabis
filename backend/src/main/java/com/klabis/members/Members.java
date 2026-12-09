@@ -2,6 +2,7 @@ package com.klabis.members;
 
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -16,6 +17,8 @@ public interface Members {
     boolean isMinor(MemberId memberId);
 
     Map<MemberId, MemberDto> findByIds(Collection<MemberId> memberIds);
+
+    Map<MemberId, LocalDate> birthDatesOf(Collection<MemberId> memberIds);
 
     Map<MemberId, MemberAccommodationDto> findAccommodationDataByIds(Collection<MemberId> memberIds);
 

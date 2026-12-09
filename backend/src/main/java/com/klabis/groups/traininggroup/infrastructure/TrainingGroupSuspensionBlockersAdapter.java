@@ -5,7 +5,7 @@ import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.MemberId;
 import com.klabis.members.OwnedGroup;
-import com.klabis.groups.infrastructure.restapi.TrainingGroupsApi;
+import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.members.application.MemberOwnedGroupsPort;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;

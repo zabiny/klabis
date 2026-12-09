@@ -42,8 +42,8 @@ class FreeGroupErrorTypesTest {
     @Test
     @DisplayName("bound fields exist as properties of the invite and add-owner requests")
     void boundFieldsAreRequestProperties() throws Exception {
-        assertThat(recordComponents("com.klabis.groups.infrastructure.restapi.InviteMemberRequest")).contains("memberId");
-        assertThat(recordComponents("com.klabis.groups.infrastructure.restapi.AddOwnerRequest")).contains("memberId");
+        assertThat(recordComponents("com.klabis.common.groups.infrastructure.restapi.InviteMemberRequest")).contains("memberId");
+        assertThat(recordComponents("com.klabis.common.groups.infrastructure.restapi.AddOwnerRequest")).contains("memberId");
     }
 
     @Test

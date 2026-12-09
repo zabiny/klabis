@@ -1,4 +1,5 @@
-import type {ApiClient} from './fixtures';
+import {randomInt} from 'node:crypto';
+import type {ApiClient, TrainingGroupPaths} from './fixtures';
 import {minorDateOfBirth} from './dates';
 import {embeddedList, type Linked} from './halApi';
 
@@ -10,13 +11,20 @@ let sequence = 0;
 const birthNumber = (dateOfBirth: string) => {
     const [year, month, day] = dateOfBirth.split('-');
     const datePart = `${year.slice(2)}${month}${day}`;
-    const serial = String((Math.floor(Math.random() * 1000) + sequence++) % 1000).padStart(3, '0');
+    const serial = String((randomInt(1000) + sequence++) % 1000).padStart(3, '0');
     return `${datePart}/${serial}${Number(`${datePart}${serial}`) % 11 % 10}`;
 };
 
 // Registration numbers allow 100 members per birth year and nothing is cleaned up, so adults are spread over
 // birth years 1954-2005 (ten-digit birth numbers, always adult).
-export const adultDateOfBirth = () => `${1954 + Math.floor(Math.random() * 52)}-05-17`;
+export const adultDateOfBirth = () => `${1954 + randomInt(52)}-05-17`;
+
+// Training groups count age by birth year and the example groups cover every age up to 100, so adults who must stay
+// in no training group (move and notification scenarios) are born in 1900-1925, older than every example range.
+export const unplacedAdultDateOfBirth = () => `${1900 + randomInt(26)}-05-17`;
+
+export const guardianEmail = (lastName: string) =>
+    `${lastName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9-]/g, '')}@example.com`;
 
 export const registrationBody = (lastName: string, dateOfBirth = adultDateOfBirth()) => ({
     firstName: REGISTERED_FIRST_NAME,
@@ -25,17 +33,27 @@ export const registrationBody = (lastName: string, dateOfBirth = adultDateOfBirt
     gender: 'MALE',
     nationality: 'CZ',
     birthNumber: birthNumber(dateOfBirth),
-    email: `${lastName.toLowerCase()}@example.com`,
+    email: guardianEmail(lastName),
     phone: '+420 777 111 222',
     address: {street: 'Hlavní 1', city: 'Brno', postalCode: '60200', country: 'CZ'},
 });
 
-export const registerMember = async (admin: ApiClient, lastName: string) => {
+export const registerMember = async (admin: ApiClient, lastName: string, dateOfBirth = adultDateOfBirth()) => {
     const members = await admin.follow(await admin.root(), 'members');
-    return admin.create(admin.templateTarget(members, 'registerMember'), registrationBody(lastName));
+    return admin.create(admin.templateTarget(members, 'registerMember'), registrationBody(lastName, dateOfBirth));
 };
 
-export const guardianEmail = (guardianLastName: string) => `${guardianLastName.toLowerCase()}@example.com`;
+// Registration numbers keep only two birth year digits, so a member born in 1914 can collide with one born in 2014;
+// a collision is retried with another birth year.
+export const registerUnplacedMember = async (admin: ApiClient, lastName: string) => {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await registerMember(admin, lastName, unplacedAdultDateOfBirth());
+        } catch (error) {
+            if (attempt === 10 || !String(error).includes('registration-number-already-in-use')) throw error;
+        }
+    }
+};
 
 export const registerMinorWithNewGuardian = async (admin: ApiClient, lastName: string, guardianLastName: string) => {
     const members = await admin.follow(await admin.root(), 'members');
@@ -85,16 +103,26 @@ let ageSequence = 0;
 
 export const uniqueGroupAge = () => 1000 + ((Date.now() + ageSequence++) % 1_000_000_000);
 
+export const trainingGroupPath = (groups: TrainingGroupPaths, name: string) => {
+    const path = groups[name];
+    if (!path) throw new Error(`membersApi: training group "${name}" was not created by this scenario`);
+    return path;
+};
+
 export const createTrainingGroup = async (admin: ApiClient, name: string, trainerPath: string) => {
     const age = uniqueGroupAge();
     const groups = await admin.follow(await admin.root(), 'training-groups');
-    return admin.create(admin.templateTarget(groups, 'createTrainingGroup'), {
+    const path = await admin.create(admin.templateTarget(groups, 'createTrainingGroup'), {
         name,
         trainerId: trainerPath.split('/').pop(),
         minAge: age,
         maxAge: age,
     });
+    return path;
 };
+
+export const addTrainee = async (admin: ApiClient, groupPath: string, memberPath: string) =>
+    admin.post(admin.templateTarget(await admin.get(groupPath), 'addTrainingGroupMember'), {memberId: memberPath.split('/').pop()});
 
 export const memberBalance = async (admin: ApiClient, memberPath: string) =>
     (await memberAccount(admin, memberPath)).balance as number;

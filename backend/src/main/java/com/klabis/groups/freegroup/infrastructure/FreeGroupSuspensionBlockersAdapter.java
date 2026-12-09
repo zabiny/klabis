@@ -5,7 +5,7 @@ import com.klabis.groups.freegroup.domain.FreeGroupFilter;
 import com.klabis.groups.freegroup.domain.FreeGroupRepository;
 import com.klabis.members.MemberId;
 import com.klabis.members.OwnedGroup;
-import com.klabis.groups.infrastructure.restapi.GroupsApi;
+import com.klabis.common.groups.infrastructure.restapi.GroupsApi;
 import com.klabis.members.application.MemberOwnedGroupsPort;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;

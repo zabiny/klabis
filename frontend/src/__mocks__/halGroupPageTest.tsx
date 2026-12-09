@@ -61,3 +61,26 @@ export const renderDetailPage = (
         </QueryClientProvider>
     );
 };
+
+export const buildTrainingGroupDetail = (overrides?: Record<string, unknown>): HalResponse => ({
+    id: 'tg-1',
+    name: 'Tréninková skupina U10',
+    ageRange: {minAge: 8, maxAge: 10},
+    trainers: [],
+    members: [],
+    _links: {self: {href: '/api/training-groups/tg-1'}},
+    ...overrides,
+});
+
+export const buildTrainee = (overrides?: Record<string, unknown>) => {
+    const memberId = (overrides?.memberId as string | undefined) ?? 'member-2';
+    return {
+        memberId,
+        joinedAt: '2025-01-15T00:00:00Z',
+        _links: {
+            self: {href: `/api/training-groups/tg-1/members/${memberId}`},
+            member: {href: `/api/members/${memberId}`},
+        },
+        ...overrides,
+    };
+};

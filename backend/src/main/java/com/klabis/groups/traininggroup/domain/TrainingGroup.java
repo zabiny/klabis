@@ -4,15 +4,19 @@ import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
 import com.klabis.common.users.Authority;
+import com.klabis.common.users.UserId;
+import com.klabis.groups.traininggroup.MemberMovedBetweenTrainingGroupsEvent;
+import com.klabis.groups.traininggroup.MemberPlacedInTrainingGroupEvent;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
 import java.time.LocalDate;
-import java.time.Period;
 import java.util.Set;
 import java.util.UUID;
 
@@ -44,8 +48,10 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
 
     public static TrainingGroup create(CreateTrainingGroup command) {
         TrainingGroupId id = new TrainingGroupId(UUID.randomUUID());
-        // Trainers are owners but not automatically members — membership is managed separately via assignEligibleMember
-        return new TrainingGroup(id, command.name(), Set.of(command.trainer()), Set.of(), command.ageRange());
+        // Trainers are owners, never trainees of their own group; initial trainees are placed by InitialTraineesPlacementListener
+        TrainingGroup group = new TrainingGroup(id, command.name(), Set.of(command.trainer()), Set.of(), command.ageRange());
+        group.registerEvent(new TrainingGroupCreatedEvent(id));
+        return group;
     }
 
     public static TrainingGroup reconstruct(TrainingGroupId id, String name, Set<MemberId> trainers,
@@ -109,8 +115,20 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
      * Manual path: the caller named a specific person, so being a trainer of this group is rejected by
      * {@link #addMember} rather than silently skipped the way the automatic age-based paths skip.
      */
-    public void addTrainee(MemberId memberId) {
+    public void addTrainee(MemberId memberId, PlacementKind kind, @Nullable UserId actor) {
         addMember(memberId);
+        registerEvent(new MemberPlacedInTrainingGroupEvent(memberId, id, getName(), Set.copyOf(getTrainers()), actor, kind));
+    }
+
+    /**
+     * The caller removes the member from {@code from} itself; this group only records the placement together
+     * with the snapshot of the group left behind.
+     */
+    public void addMovedTrainee(MemberId memberId, UserId actor, TrainingGroup from) {
+        Assert.notNull(from, "Previous group is required");
+        addMember(memberId);
+        registerEvent(new MemberMovedBetweenTrainingGroupsEvent(memberId, actor, id, getName(),
+                Set.copyOf(getTrainers()), from.getId(), from.getName(), Set.copyOf(from.getTrainers())));
     }
 
     /**
@@ -119,11 +137,11 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
      * already assigned is skipped too: the assignment is triggered both when a group is created and by the
      * (at-least-once delivered, asynchronous) MemberCreatedEvent, so the same member can legitimately arrive twice.
      */
-    public void assignEligibleMember(MemberId memberId) {
+    public void assignEligibleMember(MemberId memberId, PlacementKind kind) {
         if (hasTrainer(memberId) || hasMember(memberId)) {
             return;
         }
-        addTrainee(memberId);
+        addTrainee(memberId, kind, null);
     }
 
     public void removeMember(MemberId memberId) {
@@ -139,9 +157,9 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
         return isLastOwner(trainerId);
     }
 
-    public boolean matchesByAge(LocalDate dateOfBirth) {
+    public boolean matchesByBirthYear(LocalDate dateOfBirth, LocalDate today) {
         Assert.notNull(dateOfBirth, "Date of birth is required");
-        int age = Period.between(dateOfBirth, LocalDate.now()).getYears();
-        return ageRange.includes(age);
+        Assert.notNull(today, "Today is required");
+        return ageRange.includesAgeInYear(dateOfBirth, today.getYear());
     }
 }

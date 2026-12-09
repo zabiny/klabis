@@ -1,6 +1,7 @@
 package com.klabis.groups.traininggroup.infrastructure.jdbc;
 
 import com.klabis.CleanupTestData;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.*;
 import com.klabis.members.MemberId;
@@ -69,7 +70,7 @@ class TrainingGroupPersistenceTest {
         void shouldSaveAndRetrieveTrainingGroupWithMember() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Junior Sprint", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group.clearDomainEvents();
 
             TrainingGroup saved = trainingGroupRepository.save(group);
@@ -178,7 +179,7 @@ class TrainingGroupPersistenceTest {
         void shouldReturnGroupForMember() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(8, 14)));
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group.clearDomainEvents();
             trainingGroupRepository.save(group);
 
@@ -211,13 +212,13 @@ class TrainingGroupPersistenceTest {
         void shouldThrowWhenMemberAppearsInTwoGroups() {
             TrainingGroup group1 = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Group A", TRAINER, new AgeRange(8, 14)));
-            group1.assignEligibleMember(REGULAR_MEMBER);
+            group1.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group1.clearDomainEvents();
             trainingGroupRepository.save(group1);
 
             TrainingGroup group2 = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Group B", TRAINER, new AgeRange(15, 25)));
-            group2.assignEligibleMember(REGULAR_MEMBER);
+            group2.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group2.clearDomainEvents();
             trainingGroupRepository.save(group2);
 

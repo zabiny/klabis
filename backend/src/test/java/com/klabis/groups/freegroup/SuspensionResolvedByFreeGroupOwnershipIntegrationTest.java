@@ -1,4 +1,4 @@
-package com.klabis.groups;
+package com.klabis.groups.freegroup;
 
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;

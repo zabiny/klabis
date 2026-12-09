@@ -2,6 +2,9 @@ package com.klabis.groups.traininggroup.domain;
 
 import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.OwnerCannotBeMemberException;
+import com.klabis.groups.traininggroup.MemberMovedBetweenTrainingGroupsEvent;
+import com.klabis.groups.traininggroup.MemberPlacedInTrainingGroupEvent;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
@@ -96,48 +99,121 @@ class TrainingGroupTest {
     }
 
     @Nested
-    @DisplayName("matchesByAge()")
-    class MatchesByAgeMethod {
+    @DisplayName("matchesByBirthYear()")
+    class MatchesByBirthYearMethod {
 
-        private final AgeRange ageRange = new AgeRange(10, 18);
         private final TrainingGroup group = TrainingGroup.create(
-                new TrainingGroup.CreateTrainingGroup("Junior Sprint", TRAINER, ageRange));
+                new TrainingGroup.CreateTrainingGroup("Junior Sprint", TRAINER, new AgeRange(10, 12)));
+        private final LocalDate today = LocalDate.of(2027, 3, 3);
 
         @Test
-        @DisplayName("should return true when member age falls within the age range")
-        void shouldReturnTrueWhenAgeIsWithinRange() {
-            assertThat(group.matchesByAge(LocalDate.now().minusYears(15))).isTrue();
-        }
-
-        @Test
-        @DisplayName("should return true when member age is exactly at minimum boundary")
-        void shouldReturnTrueAtMinAgeBoundary() {
-            assertThat(group.matchesByAge(LocalDate.now().minusYears(10))).isTrue();
-        }
-
-        @Test
-        @DisplayName("should return true when member age is exactly at maximum boundary")
-        void shouldReturnTrueAtMaxAgeBoundary() {
-            assertThat(group.matchesByAge(LocalDate.now().minusYears(18))).isTrue();
-        }
-
-        @Test
-        @DisplayName("should return false when member is too young")
-        void shouldReturnFalseWhenMemberIsTooYoung() {
-            assertThat(group.matchesByAge(LocalDate.now().minusYears(9))).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return false when member is too old")
-        void shouldReturnFalseWhenMemberIsTooOld() {
-            assertThat(group.matchesByAge(LocalDate.now().minusYears(19))).isFalse();
+        @DisplayName("should match at the minimum age boundary")
+        void shouldMatchAtMinAgeBoundary() {
+            assertThat(group.matchesByBirthYear(LocalDate.of(2017, 12, 31), today)).isTrue();
         }
 
         @Test
         @DisplayName("should reject null date of birth")
         void shouldRejectNullDateOfBirth() {
-            assertThatThrownBy(() -> group.matchesByAge(null))
+            assertThatThrownBy(() -> group.matchesByBirthYear(null, today))
                     .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("domain events")
+    class DomainEvents {
+
+        @Test
+        @DisplayName("create() registers TrainingGroupCreatedEvent")
+        void createRegistersCreatedEvent() {
+            TrainingGroup group = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
+
+            assertThat(group.getDomainEvents())
+                    .singleElement()
+                    .isInstanceOfSatisfying(TrainingGroupCreatedEvent.class,
+                            event -> assertThat(event.groupId()).isEqualTo(group.getId()));
+        }
+
+        @Test
+        @DisplayName("addTrainee() registers MemberPlacedInTrainingGroupEvent with group snapshot, kind and actor")
+        void addTraineeRegistersPlacedEvent() {
+            TrainingGroup group = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
+            group.clearDomainEvents();
+
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.MANUAL_ADD, TRAINER_2.toUserId());
+
+            assertThat(group.getDomainEvents())
+                    .singleElement()
+                    .isInstanceOfSatisfying(MemberPlacedInTrainingGroupEvent.class, event -> {
+                        assertThat(event.member()).isEqualTo(REGULAR_MEMBER);
+                        assertThat(event.group()).isEqualTo(group.getId());
+                        assertThat(event.groupName()).isEqualTo("Juniors");
+                        assertThat(event.trainers()).containsExactly(TRAINER);
+                        assertThat(event.actor()).isEqualTo(TRAINER_2.toUserId());
+                        assertThat(event.kind()).isEqualTo(PlacementKind.MANUAL_ADD);
+                    });
+        }
+
+        @Test
+        @DisplayName("addMovedTrainee() registers MemberMovedBetweenTrainingGroupsEvent with snapshots of both groups")
+        void addMovedTraineeRegistersMovedEvent() {
+            TrainingGroup from = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Dorost", TRAINER_2, new AgeRange(13, 15)));
+            TrainingGroup to = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Žáci", TRAINER, new AgeRange(10, 12)));
+            to.clearDomainEvents();
+
+            to.addMovedTrainee(REGULAR_MEMBER, TRAINER_2.toUserId(), from);
+
+            assertThat(to.hasMember(REGULAR_MEMBER)).isTrue();
+            assertThat(to.getDomainEvents())
+                    .singleElement()
+                    .isInstanceOfSatisfying(MemberMovedBetweenTrainingGroupsEvent.class, event -> {
+                        assertThat(event.member()).isEqualTo(REGULAR_MEMBER);
+                        assertThat(event.actor()).isEqualTo(TRAINER_2.toUserId());
+                        assertThat(event.group()).isEqualTo(to.getId());
+                        assertThat(event.groupName()).isEqualTo("Žáci");
+                        assertThat(event.trainers()).containsExactly(TRAINER);
+                        assertThat(event.previousGroup()).isEqualTo(from.getId());
+                        assertThat(event.previousGroupName()).isEqualTo("Dorost");
+                        assertThat(event.previousTrainers()).containsExactly(TRAINER_2);
+                    });
+        }
+
+        @Test
+        @DisplayName("addMovedTrainee() rejects a trainer of the group and registers no event")
+        void addMovedTraineeRejectsTrainerOfTarget() {
+            TrainingGroup from = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Dorost", TRAINER_2, new AgeRange(13, 15)));
+            TrainingGroup to = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Žáci", TRAINER, new AgeRange(10, 12)));
+            to.clearDomainEvents();
+
+            assertThatThrownBy(() -> to.addMovedTrainee(TRAINER, TRAINER_2.toUserId(), from))
+                    .isInstanceOf(OwnerCannotBeMemberException.class);
+            assertThat(to.getDomainEvents()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("assignEligibleMember() registers the event with the given kind and no actor, and nothing when skipped")
+        void assignEligibleMemberRegistersEventOnlyWhenPlaced() {
+            TrainingGroup group = TrainingGroup.create(
+                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
+            group.clearDomainEvents();
+
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.assignEligibleMember(TRAINER, PlacementKind.REGISTRATION);
+
+            assertThat(group.getDomainEvents())
+                    .singleElement()
+                    .isInstanceOfSatisfying(MemberPlacedInTrainingGroupEvent.class, event -> {
+                        assertThat(event.kind()).isEqualTo(PlacementKind.REGISTRATION);
+                        assertThat(event.actor()).isNull();
+                    });
         }
     }
 
@@ -256,7 +332,7 @@ class TrainingGroupTest {
             group = TrainingGroup.reconstruct(
                     new TrainingGroupId(UUID.randomUUID()), "Juniors", Set.of(TRAINER), Set.of(),
                     new AgeRange(10, 18), null);
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group.clearDomainEvents();
         }
 
@@ -342,7 +418,7 @@ class TrainingGroupTest {
         void shouldMoveExistingTraineeOutOfMembersAfterPromotion() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group.clearDomainEvents();
 
             group.addTrainer(REGULAR_MEMBER);
@@ -356,7 +432,7 @@ class TrainingGroupTest {
         void shouldNotAddNewTrainersToMembersOnReplace() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group.clearDomainEvents();
             int memberCountBefore = group.getMembers().size();
 
@@ -372,7 +448,7 @@ class TrainingGroupTest {
         void shouldMovePromotedTraineeOutOfMembersOnReplace() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group.clearDomainEvents();
 
             group.replaceTrainers(Set.of(TRAINER, REGULAR_MEMBER));
@@ -387,7 +463,7 @@ class TrainingGroupTest {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
 
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
 
             assertThat(group.hasMember(REGULAR_MEMBER)).isTrue();
             assertThat(group.getTrainers()).doesNotContain(REGULAR_MEMBER);
@@ -399,7 +475,7 @@ class TrainingGroupTest {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
 
-            assertThatThrownBy(() -> group.addTrainee(TRAINER))
+            assertThatThrownBy(() -> group.addTrainee(TRAINER, PlacementKind.MANUAL_ADD, null))
                     .isInstanceOf(OwnerCannotBeMemberException.class);
             assertThat(group.hasMember(TRAINER)).isFalse();
         }
@@ -410,7 +486,7 @@ class TrainingGroupTest {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
 
-            group.addTrainee(REGULAR_MEMBER);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.MANUAL_ADD, null);
 
             assertThat(group.hasMember(REGULAR_MEMBER)).isTrue();
         }
@@ -421,7 +497,7 @@ class TrainingGroupTest {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
 
-            group.assignEligibleMember(TRAINER);
+            group.assignEligibleMember(TRAINER, PlacementKind.REGISTRATION);
 
             assertThat(group.hasMember(TRAINER)).isFalse();
             assertThat(group.getMembers()).isEmpty();
@@ -432,9 +508,9 @@ class TrainingGroupTest {
         void shouldNotFailWhenMemberIsAlreadyAssigned() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
 
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
 
             assertThat(group.getMembers()).hasSize(1);
         }
@@ -446,8 +522,8 @@ class TrainingGroupTest {
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
             group.addTrainer(TRAINER_2);
 
-            group.assignEligibleMember(TRAINER_2);
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(TRAINER_2, PlacementKind.REGISTRATION);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
 
             assertThat(group.hasMember(TRAINER_2)).isFalse();
             assertThat(group.hasMember(REGULAR_MEMBER)).isTrue();
@@ -458,7 +534,7 @@ class TrainingGroupTest {
         void shouldNotAddRemovedTrainerAsTrainee() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER);
+            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
             group.addTrainer(REGULAR_MEMBER);
 
             group.removeTrainer(REGULAR_MEMBER);

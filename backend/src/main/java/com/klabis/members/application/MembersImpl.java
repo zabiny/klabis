@@ -61,6 +61,18 @@ class MembersImpl implements Members {
     }
 
     @Override
+    public Map<MemberId, LocalDate> birthDatesOf(Collection<MemberId> memberIds) {
+        if (memberIds.isEmpty()) {
+            return Map.of();
+        }
+        return memberRepository.findAllByIds(memberIds).stream()
+                .filter(member -> member.getDateOfBirth() != null)
+                .collect(Collectors.toMap(
+                        member -> new MemberId(member.getId().uuid()),
+                        Member::getDateOfBirth));
+    }
+
+    @Override
     public Map<MemberId, MemberAccommodationDto> findAccommodationDataByIds(Collection<MemberId> memberIds) {
         if (memberIds.isEmpty()) {
             return Map.of();

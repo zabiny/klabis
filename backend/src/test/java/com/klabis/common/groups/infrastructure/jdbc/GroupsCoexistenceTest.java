@@ -5,6 +5,7 @@ import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.FreeGroupFilter;
 import com.klabis.groups.freegroup.domain.FreeGroupRepository;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
@@ -129,7 +130,7 @@ class GroupsCoexistenceTest {
     private TrainingGroup saveTrainingGroupWithMember() {
         TrainingGroup group = TrainingGroup.create(
                 new TrainingGroup.CreateTrainingGroup("Training Group", OWNER, new AgeRange(5, 18)));
-        group.assignEligibleMember(SHARED_MEMBER);
+        group.assignEligibleMember(SHARED_MEMBER, PlacementKind.REGISTRATION);
         group.clearDomainEvents();
         return trainingGroupRepository.save(group);
     }
