@@ -60,8 +60,9 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
     @Transactional
     @Override
     public void deleteGroup(FreeGroupId id, @Nullable MemberId actingMember) {
-        loadGroup(id);
-        freeGroupRepository.delete(id);
+        FreeGroup group = loadGroup(id);
+        group.markDeleted(actingMember);
+        freeGroupRepository.delete(group);
     }
 
     @Transactional

@@ -19,7 +19,8 @@ public class GroupChangeNotification extends Notification {
         MEMBER_REMOVED,
         MEMBER_LEFT,
         OWNER_PROMOTED,
-        OWNER_RETURNED_TO_MEMBERS
+        OWNER_RETURNED_TO_MEMBERS,
+        GROUP_DELETED
     }
 
     private final Change change;

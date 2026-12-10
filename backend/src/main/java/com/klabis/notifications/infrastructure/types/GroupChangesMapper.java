@@ -67,7 +67,8 @@ class GroupChangesMapper implements
 
     @Override
     public Optional<Link> link(GroupChangeNotification notification) {
-        if (notification.getChange() == GroupChangeNotification.Change.MEMBER_REMOVED) {
+        if (notification.getChange() == GroupChangeNotification.Change.MEMBER_REMOVED
+                || notification.getChange() == GroupChangeNotification.Change.GROUP_DELETED) {
             return Optional.of(linkTo(methodOn(GroupsApi.class).listGroups(null)).withSelfRel());
         }
         return Optional.of(linkTo(methodOn(GroupsApi.class).getGroup(notification.getGroup(), null))

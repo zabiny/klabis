@@ -115,7 +115,8 @@ class GroupsCoexistenceTest {
         TrainingGroup training = saveTrainingGroupWithMember();
         FreeGroupId trainingIdAsFreeLookup = new FreeGroupId(training.getId().value());
 
-        freeGroupRepository.delete(trainingIdAsFreeLookup);
+        freeGroupRepository.delete(FreeGroup.reconstruct(trainingIdAsFreeLookup, "Not a training group",
+                Set.of(OWNER), Set.of(), Set.of(), Set.of(), null));
 
         assertThat(trainingGroupRepository.findById(training.getId())).isPresent();
     }

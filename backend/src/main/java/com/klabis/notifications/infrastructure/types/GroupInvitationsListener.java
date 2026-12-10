@@ -1,5 +1,6 @@
 package com.klabis.notifications.infrastructure.types;
 
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.notifications.application.NotificationPort;
 import com.klabis.notifications.domain.GroupInvitationsHandler;
@@ -35,5 +36,11 @@ class GroupInvitationsListener {
             case FreeGroupInvitationEvent.Rejected ignored -> List.of();
         };
         notifications.forEach(notificationPort::notify);
+    }
+
+    @ApplicationModuleListener
+    void on(FreeGroupDeletedEvent event) {
+        handler.onGroupDeleted(event.group().uuid(), event.groupName(), event.pendingInvitees(), event.occurredAt())
+                .forEach(notificationPort::notify);
     }
 }

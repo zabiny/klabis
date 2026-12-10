@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.klabis.notifications.domain.GroupInvitationNotification.Change;
@@ -26,6 +27,13 @@ public class GroupInvitationsHandler implements NotificationTypeHandler<GroupInv
             return List.of();
         }
         return List.of(forInvitee(Change.CANCELLED, group, groupName, invitee, reason, occurredAt));
+    }
+
+    public List<GroupInvitationNotification> onGroupDeleted(UUID group, String groupName,
+                                                            Set<MemberId> pendingInvitees, Instant occurredAt) {
+        return pendingInvitees.stream()
+                .map(invitee -> forInvitee(Change.GROUP_DELETED, group, groupName, invitee, null, occurredAt))
+                .toList();
     }
 
     private static GroupInvitationNotification forInvitee(Change change, UUID group, String groupName,

@@ -13,7 +13,8 @@ public class GroupInvitationNotification extends Notification {
 
     public enum Change {
         CREATED,
-        CANCELLED
+        CANCELLED,
+        GROUP_DELETED
     }
 
     private final Change change;

@@ -29,6 +29,7 @@ import org.thymeleaf.TemplateEngine;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -128,5 +129,22 @@ class GroupInvitationsTemplatesTest {
     @DisplayName("all six templates exist")
     void templatesExist() {
         assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("channels")
+    @DisplayName("deletion names the stored group name")
+    void deletionTexts(NotificationChannel channel) {
+        GroupInvitationNotification notification = handler.onGroupDeleted(GROUP, "Štafety", Set.of(INVITEE), NOW)
+                .getFirst();
+
+        RenderedNotification rendered = renderer.render(notification, channel, "https://klabis.example.org");
+
+        assertThat(rendered.title()).contains("Štafety");
+        assertThat(rendered.text()).contains("Štafety").contains("skupina byla zrušena");
+    }
+
+    static Stream<NotificationChannel> channels() {
+        return Stream.of(NotificationChannel.values());
     }
 }

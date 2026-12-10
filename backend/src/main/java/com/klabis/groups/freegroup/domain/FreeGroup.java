@@ -7,6 +7,7 @@ import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
 import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.users.Authority;
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
@@ -17,6 +18,7 @@ import org.jmolecules.ddd.annotation.Identity;
 import org.springframework.util.Assert;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @AggregateRoot
 public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
@@ -187,6 +189,16 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
         invitation.cancel(actor, reason);
         registerEvent(new FreeGroupInvitationEvent.Cancelled(id, getName(), invitation.getInvitedMember(), actor,
                 reason, getOwners()));
+    }
+
+    /**
+     * The aggregate only records the deletion; the repository publishes the event before it removes the group.
+     */
+    public void markDeleted(@Nullable MemberId actor) {
+        Set<MemberId> members = getMembers().stream().map(GroupMembership::memberId).collect(Collectors.toSet());
+        Set<MemberId> pendingInvitees = getPendingInvitations().stream().map(Invitation::getInvitedMember)
+                .collect(Collectors.toSet());
+        registerEvent(new FreeGroupDeletedEvent(id, getName(), actor, getOwners(), members, pendingInvitees));
     }
 
     public List<Invitation> getPendingInvitations() {

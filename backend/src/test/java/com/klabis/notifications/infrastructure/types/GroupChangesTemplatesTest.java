@@ -227,4 +227,31 @@ class GroupChangesTemplatesTest {
     void templatesExist() {
         assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();
     }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("channels")
+    @DisplayName("deletion names the stored group name and no member")
+    void deletionTexts(NotificationChannel channel) {
+        GroupChangeNotification notification = handler
+                .onGroupDeleted(GROUP, "Štafety", null, Set.of(OWNER), Set.of(), NOW).getFirst();
+
+        RenderedNotification rendered = renderer.render(notification, channel, "https://klabis.example.org");
+
+        assertThat(rendered.title()).contains("Štafety");
+        assertThat(rendered.text()).contains("Skupina").contains("Štafety").contains("byla zrušena");
+    }
+
+    static Stream<NotificationChannel> channels() {
+        return Stream.of(NotificationChannel.values());
+    }
+
+    @Test
+    @DisplayName("e-mail about a deletion links to the group list")
+    void deletionLink() {
+        GroupChangeNotification notification = handler
+                .onGroupDeleted(GROUP, "Štafety", null, Set.of(OWNER), Set.of(), NOW).getFirst();
+
+        assertThat(renderer.render(notification, NotificationChannel.EMAIL, "https://klabis.example.org").text())
+                .contains("href=\"https://klabis.example.org/groups\"");
+    }
 }

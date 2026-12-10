@@ -299,8 +299,8 @@ class FreeGroupRelationshipSourceTest {
         }
 
         @Override
-        public void delete(FreeGroupId id) {
-            stored.removeIf(group -> group.getId().equals(id));
+        public void delete(FreeGroup group) {
+            stored.removeIf(g -> g.getId().equals(group.getId()));
         }
     }
 }

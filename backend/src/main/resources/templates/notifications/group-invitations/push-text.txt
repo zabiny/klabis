@@ -1,1 +1,1 @@
-[# th:if="${change == 'CREATED'}"]Pozvánka do skupiny [(${groupName})] pro člena [(${memberName})].[/][# th:if="${change == 'CANCELLED'}"]Pozvánka do skupiny [(${groupName})] pro člena [(${memberName})] byla zrušena.[/]
+[# th:if="${change == 'CREATED'}"]Pozvánka do skupiny [(${groupName})] pro člena [(${memberName})].[/][# th:if="${change == 'CANCELLED'}"]Pozvánka do skupiny [(${groupName})] pro člena [(${memberName})] byla zrušena.[/][# th:if="${change == 'GROUP_DELETED'}"]Pozvánka do skupiny [(${groupName})] zanikla, protože skupina byla zrušena.[/]

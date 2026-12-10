@@ -192,4 +192,35 @@ class GroupChangesHandlerTest {
             assertThat(n.getMember()).isEqualTo(INVITEE);
         });
     }
+
+    static Stream<Arguments> deletionRecipients() {
+        return Stream.of(
+                Arguments.of("Owners and members except the actor are notified", O1, Set.of(O1, O2),
+                        Set.of(INVITEE), Set.of(O2, INVITEE)),
+                Arguments.of("A deletion without an acting member notifies everybody", null, Set.of(O1, O2),
+                        Set.of(INVITEE), Set.of(O1, O2, INVITEE)),
+                Arguments.of("An actor outside the group excludes nobody", OUTSIDER, Set.of(O1), Set.of(INVITEE),
+                        Set.of(O1, INVITEE)),
+                Arguments.of("The only owner deleting an empty group notifies nobody", O1, Set.of(O1),
+                        Set.<MemberId>of(), Set.<MemberId>of()));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("deletionRecipients")
+    @DisplayName("deletion recipients")
+    void deletionRecipients(String ignored, MemberId actor, Set<MemberId> owners, Set<MemberId> members,
+                            Set<MemberId> expected) {
+        List<GroupChangeNotification> notifications =
+                handler.onGroupDeleted(GROUP, "Štafety", actor, owners, members, NOW);
+
+        assertThat(notifications).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrderElementsOf(expected.stream().map(MemberId::toUserId).toList());
+        assertThat(notifications).allSatisfy(n -> {
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
+            assertThat(n.getChange()).isEqualTo(GroupChangeNotification.Change.GROUP_DELETED);
+            assertThat(n.getGroup()).isEqualTo(GROUP);
+            assertThat(n.getGroupName()).isEqualTo("Štafety");
+            assertThat(n.getReason()).isNull();
+        });
+    }
 }

@@ -5,6 +5,7 @@ import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.users.Authority;
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
@@ -613,7 +614,6 @@ class FreeGroupTest {
             return group.getPendingInvitations().getFirst().getId();
         }
 
-        // markDeleted (group 6) joins this list with FreeGroupDeletedEvent.
         static Stream<Arguments> operations() {
             return Stream.of(
                     Arguments.of("invite", (Consumer<FreeGroup>) g -> g.invite(CREATOR, Set.of(new MemberId(UUID.randomUUID()))),
@@ -631,7 +631,26 @@ class FreeGroupTest {
                     Arguments.of("addOwner", (Consumer<FreeGroup>) g -> g.addOwner(OTHER_MEMBER, CREATOR),
                             FreeGroupMembershipChangedEvent.OwnerPromoted.class),
                     Arguments.of("returnOwnerToMembers", (Consumer<FreeGroup>) g -> g.returnOwnerToMembers(ANOTHER_MEMBER, CREATOR),
-                            FreeGroupMembershipChangedEvent.OwnerReturnedToMembers.class));
+                            FreeGroupMembershipChangedEvent.OwnerReturnedToMembers.class),
+                    Arguments.of("markDeleted", (Consumer<FreeGroup>) g -> g.markDeleted(CREATOR),
+                            FreeGroupDeletedEvent.class));
+        }
+
+        @Test
+        void markDeletedSnapshotsEveryoneTheDeletionConcerns() {
+            FreeGroup group = groupWithPendingInvitationMemberAndCoOwner();
+
+            group.markDeleted(null);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(FreeGroupDeletedEvent.class,
+                    event -> {
+                        assertThat(event.group()).isEqualTo(group.getId());
+                        assertThat(event.groupName()).isEqualTo("Test Group");
+                        assertThat(event.actor()).isNull();
+                        assertThat(event.owners()).containsExactlyInAnyOrder(CREATOR, ANOTHER_MEMBER);
+                        assertThat(event.members()).containsExactly(OTHER_MEMBER);
+                        assertThat(event.pendingInvitees()).containsExactly(INVITEE);
+                    });
         }
 
         @ParameterizedTest(name = "{0}")

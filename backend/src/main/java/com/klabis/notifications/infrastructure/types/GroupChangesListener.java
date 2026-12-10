@@ -1,5 +1,6 @@
 package com.klabis.notifications.infrastructure.types;
 
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.notifications.application.NotificationPort;
@@ -58,5 +59,12 @@ class GroupChangesListener {
                             returned.member(), returned.actor(), returned.occurredAt());
         };
         notifications.forEach(notificationPort::notify);
+    }
+
+    @ApplicationModuleListener
+    void on(FreeGroupDeletedEvent event) {
+        handler.onGroupDeleted(event.group().uuid(), event.groupName(), event.actor(), event.owners(),
+                        event.members(), event.occurredAt())
+                .forEach(notificationPort::notify);
     }
 }

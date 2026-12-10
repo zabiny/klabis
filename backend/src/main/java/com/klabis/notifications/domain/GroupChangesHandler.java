@@ -85,6 +85,20 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
                 occurredAt);
     }
 
+    /**
+     * The notified person is also stored as the member: the change concerns the whole group, not one member.
+     */
+    public List<GroupChangeNotification> onGroupDeleted(UUID group, String groupName, @Nullable MemberId actor,
+                                                        Set<MemberId> owners, Set<MemberId> members,
+                                                        Instant occurredAt) {
+        Set<MemberId> recipients = new LinkedHashSet<>(owners);
+        recipients.addAll(members);
+        return recipientsExcept(recipients, actor).stream()
+                .map(recipient -> new GroupChangeNotification(recipient.toUserId(), occurredAt,
+                        Change.GROUP_DELETED, group, groupName, recipient, null))
+                .toList();
+    }
+
     private static List<GroupChangeNotification> affectedPersonExceptActor(Change change, UUID group,
                                                                            String groupName, MemberId member,
                                                                            @Nullable MemberId actor,

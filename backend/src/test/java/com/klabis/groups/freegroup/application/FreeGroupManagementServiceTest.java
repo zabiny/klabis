@@ -7,6 +7,7 @@ import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.users.Authority;
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.domain.*;
 import com.klabis.members.MemberId;
@@ -176,7 +177,9 @@ class FreeGroupManagementServiceTest {
 
             service.deleteGroup(GROUP_ID, CREATOR);
 
-            verify(freeGroupRepository).delete(GROUP_ID);
+            verify(freeGroupRepository).delete(group);
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupDeletedEvent.class, event -> assertThat(event.actor()).isEqualTo(CREATOR));
         }
 
         @Test

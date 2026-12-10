@@ -9,5 +9,6 @@
     <span th:if="${change == 'MEMBER_LEFT'}"><span th:text="${memberName}">Jan Novák</span> opustil(a) skupinu <span th:text="${groupName}">Štafety</span>.</span>
     <span th:if="${change == 'OWNER_PROMOTED'}">Byl(a) jste jmenován(a) vedoucím skupiny <span th:text="${groupName}">Štafety</span>.</span>
     <span th:if="${change == 'OWNER_RETURNED_TO_MEMBERS'}">Byl(a) jste vrácen(a) mezi členy skupiny <span th:text="${groupName}">Štafety</span>.</span>
+    <span th:if="${change == 'GROUP_DELETED'}">Skupina <span th:text="${groupName}">Štafety</span> byla zrušena.</span>
     <span th:if="${(change == 'MEMBER_REMOVED' or change == 'MEMBER_LEFT') and reason != null and !#strings.isEmpty(reason)}">Důvod: <span th:text="${reason}">důvod</span>.</span></p>
 <p><a th:href="${link}" th:text="${link}">odkaz</a></p>

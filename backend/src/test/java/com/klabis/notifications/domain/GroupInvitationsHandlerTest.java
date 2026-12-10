@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,5 +55,28 @@ class GroupInvitationsHandlerTest {
     void automaticCancelNotifiesNobody() {
         assertThat(handler.onInvitationCancelled(group, "Štafety", invitee, null, "Member was deactivated", NOW))
                 .isEmpty();
+    }
+
+    @Test
+    @DisplayName("group deletion ends the invitation of every pending invitee")
+    void groupDeletedNotifiesPendingInvitees() {
+        MemberId other = new MemberId(UUID.randomUUID());
+
+        List<GroupInvitationNotification> notifications =
+                handler.onGroupDeleted(group, "Štafety", Set.of(invitee, other), NOW);
+
+        assertThat(notifications).extracting(GroupInvitationNotification::getRecipient)
+                .containsExactlyInAnyOrder(invitee.toUserId(), other.toUserId());
+        assertThat(notifications).allSatisfy(n -> {
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
+            assertThat(n.getChange()).isEqualTo(GroupInvitationNotification.Change.GROUP_DELETED);
+            assertThat(n.getGroupName()).isEqualTo("Štafety");
+        });
+    }
+
+    @Test
+    @DisplayName("group deletion without pending invitees notifies nobody")
+    void groupDeletedWithoutPendingInvitees() {
+        assertThat(handler.onGroupDeleted(group, "Štafety", Set.of(), NOW)).isEmpty();
     }
 }

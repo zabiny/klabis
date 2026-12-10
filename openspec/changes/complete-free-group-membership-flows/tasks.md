@@ -107,7 +107,7 @@ Guardian copies for minors are created by the notification module for every type
 
 ## 6. Group deletion notice
 
-- [ ] 6.1 Backend (D1, D2):
+- [x] 6.1 Backend (D1, D2):
   - `FreeGroup.markDeleted(actor)` registers `FreeGroupDeletedEvent` with the name, owners, members and pending invitees.
   - `FreeGroupRepository.delete(FreeGroup)` publishes the registered events, then deletes. This applies to owners, MEMBERS:MANAGE holders and the suspension flow alike.
   - The handlers notify owners ∪ members − actor (Změny) and the pending invitees (Pozvánky).

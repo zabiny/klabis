@@ -4,6 +4,7 @@ import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.email.EmailService;
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
@@ -80,6 +81,19 @@ class GroupChangesListenerModuleTest {
         FreeGroupMembershipChangedEvent event = new FreeGroupMembershipChangedEvent.MemberLeft(
                 new FreeGroupId(UUID.randomUUID()), "Štafety", new MemberId(UUID.randomUUID()), null,
                 Set.of(OWNER), null);
+
+        scenario.publish(event)
+                .andWaitForStateChange(() -> notificationRepository.findAll(
+                        NotificationFilter.all().withRecipient(OWNER.toUserId())), stored -> !stored.isEmpty())
+                .andVerify(stored -> assertThat(stored).singleElement()
+                        .isInstanceOf(GroupChangeNotification.class));
+    }
+
+    @Test
+    @DisplayName("a published deletion event creates a stored notification for the owner")
+    void publishedDeletionEventCreatesNotification(Scenario scenario) {
+        FreeGroupDeletedEvent event = new FreeGroupDeletedEvent(new FreeGroupId(UUID.randomUUID()), "Štafety", null,
+                Set.of(OWNER), Set.of(), Set.of());
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(

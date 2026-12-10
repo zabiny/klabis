@@ -1,5 +1,6 @@
 package com.klabis.notifications.infrastructure.types;
 
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.members.MemberId;
@@ -66,5 +67,17 @@ class GroupInvitationsListenerTest {
         listener.on(new FreeGroupInvitationEvent.Rejected(group, "Štafety", invitee, owner, "důvod", Set.of(owner)));
 
         verify(notificationPort, never()).notify(any());
+    }
+
+    @Test
+    @DisplayName("group deletion notifies the pending invitees")
+    void groupDeleted() {
+        listener.on(new FreeGroupDeletedEvent(group, "Štafety", owner, Set.of(owner), Set.of(),
+                Set.of(invitee)));
+
+        ArgumentCaptor<GroupInvitationNotification> captor = ArgumentCaptor.forClass(GroupInvitationNotification.class);
+        verify(notificationPort).notify(captor.capture());
+        assertThat(captor.getValue().getRecipient()).isEqualTo(invitee.toUserId());
+        assertThat(captor.getValue().getChange()).isEqualTo(GroupInvitationNotification.Change.GROUP_DELETED);
     }
 }

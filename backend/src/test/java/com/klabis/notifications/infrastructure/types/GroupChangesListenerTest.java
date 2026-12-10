@@ -1,5 +1,6 @@
 package com.klabis.notifications.infrastructure.types;
 
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
@@ -140,5 +141,19 @@ class GroupChangesListenerTest {
         assertThat(captor.getValue().getRecipient()).isEqualTo(returned.toUserId());
         assertThat(captor.getValue().getChange())
                 .isEqualTo(GroupChangeNotification.Change.OWNER_RETURNED_TO_MEMBERS);
+    }
+
+    @Test
+    @DisplayName("group deletion notifies owners and members except the actor")
+    void groupDeleted() {
+        listener.on(new FreeGroupDeletedEvent(group, "Štafety", o1, Set.of(o1, o2), Set.of(invitee),
+                Set.of(new MemberId(UUID.randomUUID()))));
+
+        ArgumentCaptor<GroupChangeNotification> captor = ArgumentCaptor.forClass(GroupChangeNotification.class);
+        verify(notificationPort, times(2)).notify(captor.capture());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrder(o2.toUserId(), invitee.toUserId());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getChange)
+                .containsOnly(GroupChangeNotification.Change.GROUP_DELETED);
     }
 }

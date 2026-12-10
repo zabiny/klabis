@@ -8,6 +8,7 @@ import com.klabis.groups.freegroup.domain.*;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.jmolecules.ddd.annotation.Repository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
@@ -25,11 +26,14 @@ class FreeGroupRepositoryAdapter implements FreeGroupRepository {
 
     private final GroupJdbcRepository jdbcRepository;
     private final JdbcAggregateTemplate jdbcAggregateTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     FreeGroupRepositoryAdapter(GroupJdbcRepository jdbcRepository,
-                                   JdbcAggregateTemplate jdbcAggregateTemplate) {
+                                   JdbcAggregateTemplate jdbcAggregateTemplate,
+                                   ApplicationEventPublisher eventPublisher) {
         this.jdbcRepository = jdbcRepository;
         this.jdbcAggregateTemplate = jdbcAggregateTemplate;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -77,8 +81,10 @@ class FreeGroupRepositoryAdapter implements FreeGroupRepository {
     }
 
     @Override
-    public void delete(FreeGroupId id) {
-        jdbcRepository.deleteByIdAndType(id.value(), FreeGroup.TYPE_DISCRIMINATOR);
+    public void delete(FreeGroup group) {
+        group.getDomainEvents().forEach(eventPublisher::publishEvent);
+        group.clearDomainEvents();
+        jdbcRepository.deleteByIdAndType(group.getId().value(), FreeGroup.TYPE_DISCRIMINATOR);
     }
 
     /**
