@@ -122,8 +122,8 @@ class GroupsCoexistenceTest {
 
     private void saveFreeGroupWithMember() {
         FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Free Group", OWNER, Set.of()));
-        group.invite(OWNER, SHARED_MEMBER);
-        group.acceptInvitation(group.getPendingInvitations().get(0).getId());
+        group.invite(OWNER, Set.of(SHARED_MEMBER));
+        group.acceptInvitation(group.getPendingInvitations().get(0).getId(), SHARED_MEMBER);
         freeGroupRepository.save(group);
     }
 

@@ -67,7 +67,7 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
     @Override
     public void addOwner(FreeGroupId id, MemberId memberId) {
         FreeGroup group = loadGroup(id);
-        group.addOwner(memberId);
+        group.addOwner(memberId, null);
         freeGroupRepository.save(group);
     }
 
@@ -88,7 +88,7 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
                 && !authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(id.uuid()))) {
             throw new InsufficientAuthorityException("Group ownership required to remove another member");
         }
-        group.removeMember(memberId);
+        group.removeMember(memberId, actingMember, null);
         freeGroupRepository.save(group);
     }
 
@@ -96,7 +96,7 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
     @Override
     public void inviteMember(FreeGroupId id, MemberId invitedBy, MemberId target) {
         FreeGroup group = loadGroup(id);
-        group.invite(invitedBy, target);
+        group.invite(invitedBy, Set.of(target));
         freeGroupRepository.save(group);
     }
 
@@ -112,7 +112,7 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
     @Override
     public void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember) {
         FreeGroup group = loadGroup(id);
-        group.rejectInvitation(invitationId, rejectingMember);
+        group.rejectInvitation(invitationId, rejectingMember, null);
         freeGroupRepository.save(group);
     }
 

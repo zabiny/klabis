@@ -40,12 +40,16 @@ const renderPage = (resourceData: HalResponse, refetch?: () => Promise<void>) =>
 
 const buildOwner = (overrides?: Record<string, unknown>) => ({
     memberId: 'owner-1',
+    firstName: 'Jana',
+    lastName: 'Nováková',
     _links: {member: {href: '/api/members/owner-1'}},
     ...overrides,
 });
 
 const buildMember = (overrides?: Record<string, unknown>) => ({
     memberId: 'member-1',
+    firstName: 'Petr',
+    lastName: 'Svoboda',
     joinedAt: '2025-01-15T10:00:00Z',
     _links: {member: {href: '/api/members/member-1'}},
     ...overrides,
@@ -97,15 +101,15 @@ describe('GroupDetailPage — owners and members are disjoint', () => {
 
         expect(screen.getByText('SPRÁVCI')).toBeInTheDocument();
         expect(screen.getByText('ČLENOVÉ')).toBeInTheDocument();
-        expect(await screen.findAllByText('Jana Nováková (ZBM9000)')).toHaveLength(1);
-        expect(await screen.findAllByText('Petr Svoboda (ZBM9500)')).toHaveLength(1);
+        expect(await screen.findAllByText('Jana Nováková')).toHaveLength(1);
+        expect(await screen.findAllByText('Petr Svoboda')).toHaveLength(1);
     });
 
     it('shows no member section rows when the creator is the group\'s only person', async () => {
         renderPage(buildGroupDetail({members: []}));
 
         expect(screen.getByText('Skupina nemá žádné členy.')).toBeInTheDocument();
-        expect(await screen.findAllByText('Jana Nováková (ZBM9000)')).toHaveLength(1);
+        expect(await screen.findAllByText('Jana Nováková')).toHaveLength(1);
     });
 
     it('warns that removing another owner removes them from the group, and stays on the page', async () => {

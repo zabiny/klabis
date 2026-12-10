@@ -50,7 +50,7 @@ class MemberSuspendedEventIntegrationTest {
     @DisplayName("should cancel pending invitation when MemberSuspendedEvent is received")
     void shouldCancelPendingInvitation(Scenario scenario) {
         FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Hiking Club", OWNER, Set.of()));
-        group.invite(OWNER, INVITEE);
+        group.invite(OWNER, Set.of(INVITEE));
         FreeGroup saved = freeGroupRepository.save(group);
 
         MemberSuspendedEvent suspendedEvent = new MemberSuspendedEvent(INVITEE, Instant.now());
@@ -83,7 +83,7 @@ class MemberSuspendedEventIntegrationTest {
     @DisplayName("should publish FreeGroupInvitationCancelledEvent with correct invitee and empty actor when MemberSuspendedEvent is received")
     void shouldPublishCancelledEventWithCorrectFields(Scenario scenario) {
         FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Running Group", OWNER, Set.of()));
-        group.invite(OWNER, INVITEE);
+        group.invite(OWNER, Set.of(INVITEE));
         FreeGroup saved = freeGroupRepository.save(group);
 
         MemberSuspendedEvent suspendedEvent = new MemberSuspendedEvent(INVITEE, Instant.now());

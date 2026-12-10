@@ -59,7 +59,7 @@ public abstract class MemberGroup<A extends MemberGroup<A, ID, M>, ID, M> extend
     /**
      * Promoting a member moves them out of the member list — an owner never belongs to the group.
      */
-    public void addOwner(M memberId) {
+    protected void addOwner(M memberId) {
         Assert.notNull(memberId, "Member id is required");
         members.removeIf(m -> m.memberId().equals(memberId));
         memberIds.remove(memberId);

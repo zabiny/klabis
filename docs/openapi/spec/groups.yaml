@@ -1210,6 +1210,10 @@ components:
         memberId:
           type: string
           format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
 
     FreeGroupMembershipResponse:
       type: object
@@ -1220,6 +1224,10 @@ components:
         joinedAt:
           type: string
           format: date-time
+        firstName:
+          type: string
+        lastName:
+          type: string
 
     PendingInvitationResponse:
       type: object
@@ -1237,6 +1245,12 @@ components:
         invitedBy:
           type: string
           format: uuid
+        firstName:
+          type: string
+          description: First name of the invited member. Filled in the group detail.
+        lastName:
+          type: string
+          description: Last name of the invited member. Filled in the group detail.
         delegatedAuthorities:
           type: array
           uniqueItems: true

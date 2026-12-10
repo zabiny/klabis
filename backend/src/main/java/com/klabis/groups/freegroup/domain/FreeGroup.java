@@ -16,7 +16,7 @@ import org.springframework.util.Assert;
 import java.util.*;
 
 @AggregateRoot
-public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> implements WithInvitations {
+public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
 
     public static final String TYPE_DISCRIMINATOR = "FREE";
 
@@ -97,9 +97,9 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
 
     /**
      * Only a current member may be promoted: owners are chosen among the people already in the group.
+     * The actor is null when a MEMBERS:MANAGE holder without a member profile promotes.
      */
-    @Override
-    public void addOwner(MemberId memberId) {
+    public void addOwner(MemberId memberId, @Nullable MemberId actor) {
         Assert.notNull(memberId, "MemberId is required");
         if (!hasMember(memberId)) {
             throw new CannotPromoteNonMemberToOwnerException(memberId, getName());
@@ -107,8 +107,7 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
         super.addOwner(memberId);
     }
 
-    @Override
-    public void removeMember(MemberId memberId) {
+    public void removeMember(MemberId memberId, @Nullable MemberId actor, @Nullable String reason) {
         super.removeMember(memberId);
     }
 
@@ -118,51 +117,32 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
         throw new DirectMemberAdditionNotAllowedException(getName());
     }
 
-    @Override
-    public void invite(MemberId invitedBy, MemberId target) {
+    public void invite(MemberId invitedBy, Set<MemberId> invitees) {
         Assert.notNull(invitedBy, "invitedBy is required");
-        Assert.notNull(target, "target is required");
-        if (hasMember(target) || isOwner(target)) {
-            throw new CannotInviteExistingMemberException(target, getName());
-        }
-        boolean pendingAlreadyExists = invitations.stream()
-                .anyMatch(inv -> inv.isForMember(target) && inv.isPending());
-        if (pendingAlreadyExists) {
-            throw new DuplicatePendingInvitationException(target, getName());
-        }
-        invitations.add(Invitation.createPending(invitedBy, target));
+        Assert.notEmpty(invitees, "invitees are required");
+        invitees.forEach(this::assertCanBeInvited);
+        invitees.forEach(invitee -> invitations.add(Invitation.createPending(invitedBy, invitee)));
     }
 
-    @Override
-    public void acceptInvitation(InvitationId invitationId) {
+    public void acceptInvitation(InvitationId invitationId, MemberId acceptingMember) {
         Assert.notNull(invitationId, "invitationId is required");
+        Assert.notNull(acceptingMember, "acceptingMember is required");
+        if (!isInvitedMember(acceptingMember, invitationId)) {
+            throw new NotInvitedMemberException(acceptingMember, invitationId, getName());
+        }
         Invitation invitation = findPendingInvitation(invitationId);
         // Membership first: addMember rejects an owner, and a half-accepted invitation is not a state to persist.
         super.addMember(invitation.getInvitedMember());
         invitation.accept();
     }
 
-    public void acceptInvitation(InvitationId invitationId, MemberId acceptingMember) {
-        Assert.notNull(acceptingMember, "acceptingMember is required");
-        if (!isInvitedMember(acceptingMember, invitationId)) {
-            throw new NotInvitedMemberException(acceptingMember, invitationId, getName());
-        }
-        acceptInvitation(invitationId);
-    }
-
-    @Override
-    public void rejectInvitation(InvitationId invitationId) {
+    public void rejectInvitation(InvitationId invitationId, MemberId rejectingMember, @Nullable String reason) {
         Assert.notNull(invitationId, "invitationId is required");
-        Invitation invitation = findPendingInvitation(invitationId);
-        invitation.reject();
-    }
-
-    public void rejectInvitation(InvitationId invitationId, MemberId rejectingMember) {
         Assert.notNull(rejectingMember, "rejectingMember is required");
         if (!isInvitedMember(rejectingMember, invitationId)) {
             throw new NotInvitedMemberException(rejectingMember, invitationId, getName());
         }
-        rejectInvitation(invitationId);
+        findPendingInvitation(invitationId).reject();
     }
 
     public void cancelInvitation(InvitationId invitationId, @Nullable MemberId actor, String reason) {
@@ -174,19 +154,16 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
         invitation.cancel(actor, reason);
     }
 
-    @Override
     public List<Invitation> getPendingInvitations() {
         return invitations.stream()
                 .filter(Invitation::isPending)
                 .toList();
     }
 
-    @Override
     public Set<Invitation> getInvitations() {
         return Collections.unmodifiableSet(invitations);
     }
 
-    @Override
     public boolean isInvitedMember(MemberId memberId) {
         return invitations.stream().anyMatch(inv -> inv.isForMember(memberId));
     }
@@ -195,6 +172,18 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
         return invitations.stream()
                 .filter(inv -> inv.getId().equals(invitationId))
                 .anyMatch(inv -> inv.isForMember(memberId));
+    }
+
+    private void assertCanBeInvited(MemberId target) {
+        Assert.notNull(target, "invitee is required");
+        if (hasMember(target) || isOwner(target)) {
+            throw new CannotInviteExistingMemberException(target, getName());
+        }
+        boolean pendingAlreadyExists = invitations.stream()
+                .anyMatch(inv -> inv.isForMember(target) && inv.isPending());
+        if (pendingAlreadyExists) {
+            throw new DuplicatePendingInvitationException(target, getName());
+        }
     }
 
     private Invitation findPendingInvitation(InvitationId invitationId) {

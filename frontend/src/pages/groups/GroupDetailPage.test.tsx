@@ -56,12 +56,16 @@ const buildGroupDetail = (overrides?: Record<string, unknown>): HalResponse => (
 
 const buildOwner = (overrides?: Record<string, unknown>) => ({
     memberId: 'owner-1',
+    firstName: 'Olga',
+    lastName: 'Ownerová',
     _links: {member: {href: '/api/members/owner-1'}},
     ...overrides,
 });
 
 const buildMember = (overrides?: Record<string, unknown>) => ({
     memberId: 'member-1',
+    firstName: 'Petr',
+    lastName: 'Svoboda',
     joinedAt: '2025-01-15T00:00:00Z',
     _links: {
         self: {href: '/api/groups/group-1/members/member-1'},
@@ -75,6 +79,8 @@ const buildPendingInvitation = (overrides?: Record<string, unknown>) => ({
     groupName: 'Testovací skupina',
     invitationId: 'inv-1',
     invitedBy: 'owner-1',
+    firstName: 'Iva',
+    lastName: 'Pozvaná',
     _links: {
         self: {href: '/api/groups/group-1/invitations/inv-1'},
         accept: {href: '/api/groups/group-1/invitations/inv-1/accept'},
@@ -120,12 +126,12 @@ describe('GroupDetailPage', () => {
         expect(screen.getByText('SPRÁVCI')).toBeInTheDocument();
     });
 
-    it('resolves owner name with registration number via HAL member link', () => {
+    it('renders owner name from the group detail', () => {
         const resourceData = buildGroupDetail({
             owners: [buildOwner()],
         });
         renderPage(resourceData);
-        expect(screen.getByText('Jana Nováková (ZBM9500)')).toBeInTheDocument();
+        expect(screen.getByText('Olga Ownerová')).toBeInTheDocument();
     });
 
     it('does not render owners section when owners list is empty', () => {
@@ -226,12 +232,12 @@ describe('GroupDetailPage', () => {
         await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Úspěšně uloženo'));
     });
 
-    it('renders member rows with resolved names, registration numbers, and joined dates', () => {
+    it('renders member rows with names from the group detail and joined dates', () => {
         const resourceData = buildGroupDetail({
             members: [buildMember()],
         });
         renderPage(resourceData);
-        expect(screen.getByText('Jana Nováková (ZBM9500)')).toBeInTheDocument();
+        expect(screen.getByText('Petr Svoboda')).toBeInTheDocument();
         expect(screen.getByText('15. 1. 2025')).toBeInTheDocument();
     });
 
@@ -290,16 +296,17 @@ describe('GroupDetailPage', () => {
             expect(screen.queryByText('ČEKAJÍCÍ POZVÁNKY')).not.toBeInTheDocument();
         });
 
-        it('renders invited member entry when invitedMember link exists', () => {
+        it('renders invited member name from the group detail', () => {
             const resourceData = buildGroupDetail({
                 pendingInvitations: [buildPendingInvitation()],
             });
             renderPage(resourceData);
+            expect(screen.getByText('Iva Pozvaná')).toBeInTheDocument();
             expect(screen.queryByText('inv-1')).not.toBeInTheDocument();
         });
 
-        it('falls back to invitationId when member link is absent', () => {
-            const invitation = buildPendingInvitation({_links: {self: {href: '/api/groups/group-1/invitations/inv-1'}}});
+        it('falls back to invitationId when the name is absent', () => {
+            const invitation = buildPendingInvitation({firstName: undefined, lastName: undefined});
             const resourceData = buildGroupDetail({pendingInvitations: [invitation]});
             renderPage(resourceData);
             expect(screen.getByText('inv-1')).toBeInTheDocument();

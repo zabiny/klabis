@@ -13,7 +13,10 @@ import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
 import com.klabis.groups.freegroup.application.PendingInvitationView;
 import com.klabis.groups.freegroup.domain.*;
+import com.klabis.members.MemberDto;
+import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -24,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -58,9 +62,16 @@ class FreeGroupControllerTest {
     @Autowired
     private MemberNameLookup memberNames;
 
+    @Autowired
+    private Members members;
+
     @BeforeEach
     void stubMemberName() {
         when(memberNames.nameOf(any())).thenReturn(Optional.of("Jan Novák"));
+    }
+
+    private static MemberDto memberDto(MemberId id, String firstName, String lastName) {
+        return MemberDtoBuilder.builder().memberId(id.uuid()).firstName(firstName).lastName(lastName).build();
     }
 
     private FreeGroup buildGroup(UUID groupUuid, String name, String ownerUuidStr) {
@@ -362,6 +373,34 @@ class FreeGroupControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.delegatedAuthorities").isArray())
                     .andExpect(jsonPath("$.delegatedAuthorities.length()").value(0));
+        }
+
+        @Test
+        @DisplayName("should show first and last names of owners, members and invitees in the detail")
+        @WithGroupOwner
+        void shouldShowNamesOfOwnersMembersAndInvitees() throws Exception {
+            MemberId owner = new MemberId(UUID.fromString(MEMBER_ID));
+            MemberId member = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
+            MemberId invitee = new MemberId(UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"));
+            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Sprint Team", Set.of(owner),
+                    Set.of(GroupMembership.of(member)),
+                    Set.of(Invitation.reconstruct(INVITATION_ID, invitee, owner, InvitationStatus.PENDING,
+                            Instant.now(), null, null, null)),
+                    Set.of(), null);
+            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            when(members.findByIds(anyCollection())).thenReturn(Map.of(
+                    owner, memberDto(owner, "Olga", "Ownerová"),
+                    member, memberDto(member, "Martin", "Členský"),
+                    invitee, memberDto(invitee, "Ivan", "Pozvaný")));
+
+            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.owners[0].firstName").value("Olga"))
+                    .andExpect(jsonPath("$.owners[0].lastName").value("Ownerová"))
+                    .andExpect(jsonPath("$.members[0].firstName").value("Martin"))
+                    .andExpect(jsonPath("$.members[0].lastName").value("Členský"))
+                    .andExpect(jsonPath("$.pendingInvitations[0].firstName").value("Ivan"))
+                    .andExpect(jsonPath("$.pendingInvitations[0].lastName").value("Pozvaný"));
         }
 
         @Test
@@ -1466,7 +1505,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
         void shouldReadGroupWithOnlyManagerTemplates() throws Exception {
             FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
-            group.invite(new MemberId(UUID.fromString(MEMBER_ID)), new MemberId(UUID.fromString(OTHER_MEMBER_ID)));
+            group.invite(new MemberId(UUID.fromString(MEMBER_ID)), Set.of(new MemberId(UUID.fromString(OTHER_MEMBER_ID))));
             when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))

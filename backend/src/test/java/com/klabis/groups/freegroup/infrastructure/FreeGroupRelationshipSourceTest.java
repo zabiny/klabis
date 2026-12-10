@@ -47,8 +47,8 @@ class FreeGroupRelationshipSourceTest {
     private FreeGroup groupWithMembers(MemberId owner, Set<Authority> delegated, MemberId... members) {
         FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Group", owner, delegated));
         for (MemberId member : members) {
-            group.invite(owner, member);
-            group.acceptInvitation(group.getPendingInvitations().getFirst().getId());
+            group.invite(owner, Set.of(member));
+            group.acceptInvitation(group.getPendingInvitations().getFirst().getId(), member);
         }
         groups.save(group);
         return group;
@@ -73,7 +73,7 @@ class FreeGroupRelationshipSourceTest {
     void shouldNotGrantOverCoOwners() {
         MemberId member = memberId();
         FreeGroup group = groupWithMembers(OWNER, EDIT_PROFILE, member, CO_OWNER);
-        group.addOwner(CO_OWNER);
+        group.addOwner(CO_OWNER, null);
 
         var grants = source.grantsOf(user(OWNER));
 
@@ -85,7 +85,7 @@ class FreeGroupRelationshipSourceTest {
     void shouldGrantCoOwner() {
         MemberId member = memberId();
         FreeGroup group = groupWithMembers(OWNER, EDIT_PROFILE, member, CO_OWNER);
-        group.addOwner(CO_OWNER);
+        group.addOwner(CO_OWNER, null);
 
         var grants = source.grantsOf(user(CO_OWNER));
 
@@ -108,7 +108,7 @@ class FreeGroupRelationshipSourceTest {
         MemberId staying = memberId();
         MemberId leaving = memberId();
         FreeGroup group = groupWithMembers(OWNER, EDIT_PROFILE, staying, leaving);
-        group.removeMember(leaving);
+        group.removeMember(leaving, null, null);
 
         var grants = source.grantsOf(user(OWNER));
 
@@ -120,7 +120,7 @@ class FreeGroupRelationshipSourceTest {
     void shouldDropMemberRemovedByOwner() {
         MemberId removed = memberId();
         FreeGroup group = groupWithMembers(OWNER, EDIT_PROFILE, removed);
-        group.removeMember(removed);
+        group.removeMember(removed, null, null);
 
         assertThat(source.grantsOf(user(OWNER))).doesNotContainKey(Authority.MEMBERS_EDIT_PROFILE);
     }
@@ -130,7 +130,7 @@ class FreeGroupRelationshipSourceTest {
     void shouldNotGrantOverPendingInvitee() {
         MemberId invitee = memberId();
         FreeGroup group = groupWithMembers(OWNER, EDIT_PROFILE);
-        group.invite(OWNER, invitee);
+        group.invite(OWNER, Set.of(invitee));
         groups.save(group);
 
         assertThat(source.grantsOf(user(OWNER))).doesNotContainKey(Authority.MEMBERS_EDIT_PROFILE);
@@ -141,7 +141,7 @@ class FreeGroupRelationshipSourceTest {
     void shouldGrantNothingToRemovedOwner() {
         MemberId member = memberId();
         FreeGroup group = groupWithMembers(OWNER, EDIT_PROFILE, member, CO_OWNER);
-        group.addOwner(CO_OWNER);
+        group.addOwner(CO_OWNER, null);
         group.removeOwner(OWNER);
 
         assertThat(source.grantsOf(user(OWNER))).isEmpty();
@@ -210,7 +210,7 @@ class FreeGroupRelationshipSourceTest {
     @DisplayName("grants group ownership to a promoted co-owner and takes it from a removed owner")
     void shouldFollowOwnershipChanges() {
         FreeGroup group = groupWithMembers(OWNER, Set.of(), CO_OWNER);
-        group.addOwner(CO_OWNER);
+        group.addOwner(CO_OWNER, null);
         TargetRef target = TargetRef.group(group.getId().uuid());
 
         assertThat(source.grantsOf(user(CO_OWNER)).get(Authority.GROUPS_OWNER)).containsExactly(target);
@@ -226,7 +226,7 @@ class FreeGroupRelationshipSourceTest {
         MemberId member = memberId();
         MemberId invitee = memberId();
         FreeGroup group = groupWithMembers(OWNER, Set.of(), member);
-        group.invite(OWNER, invitee);
+        group.invite(OWNER, Set.of(invitee));
         groups.save(group);
 
         assertThat(source.grantsOf(user(member))).isEmpty();

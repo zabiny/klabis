@@ -350,7 +350,7 @@ class FreeGroupManagementServiceTest {
         @DisplayName("should accept invitation and add member when correct member accepts")
         void shouldAcceptInvitationAndAddMember() {
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -366,7 +366,7 @@ class FreeGroupManagementServiceTest {
         @DisplayName("should throw NotInvitedMemberException when different member tries to accept")
         void shouldThrowWhenWrongMemberAccepts() {
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
@@ -392,7 +392,7 @@ class FreeGroupManagementServiceTest {
         @DisplayName("should reject invitation when correct member rejects")
         void shouldRejectInvitation() {
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -411,7 +411,7 @@ class FreeGroupManagementServiceTest {
         @DisplayName("should throw NotInvitedMemberException when different member tries to reject")
         void shouldThrowWhenWrongMemberRejects() {
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
@@ -437,7 +437,7 @@ class FreeGroupManagementServiceTest {
         @DisplayName("should record the acting member as the one who cancelled the invitation")
         void shouldRecordActingMember() {
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

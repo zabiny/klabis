@@ -16,8 +16,8 @@ Guardian copies for minors are created by the notification module for every type
 
 ## 0. Groundwork
 
-- [ ] 0.1 Domain surface (D1): remove the single-argument membership methods (`acceptInvitation(InvitationId)`, `rejectInvitation(InvitationId)`, `invite(MemberId, MemberId)`) and the `WithInvitations` interface. `FreeGroup` no longer exposes `addOwner`/`removeMember` without an actor. Training groups keep working. Verify that the existing domain and service tests pass after switching callers to the actor-taking methods.
-- [ ] 0.2 Names in the group detail (D3): add `firstName` and `lastName` to the member, owner and pending invitation items in `groups.yaml`, regenerate the bundle and the frontend types, and fill the fields from `Members.findByIds`. The frontend rows use them instead of loading each name. Verify:
+- [x] 0.1 Domain surface (D1): remove the single-argument membership methods (`acceptInvitation(InvitationId)`, `rejectInvitation(InvitationId)`, `invite(MemberId, MemberId)`) and the `WithInvitations` interface. `FreeGroup` no longer exposes `addOwner`/`removeMember` without an actor. Training groups keep working. Verify that the existing domain and service tests pass after switching callers to the actor-taking methods.
+- [x] 0.2 Names in the group detail (D3): add `firstName` and `lastName` to the member, owner and pending invitation items in `groups.yaml`, regenerate the bundle and the frontend types, and fill the fields from `Members.findByIds`. The frontend rows use them instead of loading each name. Verify:
   - a `FreeGroupControllerTest` case for the names of all three item kinds;
   - component tests of the rows rendering the names;
   - `npm run lint` and `npm run build`.

@@ -12,13 +12,14 @@ import type {
 import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {labels} from '../../localization';
 import {Ban, Crown, LogOut, Pencil, Trash2, UserPlus} from 'lucide-react';
-import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import {useAuth} from '../../contexts/authContext.ts';
-import {MemberNameWithRegNumber} from '../../components/members/MemberNameWithRegNumber.tsx';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
 import {DelegatedAuthoritiesNotice, DelegatedAuthoritiesReadOnly} from '../../components/groups/DelegatedAuthorities.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+
+const fullName = ({firstName, lastName}: {firstName?: string; lastName?: string}): string =>
+    [firstName, lastName].filter(Boolean).join(' ');
 
 // Spring HATEOAS does not emit properties for DELETE affordances. The backend does
 // accept a reason body — inject the property client-side so the form renders the field.
@@ -189,6 +190,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                                     key={owner.memberId}
                                     memberId={owner.memberId ?? ''}
                                     memberLink={owner._links?.member}
+                                    memberName={fullName(owner)}
                                     removeAriaLabel={labels.templates.removeOwner}
                                     onRemove={removeOwnerAction ? () => openRemoveOwner(removeOwnerAction, owner) : undefined}
                                 />
@@ -209,11 +211,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                             return (
                                 <li key={invitation.invitationId} className="flex items-center justify-between text-sm text-text-primary">
                                     <span>
-                                        {invitation._links?.invitedMember ? (
-                                            <HalRouteProvider routeLink={invitation._links.invitedMember}>
-                                                <MemberNameWithRegNumber/>
-                                            </HalRouteProvider>
-                                        ) : invitation.invitationId}
+                                        {fullName(invitation) || invitation.invitationId}
                                     </span>
                                     {cancelInvitationAction && (
                                         <Button
@@ -269,6 +267,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                             memberId: member.memberId ?? '',
                             joinedAt: member.joinedAt ?? '',
                             memberLink: member._links?.member,
+                            memberName: fullName(member),
                             removeAriaLabel: labels.templates.removeGroupMember,
                             onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
                         };

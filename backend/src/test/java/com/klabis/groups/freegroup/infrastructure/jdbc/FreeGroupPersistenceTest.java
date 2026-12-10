@@ -103,8 +103,8 @@ class FreeGroupPersistenceTest {
         void shouldFindOnlyOwnedGroups() {
             freeGroupRepository.save(FreeGroup.create(new FreeGroup.CreateFreeGroup("Owned", MEMBER_A, Set.of())));
             FreeGroup joined = FreeGroup.create(new FreeGroup.CreateFreeGroup("Joined", CREATOR, Set.of()));
-            joined.invite(CREATOR, MEMBER_A);
-            joined.acceptInvitation(joined.getPendingInvitations().get(0).getId());
+            joined.invite(CREATOR, Set.of(MEMBER_A));
+            joined.acceptInvitation(joined.getPendingInvitations().get(0).getId(), MEMBER_A);
             freeGroupRepository.save(joined);
 
             List<FreeGroup> result = freeGroupRepository.findAll(FreeGroupFilter.all().withOwnerIs(MEMBER_A));
@@ -183,7 +183,7 @@ class FreeGroupPersistenceTest {
         void shouldPersistAndRetrievePendingInvitation() {
             FreeGroup group = FreeGroup.create(
                     new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, INVITED_MEMBER);
+            group.invite(CREATOR, Set.of(INVITED_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
             freeGroupRepository.save(group);
@@ -202,9 +202,9 @@ class FreeGroupPersistenceTest {
         void shouldPersistAcceptedInvitationAndNewMember() {
             FreeGroup group = FreeGroup.create(
                     new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, INVITED_MEMBER);
+            group.invite(CREATOR, Set.of(INVITED_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            group.acceptInvitation(invitationId);
+            group.acceptInvitation(invitationId, INVITED_MEMBER);
             freeGroupRepository.save(group);
 
             FreeGroup retrieved = freeGroupRepository.findById(group.getId()).orElseThrow();
@@ -222,9 +222,9 @@ class FreeGroupPersistenceTest {
         void shouldPersistRejectedInvitationWithoutAddingMember() {
             FreeGroup group = FreeGroup.create(
                     new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, INVITED_MEMBER);
+            group.invite(CREATOR, Set.of(INVITED_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            group.rejectInvitation(invitationId);
+            group.rejectInvitation(invitationId, INVITED_MEMBER, null);
             freeGroupRepository.save(group);
 
             FreeGroup retrieved = freeGroupRepository.findById(group.getId()).orElseThrow();
@@ -242,7 +242,7 @@ class FreeGroupPersistenceTest {
         void shouldPersistAndRestoreCancelledInvitation() {
             FreeGroup group = FreeGroup.create(
                     new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, INVITED_MEMBER);
+            group.invite(CREATOR, Set.of(INVITED_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             group.cancelInvitation(invitationId, CREATOR, "No longer needed");
             freeGroupRepository.save(group);
@@ -265,7 +265,7 @@ class FreeGroupPersistenceTest {
         void shouldPersistCancelledInvitationWithSystemActor() {
             FreeGroup group = FreeGroup.create(
                     new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, INVITED_MEMBER);
+            group.invite(CREATOR, Set.of(INVITED_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             group.cancelInvitation(invitationId, null, "Member deactivated");
             freeGroupRepository.save(group);
@@ -290,9 +290,9 @@ class FreeGroupPersistenceTest {
         void shouldPersistAddedOwner() {
             FreeGroup group = freeGroupRepository.save(
                     FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of())));
-            group.invite(CREATOR, MEMBER_A);
-            group.acceptInvitation(group.getPendingInvitations().get(0).getId());
-            group.addOwner(MEMBER_A);
+            group.invite(CREATOR, Set.of(MEMBER_A));
+            group.acceptInvitation(group.getPendingInvitations().get(0).getId(), MEMBER_A);
+            group.addOwner(MEMBER_A, null);
             freeGroupRepository.save(group);
 
             FreeGroup retrieved = freeGroupRepository.findById(group.getId()).orElseThrow();
@@ -327,10 +327,10 @@ class FreeGroupPersistenceTest {
         void shouldPersistRemovedMember() {
             FreeGroup group = freeGroupRepository.save(
                     FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of())));
-            group.invite(CREATOR, MEMBER_A);
-            group.acceptInvitation(group.getPendingInvitations().get(0).getId());
+            group.invite(CREATOR, Set.of(MEMBER_A));
+            group.acceptInvitation(group.getPendingInvitations().get(0).getId(), MEMBER_A);
             group = freeGroupRepository.save(group);
-            group.removeMember(MEMBER_A);
+            group.removeMember(MEMBER_A, null, null);
             freeGroupRepository.save(group);
 
             FreeGroup retrieved = freeGroupRepository.findById(group.getId()).orElseThrow();
@@ -377,8 +377,8 @@ class FreeGroupPersistenceTest {
         void shouldFindGroupsWhereMemberJoinedViaInvitation() {
             FreeGroup group = FreeGroup.create(
                     new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, MEMBER_A);
-            group.acceptInvitation(group.getPendingInvitations().get(0).getId());
+            group.invite(CREATOR, Set.of(MEMBER_A));
+            group.acceptInvitation(group.getPendingInvitations().get(0).getId(), MEMBER_A);
             freeGroupRepository.save(group);
 
             List<FreeGroup> result = freeGroupRepository.findAll(
@@ -407,7 +407,7 @@ class FreeGroupPersistenceTest {
         void shouldFindGroupsWithPendingInvitationsForMember() {
             FreeGroup group = FreeGroup.create(
                     new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, INVITED_MEMBER);
+            group.invite(CREATOR, Set.of(INVITED_MEMBER));
             freeGroupRepository.save(group);
 
             List<FreeGroup> result = freeGroupRepository.findAll(
@@ -422,8 +422,8 @@ class FreeGroupPersistenceTest {
         void shouldNotReturnGroupWhenInvitationAccepted() {
             FreeGroup group = FreeGroup.create(
                     new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, INVITED_MEMBER);
-            group.acceptInvitation(group.getPendingInvitations().get(0).getId());
+            group.invite(CREATOR, Set.of(INVITED_MEMBER));
+            group.acceptInvitation(group.getPendingInvitations().get(0).getId(), INVITED_MEMBER);
             freeGroupRepository.save(group);
 
             List<FreeGroup> result = freeGroupRepository.findAll(

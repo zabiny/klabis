@@ -8,14 +8,18 @@ import type {HalResourceLinks} from '../../api';
 interface MemberRowWithRemoveProps {
     memberId: string;
     memberLink: HalResourceLinks | undefined;
+    /** Display name already known to the caller; skips loading the member resource. */
+    memberName?: string;
     removeAriaLabel?: string;
     onRemove?: () => void;
 }
 
-export const MemberRowWithRemove = ({memberId, memberLink, removeAriaLabel, onRemove}: MemberRowWithRemoveProps): ReactElement => (
+export const MemberRowWithRemove = ({memberId, memberLink, memberName, removeAriaLabel, onRemove}: MemberRowWithRemoveProps): ReactElement => (
     <DetailRow key={memberId} label="">
         <div className="flex items-center justify-between w-full">
-            {memberLink ? (
+            {memberName !== undefined ? (
+                <span className="text-text-primary">{memberName}</span>
+            ) : memberLink ? (
                 <HalRouteProvider routeLink={memberLink}>
                     <MemberNameWithRegNumber/>
                 </HalRouteProvider>
