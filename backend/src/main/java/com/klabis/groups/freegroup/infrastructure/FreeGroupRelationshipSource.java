@@ -13,6 +13,7 @@ import com.klabis.members.MemberId;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,16 +36,21 @@ class FreeGroupRelationshipSource implements RelationshipSource {
 
     @Override
     public Map<Authority, Set<TargetRef>> grantsOf(UserId userId) {
-        MemberId owner = MemberId.fromUserId(userId);
-        List<FreeGroup> owned = groups.findAll(FreeGroupFilter.all().withOwnerIs(owner));
+        MemberId member = MemberId.fromUserId(userId);
+        List<FreeGroup> groupsOfMember = groups.findAll(FreeGroupFilter.all().withOwnerOrMemberIs(member));
+        List<FreeGroup> owned = groupsOfMember.stream().filter(group -> group.isOwner(member)).toList();
         Map<Authority, Set<TargetRef>> grants = new EnumMap<>(Authority.class);
         grants.putAll(DelegatedGrants.of(owned, FreeGroupId::uuid, MemberId::uuid));
-        Set<TargetRef> invitingGroups = groups.findAll(FreeGroupFilter.all().withOwnerOrMemberIs(owner)).stream()
-                .filter(group -> group.isOwner(owner) || group.delegatesInvitations())
+        Set<TargetRef> invitingGroups = groupsOfMember.stream()
+                .filter(group -> group.isOwner(member) || group.delegatesInvitations())
                 .map(group -> TargetRef.group(group.getId().uuid()))
                 .collect(Collectors.toUnmodifiableSet());
         if (!invitingGroups.isEmpty()) {
-            grants.put(Authority.GROUPS_INVITATIONS, invitingGroups);
+            grants.merge(Authority.GROUPS_INVITATIONS, invitingGroups, (existing, added) -> {
+                Set<TargetRef> union = new HashSet<>(existing);
+                union.addAll(added);
+                return union;
+            });
         }
         return grants;
     }

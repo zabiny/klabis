@@ -199,6 +199,9 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
                 invitation.getInvitedBy(), reason, getOwners()));
     }
 
+    /**
+     * A {@code null} actor is reserved for system cancellations, such as the suspension listener.
+     */
     public void cancelInvitation(InvitationId invitationId, @Nullable MemberId actor, String reason) {
         Assert.notNull(invitationId, "invitationId is required");
         Invitation invitation = invitations.stream()

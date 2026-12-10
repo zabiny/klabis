@@ -16,7 +16,8 @@ import java.util.stream.Collectors;
 /**
  * Turns groups into the grants their owners hold: what each group delegates, over each of its members.
  * Authorities targeting the group itself, such as the right to invite, are not delegations over members and are
- * skipped here; the group's own relationship source grants them. Shared by the {@link RelationshipSource}s of every group type so they agree on the shape of a delegation.
+ * skipped here; the group's own relationship source grants them. Shared by the {@link RelationshipSource}s of
+ * every group type so they agree on the shape of a delegation.
  */
 public final class DelegatedGrants {
 

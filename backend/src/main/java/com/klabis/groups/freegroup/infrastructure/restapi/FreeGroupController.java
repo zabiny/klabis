@@ -112,7 +112,7 @@ class FreeGroupController implements GroupsApi {
         HalResponseContext.setDomain(group);
         HalResponseContext.setDeferredContext(FreeGroupItemContext.class,
                 () -> new FreeGroupItemContext(group, isOwner));
-        return ResponseEntity.ok(toGroupResponse(group, pendingInvitationsVisibleTo(group, currentUser, isOwner)));
+        return ResponseEntity.ok(toGroupResponse(group, pendingInvitationsVisibleTo(group, currentUser)));
     }
 
     @Override
@@ -201,10 +201,7 @@ class FreeGroupController implements GroupsApi {
         return ResponseEntity.noContent().build();
     }
 
-    private List<Invitation> pendingInvitationsVisibleTo(FreeGroup group, CurrentUserData currentUser, boolean isOwner) {
-        if (isOwner) {
-            return group.getPendingInvitations();
-        }
+    private List<Invitation> pendingInvitationsVisibleTo(FreeGroup group, CurrentUserData currentUser) {
         MemberId viewer = currentUser.memberId();
         if (viewer == null || !authorizationEvaluator.has(Authority.GROUPS_INVITATIONS, TargetRef.group(group.getId().uuid()))) {
             return List.of();
