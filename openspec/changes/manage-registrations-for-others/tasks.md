@@ -24,12 +24,15 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 - [x] 4.1 `TrainingGroupRelationshipSource` grants `EVENTS_REGISTER_MEMBER` over the trainees of the trained groups (D2). Write failing tests first: a trainer edits a trainee's registration in the regular window, cannot edit a non-trainee's, and loses the right after the trainee is moved. Make them pass.
 - [x] 4.2 Update the class comment and the developer manual's security page to say trainers hold registration management over trainees. Verify the manual page renders.
 
-## 5. Free groups: registration delegation and "Členové smí zvát další"
+## 5. Free groups: registration delegation and inviting by members
 
 - [x] 5.1 Add `EVENTS_REGISTER_MEMBER` to `FreeGroup.DELEGATABLE_AUTHORITIES`. Verify with a domain test and a `@WebMvcTest` that the create form offers "Správa přihlášek člena" and that an owner of such a group can register a member.
-- [x] 5.2 Flyway migration for `members_may_invite`, `FreeGroup.membersMayInvite` set at creation, memento and `createGroup` body (D7). Verify with domain and repository tests that the value persists and cannot change.
-- [x] 5.3 Invite check (D7): owners always, members only when `membersMayInvite`; cancel stays owner-only. Write failing service tests first, then the `inviteMember` affordance on the group detail for members. Verify with `@WebMvcTest`s for both settings.
-- [x] 5.4 Frontend: the create dialog gets "Správa přihlášek člena" and "Členové smí zvát další"; the group detail shows the setting and offers "Pozvat" to members when allowed. Verify with page unit tests; run `npm run lint` and `npm run build`.
+- [x] 5.2 (Superseded by 5.5.) Flyway migration for `members_may_invite`, `FreeGroup.membersMayInvite` set at creation, memento and `createGroup` body (D7). Verify with domain and repository tests that the value persists and cannot change.
+- [x] 5.3 (Superseded by 5.6.) Invite check (D7): owners always, members only when `membersMayInvite`; cancel stays owner-only. Write failing service tests first, then the `inviteMember` affordance on the group detail for members. Verify with `@WebMvcTest`s for both settings.
+- [x] 5.4 (Partly superseded by 5.7.) Frontend: the create dialog gets "Správa přihlášek člena" and "Členové smí zvát další"; the group detail shows the setting and offers "Pozvat" to members when allowed. Verify with page unit tests; run `npm run lint` and `npm run build`.
+- [ ] 5.5 Replace `membersMayInvite` with the delegated authority `GROUPS_INVITATIONS` (D7, review of PR #485): add it to `Authority` ("GROUPS:INVITATIONS", target `GROUP`, `SPECIFIC`) and `FreeGroup.DELEGATABLE_AUTHORITIES`; `FreeGroupRelationshipSource` grants it over the group to owners always and to members when delegated. Remove `membersMayInvite` from the domain, memento, `V001__initial_schema.sql` and the API. Write failing grant tests first (owner without delegation, member with and without delegation), then make them pass.
+- [ ] 5.6 Guard `inviteMember` and `cancelInvitation` with `[GROUPS_INVITATIONS]` (group target). Owners cancel any invitation, other holders only those they sent; the group detail lists all pending invitations to owners and only their own to other holders, with the cancel action where allowed. Write failing service and `@WebMvcTest` tests first, then make them pass.
+- [ ] 5.7 Frontend: drop "Členové smí zvát další" (checkbox, notice, read-only field); "Zvaní do skupiny" is offered among the delegated permissions; members see and cancel their own pending invitations. Verify with page unit tests; run `npm run lint` and `npm run build`.
 
 ## 6. "Správa přihlášek" page
 

@@ -28,51 +28,55 @@ A training group SHALL always delegate "Správa přihlášek člena" to its trai
 - **WHEN** a user with GROUPS:TRAINING permission creates or edits a training group
 - **THEN** the form offers no choice of delegated permissions
 
-### Requirement: Members Invite When The Free Group Allows It
+### Requirement: Free Group Can Delegate Inviting
 
-The founder of a free group SHALL choose at creation whether "Členové smí zvát další", unchecked by default; it cannot be changed later. When it is checked, every member of the group SHALL be able to invite other members in the same way as the owners. Only owners SHALL cancel pending invitations, including those a member sent.
+The owners of a free group SHALL always invite and cancel any pending invitation of the group. When the group delegates "Zvaní do skupiny", every member SHALL also invite in the same way as the owners, and SHALL see and cancel the pending invitations they sent, but not those sent by someone else.
 
-#### Scenario: Founder lets members invite
+#### Scenario: Founder delegates inviting
 
-- **WHEN** a member creates a free group with "Členové smí zvát další" checked
-- **THEN** the group detail page shows that members may invite
+- **WHEN** a member creates a free group with "Zvaní do skupiny" checked
+- **THEN** the group detail page lists "Zvaní do skupiny" among the delegated permissions
 - **AND** every member of the group is offered the invite action
 
-#### Scenario: Members of a group without the setting cannot invite
+#### Scenario: Members of a group without the delegation cannot invite
 
-- **GIVEN** a free group created without "Členové smí zvát další"
+- **GIVEN** a free group created without "Zvaní do skupiny"
 - **WHEN** a member of the group opens its detail page
 - **THEN** no invite action is offered
 
 #### Scenario: Member's invitation behaves like an owner's
 
-- **GIVEN** a free group allows members to invite
+- **GIVEN** a free group delegates "Zvaní do skupiny"
 - **WHEN** a member of the group invites member N
 - **THEN** N sees the invitation in their pending invitations list and can accept or reject it
 
-#### Scenario: Member cannot cancel an invitation
+#### Scenario: Member cancels their own invitation
 
-- **GIVEN** a member of a free group that allows members to invite has sent an invitation
-- **WHEN** the member views the pending invitations of the group
-- **THEN** no cancel action is offered to the member
-- **AND** the owners can cancel the invitation
+- **GIVEN** a member of a free group that delegates "Zvaní do skupiny" has invited member N
+- **WHEN** the member opens the group detail page
+- **THEN** the member sees the pending invitation of N
+- **AND** the member can cancel it
 
-#### Scenario: Setting cannot be changed later
+#### Scenario: Member cannot cancel someone else's invitation
 
-- **WHEN** an owner opens the edit form of an existing free group
-- **THEN** "Členové smí zvát další" is shown but cannot be changed
+- **GIVEN** a free group delegates "Zvaní do skupiny"
+- **AND** an owner of the group has invited member N
+- **WHEN** another member of the group opens the group detail page
+- **THEN** the invitation of N is not offered for cancelling to that member
+- **AND** the owners can cancel any pending invitation of the group, including those sent by members
 
 ## MODIFIED Requirements
 
 ### Requirement: Free Group Delegated Permissions Are Chosen At Creation
 
-The founder of a free group SHALL choose the delegated permissions when creating the group. The create form SHALL offer "Úprava údajů člena" and "Správa přihlášek člena" with nothing selected by default. "Zobrazení financí člena" is delegated only by legal guardian groups and SHALL NOT be offered for free groups. The delegated permissions of a free group SHALL NOT be changeable after creation.
+The founder of a free group SHALL choose the delegated permissions when creating the group. The create form SHALL offer "Úprava údajů člena", "Správa přihlášek člena" and "Zvaní do skupiny" with nothing selected by default. "Zobrazení financí člena" is delegated only by legal guardian groups and SHALL NOT be offered for free groups. The delegated permissions of a free group SHALL NOT be changeable after creation.
 
 #### Scenario: Founder creates a free group without delegation
 
-- **WHEN** a member fills in the group name in the "Create group" dialog, leaves "Úprava údajů člena" and "Správa přihlášek člena" unchecked and submits
+- **WHEN** a member fills in the group name in the "Create group" dialog, leaves all delegated permissions unchecked and submits
 - **THEN** the free group is created
 - **AND** its owners gain no permissions over its members
+- **AND** only the owners can invite
 
 #### Scenario: Founder creates a free group delegating profile editing
 
