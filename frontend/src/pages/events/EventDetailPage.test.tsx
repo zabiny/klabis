@@ -1249,6 +1249,24 @@ describe('EventDetailPage', () => {
         });
     });
 
+    describe('registration management link', () => {
+        it('shows "Správa přihlášek" link to the management route when the link is present', () => {
+            const data = mockEventDetailData({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1'},
+                    registrationManagement: {href: 'http://localhost:8443/api/events/1/registration-management'},
+                },
+            });
+            renderPage(createMockPageData(data));
+            expect(screen.getByRole('link', {name: 'Správa přihlášek'})).toHaveAttribute('href', '/events/1/registration-management');
+        });
+
+        it('does not show "Správa přihlášek" link when the link is absent', () => {
+            renderPage(createMockPageData(mockEventDetailData()));
+            expect(screen.queryByRole('link', {name: 'Správa přihlášek'})).not.toBeInTheDocument();
+        });
+    });
+
     describe('shared services — inline edit checkboxes (6.1)', () => {
         const updateEventTemplateWithSharedFlags = mockHalFormsTemplate({
             method: 'PUT',

@@ -28,7 +28,7 @@ import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
-import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, XCircle} from 'lucide-react';
+import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, Users, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
@@ -233,6 +233,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const rollCallLink = resourceData._links?.rollCall;
     const registeredListLink = resourceData._links?.registeredList;
     const transportListLink = resourceData._links?.transportList;
+    const registrationManagementLink = resourceData._links?.registrationManagement;
     const newRegistrationLink = asLinkArray(resourceData._links?.newRegistration)[0];
     const editRegistrationTarget = halResource(resourceData).template('editRegistration')?.template.target;
     const editRegistrationLink = editRegistrationTarget ? {href: editRegistrationTarget} : undefined;
@@ -312,6 +313,15 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                             )}
                             <HalFormButton name="changeEventTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
                             <HalFormButton name="discoverOrisRegistrations" modal={true} variant="secondary" icon={<Download className="w-4 h-4"/>}/>
+                            {registrationManagementLink && (
+                                <Link
+                                    to={toRoutePath(toHref(registrationManagementLink))}
+                                    className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
+                                >
+                                    <Users className="w-4 h-4"/>
+                                    {labels.buttons.registrationManagement}
+                                </Link>
+                            )}
                             {accommodationListLink && (
                                 <Link
                                     to={toRoutePath(toHref(accommodationListLink))}
