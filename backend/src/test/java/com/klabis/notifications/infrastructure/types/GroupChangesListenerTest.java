@@ -55,4 +55,31 @@ class GroupChangesListenerTest {
 
         verify(notificationPort, times(2)).notify(any(GroupChangeNotification.class));
     }
+
+    @Test
+    @DisplayName("acceptance notifies every owner")
+    void accepted() {
+        listener.on(new FreeGroupInvitationEvent.Accepted(group, "Štafety", invitee, Set.of(o1, o2)));
+
+        ArgumentCaptor<GroupChangeNotification> captor = ArgumentCaptor.forClass(GroupChangeNotification.class);
+        verify(notificationPort, times(2)).notify(captor.capture());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrder(o1.toUserId(), o2.toUserId());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getChange)
+                .containsOnly(GroupChangeNotification.Change.INVITATION_ACCEPTED);
+    }
+
+    @Test
+    @DisplayName("rejection notifies the owners and the inviter with the reason")
+    void rejected() {
+        MemberId inviter = new MemberId(UUID.randomUUID());
+        listener.on(new FreeGroupInvitationEvent.Rejected(group, "Štafety", invitee, inviter, "důvod",
+                Set.of(o1, o2)));
+
+        ArgumentCaptor<GroupChangeNotification> captor = ArgumentCaptor.forClass(GroupChangeNotification.class);
+        verify(notificationPort, times(3)).notify(captor.capture());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrder(o1.toUserId(), o2.toUserId(), inviter.toUserId());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getReason).containsOnly("důvod");
+    }
 }

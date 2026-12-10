@@ -20,6 +20,8 @@ interface PendingInvitationResponseConverter extends Converter<PendingInvitation
     @Mapping(target = "invitedBy", source = "invitation.invitedBy.value")
     @Mapping(target = "firstName", ignore = true)
     @Mapping(target = "lastName", ignore = true)
+    @Mapping(target = "invitedByName", ignore = true)
+    @Mapping(target = "owners", ignore = true)
     PendingInvitationResponse convert(PendingInvitationView source);
 
     default Set<DelegatedAuthority> toWire(Set<Authority> domain) {

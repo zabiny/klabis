@@ -132,9 +132,9 @@ final class InvitationLinks {
                 .ifPresent(link -> model.add(link.withRel("accept")
                         .andAffordances(klabisAfford(methodOn(GroupsApi.class)
                                 .acceptInvitation(groupUuid, invitationUuid, null)))));
-        klabisLinkTo(methodOn(GroupsApi.class).rejectInvitation(groupUuid, invitationUuid, null))
+        klabisLinkTo(methodOn(GroupsApi.class).rejectInvitation(groupUuid, invitationUuid, null, null))
                 .ifPresent(link -> model.add(link.withRel("reject")
                         .andAffordances(klabisAfford(methodOn(GroupsApi.class)
-                                .rejectInvitation(groupUuid, invitationUuid, null)))));
+                                .rejectInvitation(groupUuid, invitationUuid, null, null)))));
     }
 }

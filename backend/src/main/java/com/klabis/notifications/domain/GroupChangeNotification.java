@@ -13,7 +13,9 @@ public class GroupChangeNotification extends Notification {
 
     public enum Change {
         INVITATION_CANCELLED,
-        INVITATION_CANCELLED_AUTOMATICALLY
+        INVITATION_CANCELLED_AUTOMATICALLY,
+        INVITATION_ACCEPTED,
+        INVITATION_REJECTED
     }
 
     private final Change change;

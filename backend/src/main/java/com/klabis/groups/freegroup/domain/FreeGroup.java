@@ -138,6 +138,7 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
         // Membership first: addMember rejects an owner, and a half-accepted invitation is not a state to persist.
         super.addMember(invitation.getInvitedMember());
         invitation.accept();
+        registerEvent(new FreeGroupInvitationEvent.Accepted(id, getName(), invitation.getInvitedMember(), getOwners()));
     }
 
     public void rejectInvitation(InvitationId invitationId, MemberId rejectingMember, @Nullable String reason) {
@@ -146,7 +147,10 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
         if (!isInvitedMember(rejectingMember, invitationId)) {
             throw new NotInvitedMemberException(rejectingMember, invitationId, getName());
         }
-        findPendingInvitation(invitationId).reject();
+        Invitation invitation = findPendingInvitation(invitationId);
+        invitation.reject();
+        registerEvent(new FreeGroupInvitationEvent.Rejected(id, getName(), invitation.getInvitedMember(),
+                invitation.getInvitedBy(), reason, getOwners()));
     }
 
     public void cancelInvitation(InvitationId invitationId, @Nullable MemberId actor, String reason) {

@@ -26,6 +26,28 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
                 .toList();
     }
 
+    public List<GroupChangeNotification> onInvitationAccepted(UUID group, String groupName, MemberId invitee,
+                                                              Set<MemberId> owners, Instant occurredAt) {
+        return owners.stream()
+                .map(owner -> new GroupChangeNotification(owner.toUserId(), occurredAt, Change.INVITATION_ACCEPTED,
+                        group, groupName, invitee, null))
+                .toList();
+    }
+
+    /**
+     * The inviter hears about the rejection even after they stopped being an owner.
+     */
+    public List<GroupChangeNotification> onInvitationRejected(UUID group, String groupName, MemberId invitee,
+                                                              MemberId invitedBy, @Nullable String reason,
+                                                              Set<MemberId> owners, Instant occurredAt) {
+        Set<MemberId> recipients = new LinkedHashSet<>(owners);
+        recipients.add(invitedBy);
+        return recipients.stream()
+                .map(recipient -> new GroupChangeNotification(recipient.toUserId(), occurredAt,
+                        Change.INVITATION_REJECTED, group, groupName, invitee, reason))
+                .toList();
+    }
+
     private static Set<MemberId> recipientsExcept(Set<MemberId> recipients, @Nullable MemberId actor) {
         Set<MemberId> result = new LinkedHashSet<>(recipients);
         result.remove(actor);

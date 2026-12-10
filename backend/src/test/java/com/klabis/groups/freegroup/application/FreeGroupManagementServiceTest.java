@@ -397,7 +397,7 @@ class FreeGroupManagementServiceTest {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.rejectInvitation(GROUP_ID, invitationId, OTHER_MEMBER);
+            service.rejectInvitation(GROUP_ID, invitationId, OTHER_MEMBER, "No time");
 
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
@@ -415,7 +415,7 @@ class FreeGroupManagementServiceTest {
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-            assertThatThrownBy(() -> service.rejectInvitation(GROUP_ID, invitationId, ANOTHER_MEMBER))
+            assertThatThrownBy(() -> service.rejectInvitation(GROUP_ID, invitationId, ANOTHER_MEMBER, null))
                     .isInstanceOf(NotInvitedMemberException.class);
         }
 
@@ -424,7 +424,7 @@ class FreeGroupManagementServiceTest {
         void shouldThrowWhenGroupNotFound() {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.rejectInvitation(GROUP_ID, InvitationId.newId(), OTHER_MEMBER))
+            assertThatThrownBy(() -> service.rejectInvitation(GROUP_ID, InvitationId.newId(), OTHER_MEMBER, null))
                     .isInstanceOf(GroupNotFoundException.class);
         }
     }

@@ -187,11 +187,13 @@ class FreeGroupController implements GroupsApi {
     }
 
     @Override
-    public ResponseEntity<Void> rejectInvitation(UUID id, UUID invitationId, @ActingMember MemberId actingMember) {
+    public ResponseEntity<Void> rejectInvitation(UUID id, UUID invitationId,
+            RejectInvitationRequest request, @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
         InvitationId invId = new InvitationId(invitationId);
-        membersGroupManagementService.rejectInvitation(groupId, invId, actingMember);
+        membersGroupManagementService.rejectInvitation(groupId, invId, actingMember,
+                request != null ? request.reason() : null);
         return ResponseEntity.noContent().build();
     }
 

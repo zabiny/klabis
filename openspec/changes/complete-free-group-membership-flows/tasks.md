@@ -56,7 +56,7 @@ Guardian copies for minors are created by the notification module for every type
 
 ## 3. Accept and reject: owners and inviter on the invitation, reject reason and notices
 
-- [ ] 3.1 API and backend:
+- [x] 3.1 API and backend:
   - `getPendingInvitations` items carry `invitedByName` and `owners`.
   - `rejectInvitation` accepts an optional `reason`.
   - Update `groups.yaml`, then regenerate the bundle and the frontend types.

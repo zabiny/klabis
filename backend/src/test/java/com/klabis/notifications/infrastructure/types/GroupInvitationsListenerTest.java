@@ -58,4 +58,13 @@ class GroupInvitationsListenerTest {
 
         verify(notificationPort, never()).notify(any());
     }
+
+    @Test
+    @DisplayName("acceptance and rejection are not invitations for the invitee")
+    void acceptedAndRejectedNotifyNobody() {
+        listener.on(new FreeGroupInvitationEvent.Accepted(group, "Štafety", invitee, Set.of(owner)));
+        listener.on(new FreeGroupInvitationEvent.Rejected(group, "Štafety", invitee, owner, "důvod", Set.of(owner)));
+
+        verify(notificationPort, never()).notify(any());
+    }
 }

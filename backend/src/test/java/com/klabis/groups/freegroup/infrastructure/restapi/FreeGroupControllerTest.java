@@ -1325,12 +1325,44 @@ class FreeGroupControllerTest {
         }
 
         @Test
+        @DisplayName("should pass no reason when rejecting without a body")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
+        void shouldRejectWithoutReason() throws Exception {
+            mockMvc.perform(
+                            post("/api/groups/{id}/invitations/{invitationId}/reject",
+                                    GROUP_UUID, INVITATION_UUID)
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                    )
+                    .andExpect(status().isNoContent());
+
+            verify(membersGroupManagementService).rejectInvitation(GROUP_ID, INVITATION_ID,
+                    new MemberId(UUID.fromString(OTHER_MEMBER_ID)), null);
+        }
+
+        @Test
+        @DisplayName("should pass the reason when rejecting with a body")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
+        void shouldRejectWithReason() throws Exception {
+            mockMvc.perform(
+                            post("/api/groups/{id}/invitations/{invitationId}/reject",
+                                    GROUP_UUID, INVITATION_UUID)
+                                    .contentType("application/json")
+                                    .content("{\"reason\": \"Nemám čas\"}")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                    )
+                    .andExpect(status().isNoContent());
+
+            verify(membersGroupManagementService).rejectInvitation(GROUP_ID, INVITATION_ID,
+                    new MemberId(UUID.fromString(OTHER_MEMBER_ID)), "Nemám čas");
+        }
+
+        @Test
         @DisplayName("should return 400 when non-invited member tries to reject")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn400WhenNonInvitedMemberRejects() throws Exception {
             MemberId notInvited = new MemberId(UUID.fromString(MEMBER_ID));
             doThrow(new NotInvitedMemberException(notInvited, INVITATION_ID, "Pátečníci"))
-                    .when(membersGroupManagementService).rejectInvitation(any(), any(), eq(notInvited));
+                    .when(membersGroupManagementService).rejectInvitation(any(), any(), eq(notInvited), any());
 
             mockMvc.perform(
                             post("/api/groups/{id}/invitations/{invitationId}/reject",
@@ -1459,7 +1491,7 @@ class FreeGroupControllerTest {
             MemberId invitedMember = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
             com.klabis.groups.freegroup.domain.Invitation invitation = com.klabis.groups.freegroup.domain.Invitation.reconstruct(
                     INVITATION_ID, invitedMember, owner, InvitationStatus.PENDING, Instant.now(), null, null, null);
-            PendingInvitationView view = new PendingInvitationView(GROUP_ID, "Trail Runners", invitation, Set.of());
+            PendingInvitationView view = new PendingInvitationView(GROUP_ID, "Trail Runners", invitation, Set.of(), Set.of());
             when(membersGroupManagementService.getPendingInvitationsForMember(any(MemberId.class)))
                     .thenReturn(List.of(view));
 
@@ -1469,6 +1501,30 @@ class FreeGroupControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.pendingInvitationResponseList").isArray());
+        }
+
+        @Test
+        @DisplayName("should show the names of the inviter and of the group owners")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
+        void shouldShowInviterAndOwnerNames() throws Exception {
+            MemberId inviter = new MemberId(UUID.fromString(MEMBER_ID));
+            MemberId otherOwner = new MemberId(UUID.randomUUID());
+            MemberId invitedMember = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
+            Invitation invitation = Invitation.reconstruct(
+                    INVITATION_ID, invitedMember, inviter, InvitationStatus.PENDING, Instant.now(), null, null, null);
+            when(membersGroupManagementService.getPendingInvitationsForMember(any(MemberId.class)))
+                    .thenReturn(List.of(new PendingInvitationView(GROUP_ID, "Trail Runners", invitation, Set.of(),
+                            new java.util.LinkedHashSet<>(List.of(inviter, otherOwner)))));
+            when(members.findByIds(anyCollection())).thenReturn(Map.of(
+                    inviter, memberDto(inviter, "Olga", "Ownerová"),
+                    otherOwner, memberDto(otherOwner, "Karel", "Druhý")));
+
+            mockMvc.perform(get("/api/invitations/pending").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.pendingInvitationResponseList[0].invitedByName")
+                            .value("Olga Ownerová"))
+                    .andExpect(jsonPath("$._embedded.pendingInvitationResponseList[0].owners",
+                            org.hamcrest.Matchers.containsInAnyOrder("Olga Ownerová", "Karel Druhý")));
         }
 
         @Test
@@ -1482,9 +1538,9 @@ class FreeGroupControllerTest {
             when(membersGroupManagementService.getPendingInvitationsForMember(any(MemberId.class)))
                     .thenReturn(List.of(
                             new PendingInvitationView(GROUP_ID, "Trail Runners", invitation,
-                                    Set.of(Authority.MEMBERS_EDIT_PROFILE)),
+                                    Set.of(Authority.MEMBERS_EDIT_PROFILE), Set.of()),
                             new PendingInvitationView(new FreeGroupId(UUID.randomUUID()), "Plain Group", invitation,
-                                    Set.of())));
+                                    Set.of(), Set.of())));
 
             mockMvc.perform(get("/api/invitations/pending").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())

@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup.application;
 
+import org.jspecify.annotations.Nullable;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
@@ -110,9 +111,10 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
 
     @Transactional
     @Override
-    public void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember) {
+    public void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember,
+                                 @Nullable String reason) {
         FreeGroup group = loadGroup(id);
-        group.rejectInvitation(invitationId, rejectingMember, null);
+        group.rejectInvitation(invitationId, rejectingMember, reason);
         freeGroupRepository.save(group);
     }
 
@@ -142,7 +144,7 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
                 .flatMap(group -> group.getPendingInvitations().stream()
                         .filter(inv -> inv.isForMember(memberId))
                         .map(inv -> new PendingInvitationView(group.getId(), group.getName(), inv,
-                                group.delegatedAuthorities())))
+                                group.delegatedAuthorities(), group.getOwners())))
                 .toList();
     }
 }

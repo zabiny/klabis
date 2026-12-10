@@ -64,4 +64,41 @@ public sealed interface FreeGroupInvitationEvent {
             owners = Set.copyOf(owners);
         }
     }
+
+    record Accepted(UUID eventId, FreeGroupId group, String groupName, MemberId invitee, Set<MemberId> owners,
+                    Instant occurredAt) implements FreeGroupInvitationEvent {
+
+        public Accepted(FreeGroupId group, String groupName, MemberId invitee, Set<MemberId> owners) {
+            this(UUID.randomUUID(), group, groupName, invitee, owners, Instant.now());
+        }
+
+        public Accepted {
+            Objects.requireNonNull(eventId, "Event ID is required");
+            Objects.requireNonNull(group, "Group is required");
+            Objects.requireNonNull(groupName, "Group name is required");
+            Objects.requireNonNull(invitee, "Invitee is required");
+            Objects.requireNonNull(occurredAt, "Occurred at timestamp is required");
+            owners = Set.copyOf(owners);
+        }
+    }
+
+    record Rejected(UUID eventId, FreeGroupId group, String groupName, MemberId invitee, MemberId invitedBy,
+                    @Nullable String reason, Set<MemberId> owners,
+                    Instant occurredAt) implements FreeGroupInvitationEvent {
+
+        public Rejected(FreeGroupId group, String groupName, MemberId invitee, MemberId invitedBy,
+                        @Nullable String reason, Set<MemberId> owners) {
+            this(UUID.randomUUID(), group, groupName, invitee, invitedBy, reason, owners, Instant.now());
+        }
+
+        public Rejected {
+            Objects.requireNonNull(eventId, "Event ID is required");
+            Objects.requireNonNull(group, "Group is required");
+            Objects.requireNonNull(groupName, "Group name is required");
+            Objects.requireNonNull(invitee, "Invitee is required");
+            Objects.requireNonNull(invitedBy, "Inviter is required");
+            Objects.requireNonNull(occurredAt, "Occurred at timestamp is required");
+            owners = Set.copyOf(owners);
+        }
+    }
 }

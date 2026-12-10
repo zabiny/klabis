@@ -30,6 +30,12 @@ class GroupChangesListener {
                     handler.onInvitationCancelled(cancelled.group().uuid(), cancelled.groupName(),
                             cancelled.invitee(), cancelled.actor(), cancelled.reason(), cancelled.owners(),
                             cancelled.occurredAt());
+            case FreeGroupInvitationEvent.Accepted accepted ->
+                    handler.onInvitationAccepted(accepted.group().uuid(), accepted.groupName(), accepted.invitee(),
+                            accepted.owners(), accepted.occurredAt());
+            case FreeGroupInvitationEvent.Rejected rejected ->
+                    handler.onInvitationRejected(rejected.group().uuid(), rejected.groupName(), rejected.invitee(),
+                            rejected.invitedBy(), rejected.reason(), rejected.owners(), rejected.occurredAt());
         };
         notifications.forEach(notificationPort::notify);
     }

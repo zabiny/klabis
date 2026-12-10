@@ -57,4 +57,52 @@ class GroupChangesHandlerTest {
             assertThat(n.getReason()).isEqualTo("důvod");
         });
     }
+
+    static Stream<Arguments> acceptanceRecipients() {
+        return Stream.of(
+                Arguments.of("Owners are notified when an invitation is accepted", Set.of(O1, O2), Set.of(O1, O2)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("acceptanceRecipients")
+    @DisplayName("acceptance recipients")
+    void acceptanceRecipients(String ignored, Set<MemberId> owners, Set<MemberId> expected) {
+        List<GroupChangeNotification> notifications =
+                handler.onInvitationAccepted(GROUP, "Štafety", INVITEE, owners, NOW);
+
+        assertThat(notifications).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrderElementsOf(expected.stream().map(MemberId::toUserId).toList());
+        assertThat(notifications).allSatisfy(n -> {
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
+            assertThat(n.getChange()).isEqualTo(GroupChangeNotification.Change.INVITATION_ACCEPTED);
+            assertThat(n.getMember()).isEqualTo(INVITEE);
+            assertThat(n.getGroup()).isEqualTo(GROUP);
+            assertThat(n.getGroupName()).isEqualTo("Štafety");
+        });
+    }
+
+    static Stream<Arguments> rejectionRecipients() {
+        return Stream.of(
+                Arguments.of("Owners are notified of a rejection with its reason", O1, Set.of(O1, O2),
+                        Set.of(O1, O2)),
+                Arguments.of("The inviter who is no longer an owner is notified once, together with the owners", OUTSIDER,
+                        Set.of(O1, O2), Set.of(O1, O2, OUTSIDER)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rejectionRecipients")
+    @DisplayName("rejection recipients")
+    void rejectionRecipients(String ignored, MemberId invitedBy, Set<MemberId> owners, Set<MemberId> expected) {
+        List<GroupChangeNotification> notifications =
+                handler.onInvitationRejected(GROUP, "Štafety", INVITEE, invitedBy, "důvod", owners, NOW);
+
+        assertThat(notifications).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrderElementsOf(expected.stream().map(MemberId::toUserId).toList());
+        assertThat(notifications).allSatisfy(n -> {
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
+            assertThat(n.getChange()).isEqualTo(GroupChangeNotification.Change.INVITATION_REJECTED);
+            assertThat(n.getMember()).isEqualTo(INVITEE);
+            assertThat(n.getReason()).isEqualTo("důvod");
+        });
+    }
 }

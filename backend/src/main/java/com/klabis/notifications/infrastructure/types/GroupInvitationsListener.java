@@ -31,6 +31,8 @@ class GroupInvitationsListener {
             case FreeGroupInvitationEvent.Cancelled cancelled ->
                     handler.onInvitationCancelled(cancelled.group().uuid(), cancelled.groupName(),
                             cancelled.invitee(), cancelled.actor(), cancelled.reason(), cancelled.occurredAt());
+            case FreeGroupInvitationEvent.Accepted ignored -> List.of();
+            case FreeGroupInvitationEvent.Rejected ignored -> List.of();
         };
         notifications.forEach(notificationPort::notify);
     }

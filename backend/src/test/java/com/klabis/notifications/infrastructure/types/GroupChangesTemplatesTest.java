@@ -121,6 +121,38 @@ class GroupChangesTemplatesTest {
                 Arguments.of(NotificationChannel.PUSH, false));
     }
 
+    private GroupChangeNotification answered(boolean accepted) {
+        Set<MemberId> owners = Set.of(OWNER);
+        return accepted
+                ? handler.onInvitationAccepted(GROUP, "Štafety", INVITEE, owners, NOW).getFirst()
+                : handler.onInvitationRejected(GROUP, "Štafety", INVITEE, OWNER, "Moje důvody", owners, NOW)
+                        .getFirst();
+    }
+
+    static Stream<Arguments> channelsAndAnswers() {
+        return Stream.of(NotificationChannel.values())
+                .flatMap(channel -> Stream.of(Arguments.of(channel, true), Arguments.of(channel, false)));
+    }
+
+    @ParameterizedTest(name = "{0}, accepted={1}")
+    @MethodSource("channelsAndAnswers")
+    @DisplayName("names the member and the group for an accepted and a rejected invitation")
+    void answerTexts(NotificationChannel channel, boolean accepted) {
+        RenderedNotification rendered = renderer.render(answered(accepted), channel, "https://klabis.example.org");
+
+        assertThat(rendered.title()).contains("Štafety").contains(accepted ? "přijata" : "odmítnuta");
+        assertThat(rendered.text()).contains("Jan Novák").contains(accepted ? "přijal(a)" : "odmítl(a)");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("channelsAndReasonVisibility")
+    @DisplayName("reason of a rejection is in feed and e-mail, never in push")
+    void rejectionReasonVisibility(NotificationChannel channel, boolean reasonShown) {
+        RenderedNotification rendered = renderer.render(answered(false), channel, "https://klabis.example.org");
+
+        assertThat(rendered.text().contains("Moje důvody")).isEqualTo(reasonShown);
+    }
+
     @Test
     @DisplayName("e-mail links to the group detail")
     void emailLink() {

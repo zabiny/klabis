@@ -524,6 +524,13 @@ paths:
       parameters:
         - $ref: '#/components/parameters/FreeGroupIdParam'
         - $ref: '#/components/parameters/InvitationIdParam'
+      requestBody:
+        required: false
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectInvitationRequest'
       responses:
         '204':
           description: Invitation rejected
@@ -1117,6 +1124,13 @@ components:
           type: string
           maxLength: 500
 
+    RejectInvitationRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+
     GroupSummaryResponse:
       type: object
       x-klabis-relation:
@@ -1259,6 +1273,14 @@ components:
         lastName:
           type: string
           description: Last name of the invited member. Filled in the group detail.
+        invitedByName:
+          type: string
+          description: Name of the member who sent the invitation. Filled in the list of the caller's pending invitations.
+        owners:
+          type: array
+          description: Names of the group's owners. Filled in the list of the caller's pending invitations.
+          items:
+            type: string
         delegatedAuthorities:
           type: array
           uniqueItems: true

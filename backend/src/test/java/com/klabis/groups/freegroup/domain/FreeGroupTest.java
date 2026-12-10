@@ -545,6 +545,43 @@ class FreeGroupTest {
         }
 
         @Test
+        @DisplayName("acceptInvitation registers Accepted with the owners snapshot")
+        void acceptRegistersAccepted() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.clearDomainEvents();
+
+            group.acceptInvitation(group.getPendingInvitations().get(0).getId(), OTHER_MEMBER);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Accepted.class, e -> {
+                        assertThat(e.invitee()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                        assertThat(e.group()).isEqualTo(group.getId());
+                    });
+        }
+
+        @Test
+        @DisplayName("rejectInvitation registers Rejected with inviter, reason and owners snapshot")
+        void rejectRegistersRejected() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.clearDomainEvents();
+
+            group.rejectInvitation(group.getPendingInvitations().get(0).getId(), OTHER_MEMBER, "No time");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Rejected.class, e -> {
+                        assertThat(e.invitee()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.invitedBy()).isEqualTo(CREATOR);
+                        assertThat(e.reason()).isEqualTo("No time");
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                    });
+        }
+
+        @Test
         @DisplayName("cancelInvitation without actor registers Cancelled without actor")
         void cancelWithoutActor() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));

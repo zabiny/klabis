@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup.application;
 
+import org.jspecify.annotations.Nullable;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.domain.InvitationId;
 import com.klabis.groups.freegroup.FreeGroupId;
@@ -33,7 +34,8 @@ public interface FreeGroupManagementPort {
 
     void acceptInvitation(FreeGroupId id, InvitationId invitationId, MemberId acceptingMember);
 
-    void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember);
+    void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember,
+                          @Nullable String reason);
 
     void cancelInvitation(FreeGroupId groupId, InvitationId invitationId, MemberId actor, String reason);
 
