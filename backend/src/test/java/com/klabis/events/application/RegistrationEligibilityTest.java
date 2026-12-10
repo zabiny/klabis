@@ -197,7 +197,7 @@ class RegistrationEligibilityTest {
             RegistrationOptions options =
                     eligibility.of(startedEvent(true), MEMBER, AllowedRegistrationWindow.UNTIL_EVENT_DATE);
 
-            for (RegistrationAction action : RegistrationAction.values()) {
+            for (RegistrationAction action : REGISTRATION_ACTIONS) {
                 assertThat(options.refusalOf(action)).as(action.name()).contains(REGISTRATIONS_CLOSED);
             }
         }
