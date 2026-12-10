@@ -29,8 +29,10 @@
 #      single target parameter.
 #   c) Imperative in the method body — FreeGroupController.getGroup (GROUPS_OWNER over the group, membership,
 #      or MEMBERS:MANAGE) and TrainingGroupController.getTrainingGroup (GROUPS:TRAINING, trainer of the group
-#      via GROUPS_OWNER, or membership) throw InsufficientAuthorityException otherwise. An OR over group
-#      membership cannot be written as x-klabis-authority: membership is not an authority.
+#      via GROUPS_OWNER, membership, or the legal guardian of one of its trainees) throw
+#      InsufficientAuthorityException otherwise. A legal guardian gets the reduced response, like a trainee:
+#      the name and trainers only. An OR over group membership or over a guardian relation cannot be written
+#      as x-klabis-authority: neither is an authority.
 #      TrainingGroupController.listTrainingGroups and the root trainingGroups link are imperative too:
 #      GROUPS:TRAINING sees every training group, a trainer only the groups they train (GROUPS_OWNER over
 #      them), anybody else gets 403. GROUPS_OWNER is SPECIFIC-only and needs a target id, which a list
@@ -701,11 +703,11 @@ paths:
       # trainers of the group.
       description: |
         Returns training group details including trainers and members with their own hypermedia
-        links. Requires GROUPS:TRAINING, or the caller must be a trainer or member of this group,
-        or the legal guardian of a member of this group. GROUPS:TRAINING holders and trainers of
+        links. Requires GROUPS:TRAINING, or the caller must be a trainer or trainee of this group,
+        or the legal guardian of a trainee of this group. GROUPS:TRAINING holders and trainers of
         the group get the full response; a trainee and a legal guardian of a trainee get a reduced
-        response (name and trainers only). The member items carry the member's name and age
-        for the training groups. Edit, delete and member add/remove templates are offered only with
+        response (name and trainers only). The roster items carry the trainee's name and age
+        for the training groups. Edit, delete and trainee add/remove templates are offered only with
         GROUPS:TRAINING.
       security:
         - KlabisAuth: [MEMBERS]

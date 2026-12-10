@@ -9,6 +9,7 @@ import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,7 @@ class TrainingGroupDetailHalParityTest {
     private static final String TRAINER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final String SECOND_TRAINER_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
     private static final String MEMBER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    private static final String GUARDIAN_ID = "ffffffff-ffff-ffff-ffff-ffffffffffff";
     private static final UUID GROUP_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
     private static final String GROUP = "/api/training-groups/" + GROUP_UUID;
 
@@ -41,6 +43,9 @@ class TrainingGroupDetailHalParityTest {
 
     @Autowired
     private TrainingGroupManagementPort trainingGroupManagement;
+
+    @Autowired
+    private LegalGuardians legalGuardians;
 
     private static MemberId member(String id) {
         return new MemberId(UUID.fromString(id));
@@ -99,5 +104,19 @@ class TrainingGroupDetailHalParityTest {
         assertThat(item(body, "trainers", SECOND_TRAINER_ID)).isEqualTo(List.of("link member -> /api/members/" + SECOND_TRAINER_ID));
         assertThat(com.jayway.jsonpath.JsonPath.<java.util.Map<String, Object>>read(body, "$"))
                 .doesNotContainKeys("members", "ageRange");
+    }
+
+    @Test
+    @DisplayName("legal guardian of a trainee gets the trainee's shape: trainer member links, no members, no range, no templates, no collection")
+    @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
+    void limitedResponseForGuardian() throws Exception {
+        when(legalGuardians.wardsOf(any())).thenReturn(Set.of(member(MEMBER_ID)));
+
+        String body = getGroupBody(Set.of(member(TRAINER_ID), member(SECOND_TRAINER_ID)));
+
+        assertThat(item(body, "trainers", SECOND_TRAINER_ID)).isEqualTo(List.of("link member -> /api/members/" + SECOND_TRAINER_ID));
+        assertThat(com.jayway.jsonpath.JsonPath.<java.util.Map<String, Object>>read(body, "$"))
+                .doesNotContainKeys("members", "ageRange", "_templates");
+        assertThat(HalShape.of(body, "$")).isEqualTo(List.of("link self -> " + GROUP));
     }
 }

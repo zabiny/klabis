@@ -39,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TrainingGroupControllerTest {
 
     private static final String MEMBER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    private static final String OTHER_MEMBER_ID = "22222222-2222-2222-2222-222222222222";
     private static final String ACCOUNT_USER_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
     private static final String TRAINER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final String GUARDIAN_ID = "ffffffff-ffff-ffff-ffff-ffffffffffff";
@@ -511,16 +512,15 @@ class TrainingGroupControllerTest {
                     .andExpect(jsonPath("$.name").value("Juniors"))
                     .andExpect(jsonPath("$.trainers[0].memberId").value(TRAINER_ID))
                     .andExpect(jsonPath("$.members").doesNotExist())
-                    .andExpect(jsonPath("$.ageRange").doesNotExist())
-                    .andExpect(jsonPath("$._templates.updateTrainingGroup").doesNotExist())
-                    .andExpect(jsonPath("$._templates.addTrainer").doesNotExist());
+                    .andExpect(jsonPath("$.ageRange").doesNotExist());
         }
 
         @Test
         @DisplayName("should return 403 to a legal guardian whose ward belongs to another group")
         @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
         void shouldReturn403ToGuardianOfMemberOfAnotherGroup() throws Exception {
-            TrainingGroup group = buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID);
+            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18),
+                    TRAINER_ID, OTHER_MEMBER_ID);
             when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
             when(legalGuardians.wardsOf(new UserId(UUID.fromString(GUARDIAN_ID))))
                     .thenReturn(Set.of(new MemberId(UUID.fromString(MEMBER_ID))));
@@ -540,10 +540,7 @@ class TrainingGroupControllerTest {
 
             mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.name").value("Juniors"))
-                    .andExpect(jsonPath("$.trainers").isArray())
-                    .andExpect(jsonPath("$.members").doesNotExist())
-                    .andExpect(jsonPath("$.ageRange").doesNotExist());
+                    .andExpect(jsonPath("$.name").value("Juniors"));
         }
     }
 

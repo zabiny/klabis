@@ -103,17 +103,17 @@ class TrainingGroupController implements TrainingGroupsApi {
         boolean hasTrainingAuthority = authorizationEvaluator.has(Authority.GROUPS_TRAINING);
         boolean isMember = currentUser.isMemberOf(group::hasMember);
         boolean isTrainer = authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(id));
+        boolean fullView = hasTrainingAuthority || isTrainer;
 
-        // Guardianship is the fallback only: the three paths above must not pay the extra cross-module lookup.
-        boolean isGuardian = !hasTrainingAuthority && !isMember && !isTrainer
-                && isGuardianOfTrainee(group, currentUser);
+        // Guardianship is the fallback only: a full-view caller or a trainee must not pay the extra cross-module lookup.
+        boolean isGuardian = !fullView && !isMember && isGuardianOfTrainee(group, currentUser);
 
-        if (!hasTrainingAuthority && !isMember && !isTrainer && !isGuardian) {
+        if (!fullView && !isMember && !isGuardian) {
             throw new InsufficientAuthorityException(
-                    "GROUPS:TRAINING, group membership or legal guardianship of a trainee required");
+                    "GROUPS:TRAINING, being a trainer or a member of this group, or the legal guardian of a trainee");
         }
 
-        TrainingGroupResponse response = hasTrainingAuthority || isTrainer
+        TrainingGroupResponse response = fullView
                 ? toTrainingGroupResponse(group)
                 : buildLimitedGroupResponse(group);
 
@@ -271,7 +271,8 @@ class TrainingGroupController implements TrainingGroupsApi {
 /**
  * The group a nested trainer or member item belongs to, published once per {@code getTrainingGroup}
  * request so the stateless item postprocessors can read it. Item remove affordances are offered only
- * to callers holding GROUPS:TRAINING; plain members get just the member link.
+ * to callers holding GROUPS:TRAINING; every other caller of the endpoint — a trainer, a trainee, a
+ * legal guardian of a trainee — gets just the member link.
  */
 record TrainingGroupItemContext(TrainingGroup group, boolean hasTrainingAuthority,
                                 Supplier<List<TrainingGroup>> allGroups) {
