@@ -56,12 +56,16 @@ const buildGroupDetail = (overrides?: Record<string, unknown>): HalResponse => (
 
 const buildOwner = (overrides?: Record<string, unknown>) => ({
     memberId: 'owner-1',
+    firstName: 'Olga',
+    lastName: 'Ownerová',
     _links: {member: {href: '/api/members/owner-1'}},
     ...overrides,
 });
 
 const buildMember = (overrides?: Record<string, unknown>) => ({
     memberId: 'member-1',
+    firstName: 'Petr',
+    lastName: 'Svoboda',
     joinedAt: '2025-01-15T00:00:00Z',
     _links: {
         self: {href: '/api/groups/group-1/members/member-1'},
@@ -75,6 +79,8 @@ const buildPendingInvitation = (overrides?: Record<string, unknown>) => ({
     groupName: 'Testovací skupina',
     invitationId: 'inv-1',
     invitedBy: 'owner-1',
+    firstName: 'Iva',
+    lastName: 'Pozvaná',
     _links: {
         self: {href: '/api/groups/group-1/invitations/inv-1'},
         accept: {href: '/api/groups/group-1/invitations/inv-1/accept'},
@@ -82,6 +88,20 @@ const buildPendingInvitation = (overrides?: Record<string, unknown>) => ({
         invitedMember: {href: '/api/members/member-2'},
     },
     ...overrides,
+});
+
+const inviteMembersTemplate = () => mockHalFormsTemplate({
+    title: 'Pozvat člena',
+    method: 'POST',
+    target: '/api/groups/group-1/invitations',
+    properties: [{
+        name: 'memberIds',
+        prompt: 'Členové',
+        type: 'MemberId',
+        multi: true,
+        required: true,
+        options: {link: {href: '/api/members/options'}},
+    }],
 });
 
 describe('GroupDetailPage', () => {
@@ -120,12 +140,20 @@ describe('GroupDetailPage', () => {
         expect(screen.getByText('SPRÁVCI')).toBeInTheDocument();
     });
 
-    it('resolves owner name with registration number via HAL member link', () => {
+    it('renders owner name from the group detail', () => {
         const resourceData = buildGroupDetail({
             owners: [buildOwner()],
         });
         renderPage(resourceData);
-        expect(screen.getByText('Jana Nováková (ZBM9500)')).toBeInTheDocument();
+        expect(screen.getByText('Olga Ownerová')).toBeInTheDocument();
+    });
+
+    it('falls back to the linked member when an owner has no names', () => {
+        const resourceData = buildGroupDetail({
+            owners: [buildOwner({firstName: undefined, lastName: undefined})],
+        });
+        renderPage(resourceData);
+        expect(screen.getByText(/Jana Nováková/)).toBeInTheDocument();
     });
 
     it('does not render owners section when owners list is empty', () => {
@@ -226,12 +254,12 @@ describe('GroupDetailPage', () => {
         await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Úspěšně uloženo'));
     });
 
-    it('renders member rows with resolved names, registration numbers, and joined dates', () => {
+    it('renders member rows with names from the group detail and joined dates', () => {
         const resourceData = buildGroupDetail({
             members: [buildMember()],
         });
         renderPage(resourceData);
-        expect(screen.getByText('Jana Nováková (ZBM9500)')).toBeInTheDocument();
+        expect(screen.getByText('Petr Svoboda')).toBeInTheDocument();
         expect(screen.getByText('15. 1. 2025')).toBeInTheDocument();
     });
 
@@ -266,6 +294,35 @@ describe('GroupDetailPage', () => {
         expect((writeCalls()[0][1] as RequestInit).method).toBe('DELETE');
     });
 
+    it('offers an optional removal reason and sends it as the DELETE body', async () => {
+        const user = userEvent.setup();
+        const member = buildMember({
+            _templates: {removeGroupMember: confirmTemplate({title: 'Odebrat člena'})},
+        });
+        renderPage(buildGroupDetail({members: [member]}));
+        await user.click(screen.getByRole('button', {name: /odebrat/i}));
+        await user.type(await screen.findByRole('textbox', {name: 'Důvod odebrání (volitelné)'}), 'Neplatí příspěvky');
+        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        expect(JSON.parse((writeCalls()[0][1] as RequestInit).body as string)).toEqual({reason: 'Neplatí příspěvky'});
+    });
+
+    it('removes the member without a reason when the field stays empty', async () => {
+        const user = userEvent.setup();
+        const member = buildMember({
+            _templates: {removeGroupMember: confirmTemplate({title: 'Odebrat člena'})},
+        });
+        renderPage(buildGroupDetail({members: [member]}));
+        await user.click(screen.getByRole('button', {name: /odebrat/i}));
+        await screen.findByRole('textbox', {name: 'Důvod odebrání (volitelné)'});
+        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        const body = (writeCalls()[0][1] as RequestInit).body;
+        expect(body ? JSON.parse(body as string).reason : undefined).toBeFalsy();
+    });
+
     it('shows empty state message when no members', () => {
         renderPage(buildGroupDetail({members: []}));
         expect(screen.getByText('Skupina nemá žádné členy.')).toBeInTheDocument();
@@ -290,16 +347,17 @@ describe('GroupDetailPage', () => {
             expect(screen.queryByText('ČEKAJÍCÍ POZVÁNKY')).not.toBeInTheDocument();
         });
 
-        it('renders invited member entry when invitedMember link exists', () => {
+        it('renders invited member name from the group detail', () => {
             const resourceData = buildGroupDetail({
                 pendingInvitations: [buildPendingInvitation()],
             });
             renderPage(resourceData);
+            expect(screen.getByText('Iva Pozvaná')).toBeInTheDocument();
             expect(screen.queryByText('inv-1')).not.toBeInTheDocument();
         });
 
-        it('falls back to invitationId when member link is absent', () => {
-            const invitation = buildPendingInvitation({_links: {self: {href: '/api/groups/group-1/invitations/inv-1'}}});
+        it('falls back to invitationId when the name is absent', () => {
+            const invitation = buildPendingInvitation({firstName: undefined, lastName: undefined});
             const resourceData = buildGroupDetail({pendingInvitations: [invitation]});
             renderPage(resourceData);
             expect(screen.getByText('inv-1')).toBeInTheDocument();
@@ -332,6 +390,48 @@ describe('GroupDetailPage', () => {
             expect(await screen.findByTestId('modal-title')).toHaveTextContent('Pozvat člena');
             expect(await screen.findByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
             expect(screen.queryByRole('option', {name: 'Petr Svoboda'})).not.toBeInTheDocument();
+        });
+
+        const excludedKinds: [string, Record<string, unknown>, string][] = [
+            ['a member', {members: [buildMember({memberId: 'member-1'})]}, 'Petr Svoboda'],
+            ['an owner', {owners: [buildOwner({memberId: 'member-1'})]}, 'Petr Svoboda'],
+            [
+                'a pending invitee',
+                {pendingInvitations: [buildPendingInvitation({memberId: 'member-1'})]},
+                'Petr Svoboda',
+            ],
+        ];
+
+        it.each(excludedKinds)('the invite picker does not offer %s', async (_kind, groupOverrides, excludedName) => {
+            const user = userEvent.setup();
+            renderPage(buildGroupDetail({
+                ...groupOverrides,
+                _templates: {inviteMember: inviteMembersTemplate()},
+            }));
+            await user.click(screen.getByRole('button', {name: /pozvat člena/i}));
+            await user.click(await screen.findByRole('button', {name: /přidat/i}));
+
+            expect(await screen.findByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
+            expect(screen.queryByRole('option', {name: excludedName})).not.toBeInTheDocument();
+        });
+
+        it('submits every selected member in one request', async () => {
+            const user = userEvent.setup();
+            renderPage(buildGroupDetail({_templates: {inviteMember: inviteMembersTemplate()}}));
+            await user.click(screen.getByRole('button', {name: /pozvat člena/i}));
+
+            const addRow = await screen.findByRole('button', {name: /přidat/i});
+            await user.click(addRow);
+            await user.click(addRow);
+            const selects = await screen.findAllByRole('combobox');
+            expect(selects).toHaveLength(2);
+            await user.selectOptions(selects[0], 'member-2');
+            await user.selectOptions(selects[1], 'member-3');
+            await user.click(screen.getByRole('button', {name: /odeslat|potvrdit|uložit/i}));
+
+            await waitFor(() => expect(writeCalls()).toHaveLength(1));
+            expect(writeCalls()[0][0]).toBe('/api/groups/group-1/invitations');
+            expect(JSON.parse((writeCalls()[0][1] as RequestInit).body as string)).toEqual({memberIds: ['member-2', 'member-3']});
         });
     });
 });

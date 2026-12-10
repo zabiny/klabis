@@ -5,8 +5,12 @@ import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
+import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.users.Authority;
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
+import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.ddd.annotation.AggregateRoot;
@@ -14,9 +18,10 @@ import org.jmolecules.ddd.annotation.Identity;
 import org.springframework.util.Assert;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @AggregateRoot
-public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> implements WithInvitations {
+public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
 
     public static final String TYPE_DISCRIMINATOR = "FREE";
 
@@ -97,19 +102,41 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
 
     /**
      * Only a current member may be promoted: owners are chosen among the people already in the group.
+     * The actor is null when a MEMBERS:MANAGE holder without a member profile promotes.
      */
-    @Override
-    public void addOwner(MemberId memberId) {
+    public void addOwner(MemberId memberId, @Nullable MemberId actor) {
         Assert.notNull(memberId, "MemberId is required");
         if (!hasMember(memberId)) {
             throw new CannotPromoteNonMemberToOwnerException(memberId, getName());
         }
         super.addOwner(memberId);
+        registerEvent(new FreeGroupMembershipChangedEvent.OwnerPromoted(id, getName(), memberId, actor,
+                getOwners()));
     }
 
-    @Override
-    public void removeMember(MemberId memberId) {
+    /**
+     * Stepping back keeps the person in the group as a member; the last owner cannot step back.
+     */
+    public void returnOwnerToMembers(MemberId owner, @Nullable MemberId actor) {
+        Assert.notNull(owner, "Owner is required");
+        if (!isOwner(owner)) {
+            throw new MemberNotInGroupException(owner, getName());
+        }
+        removeOwner(owner);
+        super.addMember(owner);
+        registerEvent(new FreeGroupMembershipChangedEvent.OwnerReturnedToMembers(id, getName(), owner, actor,
+                getOwners()));
+    }
+
+    public void removeMember(MemberId memberId, @Nullable MemberId actor, @Nullable String reason) {
         super.removeMember(memberId);
+        if (memberId.equals(actor)) {
+            registerEvent(new FreeGroupMembershipChangedEvent.MemberLeft(id, getName(), memberId, actor,
+                    getOwners(), reason));
+        } else {
+            registerEvent(new FreeGroupMembershipChangedEvent.MemberRemoved(id, getName(), memberId, actor,
+                    getOwners(), reason));
+        }
     }
 
     // Direct member addition is not allowed — members must go through the invitation flow
@@ -118,51 +145,39 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
         throw new DirectMemberAdditionNotAllowedException(getName());
     }
 
-    @Override
-    public void invite(MemberId invitedBy, MemberId target) {
+    public void invite(MemberId invitedBy, Set<MemberId> invitees) {
         Assert.notNull(invitedBy, "invitedBy is required");
-        Assert.notNull(target, "target is required");
-        if (hasMember(target) || isOwner(target)) {
-            throw new CannotInviteExistingMemberException(target, getName());
-        }
-        boolean pendingAlreadyExists = invitations.stream()
-                .anyMatch(inv -> inv.isForMember(target) && inv.isPending());
-        if (pendingAlreadyExists) {
-            throw new DuplicatePendingInvitationException(target, getName());
-        }
-        invitations.add(Invitation.createPending(invitedBy, target));
-    }
-
-    @Override
-    public void acceptInvitation(InvitationId invitationId) {
-        Assert.notNull(invitationId, "invitationId is required");
-        Invitation invitation = findPendingInvitation(invitationId);
-        // Membership first: addMember rejects an owner, and a half-accepted invitation is not a state to persist.
-        super.addMember(invitation.getInvitedMember());
-        invitation.accept();
+        Assert.notEmpty(invitees, "invitees are required");
+        invitees.forEach(this::assertCanBeInvited);
+        invitees.forEach(invitee -> {
+            invitations.add(Invitation.createPending(invitedBy, invitee));
+            registerEvent(new FreeGroupInvitationEvent.Created(id, getName(), invitee, invitedBy));
+        });
     }
 
     public void acceptInvitation(InvitationId invitationId, MemberId acceptingMember) {
+        Assert.notNull(invitationId, "invitationId is required");
         Assert.notNull(acceptingMember, "acceptingMember is required");
         if (!isInvitedMember(acceptingMember, invitationId)) {
             throw new NotInvitedMemberException(acceptingMember, invitationId, getName());
         }
-        acceptInvitation(invitationId);
-    }
-
-    @Override
-    public void rejectInvitation(InvitationId invitationId) {
-        Assert.notNull(invitationId, "invitationId is required");
         Invitation invitation = findPendingInvitation(invitationId);
-        invitation.reject();
+        // Membership first: addMember rejects an owner, and a half-accepted invitation is not a state to persist.
+        super.addMember(invitation.getInvitedMember());
+        invitation.accept();
+        registerEvent(new FreeGroupInvitationEvent.Accepted(id, getName(), invitation.getInvitedMember(), getOwners()));
     }
 
-    public void rejectInvitation(InvitationId invitationId, MemberId rejectingMember) {
+    public void rejectInvitation(InvitationId invitationId, MemberId rejectingMember, @Nullable String reason) {
+        Assert.notNull(invitationId, "invitationId is required");
         Assert.notNull(rejectingMember, "rejectingMember is required");
         if (!isInvitedMember(rejectingMember, invitationId)) {
             throw new NotInvitedMemberException(rejectingMember, invitationId, getName());
         }
-        rejectInvitation(invitationId);
+        Invitation invitation = findPendingInvitation(invitationId);
+        invitation.reject();
+        registerEvent(new FreeGroupInvitationEvent.Rejected(id, getName(), invitation.getInvitedMember(),
+                invitation.getInvitedBy(), reason, getOwners()));
     }
 
     public void cancelInvitation(InvitationId invitationId, @Nullable MemberId actor, String reason) {
@@ -172,21 +187,30 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
                 .findFirst()
                 .orElseThrow(() -> new InvitationNotFoundException(invitationId));
         invitation.cancel(actor, reason);
+        registerEvent(new FreeGroupInvitationEvent.Cancelled(id, getName(), invitation.getInvitedMember(), actor,
+                reason, getOwners()));
     }
 
-    @Override
+    /**
+     * The aggregate only records the deletion; the repository publishes the event before it removes the group.
+     */
+    public void markDeleted(@Nullable MemberId actor) {
+        Set<MemberId> members = getMembers().stream().map(GroupMembership::memberId).collect(Collectors.toSet());
+        Set<MemberId> pendingInvitees = getPendingInvitations().stream().map(Invitation::getInvitedMember)
+                .collect(Collectors.toSet());
+        registerEvent(new FreeGroupDeletedEvent(id, getName(), actor, getOwners(), members, pendingInvitees));
+    }
+
     public List<Invitation> getPendingInvitations() {
         return invitations.stream()
                 .filter(Invitation::isPending)
                 .toList();
     }
 
-    @Override
     public Set<Invitation> getInvitations() {
         return Collections.unmodifiableSet(invitations);
     }
 
-    @Override
     public boolean isInvitedMember(MemberId memberId) {
         return invitations.stream().anyMatch(inv -> inv.isForMember(memberId));
     }
@@ -195,6 +219,18 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> imp
         return invitations.stream()
                 .filter(inv -> inv.getId().equals(invitationId))
                 .anyMatch(inv -> inv.isForMember(memberId));
+    }
+
+    private void assertCanBeInvited(MemberId target) {
+        Assert.notNull(target, "invitee is required");
+        if (hasMember(target) || isOwner(target)) {
+            throw new CannotInviteExistingMemberException(target, getName());
+        }
+        boolean pendingAlreadyExists = invitations.stream()
+                .anyMatch(inv -> inv.isForMember(target) && inv.isPending());
+        if (pendingAlreadyExists) {
+            throw new DuplicatePendingInvitationException(target, getName());
+        }
     }
 
     private Invitation findPendingInvitation(InvitationId invitationId) {

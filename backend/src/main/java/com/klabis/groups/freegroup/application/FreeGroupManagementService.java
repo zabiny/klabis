@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup.application;
 
+import org.jspecify.annotations.Nullable;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
@@ -58,45 +59,46 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
 
     @Transactional
     @Override
-    public void deleteGroup(FreeGroupId id) {
-        loadGroup(id);
-        freeGroupRepository.delete(id);
+    public void deleteGroup(FreeGroupId id, @Nullable MemberId actingMember) {
+        FreeGroup group = loadGroup(id);
+        group.markDeleted(actingMember);
+        freeGroupRepository.delete(group);
     }
 
     @Transactional
     @Override
-    public void addOwner(FreeGroupId id, MemberId memberId) {
+    public void addOwner(FreeGroupId id, MemberId memberId, @Nullable MemberId actingMember) {
         FreeGroup group = loadGroup(id);
-        group.addOwner(memberId);
+        group.addOwner(memberId, actingMember);
         freeGroupRepository.save(group);
     }
 
     @Transactional
     @Override
-    public void removeOwner(FreeGroupId id, MemberId memberId) {
+    public void returnOwnerToMembers(FreeGroupId id, MemberId memberId, MemberId actingMember) {
         FreeGroup group = loadGroup(id);
-        group.removeOwner(memberId);
+        group.returnOwnerToMembers(memberId, actingMember);
         freeGroupRepository.save(group);
     }
 
     @Transactional
     @Override
-    public void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember) {
+    public void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember, @Nullable String reason) {
         FreeGroup group = loadGroup(id);
         // Not declarative: the self rule needs a MEMBER target, and an operation has a single target parameter.
         if (!memberId.equals(actingMember)
                 && !authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(id.uuid()))) {
             throw new InsufficientAuthorityException("Group ownership required to remove another member");
         }
-        group.removeMember(memberId);
+        group.removeMember(memberId, actingMember, reason);
         freeGroupRepository.save(group);
     }
 
     @Transactional
     @Override
-    public void inviteMember(FreeGroupId id, MemberId invitedBy, MemberId target) {
+    public void inviteMembers(FreeGroupId id, MemberId invitedBy, Set<MemberId> targets) {
         FreeGroup group = loadGroup(id);
-        group.invite(invitedBy, target);
+        group.invite(invitedBy, targets);
         freeGroupRepository.save(group);
     }
 
@@ -110,9 +112,10 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
 
     @Transactional
     @Override
-    public void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember) {
+    public void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember,
+                                 @Nullable String reason) {
         FreeGroup group = loadGroup(id);
-        group.rejectInvitation(invitationId, rejectingMember);
+        group.rejectInvitation(invitationId, rejectingMember, reason);
         freeGroupRepository.save(group);
     }
 
@@ -142,7 +145,7 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
                 .flatMap(group -> group.getPendingInvitations().stream()
                         .filter(inv -> inv.isForMember(memberId))
                         .map(inv -> new PendingInvitationView(group.getId(), group.getName(), inv,
-                                group.delegatedAuthorities())))
+                                group.delegatedAuthorities(), group.getOwners())))
                 .toList();
     }
 }

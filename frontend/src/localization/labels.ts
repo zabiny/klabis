@@ -535,11 +535,9 @@ export const labels = {
         removeTrainingGroupMember: 'Odebrat',
         moveTrainingGroupMember: 'Přeřadit do jiné skupiny',
         addOwner: 'Přidat správce',
-        removeOwner: 'Odebrat správce',
         addGroupOwner: 'Přidat správce',
-        removeGroupOwner: 'Odebrat správce',
-        removeGroupOwnerLeavesGroup: 'Odebráním správce dotčená osoba opustí skupinu.',
-        removeSelfAsOwnerLeavesGroup: 'Odebráním sebe ze správců opustíte skupinu.',
+        removeGroupOwner: 'Vrátit mezi členy',
+        removeGroupOwnerStaysAsMember: 'Vedoucí zůstane ve skupině jako člen.',
         leaveGroup: 'Opustit skupinu',
         leaveGroupConfirm: 'Opuštěním skupiny ztratíte členství ve skupině.',
         addTrainer: 'Přidat trenéra',
@@ -548,6 +546,7 @@ export const labels = {
         setMemberLegalGuardians: 'Upravit zástupce',
         updateLegalGuardian: 'Upravit profil',
         cancelInvitation: 'Zrušit pozvánku',
+        rejectInvitation: 'Odmítnout pozvánku',
         createCategoryPreset: 'Přidat šablonu',
         updateCategoryPreset: 'Upravit šablonu',
         deleteCategoryPreset: 'Smazat šablonu',
@@ -737,6 +736,8 @@ export const labels = {
         minorCount: 'Počet nezletilých',
         ageRange: 'Věkové rozmezí',
         reason: 'Důvod zrušení (volitelné)',
+        removalReason: 'Důvod odebrání (volitelné)',
+        leaveReason: 'Důvod odchodu (volitelné)',
         delegatedAuthorities: 'Oprávnění vlastníků nad členy',
         color: 'Barva',
         sortOrder: 'Pořadí',
@@ -925,6 +926,12 @@ export const labels = {
         CR: 'ČR',
     } as Record<string, string>,
 
+    groupSearch: {
+        searchMembers: 'Hledat člena skupiny',
+        searchInvitations: 'Hledat v pozvánkách',
+        placeholder: 'Hledat podle jména',
+    },
+
     trainingGroupMembership: {
         searchTrainees: 'Hledat trenovaného člena',
         searchTraineesPlaceholder: 'Hledat podle jména',
@@ -1025,6 +1032,8 @@ export const labels = {
         ownersMayPrefix: 'Vlastníci skupiny (i budoucí) mohou:',
         ownersGainNothing: 'Vlastníci skupiny nad členy nezískávají žádná oprávnění.',
         invitationGrantsPrefix: 'Přijetím pozvánky získají vlastníci skupiny (současní i budoucí) nad vámi oprávnění:',
+        invitedBy: 'Pozval(a):',
+        invitationOwners: 'Správci skupiny:',
         invitationGrantsNothing: 'Přijetím pozvánky nezískají vlastníci skupiny nad vámi žádná oprávnění.',
         fixedAtCreation: 'Nelze měnit po vytvoření skupiny.',
         noneDelegated: 'Žádná',
@@ -1340,6 +1349,7 @@ export function getFieldLabel(fieldName: string, formOverrides?: Record<string, 
 
 const templateFieldPrompts: Record<string, Record<string, string>> = {
     suspendMember: {reason: 'Důvod', note: 'Poznámka'},
+    rejectInvitation: {reason: 'Důvod odmítnutí (volitelné)'},
 };
 
 export function withTemplateFieldPrompts<T extends {properties: Array<{name: string; prompt?: string}>}>(

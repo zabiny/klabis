@@ -36,6 +36,8 @@ class NotificationTemplatesTest {
                 .extracting(NotificationTypeHandler::label, NotificationTypeHandler::defaults)
                 .containsExactlyInAnyOrder(
                         tuple("Záporný zůstatek", new ChannelDefaults(true, true)),
-                        tuple("Zařazení do tréninkové skupiny", new ChannelDefaults(true, false)));
+                        tuple("Zařazení do tréninkové skupiny", new ChannelDefaults(true, false)),
+                        tuple("Pozvánky do skupin", new ChannelDefaults(true, true)),
+                        tuple("Změny ve skupinách", new ChannelDefaults(true, false)));
     }
 }

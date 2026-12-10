@@ -1,6 +1,7 @@
 package com.klabis.groups.freegroup.infrastructure.listeners;
 
 import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.FreeGroupFilter;
 import com.klabis.groups.freegroup.domain.FreeGroupRepository;
@@ -66,6 +67,12 @@ class MemberSuspendedListenerTest {
 
             assertThat(group.getPendingInvitations()).isEmpty();
             assertThat(group.getInvitations()).allSatisfy(inv -> assertThat(inv.getCancelledBy()).isEmpty());
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Cancelled.class, e -> {
+                        assertThat(e.invitee()).isEqualTo(INVITEE);
+                        assertThat(e.actor()).isNull();
+                        assertThat(e.owners()).containsExactly(OWNER);
+                    });
             verify(freeGroupRepository).save(group);
         }
 

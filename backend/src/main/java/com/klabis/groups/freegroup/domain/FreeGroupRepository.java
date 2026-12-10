@@ -19,5 +19,9 @@ public interface FreeGroupRepository {
 
     boolean existsById(FreeGroupId id);
 
-    void delete(FreeGroupId id);
+    /**
+     * Publishes the events registered on the aggregate before removing it, because the plain DELETE
+     * bypasses the event publication that {@link #save} gets from the persistence layer.
+     */
+    void delete(FreeGroup group);
 }

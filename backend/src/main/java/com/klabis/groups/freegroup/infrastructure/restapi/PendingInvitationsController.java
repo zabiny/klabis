@@ -7,10 +7,12 @@ import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
 import com.klabis.groups.freegroup.application.PendingInvitationView;
 import com.klabis.common.groups.infrastructure.restapi.InvitationsApi;
 import com.klabis.common.groups.infrastructure.restapi.PendingInvitationResponse;
+import com.klabis.common.groups.infrastructure.restapi.PendingInvitationResponseBuilder;
 import com.klabis.members.ActingMember;
+import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
-import org.springframework.core.convert.ConversionService;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.ResponseEntity;
@@ -18,11 +20,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-
-// PendingInvitationResponse items here never carry the owner-only "self"+cancelInvitation
-// affordance that the same DTO carries when embedded inside GroupResponse — see
-// EntityModelPendingInvitationResponseForInvitationsList in groups.yaml. Links are added by
-// PendingInvitationPostprocessor below, keyed off the domain PendingInvitationView.
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @PrimaryAdapter
 @RestController
@@ -30,11 +31,12 @@ import java.util.List;
 class PendingInvitationsController implements InvitationsApi {
 
     private final FreeGroupManagementPort membersGroupManagementService;
-    private final ConversionService conversionService;
+    private final Members members;
 
-    PendingInvitationsController(FreeGroupManagementPort membersGroupManagementService, ConversionService conversionService) {
+    PendingInvitationsController(FreeGroupManagementPort membersGroupManagementService,
+                                 Members members) {
         this.membersGroupManagementService = membersGroupManagementService;
-        this.conversionService = conversionService;
+        this.members = members;
     }
 
     @Override
@@ -44,9 +46,28 @@ class PendingInvitationsController implements InvitationsApi {
         List<PendingInvitationView> views = membersGroupManagementService.getPendingInvitationsForMember(actingMember);
 
         HalResponseContext.setDomainList(views);
+        Map<MemberId, MemberDto> names = members.findByIds(views.stream()
+                .flatMap(view -> Stream.concat(Stream.of(view.invitation().getInvitedBy()), view.owners().stream()))
+                .collect(Collectors.toSet()));
+
         return ResponseEntity.ok(views.stream()
-                .map(view -> conversionService.convert(view, PendingInvitationResponse.class))
+                .map(view -> toResponse(view, names))
                 .toList());
+    }
+
+    private static PendingInvitationResponse toResponse(PendingInvitationView view, Map<MemberId, MemberDto> names) {
+        return PendingInvitationResponseBuilder.builder()
+                .groupId(view.groupId().uuid())
+                .groupName(view.groupName())
+                .invitationId(view.invitation().getId().value())
+                .invitedBy(view.invitation().getInvitedBy().uuid())
+                .invitedByName(MemberNames.fullName(names.get(view.invitation().getInvitedBy())))
+                .owners(view.owners().stream()
+                        .map(owner -> MemberNames.fullName(names.get(owner)))
+                        .filter(Objects::nonNull)
+                        .toList())
+                .delegatedAuthorities(DelegatedAuthorities.toWire(view.delegatedAuthorities()))
+                .build();
     }
 }
 

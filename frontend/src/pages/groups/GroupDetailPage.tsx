@@ -5,49 +5,66 @@ import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx'
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {createMemberFilteredFactory} from '../../components/KlabisFieldsFactory.tsx';
 import type {
-    GetGroupOwnersItemResource,
     GetGroupResource,
     HalFormsTemplate,
 } from '../../api';
 import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {labels} from '../../localization';
-import {Ban, Crown, LogOut, Pencil, Trash2, UserPlus} from 'lucide-react';
-import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
-import {useAuth} from '../../contexts/authContext.ts';
-import {MemberNameWithRegNumber} from '../../components/members/MemberNameWithRegNumber.tsx';
+import {Ban, Crown, LogOut, Pencil, Trash2, Undo2, UserPlus} from 'lucide-react';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
 import {DelegatedAuthoritiesNotice, DelegatedAuthoritiesReadOnly} from '../../components/groups/DelegatedAuthorities.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
+import {formatPersonName} from '../../components/members/formatPersonName.ts';
+import {matchesNameSearch} from '../../utils/nameSearch.ts';
 
 // Spring HATEOAS does not emit properties for DELETE affordances. The backend does
 // accept a reason body — inject the property client-side so the form renders the field.
-const withReasonProperty = (template: HalFormsTemplate): HalFormsTemplate => {
-    const alreadyHasReason = template.properties.some(p => p.name === 'reason');
-    if (alreadyHasReason) return template;
+const withReasonProperty = (template: HalFormsTemplate, prompt: string = labels.fields.reason): HalFormsTemplate => {
+    const hasReason = template.properties.some(p => p.name === 'reason');
     return {
         ...template,
-        properties: [
-            ...template.properties,
-            {name: 'reason', prompt: labels.fields.reason, type: 'textarea', required: false},
-        ],
+        properties: hasReason
+            ? template.properties.map(p => p.name === 'reason' ? {...p, prompt} : p)
+            : [...template.properties, {name: 'reason', prompt, type: 'textarea', required: false}],
     };
 };
 
 const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): ReactElement => {
     const navigate = useNavigate();
     const [isEditingName, setIsEditingName] = useState(false);
-    const currentMemberId = useAuth().getUser()?.memberId ?? null;
 
     const editTemplate = resourceData._templates?.updateGroup ?? null;
 
-    const pendingInvitations = resourceData.pendingInvitations ?? [];
+    const [memberSearch, setMemberSearch] = useState('');
+    const [invitationSearch, setInvitationSearch] = useState('');
+
+    const pendingInvitations = useMemo(() => resourceData.pendingInvitations ?? [], [resourceData.pendingInvitations]);
+    const visibleInvitations = useMemo(
+        () => pendingInvitations.filter(i => matchesNameSearch(invitationSearch, i.firstName, i.lastName)),
+        [pendingInvitations, invitationSearch]
+    );
+    const visibleMembers = useMemo(
+        () => (resourceData.members ?? []).filter(m => matchesNameSearch(memberSearch, m.firstName, m.lastName)),
+        [resourceData.members, memberSearch]
+    );
 
     const currentMemberIds = useMemo(
         () => (resourceData.members ?? []).flatMap(m => m.memberId ? [m.memberId] : []),
         [resourceData.members]
     );
     const addMemberFactory = useMemo(() => createMemberFilteredFactory(currentMemberIds), [currentMemberIds]);
+
+    const unavailableForInvitationIds = useMemo(() => {
+        const ownerIds = (resourceData.owners ?? []).flatMap(o => o.memberId ? [o.memberId] : []);
+        const inviteeIds = pendingInvitations.flatMap(i => i.memberId ? [i.memberId] : []);
+        return [...currentMemberIds, ...ownerIds, ...inviteeIds];
+    }, [currentMemberIds, resourceData.owners, pendingInvitations]);
+    const inviteMemberFactory = useMemo(
+        () => createMemberFilteredFactory(unavailableForInvitationIds),
+        [unavailableForInvitationIds]
+    );
 
     const group = resourceData;
     const groupActions = halResource(group);
@@ -58,26 +75,24 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const leaveGroupAction = groupActions.template('removeGroupMember');
 
     const addMemberDialog = useTemplateDialog({fieldsFactory: addMemberFactory});
-    const inviteMemberDialog = useTemplateDialog({fieldsFactory: addMemberFactory});
+    const inviteMemberDialog = useTemplateDialog({fieldsFactory: inviteMemberFactory});
     const addOwnerDialog = useTemplateDialog();
     const removeMemberDialog = useTemplateDialog();
     const removeOwnerDialog = useTemplateDialog();
     const deleteDialog = useTemplateDialog({onSubmitSuccess: () => navigate('/groups')});
     const cancelInvitationDialog = useTemplateDialog({navigateOnSuccess: false});
 
-    const openRemoveOwner = (action: HalTemplateAction, owner: GetGroupOwnersItemResource) => {
-        const isSelf = owner.memberId === currentMemberId;
+    const openReturnOwnerToMembers = (action: HalTemplateAction) => {
         removeOwnerDialog.open(action, {
-            note: <span className="text-sm text-text-secondary">
-                {isSelf ? labels.templates.removeSelfAsOwnerLeavesGroup : labels.templates.removeGroupOwnerLeavesGroup}
-            </span>,
-            onSubmitSuccess: isSelf ? () => navigate('/groups') : undefined,
+            title: labels.templates.removeGroupOwner,
+            note: <span className="text-sm text-text-secondary">{labels.templates.removeGroupOwnerStaysAsMember}</span>,
         });
     };
 
     const openRemoveMember = (action: HalTemplateAction) => {
         removeMemberDialog.open(action, {
             title: (template) => template.title ?? labels.templates.removeGroupMember,
+            template: withReasonProperty(action.template, labels.fields.removalReason),
         });
     };
 
@@ -87,6 +102,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
         if (!leaveGroupAction) return;
         removeMemberDialog.open(leaveGroupAction, {
             title: labels.templates.leaveGroup,
+            template: withReasonProperty(leaveGroupAction.template, labels.fields.leaveReason),
             note: <span className="text-sm text-text-secondary">{labels.templates.leaveGroupConfirm}</span>,
             navigateOnSuccess: false,
             onSubmitSuccess: () => navigate('/groups'),
@@ -189,8 +205,10 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                                     key={owner.memberId}
                                     memberId={owner.memberId ?? ''}
                                     memberLink={owner._links?.member}
-                                    removeAriaLabel={labels.templates.removeOwner}
-                                    onRemove={removeOwnerAction ? () => openRemoveOwner(removeOwnerAction, owner) : undefined}
+                                    memberName={formatPersonName(owner) || undefined}
+                                    removeAriaLabel={labels.templates.removeGroupOwner}
+                                    removeIcon={<Undo2 className="w-4 h-4"/>}
+                                    onRemove={removeOwnerAction ? () => openReturnOwnerToMembers(removeOwnerAction) : undefined}
                                 />
                             );
                         })}
@@ -203,17 +221,22 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                     <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">
                         {labels.sections.pendingInvitations}
                     </h3>
+                    <div className="mb-4">
+                        <FulltextSearchInput
+                            value={invitationSearch}
+                            onChange={setInvitationSearch}
+                            placeholder={labels.groupSearch.placeholder}
+                            ariaLabel={labels.groupSearch.searchInvitations}
+                            minChars={1}
+                        />
+                    </div>
                     <ul className="flex flex-col gap-2">
-                        {pendingInvitations.map((invitation) => {
+                        {visibleInvitations.map((invitation) => {
                             const cancelInvitationAction = halResource(invitation).template('cancelInvitation');
                             return (
                                 <li key={invitation.invitationId} className="flex items-center justify-between text-sm text-text-primary">
                                     <span>
-                                        {invitation._links?.invitedMember ? (
-                                            <HalRouteProvider routeLink={invitation._links.invitedMember}>
-                                                <MemberNameWithRegNumber/>
-                                            </HalRouteProvider>
-                                        ) : invitation.invitationId}
+                                        {formatPersonName(invitation) || invitation.invitationId}
                                     </span>
                                     {cancelInvitationAction && (
                                         <Button
@@ -261,14 +284,25 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                     </div>
                 </div>
 
+                {(resourceData.members ?? []).length > 0 && (
+                    <FulltextSearchInput
+                        value={memberSearch}
+                        onChange={setMemberSearch}
+                        placeholder={labels.groupSearch.placeholder}
+                        ariaLabel={labels.groupSearch.searchMembers}
+                        minChars={1}
+                    />
+                )}
+
                 <GroupMembersTable
                     emptyMessage="Skupina nemá žádné členy."
-                    members={(resourceData.members ?? []).map((member) => {
+                    members={visibleMembers.map((member) => {
                         const removeMemberAction = halResource(member).template('removeGroupMember');
                         return {
                             memberId: member.memberId ?? '',
                             joinedAt: member.joinedAt ?? '',
                             memberLink: member._links?.member,
+                            memberName: formatPersonName(member) || undefined,
                             removeAriaLabel: labels.templates.removeGroupMember,
                             onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
                         };

@@ -1,0 +1,1 @@
+[# th:if="${change == 'CREATED'}"]Pozvánka do skupiny [(${groupName})][/][# th:if="${change == 'CANCELLED'}"]Pozvánka do skupiny [(${groupName})] zrušena[/][# th:if="${change == 'GROUP_DELETED'}"]Pozvánka do skupiny [(${groupName})] zanikla[/]

@@ -115,15 +115,16 @@ class GroupsCoexistenceTest {
         TrainingGroup training = saveTrainingGroupWithMember();
         FreeGroupId trainingIdAsFreeLookup = new FreeGroupId(training.getId().value());
 
-        freeGroupRepository.delete(trainingIdAsFreeLookup);
+        freeGroupRepository.delete(FreeGroup.reconstruct(trainingIdAsFreeLookup, "Not a training group",
+                Set.of(OWNER), Set.of(), Set.of(), Set.of(), null));
 
         assertThat(trainingGroupRepository.findById(training.getId())).isPresent();
     }
 
     private void saveFreeGroupWithMember() {
         FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Free Group", OWNER, Set.of()));
-        group.invite(OWNER, SHARED_MEMBER);
-        group.acceptInvitation(group.getPendingInvitations().get(0).getId());
+        group.invite(OWNER, Set.of(SHARED_MEMBER));
+        group.acceptInvitation(group.getPendingInvitations().get(0).getId(), SHARED_MEMBER);
         freeGroupRepository.save(group);
     }
 

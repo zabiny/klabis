@@ -16,7 +16,7 @@
 
 ## Why
 
-Free groups work, but their members and leaders learn about nothing that happens in them, and a few everyday actions are missing. An invited member gets no notice and has to find the invitation on the group page; leaders do not learn that someone accepted, rejected or left; a removed member is not told. The `user-groups` spec even promises notices when an invitation is cancelled ("Free Group Invitation System"), yet nothing is sent, because the groups module publishes no domain events at all.
+Free groups work, but their members and leaders learn about nothing that happens in them, and a few everyday actions are missing. An invited member gets no notice and has to find the invitation on the group page; leaders do not learn that someone accepted, rejected or left; a removed member is not told. The `user-groups` spec even promises notices when an invitation is cancelled ("Free Group Invitation System"), yet nothing is sent, because the free group module publishes no domain events at all.
 
 Further gaps against the issues: a leader cannot step back to being a member (today "Group Owner Management" removes a former leader from the group entirely); the invitation does not show who leads the group; nobody can give a reason when rejecting, removing or leaving; a leader invites one person at a time; and the member and invitation lists cannot be searched, which matters once a group has dozens of people. The notification module (step 2) now exists, so this is the moment to close these gaps together. This is step 3 of the core/MVP plan.
 
@@ -64,7 +64,7 @@ None.
 - `openspec/specs/notifications/spec.md` — "Notification Types In The Settings" lists the two new types with defaults.
 
 **Affected code (backend):**
-- groups module: domain events for invitation created, accepted, rejected, cancelled (manual and automatic), member removed, member left, owner promoted and returned to members, group deleted (published explicitly on deletion); the return-to-members operation; invitations to several members in one request; reason parameters; names in the group detail items and the inviter's name on pending invitations; acting user instead of acting member for deletion and owner promotion; `FreeGroupId` in the module root and a named interface for the REST package.
+- free group module (`groups.freegroup`): domain events for invitation created, accepted, rejected, cancelled (manual and automatic), member removed, member left, owner promoted and returned to members, group deleted (published explicitly on deletion); the return-to-members operation; invitations to several members in one request; reason parameters; names in the group detail items and the inviter's name on pending invitations; acting user instead of acting member for deletion and owner promotion.
 - notifications module: two types, each with a listener and a handler, deciding recipients from the events.
 
 **Affected code (frontend):**

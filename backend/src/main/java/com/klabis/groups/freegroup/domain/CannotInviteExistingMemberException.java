@@ -28,6 +28,6 @@ public class CannotInviteExistingMemberException extends BusinessRuleViolationEx
 
     @Override
     public String field() {
-        return "memberId";
+        return "memberIds";
     }
 }

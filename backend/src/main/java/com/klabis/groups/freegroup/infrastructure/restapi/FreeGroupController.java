@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup.infrastructure.restapi;
 
+import org.jspecify.annotations.Nullable;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
@@ -19,7 +20,10 @@ import com.klabis.groups.freegroup.domain.InvitationId;
 import com.klabis.common.groups.infrastructure.restapi.*;
 import com.klabis.members.ActingMember;
 import com.klabis.members.CurrentUserData;
+import com.klabis.common.groups.domain.GroupMembership;
+import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
 import com.klabis.members.infrastructure.restapi.GroupMemberOptionsApi;
 import com.klabis.members.infrastructure.restapi.GroupRole;
 import com.klabis.members.infrastructure.restapi.MembersApi;
@@ -36,10 +40,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.klabis.common.ui.HalFormsSupport.*;
@@ -54,11 +62,14 @@ class FreeGroupController implements GroupsApi {
 
     private final FreeGroupManagementPort membersGroupManagementService;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final Members members;
 
     FreeGroupController(FreeGroupManagementPort membersGroupManagementService,
-                        AuthorizationEvaluator authorizationEvaluator) {
+                        AuthorizationEvaluator authorizationEvaluator,
+                        Members members) {
         this.membersGroupManagementService = membersGroupManagementService;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.members = members;
     }
 
     @Override
@@ -113,42 +124,49 @@ class FreeGroupController implements GroupsApi {
     }
 
     @Override
-    public ResponseEntity<Void> deleteGroup(UUID id) {
+    public ResponseEntity<Void> deleteGroup(UUID id, @ActingUser CurrentUserData currentUser) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.deleteGroup(groupId);
+        membersGroupManagementService.deleteGroup(groupId, currentUser.memberId());
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> removeGroupMember(UUID id, UUID memberId, @ActingMember MemberId actingMember) {
+    public ResponseEntity<Void> removeGroupMember(UUID id, UUID memberId, RemoveGroupMemberRequest request,
+            @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.removeMember(groupId, new MemberId(memberId), actingMember);
+        String reason = request != null ? request.reason() : null;
+        membersGroupManagementService.removeMember(groupId, new MemberId(memberId), actingMember, reason);
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> addGroupOwner(UUID id, AddOwnerRequest request) {
+    public ResponseEntity<Void> addGroupOwner(UUID id, AddOwnerRequest request,
+            @ActingUser CurrentUserData currentUser) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.addOwner(groupId, new MemberId(request.memberId()));
+        membersGroupManagementService.addOwner(groupId, new MemberId(request.memberId()), currentUser.memberId());
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> removeGroupOwner(UUID id, UUID memberId) {
+    public ResponseEntity<Void> removeGroupOwner(UUID id, UUID memberId,
+            @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.removeOwner(groupId, new MemberId(memberId));
+        membersGroupManagementService.returnOwnerToMembers(groupId, new MemberId(memberId), actingMember);
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> inviteMember(UUID id, InviteMemberRequest request, @ActingMember MemberId actingMember) {
+    public ResponseEntity<Void> inviteMember(UUID id, InviteMembersRequest request, @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.inviteMember(groupId, actingMember, new MemberId(request.memberId()));
+        Set<MemberId> invitees = request.memberIds().stream()
+                .map(MemberId::new)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        membersGroupManagementService.inviteMembers(groupId, actingMember, invitees);
         return ResponseEntity.noContent().build();
     }
 
@@ -173,32 +191,45 @@ class FreeGroupController implements GroupsApi {
     }
 
     @Override
-    public ResponseEntity<Void> rejectInvitation(UUID id, UUID invitationId, @ActingMember MemberId actingMember) {
+    public ResponseEntity<Void> rejectInvitation(UUID id, UUID invitationId,
+            RejectInvitationRequest request, @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
         InvitationId invId = new InvitationId(invitationId);
-        membersGroupManagementService.rejectInvitation(groupId, invId, actingMember);
+        membersGroupManagementService.rejectInvitation(groupId, invId, actingMember,
+                request != null ? request.reason() : null);
         return ResponseEntity.noContent().build();
     }
 
     private GroupResponse toGroupResponse(FreeGroup group, boolean requestingUserIsOwner) {
+        List<Invitation> pendingInvitations = requestingUserIsOwner ? group.getPendingInvitations() : List.of();
+        Map<MemberId, MemberDto> names = members.findByIds(Stream.of(
+                        group.getOwners().stream(),
+                        group.getMembers().stream().map(GroupMembership::memberId),
+                        pendingInvitations.stream().map(Invitation::getInvitedMember))
+                .flatMap(Function.identity())
+                .collect(Collectors.toSet()));
+
         List<EntityModel<OwnerResponse>> ownerModels = group.getOwners().stream()
-                .map(ownerId -> EntityModel.of(OwnerResponseBuilder.builder().memberId(ownerId.uuid()).build()))
+                .map(ownerId -> EntityModel.of(OwnerResponseBuilder.builder()
+                        .memberId(ownerId.uuid())
+                        .firstName(MemberNames.firstName(names.get(ownerId)))
+                        .lastName(MemberNames.lastName(names.get(ownerId)))
+                        .build()))
                 .toList();
 
         List<EntityModel<FreeGroupMembershipResponse>> memberModels = group.getMembers().stream()
                 .map(m -> EntityModel.of(FreeGroupMembershipResponseBuilder.builder()
                         .memberId(m.memberId().uuid())
                         .joinedAt(m.joinedAt())
+                        .firstName(MemberNames.firstName(names.get(m.memberId())))
+                        .lastName(MemberNames.lastName(names.get(m.memberId())))
                         .build()))
                 .toList();
 
-        List<EntityModel<PendingInvitationResponse>> pendingInvitationModels = List.of();
-        if (requestingUserIsOwner) {
-            pendingInvitationModels = group.getPendingInvitations().stream()
-                    .map(inv -> EntityModel.of(toPendingInvitationResponse(group, inv)))
-                    .toList();
-        }
+        List<EntityModel<GroupPendingInvitationResponse>> pendingInvitationModels = pendingInvitations.stream()
+                .map(inv -> EntityModel.of(toPendingInvitationResponse(group, inv, names.get(inv.getInvitedMember()))))
+                .toList();
 
         return GroupResponseBuilder.builder()
                 .id(group.getId().uuid())
@@ -210,12 +241,16 @@ class FreeGroupController implements GroupsApi {
                 .build();
     }
 
-    private PendingInvitationResponse toPendingInvitationResponse(FreeGroup group, Invitation invitation) {
-        return PendingInvitationResponseBuilder.builder()
+    private GroupPendingInvitationResponse toPendingInvitationResponse(FreeGroup group, Invitation invitation,
+                                                                  @Nullable MemberDto invitedMember) {
+        return GroupPendingInvitationResponseBuilder.builder()
                 .groupId(group.getId().uuid())
                 .groupName(group.getName())
                 .invitationId(invitation.getId().value())
                 .invitedBy(invitation.getInvitedBy().uuid())
+                .memberId(invitation.getInvitedMember().uuid())
+                .firstName(MemberNames.firstName(invitedMember))
+                .lastName(MemberNames.lastName(invitedMember))
                 .delegatedAuthorities(DelegatedAuthorities.toWire(group.delegatedAuthorities()))
                 .build();
     }
@@ -236,7 +271,7 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
 
     private List<Affordance> selfLinkAffordances(FreeGroup group) {
         UUID id = group.getId().uuid();
-        Map<String, HalFormsOptionsDef> memberIdOptions = Map.of("memberId",
+        Map<String, HalFormsOptionsDef> memberIdOptions = Map.of("memberIds",
                 HalFormsOptionsDef.remote(methodOn(MembersApi.class).listMemberOptions()));
         Map<String, HalFormsOptionsDef> currentMemberOptions = Map.of("memberId",
                 HalFormsOptionsDef.remote(methodOn(GroupMemberOptionsApi.class).listGroupMemberOptions(id, GroupRole.MEMBER)));
@@ -244,19 +279,19 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
         // MEMBERS:MANAGE holder only addGroupOwner and deleteGroup.
         List<Affordance> ownerAffordances = Stream.<List<Affordance>>of(
                         klabisAfford(methodOn(GroupsApi.class).updateGroup(id, null)),
-                        klabisAfford(methodOn(GroupsApi.class).deleteGroup(id)),
-                        klabisAffordWithOptions(methodOn(GroupsApi.class).addGroupOwner(id, null), currentMemberOptions),
+                        klabisAfford(methodOn(GroupsApi.class).deleteGroup(id, null)),
+                        klabisAffordWithOptions(methodOn(GroupsApi.class).addGroupOwner(id, null, null), currentMemberOptions),
                         klabisAffordWithOptions(methodOn(GroupsApi.class).inviteMember(id, null, null), memberIdOptions))
                 .flatMap(List::stream)
                 .toList();
-        // Owners give up ownership through removeGroupOwner, so the self link only offers "leave the group"
+        // Owners step back through removeGroupOwner, so until then the self link only offers "leave the group"
         // to plain members. It reuses removeGroupMember with the caller's own id; the client renders it as
         // "Opustit skupinu" and reads it off the self link, where it cannot collide with the per-row
         // removeGroupMember affordance an owner sees on the member list.
         List<Affordance> leaveAffordance = actingMember()
                 .filter(group::hasMember)
                 .map(member -> klabisAfford(
-                        methodOn(GroupsApi.class).removeGroupMember(id, member.uuid(), null)))
+                        methodOn(GroupsApi.class).removeGroupMember(id, member.uuid(), null, null)))
                 .orElseGet(List::of);
         return Stream.concat(ownerAffordances.stream(), leaveAffordance.stream()).toList();
     }

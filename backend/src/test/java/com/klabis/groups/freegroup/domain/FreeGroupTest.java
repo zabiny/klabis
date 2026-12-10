@@ -5,16 +5,24 @@ import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.users.Authority;
+import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
+import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -165,8 +173,8 @@ class FreeGroupTest {
                     "Delegating", CREATOR, Set.of(Authority.MEMBERS_EDIT_PROFILE)));
 
             group.rename("Renamed");
-            group.invite(CREATOR, OTHER_MEMBER);
-            group.acceptInvitation(group.getPendingInvitations().getFirst().getId());
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.acceptInvitation(group.getPendingInvitations().getFirst().getId(), OTHER_MEMBER);
 
             assertThat(group.delegatedAuthorities()).containsExactly(Authority.MEMBERS_EDIT_PROFILE);
         }
@@ -233,12 +241,61 @@ class FreeGroupTest {
     class RemoveMemberMethod {
 
         @Test
+        @DisplayName("removeMember by another member registers MemberRemoved with actor, reason and owners")
+        void removalRegistersMemberRemoved() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.clearDomainEvents();
+
+            group.removeMember(OTHER_MEMBER, CREATOR, "Neaktivní");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupMembershipChangedEvent.MemberRemoved.class, e -> {
+                        assertThat(e.member()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.actor()).isEqualTo(CREATOR);
+                        assertThat(e.reason()).isEqualTo("Neaktivní");
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                        assertThat(e.group()).isEqualTo(group.getId());
+                    });
+        }
+
+        @Test
+        @DisplayName("removeMember by the member themselves registers MemberLeft")
+        void leavingRegistersMemberLeft() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.clearDomainEvents();
+
+            group.removeMember(OTHER_MEMBER, OTHER_MEMBER, "Stěhuji se");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupMembershipChangedEvent.MemberLeft.class, e -> {
+                        assertThat(e.member()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.reason()).isEqualTo("Stěhuji se");
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                    });
+        }
+
+        @Test
+        @DisplayName("a refused removal registers no event")
+        void refusedRemovalRegistersNothing() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.clearDomainEvents();
+
+            assertThatThrownBy(() -> group.removeMember(OTHER_MEMBER, CREATOR, null))
+                    .isInstanceOf(RuntimeException.class);
+
+            assertThat(group.getDomainEvents()).isEmpty();
+        }
+
+        @Test
         @DisplayName("should remove non-owner member from group")
         void shouldRemoveNonOwnerMember() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
 
-            group.removeMember(OTHER_MEMBER);
+            group.removeMember(OTHER_MEMBER, null, null);
 
             assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
             assertThat(group.getMembers()).isEmpty();
@@ -249,7 +306,7 @@ class FreeGroupTest {
         void shouldThrowWhenRemovingOwner() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
 
-            assertThatThrownBy(() -> group.removeMember(CREATOR))
+            assertThatThrownBy(() -> group.removeMember(CREATOR, null, null))
                     .isInstanceOf(BusinessRuleViolationException.class);
         }
 
@@ -258,7 +315,7 @@ class FreeGroupTest {
         void shouldThrowWhenRemovingMemberNotInGroup() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
 
-            assertThatThrownBy(() -> group.removeMember(OTHER_MEMBER))
+            assertThatThrownBy(() -> group.removeMember(OTHER_MEMBER, null, null))
                     .isInstanceOf(BusinessRuleViolationException.class);
         }
 
@@ -269,7 +326,7 @@ class FreeGroupTest {
             addMemberViaInvitation(group, OTHER_MEMBER);
             addMemberViaInvitation(group, ANOTHER_MEMBER);
 
-            group.removeMember(OTHER_MEMBER);
+            group.removeMember(OTHER_MEMBER, null, null);
 
             assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
             assertThat(group.hasMember(ANOTHER_MEMBER)).isTrue();
@@ -282,7 +339,7 @@ class FreeGroupTest {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
 
-            assertThatThrownBy(() -> group.removeMember(ANOTHER_MEMBER))
+            assertThatThrownBy(() -> group.removeMember(ANOTHER_MEMBER, null, null))
                     .isInstanceOf(MemberNotInGroupException.class)
                     .hasMessageContaining(ANOTHER_MEMBER.toString());
         }
@@ -293,7 +350,7 @@ class FreeGroupTest {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
 
-            assertThatThrownBy(() -> group.removeMember(CREATOR))
+            assertThatThrownBy(() -> group.removeMember(CREATOR, null, null))
                     .isInstanceOf(MemberNotInGroupException.class);
             assertThat(group.isOwner(CREATOR)).isTrue();
         }
@@ -303,9 +360,9 @@ class FreeGroupTest {
         void shouldAllowReInviteAfterLeaving() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
-            group.removeMember(OTHER_MEMBER);
+            group.removeMember(OTHER_MEMBER, null, null);
 
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
 
             List<Invitation> pending = group.getPendingInvitations();
             assertThat(pending).hasSize(1);
@@ -320,7 +377,7 @@ class FreeGroupTest {
             addMemberViaInvitation(group, OTHER_MEMBER);
             addMemberViaInvitation(group, ANOTHER_MEMBER);
 
-            group.removeMember(OTHER_MEMBER);
+            group.removeMember(OTHER_MEMBER, null, null);
 
             assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
             assertThat(group.hasMember(ANOTHER_MEMBER)).isTrue();
@@ -329,7 +386,7 @@ class FreeGroupTest {
     }
 
     @Nested
-    @DisplayName("addOwner() / removeOwner()")
+    @DisplayName("addOwner() / returnOwnerToMembers()")
     class OwnerManagement {
 
         @Test
@@ -338,7 +395,7 @@ class FreeGroupTest {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             int memberCountBefore = group.getMembers().size();
 
-            assertThatThrownBy(() -> group.addOwner(OTHER_MEMBER))
+            assertThatThrownBy(() -> group.addOwner(OTHER_MEMBER, null))
                     .isInstanceOf(com.klabis.groups.freegroup.domain.CannotPromoteNonMemberToOwnerException.class);
             assertThat(group.getMembers()).hasSize(memberCountBefore);
         }
@@ -349,7 +406,7 @@ class FreeGroupTest {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
 
-            group.addOwner(OTHER_MEMBER);
+            group.addOwner(OTHER_MEMBER, null);
 
             assertThat(group.isOwner(OTHER_MEMBER)).isTrue();
             assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
@@ -357,25 +414,76 @@ class FreeGroupTest {
         }
 
         @Test
-        @DisplayName("should remove owner from the group entirely")
-        void shouldRemoveOwner() {
+        @DisplayName("should return the owner to the members instead of taking them out of the group")
+        void shouldReturnOwnerToMembers() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
-            group.addOwner(OTHER_MEMBER);
+            group.addOwner(OTHER_MEMBER, null);
 
-            group.removeOwner(OTHER_MEMBER);
+            group.returnOwnerToMembers(OTHER_MEMBER, CREATOR);
 
             assertThat(group.isOwner(OTHER_MEMBER)).isFalse();
-            assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
+            assertThat(group.hasMember(OTHER_MEMBER)).isTrue();
+            assertThat(group.getOwners()).containsExactly(CREATOR);
         }
 
         @Test
-        @DisplayName("should throw CannotRemoveLastOwnerException when removing last owner")
-        void shouldThrowWhenRemovingLastOwner() {
+        @DisplayName("should throw CannotRemoveLastOwnerException when the last owner steps back")
+        void shouldThrowWhenReturningLastOwner() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
 
-            assertThatThrownBy(() -> group.removeOwner(CREATOR))
+            assertThatThrownBy(() -> group.returnOwnerToMembers(CREATOR, CREATOR))
                     .isInstanceOf(CannotRemoveLastOwnerException.class);
+            assertThat(group.isOwner(CREATOR)).isTrue();
+            assertThat(group.hasMember(CREATOR)).isFalse();
+        }
+
+        @Test
+        @DisplayName("should reject returning a person who is not an owner")
+        void shouldRejectReturningNonOwner() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+
+            assertThatThrownBy(() -> group.returnOwnerToMembers(OTHER_MEMBER, CREATOR))
+                    .isInstanceOf(MemberNotInGroupException.class);
+            assertThat(group.hasMember(OTHER_MEMBER)).isTrue();
+        }
+
+        @Test
+        @DisplayName("should register OwnerPromoted with the promoted member, the actor and the owners")
+        void shouldRegisterOwnerPromoted() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.clearDomainEvents();
+
+            group.addOwner(OTHER_MEMBER, CREATOR);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupMembershipChangedEvent.OwnerPromoted.class, event -> {
+                        assertThat(event.group()).isEqualTo(group.getId());
+                        assertThat(event.groupName()).isEqualTo("Test Group");
+                        assertThat(event.member()).isEqualTo(OTHER_MEMBER);
+                        assertThat(event.actor()).isEqualTo(CREATOR);
+                        assertThat(event.owners()).containsExactlyInAnyOrder(CREATOR, OTHER_MEMBER);
+                    });
+        }
+
+        @Test
+        @DisplayName("should register OwnerReturnedToMembers with the owners left after the change")
+        void shouldRegisterOwnerReturnedToMembers() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.addOwner(OTHER_MEMBER, null);
+            group.clearDomainEvents();
+
+            group.returnOwnerToMembers(OTHER_MEMBER, CREATOR);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupMembershipChangedEvent.OwnerReturnedToMembers.class, event -> {
+                        assertThat(event.member()).isEqualTo(OTHER_MEMBER);
+                        assertThat(event.actor()).isEqualTo(CREATOR);
+                        assertThat(event.owners()).containsExactly(CREATOR);
+                    });
         }
 
         @Test
@@ -391,7 +499,7 @@ class FreeGroupTest {
         void shouldReturnFalseWhenMultipleOwners() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
-            group.addOwner(OTHER_MEMBER);
+            group.addOwner(OTHER_MEMBER, null);
 
             assertThat(group.isLastOwner(CREATOR)).isFalse();
         }
@@ -406,7 +514,7 @@ class FreeGroupTest {
         void shouldCreatePendingInvitationForMember() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
 
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
 
             List<Invitation> pending = group.getPendingInvitations();
             assertThat(pending).hasSize(1);
@@ -416,12 +524,37 @@ class FreeGroupTest {
         }
 
         @Test
+        @DisplayName("should create a pending invitation for each of three invitees")
+        void shouldCreateInvitationsForAllInvitees() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            MemberId third = new MemberId(UUID.randomUUID());
+
+            group.invite(CREATOR, Set.of(OTHER_MEMBER, ANOTHER_MEMBER, third));
+
+            assertThat(group.getPendingInvitations())
+                    .extracting(Invitation::getInvitedMember)
+                    .containsExactlyInAnyOrder(OTHER_MEMBER, ANOTHER_MEMBER, third);
+        }
+
+        @Test
+        @DisplayName("should name the invalid invitee and create no invitation when one of several is invalid")
+        void shouldCreateNothingWhenOneInviteeIsInvalid() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+
+            assertThatThrownBy(() -> group.invite(CREATOR, Set.of(OTHER_MEMBER, ANOTHER_MEMBER, CREATOR)))
+                    .isInstanceOfSatisfying(CannotInviteExistingMemberException.class,
+                            ex -> assertThat(ex.getMemberId()).isEqualTo(CREATOR));
+
+            assertThat(group.getPendingInvitations()).isEmpty();
+        }
+
+        @Test
         @DisplayName("should throw when inviting an existing member")
         void shouldThrowWhenInvitingExistingMember() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
 
-            assertThatThrownBy(() -> group.invite(CREATOR, OTHER_MEMBER))
+            assertThatThrownBy(() -> group.invite(CREATOR, Set.of(OTHER_MEMBER)))
                     .isInstanceOf(CannotInviteExistingMemberException.class)
                     .hasMessageContaining(OTHER_MEMBER.toString());
         }
@@ -431,7 +564,7 @@ class FreeGroupTest {
         void shouldThrowWhenInvitingOwner() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
 
-            assertThatThrownBy(() -> group.invite(CREATOR, CREATOR))
+            assertThatThrownBy(() -> group.invite(CREATOR, Set.of(CREATOR)))
                     .isInstanceOf(CannotInviteExistingMemberException.class);
         }
 
@@ -439,9 +572,9 @@ class FreeGroupTest {
         @DisplayName("should throw when inviting a member who already has a pending invitation")
         void shouldThrowWhenDuplicatePendingInvitation() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
 
-            assertThatThrownBy(() -> group.invite(CREATOR, OTHER_MEMBER))
+            assertThatThrownBy(() -> group.invite(CREATOR, Set.of(OTHER_MEMBER)))
                     .isInstanceOf(DuplicatePendingInvitationException.class);
         }
 
@@ -449,11 +582,11 @@ class FreeGroupTest {
         @DisplayName("should allow re-inviting a member whose previous invitation was rejected")
         void shouldAllowReInviteAfterRejection() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId firstInvitationId = group.getPendingInvitations().get(0).getId();
-            group.rejectInvitation(firstInvitationId);
+            group.rejectInvitation(firstInvitationId, OTHER_MEMBER, null);
 
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
 
             List<Invitation> pending = group.getPendingInvitations();
             assertThat(pending).hasSize(1);
@@ -462,60 +595,208 @@ class FreeGroupTest {
     }
 
     @Nested
-    @DisplayName("acceptInvitation(InvitationId)")
-    class AcceptInvitationById {
+    @DisplayName("membership-changing operations register exactly one event")
+    class EveryMembershipChangeRegistersAnEvent {
 
-        @Test
-        @DisplayName("should add member to group and mark invitation as accepted")
-        void shouldAcceptInvitationAndAddMember() {
+        private static final MemberId INVITEE = new MemberId(UUID.fromString("44444444-4444-4444-4444-444444444444"));
+
+        private FreeGroup groupWithPendingInvitationMemberAndCoOwner() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
-            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            addMemberViaInvitation(group, ANOTHER_MEMBER);
+            group.addOwner(ANOTHER_MEMBER, CREATOR);
+            group.invite(CREATOR, Set.of(INVITEE));
+            group.clearDomainEvents();
+            return group;
+        }
 
-            group.acceptInvitation(invitationId);
+        private static InvitationId pendingInvitation(FreeGroup group) {
+            return group.getPendingInvitations().getFirst().getId();
+        }
 
-            assertThat(group.hasMember(OTHER_MEMBER)).isTrue();
-            assertThat(group.getPendingInvitations()).isEmpty();
-            Invitation accepted = group.getInvitations().stream()
-                    .filter(inv -> inv.getId().equals(invitationId))
-                    .findFirst().orElseThrow();
-            assertThat(accepted.getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
+        static Stream<Arguments> operations() {
+            return Stream.of(
+                    Arguments.of("invite", (Consumer<FreeGroup>) g -> g.invite(CREATOR, Set.of(new MemberId(UUID.randomUUID()))),
+                            FreeGroupInvitationEvent.Created.class),
+                    Arguments.of("acceptInvitation", (Consumer<FreeGroup>) g -> g.acceptInvitation(pendingInvitation(g), INVITEE),
+                            FreeGroupInvitationEvent.Accepted.class),
+                    Arguments.of("rejectInvitation", (Consumer<FreeGroup>) g -> g.rejectInvitation(pendingInvitation(g), INVITEE, null),
+                            FreeGroupInvitationEvent.Rejected.class),
+                    Arguments.of("cancelInvitation", (Consumer<FreeGroup>) g -> g.cancelInvitation(pendingInvitation(g), CREATOR, "důvod"),
+                            FreeGroupInvitationEvent.Cancelled.class),
+                    Arguments.of("removeMember (removal)", (Consumer<FreeGroup>) g -> g.removeMember(OTHER_MEMBER, CREATOR, null),
+                            FreeGroupMembershipChangedEvent.MemberRemoved.class),
+                    Arguments.of("removeMember (leaving)", (Consumer<FreeGroup>) g -> g.removeMember(OTHER_MEMBER, OTHER_MEMBER, null),
+                            FreeGroupMembershipChangedEvent.MemberLeft.class),
+                    Arguments.of("addOwner", (Consumer<FreeGroup>) g -> g.addOwner(OTHER_MEMBER, CREATOR),
+                            FreeGroupMembershipChangedEvent.OwnerPromoted.class),
+                    Arguments.of("returnOwnerToMembers", (Consumer<FreeGroup>) g -> g.returnOwnerToMembers(ANOTHER_MEMBER, CREATOR),
+                            FreeGroupMembershipChangedEvent.OwnerReturnedToMembers.class),
+                    Arguments.of("markDeleted", (Consumer<FreeGroup>) g -> g.markDeleted(CREATOR),
+                            FreeGroupDeletedEvent.class));
         }
 
         @Test
-        @DisplayName("should throw when accepting a non-existent invitation")
-        void shouldThrowWhenInvitationNotFound() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            InvitationId unknownId = InvitationId.newId();
+        void markDeletedSnapshotsEveryoneTheDeletionConcerns() {
+            FreeGroup group = groupWithPendingInvitationMemberAndCoOwner();
 
-            assertThatThrownBy(() -> group.acceptInvitation(unknownId))
-                    .isInstanceOf(InvitationNotFoundException.class)
-                    .hasMessageContaining(unknownId.toString());
+            group.markDeleted(null);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(FreeGroupDeletedEvent.class,
+                    event -> {
+                        assertThat(event.group()).isEqualTo(group.getId());
+                        assertThat(event.groupName()).isEqualTo("Test Group");
+                        assertThat(event.actor()).isNull();
+                        assertThat(event.owners()).containsExactlyInAnyOrder(CREATOR, ANOTHER_MEMBER);
+                        assertThat(event.members()).containsExactly(OTHER_MEMBER);
+                        assertThat(event.pendingInvitees()).containsExactly(INVITEE);
+                    });
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("operations")
+        void registersExactlyOneEventOfTheExpectedType(String ignored, Consumer<FreeGroup> operation,
+                                                       Class<?> expectedEvent) {
+            FreeGroup group = groupWithPendingInvitationMemberAndCoOwner();
+
+            operation.accept(group);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOf(expectedEvent);
         }
     }
 
     @Nested
-    @DisplayName("acceptInvitation(InvitationId, MemberId) — domain invariant check")
+    @DisplayName("invitation events")
+    class InvitationEvents {
+
+        @Test
+        @DisplayName("invite registers Created per invitee with group name and inviter")
+        void inviteRegistersCreatedPerInvitee() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+
+            group.invite(CREATOR, Set.of(OTHER_MEMBER, ANOTHER_MEMBER));
+
+            assertThat(group.getDomainEvents())
+                    .allSatisfy(e -> assertThat(e).isInstanceOf(FreeGroupInvitationEvent.Created.class))
+                    .extracting(e -> (FreeGroupInvitationEvent.Created) e)
+                    .extracting(FreeGroupInvitationEvent.Created::invitee)
+                    .containsExactlyInAnyOrder(OTHER_MEMBER, ANOTHER_MEMBER);
+            assertThat(group.getDomainEvents())
+                    .extracting(e -> (FreeGroupInvitationEvent.Created) e)
+                    .allSatisfy(e -> {
+                        assertThat(e.group()).isEqualTo(group.getId());
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                        assertThat(e.invitedBy()).isEqualTo(CREATOR);
+                        assertThat(e.eventId()).isNotNull();
+                        assertThat(e.occurredAt()).isNotNull();
+                    });
+        }
+
+        @Test
+        @DisplayName("a rejected invite registers no event")
+        void rejectedInviteRegistersNothing() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+
+            assertThatThrownBy(() -> group.invite(CREATOR, Set.of(OTHER_MEMBER, CREATOR)))
+                    .isInstanceOf(CannotInviteExistingMemberException.class);
+
+            assertThat(group.getDomainEvents()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("cancelInvitation registers Cancelled with actor, reason and owners snapshot")
+        void cancelRegistersCancelledWithActor() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.clearDomainEvents();
+
+            group.cancelInvitation(group.getPendingInvitations().get(0).getId(), CREATOR, "Changed plans");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Cancelled.class, e -> {
+                        assertThat(e.invitee()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.actor()).isEqualTo(CREATOR);
+                        assertThat(e.reason()).isEqualTo("Changed plans");
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                    });
+        }
+
+        @Test
+        @DisplayName("acceptInvitation registers Accepted with the owners snapshot")
+        void acceptRegistersAccepted() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.clearDomainEvents();
+
+            group.acceptInvitation(group.getPendingInvitations().get(0).getId(), OTHER_MEMBER);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Accepted.class, e -> {
+                        assertThat(e.invitee()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                        assertThat(e.group()).isEqualTo(group.getId());
+                    });
+        }
+
+        @Test
+        @DisplayName("rejectInvitation registers Rejected with inviter, reason and owners snapshot")
+        void rejectRegistersRejected() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.clearDomainEvents();
+
+            group.rejectInvitation(group.getPendingInvitations().get(0).getId(), OTHER_MEMBER, "No time");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Rejected.class, e -> {
+                        assertThat(e.invitee()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.invitedBy()).isEqualTo(CREATOR);
+                        assertThat(e.reason()).isEqualTo("No time");
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                    });
+        }
+
+        @Test
+        @DisplayName("cancelInvitation without actor registers Cancelled without actor")
+        void cancelWithoutActor() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.clearDomainEvents();
+
+            group.cancelInvitation(group.getPendingInvitations().get(0).getId(), null, "Member deactivated");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Cancelled.class, e -> assertThat(e.actor()).isNull());
+        }
+    }
+
+    @Nested
+    @DisplayName("acceptInvitation(InvitationId, MemberId)")
     class AcceptInvitationWithMember {
 
         @Test
         @DisplayName("should add member to group when the correct invited member accepts")
         void shouldAddMemberWhenInvitedMemberAccepts() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
             group.acceptInvitation(invitationId, OTHER_MEMBER);
 
             assertThat(group.hasMember(OTHER_MEMBER)).isTrue();
             assertThat(group.getPendingInvitations()).isEmpty();
+            assertThat(group.getInvitations()).singleElement()
+                    .extracting(Invitation::getStatus).isEqualTo(InvitationStatus.ACCEPTED);
         }
 
         @Test
         @DisplayName("should throw NotInvitedMemberException when a different member tries to accept")
         void shouldThrowWhenNonInvitedMemberAccepts() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
             assertThatThrownBy(() -> group.acceptInvitation(invitationId, ANOTHER_MEMBER))
@@ -524,63 +805,32 @@ class FreeGroupTest {
     }
 
     @Nested
-    @DisplayName("rejectInvitation(InvitationId)")
-    class RejectInvitationById {
-
-        @Test
-        @DisplayName("should mark invitation as rejected and not add member to group")
-        void shouldRejectInvitationWithoutAddingMember() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
-            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-
-            group.rejectInvitation(invitationId);
-
-            assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
-            assertThat(group.getPendingInvitations()).isEmpty();
-            Invitation rejected = group.getInvitations().stream()
-                    .filter(inv -> inv.getId().equals(invitationId))
-                    .findFirst().orElseThrow();
-            assertThat(rejected.getStatus()).isEqualTo(InvitationStatus.REJECTED);
-        }
-
-        @Test
-        @DisplayName("should throw when rejecting a non-existent invitation")
-        void shouldThrowWhenInvitationNotFound() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            InvitationId unknownId = InvitationId.newId();
-
-            assertThatThrownBy(() -> group.rejectInvitation(unknownId))
-                    .isInstanceOf(InvitationNotFoundException.class)
-                    .hasMessageContaining(unknownId.toString());
-        }
-    }
-
-    @Nested
-    @DisplayName("rejectInvitation(InvitationId, MemberId) — domain invariant check")
+    @DisplayName("rejectInvitation(InvitationId, MemberId, reason)")
     class RejectInvitationWithMember {
 
         @Test
         @DisplayName("should reject invitation when the correct invited member rejects")
         void shouldRejectInvitationWhenInvitedMemberRejects() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
-            group.rejectInvitation(invitationId, OTHER_MEMBER);
+            group.rejectInvitation(invitationId, OTHER_MEMBER, null);
 
             assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
             assertThat(group.getPendingInvitations()).isEmpty();
+            assertThat(group.getInvitations()).singleElement()
+                    .extracting(Invitation::getStatus).isEqualTo(InvitationStatus.REJECTED);
         }
 
         @Test
         @DisplayName("should throw NotInvitedMemberException when a different member tries to reject")
         void shouldThrowWhenNonInvitedMemberRejects() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
-            assertThatThrownBy(() -> group.rejectInvitation(invitationId, ANOTHER_MEMBER))
+            assertThatThrownBy(() -> group.rejectInvitation(invitationId, ANOTHER_MEMBER, null))
                     .isInstanceOf(NotInvitedMemberException.class);
         }
     }
@@ -593,12 +843,12 @@ class FreeGroupTest {
         @DisplayName("should return only pending invitations, excluding accepted and rejected")
         void shouldReturnOnlyPendingInvitations() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
-            group.invite(CREATOR, ANOTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.invite(CREATOR, Set.of(ANOTHER_MEMBER));
             InvitationId pendingId = group.getPendingInvitations().stream()
                     .filter(inv -> inv.getInvitedMember().equals(OTHER_MEMBER))
                     .findFirst().orElseThrow().getId();
-            group.acceptInvitation(pendingId);
+            group.acceptInvitation(pendingId, OTHER_MEMBER);
 
             List<Invitation> pending = group.getPendingInvitations();
 
@@ -615,7 +865,7 @@ class FreeGroupTest {
         @DisplayName("should return true when invitation belongs to the given member")
         void shouldReturnTrueForCorrectMember() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
             assertThat(group.isInvitedMember(OTHER_MEMBER, invitationId)).isTrue();
@@ -625,7 +875,7 @@ class FreeGroupTest {
         @DisplayName("should return false when invitation belongs to a different member")
         void shouldReturnFalseForWrongMember() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
             assertThat(group.isInvitedMember(ANOTHER_MEMBER, invitationId)).isFalse();
@@ -635,7 +885,7 @@ class FreeGroupTest {
         @DisplayName("should return false for an unknown invitation ID")
         void shouldReturnFalseForUnknownInvitationId() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
 
             assertThat(group.isInvitedMember(OTHER_MEMBER, InvitationId.newId())).isFalse();
         }
@@ -688,7 +938,7 @@ class FreeGroupTest {
         @DisplayName("should cancel pending invitation with reason")
         void shouldCancelPendingInvitationWithReason() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
             group.cancelInvitation(invitationId, CREATOR, "Changed plans");
@@ -707,7 +957,7 @@ class FreeGroupTest {
         @DisplayName("should cancel pending invitation without reason — reason stays null")
         void shouldCancelPendingInvitationWithoutReason() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
             group.cancelInvitation(invitationId, CREATOR, null);
@@ -724,7 +974,7 @@ class FreeGroupTest {
         @DisplayName("should record no actor when cancelled by the system")
         void shouldRecordNoActorForSystemCancellation() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
 
             group.cancelInvitation(invitationId, null, "Member deactivated");
@@ -736,9 +986,9 @@ class FreeGroupTest {
         @DisplayName("should throw InvitationNotCancellableException when cancelling an ACCEPTED invitation")
         void shouldThrowWhenCancellingAcceptedInvitation() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            group.acceptInvitation(invitationId);
+            group.acceptInvitation(invitationId, OTHER_MEMBER);
 
             assertThatThrownBy(() -> group.cancelInvitation(invitationId, CREATOR, null))
                     .isInstanceOf(InvitationNotCancellableException.class);
@@ -748,9 +998,9 @@ class FreeGroupTest {
         @DisplayName("should throw InvitationNotCancellableException when cancelling a REJECTED invitation")
         void shouldThrowWhenCancellingRejectedInvitation() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            group.rejectInvitation(invitationId);
+            group.rejectInvitation(invitationId, OTHER_MEMBER, null);
 
             assertThatThrownBy(() -> group.cancelInvitation(invitationId, CREATOR, null))
                     .isInstanceOf(InvitationNotCancellableException.class);
@@ -760,7 +1010,7 @@ class FreeGroupTest {
         @DisplayName("should throw InvitationNotCancellableException when cancelling an already CANCELLED invitation")
         void shouldThrowWhenCancellingAlreadyCancelledInvitation() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId invitationId = group.getPendingInvitations().get(0).getId();
             group.cancelInvitation(invitationId, CREATOR, null);
 
@@ -772,11 +1022,11 @@ class FreeGroupTest {
         @DisplayName("should allow re-inviting a member after their previous invitation was cancelled")
         void shouldAllowReInviteAfterCancellation() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
             InvitationId firstId = group.getPendingInvitations().get(0).getId();
             group.cancelInvitation(firstId, CREATOR, null);
 
-            group.invite(CREATOR, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
 
             List<Invitation> pending = group.getPendingInvitations();
             assertThat(pending).hasSize(1);
@@ -785,10 +1035,10 @@ class FreeGroupTest {
     }
 
     private static void addMemberViaInvitation(FreeGroup group, MemberId member) {
-        group.invite(CREATOR, member);
+        group.invite(CREATOR, Set.of(member));
         InvitationId invitationId = group.getPendingInvitations().stream()
                 .filter(inv -> inv.getInvitedMember().equals(member))
                 .findFirst().orElseThrow().getId();
-        group.acceptInvitation(invitationId);
+        group.acceptInvitation(invitationId, member);
     }
 }

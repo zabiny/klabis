@@ -1,0 +1,5 @@
+<p><span th:if="${change == 'CREATED'}">Pozvánka do skupiny <span th:text="${groupName}">Štafety</span> pro člena <span th:text="${memberName}">Jan Novák</span>.</span>
+    <span th:if="${change == 'CANCELLED'}">Pozvánka do skupiny <span th:text="${groupName}">Štafety</span> pro člena <span th:text="${memberName}">Jan Novák</span> byla zrušena.</span>
+    <span th:if="${change == 'GROUP_DELETED'}">Pozvánka do skupiny <span th:text="${groupName}">Štafety</span> zanikla, protože skupina byla zrušena.</span>
+    <span th:if="${change == 'CANCELLED' and reason != null and !#strings.isEmpty(reason)}">Důvod: <span th:text="${reason}">důvod</span>.</span></p>
+<p><a th:href="${link}" th:text="${link}">odkaz</a></p>

@@ -29,6 +29,8 @@ export type GuardianScenarioState = Record<string, { minor: string }>;
 
 export type TrainingGroupPaths = Record<string, string>;
 
+export type FreeGroupPaths = Record<string, string>;
+
 export type FeeScenarioState = { year?: number; closedYear?: number; campaignPath?: string };
 
 export type MinorChoices = {
@@ -44,6 +46,7 @@ export type TrainedGroups = {
 type Fixtures = {
     trainedGroups: TrainedGroups;
     trainingGroups: TrainingGroupPaths;
+    freeGroups: FreeGroupPaths;
     minorChoices: MinorChoices;
     feeState: FeeScenarioState;
     guardians: GuardianScenarioState;
@@ -79,6 +82,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     },
     // eslint-disable-next-line no-empty-pattern
     trainingGroups: async ({}, provide) => {
+        await provide({});
+    },
+    // eslint-disable-next-line no-empty-pattern
+    freeGroups: async ({}, provide) => {
         await provide({});
     },
     // eslint-disable-next-line no-empty-pattern

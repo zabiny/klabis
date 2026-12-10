@@ -61,7 +61,7 @@ class TrainingGroupPlacementMapper implements
     @Override
     public Map<String, Object> templateVariables(TrainingGroupPlacementNotification notification) {
         Map<String, Object> variables = new HashMap<>();
-        variables.put("memberName", memberName(notification.getMember()));
+        variables.put("memberName", MemberNames.of(members, notification.getMember()));
         variables.put("groupName", notification.getGroupName());
         variables.put("previousGroupName", notification.getPreviousGroupName());
         return variables;
@@ -71,9 +71,5 @@ class TrainingGroupPlacementMapper implements
     public Optional<Link> link(TrainingGroupPlacementNotification notification) {
         return Optional.of(linkTo(methodOn(TrainingGroupsApi.class)
                 .getTrainingGroup(notification.getLinkedGroup(), null)).withSelfRel());
-    }
-
-    private String memberName(MemberId member) {
-        return members.findById(member).map(m -> m.firstName() + " " + m.lastName()).orElse("Člen");
     }
 }

@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup.application;
 
+import org.jspecify.annotations.Nullable;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.domain.InvitationId;
 import com.klabis.groups.freegroup.FreeGroupId;
@@ -21,19 +22,20 @@ public interface FreeGroupManagementPort {
 
     FreeGroup renameGroup(FreeGroupId id, String newName);
 
-    void deleteGroup(FreeGroupId id);
+    void deleteGroup(FreeGroupId id, @Nullable MemberId actingMember);
 
-    void addOwner(FreeGroupId id, MemberId memberId);
+    void addOwner(FreeGroupId id, MemberId memberId, @Nullable MemberId actingMember);
 
-    void removeOwner(FreeGroupId id, MemberId memberId);
+    void returnOwnerToMembers(FreeGroupId id, MemberId memberId, MemberId actingMember);
 
-    void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember);
+    void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember, @Nullable String reason);
 
-    void inviteMember(FreeGroupId id, MemberId invitedBy, MemberId target);
+    void inviteMembers(FreeGroupId id, MemberId invitedBy, Set<MemberId> targets);
 
     void acceptInvitation(FreeGroupId id, InvitationId invitationId, MemberId acceptingMember);
 
-    void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember);
+    void rejectInvitation(FreeGroupId id, InvitationId invitationId, MemberId rejectingMember,
+                          @Nullable String reason);
 
     void cancelInvitation(FreeGroupId groupId, InvitationId invitationId, MemberId actor, String reason);
 

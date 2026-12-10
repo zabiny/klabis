@@ -1,14 +1,13 @@
 package com.klabis.groups.freegroup.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
-import com.klabis.common.ui.EntityModelWithDomain;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.Invitation;
 import com.klabis.common.groups.infrastructure.restapi.FreeGroupMembershipResponse;
 import com.klabis.common.groups.infrastructure.restapi.GroupsApi;
 import com.klabis.common.groups.infrastructure.restapi.OwnerResponse;
-import com.klabis.common.groups.infrastructure.restapi.PendingInvitationResponse;
+import com.klabis.common.groups.infrastructure.restapi.GroupPendingInvitationResponse;
 import com.klabis.members.infrastructure.restapi.MembersApi;
 import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.EntityModel;
@@ -49,10 +48,10 @@ class OwnerItemPostprocessor implements RepresentationModelProcessor<EntityModel
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
         if (context.group().getOwners().size() > 1) {
-            klabisLinkTo(methodOn(GroupsApi.class).removeGroupOwner(groupUuid, ownerUuid))
+            klabisLinkTo(methodOn(GroupsApi.class).removeGroupOwner(groupUuid, ownerUuid, null))
                     .ifPresent(link -> model.add(link.withSelfRel()
                             .andAffordances(klabisAfford(methodOn(GroupsApi.class)
-                                    .removeGroupOwner(groupUuid, ownerUuid)))));
+                                    .removeGroupOwner(groupUuid, ownerUuid, null)))));
         }
         return model;
     }
@@ -74,26 +73,20 @@ class FreeGroupMembershipItemPostprocessor implements RepresentationModelProcess
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
         if (context.requestingUserIsOwner()) {
-            klabisLinkTo(methodOn(GroupsApi.class).removeGroupMember(groupUuid, memberUuid, null))
+            klabisLinkTo(methodOn(GroupsApi.class).removeGroupMember(groupUuid, memberUuid, null, null))
                     .ifPresent(link -> model.add(link.withSelfRel()
                             .andAffordances(klabisAfford(methodOn(GroupsApi.class)
-                                    .removeGroupMember(groupUuid, memberUuid, null)))));
+                                    .removeGroupMember(groupUuid, memberUuid, null, null)))));
         }
         return model;
     }
 }
 
-// PendingInvitationResponse is also the item type of the member's own invitation list, where the
-// model is an EntityModelWithDomain handled by PendingInvitationPostprocessor; only plain models
-// nested in a group detail belong here.
 @MvcComponent
-class GroupDetailPendingInvitationPostprocessor implements RepresentationModelProcessor<EntityModel<PendingInvitationResponse>> {
+class GroupDetailPendingInvitationPostprocessor implements RepresentationModelProcessor<EntityModel<GroupPendingInvitationResponse>> {
 
     @Override
-    public EntityModel<PendingInvitationResponse> process(EntityModel<PendingInvitationResponse> model) {
-        if (model instanceof EntityModelWithDomain<?, ?>) {
-            return model;
-        }
+    public EntityModel<GroupPendingInvitationResponse> process(EntityModel<GroupPendingInvitationResponse> model) {
         FreeGroupItemContext context = FreeGroupItemContext.current();
         if (context == null) {
             return model;
@@ -123,7 +116,7 @@ final class InvitationLinks {
     // TODO: "accept" and "reject" rels point to POST endpoints and should be pure affordances
     //   per backend-patterns skill. Kept as links because the frontend (GroupsPage.tsx) reads
     //   _links.accept / _links.reject directly to render action buttons.
-    static void addRecipientLinks(EntityModel<PendingInvitationResponse> model, UUID groupUuid, Invitation invitation) {
+    static void addRecipientLinks(EntityModel<?> model, UUID groupUuid, Invitation invitation) {
         UUID invitationUuid = invitation.getId().value();
         klabisLinkTo(methodOn(MembersApi.class).getMember(invitation.getInvitedMember().uuid(), null))
                 .map(link -> link.withRel("invitedMember"))
@@ -132,9 +125,9 @@ final class InvitationLinks {
                 .ifPresent(link -> model.add(link.withRel("accept")
                         .andAffordances(klabisAfford(methodOn(GroupsApi.class)
                                 .acceptInvitation(groupUuid, invitationUuid, null)))));
-        klabisLinkTo(methodOn(GroupsApi.class).rejectInvitation(groupUuid, invitationUuid, null))
+        klabisLinkTo(methodOn(GroupsApi.class).rejectInvitation(groupUuid, invitationUuid, null, null))
                 .ifPresent(link -> model.add(link.withRel("reject")
                         .andAffordances(klabisAfford(methodOn(GroupsApi.class)
-                                .rejectInvitation(groupUuid, invitationUuid, null)))));
+                                .rejectInvitation(groupUuid, invitationUuid, null, null)))));
     }
 }
