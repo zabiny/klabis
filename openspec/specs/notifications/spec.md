@@ -134,6 +134,8 @@ The "Nastavení notifikací" tab SHALL offer every notification type the system 
 |------|-----------|-----------------|-------------------|
 | Záporný zůstatek | the balance drops below zero (`member-accounts`) | on | on |
 | Zařazení do tréninkové skupiny | a member is placed into a training group (`user-groups`) | on | off |
+| Pozvánky do skupin | a member is invited to a free group or the invitation is cancelled (`user-groups`) | on | on |
+| Změny ve skupinách | a membership change in a free group concerns the user (`user-groups`) | on | off |
 
 #### Scenario: Settings list every notification type
 
