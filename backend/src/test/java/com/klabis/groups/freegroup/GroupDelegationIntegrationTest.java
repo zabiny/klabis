@@ -134,7 +134,7 @@ class GroupDelegationIntegrationTest {
     private FreeGroup groupWithMembers(Set<Authority> delegated, Person... members) {
         FreeGroup group = groupPort.createGroup("Přátelé", owner.id(), delegated);
         for (Person person : members) {
-            groupPort.inviteMember(group.getId(), owner.id(), person.id());
+            groupPort.inviteMembers(group.getId(), owner.id(), Set.of(person.id()));
             InvitationId invitation = groupPort.getGroup(group.getId()).getPendingInvitations().stream()
                     .filter(inv -> inv.isForMember(person.id()))
                     .findFirst().orElseThrow().getId();
@@ -254,7 +254,7 @@ class GroupDelegationIntegrationTest {
     @DisplayName("invited member sees what the owners will hold over them before deciding")
     void invitationShowsDelegatedAuthorities() throws Exception {
         FreeGroup group = groupPort.createGroup("Přátelé", owner.id(), Set.of(Authority.MEMBERS_EDIT_PROFILE));
-        groupPort.inviteMember(group.getId(), owner.id(), member.id());
+        groupPort.inviteMembers(group.getId(), owner.id(), Set.of(member.id()));
 
         mockMvc.perform(get("/api/invitations/pending")
                         .header("Authorization", "Bearer " + member.token())

@@ -399,6 +399,7 @@ class FreeGroupControllerTest {
                     .andExpect(jsonPath("$.owners[0].lastName").value("Ownerová"))
                     .andExpect(jsonPath("$.members[0].firstName").value("Martin"))
                     .andExpect(jsonPath("$.members[0].lastName").value("Členský"))
+                    .andExpect(jsonPath("$.pendingInvitations[0].memberId").value(invitee.uuid().toString()))
                     .andExpect(jsonPath("$.pendingInvitations[0].firstName").value("Ivan"))
                     .andExpect(jsonPath("$.pendingInvitations[0].lastName").value("Pozvaný"));
         }
@@ -525,9 +526,9 @@ class FreeGroupControllerTest {
                             .value("http://localhost/api/groups/" + GROUP_UUID + "/member-options?role=MEMBER"))
                     .andExpect(jsonPath("$._templates.addGroupOwner.properties[?(@.name=='memberId')].type")
                             .value("MemberId"))
-                    .andExpect(jsonPath("$._templates.inviteMember.properties[?(@.name=='memberId')].options.link.href")
+                    .andExpect(jsonPath("$._templates.inviteMember.properties[?(@.name=='memberIds')].options.link.href")
                             .value("http://localhost/api/members/options"))
-                    .andExpect(jsonPath("$._templates.inviteMember.properties[?(@.name=='memberId')].type")
+                    .andExpect(jsonPath("$._templates.inviteMember.properties[?(@.name=='memberIds')].type")
                             .value("MemberId"));
         }
 
@@ -1072,10 +1073,43 @@ class FreeGroupControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"memberId": "%s"}
+                                            {"memberIds": ["%s"]}
                                             """.formatted(OTHER_MEMBER_ID))
                     )
                     .andExpect(status().isNoContent());
+        }
+
+        @Test
+        @DisplayName("should pass all invited members to the service")
+        @WithGroupOwner
+        void shouldInviteSeveralMembers() throws Exception {
+            mockMvc.perform(
+                            post("/api/groups/{id}/invitations", GROUP_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"memberIds": ["%s", "%s"]}
+                                            """.formatted(OTHER_MEMBER_ID, MEMBER_ID))
+                    )
+                    .andExpect(status().isNoContent());
+
+            verify(membersGroupManagementService).inviteMembers(any(FreeGroupId.class), any(MemberId.class),
+                    eq(Set.of(new MemberId(UUID.fromString(OTHER_MEMBER_ID)), new MemberId(UUID.fromString(MEMBER_ID)))));
+        }
+
+        @Test
+        @DisplayName("should return 400 when no member is selected")
+        @WithGroupOwner
+        void shouldRejectEmptyMemberIds() throws Exception {
+            mockMvc.perform(
+                            post("/api/groups/{id}/invitations", GROUP_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"memberIds": []}
+                                            """)
+                    )
+                    .andExpect(status().isBadRequest());
         }
 
         @Test
@@ -1083,19 +1117,19 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldBindInviteOfExistingMemberToMemberField() throws Exception {
             doThrow(new CannotInviteExistingMemberException(new MemberId(UUID.fromString(OTHER_MEMBER_ID)), "Pátečníci"))
-                    .when(membersGroupManagementService).inviteMember(any(FreeGroupId.class), any(MemberId.class), any(MemberId.class));
+                    .when(membersGroupManagementService).inviteMembers(any(FreeGroupId.class), any(MemberId.class), anySet());
 
             mockMvc.perform(
                             post("/api/groups/{id}/invitations", GROUP_UUID)
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"memberId": "%s"}
+                                            {"memberIds": ["%s"]}
                                             """.formatted(OTHER_MEMBER_ID))
                     )
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.type").value("/errors/cannot-invite-existing-member"))
-                    .andExpect(jsonPath("$.field").value("memberId"))
+                    .andExpect(jsonPath("$.field").value("memberIds"))
                     .andExpect(jsonPath("$.groupName").value("Pátečníci"))
                     .andExpect(jsonPath("$.memberName").value("Jan Novák"))
                     .andExpect(noIdentifiersInParameters());
@@ -1106,19 +1140,19 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldBindDuplicateInvitationToMemberField() throws Exception {
             doThrow(new DuplicatePendingInvitationException(new MemberId(UUID.fromString(OTHER_MEMBER_ID)), "Pátečníci"))
-                    .when(membersGroupManagementService).inviteMember(any(FreeGroupId.class), any(MemberId.class), any(MemberId.class));
+                    .when(membersGroupManagementService).inviteMembers(any(FreeGroupId.class), any(MemberId.class), anySet());
 
             mockMvc.perform(
                             post("/api/groups/{id}/invitations", GROUP_UUID)
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"memberId": "%s"}
+                                            {"memberIds": ["%s"]}
                                             """.formatted(OTHER_MEMBER_ID))
                     )
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.type").value("/errors/duplicate-pending-invitation"))
-                    .andExpect(jsonPath("$.field").value("memberId"))
+                    .andExpect(jsonPath("$.field").value("memberIds"))
                     .andExpect(jsonPath("$.memberName").value("Jan Novák"));
         }
 
@@ -1131,7 +1165,7 @@ class FreeGroupControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"memberId": "%s"}
+                                            {"memberIds": ["%s"]}
                                             """.formatted(OTHER_MEMBER_ID))
                     )
                     .andExpect(status().isForbidden());
@@ -1159,7 +1193,7 @@ class FreeGroupControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"memberId": "%s"}
+                                            {"memberIds": ["%s"]}
                                             """.formatted(OTHER_MEMBER_ID))
                     )
                     .andExpect(status().isForbidden());
@@ -1173,7 +1207,7 @@ class FreeGroupControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"memberId": "%s"}
+                                            {"memberIds": ["%s"]}
                                             """.formatted(OTHER_MEMBER_ID))
                     )
                     .andExpect(status().isUnauthorized());
@@ -1184,14 +1218,14 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldReturn404WhenGroupNotFound() throws Exception {
             doThrow(new GroupNotFoundException("Members", GROUP_ID))
-                    .when(membersGroupManagementService).inviteMember(any(FreeGroupId.class), any(MemberId.class), any(MemberId.class));
+                    .when(membersGroupManagementService).inviteMembers(any(FreeGroupId.class), any(MemberId.class), anySet());
 
             mockMvc.perform(
                             post("/api/groups/{id}/invitations", GROUP_UUID)
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"memberId": "%s"}
+                                            {"memberIds": ["%s"]}
                                             """.formatted(OTHER_MEMBER_ID))
                     )
                     .andExpect(status().isNotFound());
@@ -1545,7 +1579,7 @@ class FreeGroupControllerTest {
                     .andExpect(status().isForbidden());
             mockMvc.perform(post("/api/groups/{id}/invitations", GROUP_UUID).contentType("application/json")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("{\"memberId\": \"%s\"}".formatted(OTHER_MEMBER_ID)))
+                            .content("{\"memberIds\": [\"%s\"]}".formatted(OTHER_MEMBER_ID)))
                     .andExpect(status().isForbidden());
             mockMvc.perform(delete("/api/groups/{id}/owners/{memberId}", GROUP_UUID, UUID.fromString(MEMBER_ID))
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))

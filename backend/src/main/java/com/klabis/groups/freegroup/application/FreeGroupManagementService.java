@@ -94,9 +94,9 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
 
     @Transactional
     @Override
-    public void inviteMember(FreeGroupId id, MemberId invitedBy, MemberId target) {
+    public void inviteMembers(FreeGroupId id, MemberId invitedBy, Set<MemberId> targets) {
         FreeGroup group = loadGroup(id);
-        group.invite(invitedBy, Set.of(target));
+        group.invite(invitedBy, targets);
         freeGroupRepository.save(group);
     }
 

@@ -21,7 +21,7 @@ Guardian copies for minors are created by the notification module for every type
   - a `FreeGroupControllerTest` case for the names of all three item kinds;
   - component tests of the rows rendering the names;
   - `npm run lint` and `npm run build`.
-- [ ] 0.3 E2E setup: there is no free group feature yet. Create `free-groups.feature` with the "Not automated" header, its step definitions and API-based `Given` helpers that create a group, members and invitations. The personas are members created by the fixtures. Tomáš (ZBM9501) stays without group memberships and never becomes a last owner. Verify with the first scenario of 2.2.
+- [x] 0.3 E2E setup: there is no free group feature yet. Create `free-groups.feature` with the "Not automated" header, its step definitions and API-based `Given` helpers that create a group, members and invitations. The personas are members created by the fixtures. Tomáš (ZBM9501) stays without group memberships and never becomes a last owner. Verify with the first scenario of 2.2.
 
 ## 1. Notification types and invitation notices (first events of the free group module)
 
@@ -46,10 +46,10 @@ Guardian copies for minors are created by the notification module for every type
 
 ## 2. Inviting several members at once
 
-- [ ] 2.1 Domain and API (D1, D3): `invite` takes a set and validates all invitees before creating any. The `inviteMember` body becomes `memberIds`. Regenerate the bundle and the frontend types. Verify:
+- [x] 2.1 Domain and API (D1, D3): `invite` takes a set and validates all invitees before creating any. The `inviteMember` body becomes `memberIds`. Regenerate the bundle and the frontend types. Verify:
   - `FreeGroupTest`: three invitations; a rejection names the invalid member and nothing is created;
   - `FreeGroupControllerTest`: the new body.
-- [ ] 2.2 Frontend and E2E: multi-select in the "Pozvat člena" dialog. The picker excludes current members, owners and pending invitees (D3). Verify:
+- [x] 2.2 Frontend and E2E: multi-select in the "Pozvat člena" dialog. The picker excludes current members, owners and pending invitees (D3). Verify:
   - a component test of the dialog with one `it.each` over the excluded kinds of people;
   - `npm run lint` and `npm run build`;
   - E2E scenario "Owner invites several members at once": the owner invites two members, and one of them sees the notification in the feed and the invitation on the group list. The cancellation notice goes to "Not automated" (handler tests of 1.2).

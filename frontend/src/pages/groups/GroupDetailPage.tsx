@@ -50,6 +50,16 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     );
     const addMemberFactory = useMemo(() => createMemberFilteredFactory(currentMemberIds), [currentMemberIds]);
 
+    const unavailableForInvitationIds = useMemo(() => {
+        const ownerIds = (resourceData.owners ?? []).flatMap(o => o.memberId ? [o.memberId] : []);
+        const inviteeIds = (resourceData.pendingInvitations ?? []).flatMap(i => i.memberId ? [i.memberId] : []);
+        return [...currentMemberIds, ...ownerIds, ...inviteeIds];
+    }, [currentMemberIds, resourceData.owners, resourceData.pendingInvitations]);
+    const inviteMemberFactory = useMemo(
+        () => createMemberFilteredFactory(unavailableForInvitationIds),
+        [unavailableForInvitationIds]
+    );
+
     const group = resourceData;
     const groupActions = halResource(group);
     const addMemberAction = groupActions.template('addGroupMember');
@@ -59,7 +69,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const leaveGroupAction = groupActions.template('removeGroupMember');
 
     const addMemberDialog = useTemplateDialog({fieldsFactory: addMemberFactory});
-    const inviteMemberDialog = useTemplateDialog({fieldsFactory: addMemberFactory});
+    const inviteMemberDialog = useTemplateDialog({fieldsFactory: inviteMemberFactory});
     const addOwnerDialog = useTemplateDialog();
     const removeMemberDialog = useTemplateDialog();
     const removeOwnerDialog = useTemplateDialog();

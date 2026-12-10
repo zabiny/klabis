@@ -119,7 +119,7 @@ class FreeGroupAuthorizationIntegrationTest {
     }
 
     private void invite(Person by, Person target) {
-        groupPort.inviteMember(group.getId(), by.id(), target.id());
+        groupPort.inviteMembers(group.getId(), by.id(), Set.of(target.id()));
     }
 
     private void accept(Person target) {
@@ -149,6 +149,10 @@ class FreeGroupAuthorizationIntegrationTest {
 
     private String memberBody(Person person) {
         return "{\"memberId\": \"" + person.id().uuid() + "\"}";
+    }
+
+    private String membersBody(Person person) {
+        return "{\"memberIds\": [\"" + person.id().uuid() + "\"]}";
     }
 
     @Nested
@@ -223,16 +227,16 @@ class FreeGroupAuthorizationIntegrationTest {
         @Test
         @DisplayName("owner invites, outsider is rejected")
         void ownerAllowedOutsiderRejected() throws Exception {
-            call(outsider, HttpMethod.POST, "/api/groups/{id}/invitations", memberBody(candidate))
+            call(outsider, HttpMethod.POST, "/api/groups/{id}/invitations", membersBody(candidate))
                     .andExpect(status().isForbidden());
-            call(owner, HttpMethod.POST, "/api/groups/{id}/invitations", memberBody(candidate))
+            call(owner, HttpMethod.POST, "/api/groups/{id}/invitations", membersBody(candidate))
                     .andExpect(status().isNoContent());
         }
 
         @Test
         @DisplayName("a non-owner member cannot invite")
         void memberRejected() throws Exception {
-            call(member, HttpMethod.POST, "/api/groups/{id}/invitations", memberBody(candidate))
+            call(member, HttpMethod.POST, "/api/groups/{id}/invitations", membersBody(candidate))
                     .andExpect(status().isForbidden());
         }
     }

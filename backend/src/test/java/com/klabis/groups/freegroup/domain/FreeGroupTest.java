@@ -417,6 +417,31 @@ class FreeGroupTest {
         }
 
         @Test
+        @DisplayName("should create a pending invitation for each of three invitees")
+        void shouldCreateInvitationsForAllInvitees() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            MemberId third = new MemberId(UUID.randomUUID());
+
+            group.invite(CREATOR, Set.of(OTHER_MEMBER, ANOTHER_MEMBER, third));
+
+            assertThat(group.getPendingInvitations())
+                    .extracting(Invitation::getInvitedMember)
+                    .containsExactlyInAnyOrder(OTHER_MEMBER, ANOTHER_MEMBER, third);
+        }
+
+        @Test
+        @DisplayName("should name the invalid invitee and create no invitation when one of several is invalid")
+        void shouldCreateNothingWhenOneInviteeIsInvalid() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+
+            assertThatThrownBy(() -> group.invite(CREATOR, Set.of(OTHER_MEMBER, ANOTHER_MEMBER, CREATOR)))
+                    .isInstanceOfSatisfying(CannotInviteExistingMemberException.class,
+                            ex -> assertThat(ex.getMemberId()).isEqualTo(CREATOR));
+
+            assertThat(group.getPendingInvitations()).isEmpty();
+        }
+
+        @Test
         @DisplayName("should throw when inviting an existing member")
         void shouldThrowWhenInvitingExistingMember() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));

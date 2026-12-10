@@ -33,7 +33,7 @@ class FreeGroupErrorTypesTest {
 
         expected.forEach((type, error) -> {
             assertThat(error.errorType()).isEqualTo(type);
-            assertThat(error.field()).isEqualTo("memberId");
+            assertThat(error.field()).isEqualTo(type.equals("cannot-promote-non-member-to-owner") ? "memberId" : "memberIds");
             assertThat(error.messageParameters()).containsOnly(Map.entry("groupName", GROUP));
         });
         assertThat(new CannotPromoteNonMemberToOwnerException(MEMBER, GROUP)).isInstanceOf(ConflictException.class);
@@ -42,7 +42,7 @@ class FreeGroupErrorTypesTest {
     @Test
     @DisplayName("bound fields exist as properties of the invite and add-owner requests")
     void boundFieldsAreRequestProperties() throws Exception {
-        assertThat(recordComponents("com.klabis.common.groups.infrastructure.restapi.InviteMemberRequest")).contains("memberId");
+        assertThat(recordComponents("com.klabis.common.groups.infrastructure.restapi.InviteMembersRequest")).contains("memberIds");
         assertThat(recordComponents("com.klabis.common.groups.infrastructure.restapi.AddOwnerRequest")).contains("memberId");
     }
 

@@ -407,8 +407,8 @@ paths:
     post:
       operationId: inviteMember
       tags: [Groups]
-      summary: Invite a member to a members group (owner only)
-      description: Creates a pending invitation. Requires GROUPS:OWNER over this group (held by its owners).
+      summary: Invite members to a members group (owner only)
+      description: Creates a pending invitation for each listed member, or none if any of them cannot be invited. Requires GROUPS:OWNER over this group (held by its owners).
       security:
         - KlabisAuth: [MEMBERS]
       x-klabis-authority: GROUPS_OWNER
@@ -422,7 +422,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InviteMemberRequest'
+              $ref: '#/components/schemas/InviteMembersRequest'
       responses:
         '204':
           description: Invitation created
@@ -1097,13 +1097,17 @@ components:
           format: uuid
           x-hal-input-type: MemberId
 
-    InviteMemberRequest:
+    InviteMembersRequest:
       type: object
-      required: [memberId]
+      required: [memberIds]
       properties:
-        memberId:
-          type: string
-          format: uuid
+        memberIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
           x-hal-input-type: MemberId
 
     CancelInvitationRequest:
@@ -1245,6 +1249,10 @@ components:
         invitedBy:
           type: string
           format: uuid
+        memberId:
+          type: string
+          format: uuid
+          description: Id of the invited member. Filled in the group detail.
         firstName:
           type: string
           description: First name of the invited member. Filled in the group detail.

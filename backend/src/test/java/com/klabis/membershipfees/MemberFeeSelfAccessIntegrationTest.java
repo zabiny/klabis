@@ -143,7 +143,7 @@ class MemberFeeSelfAccessIntegrationTest {
 
     private void groupOwnerDelegates(Set<Authority> delegated) {
         FreeGroup group = freeGroupPort.createGroup("Přátelé", groupOwner.getId(), delegated);
-        freeGroupPort.inviteMember(group.getId(), groupOwner.getId(), groupMember.getId());
+        freeGroupPort.inviteMembers(group.getId(), groupOwner.getId(), Set.of(groupMember.getId()));
         InvitationId invitation = freeGroupPort.getGroup(group.getId()).getPendingInvitations().stream()
                 .filter(inv -> inv.isForMember(groupMember.getId()))
                 .findFirst().orElseThrow().getId();

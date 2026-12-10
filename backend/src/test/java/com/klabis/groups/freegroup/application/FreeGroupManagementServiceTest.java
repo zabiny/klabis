@@ -315,7 +315,7 @@ class FreeGroupManagementServiceTest {
     }
 
     @Nested
-    @DisplayName("inviteMember()")
+    @DisplayName("inviteMembers()")
     class InviteMemberMethod {
 
         @Test
@@ -325,7 +325,7 @@ class FreeGroupManagementServiceTest {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.inviteMember(GROUP_ID, CREATOR, OTHER_MEMBER);
+            service.inviteMembers(GROUP_ID, CREATOR, Set.of(OTHER_MEMBER));
 
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
@@ -337,7 +337,7 @@ class FreeGroupManagementServiceTest {
         void shouldThrowWhenGroupNotFound() {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.inviteMember(GROUP_ID, CREATOR, OTHER_MEMBER))
+            assertThatThrownBy(() -> service.inviteMembers(GROUP_ID, CREATOR, Set.of(OTHER_MEMBER)))
                     .isInstanceOf(GroupNotFoundException.class);
         }
     }

@@ -90,6 +90,20 @@ const buildPendingInvitation = (overrides?: Record<string, unknown>) => ({
     ...overrides,
 });
 
+const inviteMembersTemplate = () => mockHalFormsTemplate({
+    title: 'Pozvat člena',
+    method: 'POST',
+    target: '/api/groups/group-1/invitations',
+    properties: [{
+        name: 'memberIds',
+        prompt: 'Členové',
+        type: 'MemberId',
+        multi: true,
+        required: true,
+        options: {link: {href: '/api/members/options'}},
+    }],
+});
+
 describe('GroupDetailPage', () => {
     let writeCalls: ReturnType<typeof stubFetch>['writeCalls'];
 
@@ -339,6 +353,48 @@ describe('GroupDetailPage', () => {
             expect(await screen.findByTestId('modal-title')).toHaveTextContent('Pozvat člena');
             expect(await screen.findByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
             expect(screen.queryByRole('option', {name: 'Petr Svoboda'})).not.toBeInTheDocument();
+        });
+
+        const excludedKinds: [string, Record<string, unknown>, string][] = [
+            ['a member', {members: [buildMember({memberId: 'member-1'})]}, 'Petr Svoboda'],
+            ['an owner', {owners: [buildOwner({memberId: 'member-1'})]}, 'Petr Svoboda'],
+            [
+                'a pending invitee',
+                {pendingInvitations: [buildPendingInvitation({memberId: 'member-1'})]},
+                'Petr Svoboda',
+            ],
+        ];
+
+        it.each(excludedKinds)('the invite picker does not offer %s', async (_kind, groupOverrides, excludedName) => {
+            const user = userEvent.setup();
+            renderPage(buildGroupDetail({
+                ...groupOverrides,
+                _templates: {inviteMember: inviteMembersTemplate()},
+            }));
+            await user.click(screen.getByRole('button', {name: /pozvat člena/i}));
+            await user.click(await screen.findByRole('button', {name: /přidat/i}));
+
+            expect(await screen.findByRole('option', {name: 'Jana Nováková'})).toBeInTheDocument();
+            expect(screen.queryByRole('option', {name: excludedName})).not.toBeInTheDocument();
+        });
+
+        it('submits every selected member in one request', async () => {
+            const user = userEvent.setup();
+            renderPage(buildGroupDetail({_templates: {inviteMember: inviteMembersTemplate()}}));
+            await user.click(screen.getByRole('button', {name: /pozvat člena/i}));
+
+            const addRow = await screen.findByRole('button', {name: /přidat/i});
+            await user.click(addRow);
+            await user.click(addRow);
+            const selects = await screen.findAllByRole('combobox');
+            expect(selects).toHaveLength(2);
+            await user.selectOptions(selects[0], 'member-2');
+            await user.selectOptions(selects[1], 'member-3');
+            await user.click(screen.getByRole('button', {name: /odeslat|potvrdit|uložit/i}));
+
+            await waitFor(() => expect(writeCalls()).toHaveLength(1));
+            expect(writeCalls()[0][0]).toBe('/api/groups/group-1/invitations');
+            expect(JSON.parse((writeCalls()[0][1] as RequestInit).body as string)).toEqual({memberIds: ['member-2', 'member-3']});
         });
     });
 });

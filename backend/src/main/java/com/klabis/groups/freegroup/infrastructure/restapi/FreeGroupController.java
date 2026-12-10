@@ -40,9 +40,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -154,10 +156,13 @@ class FreeGroupController implements GroupsApi {
     }
 
     @Override
-    public ResponseEntity<Void> inviteMember(UUID id, InviteMemberRequest request, @ActingMember MemberId actingMember) {
+    public ResponseEntity<Void> inviteMember(UUID id, InviteMembersRequest request, @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.inviteMember(groupId, actingMember, new MemberId(request.memberId()));
+        Set<MemberId> invitees = request.memberIds().stream()
+                .map(MemberId::new)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        membersGroupManagementService.inviteMembers(groupId, actingMember, invitees);
         return ResponseEntity.noContent().build();
     }
 
@@ -243,6 +248,7 @@ class FreeGroupController implements GroupsApi {
                 .groupName(group.getName())
                 .invitationId(invitation.getId().value())
                 .invitedBy(invitation.getInvitedBy().uuid())
+                .memberId(invitation.getInvitedMember().uuid())
                 .firstName(invitedMember == null ? null : invitedMember.firstName())
                 .lastName(invitedMember == null ? null : invitedMember.lastName())
                 .delegatedAuthorities(DelegatedAuthorities.toWire(group.delegatedAuthorities()))
@@ -265,7 +271,7 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
 
     private List<Affordance> selfLinkAffordances(FreeGroup group) {
         UUID id = group.getId().uuid();
-        Map<String, HalFormsOptionsDef> memberIdOptions = Map.of("memberId",
+        Map<String, HalFormsOptionsDef> memberIdOptions = Map.of("memberIds",
                 HalFormsOptionsDef.remote(methodOn(MembersApi.class).listMemberOptions()));
         Map<String, HalFormsOptionsDef> currentMemberOptions = Map.of("memberId",
                 HalFormsOptionsDef.remote(methodOn(GroupMemberOptionsApi.class).listGroupMemberOptions(id, GroupRole.MEMBER)));

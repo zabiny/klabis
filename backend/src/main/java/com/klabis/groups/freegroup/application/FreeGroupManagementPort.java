@@ -29,7 +29,7 @@ public interface FreeGroupManagementPort {
 
     void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember);
 
-    void inviteMember(FreeGroupId id, MemberId invitedBy, MemberId target);
+    void inviteMembers(FreeGroupId id, MemberId invitedBy, Set<MemberId> targets);
 
     void acceptInvitation(FreeGroupId id, InvitationId invitationId, MemberId acceptingMember);
 
