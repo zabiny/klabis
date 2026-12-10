@@ -15,6 +15,8 @@ import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
 import {DelegatedAuthoritiesNotice, DelegatedAuthoritiesReadOnly} from '../../components/groups/DelegatedAuthorities.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
+import {matchesNameSearch} from '../../utils/nameSearch.ts';
 
 const fullName = ({firstName, lastName}: {firstName?: string; lastName?: string}): string =>
     [firstName, lastName].filter(Boolean).join(' ');
@@ -37,7 +39,18 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
 
     const editTemplate = resourceData._templates?.updateGroup ?? null;
 
+    const [memberSearch, setMemberSearch] = useState('');
+    const [invitationSearch, setInvitationSearch] = useState('');
+
     const pendingInvitations = resourceData.pendingInvitations ?? [];
+    const visibleInvitations = useMemo(
+        () => (resourceData.pendingInvitations ?? []).filter(i => matchesNameSearch(invitationSearch, i.firstName, i.lastName)),
+        [resourceData.pendingInvitations, invitationSearch]
+    );
+    const visibleMembers = useMemo(
+        () => (resourceData.members ?? []).filter(m => matchesNameSearch(memberSearch, m.firstName, m.lastName)),
+        [resourceData.members, memberSearch]
+    );
 
     const currentMemberIds = useMemo(
         () => (resourceData.members ?? []).flatMap(m => m.memberId ? [m.memberId] : []),
@@ -210,8 +223,17 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                     <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">
                         {labels.sections.pendingInvitations}
                     </h3>
+                    <div className="mb-4">
+                        <FulltextSearchInput
+                            value={invitationSearch}
+                            onChange={setInvitationSearch}
+                            placeholder={labels.groupSearch.placeholder}
+                            ariaLabel={labels.groupSearch.searchInvitations}
+                            minChars={1}
+                        />
+                    </div>
                     <ul className="flex flex-col gap-2">
-                        {pendingInvitations.map((invitation) => {
+                        {visibleInvitations.map((invitation) => {
                             const cancelInvitationAction = halResource(invitation).template('cancelInvitation');
                             return (
                                 <li key={invitation.invitationId} className="flex items-center justify-between text-sm text-text-primary">
@@ -264,9 +286,19 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                     </div>
                 </div>
 
+                {(resourceData.members ?? []).length > 0 && (
+                    <FulltextSearchInput
+                        value={memberSearch}
+                        onChange={setMemberSearch}
+                        placeholder={labels.groupSearch.placeholder}
+                        ariaLabel={labels.groupSearch.searchMembers}
+                        minChars={1}
+                    />
+                )}
+
                 <GroupMembersTable
                     emptyMessage="Skupina nemá žádné členy."
-                    members={(resourceData.members ?? []).map((member) => {
+                    members={visibleMembers.map((member) => {
                         const removeMemberAction = halResource(member).template('removeGroupMember');
                         return {
                             memberId: member.memberId ?? '',

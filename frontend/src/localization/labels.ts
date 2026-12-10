@@ -927,6 +927,12 @@ export const labels = {
         CR: 'ČR',
     } as Record<string, string>,
 
+    groupSearch: {
+        searchMembers: 'Hledat člena skupiny',
+        searchInvitations: 'Hledat v pozvánkách',
+        placeholder: 'Hledat podle jména',
+    },
+
     trainingGroupMembership: {
         searchTrainees: 'Hledat trenovaného člena',
         searchTraineesPlaceholder: 'Hledat podle jména',

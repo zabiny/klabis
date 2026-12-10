@@ -121,7 +121,7 @@ Guardian copies for minors are created by the notification module for every type
 
 ## 7. Search in the member and invitation lists
 
-- [ ] 7.1 Frontend: search fields above the member list and above the pending invitation list of the free group detail. They filter by the first and last names from the items through the shared `utils/nameSearch` helper (D4), whose matching rules `nameSearch.test.ts` already covers. Verify with one wiring test per list (type, narrow, clear), then run `npm run lint` and `npm run build`.
+- [x] 7.1 Frontend: search fields above the member list and above the pending invitation list of the free group detail. They filter by the first and last names from the items through the shared `utils/nameSearch` helper (D4), whose matching rules `nameSearch.test.ts` already covers. Verify with one wiring test per list (type, narrow, clear), then run `npm run lint` and `npm run build`.
 
 ## 8. Verification
 
