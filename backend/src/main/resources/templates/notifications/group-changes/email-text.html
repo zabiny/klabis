@@ -3,5 +3,9 @@
     <span th:if="${change == 'INVITATION_CANCELLED_AUTOMATICALLY'}"><span th:text="${memberName}">Jan Novák</span>: Pozvánka zanikla, protože člen byl deaktivován.</span>
     <span th:if="${change == 'INVITATION_ACCEPTED'}"><span th:text="${memberName}">Jan Novák</span> přijal(a) pozvánku do skupiny <span th:text="${groupName}">Štafety</span>.</span>
     <span th:if="${change == 'INVITATION_REJECTED'}"><span th:text="${memberName}">Jan Novák</span> odmítl(a) pozvánku do skupiny <span th:text="${groupName}">Štafety</span>.</span>
-    <span th:if="${change == 'INVITATION_REJECTED' and reason != null and !#strings.isEmpty(reason)}">Důvod: <span th:text="${reason}">důvod</span>.</span></p>
+    <span th:if="${change == 'INVITATION_REJECTED' and reason != null and !#strings.isEmpty(reason)}">Důvod: <span th:text="${reason}">důvod</span>.</span>
+    <span th:if="${change == 'MEMBER_REMOVED' and addressedIsMember}">Byl(a) jste odebrán(a) ze skupiny <span th:text="${groupName}">Štafety</span>.</span>
+    <span th:if="${change == 'MEMBER_REMOVED' and !addressedIsMember}"><span th:text="${memberName}">Jan Novák</span> byl(a) odebrán(a) ze skupiny <span th:text="${groupName}">Štafety</span>.</span>
+    <span th:if="${change == 'MEMBER_LEFT'}"><span th:text="${memberName}">Jan Novák</span> opustil(a) skupinu <span th:text="${groupName}">Štafety</span>.</span>
+    <span th:if="${(change == 'MEMBER_REMOVED' or change == 'MEMBER_LEFT') and reason != null and !#strings.isEmpty(reason)}">Důvod: <span th:text="${reason}">důvod</span>.</span></p>
 <p><a th:href="${link}" th:text="${link}">odkaz</a></p>

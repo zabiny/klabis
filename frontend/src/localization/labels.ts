@@ -738,6 +738,8 @@ export const labels = {
         minorCount: 'Počet nezletilých',
         ageRange: 'Věkové rozmezí',
         reason: 'Důvod zrušení (volitelné)',
+        removalReason: 'Důvod odebrání (volitelné)',
+        leaveReason: 'Důvod odchodu (volitelné)',
         delegatedAuthorities: 'Oprávnění vlastníků nad členy',
         color: 'Barva',
         sortOrder: 'Pořadí',

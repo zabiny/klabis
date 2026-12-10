@@ -286,6 +286,35 @@ describe('GroupDetailPage', () => {
         expect((writeCalls()[0][1] as RequestInit).method).toBe('DELETE');
     });
 
+    it('offers an optional removal reason and sends it as the DELETE body', async () => {
+        const user = userEvent.setup();
+        const member = buildMember({
+            _templates: {removeGroupMember: confirmTemplate({title: 'Odebrat člena'})},
+        });
+        renderPage(buildGroupDetail({members: [member]}));
+        await user.click(screen.getByRole('button', {name: /odebrat/i}));
+        await user.type(await screen.findByRole('textbox', {name: 'Důvod odebrání (volitelné)'}), 'Neplatí příspěvky');
+        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        expect(JSON.parse((writeCalls()[0][1] as RequestInit).body as string)).toEqual({reason: 'Neplatí příspěvky'});
+    });
+
+    it('removes the member without a reason when the field stays empty', async () => {
+        const user = userEvent.setup();
+        const member = buildMember({
+            _templates: {removeGroupMember: confirmTemplate({title: 'Odebrat člena'})},
+        });
+        renderPage(buildGroupDetail({members: [member]}));
+        await user.click(screen.getByRole('button', {name: /odebrat/i}));
+        await screen.findByRole('textbox', {name: 'Důvod odebrání (volitelné)'});
+        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        const body = (writeCalls()[0][1] as RequestInit).body;
+        expect(body ? JSON.parse(body as string).reason : undefined).toBeFalsy();
+    });
+
     it('shows empty state message when no members', () => {
         renderPage(buildGroupDetail({members: []}));
         expect(screen.getByText('Skupina nemá žádné členy.')).toBeInTheDocument();

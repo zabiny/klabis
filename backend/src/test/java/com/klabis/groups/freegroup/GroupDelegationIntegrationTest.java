@@ -213,7 +213,7 @@ class GroupDelegationIntegrationTest {
         FreeGroup group = groupWithMembers(Set.of(Authority.MEMBERS_EDIT_PROFILE), member);
         patchPhone(owner, member).andExpect(status().isNoContent());
 
-        groupPort.removeMember(group.getId(), member.id(), member.id());
+        groupPort.removeMember(group.getId(), member.id(), member.id(), null);
 
         patchPhone(owner, member).andExpect(status().isForbidden());
         getMember(owner, member).andExpect(jsonPath("$._templates.updateMember").doesNotExist());

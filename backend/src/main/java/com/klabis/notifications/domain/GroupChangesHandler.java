@@ -48,6 +48,29 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
                 .toList();
     }
 
+    /**
+     * The removed member hears about it too, even though they can no longer open the group.
+     */
+    public List<GroupChangeNotification> onMemberRemoved(UUID group, String groupName, MemberId member,
+                                                         @Nullable MemberId actor, @Nullable String reason,
+                                                         Set<MemberId> owners, Instant occurredAt) {
+        Set<MemberId> recipients = new LinkedHashSet<>(owners);
+        recipients.add(member);
+        return recipientsExcept(recipients, actor).stream()
+                .map(recipient -> new GroupChangeNotification(recipient.toUserId(), occurredAt,
+                        Change.MEMBER_REMOVED, group, groupName, member, reason))
+                .toList();
+    }
+
+    public List<GroupChangeNotification> onMemberLeft(UUID group, String groupName, MemberId member,
+                                                      @Nullable String reason, Set<MemberId> owners,
+                                                      Instant occurredAt) {
+        return owners.stream()
+                .map(owner -> new GroupChangeNotification(owner.toUserId(), occurredAt, Change.MEMBER_LEFT, group,
+                        groupName, member, reason))
+                .toList();
+    }
+
     private static Set<MemberId> recipientsExcept(Set<MemberId> recipients, @Nullable MemberId actor) {
         Set<MemberId> result = new LinkedHashSet<>(recipients);
         result.remove(actor);

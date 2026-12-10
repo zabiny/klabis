@@ -28,7 +28,7 @@ public interface FreeGroupManagementPort {
 
     void removeOwner(FreeGroupId id, MemberId memberId);
 
-    void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember);
+    void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember, @Nullable String reason);
 
     void inviteMembers(FreeGroupId id, MemberId invitedBy, Set<MemberId> targets);
 

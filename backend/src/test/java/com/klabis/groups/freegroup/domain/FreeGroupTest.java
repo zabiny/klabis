@@ -7,6 +7,7 @@ import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
+import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -232,6 +233,55 @@ class FreeGroupTest {
     @Nested
     @DisplayName("removeMember()")
     class RemoveMemberMethod {
+
+        @Test
+        @DisplayName("removeMember by another member registers MemberRemoved with actor, reason and owners")
+        void removalRegistersMemberRemoved() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.clearDomainEvents();
+
+            group.removeMember(OTHER_MEMBER, CREATOR, "Neaktivní");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupMembershipChangedEvent.MemberRemoved.class, e -> {
+                        assertThat(e.member()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.actor()).isEqualTo(CREATOR);
+                        assertThat(e.reason()).isEqualTo("Neaktivní");
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                        assertThat(e.group()).isEqualTo(group.getId());
+                    });
+        }
+
+        @Test
+        @DisplayName("removeMember by the member themselves registers MemberLeft")
+        void leavingRegistersMemberLeft() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.clearDomainEvents();
+
+            group.removeMember(OTHER_MEMBER, OTHER_MEMBER, "Stěhuji se");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupMembershipChangedEvent.MemberLeft.class, e -> {
+                        assertThat(e.member()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.reason()).isEqualTo("Stěhuji se");
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                    });
+        }
+
+        @Test
+        @DisplayName("a refused removal registers no event")
+        void refusedRemovalRegistersNothing() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.clearDomainEvents();
+
+            assertThatThrownBy(() -> group.removeMember(OTHER_MEMBER, CREATOR, null))
+                    .isInstanceOf(RuntimeException.class);
+
+            assertThat(group.getDomainEvents()).isEmpty();
+        }
 
         @Test
         @DisplayName("should remove non-owner member from group")

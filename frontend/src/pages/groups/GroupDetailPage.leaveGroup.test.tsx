@@ -214,6 +214,29 @@ describe('GroupDetailPage — member leaves the free group', () => {
         await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/groups$/));
     });
 
+    it('offers an optional leaving reason and sends it as the DELETE body', async () => {
+        const user = userEvent.setup();
+        renderPage(buildGroupDetail({_templates: {removeGroupMember: leaveTemplate()}}));
+        await user.click(screen.getByRole('button', {name: /opustit skupinu/i}));
+        await user.type(await screen.findByRole('textbox', {name: 'Důvod odchodu (volitelné)'}), 'Stěhuji se');
+        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        expect(JSON.parse((writeCalls()[0][1] as RequestInit).body as string)).toEqual({reason: 'Stěhuji se'});
+    });
+
+    it('leaves without a reason when the field stays empty', async () => {
+        const user = userEvent.setup();
+        renderPage(buildGroupDetail({_templates: {removeGroupMember: leaveTemplate()}}));
+        await user.click(screen.getByRole('button', {name: /opustit skupinu/i}));
+        await screen.findByRole('textbox', {name: 'Důvod odchodu (volitelné)'});
+        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        const body = (writeCalls()[0][1] as RequestInit).body;
+        expect(body ? JSON.parse(body as string).reason : undefined).toBeFalsy();
+    });
+
     it('does not navigate away when the leave is cancelled', async () => {
         const user = userEvent.setup();
         renderPage(buildGroupDetail({_templates: {removeGroupMember: leaveTemplate()}}));

@@ -308,6 +308,13 @@ paths:
           schema:
             type: string
             format: uuid
+      requestBody:
+        required: false
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveGroupMemberRequest'
       responses:
         '204':
           description: Member removed
@@ -1118,6 +1125,13 @@ components:
           x-hal-input-type: MemberId
 
     CancelInvitationRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+
+    RemoveGroupMemberRequest:
       type: object
       properties:
         reason:

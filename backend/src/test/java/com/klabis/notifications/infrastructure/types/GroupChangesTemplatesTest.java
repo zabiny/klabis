@@ -162,6 +162,49 @@ class GroupChangesTemplatesTest {
         assertThat(rendered.text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
     }
 
+    private GroupChangeNotification membershipChange(boolean removed) {
+        return removed
+                ? handler.onMemberRemoved(GROUP, "Štafety", INVITEE, null, "Moje důvody", Set.of(OWNER), NOW).stream()
+                        .filter(n -> n.getRecipient().equals(OWNER.toUserId())).findFirst().orElseThrow()
+                : handler.onMemberLeft(GROUP, "Štafety", INVITEE, "Moje důvody", Set.of(OWNER), NOW).getFirst();
+    }
+
+    @ParameterizedTest(name = "{0}, removed={1}")
+    @MethodSource("channelsAndAnswers")
+    @DisplayName("names the member and the group for a removed and a left member; reason only in feed and e-mail")
+    void membershipTexts(NotificationChannel channel, boolean removed) {
+        RenderedNotification rendered = renderer.render(membershipChange(removed), channel,
+                "https://klabis.example.org");
+
+        assertThat(rendered.title()).contains("Štafety");
+        assertThat(rendered.text()).contains("Jan Novák").contains("Štafety")
+                .contains(removed ? "odebrán(a)" : "opustil(a)");
+        assertThat(rendered.text().contains("Moje důvody")).isEqualTo(channel != NotificationChannel.PUSH);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("channelsAndReasonVisibility")
+    @DisplayName("the removed member is addressed in second person, reason only in feed and e-mail")
+    void removedMemberIsAddressedDirectly(NotificationChannel channel, boolean reasonShown) {
+        GroupChangeNotification forRemoved = handler
+                .onMemberRemoved(GROUP, "Štafety", INVITEE, OWNER, "Moje důvody", Set.of(OWNER), NOW).stream()
+                .filter(n -> n.getRecipient().equals(INVITEE.toUserId())).findFirst().orElseThrow();
+
+        RenderedNotification rendered = renderer.render(forRemoved, channel, "https://klabis.example.org");
+
+        assertThat(rendered.text()).contains("Byl(a) jste odebrán(a) ze skupiny").doesNotContain("Jan Novák");
+        assertThat(rendered.text().contains("Moje důvody")).isEqualTo(reasonShown);
+    }
+
+    @Test
+    @DisplayName("e-mail about a removal links to the group list, about leaving to the group detail")
+    void membershipLinks() {
+        assertThat(renderer.render(membershipChange(true), NotificationChannel.EMAIL, "https://klabis.example.org")
+                .text()).contains("href=\"https://klabis.example.org/groups\"");
+        assertThat(renderer.render(membershipChange(false), NotificationChannel.EMAIL, "https://klabis.example.org")
+                .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
+    }
+
     @Test
     @DisplayName("all six templates exist")
     void templatesExist() {

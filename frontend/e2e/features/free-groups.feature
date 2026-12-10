@@ -5,6 +5,7 @@
 # - Inviter and owners shown on the pending invitation: asserted by the frontend `GroupsPage.rejectInvitation.test`.
 # - Owners are notified when an invitation is accepted: asserted by the backend `GroupChangesHandlerTest`.
 # - Names of members, owners and pending invitees in the group detail: asserted by `FreeGroupControllerTest` (names of all three item kinds) and `GroupDetailPage.test` (rows render the names).
+# - Removal of a member with a reason and its notices: asserted by `FreeGroupControllerTest`, `FreeGroupTest`, `GroupChangesHandlerTest` and `GroupDetailPage.test.tsx`.
 @spec:user-groups
 Feature: Free groups
   Club members form free groups; owners invite other members, who learn about the invitation and answer it.
@@ -26,3 +27,11 @@ Feature: Free groups
       And Jan has invited Eva to the free group "Štafety"
       When Eva rejects the invitation to the free group "Štafety" with the reason "Nemám čas"
       Then Jan is notified that Eva rejected the invitation to the free group "Štafety" with the reason "Nemám čas"
+
+  Rule: Members can leave a free group and tell the owners why
+
+    Scenario: Owner learns why a member left the group
+      Given Jan owns the free group "Trail"
+      And Eva is a member of the free group "Trail"
+      When Eva leaves the free group "Trail" with the reason "Stěhuji se"
+      Then Jan is notified that Eva left the free group "Trail" with the reason "Stěhuji se"

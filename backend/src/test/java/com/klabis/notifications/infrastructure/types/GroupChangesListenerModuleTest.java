@@ -6,6 +6,7 @@ import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.email.EmailService;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
+import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -65,6 +66,20 @@ class GroupChangesListenerModuleTest {
         FreeGroupInvitationEvent event = new FreeGroupInvitationEvent.Cancelled(
                 new FreeGroupId(UUID.randomUUID()), "Štafety", new MemberId(UUID.randomUUID()), null, null,
                 Set.of(OWNER));
+
+        scenario.publish(event)
+                .andWaitForStateChange(() -> notificationRepository.findAll(
+                        NotificationFilter.all().withRecipient(OWNER.toUserId())), stored -> !stored.isEmpty())
+                .andVerify(stored -> assertThat(stored).singleElement()
+                        .isInstanceOf(GroupChangeNotification.class));
+    }
+
+    @Test
+    @DisplayName("a published membership event creates a stored notification for the owner")
+    void publishedMembershipEventCreatesNotification(Scenario scenario) {
+        FreeGroupMembershipChangedEvent event = new FreeGroupMembershipChangedEvent.MemberLeft(
+                new FreeGroupId(UUID.randomUUID()), "Štafety", new MemberId(UUID.randomUUID()), null,
+                Set.of(OWNER), null);
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(

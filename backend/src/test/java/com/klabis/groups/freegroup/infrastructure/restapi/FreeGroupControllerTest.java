@@ -851,6 +851,38 @@ class FreeGroupControllerTest {
         }
 
         @Test
+        @DisplayName("should pass the reason from the optional body to the service")
+        @WithGroupOwner
+        void shouldPassReasonFromBody() throws Exception {
+            MemberId owner = new MemberId(UUID.fromString(MEMBER_ID));
+
+            mockMvc.perform(
+                            delete("/api/groups/{id}/members/{memberId}", GROUP_UUID, UUID.fromString(OTHER_MEMBER_ID))
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"reason": "Neaktivní"}
+                                            """)
+                    )
+                    .andExpect(status().isNoContent());
+            verify(membersGroupManagementService).removeMember(GROUP_ID, new MemberId(UUID.fromString(OTHER_MEMBER_ID)),
+                    owner, "Neaktivní");
+        }
+
+        @Test
+        @DisplayName("should return 400 when the reason is longer than 500 characters")
+        @WithGroupOwner
+        void shouldRejectTooLongReason() throws Exception {
+            mockMvc.perform(
+                            delete("/api/groups/{id}/members/{memberId}", GROUP_UUID, UUID.fromString(OTHER_MEMBER_ID))
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"reason\": \"" + "x".repeat(501) + "\"}")
+                    )
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
         @DisplayName("should pass the caller through as both the target and the acting member when leaving")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldReturn204WhenMemberLeavesGroup() throws Exception {
@@ -861,7 +893,7 @@ class FreeGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isNoContent());
-            verify(membersGroupManagementService).removeMember(GROUP_ID, self, self);
+            verify(membersGroupManagementService).removeMember(GROUP_ID, self, self, null);
         }
 
         @Test
@@ -869,7 +901,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldReturn403WhenNotOwner() throws Exception {
             doThrow(new InsufficientAuthorityException("GROUPS:OWNER"))
-                    .when(membersGroupManagementService).removeMember(any(FreeGroupId.class), any(MemberId.class), any(MemberId.class));
+                    .when(membersGroupManagementService).removeMember(any(FreeGroupId.class), any(MemberId.class), any(MemberId.class), any());
 
             mockMvc.perform(
                             delete("/api/groups/{id}/members/{memberId}", GROUP_UUID, UUID.fromString(MEMBER_ID))
@@ -894,7 +926,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn404WhenGroupNotFound() throws Exception {
             doThrow(new GroupNotFoundException("Members", GROUP_ID))
-                    .when(membersGroupManagementService).removeMember(any(FreeGroupId.class), any(MemberId.class), any(MemberId.class));
+                    .when(membersGroupManagementService).removeMember(any(FreeGroupId.class), any(MemberId.class), any(MemberId.class), any());
 
             mockMvc.perform(
                             delete("/api/groups/{id}/members/{memberId}", GROUP_UUID, UUID.randomUUID())

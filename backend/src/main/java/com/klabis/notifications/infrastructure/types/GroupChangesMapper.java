@@ -58,6 +58,7 @@ class GroupChangesMapper implements
     public Map<String, Object> templateVariables(GroupChangeNotification notification) {
         Map<String, Object> variables = new HashMap<>();
         variables.put("change", notification.getChange().name());
+        variables.put("addressedIsMember", notification.getRecipient().equals(notification.getMember().toUserId()));
         variables.put("memberName", memberName(notification.getMember()));
         variables.put("groupName", notification.getGroupName());
         variables.put("reason", notification.getReason());
@@ -66,6 +67,9 @@ class GroupChangesMapper implements
 
     @Override
     public Optional<Link> link(GroupChangeNotification notification) {
+        if (notification.getChange() == GroupChangeNotification.Change.MEMBER_REMOVED) {
+            return Optional.of(linkTo(methodOn(GroupsApi.class).listGroups(null)).withSelfRel());
+        }
         return Optional.of(linkTo(methodOn(GroupsApi.class).getGroup(notification.getGroup(), null))
                 .withSelfRel());
     }

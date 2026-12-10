@@ -2,6 +2,7 @@ package com.klabis.notifications.infrastructure.types;
 
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
+import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.members.MemberId;
 import com.klabis.notifications.application.NotificationPort;
 import com.klabis.notifications.domain.GroupChangeNotification;
@@ -80,6 +81,37 @@ class GroupChangesListenerTest {
         verify(notificationPort, times(3)).notify(captor.capture());
         assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getRecipient)
                 .containsExactlyInAnyOrder(o1.toUserId(), o2.toUserId(), inviter.toUserId());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getReason).containsOnly("důvod");
+    }
+
+    @Test
+    @DisplayName("removal notifies the removed member and the owners except the actor")
+    void removed() {
+        MemberId removed = new MemberId(UUID.randomUUID());
+        listener.on(new FreeGroupMembershipChangedEvent.MemberRemoved(group, "Štafety", removed, o1, Set.of(o1, o2),
+                "důvod"));
+
+        ArgumentCaptor<GroupChangeNotification> captor = ArgumentCaptor.forClass(GroupChangeNotification.class);
+        verify(notificationPort, times(2)).notify(captor.capture());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrder(removed.toUserId(), o2.toUserId());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getChange)
+                .containsOnly(GroupChangeNotification.Change.MEMBER_REMOVED);
+    }
+
+    @Test
+    @DisplayName("leaving notifies the owners with the reason")
+    void left() {
+        MemberId leaver = new MemberId(UUID.randomUUID());
+        listener.on(new FreeGroupMembershipChangedEvent.MemberLeft(group, "Štafety", leaver, leaver, Set.of(o1, o2),
+                "důvod"));
+
+        ArgumentCaptor<GroupChangeNotification> captor = ArgumentCaptor.forClass(GroupChangeNotification.class);
+        verify(notificationPort, times(2)).notify(captor.capture());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrder(o1.toUserId(), o2.toUserId());
+        assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getChange)
+                .containsOnly(GroupChangeNotification.Change.MEMBER_LEFT);
         assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getReason).containsOnly("důvod");
     }
 }

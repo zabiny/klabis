@@ -74,7 +74,7 @@ Guardian copies for minors are created by the notification module for every type
 
 ## 4. Removing and leaving with a reason
 
-- [ ] 4.1 Backend:
+- [x] 4.1 Backend:
   - `removeGroupMember` accepts an optional `reason`. Update the spec and regenerate.
   - `FreeGroup.removeMember(member, actor, reason)` registers `FreeGroupMembershipChangedEvent.MemberRemoved`, or `.MemberLeft` when actor = member.
   - Handler recipients: removed member ∪ owners − actor for a removal; owners for a leave. Link to the group management page for `MemberRemoved`.
@@ -82,8 +82,8 @@ Guardian copies for minors are created by the notification module for every type
     - `FreeGroupTest`: both events;
     - a controller test for the optional body;
     - new rows in the recipients test: "Removed member and the other owners are notified" and "Owners are notified when a member leaves".
-- [ ] 4.2 Frontend: optional reason field in the remove and "Opustit skupinu" confirmations. Verify with component tests of both confirmations, then run `npm run lint` and `npm run build`.
-- [ ] 4.3 E2E: a member leaves a group with a reason, and an owner sees it in the feed. A removal with a reason goes to "Not automated" (controller, domain and handler tests of 4.1). Verify locally.
+- [x] 4.2 Frontend: optional reason field in the remove and "Opustit skupinu" confirmations. Verify with component tests of both confirmations, then run `npm run lint` and `npm run build`.
+- [x] 4.3 E2E: a member leaves a group with a reason, and an owner sees it in the feed. A removal with a reason goes to "Not automated" (controller, domain and handler tests of 4.1). Verify locally.
 
 ## 5. Returning an owner to the members and promotion notice
 

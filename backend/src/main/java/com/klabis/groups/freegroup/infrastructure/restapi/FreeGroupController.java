@@ -132,10 +132,12 @@ class FreeGroupController implements GroupsApi {
     }
 
     @Override
-    public ResponseEntity<Void> removeGroupMember(UUID id, UUID memberId, @ActingMember MemberId actingMember) {
+    public ResponseEntity<Void> removeGroupMember(UUID id, UUID memberId, RemoveGroupMemberRequest request,
+            @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.removeMember(groupId, new MemberId(memberId), actingMember);
+        String reason = request != null ? request.reason() : null;
+        membersGroupManagementService.removeMember(groupId, new MemberId(memberId), actingMember, reason);
         return ResponseEntity.noContent().build();
     }
 
@@ -293,7 +295,7 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
         List<Affordance> leaveAffordance = actingMember()
                 .filter(group::hasMember)
                 .map(member -> klabisAfford(
-                        methodOn(GroupsApi.class).removeGroupMember(id, member.uuid(), null)))
+                        methodOn(GroupsApi.class).removeGroupMember(id, member.uuid(), null, null)))
                 .orElseGet(List::of);
         return Stream.concat(ownerAffordances.stream(), leaveAffordance.stream()).toList();
     }

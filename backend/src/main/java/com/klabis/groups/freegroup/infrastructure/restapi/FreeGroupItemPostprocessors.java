@@ -74,10 +74,10 @@ class FreeGroupMembershipItemPostprocessor implements RepresentationModelProcess
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
         if (context.requestingUserIsOwner()) {
-            klabisLinkTo(methodOn(GroupsApi.class).removeGroupMember(groupUuid, memberUuid, null))
+            klabisLinkTo(methodOn(GroupsApi.class).removeGroupMember(groupUuid, memberUuid, null, null))
                     .ifPresent(link -> model.add(link.withSelfRel()
                             .andAffordances(klabisAfford(methodOn(GroupsApi.class)
-                                    .removeGroupMember(groupUuid, memberUuid, null)))));
+                                    .removeGroupMember(groupUuid, memberUuid, null, null)))));
         }
         return model;
     }

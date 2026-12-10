@@ -23,15 +23,13 @@ const fullName = ({firstName, lastName}: {firstName?: string; lastName?: string}
 
 // Spring HATEOAS does not emit properties for DELETE affordances. The backend does
 // accept a reason body — inject the property client-side so the form renders the field.
-const withReasonProperty = (template: HalFormsTemplate): HalFormsTemplate => {
-    const alreadyHasReason = template.properties.some(p => p.name === 'reason');
-    if (alreadyHasReason) return template;
+const withReasonProperty = (template: HalFormsTemplate, prompt: string = labels.fields.reason): HalFormsTemplate => {
+    const hasReason = template.properties.some(p => p.name === 'reason');
     return {
         ...template,
-        properties: [
-            ...template.properties,
-            {name: 'reason', prompt: labels.fields.reason, type: 'textarea', required: false},
-        ],
+        properties: hasReason
+            ? template.properties.map(p => p.name === 'reason' ? {...p, prompt} : p)
+            : [...template.properties, {name: 'reason', prompt, type: 'textarea', required: false}],
     };
 };
 
@@ -89,6 +87,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const openRemoveMember = (action: HalTemplateAction) => {
         removeMemberDialog.open(action, {
             title: (template) => template.title ?? labels.templates.removeGroupMember,
+            template: withReasonProperty(action.template, labels.fields.removalReason),
         });
     };
 
@@ -98,6 +97,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
         if (!leaveGroupAction) return;
         removeMemberDialog.open(leaveGroupAction, {
             title: labels.templates.leaveGroup,
+            template: withReasonProperty(leaveGroupAction.template, labels.fields.leaveReason),
             note: <span className="text-sm text-text-secondary">{labels.templates.leaveGroupConfirm}</span>,
             navigateOnSuccess: false,
             onSubmitSuccess: () => navigate('/groups'),

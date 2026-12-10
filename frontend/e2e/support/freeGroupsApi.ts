@@ -20,3 +20,11 @@ export const inviteToFreeGroup = async (owner: ApiClient, groupPath: string, inv
 
 export const pendingInvitationGroups = async (member: ApiClient) =>
     embeddedList(await member.get('/api/invitations/pending') as Linked).map((invitation) => invitation.groupName as string);
+
+export const acceptInvitationToFreeGroup = async (member: ApiClient, groupName: string) => {
+    const pending = embeddedList(await member.get('/api/invitations/pending') as Linked);
+    const invitation = pending.find((candidate) => candidate.groupName === groupName);
+    const accept = invitation?._links?.accept?.href;
+    if (!accept) throw new Error(`no acceptable invitation to the free group "${groupName}"`);
+    await member.post(accept, {});
+};

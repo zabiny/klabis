@@ -1,6 +1,7 @@
 package com.klabis.notifications.infrastructure.types;
 
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
+import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.notifications.application.NotificationPort;
 import com.klabis.notifications.domain.GroupChangeNotification;
 import com.klabis.notifications.domain.GroupChangesHandler;
@@ -36,6 +37,19 @@ class GroupChangesListener {
             case FreeGroupInvitationEvent.Rejected rejected ->
                     handler.onInvitationRejected(rejected.group().uuid(), rejected.groupName(), rejected.invitee(),
                             rejected.invitedBy(), rejected.reason(), rejected.owners(), rejected.occurredAt());
+        };
+        notifications.forEach(notificationPort::notify);
+    }
+
+    @ApplicationModuleListener
+    void on(FreeGroupMembershipChangedEvent event) {
+        List<GroupChangeNotification> notifications = switch (event) {
+            case FreeGroupMembershipChangedEvent.MemberRemoved removed ->
+                    handler.onMemberRemoved(removed.group().uuid(), removed.groupName(), removed.member(),
+                            removed.actor(), removed.reason(), removed.owners(), removed.occurredAt());
+            case FreeGroupMembershipChangedEvent.MemberLeft left ->
+                    handler.onMemberLeft(left.group().uuid(), left.groupName(), left.member(), left.reason(),
+                            left.owners(), left.occurredAt());
         };
         notifications.forEach(notificationPort::notify);
     }

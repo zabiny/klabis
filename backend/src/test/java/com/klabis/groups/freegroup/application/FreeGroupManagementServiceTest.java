@@ -269,7 +269,7 @@ class FreeGroupManagementServiceTest {
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             when(authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(GROUP_ID.uuid()))).thenReturn(true);
 
-            service.removeMember(GROUP_ID, OTHER_MEMBER, CREATOR);
+            service.removeMember(GROUP_ID, OTHER_MEMBER, CREATOR, null);
 
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
@@ -283,7 +283,7 @@ class FreeGroupManagementServiceTest {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.removeMember(GROUP_ID, OTHER_MEMBER, OTHER_MEMBER);
+            service.removeMember(GROUP_ID, OTHER_MEMBER, OTHER_MEMBER, null);
 
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
@@ -299,7 +299,7 @@ class FreeGroupManagementServiceTest {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(GROUP_ID.uuid()))).thenReturn(false);
 
-            assertThatThrownBy(() -> service.removeMember(GROUP_ID, ANOTHER_MEMBER, OTHER_MEMBER))
+            assertThatThrownBy(() -> service.removeMember(GROUP_ID, ANOTHER_MEMBER, OTHER_MEMBER, null))
                     .isInstanceOf(InsufficientAuthorityException.class);
             verify(freeGroupRepository, never()).save(any());
         }
@@ -309,7 +309,7 @@ class FreeGroupManagementServiceTest {
         void shouldThrowWhenGroupNotFound() {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.removeMember(GROUP_ID, OTHER_MEMBER, CREATOR))
+            assertThatThrownBy(() -> service.removeMember(GROUP_ID, OTHER_MEMBER, CREATOR, null))
                     .isInstanceOf(GroupNotFoundException.class);
         }
     }

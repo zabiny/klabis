@@ -8,6 +8,7 @@ import com.klabis.common.groups.domain.MemberGroup;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
+import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.ddd.annotation.AggregateRoot;
@@ -110,6 +111,13 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
 
     public void removeMember(MemberId memberId, @Nullable MemberId actor, @Nullable String reason) {
         super.removeMember(memberId);
+        if (memberId.equals(actor)) {
+            registerEvent(new FreeGroupMembershipChangedEvent.MemberLeft(id, getName(), memberId, actor,
+                    getOwners(), reason));
+        } else {
+            registerEvent(new FreeGroupMembershipChangedEvent.MemberRemoved(id, getName(), memberId, actor,
+                    getOwners(), reason));
+        }
     }
 
     // Direct member addition is not allowed — members must go through the invitation flow

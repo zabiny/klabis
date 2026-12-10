@@ -105,4 +105,51 @@ class GroupChangesHandlerTest {
             assertThat(n.getReason()).isEqualTo("důvod");
         });
     }
+
+    static Stream<Arguments> removalRecipients() {
+        return Stream.of(
+                Arguments.of("Removed member and the other owners are notified", O1, Set.of(O1, O2),
+                        Set.of(INVITEE, O2)),
+                Arguments.of("A removal without an acting member notifies everybody", null, Set.of(O1, O2),
+                        Set.of(INVITEE, O1, O2)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("removalRecipients")
+    @DisplayName("removal recipients")
+    void removalRecipients(String ignored, MemberId actor, Set<MemberId> owners, Set<MemberId> expected) {
+        List<GroupChangeNotification> notifications =
+                handler.onMemberRemoved(GROUP, "Štafety", INVITEE, actor, "důvod", owners, NOW);
+
+        assertThat(notifications).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrderElementsOf(expected.stream().map(MemberId::toUserId).toList());
+        assertThat(notifications).allSatisfy(n -> {
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
+            assertThat(n.getChange()).isEqualTo(GroupChangeNotification.Change.MEMBER_REMOVED);
+            assertThat(n.getMember()).isEqualTo(INVITEE);
+            assertThat(n.getReason()).isEqualTo("důvod");
+        });
+    }
+
+    static Stream<Arguments> leaveRecipients() {
+        return Stream.of(
+                Arguments.of("Owners are notified when a member leaves", Set.of(O1, O2), Set.of(O1, O2)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("leaveRecipients")
+    @DisplayName("leave recipients")
+    void leaveRecipients(String ignored, Set<MemberId> owners, Set<MemberId> expected) {
+        List<GroupChangeNotification> notifications =
+                handler.onMemberLeft(GROUP, "Štafety", INVITEE, "důvod", owners, NOW);
+
+        assertThat(notifications).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrderElementsOf(expected.stream().map(MemberId::toUserId).toList());
+        assertThat(notifications).allSatisfy(n -> {
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
+            assertThat(n.getChange()).isEqualTo(GroupChangeNotification.Change.MEMBER_LEFT);
+            assertThat(n.getMember()).isEqualTo(INVITEE);
+            assertThat(n.getReason()).isEqualTo("důvod");
+        });
+    }
 }

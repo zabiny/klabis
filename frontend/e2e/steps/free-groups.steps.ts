@@ -1,7 +1,7 @@
 import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test} from '../support/fixtures';
-import {createFreeGroup, freeGroupPath, inviteToFreeGroup} from '../support/freeGroupsApi';
+import {acceptInvitationToFreeGroup, createFreeGroup, freeGroupPath, inviteToFreeGroup} from '../support/freeGroupsApi';
 import {memberIdentity} from '../support/halApi';
 import {eventually, openFeed} from '../support/notificationsPages';
 import {personas, type Persona} from '../support/personas';
@@ -25,6 +25,11 @@ Given('{persona} owns the free group {name}', async ({apiAs, freeGroups}, owner:
 
 Given('{persona} has invited {persona} to the free group {name}', async ({apiAs, freeGroups}, owner: Persona, invitee: Persona, name: string) => {
     await inviteToFreeGroup(apiAs(personas[owner]), freeGroupPath(freeGroups, name), [apiAs(personas[invitee])]);
+});
+
+Given('{persona} is a member of the free group {name}', async ({apiAs, freeGroups}, member: Persona, name: string) => {
+    await inviteToFreeGroup(apiAs('admin'), freeGroupPath(freeGroups, name), [apiAs(personas[member])]);
+    await acceptInvitationToFreeGroup(apiAs(personas[member]), name);
 });
 
 When('{persona} invites {persona} and {persona} to the free group {name}', async ({page, actAs, apiAs}, owner: Persona, first: Persona, second: Persona, name: string) => {
@@ -51,6 +56,23 @@ When('{persona} rejects the invitation to the free group {name} with the reason 
     await expect(page.getByRole('dialog')).toBeVisible();
     await fill(page, 'Důvod odmítnutí (volitelné)', reason);
     await submit(page);
+});
+
+When('{persona} leaves the free group {name} with the reason {string}', async ({page, actAs}, member: Persona, name: string, reason: string) => {
+    await actAs(member);
+    await openGroupsFromMenu(page);
+    await listedGroup(page, name).click();
+    await expect(heading(page, name)).toBeVisible();
+    await action(page, 'Opustit skupinu').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await fill(page, 'Důvod odchodu (volitelné)', reason);
+    await submit(page);
+});
+
+Then('{persona} is notified that {persona} left the free group {name} with the reason {string}', async ({page, actAs}, owner: Persona, _member: Persona, name: string, reason: string) => {
+    await actAs(owner);
+    await openFeed(page);
+    await eventually(page, () => expect(page.getByRole('listitem').filter({hasText: `Odchod ze skupiny ${name}`}).filter({hasText: reason}).first()).toBeVisible());
 });
 
 Then('{persona} is notified that {persona} rejected the invitation to the free group {name} with the reason {string}', async ({page, actAs}, inviter: Persona, _invitee: Persona, name: string, reason: string) => {

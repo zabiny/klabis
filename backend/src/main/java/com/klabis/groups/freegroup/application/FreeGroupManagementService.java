@@ -82,14 +82,14 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
 
     @Transactional
     @Override
-    public void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember) {
+    public void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember, @Nullable String reason) {
         FreeGroup group = loadGroup(id);
         // Not declarative: the self rule needs a MEMBER target, and an operation has a single target parameter.
         if (!memberId.equals(actingMember)
                 && !authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(id.uuid()))) {
             throw new InsufficientAuthorityException("Group ownership required to remove another member");
         }
-        group.removeMember(memberId, actingMember, null);
+        group.removeMember(memberId, actingMember, reason);
         freeGroupRepository.save(group);
     }
 
