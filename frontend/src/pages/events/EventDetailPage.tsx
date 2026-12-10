@@ -28,7 +28,7 @@ import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
-import {Banknote, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, XCircle} from 'lucide-react';
+import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
@@ -231,6 +231,8 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const tagsLink = resourceData._links?.tags;
     const accommodationListLink = resourceData._links?.['accommodation-list'];
     const rollCallLink = resourceData._links?.rollCall;
+    const registeredListLink = resourceData._links?.registeredList;
+    const transportListLink = resourceData._links?.transportList;
     const newRegistrationLink = asLinkArray(resourceData._links?.newRegistration)[0];
     const editRegistrationTarget = halResource(resourceData).template('editRegistration')?.template.target;
     const editRegistrationLink = editRegistrationTarget ? {href: editRegistrationTarget} : undefined;
@@ -326,6 +328,24 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 >
                                     <ClipboardCheck className="w-4 h-4"/>
                                     {labels.buttons.rollCall}
+                                </Link>
+                            )}
+                            {registeredListLink && (
+                                <Link
+                                    to={toRoutePath(toHref(registeredListLink))}
+                                    className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
+                                >
+                                    <List className="w-4 h-4"/>
+                                    {labels.buttons.registeredList}
+                                </Link>
+                            )}
+                            {transportListLink && (
+                                <Link
+                                    to={toRoutePath(toHref(transportListLink))}
+                                    className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
+                                >
+                                    <Bus className="w-4 h-4"/>
+                                    {labels.buttons.transportList}
                                 </Link>
                             )}
                         </div>

@@ -493,6 +493,8 @@ export const labels = {
         downloadCsv: 'Stáhnout CSV',
         accommodationList: 'Seznam pro ubytování',
         rollCall: 'Prezenčka',
+        registeredList: 'Seznam přihlášených',
+        transportList: 'Seznam na dopravu',
         savePermissions: 'Uložit oprávnění',
         sendRequest: 'Odeslat žádost',
         activateAccount: 'Aktivovat účet',
@@ -826,6 +828,12 @@ export const labels = {
     },
 
     enums: {
+        participationState: {
+            EXCUSED: 'omluven',
+            PRESENT: 'přítomen',
+            ABSENT: 'nepřítomen',
+            ATTENDED_UNRECORDED: 'zúčastnil se',
+        },
         tagSourceKind: {
             TRAINING_GROUP: 'Tréninková skupina',
         },
@@ -962,6 +970,8 @@ export const labels = {
         yes: 'Ano',
         no: 'Ne',
         sharedTransportCount: (count: number) => `Společná doprava: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
+        rentSi: 'půjčit',
+        transportPeopleCount: (count: number) => `Počet osob: ${count}`,
         rollCallPresence: (name: string) => `Přítomen: ${name}`,
         sharedAccommodationCount: (count: number) => `Společné ubytování: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
         form: 'Formulář',
@@ -1018,6 +1028,9 @@ export const labels = {
     },
 
     tables: {
+        siCard: 'SI čip',
+        note: 'Poznámka',
+        participationState: 'Stav účasti',
         id: 'ID',
         data: 'Údaje',
         actions: 'Akce',
@@ -1062,6 +1075,8 @@ export const labels = {
         deadlines: 'UZÁVĚRKY PŘIHLÁŠEK',
         accommodationList: 'Seznam pro ubytování',
         rollCall: 'Prezenčka',
+        registeredList: 'Seznam přihlášených',
+        transportList: 'Seznam na dopravu',
         sharedServices: 'SPOLEČNÉ SLUŽBY',
         siPolicy: 'SI ČIPY',
         personalInfo: 'OSOBNÍ ÚDAJE',

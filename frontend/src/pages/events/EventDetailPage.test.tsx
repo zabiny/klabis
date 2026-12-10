@@ -1748,6 +1748,30 @@ describe('EventDetailPage', () => {
             expect(screen.queryByTestId(/^sync-status-/)).not.toBeInTheDocument();
         });
     });
+    describe('registered and transport list links', () => {
+        it('offers both lists when the links are present', () => {
+            const data = mockEventDetailData({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1'},
+                    registeredList: {href: 'http://localhost:8443/api/events/1/registered-list'},
+                    transportList: {href: 'http://localhost:8443/api/events/1/transport-list'},
+                },
+            });
+            renderPage(createMockPageData(data));
+
+            expect(screen.getByRole('link', {name: labels.buttons.registeredList}))
+                .toHaveAttribute('href', '/events/1/registered-list');
+            expect(screen.getByRole('link', {name: labels.buttons.transportList}))
+                .toHaveAttribute('href', '/events/1/transport-list');
+        });
+
+        it('does not offer the lists without the links', () => {
+            renderPage(createMockPageData(mockEventDetailData()));
+
+            expect(screen.queryByRole('link', {name: labels.buttons.registeredList})).not.toBeInTheDocument();
+            expect(screen.queryByRole('link', {name: labels.buttons.transportList})).not.toBeInTheDocument();
+        });
+    });
     describe('roll-call link', () => {
         it('offers Prezenčka when event._links.rollCall is present', () => {
             const data = mockEventDetailData({

@@ -23,13 +23,13 @@
 
 ## 4. "Seznam přihlášených"
 
-- [ ] 4.1 `RegisteredListService`, `getRegisteredList` with HAL and CSV (D5), link `registeredList` for the D4 holders. Write failing tests first: service rows with participation state and excuse reason; `@WebMvcTest` for access and for the CSV header and encoding. Make them pass.
-- [ ] 4.2 Frontend print page with "Tisknout" and "Stáhnout CSV", built like the accommodation list page. Verify with component tests.
+- [x] 4.1 `RegisteredListService`, `getRegisteredList` with HAL and CSV (D5), link `registeredList` for the D4 holders. Write failing tests first: service rows with participation state and excuse reason; `@WebMvcTest` for access and for the CSV header and encoding. Make them pass.
+- [x] 4.2 Frontend print page with "Tisknout" and "Stáhnout CSV", built like the accommodation list page. Verify with component tests.
 
 ## 5. "Seznam na dopravu"
 
-- [ ] 5.1 `TransportListService`, `getTransportList` with HAL and CSV, link `transportList` only when the event offers shared transport. Write failing tests first: only transport requests, without excused, with count and effective telephone; link hidden without the offer; CSV header and encoding. Make them pass.
-- [ ] 5.2 Frontend print page with count, "Tisknout" and "Stáhnout CSV". Verify with component tests; run `npm run lint` and `npm run build`.
+- [x] 5.1 `TransportListService`, `getTransportList` with HAL and CSV, link `transportList` only when the event offers shared transport. Write failing tests first: only transport requests, without excused, with count and effective telephone; link hidden without the offer; CSV header and encoding. Make them pass.
+- [x] 5.2 Frontend print page with count, "Tisknout" and "Stáhnout CSV". Verify with component tests; run `npm run lint` and `npm run build`.
 
 ## 6. Wrap-up
 
