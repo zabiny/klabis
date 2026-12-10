@@ -9,9 +9,9 @@
 
 ## 2. Excused members in the registrations list and the accommodation list
 
-- [ ] 2.1 `RegistrationSummaryDto` and `RegistrationDto` gain `excused` and `excuseReason`, the reason guarded by field-level security for the overview rights. Write failing `@WebMvcTest`s: an ordinary member sees the flag without the reason; the coordinator sees both. Make them pass.
-- [ ] 2.2 `AccommodationListService` leaves excused registrations out of the page and the CSV. Verify with a service test and the existing CSV test extended by an excused member.
-- [ ] 2.3 Frontend: the "omluven" flag on rows, with the reason when present. Verify with component tests.
+- [x] 2.1 `RegistrationSummaryDto` and `RegistrationDto` gain `excused` and `excuseReason`, the reason guarded by field-level security for the overview rights. Write failing `@WebMvcTest`s: an ordinary member sees the flag without the reason; the coordinator sees both. Make them pass.
+- [x] 2.2 `AccommodationListService` leaves excused registrations out of the page and the CSV. Verify with a service test and the existing CSV test extended by an excused member.
+- [x] 2.3 Frontend: the "omluven" flag on rows, with the reason when present. Verify with component tests.
 - [ ] 2.4 E2E (gherkin-bdd skill): a member excuses themself after the deadline and another member sees the flag. Verify by running the scenario locally.
 
 ## 3. Roll-call

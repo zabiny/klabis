@@ -172,6 +172,12 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                             {item.missingInOris === true && (
                                 <Badge variant="warning">{labels.events.missingInOris}</Badge>
                             )}
+                            {item.excused === true && (
+                                <Badge variant="default">{labels.events.excused}</Badge>
+                            )}
+                            {item.excused === true && item.excuseReason && (
+                                <span className="text-sm text-text-secondary">{item.excuseReason}</span>
+                            )}
                         </span>
                     )}
                 >{labels.fields.lastName}</TableCell>

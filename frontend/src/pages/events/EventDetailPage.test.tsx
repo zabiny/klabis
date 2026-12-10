@@ -928,6 +928,18 @@ describe('EventDetailPage', () => {
             expect(screen.getAllByText('V ORISu nenalezena')).toHaveLength(1);
         });
 
+        it('flags only excused registrations in the list, with the reason when present', () => {
+            renderPageWithRegistrationRows([
+                buildRegistrationRow('member-1', {excused: true, excuseReason: 'Nemoc'}),
+                buildRegistrationRow('member-2', {lastName: 'Jiná', excused: true}),
+                buildRegistrationRow('member-3', {lastName: 'Třetí', excused: false}),
+                buildRegistrationRow('member-4', {lastName: 'Čtvrtá'}),
+            ]);
+
+            expect(screen.getAllByText(labels.events.excused)).toHaveLength(2);
+            expect(screen.getByText('Nemoc')).toBeInTheDocument();
+        });
+
         it('shows no ORIS mark when the flag is absent', () => {
             renderPageWithRegistrationRows([buildRegistrationRow()]);
 

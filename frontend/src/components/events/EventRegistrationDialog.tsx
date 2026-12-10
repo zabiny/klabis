@@ -289,6 +289,11 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
     return (
         <div data-testid="event-registration-detail" className="flex flex-col gap-4">
             {registration.missingInOris === true && <MissingInOrisNotice/>}
+            {registration.excused === true && (
+                <div data-testid="excused-notice">
+                    <Badge variant="default">{labels.events.excused}</Badge>
+                </div>
+            )}
             <SyncStatusIndicator syncLink={syncLink} mode="icon+date"/>
             <dl className="flex flex-col">
                 {memberName && <DetailRow label={labels.fields.memberId}>{memberName}</DetailRow>}
@@ -298,6 +303,9 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                 )}
                 {registration.wantsToRentSi === true && (
                     <DetailRow label={labels.events.registrationModal.rentSi}>{renderYesNo(true)}</DetailRow>
+                )}
+                {registration.excused === true && hasText(registration.excuseReason) && (
+                    <DetailRow label={labels.events.excuseReason}>{String(registration.excuseReason)}</DetailRow>
                 )}
                 {registeredAt && (
                     <DetailRow label={labels.tables.registeredAt}>{formatDateTime(registeredAt)}</DetailRow>

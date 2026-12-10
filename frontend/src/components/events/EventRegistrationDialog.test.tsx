@@ -1133,6 +1133,32 @@ describe('EventRegistrationDialog', () => {
             expect(screen.getByText(labels.events.missingInOris)).toBeInTheDocument();
         });
 
+        it('shows the excused flag with the reason in the read-only detail', async () => {
+            mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData({excused: true, excuseReason: 'Nemoc'})) : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await expectReadOnlyDetail();
+            expect(screen.getByText(labels.events.excused)).toBeInTheDocument();
+            expect(screen.getByText('Nemoc')).toBeInTheDocument();
+        });
+
+        it('shows the excused flag without a reason when the reason is hidden', async () => {
+            mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData({excused: true})) : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await expectReadOnlyDetail();
+            expect(screen.getByText(labels.events.excused)).toBeInTheDocument();
+            expect(screen.queryByText(labels.events.excuseReason)).not.toBeInTheDocument();
+        });
+
+        it('shows no excused flag for a registration that is not excused', async () => {
+            mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData({excused: false})) : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await expectReadOnlyDetail();
+            expect(screen.queryByText(labels.events.excused)).not.toBeInTheDocument();
+        });
+
         it('shows no ORIS mark when missingInOris is absent', async () => {
             mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData()) : jsonOk(eventData()));
             renderDialog({registration: {href: EDIT_URL}});

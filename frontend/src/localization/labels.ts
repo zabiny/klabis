@@ -1184,6 +1184,8 @@ export const labels = {
 
     events: {
         missingInOris: 'V ORISu nenalezena',
+        excused: 'omluven',
+        excuseReason: 'Důvod omluvy',
         registrationModal: {
             siChip: 'SI čip',
             siChipHelperPrefilled: 'Předvyplněno z vašeho profilu · 4–8 číslic',
