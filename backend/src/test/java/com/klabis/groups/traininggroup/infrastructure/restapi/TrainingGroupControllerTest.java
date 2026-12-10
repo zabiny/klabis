@@ -480,6 +480,24 @@ class TrainingGroupControllerTest {
         }
 
         @Test
+        @DisplayName("should not look up the caller's wards when the GROUPS:OWNER trainer path already grants the full view")
+        @WithKlabisMockUser(memberId = TRAINER_ID, authorities = {Authority.MEMBERS_READ},
+                targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
+                        ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+        void shouldNotLookUpWardsForTrainer() throws Exception {
+            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
+            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
+            when(trainingGroupManagementService.existsAnyTrainingGroup(Set.of(new TrainingGroupId(GROUP_UUID)))).thenReturn(true);
+            stubTrainee(LocalDate.now(clock).getYear() - 12);
+
+            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.members.length()").value(1));
+
+            verify(legalGuardians, never()).wardsOf(any());
+        }
+
+        @Test
         @DisplayName("should return the reduced group details to a legal guardian of a trainee")
         @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
         void shouldReturnReducedDetailsToGuardianOfTrainee() throws Exception {

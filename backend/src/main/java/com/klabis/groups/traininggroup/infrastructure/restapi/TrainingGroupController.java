@@ -105,13 +105,8 @@ class TrainingGroupController implements TrainingGroupsApi {
         boolean isTrainer = authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(id));
 
         // Guardianship is the fallback only: the three paths above must not pay the extra cross-module lookup.
-        boolean isGuardian = false;
-        if (!hasTrainingAuthority && !isMember && !isTrainer) {
-            Set<MemberId> wards = legalGuardians.wardsOf(currentUser.userId());
-            isGuardian = group.getMembers().stream()
-                    .map(GroupMembership::memberId)
-                    .anyMatch(wards::contains);
-        }
+        boolean isGuardian = !hasTrainingAuthority && !isMember && !isTrainer
+                && isGuardianOfTrainee(group, currentUser);
 
         if (!hasTrainingAuthority && !isMember && !isTrainer && !isGuardian) {
             throw new InsufficientAuthorityException(
@@ -127,6 +122,13 @@ class TrainingGroupController implements TrainingGroupsApi {
         HalResponseContext.setDeferredContext(TrainingGroupItemContext.class,
                 () -> new TrainingGroupItemContext(group, hasTrainingAuthority, allGroups));
         return ResponseEntity.ok(response);
+    }
+
+    private boolean isGuardianOfTrainee(TrainingGroup group, CurrentUserData currentUser) {
+        Set<MemberId> wards = legalGuardians.wardsOf(currentUser.userId());
+        return group.getMembers().stream()
+                .map(GroupMembership::memberId)
+                .anyMatch(wards::contains);
     }
 
     private TrainingGroupResponse buildLimitedGroupResponse(TrainingGroup group) {

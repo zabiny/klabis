@@ -10,8 +10,8 @@
 
 ## 2. The placement notification's link opens the group
 
-- [ ] 2.1 Add an integration test: a minor is moved to a training group, the minor's legal guardian opens the training group through the link of the notification copy in their feed, and the group detail is displayed with the reduced view. Verify it fails with an access denial before 1.3 and passes after it.
-- [ ] 2.2 Verify the whole slice with the backend build: `TrainingGroupControllerTest`, the notifications module tests and the architecture tests are green, confirming no new module dependency and no drift in the affordances of other callers.
+- [x] 2.1 Add an integration test: a minor is moved to a training group, the minor's legal guardian opens the training group through the link of the notification copy in their feed, and the group detail is displayed with the reduced view. Verify it fails with an access denial before 1.3 and passes after it.
+- [x] 2.2 Verify the whole slice with the backend build: `TrainingGroupControllerTest`, the notifications module tests and the architecture tests are green, confirming no new module dependency and no drift in the affordances of other callers.
 
 ## Workflow follow-up
 
