@@ -2,6 +2,7 @@ package com.klabis.events.application;
 
 import com.klabis.events.domain.Event;
 import com.klabis.events.EventTestDataBuilder;
+import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.members.MemberId;
@@ -11,12 +12,18 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import static com.klabis.events.EventTestDataBuilder.aRegistration;
 import static com.klabis.events.EventTestDataBuilder.anEvent;
 import static com.klabis.events.application.RegistrationAction.EDIT;
+import static com.klabis.events.application.RegistrationAction.EXCUSE;
+import static com.klabis.events.application.RegistrationAction.WITHDRAW_EXCUSE;
+import static com.klabis.events.application.Refusal.ALREADY_EXCUSED;
+import static com.klabis.events.application.Refusal.EXCUSE_WINDOW_CLOSED;
+import static com.klabis.events.application.Refusal.NOT_EXCUSED;
 import static com.klabis.events.application.RegistrationAction.REGISTER;
 import static com.klabis.events.application.RegistrationAction.UNREGISTER;
 import static com.klabis.events.application.Refusal.ALREADY_REGISTERED;
@@ -29,6 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RegistrationEligibilityTest {
 
     private static final MemberId MEMBER = new MemberId(UUID.randomUUID());
+
+    private static final List<RegistrationAction> REGISTRATION_ACTIONS = List.of(REGISTER, EDIT, UNREGISTER);
 
     private final Set<MemberId> blocked = new HashSet<>();
     private final RegistrationEligibility eligibility = new RegistrationEligibility(new FakeSanctionPort(blocked));
@@ -128,7 +137,7 @@ class RegistrationEligibilityTest {
             for (Event event : closedEvents(false)) {
                 RegistrationOptions options = eligibility.of(event, MEMBER);
 
-                for (RegistrationAction action : RegistrationAction.values()) {
+                for (RegistrationAction action : REGISTRATION_ACTIONS) {
                     assertThat(options.refusalOf(action)).as(action.name()).contains(REGISTRATIONS_CLOSED);
                 }
             }
@@ -139,7 +148,7 @@ class RegistrationEligibilityTest {
             for (Event event : closedEvents(true)) {
                 RegistrationOptions options = eligibility.of(event, MEMBER);
 
-                for (RegistrationAction action : RegistrationAction.values()) {
+                for (RegistrationAction action : REGISTRATION_ACTIONS) {
                     assertThat(options.refusalOf(action)).as(action.name()).contains(REGISTRATIONS_CLOSED);
                 }
             }
@@ -174,6 +183,63 @@ class RegistrationEligibilityTest {
         @Override
         public void unblockMember(MemberId memberId) {
             throw new UnsupportedOperationException();
+        }
+    }
+
+    @Nested
+    @DisplayName("excuse window")
+    class ExcuseWindow {
+
+        private Event excusableEvent(boolean excused) {
+            Event event = deadlinePassedEvent(true);
+            if (excused) {
+                event.excuseRegistration(MEMBER, ExcuseReason.of("Nemoc"), LocalDate.now());
+            }
+            return event;
+        }
+
+        @Test
+        void registeredMemberAfterDeadlineMayExcuseButNotWithdraw() {
+            RegistrationOptions options = eligibility.of(excusableEvent(false), MEMBER);
+
+            assertThat(options.allows(EXCUSE)).isTrue();
+            assertThat(options.refusalOf(WITHDRAW_EXCUSE)).contains(NOT_EXCUSED);
+        }
+
+        @Test
+        void excusedMemberMayWithdrawButNotExcuseAgain() {
+            RegistrationOptions options = eligibility.of(excusableEvent(true), MEMBER);
+
+            assertThat(options.allows(WITHDRAW_EXCUSE)).isTrue();
+            assertThat(options.refusalOf(EXCUSE)).contains(ALREADY_EXCUSED);
+        }
+
+        @Test
+        void eventDayStillAllowsExcuse() {
+            assertThat(eligibility.of(startedEvent(true), MEMBER).allows(EXCUSE)).isTrue();
+        }
+
+        @Test
+        void excuseIsRefusedWhileRegistrationsAreOpen() {
+            RegistrationOptions options = eligibility.of(openEvent(true), MEMBER);
+
+            assertThat(options.refusalOf(EXCUSE)).contains(EXCUSE_WINDOW_CLOSED);
+            assertThat(options.refusalOf(WITHDRAW_EXCUSE)).contains(EXCUSE_WINDOW_CLOSED);
+        }
+
+        @Test
+        void excuseIsRefusedAfterTheEventDay() {
+            Event past = eventBuilder(true, LocalDate.now().minusDays(1), RegistrationDeadlines.none()).buildPublished();
+
+            assertThat(eligibility.of(past, MEMBER).refusalOf(EXCUSE)).contains(EXCUSE_WINDOW_CLOSED);
+        }
+
+        @Test
+        void excuseIsRefusedForNotRegisteredMember() {
+            Event event = deadlinePassedEvent(false);
+
+            assertThat(eligibility.of(event, MEMBER).refusalOf(EXCUSE)).contains(NOT_REGISTERED);
+            assertThat(eligibility.of(event, MEMBER).refusalOf(WITHDRAW_EXCUSE)).contains(NOT_REGISTERED);
         }
     }
 }

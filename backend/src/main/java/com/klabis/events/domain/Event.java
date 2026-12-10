@@ -970,6 +970,101 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         registerEvent(RegistrationEditedEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL));
     }
 
+    public void excuseRegistration(MemberId memberId, ExcuseReason reason, LocalDate today) {
+        assertExcuseWindowOpen(today);
+        EventRegistration current = findRegistration(memberId)
+                .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
+
+        registrations.remove(current);
+        registrations.add(current.excused(new Excuse(reason, Instant.now())));
+    }
+
+    public void withdrawExcuse(MemberId memberId, LocalDate today) {
+        assertExcuseWindowOpen(today);
+        EventRegistration current = findRegistration(memberId)
+                .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
+
+        registrations.remove(current);
+        registrations.add(current.withoutExcuse());
+    }
+
+    public void markPresence(MemberId memberId, boolean present, LocalDate today) {
+        presenceWindowViolation(today).ifPresent(violation -> {
+            throw violation;
+        });
+        EventRegistration current = findRegistration(memberId)
+                .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
+        if (current.isExcused()) {
+            throw PresenceNotAllowedException.excusedRegistration();
+        }
+
+        registrations.remove(current);
+        registrations.add(current.withPresence(present));
+    }
+
+    /**
+     * The roll-call is taken on the event day and stays correctable after it, also once the event is finished.
+     */
+    public boolean isRollCallOpen(LocalDate today) {
+        return presenceWindowViolation(today).isEmpty();
+    }
+
+    private Optional<PresenceNotAllowedException> presenceWindowViolation(LocalDate today) {
+        if (status != EventStatus.ACTIVE && status != EventStatus.FINISHED) {
+            return Optional.of(PresenceNotAllowedException.eventNotActive());
+        }
+        if (today.isBefore(eventDate)) {
+            return Optional.of(PresenceNotAllowedException.beforeEventDate());
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Derived from the registrations, so that unchecking the last present member makes everyone count as
+     * attended again.
+     */
+    public boolean isRollCallUsed() {
+        return registrations.stream().anyMatch(EventRegistration::present);
+    }
+
+    public ParticipationState participationOf(MemberId memberId) {
+        EventRegistration registration = findRegistration(memberId)
+                .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
+        if (registration.isExcused()) {
+            return ParticipationState.EXCUSED;
+        }
+        if (registration.present()) {
+            return ParticipationState.PRESENT;
+        }
+        return isRollCallUsed() ? ParticipationState.ABSENT : ParticipationState.ATTENDED_UNRECORDED;
+    }
+
+    /**
+     * An excuse replaces unregistering once registrations have closed, and stays possible through the event day.
+     */
+    public boolean isExcuseWindowOpen(LocalDate today) {
+        return excuseWindowViolation(today).isEmpty();
+    }
+
+    private void assertExcuseWindowOpen(LocalDate today) {
+        excuseWindowViolation(today).ifPresent(violation -> {
+            throw violation;
+        });
+    }
+
+    private Optional<ExcuseNotAllowedException> excuseWindowViolation(LocalDate today) {
+        if (status != EventStatus.ACTIVE) {
+            return Optional.of(ExcuseNotAllowedException.eventNotActive());
+        }
+        if (today.isAfter(eventDate)) {
+            return Optional.of(ExcuseNotAllowedException.afterEventDate());
+        }
+        if (registrationDeadlines.registrationsOpen(today) && today.isBefore(eventDate)) {
+            return Optional.of(ExcuseNotAllowedException.beforeDeadline());
+        }
+        return Optional.empty();
+    }
+
     private void assertRegistrationsOpen() {
         registrationsOpenViolation().ifPresent(violation -> {
             throw violation;
@@ -977,10 +1072,10 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     }
 
     private Optional<RegistrationNotOpenException> registrationsOpenViolation() {
+        LocalDate today = LocalDate.now();
         if (status != EventStatus.ACTIVE) {
             return Optional.of(RegistrationNotOpenException.eventNotActive());
         }
-        LocalDate today = LocalDate.now();
         if (!registrationDeadlines.registrationsOpen(today)) {
             return Optional.of(RegistrationNotOpenException.deadlinePassed());
         }

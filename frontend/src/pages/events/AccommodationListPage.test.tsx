@@ -6,6 +6,9 @@ import {AccommodationListPage} from './AccommodationListPage';
 import {vi} from 'vitest';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {authorizedFetch} from '../../api/authorizedFetch';
+import {ApiError} from '../../api/apiError';
+import {ToastProvider} from '../../contexts/ToastContext';
+import {useToast} from '../../contexts/toastContext';
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -20,9 +23,9 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
 }));
 
 vi.mock('../ErrorPage', () => ({
-    ErrorPage: ({error}: {error?: {responseStatus?: number; message?: string} | null}) => (
-        <div data-testid="error-page" data-status={error?.responseStatus}>
-            {error?.responseStatus === 403
+    ErrorPage: ({error}: {error?: {status?: number; message?: string} | null}) => (
+        <div data-testid="error-page" data-status={error?.status}>
+            {error?.status === 403
                 ? <div data-testid="forbidden-page">Přístup odepřen</div>
                 : <div>{error?.message}</div>
             }
@@ -91,13 +94,21 @@ const setupQueryMocks = (eventData: unknown, listData: unknown) => {
     });
 };
 
+const ToastProbe = () => {
+    const {toasts} = useToast();
+    return <div data-testid="toasts">{toasts.map(t => <span key={t.id}>{t.message}</span>)}</div>;
+};
+
 const renderPage = () => {
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
     return render(
         <QueryClientProvider client={queryClient}>
-            <MemoryRouter initialEntries={['/events/42/accommodation-list']}>
-                <AccommodationListPage/>
-            </MemoryRouter>
+            <ToastProvider>
+                <MemoryRouter initialEntries={['/events/42/accommodation-list']}>
+                    <AccommodationListPage/>
+                    <ToastProbe/>
+                </MemoryRouter>
+            </ToastProvider>
         </QueryClientProvider>
     );
 };
@@ -129,7 +140,7 @@ describe('AccommodationListPage', () => {
         });
 
         it('shows ForbiddenPage when event fetch returns 403', () => {
-            const error = Object.assign(new Error('HTTP 403: Forbidden'), {responseStatus: 403});
+            const error = Object.assign(new Error('HTTP 403: Forbidden'), {status: 403});
             vi.mocked(useAuthorizedQuery).mockReturnValue({
                 data: undefined,
                 isLoading: false,
@@ -318,6 +329,18 @@ describe('AccommodationListPage', () => {
             });
             return createdAnchors;
         };
+
+        it('shows an error toast and re-enables the button when the download fails', async () => {
+            mockAuthorizedFetch.mockRejectedValue(new ApiError(500, {}));
+
+            renderPage();
+            const button = screen.getByRole('button', {name: /stáhnout csv/i});
+            fireEvent.click(button);
+
+            await waitFor(() => expect(screen.getByTestId('toasts')).not.toBeEmptyDOMElement());
+            expect(button).not.toBeDisabled();
+            expect(anchorClick).not.toHaveBeenCalled();
+        });
 
         it('calls authorizedFetch with Accept: text/csv header on click', async () => {
             mockAuthorizedFetch.mockResolvedValue(new Response('csv', {

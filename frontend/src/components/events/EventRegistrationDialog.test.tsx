@@ -465,6 +465,89 @@ describe('EventRegistrationDialog', () => {
         });
     });
 
+    describe('excuse actions', () => {
+        const excuseTemplate = () => mockHalFormsTemplate({
+            method: 'PUT',
+            target: `${EDIT_URL}/excuse`,
+            title: 'Omluvit',
+            properties: [{name: 'reason', type: 'textarea', required: true}],
+        });
+        const withdrawTemplate = () => mockHalFormsTemplate({
+            method: 'DELETE',
+            target: `${EDIT_URL}/excuse`,
+            title: 'Zrušit omluvenku',
+            properties: [],
+        });
+        const routesWith = (templates: Record<string, unknown>) => mockRoutes((url, options) => {
+            if (options?.method) return writeOk();
+            if (url === EDIT_URL) return jsonOk(editInitialData({registeredAt: '2026-03-10T10:00:00', _templates: templates}));
+            if (url === EVENT_URL) return jsonOk(eventData());
+            return jsonOk({});
+        });
+        const writeCalls = () => vi.mocked(authorizedFetch).mock.calls.filter(([, options]) =>
+            (options as RequestInit | undefined)?.method);
+
+        it.each([
+            ['editable registration', {editRegistration: editRegistrationTemplate(), excuseRegistration: excuseTemplate()}],
+            ['read-only registration', {excuseRegistration: excuseTemplate()}],
+        ])('offers "Omluvit" on a %s when the template is present', async (_name, templates) => {
+            routesWith(templates);
+            renderDialog({registration: {href: EDIT_URL}});
+
+            expect(await screen.findByRole('button', {name: labels.templates.excuseRegistration})).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: labels.templates.withdrawExcuse})).not.toBeInTheDocument();
+        });
+
+        it('offers neither action without the templates', async () => {
+            routesWith({editRegistration: editRegistrationTemplate()});
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await screen.findByLabelText(/SI čip/);
+            expect(screen.queryByRole('button', {name: labels.templates.excuseRegistration})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: labels.templates.withdrawExcuse})).not.toBeInTheDocument();
+        });
+
+        it('requires the reason and submits it to the template target', async () => {
+            const user = userEvent.setup();
+            const onChanged = vi.fn();
+            routesWith({editRegistration: editRegistrationTemplate(), excuseRegistration: excuseTemplate()});
+            renderDialog({registration: {href: EDIT_URL}, onChanged});
+
+            await user.click(await screen.findByRole('button', {name: labels.templates.excuseRegistration}));
+            const reason = await screen.findByLabelText(/Důvod omluvy/);
+            expect(reason).toBeRequired();
+
+            await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+            expect(await screen.findByText(labels.validation.requiredField)).toBeInTheDocument();
+            expect(writeCalls()).toHaveLength(0);
+            expect(onChanged).not.toHaveBeenCalled();
+
+            await user.type(reason, 'Nemoc');
+            await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+
+            await waitFor(() => expect(onChanged).toHaveBeenCalled());
+            expect(writeCalls()).toHaveLength(1);
+            const [url, options] = writeCalls()[0];
+            expect(url).toBe(`${EDIT_URL}/excuse`);
+            expect((options as RequestInit).method).toBe('PUT');
+            expect(JSON.parse((options as RequestInit).body as string)).toEqual({reason: 'Nemoc'});
+        });
+
+        it('withdraws the excuse with DELETE and reports the change', async () => {
+            const user = userEvent.setup();
+            const onChanged = vi.fn();
+            routesWith({withdrawExcuse: withdrawTemplate()});
+            renderDialog({registration: {href: EDIT_URL}, onChanged});
+
+            await user.click(await screen.findByRole('button', {name: labels.templates.withdrawExcuse}));
+            await user.click(await screen.findByRole('button', {name: labels.buttons.submit}));
+
+            await waitFor(() => expect(onChanged).toHaveBeenCalled());
+            expect(writeCalls()).toHaveLength(1);
+            expect((writeCalls()[0][1] as RequestInit).method).toBe('DELETE');
+        });
+    });
+
     describe('notes', () => {
         const noteProps = [
             {name: 'internalNote', prompt: 'Interní poznámka', type: 'textarea', maxLength: 255},
@@ -1048,6 +1131,32 @@ describe('EventRegistrationDialog', () => {
 
             await expectReadOnlyDetail();
             expect(screen.getByText(labels.events.missingInOris)).toBeInTheDocument();
+        });
+
+        it('shows the excused flag with the reason in the read-only detail', async () => {
+            mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData({excused: true, excuseReason: 'Nemoc'})) : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await expectReadOnlyDetail();
+            expect(screen.getByText(labels.events.excused)).toBeInTheDocument();
+            expect(screen.getByText('Nemoc')).toBeInTheDocument();
+        });
+
+        it('shows the excused flag without a reason when the reason is hidden', async () => {
+            mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData({excused: true})) : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await expectReadOnlyDetail();
+            expect(screen.getByText(labels.events.excused)).toBeInTheDocument();
+            expect(screen.queryByText(labels.events.excuseReason)).not.toBeInTheDocument();
+        });
+
+        it('shows no excused flag for a registration that is not excused', async () => {
+            mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData({excused: false})) : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await expectReadOnlyDetail();
+            expect(screen.queryByText(labels.events.excused)).not.toBeInTheDocument();
         });
 
         it('shows no ORIS mark when missingInOris is absent', async () => {

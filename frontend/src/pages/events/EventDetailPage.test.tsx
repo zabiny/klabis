@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import {ApiError} from '../../api/apiError';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {HalFormProvider} from '../../contexts/HalFormContext';
@@ -8,6 +8,7 @@ import {HalFormsPageLayout} from '../../components/HalNavigator2/HalFormsPageLay
 import type {UseHalPageDataReturn} from '../../hooks/useHalPageData';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
+import {authorizedFetch} from '../../api/authorizedFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
 import {EventDetailPage} from './EventDetailPage';
@@ -927,6 +928,18 @@ describe('EventDetailPage', () => {
             expect(screen.getAllByText('V ORISu nenalezena')).toHaveLength(1);
         });
 
+        it('flags only excused registrations in the list, with the reason when present', () => {
+            renderPageWithRegistrationRows([
+                buildRegistrationRow('member-1', {excused: true, excuseReason: 'Nemoc'}),
+                buildRegistrationRow('member-2', {lastName: 'Jiná', excused: true}),
+                buildRegistrationRow('member-3', {lastName: 'Třetí', excused: false}),
+                buildRegistrationRow('member-4', {lastName: 'Čtvrtá'}),
+            ]);
+
+            expect(screen.getAllByText(labels.events.excused)).toHaveLength(2);
+            expect(screen.getByText('Nemoc')).toBeInTheDocument();
+        });
+
         it('shows no ORIS mark when the flag is absent', () => {
             renderPageWithRegistrationRows([buildRegistrationRow()]);
 
@@ -989,6 +1002,54 @@ describe('EventDetailPage', () => {
                 });
                 renderPageWithRegistrationRows([row]);
                 expect(screen.queryByRole('button', {name: labels.templates.showRegistrationDetail})).not.toBeInTheDocument();
+            });
+
+            describe('excuse actions', () => {
+                const excuseTemplate = () => mockHalFormsTemplate({
+                    method: 'PUT',
+                    title: 'Omluvit',
+                    target: 'http://localhost:8443/api/events/1/registrations/member-1/excuse',
+                    properties: [{name: 'reason', type: 'textarea', required: true}],
+                });
+                const withdrawTemplate = () => mockHalFormsTemplate({
+                    method: 'DELETE',
+                    title: 'Zrušit omluvenku',
+                    target: 'http://localhost:8443/api/events/1/registrations/member-1/excuse',
+                    properties: [],
+                });
+
+                it('shows "Omluvit" on a row offering excuseRegistration only', () => {
+                    renderPageWithRegistrationRows([
+                        buildRegistrationRow('member-1', {_templates: {excuseRegistration: excuseTemplate()}}),
+                        buildRegistrationRow('member-2', {lastName: 'Jiná'}),
+                    ]);
+                    expect(screen.getAllByRole('button', {name: labels.templates.excuseRegistration})).toHaveLength(1);
+                    expect(screen.queryByRole('button', {name: labels.templates.withdrawExcuse})).not.toBeInTheDocument();
+                });
+
+                it('shows "Zrušit omluvenku" on a row offering withdrawExcuse', () => {
+                    renderPageWithRegistrationRows([
+                        buildRegistrationRow('member-1', {_templates: {withdrawExcuse: withdrawTemplate()}}),
+                    ]);
+                    expect(screen.getByRole('button', {name: labels.templates.withdrawExcuse})).toBeInTheDocument();
+                    expect(screen.queryByRole('button', {name: labels.templates.excuseRegistration})).not.toBeInTheDocument();
+                });
+
+                it('opens a dialog with a required reason field and does not submit it empty', async () => {
+                    renderPageWithRegistrationRows([
+                        buildRegistrationRow('member-1', {_templates: {excuseRegistration: excuseTemplate()}}),
+                    ]);
+
+                    fireEvent.click(screen.getByRole('button', {name: labels.templates.excuseRegistration}));
+
+                    const reason = await screen.findByLabelText(/Důvod omluvy/);
+                    expect(reason).toBeRequired();
+                    fireEvent.click(screen.getByRole('button', {name: labels.buttons.submit}));
+
+                    await waitFor(() => expect(screen.getByText(labels.validation.requiredField)).toBeInTheDocument());
+                    expect(vi.mocked(authorizedFetch)).not.toHaveBeenCalledWith(
+                        expect.stringContaining('/excuse'), expect.anything());
+                });
             });
 
             it('opens EventRegistrationDialog with prefilled values when row edit button is clicked', async () => {
@@ -1685,6 +1746,50 @@ describe('EventDetailPage', () => {
             expect(screen.queryByTestId('sync-error')).not.toBeInTheDocument();
             expect(screen.queryByTestId('sync-loading')).not.toBeInTheDocument();
             expect(screen.queryByTestId(/^sync-status-/)).not.toBeInTheDocument();
+        });
+    });
+    describe('registered and transport list links', () => {
+        it('offers both lists when the links are present', () => {
+            const data = mockEventDetailData({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1'},
+                    registeredList: {href: 'http://localhost:8443/api/events/1/registered-list'},
+                    transportList: {href: 'http://localhost:8443/api/events/1/transport-list'},
+                },
+            });
+            renderPage(createMockPageData(data));
+
+            expect(screen.getByRole('link', {name: labels.buttons.registeredList}))
+                .toHaveAttribute('href', '/events/1/registered-list');
+            expect(screen.getByRole('link', {name: labels.buttons.transportList}))
+                .toHaveAttribute('href', '/events/1/transport-list');
+        });
+
+        it('does not offer the lists without the links', () => {
+            renderPage(createMockPageData(mockEventDetailData()));
+
+            expect(screen.queryByRole('link', {name: labels.buttons.registeredList})).not.toBeInTheDocument();
+            expect(screen.queryByRole('link', {name: labels.buttons.transportList})).not.toBeInTheDocument();
+        });
+    });
+    describe('roll-call link', () => {
+        it('offers Prezenčka when event._links.rollCall is present', () => {
+            const data = mockEventDetailData({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1'},
+                    rollCall: {href: 'http://localhost:8443/api/events/1/roll-call'},
+                },
+            });
+            renderPage(createMockPageData(data));
+
+            expect(screen.getByRole('link', {name: labels.buttons.rollCall}))
+                .toHaveAttribute('href', '/events/1/roll-call');
+        });
+
+        it('does not offer Prezenčka without the rollCall link', () => {
+            renderPage(createMockPageData(mockEventDetailData()));
+
+            expect(screen.queryByRole('link', {name: labels.buttons.rollCall})).not.toBeInTheDocument();
         });
     });
 });

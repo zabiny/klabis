@@ -17,11 +17,13 @@ import com.klabis.events.domain.DuplicateRegistrationException;
 import com.klabis.events.domain.EventNotUpdatableException;
 import com.klabis.events.domain.EventStatus;
 import com.klabis.events.domain.EventTypeInUseException;
+import com.klabis.events.domain.ExcuseNotAllowedException;
 import com.klabis.events.domain.EventTypeNameAlreadyExistsException;
 import com.klabis.events.domain.EventTypeNotFoundException;
 import com.klabis.events.domain.InvalidEventStatusTransitionException;
 import com.klabis.events.domain.OrisDisciplineAlreadyMappedException;
 import com.klabis.events.domain.RegistrationDeadlineAfterEventDateException;
+import com.klabis.events.domain.PresenceNotAllowedException;
 import com.klabis.events.domain.RegistrationNotFoundException;
 import com.klabis.events.domain.RegistrationNotOpenException;
 import com.klabis.events.domain.SiCardNumberRequiredException;
@@ -110,6 +112,13 @@ class EventsErrorTypesTest {
         assertError(RegistrationNotOpenException.eventNotActive(), "event-not-active-for-registration", null, Map.of());
         assertError(RegistrationNotOpenException.deadlinePassed(), "registration-deadline-passed", null, Map.of());
         assertError(RegistrationNotOpenException.eventStarted(), "registration-closed-after-event-date", null,
+                Map.of());
+        assertError(ExcuseNotAllowedException.eventNotActive(), "excuse-event-not-active", null, Map.of());
+        assertError(ExcuseNotAllowedException.beforeDeadline(), "excuse-before-registration-deadline", null, Map.of());
+        assertError(ExcuseNotAllowedException.afterEventDate(), "excuse-after-event-date", null, Map.of());
+        assertError(PresenceNotAllowedException.eventNotActive(), "presence-event-not-active", null, Map.of());
+        assertError(PresenceNotAllowedException.beforeEventDate(), "presence-before-event-date", null, Map.of());
+        assertError(PresenceNotAllowedException.excusedRegistration(), "presence-excused-registration", null,
                 Map.of());
         assertError(new SiCardRentalNotAllowedException(), "si-card-rental-not-allowed", "wantsToRentSi", Map.of());
         assertError(new SiCardNumberRequiredException(), "si-card-number-required", "siCardNumber", Map.of());

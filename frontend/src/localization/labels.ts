@@ -231,6 +231,12 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/event-not-active-for-registration': () => 'Na tuto akci se nelze přihlásit, protože není aktivní.',
     '/errors/registration-deadline-passed': () => 'Termín přihlášek na tuto akci již vypršel.',
     '/errors/registration-closed-after-event-date': () => 'Přihlášky na akci jsou uzavřeny, protože akce již proběhla.',
+    '/errors/excuse-event-not-active': () => 'Omluvit se lze jen z aktivní akce.',
+    '/errors/excuse-before-registration-deadline': () => 'Před koncem termínu přihlášek se nelze omluvit, odhlaste se z akce.',
+    '/errors/excuse-after-event-date': () => 'Po dni konání akce se již nelze omluvit.',
+    '/errors/presence-event-not-active': () => 'Prezenci lze zapisovat jen u aktivní nebo ukončené akce.',
+    '/errors/presence-before-event-date': () => 'Prezenci lze zapisovat až od prvního dne akce.',
+    '/errors/presence-excused-registration': () => 'Omluvenému členovi nelze zapsat prezenci.',
     '/errors/si-card-rental-not-allowed': () => 'Půjčení SI čipu není u této akce možné.',
     '/errors/si-card-number-required': () => 'Vyplňte číslo SI čipu.',
     '/errors/invalid-event-status-transition': ({from, to}) => {
@@ -486,6 +492,9 @@ export const labels = {
         print: 'Tisknout',
         downloadCsv: 'Stáhnout CSV',
         accommodationList: 'Seznam pro ubytování',
+        rollCall: 'Prezenčka',
+        registeredList: 'Seznam přihlášených',
+        transportList: 'Seznam na dopravu',
         savePermissions: 'Uložit oprávnění',
         sendRequest: 'Odeslat žádost',
         activateAccount: 'Aktivovat účet',
@@ -503,6 +512,8 @@ export const labels = {
         discoverOrisRegistrations: 'Načíst přihlášky z ORIS',
         editRegistration: 'Upravit přihlášku',
         showRegistrationDetail: 'Detail',
+        excuseRegistration: 'Omluvit',
+        withdrawExcuse: 'Zrušit omluvenku',
         updateEvent: 'Upravit',
         changeEventTags: 'Upravit štítky',
         changeCalendarItemTags: 'Upravit štítky',
@@ -587,6 +598,8 @@ export const labels = {
         unregisterFromEvent: 'Odhlásit se z akce',
         discoverOrisRegistrations: 'Načtení přihlášek z ORIS',
         editRegistration: 'Upravit přihlášku',
+        excuseRegistration: 'Omluvit z akce',
+        withdrawExcuse: 'Zrušit omluvenku',
         registrationDetail: 'Detail přihlášky',
         suspendMember: 'Ukončení členství',
         resumeMember: 'Reaktivace člena',
@@ -815,6 +828,12 @@ export const labels = {
     },
 
     enums: {
+        participationState: {
+            EXCUSED: 'omluven',
+            PRESENT: 'přítomen',
+            ABSENT: 'nepřítomen',
+            ATTENDED_UNRECORDED: 'zúčastnil se',
+        },
         tagSourceKind: {
             TRAINING_GROUP: 'Tréninková skupina',
         },
@@ -951,6 +970,9 @@ export const labels = {
         yes: 'Ano',
         no: 'Ne',
         sharedTransportCount: (count: number) => `Společná doprava: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
+        rentSi: 'půjčit',
+        transportPeopleCount: (count: number) => `Počet osob: ${count}`,
+        rollCallPresence: (name: string) => `Přítomen: ${name}`,
         sharedAccommodationCount: (count: number) => `Společné ubytování: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
         form: 'Formulář',
         showRawJson: 'Zobrazit zdrojový JSON',
@@ -1006,6 +1028,9 @@ export const labels = {
     },
 
     tables: {
+        siCard: 'SI čip',
+        note: 'Poznámka',
+        participationState: 'Stav účasti',
         id: 'ID',
         data: 'Údaje',
         actions: 'Akce',
@@ -1049,6 +1074,9 @@ export const labels = {
         registrations: 'Přihlášky',
         deadlines: 'UZÁVĚRKY PŘIHLÁŠEK',
         accommodationList: 'Seznam pro ubytování',
+        rollCall: 'Prezenčka',
+        registeredList: 'Seznam přihlášených',
+        transportList: 'Seznam na dopravu',
         sharedServices: 'SPOLEČNÉ SLUŽBY',
         siPolicy: 'SI ČIPY',
         personalInfo: 'OSOBNÍ ÚDAJE',
@@ -1177,6 +1205,8 @@ export const labels = {
 
     events: {
         missingInOris: 'V ORISu nenalezena',
+        excused: 'omluven',
+        excuseReason: 'Důvod omluvy',
         registrationModal: {
             siChip: 'SI čip',
             siChipHelperPrefilled: 'Předvyplněno z vašeho profilu · 4–8 číslic',
@@ -1350,6 +1380,7 @@ export function getFieldLabel(fieldName: string, formOverrides?: Record<string, 
 const templateFieldPrompts: Record<string, Record<string, string>> = {
     suspendMember: {reason: 'Důvod', note: 'Poznámka'},
     rejectInvitation: {reason: 'Důvod odmítnutí (volitelné)'},
+    excuseRegistration: {reason: 'Důvod omluvy'},
 };
 
 export function withTemplateFieldPrompts<T extends {properties: Array<{name: string; prompt?: string}>}>(

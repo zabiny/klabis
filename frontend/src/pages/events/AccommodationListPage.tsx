@@ -1,16 +1,15 @@
-import {type ReactElement, useState} from 'react';
-import {Link, useParams} from 'react-router-dom';
+import {type ReactElement} from 'react';
+import {useParams} from 'react-router-dom';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
 import {useHalCollection} from '../../hooks/useHalCollection.ts';
-import {authorizedFetch} from '../../api/authorizedFetch.ts';
-import {Button, Skeleton} from '../../components/UI';
+import {Skeleton} from '../../components/UI';
 import {ErrorPage} from '../ErrorPage.tsx';
 import {labels} from '../../localization';
 import {formatDate} from '../../utils/dateUtils.ts';
-import {Download, Printer} from 'lucide-react';
 import type {GetEventResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {toHref} from '../../api/hateoas.ts';
+import {PrintListHeader} from './PrintListHeader.tsx';
 
 type AccommodationListItem = components['schemas']['AccommodationListItemDto'];
 type EventData = GetEventResource;
@@ -27,15 +26,8 @@ function formatAddress(item: AccommodationListItem): string | null {
 
 const NOT_PROVIDED = labels.ui.notProvided;
 
-function parseFilenameFromContentDisposition(header: string | null): string {
-    if (!header) return 'ubytovani.csv';
-    const match = header.match(/filename="([^"]+)"/);
-    return match ? match[1] : 'ubytovani.csv';
-}
-
 export const AccommodationListPage = (): ReactElement => {
     const {id: eventId} = useParams<{id: string}>();
-    const [isDownloading, setIsDownloading] = useState(false);
 
     const eventUrl = `/api/events/${eventId}`;
 
@@ -61,67 +53,15 @@ export const AccommodationListPage = (): ReactElement => {
         return <ErrorPage error={{status: 403}}/>;
     }
 
-    const eventName = eventData?.name ?? '';
-
-    const handleDownloadCsv = async () => {
-        if (!accommodationListUrl) return;
-        setIsDownloading(true);
-        try {
-            const response = await authorizedFetch(
-                accommodationListUrl,
-                {headers: {'Accept': 'text/csv'}},
-                true
-            );
-            const blob = await response.blob();
-            const filename = parseFilenameFromContentDisposition(
-                response.headers.get('Content-Disposition')
-            );
-            const objectUrl = URL.createObjectURL(blob);
-            const anchor = document.createElement('a');
-            anchor.href = objectUrl;
-            anchor.download = filename;
-            anchor.click();
-            URL.revokeObjectURL(objectUrl);
-        } finally {
-            setIsDownloading(false);
-        }
-    };
-
     return (
         <div className="flex flex-col gap-6 print:gap-4">
-            <div className="print:hidden">
-                <Link to={`/events/${eventId}`} className="text-sm text-primary hover:text-primary-light">
-                    {labels.ui.backToList}
-                </Link>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:flex-col">
-                <div>
-                    <h1 className="text-2xl font-bold text-text-primary print:text-black">
-                        {labels.sections.accommodationList}
-                    </h1>
-                    {eventName && (
-                        <p className="text-text-secondary print:text-black">{eventName}</p>
-                    )}
-                </div>
-                <div className="print:hidden flex gap-2">
-                    <Button
-                        variant="secondary"
-                        onClick={handleDownloadCsv}
-                        disabled={isDownloading}
-                        startIcon={<Download className="w-4 h-4"/>}
-                    >
-                        {labels.buttons.downloadCsv}
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={() => window.print()}
-                        startIcon={<Printer className="w-4 h-4"/>}
-                    >
-                        {labels.buttons.print}
-                    </Button>
-                </div>
-            </div>
+            <PrintListHeader
+                eventId={eventId}
+                title={labels.sections.accommodationList}
+                eventName={eventData?.name ?? ''}
+                csvUrl={accommodationListUrl ?? ''}
+                csvFallbackFilename="ubytovani.csv"
+            />
 
             <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-sm print:text-xs print:text-black">

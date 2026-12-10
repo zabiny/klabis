@@ -22,5 +22,11 @@ public interface Members {
 
     Map<MemberId, MemberAccommodationDto> findAccommodationDataByIds(Collection<MemberId> memberIds);
 
+    /**
+     * Telephone to reach each member on: a minor without an own number shows the legal guardian's. Members
+     * with no telephone at all are absent from the result.
+     */
+    Map<MemberId, String> findEffectiveTelephonesByIds(Collection<MemberId> memberIds);
+
     Optional<MemberDto> findByRegistrationNumber(String registrationNumber);
 }

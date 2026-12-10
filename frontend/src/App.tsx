@@ -20,6 +20,9 @@ import {SandplacePage} from "./pages/HalNavigatorPage.tsx";
 import {EventsPage} from "./pages/events/EventsPage.tsx";
 import {EventDetailPage} from "./pages/events/EventDetailPage.tsx";
 import {AccommodationListPage} from "./pages/events/AccommodationListPage.tsx";
+import {RollCallPage} from "./pages/events/RollCallPage.tsx";
+import {RegisteredListPage} from "./pages/events/RegisteredListPage.tsx";
+import {TransportListPage} from "./pages/events/TransportListPage.tsx";
 import {MemberAccountManagePage} from "./pages/finances/MemberAccountManagePage.tsx";
 import {MembersPage} from "./pages/members/MembersPage.tsx";
 import {MemberDetailPage} from "./pages/members/MemberDetailPage.tsx";
@@ -112,6 +115,9 @@ function App() {
                                 <Route path="/events" element={<EventsPage/>}/>
                                 <Route path="/events/:id" element={<EventDetailPage/>}/>
                                 <Route path="/events/:id/accommodation-list" element={<AccommodationListPage/>}/>
+                                <Route path="/events/:id/roll-call" element={<RollCallPage/>}/>
+                                <Route path="/events/:id/registered-list" element={<RegisteredListPage/>}/>
+                                <Route path="/events/:id/transport-list" element={<TransportListPage/>}/>
                                 <Route path="/groups" element={<GroupsPage/>}/>
                                 <Route path="/groups/:id" element={<GroupDetailPage/>}/>
                                 <Route path="/training-groups" element={<TrainingGroupsPage/>}/>

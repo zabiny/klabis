@@ -49,3 +49,9 @@ export const registerMemberForEvent = async (admin: ApiClient, name: string, mem
     if (!self) throw new Error(`eventsApi: event "${name}" has no self link`);
     await admin.post(`${self}/registrations/${memberId}`, {categoryId});
 };
+
+// Registering is impossible once the deadline or the event day has come, so the date moves after the registrations exist.
+export const closeRegistrations = async (admin: ApiClient, name: string, {eventDate = EVENT_DATE}: {eventDate?: string} = {}) => {
+    const event = await findEvent(admin, name);
+    await admin.patch(admin.templateTarget(event, 'updateEvent'), {eventDate, deadlines: [localIsoDate(-1)]});
+};

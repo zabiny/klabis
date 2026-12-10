@@ -128,6 +128,12 @@ components:
         - /errors/event-not-active-for-registration     # 400, no parameters
         - /errors/registration-deadline-passed          # 400, no parameters
         - /errors/registration-closed-after-event-date  # 400, no parameters
+        - /errors/excuse-event-not-active               # 400, no parameters
+        - /errors/excuse-before-registration-deadline   # 400, no parameters
+        - /errors/excuse-after-event-date               # 400, no parameters
+        - /errors/presence-event-not-active             # 400, no parameters
+        - /errors/presence-before-event-date            # 400, no parameters
+        - /errors/presence-excused-registration         # 400, no parameters
         - /errors/si-card-rental-not-allowed            # 400, field wantsToRentSi, no parameters
         - /errors/si-card-number-required               # 400, field siCardNumber, no parameters
         - /errors/invalid-event-status-transition       # 400, parameters from, to (event status codes DRAFT | ACTIVE | FINISHED | CANCELLED)

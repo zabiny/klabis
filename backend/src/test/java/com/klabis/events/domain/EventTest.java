@@ -3250,6 +3250,46 @@ class EventTest {
         }
 
         @Test
+        @DisplayName("should keep the excuse and presence when ORIS values are taken over or the entry goes missing")
+        void shouldKeepExcuseAndPresenceOnOrisUpdate() {
+            Event event = eventWithOrisCategories();
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("654321")
+                    .categoryId(event.getCategories().get(0).id()).build());
+            event.excuseRegistration(memberId, ExcuseReason.of("Nemoc"), event.getEventDate());
+            Excuse excuse = event.findRegistration(memberId).orElseThrow().excuse();
+
+            event.syncRegistrationFromOris(memberId, orisEntry("102"));
+            assertThat(event.findRegistration(memberId).orElseThrow().excuse()).isEqualTo(excuse);
+
+            event.markRegistrationMissingInOris(memberId);
+            assertThat(event.findRegistration(memberId).orElseThrow().excuse()).isEqualTo(excuse);
+
+            event.syncRegistrationFromOris(memberId, orisEntry("101"));
+            EventRegistration after = event.findRegistration(memberId).orElseThrow();
+            assertThat(after.excuse()).isEqualTo(excuse);
+            assertThat(after.missingInOris()).isFalse();
+        }
+
+        @Test
+        @DisplayName("should keep the presence mark when ORIS values are taken over or the entry goes missing")
+        void shouldKeepPresenceOnOrisUpdate() {
+            EventRegistration present = EventRegistration.reconstruct(UUID.randomUUID(), Instant.now(),
+                    EventRegistrationCreateEventRegistrationBuilder.builder().memberId(memberId).build(), false, null,
+                    true);
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withCategories(List.of(EventCategory.createFromOris("101", "M21")))
+                    .addRegistration(present)
+                    .buildPublished();
+
+            event.syncRegistrationFromOris(memberId, orisEntry("101"));
+            assertThat(event.findRegistration(memberId).orElseThrow().present()).isTrue();
+
+            event.markRegistrationMissingInOris(memberId);
+            assertThat(event.findRegistration(memberId).orElseThrow().present()).isTrue();
+        }
+
+        @Test
         @DisplayName("should throw a retryable exception when the category is not synchronised yet")
         void shouldThrowRetryableWhenCategoryUnknown() {
             Event event = eventWithOrisCategories();

@@ -1,0 +1,129 @@
+import '@testing-library/jest-dom';
+import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {TransportListPage} from './TransportListPage';
+import {vi} from 'vitest';
+import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
+import {authorizedFetch} from '../../api/authorizedFetch';
+
+vi.mock('react-router-dom', async () => {
+    const actual = await vi.importActual('react-router-dom');
+    return {
+        ...actual,
+        useParams: () => ({id: '42'}),
+    };
+});
+
+vi.mock('../../hooks/useAuthorizedFetch', () => ({
+    useAuthorizedQuery: vi.fn(),
+}));
+
+vi.mock('../ErrorPage', () => ({
+    ErrorPage: ({error}: {error?: {status?: number; message?: string} | null}) => (
+        <div data-testid="error-page" data-status={error?.status}>
+            {error?.status === 403
+                ? <div data-testid="forbidden-page">Přístup odepřen</div>
+                : <div>{error?.message}</div>
+            }
+        </div>
+    ),
+}));
+
+vi.mock('../../api/klabisUserManager', () => ({
+    klabisAuthUserManager: {
+        getUser: vi.fn().mockReturnValue({
+            access_token: 'test-token',
+            token_type: 'Bearer',
+        }),
+    },
+}));
+
+vi.mock('../../api/authorizedFetch', async () => {
+    const actual = await vi.importActual('../../api/authorizedFetch');
+    return {
+        ...actual,
+        authorizedFetch: vi.fn(),
+    };
+});
+
+const EVENT_URL = '/api/events/42';
+const LIST_URL = '/api/events/42/transport-list';
+
+const eventData = {
+    name: 'Jarní závod 2025',
+    _links: {self: {href: EVENT_URL}, transportList: {href: LIST_URL}},
+};
+
+const setup = (list: unknown, event: unknown = eventData) => {
+    vi.mocked(useAuthorizedQuery).mockImplementation((url: string | undefined) => ({
+        data: url?.includes('transport-list') ? list : event,
+        isLoading: false,
+        error: null,
+    }) as unknown as ReturnType<typeof useAuthorizedQuery>);
+};
+
+const renderPage = () => {
+    const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
+    return render(
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter initialEntries={['/events/42/transport-list']}>
+                <TransportListPage/>
+            </MemoryRouter>
+        </QueryClientProvider>
+    );
+};
+
+describe('TransportListPage', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('renders heading, event name, back link, count and buttons', () => {
+        setup({count: 2, rows: []});
+        renderPage();
+        expect(screen.getByRole('heading', {name: 'Seznam na dopravu'})).toBeInTheDocument();
+        expect(screen.getByText('Jarní závod 2025')).toBeInTheDocument();
+        expect(screen.getByText('Počet osob: 2')).toBeInTheDocument();
+        expect(screen.getByRole('link', {name: /zpět/i})).toHaveAttribute('href', '/events/42');
+        expect(screen.getByRole('button', {name: /tisknout/i})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /stáhnout csv/i})).toBeInTheDocument();
+    });
+
+    it('renders column headers and rows', () => {
+        setup({count: 1, rows: [{firstName: 'Jana', lastName: 'Nováková', telephone: '+420777111222'}]});
+        renderPage();
+        for (const name of ['Jméno', 'Příjmení', 'Telefon']) {
+            expect(screen.getByRole('columnheader', {name})).toBeInTheDocument();
+        }
+        for (const text of ['Jana', 'Nováková', '+420777111222']) {
+            expect(screen.getByRole('cell', {name: text})).toBeInTheDocument();
+        }
+    });
+
+    it('shows forbidden page when event offers no transportList link', () => {
+        setup({count: 0, rows: []}, {name: 'X', _links: {self: {href: EVENT_URL}}});
+        renderPage();
+        expect(screen.getByTestId('forbidden-page')).toBeInTheDocument();
+    });
+
+    it('requests text/csv on Stáhnout CSV', async () => {
+        const mockFetch = authorizedFetch as ReturnType<typeof vi.fn>;
+        mockFetch.mockResolvedValue(new Response('csv', {status: 200}));
+        vi.stubGlobal('URL', {createObjectURL: vi.fn().mockReturnValue('blob:x'), revokeObjectURL: vi.fn()});
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        setup({count: 0, rows: []});
+        renderPage();
+
+        fireEvent.click(screen.getByRole('button', {name: /stáhnout csv/i}));
+
+        await waitFor(() => expect(click).toHaveBeenCalled());
+        expect(mockFetch).toHaveBeenCalledWith(
+            LIST_URL,
+            expect.objectContaining({headers: expect.objectContaining({'Accept': 'text/csv'})}),
+            true
+        );
+        click.mockRestore();
+        vi.unstubAllGlobals();
+    });
+});

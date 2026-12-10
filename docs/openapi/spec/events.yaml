@@ -808,6 +808,20 @@ paths:
               description: |
                 Present only when the event offers shared accommodation and the caller is the
                 event coordinator or has EVENTS:REGISTER_MEMBER
+            rollCall:
+              operation: getRollCall
+              description: |
+                Present from the event date on for ACTIVE and FINISHED events, for the registrations
+                manager and the event coordinator
+            registeredList:
+              operation: getRegisteredList
+              description: |
+                Present for the registrations manager and the event coordinator
+            transportList:
+              operation: getTransportList
+              description: |
+                Present only when the event offers shared transport, for the registrations manager
+                and the event coordinator
             newRegistration:
               operation: getRegistration
               description: |
@@ -881,6 +895,16 @@ paths:
               description: |
                 Present while registrations are open, on rows the caller may read. The categoryId
                 property carries the event's categories as inline options.
+            excuseRegistration:
+              operation: excuseRegistration
+              description: |
+                Present within the excuse window, on rows of registrations that are not excused,
+                for callers allowed to excuse the member
+            withdrawExcuse:
+              operation: withdrawExcuse
+              description: |
+                Present within the excuse window, on rows of excused registrations, for callers
+                allowed to excuse the member
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -1121,6 +1145,124 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
           description: Forbidden - must be the event coordinator or have EVENTS:REGISTER_MEMBER
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  # Same two-variant arrangement as getAccommodationList: the generated method describes the HAL
+  # JSON variant, the text/csv variant is hand-written in EventController.
+  /api/events/{eventId}/registered-list:
+    get:
+      operationId: getRegisteredList
+      tags: [Events]
+      summary: Get the registered list of an event
+      description: |
+        Returns every registration of the event, excused ones included, with the member's name,
+        registration number, category, SI card number, whether an SI card is to be rented,
+        participation state, excuse reason and internal note. Accessible only to users holding
+        EVENTS:REGISTER_MEMBER over all events (the registrations manager) or
+        EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators).
+
+        This operation also supports `Accept: text/csv`, returning a UTF-8 BOM, semicolon-delimited
+        CSV file with Czech headers (Content-Disposition: attachment) instead of the JSON
+        representation described below.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: see getAccommodationList; checked in EventController through
+      # EventAffordanceSupport.canOverviewRegistrations.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Registered list retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegisteredListItemDto'
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          x-hal-links:
+            self:
+              description: This registered list
+            event:
+              operation: getEvent
+              description: |
+                The event this list belongs to. Present only when the caller may also read the event:
+                reaching the list needs EVENTS:REGISTER_MEMBER or being the coordinator, which does
+                not imply EVENTS:READ.
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - must be the event coordinator or have EVENTS:REGISTER_MEMBER
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{eventId}/transport-list:
+    get:
+      operationId: getTransportList
+      tags: [Events]
+      summary: Get the transport list of an event
+      description: |
+        Returns the registered, not excused members who asked for shared transport, with their
+        effective telephone (a minor without an own telephone shows the legal guardian's), and
+        their number. Available only when the event offers shared transport, to users holding
+        EVENTS:REGISTER_MEMBER over all events or EVENTS:REGISTRATIONS_OVERVIEW over the event.
+
+        This operation also supports `Accept: text/csv`, returning a UTF-8 BOM, semicolon-delimited
+        CSV file with Czech headers (Content-Disposition: attachment) instead of the JSON
+        representation described below.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: see getAccommodationList.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Transport list retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransportListDto'
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          x-hal-links:
+            self:
+              description: This transport list
+            event:
+              operation: getEvent
+              description: |
+                The event this list belongs to. Present only when the caller may also read the event.
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Forbidden - must be the event coordinator or have EVENTS:REGISTER_MEMBER, and the event
+            must offer shared transport
           content:
             application/problem+json:
               schema:
@@ -1534,6 +1676,18 @@ paths:
                 Present only on the existing-registration (newRegistration=false) response, when
                 registrations are open and the caller holds EVENTS:REGISTER_MEMBER over the
                 registered member
+            excuseRegistration:
+              operation: excuseRegistration
+              description: |
+                Present only on the existing-registration (newRegistration=false) response, within
+                the excuse window (after the registration deadline, through the event date), for
+                callers allowed to excuse the member
+            withdrawExcuse:
+              operation: withdrawExcuse
+              description: |
+                Present only on the existing-registration (newRegistration=false) response, when
+                the registration is excused and the excuse window is open, for callers allowed to
+                excuse the member
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -1552,6 +1706,202 @@ paths:
             application/problem+json:
               schema:
                 $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{eventId}/registrations/{memberId}/excuse:
+    put:
+      operationId: excuseRegistration
+      tags: [EventRegistrations]
+      summary: Excuse a registered member
+      description: |
+        Record an excuse with a reason on the member's registration; the member stays registered.
+        Excusing an already excused registration replaces the reason. Requires
+        EVENTS:REGISTER_MEMBER over that member (the member themselves, their legal guardian, the
+        registrations manager) or EVENTS:REGISTRATIONS_OVERVIEW over the event (the event
+        coordinators). Only allowed for ACTIVE events after the registration deadline and up to and
+        including the event date.
+      security:
+        - KlabisAuth: [EVENTS]
+      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+        - $ref: '#/components/parameters/RegMemberIdParam'
+      requestBody:
+        required: true
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExcuseRegistrationRequest'
+      responses:
+        '204':
+          description: Registration excused
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Forbidden - requires EVENTS:REGISTER_MEMBER over the member or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+    delete:
+      operationId: withdrawExcuse
+      tags: [EventRegistrations]
+      summary: Take back the excuse of a registration
+      description: |
+        Remove the excuse from the member's registration. Same authorities and timing as
+        excuseRegistration.
+      security:
+        - KlabisAuth: [EVENTS]
+      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+        - $ref: '#/components/parameters/RegMemberIdParam'
+      responses:
+        '204':
+          description: Excuse withdrawn
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Forbidden - requires EVENTS:REGISTER_MEMBER over the member or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{eventId}/roll-call:
+    get:
+      operationId: getRollCall
+      tags: [EventRegistrations]
+      summary: Get the roll-call of an event
+      description: |
+        Lists every registered member of the event who is not excused, with the telephone to reach
+        them on (a minor without an own telephone shows the legal guardian's) and whether they are
+        checked present. Requires EVENTS:REGISTER_MEMBER over all events (the registrations manager)
+        or EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Available from the
+        event date on, also when the event is FINISHED.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: EVENTS_REGISTER_MEMBER here must be held over ALL events (the registrations
+      # manager), which the declarative form cannot say once it is also held over specific members. The
+      # controller checks it through EventAffordanceSupport.canOverviewRegistrations (same as the
+      # accommodation list), and the postprocessors gate the links and templates the same way.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Roll-call retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RollCallItemDto'
+          x-hal-links:
+            self:
+              description: This roll-call
+            event:
+              operation: getEvent
+              description: |
+                The event this roll-call belongs to. Present only when the caller may also read the
+                event: reaching the roll-call needs EVENTS:REGISTER_MEMBER or being the coordinator,
+                which does not imply EVENTS:READ.
+          x-hal-item-links:
+            self:
+              description: The member's presence mark
+          x-hal-item-templates:
+            markPresence:
+              operation: markPresence
+              description: Present on every row, for callers allowed to take the roll-call
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Forbidden - requires EVENTS:REGISTER_MEMBER over all events or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{eventId}/roll-call/{memberId}:
+    put:
+      operationId: markPresence
+      tags: [EventRegistrations]
+      summary: Check or uncheck a member in the roll-call
+      description: |
+        Marks the member's registration present or not present. Same authorities as getRollCall; the
+        member is not a target, so EVENTS:REGISTER_MEMBER held over specific members (a trainer, a
+        guardian) does not suffice. Only from the event date on, for ACTIVE or FINISHED events, and
+        never for an excused registration.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority, see getRollCall.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+        - $ref: '#/components/parameters/RollCallMemberIdParam'
+      requestBody:
+        required: true
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkPresenceRequest'
+      responses:
+        '204':
+          description: Presence recorded
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Forbidden - requires EVENTS:REGISTER_MEMBER over all events or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
         '409':
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
         '422':
@@ -1806,6 +2156,16 @@ components:
       description: Event UUID
       required: true
       x-klabis-target-id: EVENT
+      schema:
+        type: string
+        format: uuid
+
+    # Separate from RegMemberIdParam on purpose: the roll-call member is not an authorization target.
+    RollCallMemberIdParam:
+      name: memberId
+      in: path
+      description: Member UUID
+      required: true
       schema:
         type: string
         format: uuid
@@ -2399,6 +2759,18 @@ components:
           x-hal-input-type: textarea
           description: Free-text remark for the organiser's ORIS entry. Blank means no note.
 
+    ExcuseRegistrationRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          x-klabis-not-blank: true
+          x-hal-input-type: textarea
+          description: Why the member cannot take part.
+
     EditRegistrationRequest:
       type: object
       properties:
@@ -2470,6 +2842,15 @@ components:
             The registration's ORIS entry has disappeared; the registration is kept. Visible to callers
             with EVENTS:REGISTER_MEMBER or EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators).
           x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+        excused:
+          type: boolean
+          description: The registration is excused (omluvenka); the member stays registered.
+        excuseReason:
+          type: string
+          description: |
+            Reason of the excuse. Visible to callers with EVENTS:REGISTER_MEMBER or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Absent when not excused.
+          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
         wantsSharedTransport:
           type: boolean
           description: |
@@ -2527,6 +2908,24 @@ components:
           type: boolean
           description: The registration's ORIS entry has disappeared; the registration is kept.
           x-klabis-halforms-access: READ_ONLY
+        excused:
+          type: boolean
+          description: The registration is excused (omluvenka); the member stays registered.
+          x-klabis-halforms-access: READ_ONLY
+        excuseReason:
+          type: string
+          description: |
+            Reason of the excuse. Visible to callers with EVENTS:REGISTER_MEMBER or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Absent when not excused.
+          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+          x-klabis-halforms-access: READ_ONLY
+        # Kept off the wire (@JsonIgnore) but present in the generated Java: the @TargetId source the
+        # authorization evaluator needs to evaluate excuseReason over the event.
+        eventId:
+          type: string
+          format: uuid
+          x-klabis-target-id: EVENT
+          x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
         wantsSharedTransport:
           type: boolean
           description: |
@@ -2569,6 +2968,84 @@ components:
           type: string
         addressCountry:
           type: string
+
+    RegisteredListItemDto:
+      type: object
+      x-klabis-relation:
+        collectionRelation: registeredList
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        registrationNumber:
+          type: string
+        category:
+          type: string
+          description: Name of the category; absent when the registration has none.
+        siCardNumber:
+          type: string
+          description: Absent when the member gave none.
+        wantsToRentSi:
+          type: boolean
+        participationState:
+          type: string
+          enum: [EXCUSED, PRESENT, ABSENT, ATTENDED_UNRECORDED]
+        excuseReason:
+          type: string
+          description: Present only for an excused registration.
+        internalNote:
+          type: string
+
+    TransportListDto:
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Number of listed people.
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransportListRowDto'
+
+    TransportListRowDto:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        telephone:
+          type: string
+          description: The member's effective telephone; absent when nobody has one.
+
+    MarkPresenceRequest:
+      type: object
+      required: [present]
+      properties:
+        present:
+          type: boolean
+          description: Whether the member is present at the event.
+
+    RollCallItemDto:
+      type: object
+      x-klabis-relation:
+        collectionRelation: rollCallItems
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        telephone:
+          type: string
+          description: |
+            The member's effective telephone; a minor without an own number shows the legal guardian's.
+            Absent when nobody has one.
+        present:
+          type: boolean
 
     CategoryPresetDto:
       type: object

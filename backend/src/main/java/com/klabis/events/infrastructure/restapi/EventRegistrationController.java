@@ -12,8 +12,11 @@ import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.RegistrationAction;
 import com.klabis.events.application.RegistrationEligibility;
+import com.klabis.events.application.RollCall;
+import com.klabis.events.application.RollCallPort;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationNotFoundException;
 import com.klabis.events.domain.RegistrationNote;
 import com.klabis.events.domain.RegistrationSyncId;
@@ -55,10 +58,12 @@ class EventRegistrationController implements EventRegistrationsApi {
     private final EventManagementPort eventManagementService;
     private final EventRegistrationPort registrationService;
     private final Members members;
+    private final RollCallPort rollCallService;
     private final AuthorizationEvaluator authorizationEvaluator;
 
     public EventRegistrationController(EventManagementPort eventManagementService, EventRegistrationPort registrationService, Members members,
-                                       AuthorizationEvaluator authorizationEvaluator) {
+                                       RollCallPort rollCallService, AuthorizationEvaluator authorizationEvaluator) {
+        this.rollCallService = rollCallService;
         this.authorizationEvaluator = authorizationEvaluator;
         this.eventManagementService = eventManagementService;
         this.registrationService = registrationService;
@@ -115,6 +120,67 @@ class EventRegistrationController implements EventRegistrationsApi {
         registrationService.editRegistration(new EventId(eventId), new MemberId(memberId), command);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> excuseRegistration(
+            @PathVariable UUID eventId,
+            @PathVariable UUID memberId,
+            ExcuseRegistrationRequest request) {
+
+        registrationService.excuseRegistration(new EventId(eventId), new MemberId(memberId),
+                ExcuseReason.of(request.reason()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> withdrawExcuse(
+            @PathVariable UUID eventId,
+            @PathVariable UUID memberId) {
+
+        registrationService.withdrawExcuse(new EventId(eventId), new MemberId(memberId));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<List<RollCallItemDto>> getRollCall(@PathVariable UUID eventId) {
+        requireRollCallAccess(eventId);
+
+        RollCall rollCall = rollCallService.getRollCall(new EventId(eventId));
+        List<RollCallItemDto> payload = rollCall.rows().stream()
+                .map(row -> RollCallItemDtoBuilder.builder()
+                        .memberId(row.memberId().value())
+                        .firstName(row.firstName())
+                        .lastName(row.lastName())
+                        .telephone(row.telephone())
+                        .present(row.present())
+                        .build())
+                .toList();
+
+        HalResponseContext.setDomainList(rollCall.rows().stream()
+                .map(row -> new RollCallRowView(eventId, row.memberId()))
+                .toList());
+        HalResponseContext.setContext(rollCall);
+        return ResponseEntity.ok(payload);
+    }
+
+    @Override
+    public ResponseEntity<Void> markPresence(
+            @PathVariable UUID eventId,
+            @PathVariable UUID memberId,
+            MarkPresenceRequest request) {
+
+        requireRollCallAccess(eventId);
+
+        registrationService.markPresence(new EventId(eventId), new MemberId(memberId), request.present());
+        return ResponseEntity.noContent().build();
+    }
+
+    // Not declarative: see getRollCall in events.yaml.
+    private void requireRollCallAccess(UUID eventId) {
+        if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, eventId)) {
+            throw new AccessDeniedException("Roll-call requires EVENTS:REGISTER_MEMBER or being the event coordinator");
+        }
     }
 
     @Override
@@ -198,6 +264,9 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .category(RegistrationDtoMapper.toCategoryDto(registration, event))
                 .registeredAt(registration.registeredAt())
                 .missingInOris(registration.missingInOris())
+                .excused(registration.isExcused())
+                .excuseReason(RegistrationDtoMapper.excuseReasonOrNull(registration))
+                .eventId(event.getId().value())
                 .wantsSharedTransport(RegistrationDtoMapper.wantsSharedTransport(registration, event))
                 .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
@@ -213,6 +282,9 @@ class EventRegistrationController implements EventRegistrationsApi {
      * registration's (registerForEvent instead of edit/unregister).
      */
     record RegistrationView(Event event, MemberId memberId, boolean prefill) {
+    }
+
+    record RollCallRowView(UUID eventId, MemberId memberId) {
     }
 
 }
@@ -250,7 +322,8 @@ class RegistrationSummaryPostprocessor
                 .ifPresent(selfLinkBuilder -> {
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, view.memberId()), event, view.memberId(),
-                            List.of(RegistrationAction.EDIT)));
+                            List.of(RegistrationAction.EDIT, RegistrationAction.EXCUSE,
+                                    RegistrationAction.WITHDRAW_EXCUSE)));
                 });
 
         RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), view.memberId());
@@ -301,7 +374,8 @@ class RegistrationDetailsPostprocessor
                 .ifPresent(selfLinkBuilder -> {
                     List<RegistrationAction> rendered = view.prefill()
                             ? List.of(RegistrationAction.REGISTER)
-                            : List.of(RegistrationAction.EDIT, RegistrationAction.UNREGISTER);
+                            : List.of(RegistrationAction.EDIT, RegistrationAction.UNREGISTER, RegistrationAction.EXCUSE,
+                                    RegistrationAction.WITHDRAW_EXCUSE);
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, memberId), event, memberId, rendered));
                 });
@@ -312,5 +386,31 @@ class RegistrationDetailsPostprocessor
         if (!view.prefill()) {
             RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), memberId);
         }
+    }
+}
+
+@MvcComponent
+class RollCallPostprocessor implements RepresentationModelProcessor<CollectionModel<EntityModel<RollCallItemDto>>> {
+
+    @Override
+    public CollectionModel<EntityModel<RollCallItemDto>> process(CollectionModel<EntityModel<RollCallItemDto>> model) {
+        HalResponseContext.findContext(RollCall.class)
+                .map(RollCall::eventId)
+                .ifPresent(eventId -> klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId.value(), null))
+                        .ifPresent(link -> model.add(link.withRel("event"))));
+        return model;
+    }
+}
+
+@MvcComponent
+class RollCallItemPostprocessor
+        extends ModelWithDomainPostprocessor<RollCallItemDto, EventRegistrationController.RollCallRowView> {
+
+    @Override
+    public void process(EntityModel<RollCallItemDto> dtoModel, EventRegistrationController.RollCallRowView row) {
+        klabisLinkTo(methodOn(EventRegistrationsApi.class).markPresence(row.eventId(), row.memberId().value(), null))
+                .ifPresent(selfLinkBuilder -> dtoModel.add(selfLinkBuilder.withSelfRel().andAffordances(
+                        klabisAfford(methodOn(EventRegistrationsApi.class)
+                                .markPresence(row.eventId(), row.memberId().value(), null)))));
     }
 }

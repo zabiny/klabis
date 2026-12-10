@@ -4,11 +4,13 @@ import com.klabis.events.EventId;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.EventRepository;
+import com.klabis.events.domain.ExcuseReason;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.NonNull;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -50,6 +52,30 @@ public class EventRegistrationService implements EventRegistrationPort {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
         event.editRegistration(memberId, command);
+        eventRepository.save(event);
+    }
+
+    @Override
+    public void excuseRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, @NonNull ExcuseReason reason) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        event.excuseRegistration(memberId, reason, LocalDate.now());
+        eventRepository.save(event);
+    }
+
+    @Override
+    public void withdrawExcuse(@NonNull EventId eventId, @NonNull MemberId memberId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        event.withdrawExcuse(memberId, LocalDate.now());
+        eventRepository.save(event);
+    }
+
+    @Override
+    public void markPresence(@NonNull EventId eventId, @NonNull MemberId memberId, boolean present) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        event.markPresence(memberId, present, LocalDate.now());
         eventRepository.save(event);
     }
 

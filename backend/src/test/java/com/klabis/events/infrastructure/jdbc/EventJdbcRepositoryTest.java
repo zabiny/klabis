@@ -327,6 +327,37 @@ class EventJdbcRepositoryTest {
         }
 
         @Test
+        @DisplayName("should persist and reload the excuse and drop it once withdrawn")
+        void shouldRoundTripExcuse() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Excuse Event")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .registrationDeadlines(RegistrationDeadlines.single(LocalDate.now().plusDays(10)))
+                    .location("Test Location")
+                    .organizer("Test OC")
+                    .build());
+            event.publish();
+            MemberId excused = new MemberId(TEST_MEMBER_1_ID);
+            MemberId plain = new MemberId(TEST_MEMBER_2_ID);
+            register(event, excused, new SiCardNumber("123456"), null);
+            register(event, plain, new SiCardNumber("789012"), null);
+            LocalDate afterDeadline = LocalDate.now().plusDays(20);
+            event.excuseRegistration(excused, ExcuseReason.of("Nemoc"), afterDeadline);
+
+            Event retrieved = eventRepository.findById(eventRepository.save(event).getId()).orElseThrow();
+
+            Excuse excuse = retrieved.findRegistration(excused).orElseThrow().excuse();
+            assertThat(excuse.reason()).isEqualTo(ExcuseReason.of("Nemoc"));
+            assertThat(excuse.excusedAt()).isNotNull();
+            assertThat(retrieved.findRegistration(plain).orElseThrow().excuse()).isNull();
+            assertThat(retrieved.findRegistration(excused).orElseThrow().present()).isFalse();
+
+            retrieved.withdrawExcuse(excused, afterDeadline);
+            Event withdrawn = eventRepository.findById(eventRepository.save(retrieved).getId()).orElseThrow();
+            assertThat(withdrawn.findRegistration(excused).orElseThrow().excuse()).isNull();
+        }
+
+        @Test
         @DisplayName("should persist and reload a registration without SI number and the rental request")
         void shouldRoundTripAbsentSiNumberAndRental() {
             Event event = Event.create(EventCreateEventBuilder.builder()

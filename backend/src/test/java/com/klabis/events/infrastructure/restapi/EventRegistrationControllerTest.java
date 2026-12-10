@@ -2155,6 +2155,129 @@ class EventRegistrationControllerTest {
     }
 
     @Nested
+    @DisplayName("excused flag and reason")
+    class ExcuseVisibility {
+
+        private static final String REGULAR_MEMBER_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
+
+        private Event eventWithExcusedRegistration(EventId eventId, MemberId memberId) {
+            EventRegistration registration = EventRegistration.reconstruct(UUID.randomUUID(), Instant.now(),
+                    EventRegistrationCreateEventRegistrationBuilder.builder().memberId(memberId)
+                            .siCardNumber(SiCardNumber.of("123456")).build(), false,
+                    new Excuse(ExcuseReason.of("Nemoc"), Instant.now()), false);
+            Event event = EventTestDataBuilder.anEventWithId(eventId)
+                    .withDate(LocalDate.now().plusDays(30)).addRegistration(registration).build();
+            event.publish();
+            return event;
+        }
+
+        private void stubListing(Event event, MemberId memberId) {
+            when(eventManagementServiceMock.getEvent(event.getId(), false)).thenReturn(event);
+            when(membersMock.findByIds(any())).thenReturn(Map.of(
+                    memberId, new MemberDto(memberId.value(), "John", "Doe", "john@example.com", null, LocalDateTime.now(), null)));
+        }
+
+        private void stubDetail(Event event, MemberId memberId) {
+            when(eventManagementServiceMock.getEvent(event.getId(), false)).thenReturn(event);
+            when(membersMock.findById(memberId)).thenReturn(Optional.of(
+                    new MemberDto(memberId.value(), "John", "Doe", "john@example.com", null, LocalDateTime.now(), null)));
+        }
+
+        @Test
+        @DisplayName("ordinary member sees the excused flag without the reason in the list")
+        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID)
+        void ordinaryMemberSeesFlagWithoutReasonInList() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId memberId = new MemberId(UUID.randomUUID());
+            stubListing(eventWithExcusedRegistration(new EventId(eventId), memberId), memberId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].excused").value(true))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].excuseReason").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event coordinator sees the flag and the reason in the list")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void coordinatorSeesFlagAndReasonInList() throws Exception {
+            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
+            MemberId memberId = new MemberId(UUID.randomUUID());
+            stubListing(eventWithExcusedRegistration(new EventId(eventId), memberId), memberId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].excused").value(true))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].excuseReason").value("Nemoc"));
+        }
+
+        @Test
+        @DisplayName("registrations manager sees the reason in the list")
+        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void registrationsManagerSeesReasonInList() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId memberId = new MemberId(UUID.randomUUID());
+            stubListing(eventWithExcusedRegistration(new EventId(eventId), memberId), memberId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].excuseReason").value("Nemoc"));
+        }
+
+        @Test
+        @DisplayName("not excused registration reads as not excused without a reason")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void notExcusedHasNoReason() throws Exception {
+            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
+            MemberId memberId = new MemberId(UUID.randomUUID());
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(eventId))
+                    .withDate(LocalDate.now().plusDays(30))
+                    .addRegistration(aRegistration(memberId, SiCardNumber.of("1234"))).build();
+            event.publish();
+            stubListing(event, memberId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].excused").value(false))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].excuseReason").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("the registered member sees the flag without the reason on the detail")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void ownerSeesFlagWithoutReasonOnDetail() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
+            stubDetail(eventWithExcusedRegistration(new EventId(eventId), memberId), memberId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.excused").value(true))
+                    .andExpect(jsonPath("$.excuseReason").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event coordinator sees the flag and the reason on the detail")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void coordinatorSeesFlagAndReasonOnDetail() throws Exception {
+            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
+            MemberId memberId = new MemberId(UUID.randomUUID());
+            stubDetail(eventWithExcusedRegistration(new EventId(eventId), memberId), memberId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, memberId.value())
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.excused").value(true))
+                    .andExpect(jsonPath("$.excuseReason").value("Nemoc"));
+        }
+    }
+
+    @Nested
     @DisplayName("GET registration - sync link")
     class SyncLinkTests {
 

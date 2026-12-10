@@ -8,6 +8,9 @@ import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.EventTypeManagementPort;
 import com.klabis.events.application.MemberRegistrationSanctionPort;
 import com.klabis.events.application.RegistrationEligibility;
+import com.klabis.events.application.RegisteredListPort;
+import com.klabis.events.application.RollCallPort;
+import com.klabis.events.application.TransportListPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -41,7 +44,10 @@ import java.lang.annotation.Target;
         EventTypeManagementPort.class,
         DisciplineManagementPort.class,
         CategoryPresetManagementPort.class,
-        MemberRegistrationSanctionPort.class
+        MemberRegistrationSanctionPort.class,
+        RollCallPort.class,
+        RegisteredListPort.class,
+        TransportListPort.class
 })
 public @interface EventsWebMvcMockitoBeans {
 }

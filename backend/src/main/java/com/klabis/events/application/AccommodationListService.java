@@ -30,6 +30,7 @@ class AccommodationListService implements AccommodationListPort {
         Event event = eventManagement.getEvent(eventId, false);
 
         List<EventRegistration> registrations = event.getRegistrations().stream()
+                .filter(registration -> !registration.isExcused())
                 .filter(EventRegistration::wantsSharedAccommodation)
                 .toList();
         List<MemberId> memberIds = registrations.stream().map(EventRegistration::memberId).toList();

@@ -470,6 +470,13 @@ CREATE TABLE events.event_registrations
     -- The ORIS entry this registration was matched with has disappeared; the registration is kept
     missing_in_oris BOOLEAN NOT NULL DEFAULT FALSE,
 
+    -- Excuse recorded after the registration deadline; the member stays registered
+    excuse_reason VARCHAR(500) NULL,
+    excused_at    TIMESTAMP NULL,
+
+    -- Checked in the event's roll-call; never set together with an excuse
+    present BOOLEAN NOT NULL DEFAULT FALSE,
+
     -- Unique constraint: one registration per member per event
     CONSTRAINT uk_event_registrations_event_member UNIQUE (event_id, member_id)
 );
@@ -490,6 +497,9 @@ COMMENT ON COLUMN events.event_registrations.wants_shared_accommodation IS 'Memb
 COMMENT ON COLUMN events.event_registrations.wants_to_rent_si IS 'Member asked to rent an SI card for the event; retained but not shown when the event does not allow rental';
 COMMENT ON COLUMN events.event_registrations.internal_note IS 'Free-text remark for the club only (nullable)';
 COMMENT ON COLUMN events.event_registrations.oris_note IS 'Free-text remark for the organiser''s ORIS entry (nullable)';
+COMMENT ON COLUMN events.event_registrations.excuse_reason IS 'Reason of the excuse given after the registration deadline (nullable: not excused)';
+COMMENT ON COLUMN events.event_registrations.excused_at IS 'Time the registration was excused (nullable: not excused)';
+COMMENT ON COLUMN events.event_registrations.present IS 'Member is checked in the event''s roll-call';
 
 -- ============================================================================
 -- 6b. EVENT_COORDINATORS TABLE

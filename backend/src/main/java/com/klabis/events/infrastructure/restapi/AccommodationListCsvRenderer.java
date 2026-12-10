@@ -2,13 +2,7 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
 import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVPrinter;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -16,32 +10,19 @@ import java.util.Objects;
 @MvcComponent
 class AccommodationListCsvRenderer {
 
-    private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
-
-    private static final CSVFormat CSV_FORMAT = CSVFormat.DEFAULT.builder()
-            .setDelimiter(';')
-            .setHeader("Jméno", "Příjmení", "Číslo OP", "Platnost OP", "Datum narození", "Adresa")
-            .build();
+    private static final CSVFormat CSV_FORMAT = CsvDocument.format("Jméno", "Příjmení", "Číslo OP", "Platnost OP", "Datum narození", "Adresa");
 
     byte[] renderToBytes(List<AccommodationListItemDto> items) {
-        var out = new ByteArrayOutputStream();
-        out.writeBytes(UTF8_BOM);
-        try (var writer = new OutputStreamWriter(out, StandardCharsets.UTF_8);
-             var printer = new CSVPrinter(writer, CSV_FORMAT)) {
-            for (AccommodationListItemDto item : items) {
-                printer.printRecord(
-                        item.firstName(),
-                        item.lastName(),
-                        item.identityCardNumber(),
-                        Objects.toString(item.identityCardValidityDate(), null),
-                        Objects.toString(item.dateOfBirth(), null),
-                        formatAddress(item)
-                );
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return out.toByteArray();
+        return CsvDocument.render(CSV_FORMAT, items, (item, sink) -> {
+            sink.row(
+                    item.firstName(),
+                    item.lastName(),
+                    item.identityCardNumber(),
+                    Objects.toString(item.identityCardValidityDate(), null),
+                    Objects.toString(item.dateOfBirth(), null),
+                    formatAddress(item)
+            );
+        });
     }
 
     private static String formatAddress(AccommodationListItemDto item) {
