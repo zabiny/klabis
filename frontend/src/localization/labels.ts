@@ -1234,6 +1234,7 @@ export const labels = {
             markedForUnregister: 'Bude odhlášen(a)',
             reason: 'Důvod odhlášení',
             reasonRequired: 'Zadejte důvod odhlášení',
+            missingTarget: 'Akci nelze provést',
             save: 'Uložit',
             saving: 'Ukládám...',
             noChanges: 'Žádné změny k uložení',

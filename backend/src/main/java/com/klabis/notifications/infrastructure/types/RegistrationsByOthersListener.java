@@ -35,9 +35,6 @@ class RegistrationsByOthersListener {
 
     @ApplicationModuleListener
     void on(MemberRegisteredForEventEvent event) {
-        if (event.actor() == null) {
-            return;
-        }
         EventData data = eventDataProvider.getEventData(event.eventId());
         handler.onRegistered(event.memberId(), event.actor(), wardsOf(event.actor()), event.eventId().value(),
                         data.name(), event.occurredAt())
@@ -46,9 +43,6 @@ class RegistrationsByOthersListener {
 
     @ApplicationModuleListener
     void on(MemberUnregisteredFromEventEvent event) {
-        if (event.actor() == null) {
-            return;
-        }
         EventData data = eventDataProvider.getEventData(event.eventId());
         handler.onUnregistered(event.memberId(), event.actor(), wardsOf(event.actor()), event.eventId().value(),
                         data.name(), event.reason(), event.occurredAt())

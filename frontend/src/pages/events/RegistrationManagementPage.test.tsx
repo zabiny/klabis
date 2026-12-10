@@ -124,11 +124,11 @@ describe('RegistrationManagementPage', () => {
         vi.mocked(authorizedFetch).mockResolvedValue(okResponse());
     });
 
-    it('lists members sorted by last name', () => {
+    it('keeps the server order of rows', () => {
         renderPage(buildPage([
-            unregisteredRow('m-3', 'Zelený'),
             unregisteredRow('m-1', 'Adámek'),
             unregisteredRow('m-2', 'Novák'),
+            unregisteredRow('m-3', 'Zelený'),
         ]));
 
         const names = screen.getAllByTestId('registration-management-last-name').map(cell => cell.textContent);

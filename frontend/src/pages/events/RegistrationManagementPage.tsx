@@ -1,4 +1,4 @@
-import {type ReactElement, useMemo, useState} from 'react';
+import {type ReactElement, type ReactNode, useMemo, useState} from 'react';
 import clsx from 'clsx';
 import {useQueryClient} from '@tanstack/react-query';
 import {Check} from 'lucide-react';
@@ -109,11 +109,7 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
     const [trainingGroupId, setTrainingGroupId] = useState('');
     const [saving, setSaving] = useState(false);
 
-    const rows = useMemo(
-        () => [...resource.rows].sort((a, b) =>
-            a.lastName.localeCompare(b.lastName, 'cs') || a.firstName.localeCompare(b.firstName, 'cs')),
-        [resource.rows],
-    );
+    const rows = resource.rows;
 
     const trainingGroups = useMemo(() => {
         const byId = new Map<string, string>();
@@ -173,8 +169,13 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                 errors[row.memberId] = t.reasonRequired;
                 continue;
             }
+            const href = request.action.href;
+            if (!href) {
+                errors[row.memberId] = t.missingTarget;
+                continue;
+            }
             try {
-                await authorizedFetch(request.action.href ?? '', {
+                await authorizedFetch(href, {
                     method: request.action.template.method,
                     headers: {'Content-Type': 'application/json'},
                     ...(request.body ? {body: JSON.stringify(request.body)} : {}),
@@ -194,8 +195,19 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
         }
     };
 
-    const columnCount = 4 + [showCategory, showRent, showTransport, showAccommodation, showInternalNote, showOrisNote]
-        .filter(Boolean).length + 2;
+    const headers: {key: string; label: ReactNode}[] = [
+        {key: 'select', label: <span className="sr-only">{t.selectRow('')}</span>},
+        {key: 'firstName', label: labels.fields.firstName},
+        {key: 'lastName', label: labels.fields.lastName},
+        {key: 'siCardNumber', label: t.siCardNumber},
+        ...(showRent ? [{key: 'rentSi', label: t.rentSi}] : []),
+        ...(showCategory ? [{key: 'category', label: t.category}] : []),
+        ...(showTransport ? [{key: 'sharedTransport', label: t.sharedTransport}] : []),
+        ...(showAccommodation ? [{key: 'sharedAccommodation', label: t.sharedAccommodation}] : []),
+        ...(showInternalNote ? [{key: 'internalNote', label: t.internalNote}] : []),
+        ...(showOrisNote ? [{key: 'orisNote', label: t.orisNote}] : []),
+        {key: 'actions', label: labels.tables.actions},
+    ];
 
     return (
         <div className="flex flex-col gap-4">
@@ -231,22 +243,12 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                 <table className="min-w-full text-sm">
                     <thead className="bg-surface-raised text-left text-text-secondary">
                     <tr>
-                        <th className="px-3 py-2"><span className="sr-only">{t.selectRow('')}</span></th>
-                        <th className="px-3 py-2">{labels.fields.firstName}</th>
-                        <th className="px-3 py-2">{labels.fields.lastName}</th>
-                        <th className="px-3 py-2">{t.siCardNumber}</th>
-                        {showRent && <th className="px-3 py-2">{t.rentSi}</th>}
-                        {showCategory && <th className="px-3 py-2">{t.category}</th>}
-                        {showTransport && <th className="px-3 py-2">{t.sharedTransport}</th>}
-                        {showAccommodation && <th className="px-3 py-2">{t.sharedAccommodation}</th>}
-                        {showInternalNote && <th className="px-3 py-2">{t.internalNote}</th>}
-                        {showOrisNote && <th className="px-3 py-2">{t.orisNote}</th>}
-                        <th className="px-3 py-2">{labels.tables.actions}</th>
+                        {headers.map(header => <th key={header.key} className="px-3 py-2">{header.label}</th>)}
                     </tr>
                     </thead>
                     <tbody>
                     {visibleRows.length === 0 && (
-                        <tr><td colSpan={columnCount} className="px-3 py-4 text-text-secondary">{t.empty}</td></tr>
+                        <tr><td colSpan={headers.length} className="px-3 py-4 text-text-secondary">{t.empty}</td></tr>
                     )}
                     {visibleRows.map(row => {
                         const draft = draftOf(row);

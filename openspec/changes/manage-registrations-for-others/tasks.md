@@ -45,7 +45,7 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 
 ## 8. Wrap-up
 
-- [ ] 8.1 Code review of the whole change with the code-review skill; fix the findings and re-run the affected tests.
+- [x] 8.1 Code review of the whole change with the code-review skill; fix the findings and re-run the affected tests.
 - [ ] 8.2 Run the full backend and frontend suites through the GitHub checks of the pull request and confirm they are green.
 - [ ] 8.3 Add the label `BackendCompleted` to #379, #33, #54, #119 and #34 once the backend part is merged.
 

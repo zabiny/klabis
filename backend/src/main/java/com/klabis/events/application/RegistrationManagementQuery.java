@@ -11,6 +11,7 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers.TrainingGroupSummary;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -35,20 +36,20 @@ public class RegistrationManagementQuery {
     private final EventManagementPort eventManagement;
     private final Members members;
     private final TrainingGroupOfMembers trainingGroupOfMembers;
-    private final MemberRegistrationSanctionPort sanctionPort;
+    private final LegalGuardians legalGuardians;
     private final RegistrationEligibility eligibility;
     private final UnregisterReasonPolicy unregisterReasonPolicy;
     private final AuthorizationEvaluator authorizationEvaluator;
 
     RegistrationManagementQuery(EventManagementPort eventManagement, Members members,
                                 TrainingGroupOfMembers trainingGroupOfMembers,
-                                MemberRegistrationSanctionPort sanctionPort, RegistrationEligibility eligibility,
+                                LegalGuardians legalGuardians, RegistrationEligibility eligibility,
                                 UnregisterReasonPolicy unregisterReasonPolicy,
                                 AuthorizationEvaluator authorizationEvaluator) {
         this.eventManagement = eventManagement;
         this.members = members;
         this.trainingGroupOfMembers = trainingGroupOfMembers;
-        this.sanctionPort = sanctionPort;
+        this.legalGuardians = legalGuardians;
         this.eligibility = eligibility;
         this.unregisterReasonPolicy = unregisterReasonPolicy;
         this.authorizationEvaluator = authorizationEvaluator;
@@ -73,10 +74,11 @@ public class RegistrationManagementQuery {
 
         AllowedRegistrationWindow window = eligibility.windowFor(event);
         Map<MemberId, TrainingGroupSummary> trainingGroups = trainingGroupOfMembers.trainingGroupsOf(managed.keySet());
+        Set<MemberId> wards = legalGuardians.wardsOf(actor);
         List<Row> rows = managed.values().stream()
                 .sorted(Comparator.comparing(MemberDto::lastName, CZECH_COLLATOR)
                         .thenComparing(MemberDto::firstName, CZECH_COLLATOR))
-                .map(member -> row(event, window, actor, member, trainingGroups))
+                .map(member -> row(event, window, actor, wards, member, trainingGroups))
                 .toList();
         return new RegistrationManagement(event, window, deadlinePassed(event), rows);
     }
@@ -86,15 +88,17 @@ public class RegistrationManagementQuery {
         return changeable && (managesAllMembers(event.getId()) || !grantedOthers(self).isEmpty());
     }
 
-    private Row row(Event event, AllowedRegistrationWindow window, UserId actor, MemberDto dto,
+    private Row row(Event event, AllowedRegistrationWindow window, UserId actor, Set<MemberId> wards, MemberDto dto,
                     Map<MemberId, TrainingGroupSummary> trainingGroups) {
         MemberId memberId = new MemberId(dto.memberId());
+        RegistrationOptions options = eligibility.of(event, memberId, window);
+        boolean blocked = options.refusalOf(RegistrationAction.REGISTER).filter(Refusal.MEMBER_BLOCKED::equals).isPresent();
         return new Row(dto,
                 trainingGroups.get(memberId),
-                sanctionPort.isMemberBlocked(memberId),
+                blocked,
                 event.findRegistration(memberId).orElse(null),
-                eligibility.of(event, memberId, window),
-                unregisterReasonPolicy.isRequired(actor, memberId));
+                options,
+                unregisterReasonPolicy.isRequired(actor, memberId, wards));
     }
 
     private Map<MemberId, MemberDto> managedMembers(Event event, MemberId self) {

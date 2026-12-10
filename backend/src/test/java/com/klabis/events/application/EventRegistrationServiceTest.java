@@ -3,6 +3,7 @@ package com.klabis.events.application;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.users.Authority;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
@@ -452,6 +453,53 @@ class EventRegistrationServiceTest {
         }
 
         @Test
+        @DisplayName("a missing registration is reported before the missing reason")
+        void notRegisteredBeatsMissingReason() {
+            UserId coordinator = UserId.newId();
+            MemberId notRegistered = new MemberId(UUID.randomUUID());
+
+            assertThatThrownBy(() -> service.unregisterMember(eventId, notRegistered, null, coordinator))
+                    .isInstanceOf(RegistrationNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("a missing event is reported before the missing reason")
+        void missingEventBeatsMissingReason() {
+            EventId unknown = EventId.generate();
+            when(eventRepository.findById(unknown)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.unregisterMember(unknown, registered, null, UserId.newId()))
+                    .isInstanceOf(EventNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("closed registrations are reported before the missing reason")
+        void closedRegistrationsBeatMissingReason() {
+            Event closed = EventTestDataBuilder.reconstructed(
+                    eventId, "Closed", LocalDate.now().plusDays(30), "Location", "OOB",
+                    null, null, null, RegistrationDeadlines.single(LocalDate.now().minusDays(1)),
+                    EventStatus.ACTIVE, null, List.of(), null, null,
+                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(registered).siCardNumber(SiCardNumber.of("123456")).build())),
+                    null);
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(closed));
+
+            assertThatThrownBy(() -> service.unregisterMember(eventId, registered, null, UserId.newId()))
+                    .isInstanceOf(RegistrationNotOpenException.class);
+        }
+
+        @Test
+        @DisplayName("the reason is trimmed")
+        void reasonIsTrimmed() {
+            event.clearDomainEvents();
+
+            service.unregisterMember(eventId, registered, "  Nemoc  ", UserId.newId());
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberUnregisteredFromEventEvent.class, e -> assertThat(e.reason()).isEqualTo("Nemoc"));
+        }
+
+        @Test
         @DisplayName("the event names the acting user and the reason")
         void eventCarriesActorAndReason() {
             UserId coordinator = UserId.newId();
@@ -653,7 +701,9 @@ class EventRegistrationServiceTest {
         }
 
         private void actingAs(boolean managerOrCoordinator) {
-            when(authorizationEvaluator.isAllowed(anyCollection(), any())).thenReturn(managerOrCoordinator);
+            when(authorizationEvaluator.isAllowed(
+                    List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS),
+                    TargetRef.event(eventId.value()))).thenReturn(managerOrCoordinator);
         }
 
         private Event.RegisterCommand register() {

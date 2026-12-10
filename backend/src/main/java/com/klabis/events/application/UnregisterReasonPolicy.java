@@ -5,6 +5,8 @@ import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import org.springframework.stereotype.Component;
 
+import java.util.Set;
+
 @Component
 public class UnregisterReasonPolicy {
 
@@ -15,9 +17,13 @@ public class UnregisterReasonPolicy {
     }
 
     public boolean isRequired(UserId actor, MemberId member) {
+        return isRequired(actor, member, legalGuardians.wardsOf(actor));
+    }
+
+    public boolean isRequired(UserId actor, MemberId member, Set<MemberId> wardsOfActor) {
         if (MemberId.fromUserId(actor).equals(member)) {
             return false;
         }
-        return !legalGuardians.wardsOf(actor).contains(member);
+        return !wardsOfActor.contains(member);
     }
 }

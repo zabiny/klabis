@@ -50,15 +50,17 @@ public class EventRegistrationService implements EventRegistrationPort {
     @Override
     public void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId, @Nullable String reason,
                                  @NonNull UserId actor) {
-        if (!StringUtils.hasText(reason) && unregisterReasonPolicy.isRequired(actor, memberId)) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        AllowedRegistrationWindow window = eligibility.windowFor(event);
+        String trimmedReason = StringUtils.hasText(reason) ? reason.trim() : null;
+
+        boolean unregisterPossible = eligibility.of(event, memberId, window).allows(RegistrationAction.UNREGISTER);
+        if (unregisterPossible && trimmedReason == null && unregisterReasonPolicy.isRequired(actor, memberId)) {
             throw new UnregisterReasonRequiredException();
         }
 
-        Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new EventNotFoundException(eventId));
-
-        event.unregisterMember(new Event.UnregisterMember(memberId, actor, StringUtils.hasText(reason) ? reason : null),
-                eligibility.windowFor(event));
+        event.unregisterMember(new Event.UnregisterMember(memberId, actor, trimmedReason), window);
         eventRepository.save(event);
     }
 
