@@ -126,7 +126,7 @@ Guardian copies for minors are created by the notification module for every type
 ## 8. Verification
 
 - [x] 8.1 Run the full backend suite, `npm run lint` and `npm run build` with the frontend unit tests, the E2E suite against the local environment, and `openspec validate complete-free-group-membership-flows`. All must pass. `--strict` reports only the length warnings of the copied "Group Owner Management" and "Notification Types In The Settings" requirements.
-- [ ] 8.2 Add the label `BackendCompleted` to issues #118, #120, #231, #232, #233, #241 and #271 once the backend tasks pass.
+- [x] 8.2 Add the label `BackendCompleted` to issues #118, #120, #231, #232, #233, #241 and #271 once the backend tasks pass.
 
 ## Workflow follow-up
 
