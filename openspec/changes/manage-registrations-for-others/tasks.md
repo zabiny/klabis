@@ -16,8 +16,8 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 
 ## 3. Required reason when unregistering someone else
 
-- [ ] 3.1 Add the optional `UnregisterRequest { reason }` body to `unregisterFromEvent`, the `reason` on `UnregisterMember` and the rule from D4 (required unless the actor is the member or guards them, via `LegalGuardians.wardsOf`). Write failing service and `@WebMvcTest` tests first: coordinator without a reason gets a validation error on `reason`; guardian and member succeed without one. Make them pass.
-- [ ] 3.2 Frontend: the unregister confirmation shows a required reason field where the template marks `reason` as required, and none otherwise. Verify with component tests for coordinator, guardian and self.
+- [x] 3.1 Add the optional `UnregisterRequest { reason }` body to `unregisterFromEvent`, the `reason` on `UnregisterMember` and the rule from D4 (required unless the actor is the member or guards them, via `LegalGuardians.wardsOf`). Write failing service and `@WebMvcTest` tests first: coordinator without a reason gets a validation error on `reason`; guardian and member succeed without one. Make them pass.
+- [x] 3.2 Frontend: the unregister confirmation shows a required reason field where the template marks `reason` as required, and none otherwise. Verify with component tests for coordinator, guardian and self.
 
 ## 4. Trainers manage their trainees' registrations
 

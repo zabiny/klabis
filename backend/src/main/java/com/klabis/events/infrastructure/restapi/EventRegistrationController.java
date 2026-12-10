@@ -5,6 +5,7 @@ import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
+import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
@@ -14,6 +15,7 @@ import com.klabis.events.application.RegistrationAction;
 import com.klabis.events.application.RegistrationEligibility;
 import com.klabis.events.application.RollCall;
 import com.klabis.events.application.RollCallPort;
+import com.klabis.events.application.UnregisterReasonPolicy;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ExcuseReason;
@@ -22,6 +24,7 @@ import com.klabis.events.domain.RegistrationNote;
 import com.klabis.events.domain.RegistrationSyncId;
 import com.klabis.events.domain.SiCardNumber;
 import org.springframework.util.StringUtils;
+import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -36,6 +39,7 @@ import org.springframework.hateoas.server.ExposesResourceFor;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -96,9 +100,12 @@ class EventRegistrationController implements EventRegistrationsApi {
     @Override
     public ResponseEntity<Void> unregisterFromEvent(
             @PathVariable UUID eventId,
-            @PathVariable UUID memberId) {
+            @PathVariable UUID memberId,
+            UnregisterRequest request,
+            @ActingUser CurrentUserData currentUser) {
 
-        registrationService.unregisterMember(new EventId(eventId), new MemberId(memberId));
+        registrationService.unregisterMember(new EventId(eventId), new MemberId(memberId),
+                request != null ? request.reason() : null, currentUser.userId());
         return ResponseEntity.noContent().build();
     }
 
@@ -323,7 +330,7 @@ class RegistrationSummaryPostprocessor
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, view.memberId()), event, view.memberId(),
                             List.of(RegistrationAction.EDIT, RegistrationAction.EXCUSE,
-                                    RegistrationAction.WITHDRAW_EXCUSE)));
+                                    RegistrationAction.WITHDRAW_EXCUSE), false));
                 });
 
         RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), view.memberId());
@@ -357,10 +364,13 @@ class RegistrationDetailsPostprocessor
         extends ModelWithDomainPostprocessor<RegistrationDto, EventRegistrationController.RegistrationView> {
 
     private final RegistrationEligibility registrationEligibility;
+    private final UnregisterReasonPolicy unregisterReasonPolicy;
     private final SyncLinks syncLinks;
 
-    RegistrationDetailsPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks) {
+    RegistrationDetailsPostprocessor(RegistrationEligibility registrationEligibility,
+                                     UnregisterReasonPolicy unregisterReasonPolicy, SyncLinks syncLinks) {
         this.registrationEligibility = registrationEligibility;
+        this.unregisterReasonPolicy = unregisterReasonPolicy;
         this.syncLinks = syncLinks;
     }
 
@@ -377,7 +387,8 @@ class RegistrationDetailsPostprocessor
                             : List.of(RegistrationAction.EDIT, RegistrationAction.UNREGISTER, RegistrationAction.EXCUSE,
                                     RegistrationAction.WITHDRAW_EXCUSE);
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
-                            registrationEligibility.of(event, memberId), event, memberId, rendered));
+                            registrationEligibility.of(event, memberId), event, memberId, rendered,
+                            unregisterReasonRequiredFor(memberId)));
                 });
         klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
                 .map(l -> l.withRel("event"))
@@ -386,6 +397,12 @@ class RegistrationDetailsPostprocessor
         if (!view.prefill()) {
             RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), memberId);
         }
+    }
+
+    private boolean unregisterReasonRequiredFor(MemberId memberId) {
+        return CurrentUserData.from(SecurityContextHolder.getContext().getAuthentication())
+                .map(user -> unregisterReasonPolicy.isRequired(user.userId(), memberId))
+                .orElse(true);
     }
 }
 

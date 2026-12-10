@@ -112,7 +112,11 @@ export const EventRegistrationDialog = ({
         : labels.events.registrationModal.confirmEdit;
 
     const unregisterTemplate = mode === 'edit' ? prefillData?._templates?.unregisterFromEvent : undefined;
-    const showUnregisterConfirmation = confirmingUnregister && unregisterTemplate !== undefined;
+    const unregisterConfirmationTemplate = unregisterTemplate && {
+        ...unregisterTemplate,
+        properties: unregisterTemplate.properties.filter(prop => prop.name !== 'reason' || prop.required),
+    };
+    const showUnregisterConfirmation = confirmingUnregister && unregisterConfirmationTemplate !== undefined;
 
     const excuseTemplates = {
         excuseRegistration: prefillData?._templates?.excuseRegistration,
@@ -154,6 +158,9 @@ export const EventRegistrationDialog = ({
         if (!showCategoryField) delete next.categoryId;
         return next;
     };
+
+    const keepReasonOnly = ({reason}: Record<string, unknown>): Record<string, unknown> =>
+        typeof reason === 'string' && reason.trim() !== '' ? {reason} : {};
 
     const handleSubmitError = (submitError: unknown): boolean => {
         if (submitError instanceof ApiError) {
@@ -237,12 +244,13 @@ export const EventRegistrationDialog = ({
                 <Alert severity="error">{labels.events.registrationModal.prefillLoadError}</Alert>
             ) : showUnregisterConfirmation ? (
                 <HalFormDisplay
-                    template={unregisterTemplate}
+                    template={unregisterConfirmationTemplate}
                     templateName="unregisterFromEvent"
-                    resourceData={resolvedResource}
-                    resourceUrl={unregisterTemplate.target ?? registration.href}
+                    resourceData={{}}
+                    resourceUrl={unregisterConfirmationTemplate.target ?? registration.href}
                     onClose={handleClose}
                     onSubmitSuccess={() => onChanged?.()}
+                    postprocessPayload={keepReasonOnly}
                     navigateOnSuccess={false}
                 />
             ) : mode === 'view' && prefillData ? (

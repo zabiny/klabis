@@ -1584,13 +1584,23 @@ paths:
       description: |
         Cancel a member's registration. Requires EVENTS:REGISTER_MEMBER over that member
         or EVENTS:MANAGE_REGISTRATIONS over the event (see editRegistration). Only allowed before the event date and before the registration
-        deadline.
+        deadline. The reason is required unless the acting user is the member or the member's legal guardian;
+        the template marks it required exactly in that case.
       security:
         - KlabisAuth: [EVENTS]
       x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
+      requestBody:
+        required: false
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnregisterRequest'
       responses:
         '204':
           description: Successfully unregistered
@@ -2772,6 +2782,14 @@ components:
           x-klabis-not-blank: true
           x-hal-input-type: textarea
           description: Why the member cannot take part.
+    UnregisterRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          x-hal-input-type: textarea
+          description: Why the registration is cancelled. Required when the acting user is neither the member nor the member's legal guardian.
 
     EditRegistrationRequest:
       type: object

@@ -382,7 +382,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     void unregistrationConflictSelfResolves() {
         SyncRecord record = broughtIn();
 
-        eventRegistrationPort.unregisterMember(eventId, memberId);
+        eventRegistrationPort.unregisterMember(eventId, memberId, null, memberId.toUserId());
         SyncRecord conflicted = synchronizationPort.synchronizeNow(record.getId(), "test-user");
         assertThat(conflicted.getStatus()).isEqualTo(SyncStatus.CONFLICT);
 
@@ -397,7 +397,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     @DisplayName("INWARD on an unregistration conflict re-creates the registration from ORIS")
     void inwardRecreatesUnregisteredRegistration() {
         SyncRecord record = broughtIn();
-        eventRegistrationPort.unregisterMember(eventId, memberId);
+        eventRegistrationPort.unregisterMember(eventId, memberId, null, memberId.toUserId());
         assertThat(synchronizationPort.synchronizeNow(record.getId(), "test-user").getStatus())
                 .isEqualTo(SyncStatus.CONFLICT);
 
@@ -416,7 +416,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     @DisplayName("OUTWARD is not offered for a registration conflict")
     void outwardNotOffered() {
         SyncRecord record = broughtIn();
-        eventRegistrationPort.unregisterMember(eventId, memberId);
+        eventRegistrationPort.unregisterMember(eventId, memberId, null, memberId.toUserId());
         SyncRecord conflicted = synchronizationPort.synchronizeNow(record.getId(), "test-user");
 
         assertThat(synchronizationPort.supportedResolutions(conflicted))

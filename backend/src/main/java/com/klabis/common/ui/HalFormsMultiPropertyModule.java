@@ -25,10 +25,23 @@ class HalFormsMultiPropertyModule extends SimpleModule {
 
         private static final String HAL_FORMS_PROPERTY_CLASS = "org.springframework.hateoas.mediatype.hal.forms.HalFormsProperty";
 
+        private static final String HAL_FORMS_TEMPLATE_CLASS = "org.springframework.hateoas.mediatype.hal.forms.HalFormsTemplate";
+
         @Override
         public List<BeanPropertyWriter> changeProperties(SerializationConfig config,
                                                          BeanDescription.Supplier beanDescSupplier,
                                                          List<BeanPropertyWriter> beanProperties) {
+            if (HAL_FORMS_TEMPLATE_CLASS.equals(beanDescSupplier.get().getBeanClass().getName())) {
+                BeanPropertyWriter propertiesWriter = beanProperties.stream()
+                        .filter(writer -> "properties".equals(writer.getName()))
+                        .findFirst()
+                        .orElseThrow();
+                return beanProperties.stream()
+                        .<BeanPropertyWriter>map(writer -> "method".equals(writer.getName())
+                                ? new TemplateMethodWriter(writer, propertiesWriter)
+                                : writer)
+                        .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+            }
             if (!HAL_FORMS_PROPERTY_CLASS.equals(beanDescSupplier.get().getBeanClass().getName())) {
                 return beanProperties;
             }
@@ -66,6 +79,37 @@ class HalFormsMultiPropertyModule extends SimpleModule {
         }
     }
 
+    private static class TemplateMethodWriter extends BeanPropertyWriter {
+
+        private final BeanPropertyWriter propertiesWriter;
+
+        TemplateMethodWriter(BeanPropertyWriter delegate, BeanPropertyWriter propertiesWriter) {
+            super(delegate);
+            this.propertiesWriter = propertiesWriter;
+        }
+
+        @Override
+        public void serializeAsProperty(Object bean, JsonGenerator gen, SerializationContext prov) throws Exception {
+            if (propertiesWriter.get(bean) instanceof List<?> properties
+                    && properties.stream().anyMatch(this::carriesDeleteBodyMarker)) {
+                gen.writeStringProperty("method", "DELETE");
+                return;
+            }
+            super.serializeAsProperty(bean, gen, prov);
+        }
+
+        private boolean carriesDeleteBodyMarker(Object property) {
+            try {
+                java.lang.reflect.Field field = property.getClass().getDeclaredField("type");
+                field.setAccessible(true);
+                return field.get(property) instanceof String type
+                        && type.indexOf(HalFormsSupport.DELETE_BODY_MARKER) >= 0;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot read the type of a HAL-FORMS property", e);
+            }
+        }
+    }
+
     private static class TypePropertyWriter extends BeanPropertyWriter {
 
         TypePropertyWriter(BeanPropertyWriter delegate) {
@@ -75,8 +119,9 @@ class HalFormsMultiPropertyModule extends SimpleModule {
         @Override
         public void serializeAsProperty(Object bean, JsonGenerator gen, SerializationContext prov) throws Exception {
             Object type = get(bean);
-            if (type instanceof String text && text.indexOf(HalFormsSupport.OPTIONS_TOKEN_SEPARATOR) >= 0) {
-                String plain = HalFormsSupport.stripOptionsToken(text);
+            if (type instanceof String text && (text.indexOf(HalFormsSupport.OPTIONS_TOKEN_SEPARATOR) >= 0
+                    || text.indexOf(HalFormsSupport.DELETE_BODY_MARKER) >= 0)) {
+                String plain = HalFormsSupport.stripDeleteBodyMarker(HalFormsSupport.stripOptionsToken(text));
                 if (!plain.isEmpty()) {
                     gen.writeStringProperty("type", plain);
                 }

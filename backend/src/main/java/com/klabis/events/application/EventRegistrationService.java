@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
@@ -9,7 +10,9 @@ import com.klabis.events.domain.ExcuseReason;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,10 +23,13 @@ public class EventRegistrationService implements EventRegistrationPort {
 
     private final EventRepository eventRepository;
     private final RegistrationEligibility eligibility;
+    private final UnregisterReasonPolicy unregisterReasonPolicy;
 
-    EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility) {
+    EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility,
+                             UnregisterReasonPolicy unregisterReasonPolicy) {
         this.eventRepository = eventRepository;
         this.eligibility = eligibility;
+        this.unregisterReasonPolicy = unregisterReasonPolicy;
     }
 
     @Override
@@ -41,7 +47,12 @@ public class EventRegistrationService implements EventRegistrationPort {
     }
 
     @Override
-    public void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId) {
+    public void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId, @Nullable String reason,
+                                 @NonNull UserId actor) {
+        if (!StringUtils.hasText(reason) && unregisterReasonPolicy.isRequired(actor, memberId)) {
+            throw new UnregisterReasonRequiredException();
+        }
+
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 

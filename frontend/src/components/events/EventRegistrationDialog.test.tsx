@@ -497,6 +497,58 @@ describe('EventRegistrationDialog', () => {
             expect(deleteCalls[0][0]).toBe('/api/events/evt-1/registrations/member-2');
         });
 
+        describe('reason for unregistering', () => {
+            const reasonProperty = (required: boolean) => ({
+                name: 'reason', prompt: 'Důvod', type: 'textarea', required, maxLength: 500,
+            });
+            const withReason = (required: boolean) => ({
+                ...unregisterTemplate(),
+                properties: [reasonProperty(required)],
+            });
+            const deleteBody = () => {
+                const call = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+                    (options as RequestInit | undefined)?.method === 'DELETE');
+                const body = (call?.[1] as RequestInit | undefined)?.body;
+                return typeof body === 'string' ? JSON.parse(body) : undefined;
+            };
+
+            it('requires the reason when the template marks it required', async () => {
+                const user = userEvent.setup();
+                const onChanged = vi.fn();
+                routesWith({editRegistration: editRegistrationTemplate(), unregisterFromEvent: withReason(true)});
+                renderDialog({registration: {href: EDIT_URL}, onChanged});
+
+                await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
+                const reason = await screen.findByLabelText(/Důvod/);
+                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+
+                expect(hasDelete()).toBe(false);
+                expect(onChanged).not.toHaveBeenCalled();
+
+                await user.type(reason, 'Nemoc');
+                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+
+                await waitFor(() => expect(onChanged).toHaveBeenCalled());
+                expect(deleteBody()).toEqual({reason: 'Nemoc'});
+            });
+
+            it('shows no reason field to the member themself or a guardian, whose template does not require it', async () => {
+                const user = userEvent.setup();
+                const onChanged = vi.fn();
+                routesWith({editRegistration: editRegistrationTemplate(), unregisterFromEvent: withReason(false)});
+                renderDialog({registration: {href: EDIT_URL}, onChanged});
+
+                await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
+                await screen.findByRole('button', {name: labels.buttons.submit});
+                expect(screen.queryByLabelText(/Důvod/)).not.toBeInTheDocument();
+
+                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+
+                await waitFor(() => expect(onChanged).toHaveBeenCalled());
+                expect(deleteBody()?.reason).toBeUndefined();
+            });
+        });
+
         it('dismissing the confirmation sends nothing and does not call onChanged', async () => {
             const user = userEvent.setup();
             const onChanged = vi.fn();

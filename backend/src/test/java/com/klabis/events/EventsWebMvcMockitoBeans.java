@@ -11,6 +11,7 @@ import com.klabis.events.application.RegistrationEligibility;
 import com.klabis.events.application.RegisteredListPort;
 import com.klabis.events.application.RollCallPort;
 import com.klabis.events.application.TransportListPort;
+import com.klabis.events.application.UnregisterReasonPolicy;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -28,7 +29,7 @@ import java.lang.annotation.Target;
  * {@code OrisEventImportPort} is deliberately absent: it is injected as {@code Optional} and acts as a
  * feature flag. ORIS-gated controllers are not part of the test profile.
  * <p>
- * {@code RegistrationEligibility} is the real class over the mocked {@code MemberRegistrationSanctionPort}.
+ * {@code RegistrationEligibility} and {@code UnregisterReasonPolicy} are the real classes over the mocked {@code MemberRegistrationSanctionPort}.
  * <p>
  * Also requires {@code Members} (see members annotation), {@code FinanceAccountLinkSupport} (real bean,
  * loaded by adding {@code finance} to {@code extraIncludes}) and {@code SyncPairingLookup} (see sync annotation).
@@ -36,7 +37,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 @Documented
-@Import(RegistrationEligibility.class)
+@Import({RegistrationEligibility.class, UnregisterReasonPolicy.class})
 @MockitoBean(types = {
         AccommodationListPort.class,
         EventManagementPort.class,

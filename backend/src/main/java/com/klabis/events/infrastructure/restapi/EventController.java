@@ -593,23 +593,26 @@ class EventAffordanceSupport {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(currentMemberId.value(), event.getId().value(), true))
                     .ifPresent(link -> dtoModel.add(link.withRel("newRegistration")));
         }
-        return withRegistrationAffordances(selfLink, options, event, currentMemberId, MEMBER_ACTIONS);
+        return withRegistrationAffordances(selfLink, options, event, currentMemberId, MEMBER_ACTIONS, false);
     }
 
     static Link withRegistrationAffordances(Link selfLink, RegistrationOptions options, Event event,
-                                            MemberId memberId, List<RegistrationAction> rendered) {
+                                            MemberId memberId, List<RegistrationAction> rendered,
+                                            boolean unregisterReasonRequired) {
         Map<String, HalFormsOptionsDef> categoryOptions =
                 Map.of("categoryId", new HalFormsOptionsDef.Inline(categoryInlineOptions(event)));
 
         List<Affordance> affordances = rendered.stream()
                 .filter(options::allows)
-                .flatMap(action -> registrationAffordance(action, event.getId().value(), memberId, categoryOptions).stream())
+                .flatMap(action -> registrationAffordance(action, event.getId().value(), memberId, categoryOptions,
+                        unregisterReasonRequired).stream())
                 .toList();
         return selfLink.andAffordances(affordances);
     }
 
     private static List<Affordance> registrationAffordance(RegistrationAction action, UUID eventId, MemberId memberId,
-                                                     Map<String, HalFormsOptionsDef> categoryOptions) {
+                                                     Map<String, HalFormsOptionsDef> categoryOptions,
+                                                     boolean unregisterReasonRequired) {
         return switch (action) {
             case REGISTER -> klabisAffordWithOptions(
                     methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null),
@@ -617,8 +620,9 @@ class EventAffordanceSupport {
             case EDIT -> klabisAffordWithOptions(
                     methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null),
                     categoryOptions);
-            case UNREGISTER -> klabisAfford(
-                    methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value()));
+            case UNREGISTER -> klabisAffordWithDeleteBody(
+                    methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),
+                    unregisterReasonRequired ? Set.of("reason") : Set.of());
             case EXCUSE -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).excuseRegistration(eventId, memberId.value(), null));
             case WITHDRAW_EXCUSE -> klabisAfford(

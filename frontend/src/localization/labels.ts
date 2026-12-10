@@ -227,6 +227,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/finished-event-cannot-be-updated': () => 'Ukončenou akci nelze upravovat.',
     '/errors/cancelled-event-cannot-be-updated': () => 'Zrušenou akci nelze upravovat.',
     '/errors/category-required': () => 'Vyberte kategorii.',
+    '/errors/unregister-reason-required': () => 'Uveďte důvod odhlášení.',
     '/errors/category-not-available': () => 'Vybraná kategorie není na této akci k dispozici.',
     '/errors/event-not-active-for-registration': () => 'Na tuto akci se nelze přihlásit, protože není aktivní.',
     '/errors/registration-deadline-passed': () => 'Termín přihlášek na tuto akci již vypršel.',
@@ -1382,6 +1383,7 @@ const templateFieldPrompts: Record<string, Record<string, string>> = {
     suspendMember: {reason: 'Důvod', note: 'Poznámka'},
     rejectInvitation: {reason: 'Důvod odmítnutí (volitelné)'},
     excuseRegistration: {reason: 'Důvod omluvy'},
+    unregisterFromEvent: {reason: 'Důvod odhlášení'},
 };
 
 export function withTemplateFieldPrompts<T extends {properties: Array<{name: string; prompt?: string}>}>(
