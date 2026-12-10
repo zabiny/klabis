@@ -46,6 +46,7 @@ import org.springframework.hateoas.*;
 import org.springframework.hateoas.server.ExposesResourceFor;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -79,6 +80,10 @@ public class EventController implements EventsApi {
     private final Members members;
     private final AccommodationListPort accommodationListService;
     private final AccommodationListCsvRenderer csvRenderer;
+    private final RegisteredListPort registeredListService;
+    private final RegisteredListCsvRenderer registeredListCsvRenderer;
+    private final TransportListPort transportListService;
+    private final TransportListCsvRenderer transportListCsvRenderer;
     private final ConversionService conversionService;
     private final AuthorizationEvaluator authorizationEvaluator;
 
@@ -89,6 +94,10 @@ public class EventController implements EventsApi {
             AccommodationListPort accommodationListService,
             java.util.Optional<OrisEventImportPort> orisEventImportPort,
             AccommodationListCsvRenderer csvRenderer,
+            RegisteredListPort registeredListService,
+            RegisteredListCsvRenderer registeredListCsvRenderer,
+            TransportListPort transportListService,
+            TransportListCsvRenderer transportListCsvRenderer,
             ConversionService conversionService,
             AuthorizationEvaluator authorizationEvaluator) {
         this.authorizationEvaluator = authorizationEvaluator;
@@ -97,6 +106,10 @@ public class EventController implements EventsApi {
         this.members = members;
         this.accommodationListService = accommodationListService;
         this.csvRenderer = csvRenderer;
+        this.registeredListService = registeredListService;
+        this.registeredListCsvRenderer = registeredListCsvRenderer;
+        this.transportListService = transportListService;
+        this.transportListCsvRenderer = transportListCsvRenderer;
         this.conversionService = conversionService;
     }
 
@@ -392,6 +405,101 @@ public class EventController implements EventsApi {
                 .body(csv);
     }
 
+    // Same produces narrowing as getAccommodationList.
+    @GetMapping(value = EventsApi.PATH_GET_REGISTERED_LIST, produces = {MediaTypes.HAL_FORMS_JSON_VALUE, "application/problem+json"})
+    @Override
+    public ResponseEntity<List<RegisteredListItemDto>> getRegisteredList(@PathVariable UUID eventId) {
+        requireOverviewAccess(eventId);
+
+        RegisteredList registeredList = registeredListService.getRegisteredList(new EventId(eventId));
+
+        HalResponseContext.setDomainList(registeredList.rows());
+        HalResponseContext.setContext(registeredList);
+        return ResponseEntity.ok(toRegisteredListItems(registeredList));
+    }
+
+    @GetMapping(value = "/api/events/{eventId}/registered-list", produces = "text/csv")
+    public ResponseEntity<byte[]> getRegisteredListAsCsv(@PathVariable UUID eventId) {
+        requireOverviewAccess(eventId);
+
+        RegisteredList registeredList = registeredListService.getRegisteredList(new EventId(eventId));
+        byte[] csv = registeredListCsvRenderer.renderToBytes(toRegisteredListItems(registeredList));
+
+        return csvResponse("prihlaseni-" + EventNameSlugifier.slugify(registeredList.eventName()) + ".csv", csv);
+    }
+
+    @GetMapping(value = EventsApi.PATH_GET_TRANSPORT_LIST, produces = {MediaTypes.HAL_FORMS_JSON_VALUE, "application/problem+json"})
+    @Override
+    public ResponseEntity<TransportListDto> getTransportList(@PathVariable UUID eventId) {
+        requireTransportListAccess(new EventId(eventId));
+
+        TransportList transportList = transportListService.getTransportList(new EventId(eventId));
+
+        HalResponseContext.setDomain(transportList);
+        return ResponseEntity.ok(toTransportListDto(transportList));
+    }
+
+    @GetMapping(value = "/api/events/{eventId}/transport-list", produces = "text/csv")
+    public ResponseEntity<byte[]> getTransportListAsCsv(@PathVariable UUID eventId) {
+        requireTransportListAccess(new EventId(eventId));
+
+        TransportList transportList = transportListService.getTransportList(new EventId(eventId));
+        byte[] csv = transportListCsvRenderer.renderToBytes(toTransportListDto(transportList).rows());
+
+        return csvResponse("doprava-" + EventNameSlugifier.slugify(transportList.eventName()) + ".csv", csv);
+    }
+
+    private static ResponseEntity<byte[]> csvResponse(String filename, byte[] csv) {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"" + filename + "\"")
+                .header("Content-Type", "text/csv; charset=UTF-8")
+                .body(csv);
+    }
+
+    // Not declarative: see getAccommodationList in events.yaml.
+    private void requireOverviewAccess(UUID eventId) {
+        if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, eventId)) {
+            throw new AccessDeniedException(
+                    "Event lists require EVENTS:REGISTER_MEMBER authority or being the event coordinator");
+        }
+    }
+
+    private void requireTransportListAccess(EventId eventId) {
+        requireOverviewAccess(eventId.value());
+        if (!eventManagementService.getEvent(eventId, false).isSharedTransportEnabled()) {
+            throw new AccessDeniedException("Transport list is available only when the event offers shared transport");
+        }
+    }
+
+    private static List<RegisteredListItemDto> toRegisteredListItems(RegisteredList registeredList) {
+        return registeredList.rows().stream()
+                .map(row -> RegisteredListItemDtoBuilder.builder()
+                        .firstName(row.firstName())
+                        .lastName(row.lastName())
+                        .registrationNumber(row.registrationNumber())
+                        .category(row.category())
+                        .siCardNumber(row.siCardNumber())
+                        .wantsToRentSi(row.wantsToRentSi())
+                        .participationState(RegisteredListItemDtoParticipationState.fromValue(row.participationState().name()))
+                        .excuseReason(row.excuseReason())
+                        .internalNote(row.internalNote())
+                        .build())
+                .toList();
+    }
+
+    private static TransportListDto toTransportListDto(TransportList transportList) {
+        return TransportListDtoBuilder.builder()
+                .count(transportList.count())
+                .rows(transportList.rows().stream()
+                        .map(row -> TransportListRowDtoBuilder.builder()
+                                .firstName(row.firstName())
+                                .lastName(row.lastName())
+                                .telephone(row.telephone())
+                                .build())
+                        .toList())
+                .build();
+    }
+
     private Event loadAuthorizedEventForAccommodation(EventId eventId) {
         Event event = eventManagementService.getEvent(eventId, false);
         if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
@@ -619,6 +727,15 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
                     .ifPresent(link -> dtoModel.add(link.withRel("accommodation-list")));
         }
 
+        if (EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
+            klabisLinkTo(methodOn(EventsApi.class).getRegisteredList(eventId))
+                    .ifPresent(link -> dtoModel.add(link.withRel("registeredList")));
+            if (event.isSharedTransportEnabled()) {
+                klabisLinkTo(methodOn(EventsApi.class).getTransportList(eventId))
+                        .ifPresent(link -> dtoModel.add(link.withRel("transportList")));
+            }
+        }
+
         if (event.isRollCallOpen(LocalDate.now())
                 && EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRollCall(eventId))
@@ -752,6 +869,47 @@ class AccommodationListItemPostprocessor
         klabisLinkTo(methodOn(EventRegistrationsApi.class)
                 .getRegistration(row.registration().memberId().value(), row.eventId(), false))
                 .ifPresent(link -> dtoModel.add(link.withSelfRel()));
+    }
+}
+
+/**
+ * Contributes the {@code event} relation to the registered list; see {@link AccommodationListPostprocessor}.
+ */
+@MvcComponent
+class RegisteredListPostprocessor
+        implements RepresentationModelProcessor<CollectionModel<EntityModel<RegisteredListItemDto>>> {
+
+    @Override
+    public CollectionModel<EntityModel<RegisteredListItemDto>> process(
+            CollectionModel<EntityModel<RegisteredListItemDto>> model) {
+        HalResponseContext.findContext(RegisteredList.class)
+                .map(RegisteredList::eventId)
+                .ifPresent(eventId -> klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
+                        .ifPresent(link -> model.add(link.withRel("event"))));
+        return model;
+    }
+}
+
+@MvcComponent
+class RegisteredListItemPostprocessor
+        extends ModelWithDomainPostprocessor<RegisteredListItemDto, RegisteredList.Row> {
+
+    @Override
+    public void process(EntityModel<RegisteredListItemDto> dtoModel, RegisteredList.Row row) {
+        klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(row.memberId(), row.eventId(), false))
+                .ifPresent(link -> dtoModel.add(link.withSelfRel()));
+    }
+}
+
+@MvcComponent
+class TransportListPostprocessor extends ModelWithDomainPostprocessor<TransportListDto, TransportList> {
+
+    @Override
+    public void process(EntityModel<TransportListDto> dtoModel, TransportList transportList) {
+        klabisLinkTo(methodOn(EventsApi.class).getTransportList(transportList.eventId()))
+                .ifPresent(link -> dtoModel.add(link.withSelfRel()));
+        klabisLinkTo(methodOn(EventsApi.class).getEvent(transportList.eventId(), null))
+                .ifPresent(link -> dtoModel.add(link.withRel("event")));
     }
 }
 

@@ -813,6 +813,15 @@ paths:
               description: |
                 Present from the event date on for ACTIVE and FINISHED events, for the registrations
                 manager and the event coordinator
+            registeredList:
+              operation: getRegisteredList
+              description: |
+                Present for the registrations manager and the event coordinator
+            transportList:
+              operation: getTransportList
+              description: |
+                Present only when the event offers shared transport, for the registrations manager
+                and the event coordinator
             newRegistration:
               operation: getRegistration
               description: |
@@ -1136,6 +1145,124 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
           description: Forbidden - must be the event coordinator or have EVENTS:REGISTER_MEMBER
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  # Same two-variant arrangement as getAccommodationList: the generated method describes the HAL
+  # JSON variant, the text/csv variant is hand-written in EventController.
+  /api/events/{eventId}/registered-list:
+    get:
+      operationId: getRegisteredList
+      tags: [Events]
+      summary: Get the registered list of an event
+      description: |
+        Returns every registration of the event, excused ones included, with the member's name,
+        registration number, category, SI card number, whether an SI card is to be rented,
+        participation state, excuse reason and internal note. Accessible only to users holding
+        EVENTS:REGISTER_MEMBER over all events (the registrations manager) or
+        EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators).
+
+        This operation also supports `Accept: text/csv`, returning a UTF-8 BOM, semicolon-delimited
+        CSV file with Czech headers (Content-Disposition: attachment) instead of the JSON
+        representation described below.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: see getAccommodationList; checked in EventController through
+      # EventAffordanceSupport.canOverviewRegistrations.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Registered list retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegisteredListItemDto'
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          x-hal-links:
+            self:
+              description: This registered list
+            event:
+              operation: getEvent
+              description: |
+                The event this list belongs to. Present only when the caller may also read the event:
+                reaching the list needs EVENTS:REGISTER_MEMBER or being the coordinator, which does
+                not imply EVENTS:READ.
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - must be the event coordinator or have EVENTS:REGISTER_MEMBER
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{eventId}/transport-list:
+    get:
+      operationId: getTransportList
+      tags: [Events]
+      summary: Get the transport list of an event
+      description: |
+        Returns the registered, not excused members who asked for shared transport, with their
+        effective telephone (a minor without an own telephone shows the legal guardian's), and
+        their number. Available only when the event offers shared transport, to users holding
+        EVENTS:REGISTER_MEMBER over all events or EVENTS:REGISTRATIONS_OVERVIEW over the event.
+
+        This operation also supports `Accept: text/csv`, returning a UTF-8 BOM, semicolon-delimited
+        CSV file with Czech headers (Content-Disposition: attachment) instead of the JSON
+        representation described below.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: see getAccommodationList.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Transport list retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransportListDto'
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          x-hal-links:
+            self:
+              description: This transport list
+            event:
+              operation: getEvent
+              description: |
+                The event this list belongs to. Present only when the caller may also read the event.
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Forbidden - must be the event coordinator or have EVENTS:REGISTER_MEMBER, and the event
+            must offer shared transport
           content:
             application/problem+json:
               schema:
@@ -2840,6 +2967,56 @@ components:
           type: string
         addressCountry:
           type: string
+
+    RegisteredListItemDto:
+      type: object
+      x-klabis-relation:
+        collectionRelation: registeredList
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        registrationNumber:
+          type: string
+        category:
+          type: string
+          description: Name of the category; absent when the registration has none.
+        siCardNumber:
+          type: string
+          description: Absent when the member gave none.
+        wantsToRentSi:
+          type: boolean
+        participationState:
+          type: string
+          enum: [EXCUSED, PRESENT, ABSENT, ATTENDED_UNRECORDED]
+        excuseReason:
+          type: string
+          description: Present only for an excused registration.
+        internalNote:
+          type: string
+
+    TransportListDto:
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Number of listed people.
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransportListRowDto'
+
+    TransportListRowDto:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        telephone:
+          type: string
+          description: The member's effective telephone; absent when nobody has one.
 
     MarkPresenceRequest:
       type: object
