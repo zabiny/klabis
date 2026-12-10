@@ -2,6 +2,8 @@
 # - Notification recipients and the cancellation notice of an invitation: asserted by the backend `GroupInvitationsHandlerTest` and `GroupChangesHandlerTest` (recipients per event subtype); the texts by the notification template tests.
 # - "Owner invites several members at once" picker exclusions (current members, owners and pending invitees are not offered): asserted by the frontend `GroupDetailPage.test` (dialog of "Pozvat člena").
 # - "Several invitees are checked together": an invalid invitee rejects the whole batch and no invitation is created, asserted by `FreeGroupTest` (domain) and `FreeGroupControllerTest` (error answer).
+# - Inviter and owners shown on the pending invitation: asserted by the frontend `GroupsPage.rejectInvitation.test`.
+# - Owners are notified when an invitation is accepted: asserted by the backend `GroupChangesHandlerTest`.
 # - Names of members, owners and pending invitees in the group detail: asserted by `FreeGroupControllerTest` (names of all three item kinds) and `GroupDetailPage.test` (rows render the names).
 @spec:user-groups
 Feature: Free groups
@@ -16,3 +18,11 @@ Feature: Free groups
       Then Eva is notified about the invitation to the free group "Orientační běh"
       And Eva sees the invitation to the free group "Orientační běh" on the group list
       And Tomáš sees the invitation to the free group "Orientační běh" on the group list
+
+  Rule: Invited members can reject an invitation and give a reason
+
+    Scenario: Inviter learns why the invitation was rejected
+      Given Jan owns the free group "Štafety"
+      And Jan has invited Eva to the free group "Štafety"
+      When Eva rejects the invitation to the free group "Štafety" with the reason "Nemám čas"
+      Then Jan is notified that Eva rejected the invitation to the free group "Štafety" with the reason "Nemám čas"

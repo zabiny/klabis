@@ -548,6 +548,7 @@ export const labels = {
         setMemberLegalGuardians: 'Upravit zástupce',
         updateLegalGuardian: 'Upravit profil',
         cancelInvitation: 'Zrušit pozvánku',
+        rejectInvitation: 'Odmítnout pozvánku',
         createCategoryPreset: 'Přidat šablonu',
         updateCategoryPreset: 'Upravit šablonu',
         deleteCategoryPreset: 'Smazat šablonu',
@@ -1025,6 +1026,8 @@ export const labels = {
         ownersMayPrefix: 'Vlastníci skupiny (i budoucí) mohou:',
         ownersGainNothing: 'Vlastníci skupiny nad členy nezískávají žádná oprávnění.',
         invitationGrantsPrefix: 'Přijetím pozvánky získají vlastníci skupiny (současní i budoucí) nad vámi oprávnění:',
+        invitedBy: 'Pozval(a):',
+        invitationOwners: 'Správci skupiny:',
         invitationGrantsNothing: 'Přijetím pozvánky nezískají vlastníci skupiny nad vámi žádná oprávnění.',
         fixedAtCreation: 'Nelze měnit po vytvoření skupiny.',
         noneDelegated: 'Žádná',
@@ -1340,6 +1343,7 @@ export function getFieldLabel(fieldName: string, formOverrides?: Record<string, 
 
 const templateFieldPrompts: Record<string, Record<string, string>> = {
     suspendMember: {reason: 'Důvod', note: 'Poznámka'},
+    rejectInvitation: {reason: 'Důvod odmítnutí (volitelné)'},
 };
 
 export function withTemplateFieldPrompts<T extends {properties: Array<{name: string; prompt?: string}>}>(

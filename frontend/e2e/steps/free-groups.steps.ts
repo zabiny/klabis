@@ -5,7 +5,7 @@ import {createFreeGroup, freeGroupPath, inviteToFreeGroup} from '../support/free
 import {memberIdentity} from '../support/halApi';
 import {eventually, openFeed} from '../support/notificationsPages';
 import {personas, type Persona} from '../support/personas';
-import {action, heading, openFromMenu, submit} from '../support/ui';
+import {action, fill, heading, openFromMenu, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -41,6 +41,22 @@ When('{persona} invites {persona} and {persona} to the free group {name}', async
         await pickers.nth(index).selectOption({label: `${firstName} ${lastName} (${registrationNumber})`});
     }
     await submit(page);
+});
+
+When('{persona} rejects the invitation to the free group {name} with the reason {string}', async ({page, actAs}, invitee: Persona, name: string, reason: string) => {
+    await actAs(invitee);
+    await openGroupsFromMenu(page);
+    await expect(page.getByRole('cell', {name: new RegExp(name)})).toBeVisible();
+    await action(page.getByRole('row').filter({hasText: name}), 'Odmítnout').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await fill(page, 'Důvod odmítnutí (volitelné)', reason);
+    await submit(page);
+});
+
+Then('{persona} is notified that {persona} rejected the invitation to the free group {name} with the reason {string}', async ({page, actAs}, inviter: Persona, _invitee: Persona, name: string, reason: string) => {
+    await actAs(inviter);
+    await openFeed(page);
+    await eventually(page, () => expect(page.getByRole('listitem').filter({hasText: `Pozvánka do skupiny ${name} odmítnuta`}).filter({hasText: reason}).first()).toBeVisible());
 });
 
 Then('{persona} is notified about the invitation to the free group {name}', async ({page, actAs}, persona: Persona, name: string) => {

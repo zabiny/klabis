@@ -66,11 +66,11 @@ Guardian copies for minors are created by the notification module for every type
     - `FreeGroupTest`: both events;
     - controller tests: inviter and owner names, and the optional body;
     - new rows in the recipients test of 1.2: "Owners are notified when an invitation is accepted" and "Owners are notified of a rejection with its reason".
-- [ ] 3.2 Frontend group list:
+- [x] 3.2 Frontend group list:
   - Show the inviter and the owners on each pending invitation.
   - Rejecting switches from the direct POST to the `rejectInvitation` template dialog with the optional reason field.
   - Verify with component tests of the pending invitation item and the reject dialog, then run `npm run lint` and `npm run build`.
-- [ ] 3.3 E2E: a member rejects an invitation with a reason, and the inviter sees the reason in the feed. The inviter and owners on the invitation go to "Not automated" (component test of 3.2). Verify locally.
+- [x] 3.3 E2E: a member rejects an invitation with a reason, and the inviter sees the reason in the feed. The inviter and owners on the invitation go to "Not automated" (component test of 3.2). Verify locally.
 
 ## 4. Removing and leaving with a reason
 

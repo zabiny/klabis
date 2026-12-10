@@ -79,6 +79,7 @@ const buildPendingInvitation = (overrides?: Record<string, unknown>) => ({
         accept: {href: '/api/groups/group-1/invitations/inv-1/accept'},
         reject: {href: '/api/groups/group-1/invitations/inv-1/reject'},
     },
+    _templates: {rejectInvitation: mockHalFormsTemplate({target: '/api/groups/group-1/invitations/inv-1/reject'})},
     ...overrides,
 });
 
@@ -232,23 +233,6 @@ describe('GroupsPage', () => {
             await waitFor(() => {
                 expect(mockMutate).toHaveBeenCalledWith(
                     expect.objectContaining({url: '/api/groups/group-1/invitations/inv-1/accept'}),
-                    expect.any(Object),
-                );
-            });
-        });
-
-        it('calls mutate with reject URL when "Odmítnout" is clicked', async () => {
-            const mockMutate = vi.fn();
-            vi.mocked(useAuthorizedMutation).mockReturnValue({
-                mutate: mockMutate,
-                isPending: false,
-                error: null,
-            } as unknown as ReturnType<typeof useAuthorizedMutation>);
-            renderPageWithInvitations([buildPendingInvitation()]);
-            fireEvent.click(screen.getByRole('button', {name: /odmítnout/i}));
-            await waitFor(() => {
-                expect(mockMutate).toHaveBeenCalledWith(
-                    expect.objectContaining({url: '/api/groups/group-1/invitations/inv-1/reject'}),
                     expect.any(Object),
                 );
             });

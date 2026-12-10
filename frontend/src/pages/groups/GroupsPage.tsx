@@ -10,6 +10,8 @@ import {describeError, labels} from '../../localization';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
 import {useHalCollection} from '../../hooks/useHalCollection.ts';
 import {toHref} from '../../api/hateoas.ts';
+import {halResource} from '../../api/halResource';
+import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {useToast} from '../../contexts/toastContext';
 import {Check, X} from 'lucide-react';
 import {DelegatedAuthoritiesNotice} from '../../components/groups/DelegatedAuthorities.tsx';
@@ -25,6 +27,7 @@ const PendingInvitationsSection = (): ReactElement | null => {
         method: 'POST',
     });
     const {addToast} = useToast();
+    const rejectDialog = useTemplateDialog({navigateOnSuccess: false, title: labels.templates.rejectInvitation});
 
     if (invitations.length === 0) {
         return null;
@@ -44,12 +47,22 @@ const PendingInvitationsSection = (): ReactElement | null => {
                     <tbody>
                     {invitations.map((invitation) => {
                         const acceptLink = invitation._links?.accept;
-                        const rejectLink = invitation._links?.reject;
+                        const rejectAction = halResource(invitation).template('rejectInvitation');
                         return (
                         <tr key={invitation.invitationId}
                             className="border-b border-border last:border-0">
                             <td className="px-4 py-3 text-text-primary">
                                 <div className="font-medium">{invitation.groupName}</div>
+                                {invitation.invitedByName && (
+                                    <div className="text-text-secondary">
+                                        {labels.groupDelegation.invitedBy} {invitation.invitedByName}
+                                    </div>
+                                )}
+                                {invitation.owners && invitation.owners.length > 0 && (
+                                    <div className="text-text-secondary">
+                                        {labels.groupDelegation.invitationOwners} {invitation.owners.join(', ')}
+                                    </div>
+                                )}
                                 <DelegatedAuthoritiesNotice
                                     authorities={invitation.delegatedAuthorities}
                                     audience="invitee"
@@ -67,11 +80,11 @@ const PendingInvitationsSection = (): ReactElement | null => {
                                             {labels.buttons.accept}
                                         </Button>
                                     )}
-                                    {rejectLink && (
+                                    {rejectAction && (
                                         <Button
                                             variant="danger"
                                             size="sm"
-                                            onClick={() => handleAction(toHref(rejectLink))}
+                                            onClick={() => rejectDialog.open(rejectAction)}
                                             startIcon={<X className="w-4 h-4"/>}
                                         >
                                             {labels.buttons.reject}
@@ -85,6 +98,7 @@ const PendingInvitationsSection = (): ReactElement | null => {
                     </tbody>
                 </table>
             </Card>
+            {rejectDialog.dialog}
         </div>
     );
 };
