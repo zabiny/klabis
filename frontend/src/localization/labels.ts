@@ -753,8 +753,7 @@ export const labels = {
         reason: 'Důvod zrušení (volitelné)',
         removalReason: 'Důvod odebrání (volitelné)',
         leaveReason: 'Důvod odchodu (volitelné)',
-        delegatedAuthorities: 'Oprávnění vlastníků nad členy',
-        membersMayInvite: 'Členové smí zvát další',
+        delegatedAuthorities: 'Delegovaná oprávnění',
         color: 'Barva',
         sortOrder: 'Pořadí',
         eventTypeId: 'Typ závodu',
@@ -1066,9 +1065,6 @@ export const labels = {
         fixedAtCreation: 'Nelze měnit po vytvoření skupiny.',
         noneDelegated: 'Žádná',
         membersMayInvite: 'Členové skupiny smí zvát další.',
-        onlyOwnersInvite: 'Zvát další smí pouze vlastníci skupiny.',
-        yes: 'Ano',
-        no: 'Ne',
     },
 
     sections: {
@@ -1196,6 +1192,7 @@ export const labels = {
         'EVENTS:MANAGE': {label: 'Správa akcí', description: 'Vytváření a úprava akcí'},
         'CALENDAR:MANAGE': {label: 'Správa kalendáře', description: 'Vytváření a úprava kalendářních událostí'},
         'GROUPS:TRAINING': {label: 'Správa tréninkových skupin', description: 'Umožňuje vytvářet a spravovat tréninkové skupiny a jejich členy.'},
+        'GROUPS:INVITATIONS': {label: 'Zvaní do skupiny', description: 'Pozvání dalších členů do skupiny a zrušení pozvánek, které člen sám odeslal'},
         'EVENTS:REGISTER_MEMBER': {label: 'Správa přihlášek člena', description: 'Přihlašování, úprava a odhlašování člena z akcí'},
         'FINANCE:VIEW': {label: 'Zobrazení financí člena', description: 'Zobrazení zůstatku a historie transakcí finančního účtu konkrétního člena'},
         'NOTIFICATIONS:MANAGE_SETTINGS': {label: 'Nastavení notifikací člena', description: 'Změna nastavení notifikací konkrétního člena'},

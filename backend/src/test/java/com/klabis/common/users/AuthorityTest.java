@@ -28,6 +28,7 @@ class AuthorityTest {
                 Arguments.of(Authority.EVENTS_EDIT, TargetType.EVENT, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.EVENTS_MANAGE_REGISTRATIONS, TargetType.EVENT, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.GROUPS_OWNER, TargetType.GROUP, EnumSet.of(GrantForm.SPECIFIC)),
+                Arguments.of(Authority.GROUPS_INVITATIONS, TargetType.GROUP, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.TAGS_ASSIGN, TargetType.TAG, EnumSet.of(GrantForm.ALL, GrantForm.SPECIFIC)),
                 Arguments.of(Authority.EVENTS_READ, TargetType.EVENT, EnumSet.of(GrantForm.ALL)),
                 Arguments.of(Authority.EVENTS_MANAGE, TargetType.EVENT, EnumSet.of(GrantForm.ALL)),
@@ -88,7 +89,8 @@ class AuthorityTest {
         assertThat(Authority.holdableOverTargets()).containsExactlyInAnyOrder(
                 Authority.MEMBERS_EDIT_PROFILE, Authority.MEMBERS_VIEW_PROFILE, Authority.EVENTS_EDIT,
                 Authority.EVENTS_MANAGE_REGISTRATIONS,
-                Authority.GROUPS_OWNER, Authority.FINANCE_VIEW, Authority.EVENTS_REGISTER_MEMBER,
+                Authority.GROUPS_OWNER, Authority.GROUPS_INVITATIONS, Authority.FINANCE_VIEW,
+                Authority.EVENTS_REGISTER_MEMBER,
                 Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, Authority.NOTIFICATIONS_MANAGE_SETTINGS,
                 Authority.TAGS_ASSIGN);
     }
@@ -146,8 +148,10 @@ class AuthorityTest {
     @Test
     @DisplayName("group ownership is neither assignable nor grantable over everything")
     void shouldNotOfferGroupOwnershipForDirectGrant() {
-        assertThat(Authority.assignableAuthorities()).doesNotContain(Authority.GROUPS_OWNER);
-        assertThat(Authority.grantableOverAll()).doesNotContain(Authority.GROUPS_OWNER);
+        assertThat(Authority.assignableAuthorities())
+                .doesNotContain(Authority.GROUPS_OWNER, Authority.GROUPS_INVITATIONS);
+        assertThat(Authority.grantableOverAll())
+                .doesNotContain(Authority.GROUPS_OWNER, Authority.GROUPS_INVITATIONS);
     }
 
     @Test

@@ -12,13 +12,16 @@ import com.klabis.groups.freegroup.domain.FreeGroupRepository;
 import com.klabis.members.MemberId;
 import org.springframework.stereotype.Component;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Owners of a free group hold what the group delegates over its members, and ownership of the group itself.
- * Members and invitees gain nothing, and the grants follow membership: they disappear with the member leaving
+ * Owners of a free group hold what the group delegates over its members, ownership of the group itself and the
+ * right to invite into it. Members hold the right to invite only when the group delegates it; invitees gain
+ * nothing. The grants follow membership: they disappear with the member leaving
  * or the owner stepping down.
  */
 @Component
@@ -34,6 +37,15 @@ class FreeGroupRelationshipSource implements RelationshipSource {
     public Map<Authority, Set<TargetRef>> grantsOf(UserId userId) {
         MemberId owner = MemberId.fromUserId(userId);
         List<FreeGroup> owned = groups.findAll(FreeGroupFilter.all().withOwnerIs(owner));
-        return DelegatedGrants.of(owned, FreeGroupId::uuid, MemberId::uuid);
+        Map<Authority, Set<TargetRef>> grants = new EnumMap<>(Authority.class);
+        grants.putAll(DelegatedGrants.of(owned, FreeGroupId::uuid, MemberId::uuid));
+        Set<TargetRef> invitingGroups = groups.findAll(FreeGroupFilter.all().withOwnerOrMemberIs(owner)).stream()
+                .filter(group -> group.isOwner(owner) || group.delegatesInvitations())
+                .map(group -> TargetRef.group(group.getId().uuid()))
+                .collect(Collectors.toUnmodifiableSet());
+        if (!invitingGroups.isEmpty()) {
+            grants.put(Authority.GROUPS_INVITATIONS, invitingGroups);
+        }
+        return grants;
     }
 }

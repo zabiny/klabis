@@ -170,6 +170,7 @@
     EVENTS_EDIT("EVENTS:EDIT", TargetType.EVENT, GrantForm.SPECIFIC),
     EVENTS_MANAGE_REGISTRATIONS("EVENTS:MANAGE_REGISTRATIONS", TargetType.EVENT, GrantForm.SPECIFIC),
     GROUPS_TRAINING("GROUPS:TRAINING", TargetType.NONE, GrantForm.ALL),
+    GROUPS_INVITATIONS("GROUPS:INVITATIONS", TargetType.GROUP, GrantForm.SPECIFIC),
     FINANCE_MANAGE("FINANCE:MANAGE", TargetType.NONE, GrantForm.ALL),
     SYNC_MANAGE("SYNC:MANAGE", TargetType.NONE, GrantForm.ALL),
     DEVELOPER("DEVELOPER", TargetType.NONE, GrantForm.ALL);
@@ -196,7 +197,7 @@
 
     <dt>GrantForm.SPECIFIC</dt>
     <dd>Autoritu lze držet <em>nad konkrétními cíli</em>, odvozenými ze vztahu (<code>holdableOverTargets()</code>).
-        Autorita jen s <code>{ALL}</code> je administrátorská a delegovat ji nelze. Mají ji <code>MEMBERS_EDIT_PROFILE</code> a autority koordinátora akce (<code>EVENTS_EDIT</code>, <code>EVENTS_MANAGE_REGISTRATIONS</code>).</dd>
+        Autorita jen s <code>{ALL}</code> je administrátorská a delegovat ji nelze. Mají ji <code>MEMBERS_EDIT_PROFILE</code> a autority koordinátora akce (<code>EVENTS_EDIT</code>, <code>EVENTS_MANAGE_REGISTRATIONS</code>) a <code>GROUPS_INVITATIONS</code> (zvaní do skupiny; drží ho nad skupinou vlastníci vždy a členové, když ji skupina deleguje).</dd>
 
     <dt>isKnownAuthority(value)</dt>
     <dd>Použije se k filtrování — Spring <code>DaoAuthenticationProvider</code> přidává

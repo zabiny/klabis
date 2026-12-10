@@ -34,7 +34,8 @@ class DelegatedAuthoritiesTest {
         assertThat(FreeGroup.delegatableAuthorities())
                 .doesNotContain(Authority.MEMBERS_MANAGE, Authority.MEMBERS_PERMISSIONS, Authority.MEMBERS_READ, Authority.GROUPS_OWNER,
                         Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE)
-                .containsExactlyInAnyOrder(Authority.MEMBERS_EDIT_PROFILE, Authority.EVENTS_REGISTER_MEMBER);
+                .containsExactlyInAnyOrder(Authority.MEMBERS_EDIT_PROFILE, Authority.EVENTS_REGISTER_MEMBER,
+                        Authority.GROUPS_INVITATIONS);
     }
 
     @Test

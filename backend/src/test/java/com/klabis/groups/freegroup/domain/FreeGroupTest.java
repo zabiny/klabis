@@ -4,6 +4,7 @@ import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.groups.domain.CannotRemoveLastOwnerException;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.MemberNotInGroupException;
+import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
@@ -113,19 +114,21 @@ class FreeGroupTest {
         }
 
         @Test
-        @DisplayName("should not let members invite unless chosen at creation")
-        void shouldNotLetMembersInviteByDefault() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Closed", CREATOR, Set.of()));
+        @DisplayName("should delegate inviting when chosen at creation")
+        void shouldDelegateInvitations() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(
+                    "Open", CREATOR, Set.of(Authority.GROUPS_INVITATIONS)));
 
-            assertThat(group.membersMayInvite()).isFalse();
+            assertThat(group.delegatedAuthorities()).containsExactly(Authority.GROUPS_INVITATIONS);
+            assertThat(group.delegatesInvitations()).isTrue();
         }
 
         @Test
-        @DisplayName("should let members invite when chosen at creation")
-        void shouldLetMembersInviteWhenChosen() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Open", CREATOR, Set.of(), true));
+        @DisplayName("should not delegate inviting by default")
+        void shouldNotDelegateInvitationsByDefault() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Closed", CREATOR, Set.of()));
 
-            assertThat(group.membersMayInvite()).isTrue();
+            assertThat(group.delegatesInvitations()).isFalse();
         }
 
         @Test
@@ -527,38 +530,6 @@ class FreeGroupTest {
             group.addOwner(OTHER_MEMBER, null);
 
             assertThat(group.isLastOwner(CREATOR)).isFalse();
-        }
-    }
-
-    @Nested
-    @DisplayName("mayInvite()")
-    class MayInviteMethod {
-
-        private FreeGroup groupWithMember(boolean membersMayInvite) {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("G", CREATOR, Set.of(), membersMayInvite));
-            group.invite(CREATOR, Set.of(OTHER_MEMBER));
-            group.acceptInvitation(group.getPendingInvitations().get(0).getId(), OTHER_MEMBER);
-            return group;
-        }
-
-        @Test
-        @DisplayName("owner may always invite")
-        void ownerMayAlwaysInvite() {
-            assertThat(groupWithMember(false).mayInvite(CREATOR)).isTrue();
-            assertThat(groupWithMember(true).mayInvite(CREATOR)).isTrue();
-        }
-
-        @Test
-        @DisplayName("member may invite only when the group allows it")
-        void memberMayInviteOnlyWhenAllowed() {
-            assertThat(groupWithMember(true).mayInvite(OTHER_MEMBER)).isTrue();
-            assertThat(groupWithMember(false).mayInvite(OTHER_MEMBER)).isFalse();
-        }
-
-        @Test
-        @DisplayName("non-member may never invite")
-        void nonMemberMayNeverInvite() {
-            assertThat(groupWithMember(true).mayInvite(ANOTHER_MEMBER)).isFalse();
         }
     }
 
@@ -1076,6 +1047,61 @@ class FreeGroupTest {
         }
 
         @Test
+        @DisplayName("should let a member who sent the invitation cancel it")
+        void shouldLetInviterCancelOwnInvitation() {
+            FreeGroup group = groupWithMemberInviting();
+            group.invite(OTHER_MEMBER, Set.of(ANOTHER_MEMBER));
+            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
+
+            group.cancelInvitation(invitationId, OTHER_MEMBER, null);
+
+            assertThat(group.getPendingInvitations()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("should not let a member cancel an invitation sent by the owner")
+        void shouldNotLetMemberCancelOwnersInvitation() {
+            FreeGroup group = groupWithMemberInviting();
+            group.invite(CREATOR, Set.of(ANOTHER_MEMBER));
+            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
+
+            assertThatThrownBy(() -> group.cancelInvitation(invitationId, OTHER_MEMBER, null))
+                    .isInstanceOf(InsufficientAuthorityException.class);
+            assertThat(group.getPendingInvitations()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("should not let a member cancel an invitation sent by another member")
+        void shouldNotLetMemberCancelAnotherMembersInvitation() {
+            FreeGroup group = groupWithMemberInviting();
+            addMemberViaInvitation(group, ANOTHER_MEMBER);
+            group.invite(ANOTHER_MEMBER, Set.of(new MemberId(UUID.randomUUID())));
+            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
+
+            assertThatThrownBy(() -> group.cancelInvitation(invitationId, OTHER_MEMBER, null))
+                    .isInstanceOf(InsufficientAuthorityException.class);
+        }
+
+        @Test
+        @DisplayName("should let an owner cancel an invitation sent by a member")
+        void shouldLetOwnerCancelMembersInvitation() {
+            FreeGroup group = groupWithMemberInviting();
+            group.invite(OTHER_MEMBER, Set.of(ANOTHER_MEMBER));
+            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
+
+            group.cancelInvitation(invitationId, CREATOR, null);
+
+            assertThat(group.getPendingInvitations()).isEmpty();
+        }
+
+        private FreeGroup groupWithMemberInviting() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(
+                    "Open", CREATOR, Set.of(Authority.GROUPS_INVITATIONS)));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            return group;
+        }
+
+        @Test
         @DisplayName("should allow re-inviting a member after their previous invitation was cancelled")
         void shouldAllowReInviteAfterCancellation() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
@@ -1088,6 +1114,41 @@ class FreeGroupTest {
             List<Invitation> pending = group.getPendingInvitations();
             assertThat(pending).hasSize(1);
             assertThat(pending.get(0).getInvitedMember()).isEqualTo(OTHER_MEMBER);
+        }
+    }
+
+    @Nested
+    @DisplayName("pendingInvitationsVisibleTo()")
+    class PendingInvitationsVisibleToMethod {
+
+        private final MemberId invitee1 = new MemberId(UUID.randomUUID());
+        private final MemberId invitee2 = new MemberId(UUID.randomUUID());
+
+        private FreeGroup groupWithInvitationsFromOwnerAndMember() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(
+                    "Open", CREATOR, Set.of(Authority.GROUPS_INVITATIONS)));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.invite(CREATOR, Set.of(invitee1));
+            group.invite(OTHER_MEMBER, Set.of(invitee2));
+            return group;
+        }
+
+        @Test
+        @DisplayName("owner sees every pending invitation")
+        void ownerSeesAll() {
+            FreeGroup group = groupWithInvitationsFromOwnerAndMember();
+
+            assertThat(group.pendingInvitationsVisibleTo(CREATOR))
+                    .extracting(Invitation::getInvitedMember).containsExactlyInAnyOrder(invitee1, invitee2);
+        }
+
+        @Test
+        @DisplayName("member sees only the invitations they sent")
+        void memberSeesOwn() {
+            FreeGroup group = groupWithInvitationsFromOwnerAndMember();
+
+            assertThat(group.pendingInvitationsVisibleTo(OTHER_MEMBER))
+                    .extracting(Invitation::getInvitedMember).containsExactly(invitee2);
         }
     }
 

@@ -23,7 +23,8 @@
 #      grant it to free group owners, trainers and guardians over their group). The id path parameter carries
 #      x-klabis-target-id: GROUP so the authority is evaluated over that group. addGroupOwner and deleteGroup
 #      list [MEMBERS_MANAGE, GROUPS_OWNER]: an administrator may designate a successor owner or dissolve a
-#      group before suspending its last owner.
+#      group before suspending its last owner. inviteMember and cancelInvitation carry GROUPS_INVITATIONS, held
+#      over the group by its owners always and by its members when the group delegates it.
 #   b) Imperative in the service — removeGroupMember: allowed when the caller removes themselves or holds
 #      GROUPS_OWNER over the group. Not declarative: the self rule needs a MEMBER target and an operation has a
 #      single target parameter.
@@ -423,12 +424,11 @@ paths:
     post:
       operationId: inviteMember
       tags: [Groups]
-      summary: Invite members to a members group (owner, or member when the group allows it)
-      # Imperative check in FreeGroupManagementService.inviteMembers: owner, or member of a group created with
-      # membersMayInvite. Group membership is not an authority, so no x-klabis-authority.
-      description: Creates a pending invitation for each listed member, or none if any of them cannot be invited. Allowed for owners of the group, and for its members when the group was created with membersMayInvite.
+      summary: Invite members to a members group
+      description: Creates a pending invitation for each listed member, or none if any of them cannot be invited. Requires GROUPS:INVITATIONS over this group (held by its owners, and by its members when the group delegates it).
       security:
         - KlabisAuth: [MEMBERS]
+      x-klabis-authority: GROUPS_INVITATIONS
       x-spring-provide-args:
         - '@com.klabis.members.ActingMember com.klabis.members.MemberId actingMember'
       parameters:
@@ -462,11 +462,11 @@ paths:
     delete:
       operationId: cancelInvitation
       tags: [Groups]
-      summary: Cancel a pending invitation (owner only)
-      description: Cancels a pending invitation. Requires GROUPS:OWNER over this group (held by its owners).
+      summary: Cancel a pending invitation
+      description: Cancels a pending invitation. Requires GROUPS:INVITATIONS over this group; owners cancel any invitation, other holders only the invitations they sent.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: GROUPS_OWNER
+      x-klabis-authority: GROUPS_INVITATIONS
       x-spring-provide-args:
         - '@com.klabis.members.ActingMember com.klabis.members.MemberId actingMember'
       parameters:
@@ -1080,14 +1080,15 @@ components:
 
     # === Groups (FreeGroup) ======================================================================
 
-    # The permissions the owners of a free group may hold over its members: exactly
-    # FreeGroup.delegatableAuthorities(). Never administrator permissions — FreeGroup rejects those
+    # The permissions a free group may delegate: exactly FreeGroup.delegatableAuthorities(). Owners hold all but
+    # GROUPS:INVITATIONS over the members; GROUPS:INVITATIONS is held by the members over the group itself. Never administrator permissions — FreeGroup rejects those
     # even when a client bypasses this enum.
     DelegatedAuthority:
       type: string
       enum:
         - MEMBERS:EDIT_PROFILE
         - EVENTS:REGISTER_MEMBER
+        - GROUPS:INVITATIONS
 
     CreateGroupRequest:
       type: object
@@ -1106,11 +1107,6 @@ components:
           items:
             $ref: '#/components/schemas/DelegatedAuthority'
           x-hal-input-type: Authority
-        membersMayInvite:
-          type: boolean
-          default: false
-          description: >-
-            Whether every member of the group may invite other members, not only the owners. Fixed at creation.
 
     RenameGroupRequest:
       type: object
@@ -1193,9 +1189,6 @@ components:
           description: Permissions the owners of the group hold over its members. Fixed at creation.
           items:
             $ref: '#/components/schemas/DelegatedAuthority'
-        membersMayInvite:
-          type: boolean
-          description: Whether members of the group may invite other members, not only the owners. Fixed at creation.
         owners:
           type: array
           x-hal-entity-items: true

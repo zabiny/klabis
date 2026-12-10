@@ -14,8 +14,7 @@ import java.util.Set;
 @PrimaryPort
 public interface FreeGroupManagementPort {
 
-    FreeGroup createGroup(String name, MemberId creatorMemberId, Set<Authority> delegatedAuthorities,
-                         boolean membersMayInvite);
+    FreeGroup createGroup(String name, MemberId creatorMemberId, Set<Authority> delegatedAuthorities);
 
     FreeGroup getGroup(FreeGroupId id);
 

@@ -2,6 +2,7 @@ package com.klabis.groups.freegroup.domain;
 
 import org.jspecify.annotations.Nullable;
 import com.klabis.common.domain.AuditMetadata;
+import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
@@ -26,17 +27,17 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     public static final String TYPE_DISCRIMINATOR = "FREE";
 
     private static final Set<Authority> DELEGATABLE_AUTHORITIES =
-            Collections.unmodifiableSet(EnumSet.of(Authority.MEMBERS_EDIT_PROFILE, Authority.EVENTS_REGISTER_MEMBER));
+            Collections.unmodifiableSet(EnumSet.of(Authority.MEMBERS_EDIT_PROFILE, Authority.EVENTS_REGISTER_MEMBER,
+                    Authority.GROUPS_INVITATIONS));
 
     @Identity
     private final FreeGroupId id;
     private final Set<Invitation> invitations;
     private final Set<Authority> delegatedAuthorities;
-    private final boolean membersMayInvite;
 
     private FreeGroup(FreeGroupId id, String name, Set<MemberId> owners,
                       Set<GroupMembership<MemberId>> members, Set<Invitation> invitations,
-                      Set<Authority> delegatedAuthorities, boolean membersMayInvite) {
+                      Set<Authority> delegatedAuthorities) {
         super(name, owners, members);
         Assert.notNull(id, "FreeGroupId is required");
         Assert.notNull(invitations, "Invitations set is required");
@@ -49,7 +50,6 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
                     throw new InvalidDelegatedAuthorityException(authority);
                 });
         this.id = id;
-        this.membersMayInvite = membersMayInvite;
         this.invitations = new HashSet<>(invitations);
         this.delegatedAuthorities = delegatedAuthorities.isEmpty()
                 ? Collections.emptySet()
@@ -65,12 +65,7 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     }
 
     @RecordBuilder
-    public record CreateFreeGroup(String name, MemberId creator, Set<Authority> delegatedAuthorities,
-                                  boolean membersMayInvite) {
-        public CreateFreeGroup(String name, MemberId creator, Set<Authority> delegatedAuthorities) {
-            this(name, creator, delegatedAuthorities, false);
-        }
-
+    public record CreateFreeGroup(String name, MemberId creator, Set<Authority> delegatedAuthorities) {
         public CreateFreeGroup {
             Assert.hasText(name, "Group name is required");
             Assert.notNull(creator, "Creator is required");
@@ -82,21 +77,13 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     public static FreeGroup create(CreateFreeGroup command) {
         FreeGroupId id = new FreeGroupId(UUID.randomUUID());
         return new FreeGroup(id, command.name(), Set.of(command.creator()), Set.of(), Set.of(),
-                command.delegatedAuthorities(), command.membersMayInvite());
+                command.delegatedAuthorities());
     }
 
     public static FreeGroup reconstruct(FreeGroupId id, String name, Set<MemberId> owners,
                                         Set<GroupMembership<MemberId>> members, Set<Invitation> invitations,
                                         Set<Authority> delegatedAuthorities, AuditMetadata auditMetadata) {
-        return reconstruct(id, name, owners, members, invitations, delegatedAuthorities, false, auditMetadata);
-    }
-
-    public static FreeGroup reconstruct(FreeGroupId id, String name, Set<MemberId> owners,
-                                        Set<GroupMembership<MemberId>> members, Set<Invitation> invitations,
-                                        Set<Authority> delegatedAuthorities, boolean membersMayInvite,
-                                        AuditMetadata auditMetadata) {
-        FreeGroup group = new FreeGroup(id, name, owners, members, invitations, delegatedAuthorities,
-                membersMayInvite);
+        FreeGroup group = new FreeGroup(id, name, owners, members, invitations, delegatedAuthorities);
         group.updateAuditMetadata(auditMetadata);
         return group;
     }
@@ -110,15 +97,21 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
         return Set.copyOf(delegatedAuthorities);
     }
 
-    /**
-     * Chosen by the founder together with the delegated permissions and never changed afterwards.
-     */
-    public boolean membersMayInvite() {
-        return membersMayInvite;
+    public boolean delegatesInvitations() {
+        return delegatedAuthorities.contains(Authority.GROUPS_INVITATIONS);
     }
 
-    public boolean mayInvite(MemberId memberId) {
-        return isOwner(memberId) || (membersMayInvite && hasMember(memberId));
+    /**
+     * Owners manage every pending invitation; anyone else only the ones they sent themselves.
+     */
+    public boolean cancellableBy(Invitation invitation, MemberId actor) {
+        return isOwner(actor) || invitation.getInvitedBy().equals(actor);
+    }
+
+    public List<Invitation> pendingInvitationsVisibleTo(MemberId viewer) {
+        return getPendingInvitations().stream()
+                .filter(invitation -> cancellableBy(invitation, viewer))
+                .toList();
     }
 
     @Override
@@ -212,6 +205,9 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
                 .filter(inv -> inv.getId().equals(invitationId))
                 .findFirst()
                 .orElseThrow(() -> new InvitationNotFoundException(invitationId));
+        if (actor != null && !cancellableBy(invitation, actor)) {
+            throw new InsufficientAuthorityException("Only owners may cancel invitations sent by someone else");
+        }
         invitation.cancel(actor, reason);
         registerEvent(new FreeGroupInvitationEvent.Cancelled(id, getName(), invitation.getInvitedMember(), actor,
                 reason, getOwners()));

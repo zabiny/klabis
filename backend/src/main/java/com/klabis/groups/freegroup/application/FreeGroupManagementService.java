@@ -32,10 +32,9 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
 
     @Transactional
     @Override
-    public FreeGroup createGroup(String name, MemberId creatorMemberId, Set<Authority> delegatedAuthorities,
-                                 boolean membersMayInvite) {
+    public FreeGroup createGroup(String name, MemberId creatorMemberId, Set<Authority> delegatedAuthorities) {
         FreeGroup group = FreeGroup.create(
-                new FreeGroup.CreateFreeGroup(name, creatorMemberId, delegatedAuthorities, membersMayInvite));
+                new FreeGroup.CreateFreeGroup(name, creatorMemberId, delegatedAuthorities));
         return freeGroupRepository.save(group);
     }
 
@@ -100,10 +99,6 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
     @Override
     public void inviteMembers(FreeGroupId id, MemberId invitedBy, Set<MemberId> targets) {
         FreeGroup group = loadGroup(id);
-        // Not declarative: a member holds no authority over the group, so the rule depends on the group's setting.
-        if (!group.mayInvite(invitedBy)) {
-            throw new InsufficientAuthorityException("Only owners, or members of a group that allows it, may invite");
-        }
         group.invite(invitedBy, targets);
         freeGroupRepository.save(group);
     }

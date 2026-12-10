@@ -12,7 +12,7 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedMutation: vi.fn(),
 }));
 
-const createGroupTemplate = (inline: string[] = ['MEMBERS:EDIT_PROFILE', 'EVENTS:REGISTER_MEMBER']): HalFormsTemplate => ({
+const createGroupTemplate = (inline: string[] = ['MEMBERS:EDIT_PROFILE', 'EVENTS:REGISTER_MEMBER', 'GROUPS:INVITATIONS']): HalFormsTemplate => ({
     method: 'POST',
     properties: [
         {name: 'name', prompt: 'Název', type: 'text', required: true},
@@ -23,7 +23,6 @@ const createGroupTemplate = (inline: string[] = ['MEMBERS:EDIT_PROFILE', 'EVENTS
             required: false,
             options: {inline},
         },
-        {name: 'membersMayInvite', type: 'Boolean', required: false},
     ],
 });
 
@@ -43,7 +42,7 @@ describe('groupFormFieldsFactory', () => {
 
         const checkbox = screen.getByRole('checkbox', {name: 'Úprava údajů člena'});
         expect(checkbox).not.toBeChecked();
-        expect(screen.getByText('Oprávnění vlastníků nad členy')).toBeInTheDocument();
+        expect(screen.getByText('Delegovaná oprávnění')).toBeInTheDocument();
     });
 
     it('offers registration management as a second delegated permission', () => {
@@ -52,10 +51,11 @@ describe('groupFormFieldsFactory', () => {
         expect(screen.getByRole('checkbox', {name: 'Správa přihlášek člena'})).not.toBeChecked();
     });
 
-    it('offers "Členové smí zvát další" as an unchecked checkbox', () => {
+    it('offers "Zvaní do skupiny" as a delegated permission and no separate invite setting', () => {
         renderForm(createGroupTemplate());
 
-        expect(screen.getByRole('checkbox', {name: 'Členové smí zvát další'})).not.toBeChecked();
+        expect(screen.getByRole('checkbox', {name: 'Zvaní do skupiny'})).not.toBeChecked();
+        expect(screen.queryByRole('checkbox', {name: 'Členové smí zvát další'})).not.toBeInTheDocument();
     });
 
     it('does not render a combobox for the delegated permissions', () => {
@@ -87,19 +87,18 @@ describe('groupFormFieldsFactory', () => {
         expect(onSubmit.mock.calls[0][0]).toMatchObject({delegatedAuthorities: ['MEMBERS:EDIT_PROFILE']});
     });
 
-    it('submits EVENTS:REGISTER_MEMBER and membersMayInvite when both are checked', async () => {
+    it('submits EVENTS:REGISTER_MEMBER and GROUPS:INVITATIONS when both are checked', async () => {
         const user = userEvent.setup();
         const onSubmit = renderForm(createGroupTemplate());
 
         await user.type(screen.getByRole('textbox'), 'Závoďáci');
         await user.click(screen.getByRole('checkbox', {name: 'Správa přihlášek člena'}));
-        await user.click(screen.getByRole('checkbox', {name: 'Členové smí zvát další'}));
+        await user.click(screen.getByRole('checkbox', {name: 'Zvaní do skupiny'}));
         await user.click(screen.getByRole('button', {name: /odeslat/i}));
 
         await waitFor(() => expect(onSubmit).toHaveBeenCalled());
         expect(onSubmit.mock.calls[0][0]).toMatchObject({
-            delegatedAuthorities: ['EVENTS:REGISTER_MEMBER'],
-            membersMayInvite: true,
+            delegatedAuthorities: ['EVENTS:REGISTER_MEMBER', 'GROUPS:INVITATIONS'],
         });
     });
 

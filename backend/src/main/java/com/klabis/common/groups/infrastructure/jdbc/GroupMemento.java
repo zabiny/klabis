@@ -45,9 +45,6 @@ public class GroupMemento implements Persistable<UUID> {
     @Column("delegated_authorities")
     private String delegatedAuthorities;
 
-    @Column("members_may_invite")
-    private boolean membersMayInvite;
-
     @MappedCollection(idColumn = "user_group_id")
     private Set<GroupOwnerMemento> owners = new HashSet<>();
 
@@ -144,15 +141,6 @@ public class GroupMemento implements Persistable<UUID> {
         this.delegatedAuthorities = authorities.isEmpty()
                 ? null
                 : authorities.stream().map(Authority::getValue).sorted().collect(Collectors.joining(","));
-        return this;
-    }
-
-    public boolean membersMayInvite() {
-        return membersMayInvite;
-    }
-
-    public GroupMemento withMembersMayInvite(boolean membersMayInvite) {
-        this.membersMayInvite = membersMayInvite;
         return this;
     }
 

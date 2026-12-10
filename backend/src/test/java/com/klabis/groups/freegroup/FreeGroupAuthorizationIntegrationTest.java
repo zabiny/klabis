@@ -87,7 +87,7 @@ class FreeGroupAuthorizationIntegrationTest {
         member = registerAdult("Člen");
         outsider = registerAdult("Cizí");
         candidate = registerAdult("Kandidát");
-        group = groupPort.createGroup("Přátelé", owner.id(), Set.of(), false);
+        group = groupPort.createGroup("Přátelé", owner.id(), Set.of());
         invite(owner, member);
         accept(member);
     }
