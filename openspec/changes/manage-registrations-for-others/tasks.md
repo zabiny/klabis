@@ -10,7 +10,7 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 
 ## 2. Changes after the deadline for the registrations manager and the coordinator
 
-- [ ] 2.1 Domain (D3): add `RegistrationWindow` and pass it to `Event.registerMember`, `editRegistration` and `unregisterMember`. Write failing domain tests first: `UNTIL_EVENT_DATE` accepts changes after the deadline and refuses them on the event date; `REGULAR` keeps today's rules. Make them pass.
+- [ ] 2.1 Domain (D3): add `AllowedRegistrationWindow` and pass it to `Event.registerMember`, `editRegistration` and `unregisterMember`. Write failing domain tests first: `UNTIL_EVENT_DATE` accepts changes after the deadline and refuses them on the event date; `REGULAR` keeps today's rules. Make them pass.
 - [ ] 2.2 Application: `EventRegistrationService` and `RegistrationEligibility` derive the window from the acting user's rights (registrations manager, or coordinator of the event). Verify with service tests for manager, coordinator, guardian and trainer after the deadline, and that the offered actions match.
 - [ ] 2.3 Frontend: show "Uzávěrka přihlášek už uplynula" on the registration and edit forms when the deadline has passed. Verify with component tests; run `npm run lint` and `npm run build`.
 
@@ -34,7 +34,7 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 ## 6. "Správa přihlášek" page
 
 - [ ] 6.1 Groups primary port `TrainingGroupOfMembers` (member ids to training group id and name). Verify with a module test of the groups module.
-- [ ] 6.2 Read model and `getRegistrationManagement` endpoint (D6): rows for all active members for manager and coordinator, otherwise for the member targets of `EVENTS_REGISTER_MEMBER`; blocked reason; current registration; per-row affordances; `registrationManagement` link on the event detail only when the user may change someone other than themself. Write the spec section in `events.yaml` first (klabis-api-spec skill), then failing `@WebMvcTest`s for the four holder kinds, the hidden link and the 403. Make them pass.
+- [ ] 6.2 Read model and `getRegistrationManagement` endpoint (D6): rows for all active members for manager and coordinator, otherwise for the member targets of `EVENTS_REGISTER_MEMBER`; blocked reason; current registration; per-row links `member`, `registration` (when registered) and `trainingGroup` (when in a training group); per-row affordances; `registrationManagement` link on the event detail only when the user may change someone other than themself. Write the spec section in `events.yaml` first (klabis-api-spec skill), then failing `@WebMvcTest`s for the four holder kinds, the hidden link and the 403. Make them pass.
 - [ ] 6.3 Frontend page: table sorted by last name with name search and training group filter, editable columns per the event's offers, greyed blocked rows, "Odhlásit" that only marks the row and collects the reason, one "Uložit" that sends each changed row through its affordance and shows per-row errors, horizontal scroll on mobile, deadline warning. Verify with component tests for registering, editing, marked unregistering, a failing row and hidden service columns; run `npm run lint` and `npm run build`.
 - [ ] 6.4 E2E (gherkin-bdd skill): a legal guardian registers their child through "Správa přihlášek"; a coordinator registers a member after the deadline. Verify by running the scenarios locally.
 

@@ -51,13 +51,13 @@ The coordinator needs rights over every member, but only on their event. A secon
 ```mermaid
 flowchart LR
   A[Acting user] --> Q{EVENTS_REGISTER_MEMBER over all\nor EVENTS_MANAGE_REGISTRATIONS over the event?}
-  Q -->|yes| L[RegistrationWindow.UNTIL_EVENT_DATE]
-  Q -->|no| R[RegistrationWindow.REGULAR]
+  Q -->|yes| L[AllowedRegistrationWindow.UNTIL_EVENT_DATE]
+  Q -->|no| R[AllowedRegistrationWindow.REGULAR]
   L --> E[Event.registerMember / editRegistration / unregisterMember]
   R --> E
 ```
 
-`EventRegistrationService` asks `AuthorizationEvaluator` once and passes a `RegistrationWindow` to the aggregate. `Event` keeps the rules: ACTIVE, before the event date, and the deadline only for `REGULAR`. `RegistrationEligibility.of(event, memberId, window)` uses the same value, so the offered actions match what the aggregate accepts. Status code and error stay as today for the refused cases.
+`EventRegistrationService` asks `AuthorizationEvaluator` once and passes an `AllowedRegistrationWindow` to the aggregate. `Event` keeps the rules: ACTIVE, before the event date, and the deadline only for `REGULAR`. `RegistrationEligibility.of(event, memberId, window)` uses the same value, so the offered actions match what the aggregate accepts. Status code and error stay as today for the refused cases.
 
 *Alternative:* skipping the deadline check in the service. Rejected: it would move an invariant out of the aggregate.
 
@@ -87,11 +87,11 @@ Each row carries name, profile SI card number, the member's training group, a bl
 ```mermaid
 classDiagram
   class Event {
-    registerMember(MemberId, RegisterCommand, RegistrationWindow)
-    editRegistration(MemberId, EditRegistrationCommand, RegistrationWindow)
-    unregisterMember(UnregisterMember, RegistrationWindow)
+    registerMember(MemberId, RegisterCommand, AllowedRegistrationWindow)
+    editRegistration(MemberId, EditRegistrationCommand, AllowedRegistrationWindow)
+    unregisterMember(UnregisterMember, AllowedRegistrationWindow)
   }
-  class RegistrationWindow {
+  class AllowedRegistrationWindow {
     <<enumeration>>
     REGULAR
     UNTIL_EVENT_DATE
@@ -111,7 +111,7 @@ classDiagram
     Set~Authority~ delegatedAuthorities
     boolean membersMayInvite
   }
-  Event ..> RegistrationWindow
+  Event ..> AllowedRegistrationWindow
   Event ..> UnregisterMember
   Event ..> MemberRegisteredForEventEvent
   Event ..> MemberUnregisteredFromEventEvent
@@ -119,8 +119,8 @@ classDiagram
 
 | Element | Change |
 |---------|--------|
-| `RegistrationWindow` | Added. Which window the acting user may change registrations in. |
-| `Event` registration methods | Changed: take a `RegistrationWindow`. |
+| `AllowedRegistrationWindow` | Added. Tells whether the acting user may change registrations only in the regular window or until the event date. |
+| `Event` registration methods | Changed: take an `AllowedRegistrationWindow`. |
 | `UnregisterMember` | Changed: optional `reason`. |
 | `MemberRegisteredForEventEvent`, `MemberUnregisteredFromEventEvent` | Changed: `actor`; unregister also `reason`. |
 | `FreeGroup` | Changed: `membersMayInvite`; `EVENTS_REGISTER_MEMBER` delegatable. |
@@ -142,7 +142,7 @@ classDiagram
 
 ```json
 {
-  "registrationWindow": "REGULAR | UNTIL_EVENT_DATE",
+  "allowedRegistrationWindow": "REGULAR | UNTIL_EVENT_DATE",
   "deadlinePassed": false,
   "rows": [
     {
@@ -156,13 +156,18 @@ classDiagram
         "siCardNumber": "123456", "categoryId": "uuid", "wantsToRentSi": false,
         "wantsSharedTransport": true, "wantsSharedAccommodation": false,
         "internalNote": null, "orisNote": null, "registeredAt": "2026-12-01T10:00:00Z"
+      },
+      "_links": {
+        "member": { "href": "/api/members/{memberId}" },
+        "registration": { "href": "/api/events/{eventId}/registrations/{memberId}" },
+        "trainingGroup": { "href": "/api/training-groups/{trainingGroupId}" }
       }
     }
   ]
 }
 ```
 
-HAL: the event detail gets link `registrationManagement` when the user may change a registration of someone other than themself on that event. Each row carries the existing affordances `registerForEvent`, `editRegistration` and `unregisterFromEvent` (with the `reason` property, `required` when D4 requires it) as `RegistrationEligibility` allows. The page reuses the category options of the registration form.
+HAL: the event detail gets link `registrationManagement` when the user may change a registration of someone other than themself on that event. Each row carries the links `member` (member detail), `registration` (only when the member is registered) and `trainingGroup` (only when the member is in a training group), each built with `linkTo` on the generated `*Api` and following the usual link authorization. Each row also carries the existing affordances `registerForEvent`, `editRegistration` and `unregisterFromEvent` (with the `reason` property, `required` when D4 requires it) as `RegistrationEligibility` allows. The page reuses the category options of the registration form.
 
 ## Risks / Trade-offs
 
