@@ -125,11 +125,13 @@ When('{persona} unregisters from event {name}', async ({page, actAs, apiAs}, per
     await confirmUnregistering(page);
 });
 
-When('{persona} unregisters {persona} from event {name}', async ({page, actAs, apiAs}, manager: Persona, member: Persona, name: string) => {
+When('{persona} unregisters {persona} from event {name} because of {string}', async ({page, actAs, apiAs}, manager: Persona, member: Persona, name: string, reason: string) => {
     const owner = await memberIdentity(apiAs(personas[member]));
     await actAs(manager);
     await openRegistration(page, name, owner);
-    await confirmUnregistering(page);
+    await action(page.getByRole('dialog'), 'Odhlásit').click();
+    await fill(page, 'Důvod odhlášení', reason);
+    await submit(page);
 });
 
 Then('{persona} sees event {name} in the event list', async ({page, actAs}, persona: Persona, name: string) => {
