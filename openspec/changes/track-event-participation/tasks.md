@@ -12,14 +12,14 @@
 - [x] 2.1 `RegistrationSummaryDto` and `RegistrationDto` gain `excused` and `excuseReason`, the reason guarded by field-level security for the overview rights. Write failing `@WebMvcTest`s: an ordinary member sees the flag without the reason; the coordinator sees both. Make them pass.
 - [x] 2.2 `AccommodationListService` leaves excused registrations out of the page and the CSV. Verify with a service test and the existing CSV test extended by an excused member.
 - [x] 2.3 Frontend: the "omluven" flag on rows, with the reason when present. Verify with component tests.
-- [ ] 2.4 E2E (gherkin-bdd skill): a member excuses themself after the deadline and another member sees the flag. Verify by running the scenario locally.
+- [x] 2.4 E2E (gherkin-bdd skill): a member excuses themself after the deadline and another member sees the flag. Verify by running the scenario locally.
 
 ## 3. Roll-call
 
 - [x] 3.1 Domain (D1, D2): `EventRegistration.present`, `Event.markPresence`, `isRollCallUsed` and `participationOf`. Write failing tests first: presence refused before the event date and for excused registrations; allowed on FINISHED events; the four participation states including "roll-call used" after the first check and back to unused after the last uncheck. Make them pass.
 - [x] 3.2 API: `getRollCall` and `markPresence` with effective telephones from the members module, link `rollCall` on the event detail for the D4 holders from the event date on. Write failing `@WebMvcTest`s for coordinator, registrations manager, trainer (refused) and the hidden link before the event. Make them pass.
 - [x] 3.3 Frontend: "Prezenčka" page with name, telephone and a checkbox that saves on change and reverts with an error when the save fails. Verify with component tests; run `npm run lint` and `npm run build`.
-- [ ] 3.4 E2E: the coordinator checks a member on the event day and the check is still there after reload. Verify by running the scenario locally.
+- [x] 3.4 E2E: the coordinator checks a member on the event day and the check is still there after reload. Verify by running the scenario locally.
 
 ## 4. "Seznam přihlášených"
 
