@@ -16,10 +16,8 @@ import {DelegatedAuthoritiesNotice, DelegatedAuthoritiesReadOnly} from '../../co
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
+import {formatPersonName} from '../../components/members/formatPersonName.ts';
 import {matchesNameSearch} from '../../utils/nameSearch.ts';
-
-const fullName = ({firstName, lastName}: {firstName?: string; lastName?: string}): string =>
-    [firstName, lastName].filter(Boolean).join(' ');
 
 // Spring HATEOAS does not emit properties for DELETE affordances. The backend does
 // accept a reason body — inject the property client-side so the form renders the field.
@@ -42,10 +40,10 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const [memberSearch, setMemberSearch] = useState('');
     const [invitationSearch, setInvitationSearch] = useState('');
 
-    const pendingInvitations = resourceData.pendingInvitations ?? [];
+    const pendingInvitations = useMemo(() => resourceData.pendingInvitations ?? [], [resourceData.pendingInvitations]);
     const visibleInvitations = useMemo(
-        () => (resourceData.pendingInvitations ?? []).filter(i => matchesNameSearch(invitationSearch, i.firstName, i.lastName)),
-        [resourceData.pendingInvitations, invitationSearch]
+        () => pendingInvitations.filter(i => matchesNameSearch(invitationSearch, i.firstName, i.lastName)),
+        [pendingInvitations, invitationSearch]
     );
     const visibleMembers = useMemo(
         () => (resourceData.members ?? []).filter(m => matchesNameSearch(memberSearch, m.firstName, m.lastName)),
@@ -60,9 +58,9 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
 
     const unavailableForInvitationIds = useMemo(() => {
         const ownerIds = (resourceData.owners ?? []).flatMap(o => o.memberId ? [o.memberId] : []);
-        const inviteeIds = (resourceData.pendingInvitations ?? []).flatMap(i => i.memberId ? [i.memberId] : []);
+        const inviteeIds = pendingInvitations.flatMap(i => i.memberId ? [i.memberId] : []);
         return [...currentMemberIds, ...ownerIds, ...inviteeIds];
-    }, [currentMemberIds, resourceData.owners, resourceData.pendingInvitations]);
+    }, [currentMemberIds, resourceData.owners, pendingInvitations]);
     const inviteMemberFactory = useMemo(
         () => createMemberFilteredFactory(unavailableForInvitationIds),
         [unavailableForInvitationIds]
@@ -207,8 +205,8 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                                     key={owner.memberId}
                                     memberId={owner.memberId ?? ''}
                                     memberLink={owner._links?.member}
-                                    memberName={fullName(owner)}
-                                    removeAriaLabel={labels.templates.removeOwner}
+                                    memberName={formatPersonName(owner)}
+                                    removeAriaLabel={labels.templates.removeGroupOwner}
                                     removeIcon={<Undo2 className="w-4 h-4"/>}
                                     onRemove={removeOwnerAction ? () => openReturnOwnerToMembers(removeOwnerAction) : undefined}
                                 />
@@ -238,7 +236,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                             return (
                                 <li key={invitation.invitationId} className="flex items-center justify-between text-sm text-text-primary">
                                     <span>
-                                        {fullName(invitation) || invitation.invitationId}
+                                        {formatPersonName(invitation) || invitation.invitationId}
                                     </span>
                                     {cancelInvitationAction && (
                                         <Button
@@ -304,7 +302,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                             memberId: member.memberId ?? '',
                             joinedAt: member.joinedAt ?? '',
                             memberLink: member._links?.member,
-                            memberName: fullName(member),
+                            memberName: formatPersonName(member),
                             removeAriaLabel: labels.templates.removeGroupMember,
                             onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
                         };

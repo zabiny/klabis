@@ -535,7 +535,6 @@ export const labels = {
         removeTrainingGroupMember: 'Odebrat',
         moveTrainingGroupMember: 'Přeřadit do jiné skupiny',
         addOwner: 'Přidat správce',
-        removeOwner: 'Vrátit mezi členy',
         addGroupOwner: 'Přidat správce',
         removeGroupOwner: 'Vrátit mezi členy',
         removeGroupOwnerStaysAsMember: 'Vedoucí zůstane ve skupině jako člen.',
