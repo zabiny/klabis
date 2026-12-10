@@ -205,7 +205,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                                     key={owner.memberId}
                                     memberId={owner.memberId ?? ''}
                                     memberLink={owner._links?.member}
-                                    memberName={formatPersonName(owner)}
+                                    memberName={formatPersonName(owner) || undefined}
                                     removeAriaLabel={labels.templates.removeGroupOwner}
                                     removeIcon={<Undo2 className="w-4 h-4"/>}
                                     onRemove={removeOwnerAction ? () => openReturnOwnerToMembers(removeOwnerAction) : undefined}
@@ -302,7 +302,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                             memberId: member.memberId ?? '',
                             joinedAt: member.joinedAt ?? '',
                             memberLink: member._links?.member,
-                            memberName: formatPersonName(member),
+                            memberName: formatPersonName(member) || undefined,
                             removeAriaLabel: labels.templates.removeGroupMember,
                             onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
                         };

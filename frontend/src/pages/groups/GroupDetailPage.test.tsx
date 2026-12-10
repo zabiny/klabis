@@ -148,6 +148,14 @@ describe('GroupDetailPage', () => {
         expect(screen.getByText('Olga Ownerová')).toBeInTheDocument();
     });
 
+    it('falls back to the linked member when an owner has no names', () => {
+        const resourceData = buildGroupDetail({
+            owners: [buildOwner({firstName: undefined, lastName: undefined})],
+        });
+        renderPage(resourceData);
+        expect(screen.getByText(/Jana Nováková/)).toBeInTheDocument();
+    });
+
     it('does not render owners section when owners list is empty', () => {
         renderPage(buildGroupDetail({owners: []}));
         expect(screen.queryByText('SPRÁVCI')).not.toBeInTheDocument();

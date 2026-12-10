@@ -197,10 +197,15 @@ class GroupChangesTemplatesTest {
     }
 
     @Test
-    @DisplayName("e-mail about a removal links to the group list, about leaving to the group detail")
+    @DisplayName("e-mail about a removal links to the group list for the removed member and to the group detail for owners, about leaving to the group detail")
     void membershipLinks() {
-        assertThat(renderer.render(membershipChange(true), NotificationChannel.EMAIL, "https://klabis.example.org")
+        GroupChangeNotification forRemoved = handler
+                .onMemberRemoved(GROUP, "Štafety", INVITEE, null, "Moje důvody", Set.of(OWNER), NOW).stream()
+                .filter(n -> n.getRecipient().equals(INVITEE.toUserId())).findFirst().orElseThrow();
+        assertThat(renderer.render(forRemoved, NotificationChannel.EMAIL, "https://klabis.example.org")
                 .text()).contains("href=\"https://klabis.example.org/groups\"");
+        assertThat(renderer.render(membershipChange(true), NotificationChannel.EMAIL, "https://klabis.example.org")
+                .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
         assertThat(renderer.render(membershipChange(false), NotificationChannel.EMAIL, "https://klabis.example.org")
                 .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
     }

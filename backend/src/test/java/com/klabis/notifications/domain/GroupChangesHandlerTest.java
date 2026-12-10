@@ -54,7 +54,7 @@ class GroupChangesHandlerTest {
             assertThat(n.getMember()).isEqualTo(INVITEE);
             assertThat(n.getGroup()).isEqualTo(GROUP);
             assertThat(n.getGroupName()).isEqualTo("Štafety");
-            assertThat(n.getReason()).isEqualTo("důvod");
+            assertThat(n.getReason()).isEqualTo(actor == null ? null : "důvod");
         });
     }
 

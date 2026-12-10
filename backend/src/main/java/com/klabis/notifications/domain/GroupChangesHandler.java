@@ -14,13 +14,14 @@ import static com.klabis.notifications.domain.GroupChangeNotification.Change;
 public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeNotification> {
 
     /**
-     * @param actor null for the automatic cancellation (the invitee was deactivated); it excludes nobody
+     * @param actor null for the automatic cancellation (the invitee was deactivated); it excludes nobody and carries no reason, because the system reason is not for the owners
      */
     public List<GroupChangeNotification> onInvitationCancelled(UUID group, String groupName, MemberId invitee,
                                                                @Nullable MemberId actor, @Nullable String reason,
                                                                Set<MemberId> owners, Instant occurredAt) {
         Change change = actor == null ? Change.INVITATION_CANCELLED_AUTOMATICALLY : Change.INVITATION_CANCELLED;
-        return notifyAll(recipientsExcept(owners, actor), occurredAt, change, group, groupName, invitee, reason);
+        return notifyAll(recipientsExcept(owners, actor), occurredAt, change, group, groupName, invitee,
+                actor == null ? null : reason);
     }
 
     public List<GroupChangeNotification> onInvitationAccepted(UUID group, String groupName, MemberId invitee,
