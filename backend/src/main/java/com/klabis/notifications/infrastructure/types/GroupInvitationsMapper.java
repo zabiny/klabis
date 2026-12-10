@@ -58,7 +58,7 @@ class GroupInvitationsMapper implements
     public Map<String, Object> templateVariables(GroupInvitationNotification notification) {
         Map<String, Object> variables = new HashMap<>();
         variables.put("change", notification.getChange().name());
-        variables.put("memberName", memberName(notification.getMember()));
+        variables.put("memberName", MemberNames.of(members, notification.getMember()));
         variables.put("groupName", notification.getGroupName());
         variables.put("reason", notification.getReason());
         return variables;
@@ -71,9 +71,5 @@ class GroupInvitationsMapper implements
     @Override
     public Optional<Link> link(GroupInvitationNotification notification) {
         return Optional.of(linkTo(methodOn(GroupsApi.class).listGroups(null)).withSelfRel());
-    }
-
-    private String memberName(MemberId member) {
-        return members.findById(member).map(m -> m.firstName() + " " + m.lastName()).orElse("Člen");
     }
 }

@@ -13,7 +13,6 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
-import org.springframework.core.convert.ConversionService;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.ResponseEntity;
@@ -22,13 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-// PendingInvitationResponse items here never carry the owner-only "self"+cancelInvitation
-// affordance that the same DTO carries when embedded inside GroupResponse — see
-// EntityModelPendingInvitationResponseForInvitationsList in groups.yaml. Links are added by
-// PendingInvitationPostprocessor below, keyed off the domain PendingInvitationView.
 
 @PrimaryAdapter
 @RestController
@@ -36,13 +31,11 @@ import java.util.stream.Stream;
 class PendingInvitationsController implements InvitationsApi {
 
     private final FreeGroupManagementPort membersGroupManagementService;
-    private final ConversionService conversionService;
     private final Members members;
 
     PendingInvitationsController(FreeGroupManagementPort membersGroupManagementService,
-                                 ConversionService conversionService, Members members) {
+                                 Members members) {
         this.membersGroupManagementService = membersGroupManagementService;
-        this.conversionService = conversionService;
         this.members = members;
     }
 
@@ -58,16 +51,23 @@ class PendingInvitationsController implements InvitationsApi {
                 .collect(Collectors.toSet()));
 
         return ResponseEntity.ok(views.stream()
-                .map(view -> PendingInvitationResponseBuilder.builder(
-                                conversionService.convert(view, PendingInvitationResponse.class))
-                        .invitedByName(fullName(names.get(view.invitation().getInvitedBy())))
-                        .owners(view.owners().stream().map(owner -> fullName(names.get(owner))).toList())
-                        .build())
+                .map(view -> toResponse(view, names))
                 .toList());
     }
 
-    private static String fullName(MemberDto member) {
-        return member == null ? "" : member.firstName() + " " + member.lastName();
+    private static PendingInvitationResponse toResponse(PendingInvitationView view, Map<MemberId, MemberDto> names) {
+        return PendingInvitationResponseBuilder.builder()
+                .groupId(view.groupId().uuid())
+                .groupName(view.groupName())
+                .invitationId(view.invitation().getId().value())
+                .invitedBy(view.invitation().getInvitedBy().uuid())
+                .invitedByName(MemberNames.fullName(names.get(view.invitation().getInvitedBy())))
+                .owners(view.owners().stream()
+                        .map(owner -> MemberNames.fullName(names.get(owner)))
+                        .filter(Objects::nonNull)
+                        .toList())
+                .delegatedAuthorities(DelegatedAuthorities.toWire(view.delegatedAuthorities()))
+                .build();
     }
 }
 

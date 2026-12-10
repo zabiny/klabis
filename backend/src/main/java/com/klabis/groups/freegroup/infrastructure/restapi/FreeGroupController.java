@@ -211,29 +211,23 @@ class FreeGroupController implements GroupsApi {
                 .collect(Collectors.toSet()));
 
         List<EntityModel<OwnerResponse>> ownerModels = group.getOwners().stream()
-                .map(ownerId -> {
-                    MemberDto name = names.get(ownerId);
-                    return EntityModel.of(OwnerResponseBuilder.builder()
-                            .memberId(ownerId.uuid())
-                            .firstName(name == null ? null : name.firstName())
-                            .lastName(name == null ? null : name.lastName())
-                            .build());
-                })
+                .map(ownerId -> EntityModel.of(OwnerResponseBuilder.builder()
+                        .memberId(ownerId.uuid())
+                        .firstName(MemberNames.firstName(names.get(ownerId)))
+                        .lastName(MemberNames.lastName(names.get(ownerId)))
+                        .build()))
                 .toList();
 
         List<EntityModel<FreeGroupMembershipResponse>> memberModels = group.getMembers().stream()
-                .map(m -> {
-                    MemberDto name = names.get(m.memberId());
-                    return EntityModel.of(FreeGroupMembershipResponseBuilder.builder()
-                            .memberId(m.memberId().uuid())
-                            .joinedAt(m.joinedAt())
-                            .firstName(name == null ? null : name.firstName())
-                            .lastName(name == null ? null : name.lastName())
-                            .build());
-                })
+                .map(m -> EntityModel.of(FreeGroupMembershipResponseBuilder.builder()
+                        .memberId(m.memberId().uuid())
+                        .joinedAt(m.joinedAt())
+                        .firstName(MemberNames.firstName(names.get(m.memberId())))
+                        .lastName(MemberNames.lastName(names.get(m.memberId())))
+                        .build()))
                 .toList();
 
-        List<EntityModel<PendingInvitationResponse>> pendingInvitationModels = pendingInvitations.stream()
+        List<EntityModel<GroupPendingInvitationResponse>> pendingInvitationModels = pendingInvitations.stream()
                 .map(inv -> EntityModel.of(toPendingInvitationResponse(group, inv, names.get(inv.getInvitedMember()))))
                 .toList();
 
@@ -247,16 +241,16 @@ class FreeGroupController implements GroupsApi {
                 .build();
     }
 
-    private PendingInvitationResponse toPendingInvitationResponse(FreeGroup group, Invitation invitation,
+    private GroupPendingInvitationResponse toPendingInvitationResponse(FreeGroup group, Invitation invitation,
                                                                   @Nullable MemberDto invitedMember) {
-        return PendingInvitationResponseBuilder.builder()
+        return GroupPendingInvitationResponseBuilder.builder()
                 .groupId(group.getId().uuid())
                 .groupName(group.getName())
                 .invitationId(invitation.getId().value())
                 .invitedBy(invitation.getInvitedBy().uuid())
                 .memberId(invitation.getInvitedMember().uuid())
-                .firstName(invitedMember == null ? null : invitedMember.firstName())
-                .lastName(invitedMember == null ? null : invitedMember.lastName())
+                .firstName(MemberNames.firstName(invitedMember))
+                .lastName(MemberNames.lastName(invitedMember))
                 .delegatedAuthorities(DelegatedAuthorities.toWire(group.delegatedAuthorities()))
                 .build();
     }

@@ -20,18 +20,12 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
                                                                @Nullable MemberId actor, @Nullable String reason,
                                                                Set<MemberId> owners, Instant occurredAt) {
         Change change = actor == null ? Change.INVITATION_CANCELLED_AUTOMATICALLY : Change.INVITATION_CANCELLED;
-        return recipientsExcept(owners, actor).stream()
-                .map(owner -> new GroupChangeNotification(owner.toUserId(), occurredAt, change, group, groupName,
-                        invitee, reason))
-                .toList();
+        return notifyAll(recipientsExcept(owners, actor), occurredAt, change, group, groupName, invitee, reason);
     }
 
     public List<GroupChangeNotification> onInvitationAccepted(UUID group, String groupName, MemberId invitee,
                                                               Set<MemberId> owners, Instant occurredAt) {
-        return owners.stream()
-                .map(owner -> new GroupChangeNotification(owner.toUserId(), occurredAt, Change.INVITATION_ACCEPTED,
-                        group, groupName, invitee, null))
-                .toList();
+        return notifyAll(owners, occurredAt, Change.INVITATION_ACCEPTED, group, groupName, invitee, null);
     }
 
     /**
@@ -42,10 +36,7 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
                                                               Set<MemberId> owners, Instant occurredAt) {
         Set<MemberId> recipients = new LinkedHashSet<>(owners);
         recipients.add(invitedBy);
-        return recipients.stream()
-                .map(recipient -> new GroupChangeNotification(recipient.toUserId(), occurredAt,
-                        Change.INVITATION_REJECTED, group, groupName, invitee, reason))
-                .toList();
+        return notifyAll(recipients, occurredAt, Change.INVITATION_REJECTED, group, groupName, invitee, reason);
     }
 
     /**
@@ -56,19 +47,14 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
                                                          Set<MemberId> owners, Instant occurredAt) {
         Set<MemberId> recipients = new LinkedHashSet<>(owners);
         recipients.add(member);
-        return recipientsExcept(recipients, actor).stream()
-                .map(recipient -> new GroupChangeNotification(recipient.toUserId(), occurredAt,
-                        Change.MEMBER_REMOVED, group, groupName, member, reason))
-                .toList();
+        return notifyAll(recipientsExcept(recipients, actor), occurredAt, Change.MEMBER_REMOVED, group, groupName,
+                member, reason);
     }
 
     public List<GroupChangeNotification> onMemberLeft(UUID group, String groupName, MemberId member,
                                                       @Nullable String reason, Set<MemberId> owners,
                                                       Instant occurredAt) {
-        return owners.stream()
-                .map(owner -> new GroupChangeNotification(owner.toUserId(), occurredAt, Change.MEMBER_LEFT, group,
-                        groupName, member, reason))
-                .toList();
+        return notifyAll(owners, occurredAt, Change.MEMBER_LEFT, group, groupName, member, reason);
     }
 
     /**
@@ -76,36 +62,34 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
      */
     public List<GroupChangeNotification> onOwnerPromoted(UUID group, String groupName, MemberId member,
                                                          @Nullable MemberId actor, Instant occurredAt) {
-        return affectedPersonExceptActor(Change.OWNER_PROMOTED, group, groupName, member, actor, occurredAt);
+        return notifyAll(recipientsExcept(Set.of(member), actor), occurredAt, Change.OWNER_PROMOTED, group,
+                groupName, member, null);
     }
 
     public List<GroupChangeNotification> onOwnerReturnedToMembers(UUID group, String groupName, MemberId member,
                                                                   @Nullable MemberId actor, Instant occurredAt) {
-        return affectedPersonExceptActor(Change.OWNER_RETURNED_TO_MEMBERS, group, groupName, member, actor,
-                occurredAt);
+        return notifyAll(recipientsExcept(Set.of(member), actor), occurredAt, Change.OWNER_RETURNED_TO_MEMBERS,
+                group, groupName, member, null);
     }
 
     /**
-     * The notified person is also stored as the member: the change concerns the whole group, not one member.
+     * The change concerns the whole group, not one member, so no member is attached.
      */
     public List<GroupChangeNotification> onGroupDeleted(UUID group, String groupName, @Nullable MemberId actor,
                                                         Set<MemberId> owners, Set<MemberId> members,
                                                         Instant occurredAt) {
         Set<MemberId> recipients = new LinkedHashSet<>(owners);
         recipients.addAll(members);
-        return recipientsExcept(recipients, actor).stream()
-                .map(recipient -> new GroupChangeNotification(recipient.toUserId(), occurredAt,
-                        Change.GROUP_DELETED, group, groupName, recipient, null))
-                .toList();
+        return notifyAll(recipientsExcept(recipients, actor), occurredAt, Change.GROUP_DELETED, group, groupName,
+                null, null);
     }
 
-    private static List<GroupChangeNotification> affectedPersonExceptActor(Change change, UUID group,
-                                                                           String groupName, MemberId member,
-                                                                           @Nullable MemberId actor,
-                                                                           Instant occurredAt) {
-        return recipientsExcept(Set.of(member), actor).stream()
+    private static List<GroupChangeNotification> notifyAll(Set<MemberId> recipients, Instant occurredAt,
+                                                           Change change, UUID group, String groupName,
+                                                           @Nullable MemberId member, @Nullable String reason) {
+        return recipients.stream()
                 .map(recipient -> new GroupChangeNotification(recipient.toUserId(), occurredAt, change, group,
-                        groupName, member, null))
+                        groupName, member, reason))
                 .toList();
     }
 

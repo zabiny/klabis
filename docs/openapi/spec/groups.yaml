@@ -1241,7 +1241,7 @@ components:
               operation: cancelInvitation
               description: Affordance of the self link
           items:
-            $ref: '#/components/schemas/PendingInvitationResponse'
+            $ref: '#/components/schemas/GroupPendingInvitationResponse'
 
     OwnerResponse:
       type: object
@@ -1268,10 +1268,9 @@ components:
         lastName:
           type: string
 
-    PendingInvitationResponse:
+    GroupPendingInvitationResponse:
       type: object
-      x-klabis-relation:
-        collectionRelation: pendingInvitationResponseList
+      description: Pending invitation as listed in the group detail (owner view).
       properties:
         groupId:
           type: string
@@ -1287,19 +1286,45 @@ components:
         memberId:
           type: string
           format: uuid
-          description: Id of the invited member. Filled in the group detail.
+          description: Id of the invited member.
         firstName:
           type: string
-          description: First name of the invited member. Filled in the group detail.
+          description: First name of the invited member.
         lastName:
           type: string
-          description: Last name of the invited member. Filled in the group detail.
+          description: Last name of the invited member.
+        delegatedAuthorities:
+          type: array
+          uniqueItems: true
+          description: >-
+            Permissions the owners of the group (current and future) hold over the member once the
+            invitation is accepted.
+          items:
+            $ref: '#/components/schemas/DelegatedAuthority'
+
+    PendingInvitationResponse:
+      type: object
+      description: Pending invitation addressed to the caller.
+      x-klabis-relation:
+        collectionRelation: pendingInvitationResponseList
+      properties:
+        groupId:
+          type: string
+          format: uuid
+        groupName:
+          type: string
+        invitationId:
+          type: string
+          format: uuid
+        invitedBy:
+          type: string
+          format: uuid
         invitedByName:
           type: string
-          description: Name of the member who sent the invitation. Filled in the list of the caller's pending invitations.
+          description: Name of the member who sent the invitation. Omitted when the member is unknown.
         owners:
           type: array
-          description: Names of the group's owners. Filled in the list of the caller's pending invitations.
+          description: Names of the group's owners. Unknown members are omitted.
           items:
             type: string
         delegatedAuthorities:

@@ -23,7 +23,7 @@ class GroupChangesMapper implements
         NotificationTypeMapper<GroupChangeNotification, GroupChangesMapper.GroupChangeAttributes> {
 
     public record GroupChangeAttributes(GroupChangeNotification.Change change, UUID group, String groupName,
-                                        UUID member, @Nullable String reason) {
+                                        @Nullable UUID member, @Nullable String reason) {
     }
 
     private final Members members;
@@ -45,21 +45,23 @@ class GroupChangesMapper implements
     @Override
     public GroupChangeAttributes attributesOf(GroupChangeNotification notification) {
         return new GroupChangeAttributes(notification.getChange(), notification.getGroup(),
-                notification.getGroupName(), notification.getMember().uuid(), notification.getReason());
+                notification.getGroupName(), notification.getMember() == null ? null : notification.getMember().uuid(),
+                notification.getReason());
     }
 
     @Override
     public GroupChangeNotification restore(NotificationData common, GroupChangeAttributes attributes) {
         return new GroupChangeNotification(common, attributes.change(), attributes.group(), attributes.groupName(),
-                new MemberId(attributes.member()), attributes.reason());
+                attributes.member() == null ? null : new MemberId(attributes.member()), attributes.reason());
     }
 
     @Override
     public Map<String, Object> templateVariables(GroupChangeNotification notification) {
         Map<String, Object> variables = new HashMap<>();
         variables.put("change", notification.getChange().name());
-        variables.put("addressedIsMember", notification.getRecipient().equals(notification.getMember().toUserId()));
-        variables.put("memberName", memberName(notification.getMember()));
+        MemberId member = notification.getMember();
+        variables.put("addressedIsMember", member != null && notification.getRecipient().equals(member.toUserId()));
+        variables.put("memberName", member == null ? null : MemberNames.of(members, member));
         variables.put("groupName", notification.getGroupName());
         variables.put("reason", notification.getReason());
         return variables;
@@ -73,9 +75,5 @@ class GroupChangesMapper implements
         }
         return Optional.of(linkTo(methodOn(GroupsApi.class).getGroup(notification.getGroup(), null))
                 .withSelfRel());
-    }
-
-    private String memberName(MemberId member) {
-        return members.findById(member).map(m -> m.firstName() + " " + m.lastName()).orElse("Člen");
     }
 }

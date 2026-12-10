@@ -26,11 +26,11 @@ public class GroupChangeNotification extends Notification {
     private final Change change;
     private final UUID group;
     private final String groupName;
-    private final MemberId member;
+    private final @Nullable MemberId member;
     private final @Nullable String reason;
 
     GroupChangeNotification(UserId recipient, Instant occurredAt, Change change, UUID group, String groupName,
-                                MemberId member, @Nullable String reason) {
+                                @Nullable MemberId member, @Nullable String reason) {
         super(recipient, recipient, occurredAt);
         this.change = change;
         this.group = group;
@@ -49,7 +49,7 @@ public class GroupChangeNotification extends Notification {
     }
 
     public GroupChangeNotification(NotificationData data, Change change, UUID group, String groupName,
-                                       MemberId member, @Nullable String reason) {
+                                       @Nullable MemberId member, @Nullable String reason) {
         super(data);
         this.change = change;
         this.group = group;
@@ -80,7 +80,7 @@ public class GroupChangeNotification extends Notification {
         return groupName;
     }
 
-    public MemberId getMember() {
+    public @Nullable MemberId getMember() {
         return member;
     }
 

@@ -220,6 +220,7 @@ class GroupChangesHandlerTest {
             assertThat(n.getChange()).isEqualTo(GroupChangeNotification.Change.GROUP_DELETED);
             assertThat(n.getGroup()).isEqualTo(GROUP);
             assertThat(n.getGroupName()).isEqualTo("Štafety");
+            assertThat(n.getMember()).isNull();
             assertThat(n.getReason()).isNull();
         });
     }
