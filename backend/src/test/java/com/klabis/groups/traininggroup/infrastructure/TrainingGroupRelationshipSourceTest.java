@@ -85,6 +85,40 @@ class TrainingGroupRelationshipSourceTest {
     }
 
     @Test
+    @DisplayName("grants a trainer EVENTS:REGISTER_MEMBER over the trainees of the groups they train and over no other member")
+    void shouldGrantRegistrationOverTraineesOfTrainedGroupsOnly() {
+        MemberId trainee = memberId();
+        MemberId coTrainee = memberId();
+        MemberId foreignTrainee = memberId();
+        groupOf(TRAINER).addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
+        TrainingGroup coTrained = groupOf(OTHER_TRAINER);
+        coTrained.addTrainer(TRAINER);
+        coTrained.addTrainee(coTrainee, PlacementKind.MANUAL_ADD, null);
+        groupOf(OTHER_TRAINER).addTrainee(foreignTrainee, PlacementKind.MANUAL_ADD, null);
+
+        var grants = source.grantsOf(TRAINER.toUserId());
+
+        assertThat(grants.get(Authority.EVENTS_REGISTER_MEMBER)).containsExactlyInAnyOrder(
+                TargetRef.member(trainee.uuid()), TargetRef.member(coTrainee.uuid()));
+    }
+
+    @Test
+    @DisplayName("stops granting registration over a trainee moved out of the trained group")
+    void shouldStopGrantingRegistrationOverMovedTrainee() {
+        MemberId trainee = memberId();
+        TrainingGroup trained = groupOf(TRAINER);
+        trained.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
+        TrainingGroup foreign = groupOf(OTHER_TRAINER);
+
+        trained.removeMember(trainee);
+        foreign.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
+
+        assertThat(source.grantsOf(TRAINER.toUserId())).doesNotContainKey(Authority.EVENTS_REGISTER_MEMBER);
+        assertThat(source.grantsOf(OTHER_TRAINER.toUserId()).get(Authority.EVENTS_REGISTER_MEMBER))
+                .containsExactly(TargetRef.member(trainee.uuid()));
+    }
+
+    @Test
     @DisplayName("grants a trainee nothing")
     void shouldNotGrantTrainee() {
         MemberId trainee = memberId();

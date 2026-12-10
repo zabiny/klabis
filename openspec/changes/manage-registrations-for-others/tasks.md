@@ -21,8 +21,8 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 
 ## 4. Trainers manage their trainees' registrations
 
-- [ ] 4.1 `TrainingGroupRelationshipSource` grants `EVENTS_REGISTER_MEMBER` over the trainees of the trained groups (D2). Write failing tests first: a trainer edits a trainee's registration in the regular window, cannot edit a non-trainee's, and loses the right after the trainee is moved. Make them pass.
-- [ ] 4.2 Update the class comment and the developer manual's security page to say trainers hold registration management over trainees. Verify the manual page renders.
+- [x] 4.1 `TrainingGroupRelationshipSource` grants `EVENTS_REGISTER_MEMBER` over the trainees of the trained groups (D2). Write failing tests first: a trainer edits a trainee's registration in the regular window, cannot edit a non-trainee's, and loses the right after the trainee is moved. Make them pass.
+- [x] 4.2 Update the class comment and the developer manual's security page to say trainers hold registration management over trainees. Verify the manual page renders.
 
 ## 5. Free groups: registration delegation and "Členové smí zvát další"
 

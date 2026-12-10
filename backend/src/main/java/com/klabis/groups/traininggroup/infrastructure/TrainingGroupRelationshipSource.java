@@ -19,8 +19,9 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Trainers hold ownership of the groups they train and may attach the tags of those groups. Trainees gain
- * nothing, and training groups delegate nothing over their members.
+ * Trainers hold ownership of the groups they train, may attach the tags of those groups and manage the event
+ * registrations of their trainees (within the regular registration window; event tags are not consulted).
+ * Trainees gain nothing, and the grants follow placement: they disappear when a trainee is moved away.
  */
 @Component
 class TrainingGroupRelationshipSource implements RelationshipSource {
@@ -38,7 +39,7 @@ class TrainingGroupRelationshipSource implements RelationshipSource {
     public Map<Authority, Set<TargetRef>> grantsOf(UserId userId) {
         List<TrainingGroup> trained = groups.findAll(TrainingGroupFilter.all().withTrainerIs(MemberId.fromUserId(userId)));
         Map<Authority, Set<TargetRef>> grants = new EnumMap<>(Authority.class);
-        grants.putAll(DelegatedGrants.ownershipOf(trained, TrainingGroupId::uuid));
+        grants.putAll(DelegatedGrants.of(trained, TrainingGroupId::uuid, MemberId::uuid));
         Set<UUID> trainedGroupIds = trained.stream().map(group -> group.getId().uuid()).collect(Collectors.toSet());
         Set<TargetRef> tags = tagging.tagIds(TagFilter.all().withSourceIn(TrainingGroupTagSource.KIND, trainedGroupIds)).stream()
                 .map(tagId -> TargetRef.tag(tagId.uuid()))
