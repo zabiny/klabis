@@ -23,11 +23,17 @@ class RegistrationDtoMapper {
                 .category(toCategoryDto(registration, event))
                 .registrationTime(registration.registeredAt())
                 .missingInOris(registration.missingInOris())
+                .excused(registration.isExcused())
+                .excuseReason(excuseReasonOrNull(registration))
                 .wantsSharedTransport(wantsSharedTransport(registration, event))
                 .wantsSharedAccommodation(wantsSharedAccommodation(registration, event))
                 .eventId(event.getId().value())
                 .registeredMemberId(registration.memberId().uuid())
                 .build();
+    }
+
+    static String excuseReasonOrNull(EventRegistration registration) {
+        return registration.isExcused() ? registration.excuse().reason().value() : null;
     }
 
     static Boolean wantsSharedTransport(EventRegistration registration, Event event) {

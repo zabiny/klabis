@@ -4,6 +4,7 @@ import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
@@ -84,6 +85,25 @@ class AccommodationListServiceTest {
         assertThat(result.rows().getFirst().eventId()).isEqualTo(eventId.value());
         assertThat(result.rows().getFirst().registration().memberId()).isEqualTo(wantsIt);
         assertThat(result.rows().getFirst().memberData()).isEqualTo(data);
+    }
+
+    @Test
+    @DisplayName("leaves excused registrations out of the rows")
+    void leavesExcusedOut() {
+        MemberId present = new MemberId(UUID.randomUUID());
+        MemberId excused = new MemberId(UUID.randomUUID());
+        Event event = accommodationEvent()
+                .withDate(LocalDate.now().plusDays(1))
+                .withRegistrationDeadline(LocalDate.now().minusDays(1))
+                .addRegistrations(List.of(registration(present, true), registration(excused, true)))
+                .buildPublished();
+        event.excuseRegistration(excused, ExcuseReason.of("Nemoc"), LocalDate.now());
+        EventId eventId = stubEvent(event);
+        when(members.findAccommodationDataByIds(any())).thenReturn(Map.of(present, memberData("Present")));
+
+        AccommodationList result = service.getAccommodationList(eventId);
+
+        assertThat(result.rows()).extracting(row -> row.registration().memberId()).containsExactly(present);
     }
 
     @Test

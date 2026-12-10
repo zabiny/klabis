@@ -2590,6 +2590,15 @@ components:
             The registration's ORIS entry has disappeared; the registration is kept. Visible to callers
             with EVENTS:REGISTER_MEMBER or EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators).
           x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+        excused:
+          type: boolean
+          description: The registration is excused (omluvenka); the member stays registered.
+        excuseReason:
+          type: string
+          description: |
+            Reason of the excuse. Visible to callers with EVENTS:REGISTER_MEMBER or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Absent when not excused.
+          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
         wantsSharedTransport:
           type: boolean
           description: |
@@ -2647,6 +2656,24 @@ components:
           type: boolean
           description: The registration's ORIS entry has disappeared; the registration is kept.
           x-klabis-halforms-access: READ_ONLY
+        excused:
+          type: boolean
+          description: The registration is excused (omluvenka); the member stays registered.
+          x-klabis-halforms-access: READ_ONLY
+        excuseReason:
+          type: string
+          description: |
+            Reason of the excuse. Visible to callers with EVENTS:REGISTER_MEMBER or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Absent when not excused.
+          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+          x-klabis-halforms-access: READ_ONLY
+        # Kept off the wire (@JsonIgnore) but present in the generated Java: the @TargetId source the
+        # authorization evaluator needs to evaluate excuseReason over the event.
+        eventId:
+          type: string
+          format: uuid
+          x-klabis-target-id: EVENT
+          x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
         wantsSharedTransport:
           type: boolean
           description: |

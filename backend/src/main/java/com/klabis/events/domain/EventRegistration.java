@@ -224,6 +224,10 @@ public class EventRegistration {
         return missingInOris;
     }
 
+    public boolean isExcused() {
+        return excuse != null;
+    }
+
     public Excuse excuse() {
         return excuse;
     }
