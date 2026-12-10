@@ -721,13 +721,15 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
 
         EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event);
 
-        if (event.isSharedAccommodationEnabled()
-                && EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
+        boolean canOverviewRegistrations = EventAffordanceSupport.canOverviewRegistrations(
+                authorizationEvaluator, event.getId().value());
+
+        if (canOverviewRegistrations && event.isSharedAccommodationEnabled()) {
             klabisLinkTo(methodOn(EventsApi.class).getAccommodationList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("accommodation-list")));
         }
 
-        if (EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
+        if (canOverviewRegistrations) {
             klabisLinkTo(methodOn(EventsApi.class).getRegisteredList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("registeredList")));
             if (event.isSharedTransportEnabled()) {
@@ -736,8 +738,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
             }
         }
 
-        if (event.isRollCallOpen(LocalDate.now())
-                && EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
+        if (canOverviewRegistrations && event.isRollCallOpen(LocalDate.now())) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRollCall(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("rollCall")));
         }

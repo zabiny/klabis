@@ -18,9 +18,7 @@ import java.util.Map;
 @Transactional(readOnly = true)
 class TransportListService implements TransportListPort {
 
-    private static final Comparator<TransportList.Row> BY_NAME = Comparator
-            .comparing(TransportList.Row::lastName, String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(TransportList.Row::firstName, String.CASE_INSENSITIVE_ORDER);
+    private static final Comparator<TransportList.Row> BY_NAME = NameOrdering.byName(TransportList.Row::lastName, TransportList.Row::firstName);
 
     private final EventManagementPort eventManagement;
     private final Members members;

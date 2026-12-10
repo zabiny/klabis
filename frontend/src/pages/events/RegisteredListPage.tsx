@@ -73,8 +73,8 @@ export const RegisteredListPage = (): ReactElement => {
                         </tr>
                     </thead>
                     <tbody>
-                        {items.map((item, index) => (
-                            <tr key={index} className="even:bg-bg-secondary print:even:bg-white print:border-b print:border-black">
+                        {items.map((item) => (
+                            <tr key={item.registrationNumber} className="even:bg-bg-secondary print:even:bg-white print:border-b print:border-black">
                                 <td className={CELL}>{item.firstName}</td>
                                 <td className={CELL}>{item.lastName}</td>
                                 <td className={CELL}>{item.registrationNumber}</td>

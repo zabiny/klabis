@@ -195,17 +195,20 @@ export const EventRegistrationDialog = ({
         </div>
     );
 
+    let modalTitle: string | undefined = dialogTitle;
+    if (activeExcuseTemplate && excuseAction) {
+        modalTitle = getDialogTitleLabel(excuseAction);
+    } else if (showUnregisterConfirmation) {
+        modalTitle = getDialogTitleLabel('unregisterFromEvent');
+    }
+
     return (
         <Modal
             isOpen={true}
             onClose={handleClose}
             closeOnBackdropClick={true}
             size="lg"
-            title={activeExcuseTemplate && excuseAction
-                ? getDialogTitleLabel(excuseAction)
-                : showUnregisterConfirmation
-                    ? getDialogTitleLabel('unregisterFromEvent')
-                    : dialogTitle}
+            title={modalTitle}
             headerIcon={<HeaderIcon className="h-5 w-5 text-primary"/>}
             context={!isLoading && eventContext
                 ? <RegistrationContext event={eventContext}/>

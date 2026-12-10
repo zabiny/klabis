@@ -1,6 +1,7 @@
 import {type ReactElement, useState} from 'react';
 import {Link, useParams} from 'react-router-dom';
-import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
+import {useQueryClient} from '@tanstack/react-query';
+import {invalidateAuthorizedQueries, useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
 import {useHalCollection} from '../../hooks/useHalCollection.ts';
 import {Skeleton} from '../../components/UI';
 import {ErrorPage} from '../ErrorPage.tsx';
@@ -13,6 +14,7 @@ import type {GetEventResource, GetRollCallItemResource} from '../../api';
 
 const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement => {
     const {addToast} = useToast();
+    const queryClient = useQueryClient();
     const {mutate} = useAuthorizedMutation({method: 'PUT'});
     const [override, setOverride] = useState<boolean | undefined>(undefined);
 
@@ -24,6 +26,11 @@ const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement =>
         if (!markPresence?.href) return;
         setOverride(present);
         mutate({url: markPresence.href, data: {present}}, {
+            onSuccess: () => {
+                void invalidateAuthorizedQueries(queryClient)
+                    .catch(() => undefined)
+                    .finally(() => setOverride(undefined));
+            },
             onError: (error) => {
                 setOverride(undefined);
                 addToast(describeError(error), 'error');

@@ -33,7 +33,7 @@
 
 ## 6. Wrap-up
 
-- [ ] 6.1 Code review of the whole change with the code-review skill; fix the findings and re-run the affected tests.
+- [x] 6.1 Code review of the whole change with the code-review skill; fix the findings and re-run the affected tests.
 - [ ] 6.2 Run the full backend and frontend suites through the GitHub checks of the pull request and confirm they are green.
 - [ ] 6.3 Add the label `BackendCompleted` to #96, #32, #29, #30 and #84 once the backend part is merged.
 

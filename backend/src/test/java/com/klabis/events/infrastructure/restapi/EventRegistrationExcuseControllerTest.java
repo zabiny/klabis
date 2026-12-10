@@ -57,6 +57,7 @@ class EventRegistrationExcuseControllerTest {
     private static final String TRAINER_ID = "44444444-4444-4444-4444-444444444444";
     private static final String COORDINATOR_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc";
     private static final String EVENT_ID = "00000000-0000-0000-0000-0000000000e1";
+    private static final String OTHER_EVENT_ID = "00000000-0000-0000-0000-0000000000e2";
     private static final String BODY = "{\"reason\":\"Nemoc\"}";
 
     @Autowired
@@ -140,6 +141,18 @@ class EventRegistrationExcuseControllerTest {
         @DisplayName("unrelated member is refused")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = OTHER_MEMBER_ID)
         void unrelatedMemberRefused() throws Exception {
+            mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}/excuse", EVENT_ID, MEMBER_ID)
+                            .contentType("application/json")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content(BODY))
+                    .andExpect(status().isForbidden());
+            verifyNoInteractions(registrationServiceMock);
+        }
+
+        @Test
+        @DisplayName("coordinator of another event is refused")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
+        void coordinatorOfOtherEventRefused() throws Exception {
             mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}/excuse", EVENT_ID, MEMBER_ID)
                             .contentType("application/json")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
@@ -234,6 +247,16 @@ class EventRegistrationExcuseControllerTest {
             mockMvc.perform(delete("/api/events/{eventId}/registrations/{memberId}/excuse", EVENT_ID, MEMBER_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isNoContent());
+        }
+
+        @Test
+        @DisplayName("coordinator of another event is refused")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
+        void coordinatorOfOtherEventRefused() throws Exception {
+            mockMvc.perform(delete("/api/events/{eventId}/registrations/{memberId}/excuse", EVENT_ID, MEMBER_ID)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+            verifyNoInteractions(registrationServiceMock);
         }
 
         @Test

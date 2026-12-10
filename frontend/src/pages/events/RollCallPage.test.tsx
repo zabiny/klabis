@@ -101,11 +101,43 @@ describe('RollCallPage', () => {
 
         fireEvent.click(screen.getByRole('checkbox'));
 
+        expect(screen.getByRole('checkbox')).toBeChecked();
         await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
         const [url, options] = vi.mocked(authorizedFetch).mock.calls[0];
         expect(url).toBe(`${ROLL_CALL_URL}/m1`);
         expect(options).toMatchObject({method: 'PUT', body: JSON.stringify({present: true})});
-        expect(screen.getByRole('checkbox')).toBeChecked();
+    });
+
+    it('shows the server value again after a successful save once the data changes', async () => {
+        let items = [buildItem('m1')];
+        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined) => ({
+            data: url === ROLL_CALL_URL
+                ? {_embedded: {rollCallItems: items}, _links: {self: {href: ROLL_CALL_URL}}}
+                : url === '/api/events/42'
+                    ? {name: 'Jarní závod', _links: {self: {href: '/api/events/42'}, rollCall: {href: ROLL_CALL_URL}}}
+                    : undefined,
+            isLoading: false,
+            error: null,
+        })) as unknown as typeof useAuthorizedQuery);
+        vi.mocked(authorizedFetch).mockResolvedValue(new Response(null, {status: 204}));
+        const {rerender} = renderPage();
+
+        fireEvent.click(screen.getByRole('checkbox'));
+        await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+
+        items = [buildItem('m1', {present: false})];
+        rerender(
+            <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}>
+                <ToastProvider>
+                    <MemoryRouter>
+                        <RollCallPage/>
+                        <ToastProbe/>
+                    </MemoryRouter>
+                </ToastProvider>
+            </QueryClientProvider>
+        );
+
+        await waitFor(() => expect(screen.getByRole('checkbox')).not.toBeChecked());
     });
 
     it('reverts the checkbox and shows an error when the save fails', async () => {

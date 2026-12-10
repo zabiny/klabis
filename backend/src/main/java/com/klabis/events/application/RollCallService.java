@@ -18,9 +18,7 @@ import java.util.Map;
 @Transactional(readOnly = true)
 class RollCallService implements RollCallPort {
 
-    private static final Comparator<RollCall.Row> BY_NAME = Comparator
-            .comparing(RollCall.Row::lastName, String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(RollCall.Row::firstName, String.CASE_INSENSITIVE_ORDER);
+    private static final Comparator<RollCall.Row> BY_NAME = NameOrdering.byName(RollCall.Row::lastName, RollCall.Row::firstName);
 
     private final EventManagementPort eventManagement;
     private final Members members;

@@ -183,4 +183,26 @@ class EventExcuseTest {
 
         assertThat(event.findRegistration(memberId).orElseThrow().present()).isFalse();
     }
+
+    @Test
+    @DisplayName("excusing the only present member leaves the roll-call unused, so the others count as attended")
+    void excusingTheOnlyPresentMemberReturnsOthersToAttendedUnrecorded() {
+        MemberId otherId = new MemberId(UUID.randomUUID());
+        EventRegistration present = EventRegistration.reconstruct(UUID.randomUUID(), java.time.Instant.now(),
+                EventRegistrationCreateEventRegistrationBuilder.builder().memberId(memberId).build(), false, null,
+                true);
+        Event event = EventTestDataBuilder.anEvent()
+                .withDate(EVENT_DATE)
+                .withRegistrationDeadline(DEADLINE)
+                .addRegistration(present)
+                .addRegistration(EventTestDataBuilder.aRegistration(otherId, SiCardNumber.of("654321")))
+                .buildPublished();
+        assertThat(event.participationOf(otherId)).isEqualTo(ParticipationState.ABSENT);
+
+        event.excuseRegistration(memberId, ExcuseReason.of("Nemoc"), TODAY);
+
+        assertThat(event.isRollCallUsed()).isFalse();
+        assertThat(event.participationOf(otherId)).isEqualTo(ParticipationState.ATTENDED_UNRECORDED);
+        assertThat(event.participationOf(memberId)).isEqualTo(ParticipationState.EXCUSED);
+    }
 }

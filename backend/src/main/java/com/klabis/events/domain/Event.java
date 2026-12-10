@@ -1059,7 +1059,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         if (today.isAfter(eventDate)) {
             return Optional.of(ExcuseNotAllowedException.afterEventDate());
         }
-        if (registrationsOpenViolation(today).isEmpty()) {
+        if (registrationDeadlines.registrationsOpen(today) && today.isBefore(eventDate)) {
             return Optional.of(ExcuseNotAllowedException.beforeDeadline());
         }
         return Optional.empty();
@@ -1072,10 +1072,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     }
 
     private Optional<RegistrationNotOpenException> registrationsOpenViolation() {
-        return registrationsOpenViolation(LocalDate.now());
-    }
-
-    private Optional<RegistrationNotOpenException> registrationsOpenViolation(LocalDate today) {
+        LocalDate today = LocalDate.now();
         if (status != EventStatus.ACTIVE) {
             return Optional.of(RegistrationNotOpenException.eventNotActive());
         }

@@ -48,7 +48,7 @@ export const TransportListPage = (): ReactElement => {
                 csvFallbackFilename="doprava.csv"
             >
                 <p className="font-medium text-text-primary print:text-black">
-                    {labels.ui.transportPeopleCount(list?.count ?? rows.length)}
+                    {labels.ui.transportPeopleCount(list?.count ?? 0)}
                 </p>
             </PrintListHeader>
 

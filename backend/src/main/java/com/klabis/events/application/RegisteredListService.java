@@ -19,9 +19,7 @@ import java.util.Map;
 @Transactional(readOnly = true)
 class RegisteredListService implements RegisteredListPort {
 
-    private static final Comparator<RegisteredList.Row> BY_NAME = Comparator
-            .comparing(RegisteredList.Row::lastName, String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(RegisteredList.Row::firstName, String.CASE_INSENSITIVE_ORDER);
+    private static final Comparator<RegisteredList.Row> BY_NAME = NameOrdering.byName(RegisteredList.Row::lastName, RegisteredList.Row::firstName);
 
     private final EventManagementPort eventManagement;
     private final Members members;

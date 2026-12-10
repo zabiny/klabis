@@ -4,6 +4,8 @@ import {Download, Printer} from 'lucide-react';
 import {Button} from '../../components/UI';
 import {authorizedFetch} from '../../api/authorizedFetch.ts';
 import {labels} from '../../localization';
+import {describeError} from '../../localization/describeError.ts';
+import {useToast} from '../../contexts/toastContext.ts';
 
 function filenameFromContentDisposition(header: string | null, fallback: string): string {
     const match = header?.match(/filename="([^"]+)"/);
@@ -23,6 +25,7 @@ export const PrintListHeader = ({
     eventId, title, eventName, csvUrl, csvFallbackFilename, children,
 }: PrintListHeaderProps): ReactElement => {
     const [isDownloading, setIsDownloading] = useState(false);
+    const {addToast} = useToast();
 
     const handleDownloadCsv = async () => {
         setIsDownloading(true);
@@ -37,6 +40,8 @@ export const PrintListHeader = ({
             anchor.download = filename;
             anchor.click();
             URL.revokeObjectURL(objectUrl);
+        } catch (error) {
+            addToast(describeError(error), 'error');
         } finally {
             setIsDownloading(false);
         }

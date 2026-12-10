@@ -2160,6 +2160,7 @@ components:
         type: string
         format: uuid
 
+    # Separate from RegMemberIdParam on purpose: the roll-call member is not an authorization target.
     RollCallMemberIdParam:
       name: memberId
       in: path
