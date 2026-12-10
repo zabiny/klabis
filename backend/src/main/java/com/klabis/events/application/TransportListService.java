@@ -48,6 +48,6 @@ class TransportListService implements TransportListPort {
                 })
                 .sorted(BY_NAME)
                 .toList();
-        return new TransportList(eventId.value(), event.getName(), rows);
+        return new TransportList(eventId, event.getName(), rows);
     }
 }

@@ -1,5 +1,6 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.members.MemberId;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
@@ -85,17 +86,17 @@ class EventListsControllerTest {
 
     private void stubRegisteredList() {
         stubEvent(false);
-        when(registeredListPort.getRegisteredList(eventId)).thenReturn(new RegisteredList(eventId.value(),
+        when(registeredListPort.getRegisteredList(eventId)).thenReturn(new RegisteredList(eventId,
                 "Zimní soustředění", List.of(
-                new RegisteredList.Row(eventId.value(), UUID.fromString(MEMBER_ID), "Jan", "Novák", "ZBM0001",
+                new RegisteredList.Row(eventId, new MemberId(UUID.fromString(MEMBER_ID)), "Jan", "Novák", "ZBM0001",
                         "M21", null, true, ParticipationState.PRESENT, null, "Odvoz"),
-                new RegisteredList.Row(eventId.value(), UUID.randomUUID(), "Eva", "Svobodová", "ZBM0002",
+                new RegisteredList.Row(eventId, new MemberId(UUID.randomUUID()), "Eva", "Svobodová", "ZBM0002",
                         null, "8000123", false, ParticipationState.EXCUSED, "Nemoc", null))));
     }
 
     private void stubTransportList(boolean sharedTransport) {
         stubEvent(sharedTransport);
-        when(transportListPort.getTransportList(eventId)).thenReturn(new TransportList(eventId.value(),
+        when(transportListPort.getTransportList(eventId)).thenReturn(new TransportList(eventId,
                 "Zimní soustředění", List.of(
                 new TransportList.Row("Jan", "Novák", "+420777888999"),
                 new TransportList.Row("Eva", "Svobodová", null))));

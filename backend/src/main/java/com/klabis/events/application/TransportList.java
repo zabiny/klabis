@@ -1,11 +1,11 @@
 package com.klabis.events.application;
 
+import com.klabis.events.EventId;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.UUID;
 
-public record TransportList(UUID eventId, String eventName, List<Row> rows) {
+public record TransportList(EventId eventId, String eventName, List<Row> rows) {
 
     public int count() {
         return rows.size();

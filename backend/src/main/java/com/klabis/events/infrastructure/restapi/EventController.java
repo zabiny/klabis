@@ -885,7 +885,7 @@ class RegisteredListPostprocessor
             CollectionModel<EntityModel<RegisteredListItemDto>> model) {
         HalResponseContext.findContext(RegisteredList.class)
                 .map(RegisteredList::eventId)
-                .ifPresent(eventId -> klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
+                .ifPresent(eventId -> klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId.value(), null))
                         .ifPresent(link -> model.add(link.withRel("event"))));
         return model;
     }
@@ -897,7 +897,7 @@ class RegisteredListItemPostprocessor
 
     @Override
     public void process(EntityModel<RegisteredListItemDto> dtoModel, RegisteredList.Row row) {
-        klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(row.memberId(), row.eventId(), false))
+        klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(row.memberId().value(), row.eventId().value(), false))
                 .ifPresent(link -> dtoModel.add(link.withSelfRel()));
     }
 }
@@ -907,9 +907,9 @@ class TransportListPostprocessor extends ModelWithDomainPostprocessor<TransportL
 
     @Override
     public void process(EntityModel<TransportListDto> dtoModel, TransportList transportList) {
-        klabisLinkTo(methodOn(EventsApi.class).getTransportList(transportList.eventId()))
+        klabisLinkTo(methodOn(EventsApi.class).getTransportList(transportList.eventId().value()))
                 .ifPresent(link -> dtoModel.add(link.withSelfRel()));
-        klabisLinkTo(methodOn(EventsApi.class).getEvent(transportList.eventId(), null))
+        klabisLinkTo(methodOn(EventsApi.class).getEvent(transportList.eventId().value(), null))
                 .ifPresent(link -> dtoModel.add(link.withRel("event")));
     }
 }

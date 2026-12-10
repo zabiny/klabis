@@ -396,7 +396,7 @@ class RollCallPostprocessor implements RepresentationModelProcessor<CollectionMo
     public CollectionModel<EntityModel<RollCallItemDto>> process(CollectionModel<EntityModel<RollCallItemDto>> model) {
         HalResponseContext.findContext(RollCall.class)
                 .map(RollCall::eventId)
-                .ifPresent(eventId -> klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
+                .ifPresent(eventId -> klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId.value(), null))
                         .ifPresent(link -> model.add(link.withRel("event"))));
         return model;
     }

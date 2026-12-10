@@ -72,7 +72,7 @@ class RollCallServiceTest {
 
         RollCall result = service.getRollCall(event.getId());
 
-        assertThat(result.eventId()).isEqualTo(event.getId().value());
+        assertThat(result.eventId()).isEqualTo(event.getId());
         assertThat(result.rows()).containsExactly(
                 new RollCall.Row(adam, "Jan", "Adam", "+420777888999", true),
                 new RollCall.Row(zeman, "Karel", "Zeman", "+420111222333", false));

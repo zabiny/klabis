@@ -77,7 +77,7 @@ class RegisteredListServiceTest {
 
         RegisteredList result = service.getRegisteredList(event.getId());
 
-        assertThat(result.eventId()).isEqualTo(event.getId().value());
+        assertThat(result.eventId()).isEqualTo(event.getId());
         assertThat(result.eventName()).isEqualTo("Camp");
         assertThat(result.rows()).extracting(RegisteredList.Row::lastName, RegisteredList.Row::registrationNumber,
                         RegisteredList.Row::participationState, RegisteredList.Row::excuseReason)

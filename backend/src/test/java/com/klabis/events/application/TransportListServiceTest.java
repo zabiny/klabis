@@ -76,7 +76,7 @@ class TransportListServiceTest {
 
         TransportList result = service.getTransportList(event.getId());
 
-        assertThat(result.eventId()).isEqualTo(event.getId().value());
+        assertThat(result.eventId()).isEqualTo(event.getId());
         assertThat(result.eventName()).isEqualTo("Camp");
         assertThat(result.count()).isEqualTo(2);
         assertThat(result.rows()).containsExactly(

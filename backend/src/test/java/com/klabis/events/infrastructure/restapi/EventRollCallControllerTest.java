@@ -74,7 +74,7 @@ class EventRollCallControllerTest {
     }
 
     private void stubRollCall() {
-        when(rollCallPortMock.getRollCall(eventId)).thenReturn(new RollCall(eventId.value(),
+        when(rollCallPortMock.getRollCall(eventId)).thenReturn(new RollCall(eventId,
                 List.of(new RollCall.Row(memberId, "Jane", "Smith", "+420777888999", true))));
     }
 

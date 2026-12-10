@@ -41,13 +41,13 @@ class RegisteredListService implements RegisteredListPort {
                 .map(registration -> row(event, registration, memberData.get(registration.memberId())))
                 .sorted(BY_NAME)
                 .toList();
-        return new RegisteredList(eventId.value(), event.getName(), rows);
+        return new RegisteredList(eventId, event.getName(), rows);
     }
 
     private static RegisteredList.Row row(Event event, EventRegistration registration, MemberDto member) {
         return new RegisteredList.Row(
-                event.getId().value(),
-                registration.memberId().value(),
+                event.getId(),
+                registration.memberId(),
                 member.firstName(),
                 member.lastName(),
                 member.registrationNumber(),

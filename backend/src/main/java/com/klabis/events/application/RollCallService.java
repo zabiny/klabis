@@ -44,7 +44,7 @@ class RollCallService implements RollCallPort {
                         telephones.get(registration.memberId())))
                 .sorted(BY_NAME)
                 .toList();
-        return new RollCall(eventId.value(), rows);
+        return new RollCall(eventId, rows);
     }
 
     private static RollCall.Row row(EventRegistration registration, MemberDto member, String telephone) {
