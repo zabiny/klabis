@@ -170,6 +170,52 @@ describe('EventRegistrationDialog', () => {
         }
     });
 
+    describe('registration deadline warning', () => {
+        const withSystemTime = async (date: string, run: () => Promise<void>) => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date(date));
+            try {
+                await run();
+            } finally {
+                vi.useRealTimers();
+            }
+        };
+
+        it('warns on the new registration form when all deadlines have passed', async () => {
+            await withSystemTime('2026-03-20', async () => {
+                mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData()));
+                renderDialog();
+
+                await vi.waitFor(() => {
+                    expect(screen.getByText(labels.events.registrationModal.deadlinePassedWarning)).toBeInTheDocument();
+                });
+            });
+        });
+
+        it('warns on the edit form when all deadlines have passed', async () => {
+            await withSystemTime('2026-03-20', async () => {
+                mockRoutes((url) => url === EDIT_URL ? jsonOk(editInitialData()) : jsonOk(eventData()));
+                renderDialog({registration: {href: EDIT_URL}});
+
+                await vi.waitFor(() => {
+                    expect(screen.getByText(labels.events.registrationModal.deadlinePassedWarning)).toBeInTheDocument();
+                });
+            });
+        });
+
+        it('does not warn while a deadline is still ahead', async () => {
+            await withSystemTime('2026-02-01', async () => {
+                mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData()));
+                renderDialog();
+
+                await vi.waitFor(() => {
+                    expect(screen.getByTestId('registration-deadline-chip')).toBeInTheDocument();
+                });
+                expect(screen.queryByText(labels.events.registrationModal.deadlinePassedWarning)).not.toBeInTheDocument();
+            });
+        });
+    });
+
     it('edit mode shows member name in the header, prefilled SI chip and category', async () => {
         mockRoutes((url) => url === EDIT_URL ? jsonOk(editInitialData()) : jsonOk(eventData()));
         renderDialog({registration: {href: EDIT_URL}});

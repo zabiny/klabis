@@ -1,6 +1,8 @@
 package com.klabis.events.application;
 
 import com.klabis.events.EventTestDataBuilder;
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
@@ -25,6 +27,8 @@ import static com.klabis.events.EventTestDataBuilder.register;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -50,11 +54,14 @@ class EventRegistrationServiceTest {
     @Mock
     private MemberRegistrationSanctionPort sanctionPort;
 
+    @Mock
+    private AuthorizationEvaluator authorizationEvaluator;
+
     private EventRegistrationPort service;
 
     @BeforeEach
     void setUp() {
-        service = new EventRegistrationService(eventRepository, new RegistrationEligibility(sanctionPort));
+        service = new EventRegistrationService(eventRepository, new RegistrationEligibility(sanctionPort, authorizationEvaluator));
     }
 
     @Nested
@@ -518,4 +525,79 @@ class EventRegistrationServiceTest {
         }
     }
 
+
+    @Nested
+    @DisplayName("changes after the registration deadline")
+    class AfterDeadline {
+
+        private final EventId eventId = EventId.generate();
+        private final MemberId registered = new MemberId(UUID.randomUUID());
+        private Event event;
+
+        @BeforeEach
+        void setUp() {
+            event = EventTestDataBuilder.reconstructed(
+                    eventId, "Test Event", LocalDate.now().plusDays(10),
+                    "Location", "Organizer",
+                    null, null, null,
+                    RegistrationDeadlines.single(LocalDate.now().minusDays(1)),
+                    EventStatus.ACTIVE, null,
+                    List.of(),
+                    null, null,
+                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(registered).siCardNumber(SiCardNumber.of("123456")).build())),
+                    null
+            );
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        }
+
+        private void actingAs(boolean managerOrCoordinator) {
+            when(authorizationEvaluator.isAllowed(anyCollection(), any())).thenReturn(managerOrCoordinator);
+        }
+
+        private Event.RegisterCommand register() {
+            return EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+        }
+
+        private Event.EditRegistrationCommand edit() {
+            return EventEditRegistrationCommandBuilder.builder().siCardNumber(SiCardNumber.of("654321")).build();
+        }
+
+        @Test
+        @DisplayName("registrations manager or coordinator may register, edit and unregister")
+        void managerOrCoordinatorMayChange() {
+            actingAs(true);
+            MemberId newcomer = new MemberId(UUID.randomUUID());
+
+            service.registerMember(eventId, newcomer, register());
+            service.editRegistration(eventId, registered, edit());
+            service.unregisterMember(eventId, registered);
+
+            assertThat(event.findRegistration(newcomer)).isPresent();
+            assertThat(event.findRegistration(registered)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("guardian or trainer holding grants over specific members is refused")
+        void specificGrantHolderIsRefused() {
+            actingAs(false);
+
+            assertThatThrownBy(() -> service.registerMember(eventId, new MemberId(UUID.randomUUID()), register()))
+                    .isInstanceOf(RegistrationNotOpenException.class);
+            assertThatThrownBy(() -> service.editRegistration(eventId, registered, edit()))
+                    .isInstanceOf(RegistrationNotOpenException.class);
+            assertThatThrownBy(() -> service.unregisterMember(eventId, registered))
+                    .isInstanceOf(RegistrationNotOpenException.class);
+        }
+
+        @Test
+        @DisplayName("rights are evaluated against the event")
+        void rightsAreEvaluatedAgainstTheEvent() {
+            actingAs(false);
+
+            assertThatThrownBy(() -> service.editRegistration(eventId, registered, edit()));
+
+            verify(authorizationEvaluator).isAllowed(anyCollection(), eq(TargetRef.event(eventId.value())));
+        }
+    }
 }

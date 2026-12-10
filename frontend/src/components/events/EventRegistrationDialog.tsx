@@ -100,6 +100,10 @@ export const EventRegistrationDialog = ({
         }
         : undefined;
 
+    const deadlines = eventContext?.deadlines ?? [];
+    const deadlinePassed = deadlines.length > 0
+        && deadlines[getRelevantDeadlineIndex(deadlines, getTodayIso())] < getTodayIso();
+
     const missingAffordance = !isLoading && !error && mode === undefined;
     const {title: baseTitle, Icon: HeaderIcon} = MODE_PRESENTATION[mode ?? 'edit'];
     const dialogTitle = memberName ? `${baseTitle} - ${memberName}` : baseTitle;
@@ -167,6 +171,7 @@ export const EventRegistrationDialog = ({
             data-testid="event-registration-form"
             className="flex flex-col gap-4"
         >
+            {deadlinePassed && <Alert severity="warning">{labels.events.registrationModal.deadlinePassedWarning}</Alert>}
             {resolvedResource.missingInOris === true && <MissingInOrisNotice/>}
             {mode === 'edit' && <SyncStatusIndicator syncLink={prefillData?._links?.sync} mode="icon+date"/>}
             {showSiField && helpers.renderField('siCardNumber')}

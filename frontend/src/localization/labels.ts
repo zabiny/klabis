@@ -1220,6 +1220,7 @@ export const labels = {
             savedWithTemplate: (what: string) => `${what} — úspěšně uloženo`,
             selectCategoryPlaceholder: 'Vyberte možnost',
             deadlinePrefix: (date: string) => `Přihlášky do ${date}`,
+            deadlinePassedWarning: 'Uzávěrka přihlášek už uplynula',
             confirmNew: 'Potvrdit přihlášku',
             confirmEdit: 'Uložit změny',
             prefillLoadError: 'Nepodařilo se načíst výchozí údaje přihlášky.',

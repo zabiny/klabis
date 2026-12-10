@@ -1,6 +1,7 @@
 package com.klabis.events.application;
 
 import com.klabis.events.EventId;
+import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.EventRepository;
@@ -30,11 +31,12 @@ public class EventRegistrationService implements EventRegistrationPort {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
-        if (eligibility.of(event, memberId).refusalOf(RegistrationAction.REGISTER).filter(Refusal.MEMBER_BLOCKED::equals).isPresent()) {
+        AllowedRegistrationWindow window = eligibility.windowFor(event);
+        if (eligibility.of(event, memberId, window).refusalOf(RegistrationAction.REGISTER).filter(Refusal.MEMBER_BLOCKED::equals).isPresent()) {
             throw new MemberRegistrationBlockedException(memberId);
         }
 
-        event.registerMember(memberId, command);
+        event.registerMember(memberId, command, window);
         eventRepository.save(event);
     }
 
@@ -43,7 +45,7 @@ public class EventRegistrationService implements EventRegistrationPort {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
-        event.unregisterMember(new Event.UnregisterMember(memberId));
+        event.unregisterMember(new Event.UnregisterMember(memberId), eligibility.windowFor(event));
         eventRepository.save(event);
     }
 
@@ -51,7 +53,7 @@ public class EventRegistrationService implements EventRegistrationPort {
     public void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        event.editRegistration(memberId, command);
+        event.editRegistration(memberId, command, eligibility.windowFor(event));
         eventRepository.save(event);
     }
 

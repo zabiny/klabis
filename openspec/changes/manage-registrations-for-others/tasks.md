@@ -10,9 +10,9 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 
 ## 2. Changes after the deadline for the registrations manager and the coordinator
 
-- [ ] 2.1 Domain (D3): add `AllowedRegistrationWindow` and pass it to `Event.registerMember`, `editRegistration` and `unregisterMember`. Write failing domain tests first: `UNTIL_EVENT_DATE` accepts changes after the deadline and refuses them on the event date; `REGULAR` keeps today's rules. Make them pass.
-- [ ] 2.2 Application: `EventRegistrationService` and `RegistrationEligibility` derive the window from the acting user's rights (registrations manager, or coordinator of the event). Verify with service tests for manager, coordinator, guardian and trainer after the deadline, and that the offered actions match.
-- [ ] 2.3 Frontend: show "Uzávěrka přihlášek už uplynula" on the registration and edit forms when the deadline has passed. Verify with component tests; run `npm run lint` and `npm run build`.
+- [x] 2.1 Domain (D3): add `AllowedRegistrationWindow` and pass it to `Event.registerMember`, `editRegistration` and `unregisterMember`. Write failing domain tests first: `UNTIL_EVENT_DATE` accepts changes after the deadline and refuses them on the event date; `REGULAR` keeps today's rules. Make them pass.
+- [x] 2.2 Application: `EventRegistrationService` and `RegistrationEligibility` derive the window from the acting user's rights (registrations manager, or coordinator of the event). Verify with service tests for manager, coordinator, guardian and trainer after the deadline, and that the offered actions match.
+- [x] 2.3 Frontend: show "Uzávěrka přihlášek už uplynula" on the registration and edit forms when the deadline has passed. Verify with component tests; run `npm run lint` and `npm run build`.
 
 ## 3. Required reason when unregistering someone else
 

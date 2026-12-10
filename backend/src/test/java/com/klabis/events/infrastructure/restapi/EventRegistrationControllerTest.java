@@ -2706,4 +2706,110 @@ class EventRegistrationControllerTest {
             verifyNoInteractions(registrationServiceMock);
         }
     }
+
+    @Nested
+    @DisplayName("Offered actions after the registration deadline")
+    class OfferedActionsAfterDeadlineTests {
+
+        private static final String REGULAR_MEMBER_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
+
+        private Event lateEvent(UUID eventId, MemberId registered) {
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(eventId))
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withRegistrationDeadlines(RegistrationDeadlines.single(LocalDate.now().minusDays(1)))
+                    .addRegistrations(List.of(aRegistration(registered, SiCardNumber.of("1234"))))
+                    .build();
+            event.publish();
+            when(eventManagementServiceMock.getEvent(eq(new EventId(eventId)), anyBoolean())).thenReturn(event);
+            when(membersMock.findByIds(any())).thenReturn(Map.of(
+                    registered, new MemberDto(registered.value(), "John", "Doe", "john@example.com", null, LocalDateTime.now(), null)));
+            when(membersMock.findById(registered)).thenReturn(java.util.Optional.of(
+                    new MemberDto(registered.value(), "John", "Doe", "john@example.com", null, LocalDateTime.now(), null)));
+            return event;
+        }
+
+        @Test
+        @DisplayName("coordinator is offered the edit template on registration rows")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void coordinatorIsOfferedEditOnRows() throws Exception {
+            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
+            lateEvent(eventId, new MemberId(UUID.randomUUID()));
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0]._templates.editRegistration.method").value("PUT"));
+        }
+
+        @Test
+        @DisplayName("registrations manager is offered edit and unregister on a registration")
+        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void managerIsOfferedEditAndUnregister() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId registered = new MemberId(UUID.randomUUID());
+            lateEvent(eventId, registered);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, registered.value())
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.editRegistration.method").value("PUT"))
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent.method").value("DELETE"));
+        }
+
+        @Test
+        @DisplayName("registrations manager is offered the register template for a member who is not registered")
+        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void managerIsOfferedRegister() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId notRegistered = new MemberId(UUID.randomUUID());
+            lateEvent(eventId, new MemberId(UUID.randomUUID()));
+            when(membersMock.findById(notRegistered)).thenReturn(java.util.Optional.of(
+                    new MemberDto(notRegistered.value(), "Jane", "Smith", "jane@example.com", null, LocalDateTime.now(), null)));
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}?newRegistration=true", eventId, notRegistered.value())
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.registerForEvent.method").value("POST"));
+        }
+
+        @Test
+        @DisplayName("self-registered member is offered neither edit nor unregister on own registration")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = REGULAR_MEMBER_ID)
+        void selfRegisteredMemberIsNotOfferedChanges() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId own = new MemberId(UUID.fromString(REGULAR_MEMBER_ID));
+            lateEvent(eventId, own);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, own.value())
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.editRegistration").doesNotExist())
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event detail offers the new registration to a registrations manager but not to a regular member")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = REGULAR_MEMBER_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_READ})
+        void eventDetailOffersRegistrationToManager() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            lateEvent(eventId, new MemberId(UUID.randomUUID()));
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.newRegistration.href").exists())
+                    .andExpect(jsonPath("$._templates.registerForEvent").exists());
+        }
+
+        @Test
+        @DisplayName("event detail does not offer the new registration to a regular member")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = REGULAR_MEMBER_ID, authorities = {Authority.EVENTS_READ})
+        void eventDetailDoesNotOfferRegistrationToRegularMember() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            lateEvent(eventId, new MemberId(UUID.randomUUID()));
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.newRegistration").doesNotExist())
+                    .andExpect(jsonPath("$._templates.registerForEvent").doesNotExist());
+        }
+    }
 }
