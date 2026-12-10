@@ -104,6 +104,31 @@ class FreeGroupTest {
         }
 
         @Test
+        @DisplayName("should delegate registration management when chosen at creation")
+        void shouldDelegateRegistrationManagement() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(
+                    "Delegating", CREATOR, Set.of(Authority.EVENTS_REGISTER_MEMBER)));
+
+            assertThat(group.delegatedAuthorities()).containsExactly(Authority.EVENTS_REGISTER_MEMBER);
+        }
+
+        @Test
+        @DisplayName("should not let members invite unless chosen at creation")
+        void shouldNotLetMembersInviteByDefault() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Closed", CREATOR, Set.of()));
+
+            assertThat(group.membersMayInvite()).isFalse();
+        }
+
+        @Test
+        @DisplayName("should let members invite when chosen at creation")
+        void shouldLetMembersInviteWhenChosen() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Open", CREATOR, Set.of(), true));
+
+            assertThat(group.membersMayInvite()).isTrue();
+        }
+
+        @Test
         @DisplayName("should reject an administrator authority that cannot be held over specific members")
         void shouldRejectAdministratorAuthority() {
             assertThatThrownBy(() -> FreeGroup.create(new FreeGroup.CreateFreeGroup(
@@ -502,6 +527,38 @@ class FreeGroupTest {
             group.addOwner(OTHER_MEMBER, null);
 
             assertThat(group.isLastOwner(CREATOR)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("mayInvite()")
+    class MayInviteMethod {
+
+        private FreeGroup groupWithMember(boolean membersMayInvite) {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("G", CREATOR, Set.of(), membersMayInvite));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.acceptInvitation(group.getPendingInvitations().get(0).getId(), OTHER_MEMBER);
+            return group;
+        }
+
+        @Test
+        @DisplayName("owner may always invite")
+        void ownerMayAlwaysInvite() {
+            assertThat(groupWithMember(false).mayInvite(CREATOR)).isTrue();
+            assertThat(groupWithMember(true).mayInvite(CREATOR)).isTrue();
+        }
+
+        @Test
+        @DisplayName("member may invite only when the group allows it")
+        void memberMayInviteOnlyWhenAllowed() {
+            assertThat(groupWithMember(true).mayInvite(OTHER_MEMBER)).isTrue();
+            assertThat(groupWithMember(false).mayInvite(OTHER_MEMBER)).isFalse();
+        }
+
+        @Test
+        @DisplayName("non-member may never invite")
+        void nonMemberMayNeverInvite() {
+            assertThat(groupWithMember(true).mayInvite(ANOTHER_MEMBER)).isFalse();
         }
     }
 

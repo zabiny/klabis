@@ -64,7 +64,7 @@ class FreeGroupManagementServiceTest {
         void shouldCreateGroupAndSaveIt() {
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            FreeGroup result = service.createGroup("Test Group", CREATOR, Set.of());
+            FreeGroup result = service.createGroup("Test Group", CREATOR, Set.of(), false);
 
             assertThat(result.getOwners()).containsExactly(CREATOR);
             assertThat(result.hasMember(CREATOR)).isFalse();
@@ -78,15 +78,25 @@ class FreeGroupManagementServiceTest {
         void shouldCreateGroupWithDelegatedAuthorities() {
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            FreeGroup result = service.createGroup("Test Group", CREATOR, Set.of(Authority.MEMBERS_EDIT_PROFILE));
+            FreeGroup result = service.createGroup("Test Group", CREATOR, Set.of(Authority.MEMBERS_EDIT_PROFILE), false);
 
             assertThat(result.delegatedAuthorities()).containsExactly(Authority.MEMBERS_EDIT_PROFILE);
         }
 
         @Test
+        @DisplayName("should create group whose members may invite when chosen")
+        void shouldCreateGroupWhoseMembersMayInvite() {
+            when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            FreeGroup result = service.createGroup("Test Group", CREATOR, Set.of(), true);
+
+            assertThat(result.membersMayInvite()).isTrue();
+        }
+
+        @Test
         @DisplayName("should refuse to delegate an administrator authority and save nothing")
         void shouldRefuseAdministratorAuthority() {
-            assertThatThrownBy(() -> service.createGroup("Test Group", CREATOR, Set.of(Authority.MEMBERS_MANAGE)))
+            assertThatThrownBy(() -> service.createGroup("Test Group", CREATOR, Set.of(Authority.MEMBERS_MANAGE), false))
                     .isInstanceOf(InvalidDelegatedAuthorityException.class);
 
             verify(freeGroupRepository, never()).save(any());
@@ -334,6 +344,49 @@ class FreeGroupManagementServiceTest {
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
             assertThat(captor.getValue().getPendingInvitations()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("should let a member invite when the group allows it")
+        void shouldLetMemberInviteWhenAllowed() {
+            FreeGroup group = groupWithMember(true);
+            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+            when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            service.inviteMembers(GROUP_ID, OTHER_MEMBER, Set.of(ANOTHER_MEMBER));
+
+            ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
+            verify(freeGroupRepository).save(captor.capture());
+            assertThat(captor.getValue().getPendingInvitations()).hasSize(1);
+            assertThat(captor.getValue().getPendingInvitations().get(0).getInvitedBy()).isEqualTo(OTHER_MEMBER);
+        }
+
+        @Test
+        @DisplayName("should refuse a member when the group does not allow members to invite")
+        void shouldRefuseMemberWhenNotAllowed() {
+            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(groupWithMember(false)));
+
+            assertThatThrownBy(() -> service.inviteMembers(GROUP_ID, OTHER_MEMBER, Set.of(ANOTHER_MEMBER)))
+                    .isInstanceOf(InsufficientAuthorityException.class);
+
+            verify(freeGroupRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("should refuse someone who is not in the group even when members may invite")
+        void shouldRefuseNonMember() {
+            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(groupWithMember(true)));
+
+            assertThatThrownBy(() -> service.inviteMembers(GROUP_ID, ANOTHER_MEMBER, Set.of(new MemberId(UUID.randomUUID()))))
+                    .isInstanceOf(InsufficientAuthorityException.class);
+
+            verify(freeGroupRepository, never()).save(any());
+        }
+
+        private FreeGroup groupWithMember(boolean membersMayInvite) {
+            return FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR),
+                    Set.of(new GroupMembership<>(OTHER_MEMBER, Instant.now())), Set.of(), Set.of(),
+                    membersMayInvite, null);
         }
 
         @Test

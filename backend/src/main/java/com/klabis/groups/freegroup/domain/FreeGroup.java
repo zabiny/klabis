@@ -26,16 +26,17 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     public static final String TYPE_DISCRIMINATOR = "FREE";
 
     private static final Set<Authority> DELEGATABLE_AUTHORITIES =
-            Collections.unmodifiableSet(EnumSet.of(Authority.MEMBERS_EDIT_PROFILE));
+            Collections.unmodifiableSet(EnumSet.of(Authority.MEMBERS_EDIT_PROFILE, Authority.EVENTS_REGISTER_MEMBER));
 
     @Identity
     private final FreeGroupId id;
     private final Set<Invitation> invitations;
     private final Set<Authority> delegatedAuthorities;
+    private final boolean membersMayInvite;
 
     private FreeGroup(FreeGroupId id, String name, Set<MemberId> owners,
                       Set<GroupMembership<MemberId>> members, Set<Invitation> invitations,
-                      Set<Authority> delegatedAuthorities) {
+                      Set<Authority> delegatedAuthorities, boolean membersMayInvite) {
         super(name, owners, members);
         Assert.notNull(id, "FreeGroupId is required");
         Assert.notNull(invitations, "Invitations set is required");
@@ -48,6 +49,7 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
                     throw new InvalidDelegatedAuthorityException(authority);
                 });
         this.id = id;
+        this.membersMayInvite = membersMayInvite;
         this.invitations = new HashSet<>(invitations);
         this.delegatedAuthorities = delegatedAuthorities.isEmpty()
                 ? Collections.emptySet()
@@ -63,7 +65,12 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     }
 
     @RecordBuilder
-    public record CreateFreeGroup(String name, MemberId creator, Set<Authority> delegatedAuthorities) {
+    public record CreateFreeGroup(String name, MemberId creator, Set<Authority> delegatedAuthorities,
+                                  boolean membersMayInvite) {
+        public CreateFreeGroup(String name, MemberId creator, Set<Authority> delegatedAuthorities) {
+            this(name, creator, delegatedAuthorities, false);
+        }
+
         public CreateFreeGroup {
             Assert.hasText(name, "Group name is required");
             Assert.notNull(creator, "Creator is required");
@@ -75,13 +82,21 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     public static FreeGroup create(CreateFreeGroup command) {
         FreeGroupId id = new FreeGroupId(UUID.randomUUID());
         return new FreeGroup(id, command.name(), Set.of(command.creator()), Set.of(), Set.of(),
-                command.delegatedAuthorities());
+                command.delegatedAuthorities(), command.membersMayInvite());
     }
 
     public static FreeGroup reconstruct(FreeGroupId id, String name, Set<MemberId> owners,
                                         Set<GroupMembership<MemberId>> members, Set<Invitation> invitations,
                                         Set<Authority> delegatedAuthorities, AuditMetadata auditMetadata) {
-        FreeGroup group = new FreeGroup(id, name, owners, members, invitations, delegatedAuthorities);
+        return reconstruct(id, name, owners, members, invitations, delegatedAuthorities, false, auditMetadata);
+    }
+
+    public static FreeGroup reconstruct(FreeGroupId id, String name, Set<MemberId> owners,
+                                        Set<GroupMembership<MemberId>> members, Set<Invitation> invitations,
+                                        Set<Authority> delegatedAuthorities, boolean membersMayInvite,
+                                        AuditMetadata auditMetadata) {
+        FreeGroup group = new FreeGroup(id, name, owners, members, invitations, delegatedAuthorities,
+                membersMayInvite);
         group.updateAuditMetadata(auditMetadata);
         return group;
     }
@@ -93,6 +108,17 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     @Override
     public Set<Authority> delegatedAuthorities() {
         return Set.copyOf(delegatedAuthorities);
+    }
+
+    /**
+     * Chosen by the founder together with the delegated permissions and never changed afterwards.
+     */
+    public boolean membersMayInvite() {
+        return membersMayInvite;
+    }
+
+    public boolean mayInvite(MemberId memberId) {
+        return isOwner(memberId) || (membersMayInvite && hasMember(memberId));
     }
 
     @Override

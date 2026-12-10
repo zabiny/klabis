@@ -210,6 +210,40 @@ describe('GroupDetailPage', () => {
         });
     });
 
+    describe('members may invite', () => {
+        it('states that members may invite when the group allows it', () => {
+            renderPage(buildGroupDetail({membersMayInvite: true}));
+            expect(screen.getByTestId('members-may-invite-notice')).toHaveTextContent('Členové skupiny smí zvát další.');
+        });
+
+        it('states that only owners invite when the group does not allow members to', () => {
+            renderPage(buildGroupDetail({membersMayInvite: false}));
+            expect(screen.getByTestId('members-may-invite-notice')).toHaveTextContent('Zvát další smí pouze vlastníci skupiny.');
+        });
+
+        it('shows the setting read-only inside the edit form', async () => {
+            renderPage(buildGroupDetail({
+                membersMayInvite: true,
+                _templates: {updateGroup: mockHalFormsTemplate({title: 'Upravit název', method: 'PATCH'})},
+            }));
+
+            await userEvent.click(screen.getByRole('button', {name: /upravit název/i}));
+
+            const readOnly = screen.getByTestId('members-may-invite-readonly');
+            expect(readOnly).toHaveTextContent('Členové smí zvát další');
+            expect(readOnly).toHaveTextContent('Ano');
+            expect(readOnly.querySelector('input')).toBeNull();
+        });
+
+        it('offers "Pozvat člena" to a member when the backend sends the inviteMember template', () => {
+            renderPage(buildGroupDetail({
+                membersMayInvite: true,
+                _templates: {inviteMember: mockHalFormsTemplate({title: 'Pozvat člena', method: 'POST'})},
+            }));
+            expect(screen.getByRole('button', {name: /pozvat člena/i})).toBeInTheDocument();
+        });
+    });
+
     it('shows "Přidat člena" button when addGroupMember template exists', () => {
         const resourceData = buildGroupDetail({
             _templates: {addGroupMember: mockHalFormsTemplate({title: 'Přidat člena', method: 'POST'})},

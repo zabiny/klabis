@@ -26,10 +26,10 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 
 ## 5. Free groups: registration delegation and "Členové smí zvát další"
 
-- [ ] 5.1 Add `EVENTS_REGISTER_MEMBER` to `FreeGroup.DELEGATABLE_AUTHORITIES`. Verify with a domain test and a `@WebMvcTest` that the create form offers "Správa přihlášek člena" and that an owner of such a group can register a member.
-- [ ] 5.2 Flyway migration for `members_may_invite`, `FreeGroup.membersMayInvite` set at creation, memento and `createGroup` body (D7). Verify with domain and repository tests that the value persists and cannot change.
-- [ ] 5.3 Invite check (D7): owners always, members only when `membersMayInvite`; cancel stays owner-only. Write failing service tests first, then the `inviteMember` affordance on the group detail for members. Verify with `@WebMvcTest`s for both settings.
-- [ ] 5.4 Frontend: the create dialog gets "Správa přihlášek člena" and "Členové smí zvát další"; the group detail shows the setting and offers "Pozvat" to members when allowed. Verify with page unit tests; run `npm run lint` and `npm run build`.
+- [x] 5.1 Add `EVENTS_REGISTER_MEMBER` to `FreeGroup.DELEGATABLE_AUTHORITIES`. Verify with a domain test and a `@WebMvcTest` that the create form offers "Správa přihlášek člena" and that an owner of such a group can register a member.
+- [x] 5.2 Flyway migration for `members_may_invite`, `FreeGroup.membersMayInvite` set at creation, memento and `createGroup` body (D7). Verify with domain and repository tests that the value persists and cannot change.
+- [x] 5.3 Invite check (D7): owners always, members only when `membersMayInvite`; cancel stays owner-only. Write failing service tests first, then the `inviteMember` affordance on the group detail for members. Verify with `@WebMvcTest`s for both settings.
+- [x] 5.4 Frontend: the create dialog gets "Správa přihlášek člena" and "Členové smí zvát další"; the group detail shows the setting and offers "Pozvat" to members when allowed. Verify with page unit tests; run `npm run lint` and `npm run build`.
 
 ## 6. "Správa přihlášek" page
 

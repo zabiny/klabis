@@ -99,7 +99,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldCreateGroupAndReturn201() throws Exception {
             FreeGroup created = buildGroup(GROUP_UUID, "Trail Runners", MEMBER_ID);
-            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet()))
+            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet(), anyBoolean()))
                     .thenReturn(created);
 
             mockMvc.perform(
@@ -119,7 +119,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldPassDelegatedAuthorities() throws Exception {
             FreeGroup created = buildGroup(GROUP_UUID, "Trail Runners", MEMBER_ID);
-            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet()))
+            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet(), anyBoolean()))
                     .thenReturn(created);
 
             mockMvc.perform(
@@ -133,7 +133,29 @@ class FreeGroupControllerTest {
                     .andExpect(status().isCreated());
 
             verify(membersGroupManagementService).createGroup("Trail Runners",
-                    new MemberId(UUID.fromString(MEMBER_ID)), Set.of(Authority.MEMBERS_EDIT_PROFILE));
+                    new MemberId(UUID.fromString(MEMBER_ID)), Set.of(Authority.MEMBERS_EDIT_PROFILE), false);
+        }
+
+        @Test
+        @DisplayName("should pass the choice that members may invite to the service")
+        @WithKlabisMockUser(memberId = MEMBER_ID)
+        void shouldPassMembersMayInvite() throws Exception {
+            FreeGroup created = buildGroup(GROUP_UUID, "Trail Runners", MEMBER_ID);
+            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet(), anyBoolean()))
+                    .thenReturn(created);
+
+            mockMvc.perform(
+                            post("/api/groups")
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"name": "Trail Runners", "delegatedAuthorities": ["EVENTS:REGISTER_MEMBER"], "membersMayInvite": true}
+                                            """)
+                    )
+                    .andExpect(status().isCreated());
+
+            verify(membersGroupManagementService).createGroup("Trail Runners",
+                    new MemberId(UUID.fromString(MEMBER_ID)), Set.of(Authority.EVENTS_REGISTER_MEMBER), true);
         }
 
         @Test
@@ -141,7 +163,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldDelegateNothingWhenOmitted() throws Exception {
             FreeGroup created = buildGroup(GROUP_UUID, "Trail Runners", MEMBER_ID);
-            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet()))
+            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet(), anyBoolean()))
                     .thenReturn(created);
 
             mockMvc.perform(
@@ -155,7 +177,7 @@ class FreeGroupControllerTest {
                     .andExpect(status().isCreated());
 
             verify(membersGroupManagementService).createGroup("Trail Runners",
-                    new MemberId(UUID.fromString(MEMBER_ID)), Set.of());
+                    new MemberId(UUID.fromString(MEMBER_ID)), Set.of(), false);
         }
 
         @Test
@@ -172,14 +194,14 @@ class FreeGroupControllerTest {
                     )
                     .andExpect(status().isBadRequest());
 
-            verify(membersGroupManagementService, never()).createGroup(any(), any(), any());
+            verify(membersGroupManagementService, never()).createGroup(any(), any(), any(), anyBoolean());
         }
 
         @Test
         @DisplayName("should return 400 when the domain rejects the delegated authority")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn400WhenDomainRejectsDelegatedAuthority() throws Exception {
-            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet()))
+            when(membersGroupManagementService.createGroup(any(String.class), any(MemberId.class), anySet(), anyBoolean()))
                     .thenThrow(new InvalidDelegatedAuthorityException(Authority.MEMBERS_MANAGE));
 
             mockMvc.perform(
@@ -267,10 +289,9 @@ class FreeGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.createGroup.properties[?(@.name=='delegatedAuthorities')].options.inline[0]")
-                            .value("MEMBERS:EDIT_PROFILE"))
-                    .andExpect(jsonPath("$._templates.createGroup.properties[?(@.name=='delegatedAuthorities')].options.inline.length()")
-                            .value(1))
+                    .andExpect(jsonPath("$._templates.createGroup.properties[?(@.name=='delegatedAuthorities')].options.inline[*]")
+                            .value(org.hamcrest.Matchers.containsInAnyOrder("MEMBERS:EDIT_PROFILE", "EVENTS:REGISTER_MEMBER")))
+                    .andExpect(jsonPath("$._templates.createGroup.properties[?(@.name=='membersMayInvite')]").isNotEmpty())
                     .andExpect(jsonPath("$._templates.createGroup.properties[?(@.name=='delegatedAuthorities')].required")
                             .isEmpty())
                     .andExpect(jsonPath("$._templates.createGroup.properties[?(@.name=='delegatedAuthorities')].value")
@@ -551,6 +572,55 @@ class FreeGroupControllerTest {
                     .andExpect(jsonPath("$._templates.deleteGroup").doesNotExist())
                     .andExpect(jsonPath("$._templates.addGroupOwner").doesNotExist())
                     .andExpect(jsonPath("$._templates.inviteMember").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("should offer inviteMember to a member when the group lets members invite, and show the setting")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
+        void shouldOfferInviteMemberToMemberWhenAllowed() throws Exception {
+            when(membersGroupManagementService.getGroup(any(FreeGroupId.class)))
+                    .thenReturn(groupWithMember(true));
+
+            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.membersMayInvite").value(true))
+                    .andExpect(jsonPath("$._templates.inviteMember.method").exists())
+                    .andExpect(jsonPath("$._templates.updateGroup").doesNotExist())
+                    .andExpect(jsonPath("$._templates.addGroupOwner").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("should not offer inviteMember to a member when the group does not let members invite")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
+        void shouldNotOfferInviteMemberToMemberWhenNotAllowed() throws Exception {
+            when(membersGroupManagementService.getGroup(any(FreeGroupId.class)))
+                    .thenReturn(groupWithMember(false));
+
+            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.membersMayInvite").value(false))
+                    .andExpect(jsonPath("$._templates.inviteMember").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("should not show pending invitations or cancel affordance to a member who may invite")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
+        void shouldKeepPendingInvitationsOwnerOnly() throws Exception {
+            FreeGroup group = groupWithMember(true);
+            group.invite(new MemberId(UUID.fromString(OTHER_MEMBER_ID)),
+                    Set.of(new MemberId(UUID.randomUUID())));
+            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+
+            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.pendingInvitations").isEmpty());
+        }
+
+        private FreeGroup groupWithMember(boolean membersMayInvite) {
+            return FreeGroup.reconstruct(new FreeGroupId(GROUP_UUID), "Sprint Team",
+                    Set.of(new MemberId(UUID.fromString(MEMBER_ID))),
+                    Set.of(GroupMembership.of(new MemberId(UUID.fromString(OTHER_MEMBER_ID)))),
+                    Set.of(), Set.of(), membersMayInvite, null);
         }
 
         @Test
@@ -1225,9 +1295,12 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when acting member is not owner")
+        @DisplayName("should return 403 when the service refuses the acting member")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
-        void shouldReturn403WhenNotOwner() throws Exception {
+        void shouldReturn403WhenNotAllowedToInvite() throws Exception {
+            doThrow(new InsufficientAuthorityException("Not allowed to invite"))
+                    .when(membersGroupManagementService).inviteMembers(any(FreeGroupId.class), any(MemberId.class), anySet());
+
             mockMvc.perform(
                             post("/api/groups/{id}/invitations", GROUP_UUID)
                                     .contentType("application/json")
@@ -1239,7 +1312,7 @@ class FreeGroupControllerTest {
                     .andExpect(status().isForbidden());
         }
 
-        @Test
+    @Test
         @DisplayName("should return 400 when memberId is missing")
         @WithGroupOwner
         void shouldReturn400WhenMemberIdIsNull() throws Exception {

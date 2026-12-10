@@ -37,3 +37,27 @@ export const DelegatedAuthoritiesReadOnly = ({authorities}: {authorities: readon
         </div>
     );
 };
+
+export const MembersMayInviteNotice = ({membersMayInvite}: {membersMayInvite: boolean | undefined}): ReactElement | null => {
+    if (membersMayInvite === undefined) return null;
+
+    return (
+        <p className="text-sm text-text-secondary" data-testid="members-may-invite-notice">
+            {membersMayInvite ? labels.groupDelegation.membersMayInvite : labels.groupDelegation.onlyOwnersInvite}
+        </p>
+    );
+};
+
+export const MembersMayInviteReadOnly = ({membersMayInvite}: {membersMayInvite: boolean | undefined}): ReactElement | null => {
+    if (membersMayInvite === undefined) return null;
+
+    return (
+        <div className="flex flex-col gap-1 mb-4" data-testid="members-may-invite-readonly">
+            <span className="text-sm font-medium text-text-primary">{labels.fields.membersMayInvite}</span>
+            <span className="text-sm text-text-primary">
+                {membersMayInvite ? labels.groupDelegation.yes : labels.groupDelegation.no}
+            </span>
+            <span className="text-xs text-text-secondary">{labels.groupDelegation.fixedAtCreation}</span>
+        </div>
+    );
+};

@@ -182,6 +182,45 @@ class FreeGroupPersistenceTest {
     }
 
     @Nested
+    @DisplayName("save() with membersMayInvite — round-trip")
+    class MembersMayInviteRoundTrip {
+
+        @Test
+        @DisplayName("should persist and retrieve that members may invite")
+        void shouldPersistMembersMayInvite() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Open", CREATOR, Set.of(), true));
+
+            freeGroupRepository.save(group);
+
+            assertThat(freeGroupRepository.findById(group.getId()).orElseThrow().membersMayInvite()).isTrue();
+        }
+
+        @Test
+        @DisplayName("should retrieve that members may not invite by default")
+        void shouldRetrieveDefault() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Closed", CREATOR, Set.of()));
+
+            freeGroupRepository.save(group);
+
+            assertThat(freeGroupRepository.findById(group.getId()).orElseThrow().membersMayInvite()).isFalse();
+        }
+
+        @Test
+        @DisplayName("should keep the setting when the group is saved again")
+        void shouldKeepSettingOnResave() {
+            FreeGroup group = freeGroupRepository.save(
+                    FreeGroup.create(new FreeGroup.CreateFreeGroup("Open", CREATOR, Set.of(), true)));
+            group.rename("Renamed");
+
+            freeGroupRepository.save(group);
+
+            FreeGroup retrieved = freeGroupRepository.findById(group.getId()).orElseThrow();
+            assertThat(retrieved.getName()).isEqualTo("Renamed");
+            assertThat(retrieved.membersMayInvite()).isTrue();
+        }
+    }
+
+    @Nested
     @DisplayName("save() with invitations — round-trip")
     class InvitationRoundTrip {
 

@@ -753,6 +753,7 @@ export const labels = {
         removalReason: 'Důvod odebrání (volitelné)',
         leaveReason: 'Důvod odchodu (volitelné)',
         delegatedAuthorities: 'Oprávnění vlastníků nad členy',
+        membersMayInvite: 'Členové smí zvát další',
         color: 'Barva',
         sortOrder: 'Pořadí',
         eventTypeId: 'Typ závodu',
@@ -1063,6 +1064,10 @@ export const labels = {
         invitationGrantsNothing: 'Přijetím pozvánky nezískají vlastníci skupiny nad vámi žádná oprávnění.',
         fixedAtCreation: 'Nelze měnit po vytvoření skupiny.',
         noneDelegated: 'Žádná',
+        membersMayInvite: 'Členové skupiny smí zvát další.',
+        onlyOwnersInvite: 'Zvát další smí pouze vlastníci skupiny.',
+        yes: 'Ano',
+        no: 'Ne',
     },
 
     sections: {

@@ -2,6 +2,8 @@ package com.klabis.groups.freegroup;
 
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
+import com.klabis.common.authorization.AuthorizationSnapshotLoader;
+import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.security.JwtKeysConfiguration;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
@@ -49,6 +51,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -74,6 +77,8 @@ class GroupDelegationIntegrationTest {
     private FreeGroupManagementPort groupPort;
     @Autowired
     private TrainingGroupManagementPort trainingGroupPort;
+    @Autowired
+    private AuthorizationSnapshotLoader snapshotLoader;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -132,7 +137,15 @@ class GroupDelegationIntegrationTest {
     }
 
     private FreeGroup groupWithMembers(Set<Authority> delegated, Person... members) {
-        FreeGroup group = groupPort.createGroup("Přátelé", owner.id(), delegated);
+        return groupWithMembers(delegated, false, members);
+    }
+
+    private FreeGroup groupMembersMayInvite(boolean membersMayInvite, Person... members) {
+        return groupWithMembers(Set.of(), membersMayInvite, members);
+    }
+
+    private FreeGroup groupWithMembers(Set<Authority> delegated, boolean membersMayInvite, Person... members) {
+        FreeGroup group = groupPort.createGroup("Přátelé", owner.id(), delegated, membersMayInvite);
         for (Person person : members) {
             groupPort.inviteMembers(group.getId(), owner.id(), Set.of(person.id()));
             InvitationId invitation = groupPort.getGroup(group.getId()).getPendingInvitations().stream()
@@ -253,7 +266,7 @@ class GroupDelegationIntegrationTest {
     @Test
     @DisplayName("invited member sees what the owners will hold over them before deciding")
     void invitationShowsDelegatedAuthorities() throws Exception {
-        FreeGroup group = groupPort.createGroup("Přátelé", owner.id(), Set.of(Authority.MEMBERS_EDIT_PROFILE));
+        FreeGroup group = groupPort.createGroup("Přátelé", owner.id(), Set.of(Authority.MEMBERS_EDIT_PROFILE), false);
         groupPort.inviteMembers(group.getId(), owner.id(), Set.of(member.id()));
 
         mockMvc.perform(get("/api/invitations/pending")
@@ -277,5 +290,101 @@ class GroupDelegationIntegrationTest {
                 .andExpect(jsonPath("$._templates.updateMember").doesNotExist())
                 .andExpect(jsonPath("$.birthNumber").doesNotExist());
         patchPhone(owner, member).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("owner of a group delegating registration management manages registrations of its members only")
+    void ownerManagesRegistrationsOfMembers() {
+        groupWithMembers(Set.of(Authority.EVENTS_REGISTER_MEMBER), member);
+
+        var snapshot = snapshotLoader.loadFor(owner.id().toUserId());
+
+        assertThat(snapshot.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(member.id().uuid()))).isTrue();
+        assertThat(snapshot.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(outsider.id().uuid()))).isFalse();
+        assertThat(snapshot.overAll()).doesNotContain(Authority.EVENTS_REGISTER_MEMBER);
+    }
+
+    @Test
+    @DisplayName("a member of the group does not manage registrations of other members")
+    void memberDoesNotManageRegistrations() {
+        groupWithMembers(Set.of(Authority.EVENTS_REGISTER_MEMBER), member, otherMember);
+
+        var snapshot = snapshotLoader.loadFor(member.id().toUserId());
+
+        assertThat(snapshot.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(otherMember.id().uuid()))).isFalse();
+    }
+
+    private ResultActions invite(Person inviter, FreeGroup group, Person invitee) throws Exception {
+        return mockMvc.perform(post("/api/groups/{id}/invitations", group.getId().uuid())
+                .header("Authorization", "Bearer " + inviter.token())
+                .contentType("application/json")
+                .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                .content("{\"memberIds\": [\"" + invitee.id().uuid() + "\"]}"));
+    }
+
+    private ResultActions groupDetail(Person viewer, FreeGroup group) throws Exception {
+        return mockMvc.perform(get("/api/groups/{id}", group.getId().uuid())
+                .header("Authorization", "Bearer " + viewer.token())
+                .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
+    }
+
+    @Test
+    @DisplayName("member of a group that lets members invite invites someone, who then sees the invitation")
+    void memberInvitesWhenAllowed() throws Exception {
+        FreeGroup group = groupMembersMayInvite(true, member);
+
+        groupDetail(member, group)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.membersMayInvite").value(true))
+                .andExpect(jsonPath("$._templates.inviteMember.method").value("POST"));
+        invite(member, group, otherMember).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/invitations/pending")
+                        .header("Authorization", "Bearer " + otherMember.token())
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._embedded.pendingInvitationResponseList[0].groupId")
+                        .value(group.getId().uuid().toString()));
+    }
+
+    @Test
+    @DisplayName("member of a group that does not let members invite gets no invite action and is refused")
+    void memberCannotInviteWhenNotAllowed() throws Exception {
+        FreeGroup group = groupMembersMayInvite(false, member);
+
+        groupDetail(member, group)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.membersMayInvite").value(false))
+                .andExpect(jsonPath("$._templates.inviteMember").doesNotExist());
+        invite(member, group, otherMember).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("someone outside the group cannot invite even when members may")
+    void outsiderCannotInvite() throws Exception {
+        FreeGroup group = groupMembersMayInvite(true, member);
+
+        invite(outsider, group, otherMember).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("owners keep inviting and cancelling, members cannot cancel an invitation they sent")
+    void onlyOwnersCancelInvitations() throws Exception {
+        FreeGroup group = groupMembersMayInvite(true, member);
+        invite(member, group, otherMember).andExpect(status().isNoContent());
+        var invitationId = groupPort.getGroup(group.getId()).getPendingInvitations().get(0).getId().value();
+
+        mockMvc.perform(delete("/api/groups/{id}/invitations/{invitationId}", group.getId().uuid(), invitationId)
+                        .header("Authorization", "Bearer " + member.token())
+                        .contentType("application/json")
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                        .content("{\"reason\": \"changed my mind\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/groups/{id}/invitations/{invitationId}", group.getId().uuid(), invitationId)
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType("application/json")
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                        .content("{\"reason\": \"changed my mind\"}"))
+                .andExpect(status().isNoContent());
     }
 }

@@ -202,7 +202,7 @@ paths:
               description: Present for group owners and users with MEMBERS:MANAGE
             inviteMember:
               operation: inviteMember
-              description: Present only for group owners
+              description: Present for group owners, and for members when the group allows members to invite
             removeGroupMember:
               operation: removeGroupMember
               description: >
@@ -423,11 +423,12 @@ paths:
     post:
       operationId: inviteMember
       tags: [Groups]
-      summary: Invite members to a members group (owner only)
-      description: Creates a pending invitation for each listed member, or none if any of them cannot be invited. Requires GROUPS:OWNER over this group (held by its owners).
+      summary: Invite members to a members group (owner, or member when the group allows it)
+      # Imperative check in FreeGroupManagementService.inviteMembers: owner, or member of a group created with
+      # membersMayInvite. Group membership is not an authority, so no x-klabis-authority.
+      description: Creates a pending invitation for each listed member, or none if any of them cannot be invited. Allowed for owners of the group, and for its members when the group was created with membersMayInvite.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: GROUPS_OWNER
       x-spring-provide-args:
         - '@com.klabis.members.ActingMember com.klabis.members.MemberId actingMember'
       parameters:
@@ -1086,6 +1087,7 @@ components:
       type: string
       enum:
         - MEMBERS:EDIT_PROFILE
+        - EVENTS:REGISTER_MEMBER
 
     CreateGroupRequest:
       type: object
@@ -1104,6 +1106,11 @@ components:
           items:
             $ref: '#/components/schemas/DelegatedAuthority'
           x-hal-input-type: Authority
+        membersMayInvite:
+          type: boolean
+          default: false
+          description: >-
+            Whether every member of the group may invite other members, not only the owners. Fixed at creation.
 
     RenameGroupRequest:
       type: object
@@ -1186,6 +1193,9 @@ components:
           description: Permissions the owners of the group hold over its members. Fixed at creation.
           items:
             $ref: '#/components/schemas/DelegatedAuthority'
+        membersMayInvite:
+          type: boolean
+          description: Whether members of the group may invite other members, not only the owners. Fixed at creation.
         owners:
           type: array
           x-hal-entity-items: true

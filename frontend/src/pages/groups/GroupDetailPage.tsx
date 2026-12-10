@@ -12,7 +12,12 @@ import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {labels} from '../../localization';
 import {Ban, Crown, LogOut, Pencil, Trash2, Undo2, UserPlus} from 'lucide-react';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
-import {DelegatedAuthoritiesNotice, DelegatedAuthoritiesReadOnly} from '../../components/groups/DelegatedAuthorities.tsx';
+import {
+    DelegatedAuthoritiesNotice,
+    DelegatedAuthoritiesReadOnly,
+    MembersMayInviteNotice,
+    MembersMayInviteReadOnly,
+} from '../../components/groups/DelegatedAuthorities.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
@@ -129,6 +134,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                 <div className="flex flex-col gap-2">
                     <h1 className="text-3xl font-bold text-text-primary">{resourceData.name}</h1>
                     <DelegatedAuthoritiesNotice authorities={resourceData.delegatedAuthorities} audience="owners"/>
+                    <MembersMayInviteNotice membersMayInvite={resourceData.membersMayInvite}/>
                 </div>
 
                 <div className="flex flex-wrap gap-3 sm:flex-shrink-0">
@@ -167,6 +173,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
             {isEditingName && editTemplate && (
                 <Card className="p-6">
                     <DelegatedAuthoritiesReadOnly authorities={resourceData.delegatedAuthorities}/>
+                    <MembersMayInviteReadOnly membersMayInvite={resourceData.membersMayInvite}/>
                     <HalFormDisplay
                         template={editTemplate}
                         templateName="updateGroup"

@@ -671,6 +671,7 @@ CREATE SEQUENCE members.legal_guardian_login_number_seq START WITH 1 INCREMENT B
 -- The type column acts as a discriminator to separate groups by their aggregate type.
 -- age_range_min/max are used only by TRAINING groups; NULL for FREE and LEGAL_GUARDIAN groups.
 -- delegated_authorities is used only by FREE groups (fixed at creation); NULL = delegates nothing.
+-- members_may_invite is used only by FREE groups (fixed at creation); FALSE for all other types.
 -- ============================================================================
 
 CREATE TABLE groups.user_groups
@@ -681,6 +682,7 @@ CREATE TABLE groups.user_groups
     age_range_min INT          NULL,
     age_range_max INT          NULL,
     delegated_authorities VARCHAR(500) NULL,
+    members_may_invite BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- Audit fields
     created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -703,6 +705,7 @@ COMMENT ON COLUMN groups.user_groups.type IS 'Discriminator: FREE = invitation-b
 COMMENT ON COLUMN groups.user_groups.age_range_min IS 'Minimum age (inclusive) — populated only for TRAINING groups';
 COMMENT ON COLUMN groups.user_groups.age_range_max IS 'Maximum age (inclusive) — populated only for TRAINING groups';
 COMMENT ON COLUMN groups.user_groups.delegated_authorities IS 'Comma-separated authority values the owners of a FREE group hold over its members — populated only for FREE groups, fixed at creation';
+COMMENT ON COLUMN groups.user_groups.members_may_invite IS 'Whether members (not only owners) of a FREE group may invite other members — fixed at creation';
 
 -- ============================================================================
 -- 15. USER_GROUP_OWNERS TABLE

@@ -93,7 +93,7 @@ class SuspensionResolvedByFreeGroupOwnershipIntegrationTest {
     void setUp() {
         owner = registerAdult("Vlastník");
         successor = registerAdult("Nástupce");
-        group = groupPort.createGroup("Přátelé", owner.id(), Set.of());
+        group = groupPort.createGroup("Přátelé", owner.id(), Set.of(), false);
         groupPort.inviteMembers(group.getId(), owner.id(), Set.of(successor.id()));
         var invitation = groupPort.getGroup(group.getId()).getPendingInvitations().stream()
                 .filter(inv -> inv.isForMember(successor.id())).findFirst().orElseThrow().getId();
