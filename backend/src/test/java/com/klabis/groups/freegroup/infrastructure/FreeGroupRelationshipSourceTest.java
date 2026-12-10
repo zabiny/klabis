@@ -142,7 +142,7 @@ class FreeGroupRelationshipSourceTest {
         MemberId member = memberId();
         FreeGroup group = groupWithMembers(OWNER, EDIT_PROFILE, member, CO_OWNER);
         group.addOwner(CO_OWNER, null);
-        group.removeOwner(OWNER);
+        group.returnOwnerToMembers(OWNER, CO_OWNER);
 
         assertThat(source.grantsOf(user(OWNER))).isEmpty();
         assertThat(source.grantsOf(user(CO_OWNER))).isNotEmpty();
@@ -215,7 +215,7 @@ class FreeGroupRelationshipSourceTest {
 
         assertThat(source.grantsOf(user(CO_OWNER)).get(Authority.GROUPS_OWNER)).containsExactly(target);
 
-        group.removeOwner(OWNER);
+        group.returnOwnerToMembers(OWNER, CO_OWNER);
 
         assertThat(source.grantsOf(user(OWNER))).doesNotContainKey(Authority.GROUPS_OWNER);
     }

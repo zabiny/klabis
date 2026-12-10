@@ -124,10 +124,10 @@ class FreeGroupController implements GroupsApi {
     }
 
     @Override
-    public ResponseEntity<Void> deleteGroup(UUID id) {
+    public ResponseEntity<Void> deleteGroup(UUID id, @ActingUser CurrentUserData currentUser) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.deleteGroup(groupId);
+        membersGroupManagementService.deleteGroup(groupId, currentUser.memberId());
         return ResponseEntity.noContent().build();
     }
 
@@ -142,18 +142,20 @@ class FreeGroupController implements GroupsApi {
     }
 
     @Override
-    public ResponseEntity<Void> addGroupOwner(UUID id, AddOwnerRequest request) {
+    public ResponseEntity<Void> addGroupOwner(UUID id, AddOwnerRequest request,
+            @ActingUser CurrentUserData currentUser) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.addOwner(groupId, new MemberId(request.memberId()));
+        membersGroupManagementService.addOwner(groupId, new MemberId(request.memberId()), currentUser.memberId());
         return ResponseEntity.noContent().build();
     }
 
     @Override
-    public ResponseEntity<Void> removeGroupOwner(UUID id, UUID memberId) {
+    public ResponseEntity<Void> removeGroupOwner(UUID id, UUID memberId,
+            @ActingMember MemberId actingMember) {
 
         FreeGroupId groupId = new FreeGroupId(id);
-        membersGroupManagementService.removeOwner(groupId, new MemberId(memberId));
+        membersGroupManagementService.returnOwnerToMembers(groupId, new MemberId(memberId), actingMember);
         return ResponseEntity.noContent().build();
     }
 
@@ -283,12 +285,12 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
         // MEMBERS:MANAGE holder only addGroupOwner and deleteGroup.
         List<Affordance> ownerAffordances = Stream.<List<Affordance>>of(
                         klabisAfford(methodOn(GroupsApi.class).updateGroup(id, null)),
-                        klabisAfford(methodOn(GroupsApi.class).deleteGroup(id)),
-                        klabisAffordWithOptions(methodOn(GroupsApi.class).addGroupOwner(id, null), currentMemberOptions),
+                        klabisAfford(methodOn(GroupsApi.class).deleteGroup(id, null)),
+                        klabisAffordWithOptions(methodOn(GroupsApi.class).addGroupOwner(id, null, null), currentMemberOptions),
                         klabisAffordWithOptions(methodOn(GroupsApi.class).inviteMember(id, null, null), memberIdOptions))
                 .flatMap(List::stream)
                 .toList();
-        // Owners give up ownership through removeGroupOwner, so the self link only offers "leave the group"
+        // Owners step back through removeGroupOwner, so until then the self link only offers "leave the group"
         // to plain members. It reuses removeGroupMember with the caller's own id; the client renders it as
         // "Opustit skupinu" and reads it off the self link, where it cannot collide with the per-row
         // removeGroupMember affordance an owner sees on the member list.

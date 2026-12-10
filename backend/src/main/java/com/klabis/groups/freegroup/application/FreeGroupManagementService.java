@@ -59,24 +59,24 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
 
     @Transactional
     @Override
-    public void deleteGroup(FreeGroupId id) {
+    public void deleteGroup(FreeGroupId id, @Nullable MemberId actingMember) {
         loadGroup(id);
         freeGroupRepository.delete(id);
     }
 
     @Transactional
     @Override
-    public void addOwner(FreeGroupId id, MemberId memberId) {
+    public void addOwner(FreeGroupId id, MemberId memberId, @Nullable MemberId actingMember) {
         FreeGroup group = loadGroup(id);
-        group.addOwner(memberId, null);
+        group.addOwner(memberId, actingMember);
         freeGroupRepository.save(group);
     }
 
     @Transactional
     @Override
-    public void removeOwner(FreeGroupId id, MemberId memberId) {
+    public void returnOwnerToMembers(FreeGroupId id, MemberId memberId, MemberId actingMember) {
         FreeGroup group = loadGroup(id);
-        group.removeOwner(memberId);
+        group.returnOwnerToMembers(memberId, actingMember);
         freeGroupRepository.save(group);
     }
 

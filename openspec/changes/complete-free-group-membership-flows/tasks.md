@@ -87,12 +87,12 @@ Guardian copies for minors are created by the notification module for every type
 
 ## 5. Returning an owner to the members and promotion notice
 
-- [ ] 5.1 Domain (D1):
+- [x] 5.1 Domain (D1):
   - `FreeGroup.returnOwnerToMembers(owner, actor)` returns the owner to the members, keeps the last-owner rule and registers `FreeGroupMembershipChangedEvent.OwnerReturnedToMembers`.
   - `addOwner(member, actor)` registers `.OwnerPromoted`.
   - `MemberGroup.removeOwner` and training groups stay unchanged; the existing `TrainingGroupTest` cases keep passing.
   - Verify with `FreeGroupTest`: the owner becomes a member, the last owner is rejected, delegated permissions over members end with ownership.
-- [ ] 5.2 API, ports and handler:
+- [x] 5.2 API, ports and handler:
   - The `removeGroupOwner` template is titled "Vrátit mezi členy" and offered on every owner row, including the caller's own, when there is more than one owner.
   - Port methods take the actor.
   - `addGroupOwner` and `deleteGroup` take `@ActingUser` with an optional member id (D3).
@@ -102,8 +102,8 @@ Guardian copies for minors are created by the notification module for every type
     - the template on the caller's own row and on other rows, as one parameterized test;
     - `addGroupOwner` and `deleteGroup` by a MEMBERS:MANAGE holder without a member profile.
   - Verify with new rows in the recipients test: promotion, return, and self-return (no notice).
-- [ ] 5.3 Frontend owners section: "Vrátit mezi členy" replaces the bin and asks for confirmation. "Opustit skupinu" appears after an owner steps back. Verify with `GroupDetailPage.owners` unit tests, then run `npm run lint` and `npm run build`.
-- [ ] 5.4 E2E: "Owner returns a co-owner to the members" (replaces "Owner removes a co-owner from a free group"), ending with the former owner listed among the members, in the feature from 0.3. Taking a former owner out of the group is an ordinary removal and goes to "Not automated" (4.1). Verify locally.
+- [x] 5.3 Frontend owners section: "Vrátit mezi členy" replaces the bin and asks for confirmation. "Opustit skupinu" appears after an owner steps back. Verify with `GroupDetailPage.owners` unit tests, then run `npm run lint` and `npm run build`.
+- [x] 5.4 E2E: "Owner returns a co-owner to the members" (replaces "Owner removes a co-owner from a free group"), ending with the former owner listed among the members, in the feature from 0.3. Taking a former owner out of the group is an ordinary removal and goes to "Not automated" (4.1). Verify locally.
 
 ## 6. Group deletion notice
 

@@ -152,4 +152,44 @@ class GroupChangesHandlerTest {
             assertThat(n.getReason()).isEqualTo("důvod");
         });
     }
+
+    static Stream<Arguments> ownershipRecipients() {
+        return Stream.of(
+                Arguments.of("Promoted member is notified when somebody else promotes", O1, Set.of(INVITEE)),
+                Arguments.of("Promotion by a holder without a member profile notifies the member", null,
+                        Set.of(INVITEE)),
+                Arguments.of("Self-return notifies nobody", INVITEE, Set.<MemberId>of()));
+    }
+
+    @ParameterizedTest(name = "promotion: {0}")
+    @MethodSource("ownershipRecipients")
+    @DisplayName("promotion recipients")
+    void promotionRecipients(String ignored, MemberId actor, Set<MemberId> expected) {
+        List<GroupChangeNotification> notifications =
+                handler.onOwnerPromoted(GROUP, "Štafety", INVITEE, actor, NOW);
+
+        assertThat(notifications).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrderElementsOf(expected.stream().map(MemberId::toUserId).toList());
+        assertThat(notifications).allSatisfy(n -> {
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
+            assertThat(n.getChange()).isEqualTo(GroupChangeNotification.Change.OWNER_PROMOTED);
+            assertThat(n.getMember()).isEqualTo(INVITEE);
+        });
+    }
+
+    @ParameterizedTest(name = "return: {0}")
+    @MethodSource("ownershipRecipients")
+    @DisplayName("return to members recipients")
+    void returnRecipients(String ignored, MemberId actor, Set<MemberId> expected) {
+        List<GroupChangeNotification> notifications =
+                handler.onOwnerReturnedToMembers(GROUP, "Štafety", INVITEE, actor, NOW);
+
+        assertThat(notifications).extracting(GroupChangeNotification::getRecipient)
+                .containsExactlyInAnyOrderElementsOf(expected.stream().map(MemberId::toUserId).toList());
+        assertThat(notifications).allSatisfy(n -> {
+            assertThat(n.addressee()).isEqualTo(n.getRecipient());
+            assertThat(n.getChange()).isEqualTo(GroupChangeNotification.Change.OWNER_RETURNED_TO_MEMBERS);
+            assertThat(n.getMember()).isEqualTo(INVITEE);
+        });
+    }
 }

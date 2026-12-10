@@ -117,21 +117,21 @@ describe('GroupDetailPage — owner management (task 6.3)', () => {
         expect(ownerWriteCalls()[0][0]).toBe('/api/groups/group-1/owners');
     });
 
-    it('shows "Odebrat správce" button per owner when removeOwner template exists on owner', () => {
+    it('shows "Vrátit mezi členy" button per owner when removeGroupOwner template exists on owner', () => {
         const ownerWithTemplate = {
             ...buildOwner(),
-            _templates: {removeGroupOwner: confirmTemplate({title: 'Odebrat správce', target: '/api/groups/group-1/owners/owner-1'})},
+            _templates: {removeGroupOwner: confirmTemplate({title: 'Vrátit mezi členy', target: '/api/groups/group-1/owners/owner-1'})},
         };
         renderPage(buildGroupDetail({owners: [ownerWithTemplate]}));
-        expect(screen.getByRole('button', {name: /odebrat správce/i})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /vrátit mezi členy/i})).toBeInTheDocument();
     });
 
-    it('does NOT show "Odebrat správce" button when removeOwner template is absent on owner', () => {
+    it('does NOT show "Vrátit mezi členy" button when removeGroupOwner template is absent on owner', () => {
         renderPage(buildGroupDetail({owners: [buildOwner()]}));
-        expect(screen.queryByRole('button', {name: /odebrat správce/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /vrátit mezi členy/i})).not.toBeInTheDocument();
     });
 
-    it('clicking "Odebrat správce" opens a confirmation dialog that submits to the owner self link', async () => {
+    it('clicking "Vrátit mezi členy" opens a confirmation dialog that submits to the owner self link', async () => {
         const user = userEvent.setup();
         const ownerWithTemplate = {
             ...buildOwner(),
@@ -139,12 +139,13 @@ describe('GroupDetailPage — owner management (task 6.3)', () => {
                 member: {href: '/api/members/owner-1'},
                 self: {href: '/api/groups/group-1/owners/owner-1'},
             },
-            _templates: {removeGroupOwner: confirmTemplate({title: 'Odebrat správce'})},
+            _templates: {removeGroupOwner: confirmTemplate({title: 'Vrátit mezi členy'})},
         };
         renderPage(buildGroupDetail({owners: [ownerWithTemplate]}));
-        await user.click(screen.getByRole('button', {name: /odebrat správce/i}));
+        await user.click(screen.getByRole('button', {name: /vrátit mezi členy/i}));
 
-        expect(await screen.findByTestId('modal-title')).toHaveTextContent('Odebrat správce');
+        expect(await screen.findByTestId('modal-title')).toHaveTextContent('Vrátit mezi členy');
+        expect(screen.getByTestId('modal-context')).toHaveTextContent('Vedoucí zůstane ve skupině jako člen.');
         await user.click(screen.getByRole('button', {name: /odeslat/i}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));

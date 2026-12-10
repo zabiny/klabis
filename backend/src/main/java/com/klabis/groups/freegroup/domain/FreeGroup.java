@@ -5,6 +5,7 @@ import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
+import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
@@ -107,6 +108,22 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
             throw new CannotPromoteNonMemberToOwnerException(memberId, getName());
         }
         super.addOwner(memberId);
+        registerEvent(new FreeGroupMembershipChangedEvent.OwnerPromoted(id, getName(), memberId, actor,
+                getOwners()));
+    }
+
+    /**
+     * Stepping back keeps the person in the group as a member; the last owner cannot step back.
+     */
+    public void returnOwnerToMembers(MemberId owner, @Nullable MemberId actor) {
+        Assert.notNull(owner, "Owner is required");
+        if (!isOwner(owner)) {
+            throw new MemberNotInGroupException(owner, getName());
+        }
+        removeOwner(owner);
+        super.addMember(owner);
+        registerEvent(new FreeGroupMembershipChangedEvent.OwnerReturnedToMembers(id, getName(), owner, actor,
+                getOwners()));
     }
 
     public void removeMember(MemberId memberId, @Nullable MemberId actor, @Nullable String reason) {

@@ -56,18 +56,6 @@ const leavableGroup = () => groupWith({
     },
 });
 
-const groupWithSelfRemovableOwner = () => groupWith({
-    owners: [{
-        memberId: 'owner-1',
-        _links: {member: {href: '/api/members/owner-1'}, self: {href: '/api/groups/group-1/owners/owner-1'}},
-        _templates: {
-            removeGroupOwner: confirmTemplate({
-                title: 'Odebrat správce',
-                target: '/api/groups/group-1/owners/owner-1',
-            }),
-        },
-    }],
-});
 
 // The write succeeds, then the group can no longer be read — as after the caller has removed their own access.
 const stubFetchWhereGroupVanishesAfterWrite = (group: unknown, statusAfterWrite: number) => {
@@ -136,15 +124,6 @@ describe('GroupDetailPage — navigation survives a failing post-write refetch o
         renderGroupDetail();
 
         await confirmAction(/opustit skupinu/i);
-
-        await expectBackOnGroupList();
-    });
-
-    it('returns to the group list after removing oneself as owner when the group then answers 403', async () => {
-        stubFetchWhereGroupVanishesAfterWrite(groupWithSelfRemovableOwner(), 403);
-        renderGroupDetail();
-
-        await confirmAction(/odebrat správce/i);
 
         await expectBackOnGroupList();
     });

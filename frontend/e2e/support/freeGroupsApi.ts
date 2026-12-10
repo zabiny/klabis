@@ -18,6 +18,12 @@ export const inviteToFreeGroup = async (owner: ApiClient, groupPath: string, inv
     await owner.post(owner.templateTarget(group, 'inviteMember'), {memberIds});
 };
 
+export const promoteToFreeGroupOwner = async (owner: ApiClient, groupPath: string, member: ApiClient) => {
+    const {id} = await memberIdentity(member);
+    const group = await owner.get(groupPath);
+    await owner.post(owner.templateTarget(group, 'addGroupOwner'), {memberId: id});
+};
+
 export const pendingInvitationGroups = async (member: ApiClient) =>
     embeddedList(await member.get('/api/invitations/pending') as Linked).map((invitation) => invitation.groupName as string);
 

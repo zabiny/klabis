@@ -1,4 +1,4 @@
-import type {ReactElement} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 import {Button, DetailRow} from '../UI';
 import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import {MemberNameWithRegNumber} from '../members/MemberNameWithRegNumber.tsx';
@@ -11,10 +11,11 @@ interface MemberRowWithRemoveProps {
     /** Display name already known to the caller; skips loading the member resource. */
     memberName?: string;
     removeAriaLabel?: string;
+    removeIcon?: ReactNode;
     onRemove?: () => void;
 }
 
-export const MemberRowWithRemove = ({memberId, memberLink, memberName, removeAriaLabel, onRemove}: MemberRowWithRemoveProps): ReactElement => (
+export const MemberRowWithRemove = ({memberId, memberLink, memberName, removeAriaLabel, removeIcon, onRemove}: MemberRowWithRemoveProps): ReactElement => (
     <DetailRow key={memberId} label="">
         <div className="flex items-center justify-between w-full">
             {memberName !== undefined ? (
@@ -34,7 +35,7 @@ export const MemberRowWithRemove = ({memberId, memberLink, memberName, removeAri
                     aria-label={removeAriaLabel}
                     onClick={onRemove}
                 >
-                    <UserMinus className="w-4 h-4"/>
+                    {removeIcon ?? <UserMinus className="w-4 h-4"/>}
                 </Button>
             )}
         </div>

@@ -17,7 +17,9 @@ public class GroupChangeNotification extends Notification {
         INVITATION_ACCEPTED,
         INVITATION_REJECTED,
         MEMBER_REMOVED,
-        MEMBER_LEFT
+        MEMBER_LEFT,
+        OWNER_PROMOTED,
+        OWNER_RETURNED_TO_MEMBERS
     }
 
     private final Change change;

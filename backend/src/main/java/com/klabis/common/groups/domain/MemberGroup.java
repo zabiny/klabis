@@ -69,7 +69,7 @@ public abstract class MemberGroup<A extends MemberGroup<A, ID, M>, ID, M> extend
     /**
      * The person leaves the group entirely; giving up ownership never downgrades them to a member.
      */
-    public void removeOwner(M memberId) {
+    protected void removeOwner(M memberId) {
         Assert.notNull(memberId, "Member id is required");
         if (isLastOwner(memberId)) {
             throw new CannotRemoveLastOwnerException(memberId, name);

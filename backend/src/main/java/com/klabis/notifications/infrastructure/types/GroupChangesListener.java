@@ -50,6 +50,12 @@ class GroupChangesListener {
             case FreeGroupMembershipChangedEvent.MemberLeft left ->
                     handler.onMemberLeft(left.group().uuid(), left.groupName(), left.member(), left.reason(),
                             left.owners(), left.occurredAt());
+            case FreeGroupMembershipChangedEvent.OwnerPromoted promoted ->
+                    handler.onOwnerPromoted(promoted.group().uuid(), promoted.groupName(), promoted.member(),
+                            promoted.actor(), promoted.occurredAt());
+            case FreeGroupMembershipChangedEvent.OwnerReturnedToMembers returned ->
+                    handler.onOwnerReturnedToMembers(returned.group().uuid(), returned.groupName(),
+                            returned.member(), returned.actor(), returned.occurredAt());
         };
         notifications.forEach(notificationPort::notify);
     }

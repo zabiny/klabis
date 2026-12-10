@@ -266,6 +266,8 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       x-klabis-authority: [MEMBERS_MANAGE, GROUPS_OWNER]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/FreeGroupIdParam'
       responses:
@@ -294,7 +296,7 @@ paths:
       description: >-
         Removes a member from a group. The caller must either be an owner of this group or the
         member identified by memberId themselves. Owners are not members of their own group and are
-        removed through removeGroupOwner instead.
+        returned to the members through removeGroupOwner first, and then removed like any member.
       security:
         - KlabisAuth: [MEMBERS]
       x-spring-provide-args:
@@ -345,6 +347,8 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       x-klabis-authority: [MEMBERS_MANAGE, GROUPS_OWNER]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/FreeGroupIdParam'
       requestBody:
@@ -376,13 +380,16 @@ paths:
     delete:
       operationId: removeGroupOwner
       tags: [Groups]
-      summary: Remove an owner from group (owner only)
+      summary: Return an owner to the members (owner only)
       description: >-
-        Removes an owner from the group; the removed person leaves the group entirely. The last owner cannot be
-        removed. Requires GROUPS:OWNER over this group (held by its owners).
+        Takes ownership from the person, who stays in the group as a member (the template is titled "Vrátit mezi
+        členy"). An owner may return themselves too. The last owner cannot be returned. Requires GROUPS:OWNER over
+        this group (held by its owners).
       security:
         - KlabisAuth: [MEMBERS]
       x-klabis-authority: GROUPS_OWNER
+      x-spring-provide-args:
+        - '@com.klabis.members.ActingMember com.klabis.members.MemberId actingMember'
       parameters:
         - $ref: '#/components/parameters/FreeGroupIdParam'
         - name: memberId
@@ -394,7 +401,7 @@ paths:
             format: uuid
       responses:
         '204':
-          description: Owner removed
+          description: Owner returned to the members
           content:
             application/prs.hal-forms+json: {}
         '400':
@@ -1183,11 +1190,11 @@ components:
               description: The owner's member resource
             self:
               operation: removeGroupOwner
-              description: The href is the endpoint that removes the owner (removeGroupOwner). Present only when the caller is an owner and the group has more than one owner
+              description: The href is the endpoint that returns the owner to the members (removeGroupOwner). Present on every owner row, including the caller's own, when the group has more than one owner
           x-hal-item-templates:
             removeGroupOwner:
               operation: removeGroupOwner
-              description: Present only when the caller is an owner and the group has more than one owner
+              description: Present on every owner row, including the caller's own, when the group has more than one owner
           items:
             $ref: '#/components/schemas/OwnerResponse'
         members:

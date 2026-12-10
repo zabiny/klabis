@@ -114,4 +114,31 @@ class GroupChangesListenerTest {
                 .containsOnly(GroupChangeNotification.Change.MEMBER_LEFT);
         assertThat(captor.getAllValues()).extracting(GroupChangeNotification::getReason).containsOnly("důvod");
     }
+
+    @Test
+    @DisplayName("promotion notifies the promoted member")
+    void promoted() {
+        MemberId promoted = new MemberId(UUID.randomUUID());
+        listener.on(new FreeGroupMembershipChangedEvent.OwnerPromoted(group, "Štafety", promoted, o1,
+                Set.of(o1, promoted)));
+
+        ArgumentCaptor<GroupChangeNotification> captor = ArgumentCaptor.forClass(GroupChangeNotification.class);
+        verify(notificationPort).notify(captor.capture());
+        assertThat(captor.getValue().getRecipient()).isEqualTo(promoted.toUserId());
+        assertThat(captor.getValue().getChange()).isEqualTo(GroupChangeNotification.Change.OWNER_PROMOTED);
+    }
+
+    @Test
+    @DisplayName("returning an owner to the members notifies that owner")
+    void returned() {
+        MemberId returned = new MemberId(UUID.randomUUID());
+        listener.on(new FreeGroupMembershipChangedEvent.OwnerReturnedToMembers(group, "Štafety", returned, o1,
+                Set.of(o1)));
+
+        ArgumentCaptor<GroupChangeNotification> captor = ArgumentCaptor.forClass(GroupChangeNotification.class);
+        verify(notificationPort).notify(captor.capture());
+        assertThat(captor.getValue().getRecipient()).isEqualTo(returned.toUserId());
+        assertThat(captor.getValue().getChange())
+                .isEqualTo(GroupChangeNotification.Change.OWNER_RETURNED_TO_MEMBERS);
+    }
 }

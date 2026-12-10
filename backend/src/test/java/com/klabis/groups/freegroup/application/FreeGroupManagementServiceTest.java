@@ -174,7 +174,7 @@ class FreeGroupManagementServiceTest {
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-            service.deleteGroup(GROUP_ID);
+            service.deleteGroup(GROUP_ID, CREATOR);
 
             verify(freeGroupRepository).delete(GROUP_ID);
         }
@@ -184,7 +184,7 @@ class FreeGroupManagementServiceTest {
         void shouldThrowWhenGroupNotFound() {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.deleteGroup(GROUP_ID))
+            assertThatThrownBy(() -> service.deleteGroup(GROUP_ID, CREATOR))
                     .isInstanceOf(GroupNotFoundException.class);
         }
     }
@@ -200,7 +200,7 @@ class FreeGroupManagementServiceTest {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.addOwner(GROUP_ID, OTHER_MEMBER);
+            service.addOwner(GROUP_ID, OTHER_MEMBER, CREATOR);
 
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
@@ -212,27 +212,28 @@ class FreeGroupManagementServiceTest {
         void shouldThrowWhenGroupNotFound() {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.addOwner(GROUP_ID, OTHER_MEMBER))
+            assertThatThrownBy(() -> service.addOwner(GROUP_ID, OTHER_MEMBER, CREATOR))
                     .isInstanceOf(GroupNotFoundException.class);
         }
     }
 
     @Nested
-    @DisplayName("removeOwner()")
-    class RemoveOwnerMethod {
+    @DisplayName("returnOwnerToMembers()")
+    class ReturnOwnerToMembersMethod {
 
         @Test
-        @DisplayName("should remove owner and save")
-        void shouldRemoveOwnerAndSave() {
+        @DisplayName("should return the owner to the members and save")
+        void shouldReturnOwnerToMembersAndSave() {
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR, OTHER_MEMBER), Set.of(), Set.of(), Set.of(), null);
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
             when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            service.removeOwner(GROUP_ID, OTHER_MEMBER);
+            service.returnOwnerToMembers(GROUP_ID, OTHER_MEMBER, CREATOR);
 
             ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
             verify(freeGroupRepository).save(captor.capture());
             assertThat(captor.getValue().isOwner(OTHER_MEMBER)).isFalse();
+            assertThat(captor.getValue().hasMember(OTHER_MEMBER)).isTrue();
         }
 
         @Test
@@ -241,7 +242,7 @@ class FreeGroupManagementServiceTest {
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(), Set.of(), null);
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-            assertThatThrownBy(() -> service.removeOwner(GROUP_ID, CREATOR))
+            assertThatThrownBy(() -> service.returnOwnerToMembers(GROUP_ID, CREATOR, CREATOR))
                     .isInstanceOf(CannotRemoveLastOwnerException.class);
         }
 
@@ -250,7 +251,7 @@ class FreeGroupManagementServiceTest {
         void shouldThrowWhenGroupNotFound() {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.removeOwner(GROUP_ID, CREATOR))
+            assertThatThrownBy(() -> service.returnOwnerToMembers(GROUP_ID, CREATOR, CREATOR))
                     .isInstanceOf(GroupNotFoundException.class);
         }
     }

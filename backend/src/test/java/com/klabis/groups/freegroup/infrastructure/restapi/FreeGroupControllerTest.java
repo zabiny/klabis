@@ -21,6 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
@@ -805,7 +807,7 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldReturn404WhenGroupNotFound() throws Exception {
             doThrow(new GroupNotFoundException("Members", GROUP_ID))
-                    .when(membersGroupManagementService).deleteGroup(any(FreeGroupId.class));
+                    .when(membersGroupManagementService).deleteGroup(any(FreeGroupId.class), any());
 
             mockMvc.perform(
                             delete("/api/groups/{id}", GROUP_UUID)
@@ -1004,7 +1006,7 @@ class FreeGroupControllerTest {
         void shouldReturn409WhenPromotingNonMemberToOwner() throws Exception {
             MemberId nonMemberId = new MemberId(java.util.UUID.fromString(OTHER_MEMBER_ID));
             doThrow(new CannotPromoteNonMemberToOwnerException(nonMemberId, "Pátečníci"))
-                    .when(membersGroupManagementService).addOwner(any(FreeGroupId.class), any(MemberId.class));
+                    .when(membersGroupManagementService).addOwner(any(FreeGroupId.class), any(MemberId.class), any());
 
             mockMvc.perform(
                             post("/api/groups/{id}/owners", GROUP_UUID)
@@ -1042,14 +1044,47 @@ class FreeGroupControllerTest {
     class RemoveOwnerTests {
 
         @Test
-        @DisplayName("should return 204 when owner removes another owner")
+        @DisplayName("should return 204 and return the owner to the members on behalf of the acting member")
         @WithGroupOwner
-        void shouldReturn204WhenRemovingOwner() throws Exception {
+        void shouldReturn204WhenReturningOwnerToMembers() throws Exception {
             mockMvc.perform(
                             delete("/api/groups/{id}/owners/{memberId}", GROUP_UUID, UUID.fromString(OTHER_MEMBER_ID))
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isNoContent());
+
+            verify(membersGroupManagementService).returnOwnerToMembers(GROUP_ID,
+                    new MemberId(UUID.fromString(OTHER_MEMBER_ID)), new MemberId(UUID.fromString(MEMBER_ID)));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"the caller's own row", "another owner's row"})
+        @DisplayName("should offer the removeGroupOwner template on every owner row when there are more owners")
+        @WithGroupOwner
+        void shouldOfferTemplateOnEveryOwnerRow(String row) throws Exception {
+            MemberId caller = new MemberId(UUID.fromString(MEMBER_ID));
+            MemberId other = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
+            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Sprint Team", Set.of(caller, other), Set.of(),
+                    Set.of(), Set.of(), null);
+            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            String rowOwner = row.startsWith("the caller") ? MEMBER_ID : OTHER_MEMBER_ID;
+
+            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.owners[?(@.memberId=='%s')]._templates.removeGroupOwner.method"
+                            .formatted(rowOwner)).value("DELETE"));
+        }
+
+        @Test
+        @DisplayName("should not offer the removeGroupOwner template when the group has a single owner")
+        @WithGroupOwner
+        void shouldNotOfferTemplateForSoleOwner() throws Exception {
+            when(membersGroupManagementService.getGroup(any(FreeGroupId.class)))
+                    .thenReturn(buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID));
+
+            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.owners[0]._templates").doesNotExist());
         }
 
         @Test
@@ -1069,7 +1104,8 @@ class FreeGroupControllerTest {
         void shouldReturn422WhenRemovingLastOwner() throws Exception {
             MemberId lastOwnerMemberId = new MemberId(UUID.fromString(MEMBER_ID));
             doThrow(new CannotRemoveLastOwnerException(lastOwnerMemberId, "Pátečníci"))
-                    .when(membersGroupManagementService).removeOwner(any(FreeGroupId.class), any(MemberId.class));
+                    .when(membersGroupManagementService)
+                    .returnOwnerToMembers(any(FreeGroupId.class), any(MemberId.class), any(MemberId.class));
 
             mockMvc.perform(
                             delete("/api/groups/{id}/owners/{memberId}", GROUP_UUID, UUID.fromString(MEMBER_ID))
@@ -1648,6 +1684,9 @@ class FreeGroupControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .content("{\"memberId\": \"%s\"}".formatted(OTHER_MEMBER_ID)))
                     .andExpect(status().isNoContent());
+
+            verify(membersGroupManagementService).addOwner(GROUP_ID,
+                    new MemberId(UUID.fromString(OTHER_MEMBER_ID)), null);
         }
 
         @Test
@@ -1656,6 +1695,8 @@ class FreeGroupControllerTest {
         void shouldDeleteGroup() throws Exception {
             mockMvc.perform(delete("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isNoContent());
+
+            verify(membersGroupManagementService).deleteGroup(GROUP_ID, null);
         }
 
         @Test
@@ -1682,7 +1723,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
         void shouldRejectPromotionOfNonMember() throws Exception {
             doThrow(new CannotPromoteNonMemberToOwnerException(new MemberId(UUID.fromString(OTHER_MEMBER_ID)), "Pátečníci"))
-                    .when(membersGroupManagementService).addOwner(any(FreeGroupId.class), any(MemberId.class));
+                    .when(membersGroupManagementService).addOwner(any(FreeGroupId.class), any(MemberId.class), any());
 
             mockMvc.perform(post("/api/groups/{id}/owners", GROUP_UUID).contentType("application/json")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)

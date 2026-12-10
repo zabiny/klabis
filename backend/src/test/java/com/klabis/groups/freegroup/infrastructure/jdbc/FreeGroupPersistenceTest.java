@@ -306,20 +306,20 @@ class FreeGroupPersistenceTest {
         }
 
         @Test
-        @DisplayName("should persist removed owner out of the group after save")
-        void shouldPersistRemovedOwner() {
+        @DisplayName("should persist an owner returned to the members as a member after save")
+        void shouldPersistOwnerReturnedToMembers() {
             FreeGroup group = FreeGroup.reconstruct(
                     new FreeGroupId(UUID.randomUUID()), "Test Group",
                     Set.of(CREATOR, MEMBER_A),
                     Set.of(),
                     Set.of(), Set.of(), null);
             group = freeGroupRepository.save(group);
-            group.removeOwner(MEMBER_A);
+            group.returnOwnerToMembers(MEMBER_A, CREATOR);
             freeGroupRepository.save(group);
 
             FreeGroup retrieved = freeGroupRepository.findById(group.getId()).orElseThrow();
             assertThat(retrieved.isOwner(MEMBER_A)).isFalse();
-            assertThat(retrieved.hasMember(MEMBER_A)).isFalse();
+            assertThat(retrieved.hasMember(MEMBER_A)).isTrue();
         }
 
         @Test

@@ -12,11 +12,16 @@ import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -380,7 +385,7 @@ class FreeGroupTest {
     }
 
     @Nested
-    @DisplayName("addOwner() / removeOwner()")
+    @DisplayName("addOwner() / returnOwnerToMembers()")
     class OwnerManagement {
 
         @Test
@@ -408,25 +413,76 @@ class FreeGroupTest {
         }
 
         @Test
-        @DisplayName("should remove owner from the group entirely")
-        void shouldRemoveOwner() {
+        @DisplayName("should return the owner to the members instead of taking them out of the group")
+        void shouldReturnOwnerToMembers() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
             addMemberViaInvitation(group, OTHER_MEMBER);
             group.addOwner(OTHER_MEMBER, null);
 
-            group.removeOwner(OTHER_MEMBER);
+            group.returnOwnerToMembers(OTHER_MEMBER, CREATOR);
 
             assertThat(group.isOwner(OTHER_MEMBER)).isFalse();
-            assertThat(group.hasMember(OTHER_MEMBER)).isFalse();
+            assertThat(group.hasMember(OTHER_MEMBER)).isTrue();
+            assertThat(group.getOwners()).containsExactly(CREATOR);
         }
 
         @Test
-        @DisplayName("should throw CannotRemoveLastOwnerException when removing last owner")
-        void shouldThrowWhenRemovingLastOwner() {
+        @DisplayName("should throw CannotRemoveLastOwnerException when the last owner steps back")
+        void shouldThrowWhenReturningLastOwner() {
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
 
-            assertThatThrownBy(() -> group.removeOwner(CREATOR))
+            assertThatThrownBy(() -> group.returnOwnerToMembers(CREATOR, CREATOR))
                     .isInstanceOf(CannotRemoveLastOwnerException.class);
+            assertThat(group.isOwner(CREATOR)).isTrue();
+            assertThat(group.hasMember(CREATOR)).isFalse();
+        }
+
+        @Test
+        @DisplayName("should reject returning a person who is not an owner")
+        void shouldRejectReturningNonOwner() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+
+            assertThatThrownBy(() -> group.returnOwnerToMembers(OTHER_MEMBER, CREATOR))
+                    .isInstanceOf(MemberNotInGroupException.class);
+            assertThat(group.hasMember(OTHER_MEMBER)).isTrue();
+        }
+
+        @Test
+        @DisplayName("should register OwnerPromoted with the promoted member, the actor and the owners")
+        void shouldRegisterOwnerPromoted() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.clearDomainEvents();
+
+            group.addOwner(OTHER_MEMBER, CREATOR);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupMembershipChangedEvent.OwnerPromoted.class, event -> {
+                        assertThat(event.group()).isEqualTo(group.getId());
+                        assertThat(event.groupName()).isEqualTo("Test Group");
+                        assertThat(event.member()).isEqualTo(OTHER_MEMBER);
+                        assertThat(event.actor()).isEqualTo(CREATOR);
+                        assertThat(event.owners()).containsExactlyInAnyOrder(CREATOR, OTHER_MEMBER);
+                    });
+        }
+
+        @Test
+        @DisplayName("should register OwnerReturnedToMembers with the owners left after the change")
+        void shouldRegisterOwnerReturnedToMembers() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.addOwner(OTHER_MEMBER, null);
+            group.clearDomainEvents();
+
+            group.returnOwnerToMembers(OTHER_MEMBER, CREATOR);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupMembershipChangedEvent.OwnerReturnedToMembers.class, event -> {
+                        assertThat(event.member()).isEqualTo(OTHER_MEMBER);
+                        assertThat(event.actor()).isEqualTo(CREATOR);
+                        assertThat(event.owners()).containsExactly(CREATOR);
+                    });
         }
 
         @Test
@@ -534,6 +590,59 @@ class FreeGroupTest {
             List<Invitation> pending = group.getPendingInvitations();
             assertThat(pending).hasSize(1);
             assertThat(pending.get(0).getInvitedMember()).isEqualTo(OTHER_MEMBER);
+        }
+    }
+
+    @Nested
+    @DisplayName("membership-changing operations register exactly one event")
+    class EveryMembershipChangeRegistersAnEvent {
+
+        private static final MemberId INVITEE = new MemberId(UUID.fromString("44444444-4444-4444-4444-444444444444"));
+
+        private FreeGroup groupWithPendingInvitationMemberAndCoOwner() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            addMemberViaInvitation(group, ANOTHER_MEMBER);
+            group.addOwner(ANOTHER_MEMBER, CREATOR);
+            group.invite(CREATOR, Set.of(INVITEE));
+            group.clearDomainEvents();
+            return group;
+        }
+
+        private static InvitationId pendingInvitation(FreeGroup group) {
+            return group.getPendingInvitations().getFirst().getId();
+        }
+
+        // markDeleted (group 6) joins this list with FreeGroupDeletedEvent.
+        static Stream<Arguments> operations() {
+            return Stream.of(
+                    Arguments.of("invite", (Consumer<FreeGroup>) g -> g.invite(CREATOR, Set.of(new MemberId(UUID.randomUUID()))),
+                            FreeGroupInvitationEvent.Created.class),
+                    Arguments.of("acceptInvitation", (Consumer<FreeGroup>) g -> g.acceptInvitation(pendingInvitation(g), INVITEE),
+                            FreeGroupInvitationEvent.Accepted.class),
+                    Arguments.of("rejectInvitation", (Consumer<FreeGroup>) g -> g.rejectInvitation(pendingInvitation(g), INVITEE, null),
+                            FreeGroupInvitationEvent.Rejected.class),
+                    Arguments.of("cancelInvitation", (Consumer<FreeGroup>) g -> g.cancelInvitation(pendingInvitation(g), CREATOR, "důvod"),
+                            FreeGroupInvitationEvent.Cancelled.class),
+                    Arguments.of("removeMember (removal)", (Consumer<FreeGroup>) g -> g.removeMember(OTHER_MEMBER, CREATOR, null),
+                            FreeGroupMembershipChangedEvent.MemberRemoved.class),
+                    Arguments.of("removeMember (leaving)", (Consumer<FreeGroup>) g -> g.removeMember(OTHER_MEMBER, OTHER_MEMBER, null),
+                            FreeGroupMembershipChangedEvent.MemberLeft.class),
+                    Arguments.of("addOwner", (Consumer<FreeGroup>) g -> g.addOwner(OTHER_MEMBER, CREATOR),
+                            FreeGroupMembershipChangedEvent.OwnerPromoted.class),
+                    Arguments.of("returnOwnerToMembers", (Consumer<FreeGroup>) g -> g.returnOwnerToMembers(ANOTHER_MEMBER, CREATOR),
+                            FreeGroupMembershipChangedEvent.OwnerReturnedToMembers.class));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("operations")
+        void registersExactlyOneEventOfTheExpectedType(String ignored, Consumer<FreeGroup> operation,
+                                                       Class<?> expectedEvent) {
+            FreeGroup group = groupWithPendingInvitationMemberAndCoOwner();
+
+            operation.accept(group);
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOf(expectedEvent);
         }
     }
 

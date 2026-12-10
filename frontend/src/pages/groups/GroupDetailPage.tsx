@@ -5,14 +5,12 @@ import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx'
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {createMemberFilteredFactory} from '../../components/KlabisFieldsFactory.tsx';
 import type {
-    GetGroupOwnersItemResource,
     GetGroupResource,
     HalFormsTemplate,
 } from '../../api';
 import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {labels} from '../../localization';
-import {Ban, Crown, LogOut, Pencil, Trash2, UserPlus} from 'lucide-react';
-import {useAuth} from '../../contexts/authContext.ts';
+import {Ban, Crown, LogOut, Pencil, Trash2, Undo2, UserPlus} from 'lucide-react';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
 import {DelegatedAuthoritiesNotice, DelegatedAuthoritiesReadOnly} from '../../components/groups/DelegatedAuthorities.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
@@ -36,7 +34,6 @@ const withReasonProperty = (template: HalFormsTemplate, prompt: string = labels.
 const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): ReactElement => {
     const navigate = useNavigate();
     const [isEditingName, setIsEditingName] = useState(false);
-    const currentMemberId = useAuth().getUser()?.memberId ?? null;
 
     const editTemplate = resourceData._templates?.updateGroup ?? null;
 
@@ -74,13 +71,10 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const deleteDialog = useTemplateDialog({onSubmitSuccess: () => navigate('/groups')});
     const cancelInvitationDialog = useTemplateDialog({navigateOnSuccess: false});
 
-    const openRemoveOwner = (action: HalTemplateAction, owner: GetGroupOwnersItemResource) => {
-        const isSelf = owner.memberId === currentMemberId;
+    const openReturnOwnerToMembers = (action: HalTemplateAction) => {
         removeOwnerDialog.open(action, {
-            note: <span className="text-sm text-text-secondary">
-                {isSelf ? labels.templates.removeSelfAsOwnerLeavesGroup : labels.templates.removeGroupOwnerLeavesGroup}
-            </span>,
-            onSubmitSuccess: isSelf ? () => navigate('/groups') : undefined,
+            title: labels.templates.removeGroupOwner,
+            note: <span className="text-sm text-text-secondary">{labels.templates.removeGroupOwnerStaysAsMember}</span>,
         });
     };
 
@@ -202,7 +196,8 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                                     memberLink={owner._links?.member}
                                     memberName={fullName(owner)}
                                     removeAriaLabel={labels.templates.removeOwner}
-                                    onRemove={removeOwnerAction ? () => openRemoveOwner(removeOwnerAction, owner) : undefined}
+                                    removeIcon={<Undo2 className="w-4 h-4"/>}
+                                    onRemove={removeOwnerAction ? () => openReturnOwnerToMembers(removeOwnerAction) : undefined}
                                 />
                             );
                         })}

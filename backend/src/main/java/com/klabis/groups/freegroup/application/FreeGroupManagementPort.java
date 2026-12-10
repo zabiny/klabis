@@ -22,11 +22,11 @@ public interface FreeGroupManagementPort {
 
     FreeGroup renameGroup(FreeGroupId id, String newName);
 
-    void deleteGroup(FreeGroupId id);
+    void deleteGroup(FreeGroupId id, @Nullable MemberId actingMember);
 
-    void addOwner(FreeGroupId id, MemberId memberId);
+    void addOwner(FreeGroupId id, MemberId memberId, @Nullable MemberId actingMember);
 
-    void removeOwner(FreeGroupId id, MemberId memberId);
+    void returnOwnerToMembers(FreeGroupId id, MemberId memberId, MemberId actingMember);
 
     void removeMember(FreeGroupId id, MemberId memberId, MemberId actingMember, @Nullable String reason);
 

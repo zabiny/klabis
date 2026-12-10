@@ -205,6 +205,23 @@ class GroupChangesTemplatesTest {
                 .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
     }
 
+    @ParameterizedTest(name = "{0}, promoted={1}")
+    @MethodSource("channelsAndAnswers")
+    @DisplayName("tells the affected person in second person that they became owner or returned to members")
+    void ownershipTexts(NotificationChannel channel, boolean promoted) {
+        GroupChangeNotification notification = (promoted
+                ? handler.onOwnerPromoted(GROUP, "Štafety", INVITEE, OWNER, NOW)
+                : handler.onOwnerReturnedToMembers(GROUP, "Štafety", INVITEE, OWNER, NOW)).getFirst();
+
+        RenderedNotification rendered = renderer.render(notification, channel, "https://klabis.example.org");
+
+        assertThat(rendered.title()).contains("Štafety");
+        assertThat(rendered.text()).contains(promoted
+                        ? "Byl(a) jste jmenován(a) vedoucím skupiny"
+                        : "Byl(a) jste vrácen(a) mezi členy skupiny")
+                .contains("Štafety").doesNotContain("Jan Novák");
+    }
+
     @Test
     @DisplayName("all six templates exist")
     void templatesExist() {

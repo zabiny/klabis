@@ -74,4 +74,48 @@ public sealed interface FreeGroupMembershipChangedEvent {
             owners = Set.copyOf(owners);
         }
     }
+
+    /**
+     * @param actor the owner who promoted the member; null for a MEMBERS:MANAGE holder without a member profile
+     */
+    record OwnerPromoted(UUID eventId, FreeGroupId group, String groupName, MemberId member,
+                         @Nullable MemberId actor, Set<MemberId> owners,
+                         Instant occurredAt) implements FreeGroupMembershipChangedEvent {
+
+        public OwnerPromoted(FreeGroupId group, String groupName, MemberId member, @Nullable MemberId actor,
+                             Set<MemberId> owners) {
+            this(UUID.randomUUID(), group, groupName, member, actor, owners, Instant.now());
+        }
+
+        public OwnerPromoted {
+            Objects.requireNonNull(eventId, "Event ID is required");
+            Objects.requireNonNull(group, "Group is required");
+            Objects.requireNonNull(groupName, "Group name is required");
+            Objects.requireNonNull(member, "Member is required");
+            Objects.requireNonNull(occurredAt, "Occurred at timestamp is required");
+            owners = Set.copyOf(owners);
+        }
+    }
+
+    /**
+     * @param actor the owner who stepped back or returned the co-owner; equals {@code member} for a self-return
+     */
+    record OwnerReturnedToMembers(UUID eventId, FreeGroupId group, String groupName, MemberId member,
+                                  @Nullable MemberId actor, Set<MemberId> owners,
+                                  Instant occurredAt) implements FreeGroupMembershipChangedEvent {
+
+        public OwnerReturnedToMembers(FreeGroupId group, String groupName, MemberId member,
+                                      @Nullable MemberId actor, Set<MemberId> owners) {
+            this(UUID.randomUUID(), group, groupName, member, actor, owners, Instant.now());
+        }
+
+        public OwnerReturnedToMembers {
+            Objects.requireNonNull(eventId, "Event ID is required");
+            Objects.requireNonNull(group, "Group is required");
+            Objects.requireNonNull(groupName, "Group name is required");
+            Objects.requireNonNull(member, "Member is required");
+            Objects.requireNonNull(occurredAt, "Occurred at timestamp is required");
+            owners = Set.copyOf(owners);
+        }
+    }
 }

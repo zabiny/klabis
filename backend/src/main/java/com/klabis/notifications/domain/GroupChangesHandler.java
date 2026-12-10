@@ -71,6 +71,30 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
                 .toList();
     }
 
+    /**
+     * Only the affected person hears about it, and not when they did it themselves.
+     */
+    public List<GroupChangeNotification> onOwnerPromoted(UUID group, String groupName, MemberId member,
+                                                         @Nullable MemberId actor, Instant occurredAt) {
+        return affectedPersonExceptActor(Change.OWNER_PROMOTED, group, groupName, member, actor, occurredAt);
+    }
+
+    public List<GroupChangeNotification> onOwnerReturnedToMembers(UUID group, String groupName, MemberId member,
+                                                                  @Nullable MemberId actor, Instant occurredAt) {
+        return affectedPersonExceptActor(Change.OWNER_RETURNED_TO_MEMBERS, group, groupName, member, actor,
+                occurredAt);
+    }
+
+    private static List<GroupChangeNotification> affectedPersonExceptActor(Change change, UUID group,
+                                                                           String groupName, MemberId member,
+                                                                           @Nullable MemberId actor,
+                                                                           Instant occurredAt) {
+        return recipientsExcept(Set.of(member), actor).stream()
+                .map(recipient -> new GroupChangeNotification(recipient.toUserId(), occurredAt, change, group,
+                        groupName, member, null))
+                .toList();
+    }
+
     private static Set<MemberId> recipientsExcept(Set<MemberId> recipients, @Nullable MemberId actor) {
         Set<MemberId> result = new LinkedHashSet<>(recipients);
         result.remove(actor);

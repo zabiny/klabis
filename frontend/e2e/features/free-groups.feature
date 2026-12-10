@@ -6,6 +6,9 @@
 # - Owners are notified when an invitation is accepted: asserted by the backend `GroupChangesHandlerTest`.
 # - Names of members, owners and pending invitees in the group detail: asserted by `FreeGroupControllerTest` (names of all three item kinds) and `GroupDetailPage.test` (rows render the names).
 # - Removal of a member with a reason and its notices: asserted by `FreeGroupControllerTest`, `FreeGroupTest`, `GroupChangesHandlerTest` and `GroupDetailPage.test.tsx`.
+# - Taking a former owner out of the group is an ordinary removal of a member: asserted by `FreeGroupControllerTest` and `FreeGroupTest`.
+# - Notices about promotion to owner and return to the members: asserted by `GroupChangesHandlerTest`.
+# - "Opustit skupinu" offered after stepping back as owner: asserted by the frontend `GroupDetailPage.leaveGroup.test.tsx`.
 @spec:user-groups
 Feature: Free groups
   Club members form free groups; owners invite other members, who learn about the invitation and answer it.
@@ -35,3 +38,11 @@ Feature: Free groups
       And Eva is a member of the free group "Trail"
       When Eva leaves the free group "Trail" with the reason "Stěhuji se"
       Then Jan is notified that Eva left the free group "Trail" with the reason "Stěhuji se"
+
+  Rule: A free group owner is returned to the members, never removed from the group
+
+    Scenario: Owner returns a co-owner to the members
+      Given Jan owns the free group "Sprinty"
+      And Eva is a co-owner of the free group "Sprinty"
+      When Jan returns Eva to the members of the free group "Sprinty"
+      Then Eva is listed among the members of the free group "Sprinty", not among the owners

@@ -223,10 +223,10 @@ class GroupDelegationIntegrationTest {
     @DisplayName("a former owner loses the permission over the members")
     void formerOwnerLosesPermission() throws Exception {
         FreeGroup group = groupWithMembers(Set.of(Authority.MEMBERS_EDIT_PROFILE), member, otherMember);
-        groupPort.addOwner(group.getId(), otherMember.id());
+        groupPort.addOwner(group.getId(), otherMember.id(), member.id());
         patchPhone(otherMember, member).andExpect(status().isNoContent());
 
-        groupPort.removeOwner(group.getId(), otherMember.id());
+        groupPort.returnOwnerToMembers(group.getId(), otherMember.id(), member.id());
 
         patchPhone(otherMember, member).andExpect(status().isForbidden());
     }

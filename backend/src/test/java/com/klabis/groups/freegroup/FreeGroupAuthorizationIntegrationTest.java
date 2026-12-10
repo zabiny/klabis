@@ -204,7 +204,7 @@ class FreeGroupAuthorizationIntegrationTest {
         @Test
         @DisplayName("owner removes a co-owner, member and outsider are rejected")
         void ownerOnly() throws Exception {
-            groupPort.addOwner(group.getId(), member.id());
+            groupPort.addOwner(group.getId(), member.id(), null);
             String path = "/api/groups/{id}/owners/" + member.id().uuid();
 
             call(outsider, HttpMethod.DELETE, path, null).andExpect(status().isForbidden());

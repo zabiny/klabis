@@ -1,7 +1,7 @@
 import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test} from '../support/fixtures';
-import {acceptInvitationToFreeGroup, createFreeGroup, freeGroupPath, inviteToFreeGroup} from '../support/freeGroupsApi';
+import {acceptInvitationToFreeGroup, createFreeGroup, freeGroupPath, inviteToFreeGroup, promoteToFreeGroupOwner} from '../support/freeGroupsApi';
 import {memberIdentity} from '../support/halApi';
 import {eventually, openFeed} from '../support/notificationsPages';
 import {personas, type Persona} from '../support/personas';
@@ -13,6 +13,9 @@ const GROUPS_MENU = 'Skupiny';
 
 const listedGroup = (page: Page, groupName: string) =>
     page.getByRole('button', {name: /^Row \d+$/}).filter({hasText: groupName});
+
+const ownersSection = (page: Page) => heading(page, 'SPRÁVCI').locator('xpath=../..');
+const membersSection = (page: Page) => heading(page, 'ČLENOVÉ').locator('xpath=../..');
 
 const openGroupsFromMenu = async (page: Page) => {
     await openFromMenu(page, GROUPS_MENU);
@@ -30,6 +33,13 @@ Given('{persona} has invited {persona} to the free group {name}', async ({apiAs,
 Given('{persona} is a member of the free group {name}', async ({apiAs, freeGroups}, member: Persona, name: string) => {
     await inviteToFreeGroup(apiAs('admin'), freeGroupPath(freeGroups, name), [apiAs(personas[member])]);
     await acceptInvitationToFreeGroup(apiAs(personas[member]), name);
+});
+
+Given('{persona} is a co-owner of the free group {name}', async ({apiAs, freeGroups}, member: Persona, name: string) => {
+    const path = freeGroupPath(freeGroups, name);
+    await inviteToFreeGroup(apiAs('admin'), path, [apiAs(personas[member])]);
+    await acceptInvitationToFreeGroup(apiAs(personas[member]), name);
+    await promoteToFreeGroupOwner(apiAs('admin'), path, apiAs(personas[member]));
 });
 
 When('{persona} invites {persona} and {persona} to the free group {name}', async ({page, actAs, apiAs}, owner: Persona, first: Persona, second: Persona, name: string) => {
@@ -92,4 +102,24 @@ Then('{persona} sees the invitation to the free group {name} on the group list',
     await openGroupsFromMenu(page);
     await expect(page.getByRole('heading', {name: 'ČEKAJÍCÍ POZVÁNKY'})).toBeVisible();
     await expect(page.getByRole('cell', {name: new RegExp(name)})).toBeVisible();
+});
+
+When('{persona} returns {persona} to the members of the free group {name}', async ({page, actAs, apiAs}, owner: Persona, coOwner: Persona, name: string) => {
+    await actAs(owner);
+    await openGroupsFromMenu(page);
+    await listedGroup(page, name).click();
+    await expect(heading(page, name)).toBeVisible();
+    const {firstName, lastName} = await memberIdentity(apiAs(personas[coOwner]));
+    const ownerRow = ownersSection(page).locator('dl > *').filter({hasText: `${firstName} ${lastName}`});
+    await action(ownerRow, 'Vrátit mezi členy').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await submit(page);
+});
+
+Then('{persona} is listed among the members of the free group {name}, not among the owners', async ({page, apiAs}, member: Persona, name: string) => {
+    await expect(heading(page, name)).toBeVisible();
+    const {firstName, lastName} = await memberIdentity(apiAs(personas[member]));
+    const fullName = `${firstName} ${lastName}`;
+    await expect(membersSection(page).getByText(fullName)).toBeVisible();
+    await expect(ownersSection(page).getByText(fullName)).toHaveCount(0);
 });
