@@ -25,10 +25,10 @@ Guardian copies for minors are created by the notification module for every type
 
 ## 1. Notification types and invitation notices (first events of the free group module)
 
-- [ ] 1.1 Domain (D1): `FreeGroup.invite` registers `FreeGroupInvitationEvent.Created`, and `cancelInvitation` registers `.Cancelled` (with the actor for a manual cancel, without one from `MemberSuspendedListener`). Both carry the group name, `eventId` and `occurredAt`; `Cancelled` also carries the owner snapshot. Verify:
+- [x] 1.1 Domain (D1): `FreeGroup.invite` registers `FreeGroupInvitationEvent.Created`, and `cancelInvitation` registers `.Cancelled` (with the actor for a manual cancel, without one from `MemberSuspendedListener`). Both carry the group name, `eventId` and `occurredAt`; `Cancelled` also carries the owner snapshot. Verify:
   - `FreeGroupTest` asserts the registered events;
   - `MemberSuspendedListenerTest` (plain Mockito) asserts that the saved group carries `Cancelled` without an actor.
-- [ ] 1.2 Notifications (D2):
+- [x] 1.2 Notifications (D2):
   - Add the types "Pozvánky do skupin" (push and e-mail on) and "Změny ve skupinách" (push on, e-mail off).
   - Add `GroupInvitationsListener` and `GroupChangesListener` in `notifications.infrastructure.types`. Each switches over the subtypes and calls its plain handler.
   - Add the notification subtypes with `change`, `group`, `groupName`, `member` and `reason`.

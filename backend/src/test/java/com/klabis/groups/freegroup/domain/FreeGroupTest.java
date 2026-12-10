@@ -6,6 +6,7 @@ import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.MemberNotInGroupException;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -458,6 +459,77 @@ class FreeGroupTest {
             List<Invitation> pending = group.getPendingInvitations();
             assertThat(pending).hasSize(1);
             assertThat(pending.get(0).getInvitedMember()).isEqualTo(OTHER_MEMBER);
+        }
+    }
+
+    @Nested
+    @DisplayName("invitation events")
+    class InvitationEvents {
+
+        @Test
+        @DisplayName("invite registers Created per invitee with group name and inviter")
+        void inviteRegistersCreatedPerInvitee() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+
+            group.invite(CREATOR, Set.of(OTHER_MEMBER, ANOTHER_MEMBER));
+
+            assertThat(group.getDomainEvents())
+                    .allSatisfy(e -> assertThat(e).isInstanceOf(FreeGroupInvitationEvent.Created.class))
+                    .extracting(e -> (FreeGroupInvitationEvent.Created) e)
+                    .extracting(FreeGroupInvitationEvent.Created::invitee)
+                    .containsExactlyInAnyOrder(OTHER_MEMBER, ANOTHER_MEMBER);
+            assertThat(group.getDomainEvents())
+                    .extracting(e -> (FreeGroupInvitationEvent.Created) e)
+                    .allSatisfy(e -> {
+                        assertThat(e.group()).isEqualTo(group.getId());
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                        assertThat(e.invitedBy()).isEqualTo(CREATOR);
+                        assertThat(e.eventId()).isNotNull();
+                        assertThat(e.occurredAt()).isNotNull();
+                    });
+        }
+
+        @Test
+        @DisplayName("a rejected invite registers no event")
+        void rejectedInviteRegistersNothing() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+
+            assertThatThrownBy(() -> group.invite(CREATOR, Set.of(OTHER_MEMBER, CREATOR)))
+                    .isInstanceOf(CannotInviteExistingMemberException.class);
+
+            assertThat(group.getDomainEvents()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("cancelInvitation registers Cancelled with actor, reason and owners snapshot")
+        void cancelRegistersCancelledWithActor() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.clearDomainEvents();
+
+            group.cancelInvitation(group.getPendingInvitations().get(0).getId(), CREATOR, "Changed plans");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Cancelled.class, e -> {
+                        assertThat(e.invitee()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.actor()).isEqualTo(CREATOR);
+                        assertThat(e.reason()).isEqualTo("Changed plans");
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                        assertThat(e.groupName()).isEqualTo("Test Group");
+                    });
+        }
+
+        @Test
+        @DisplayName("cancelInvitation without actor registers Cancelled without actor")
+        void cancelWithoutActor() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Test Group", CREATOR, Set.of()));
+            group.invite(CREATOR, Set.of(OTHER_MEMBER));
+            group.clearDomainEvents();
+
+            group.cancelInvitation(group.getPendingInvitations().get(0).getId(), null, "Member deactivated");
+
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Cancelled.class, e -> assertThat(e.actor()).isNull());
         }
     }
 

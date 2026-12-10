@@ -1,0 +1,4 @@
+<p><span th:if="${change == 'INVITATION_CANCELLED'}">Pozvánka člena <span th:text="${memberName}">Jan Novák</span> do skupiny <span th:text="${groupName}">Štafety</span> byla zrušena.</span>
+    <span th:if="${change == 'INVITATION_CANCELLED' and reason != null and !#strings.isEmpty(reason)}">Důvod: <span th:text="${reason}">důvod</span>.</span>
+    <span th:if="${change == 'INVITATION_CANCELLED_AUTOMATICALLY'}"><span th:text="${memberName}">Jan Novák</span>: Pozvánka zanikla, protože člen byl deaktivován.</span></p>
+<p><a th:href="${link}" th:text="${link}">odkaz</a></p>

@@ -1,0 +1,1 @@
+[# th:if="${change == 'INVITATION_CANCELLED'}"]Pozvánka člena [(${memberName})] do skupiny [(${groupName})] byla zrušena.[# th:if="${reason != null and !#strings.isEmpty(reason)}"] Důvod: [(${reason})].[/][/][# th:if="${change == 'INVITATION_CANCELLED_AUTOMATICALLY'}"][(${memberName})]: Pozvánka zanikla, protože člen byl deaktivován.[/]

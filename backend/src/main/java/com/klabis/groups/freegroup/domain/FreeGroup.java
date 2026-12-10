@@ -7,6 +7,7 @@ import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.ddd.annotation.AggregateRoot;
@@ -121,7 +122,10 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
         Assert.notNull(invitedBy, "invitedBy is required");
         Assert.notEmpty(invitees, "invitees are required");
         invitees.forEach(this::assertCanBeInvited);
-        invitees.forEach(invitee -> invitations.add(Invitation.createPending(invitedBy, invitee)));
+        invitees.forEach(invitee -> {
+            invitations.add(Invitation.createPending(invitedBy, invitee));
+            registerEvent(new FreeGroupInvitationEvent.Created(id, getName(), invitee, invitedBy));
+        });
     }
 
     public void acceptInvitation(InvitationId invitationId, MemberId acceptingMember) {
@@ -152,6 +156,8 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
                 .findFirst()
                 .orElseThrow(() -> new InvitationNotFoundException(invitationId));
         invitation.cancel(actor, reason);
+        registerEvent(new FreeGroupInvitationEvent.Cancelled(id, getName(), invitation.getInvitedMember(), actor,
+                reason, getOwners()));
     }
 
     public List<Invitation> getPendingInvitations() {
