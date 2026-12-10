@@ -692,16 +692,19 @@ paths:
       tags: [TrainingGroups]
       summary: Get training group details
       # Imperative check in TrainingGroupController.getTrainingGroup: GROUPS:TRAINING OR
-      # membership OR being a trainer of this group. An OR-rule, so no x-klabis-authority is
-      # declared — see module header comment (pattern c).
-      # Trainees get a reduced response (name/trainers only, no members, no ageRange) built by
-      # buildLimitedGroupResponse — not expressible as a single schema; documented here as the full
-      # shape, returned to GROUPS:TRAINING holders and to trainers of the group.
+      # membership OR being a trainer of this group OR being the legal guardian of one of its
+      # trainees. An OR-rule, so no x-klabis-authority is declared — see module header comment
+      # (pattern c).
+      # Trainees and legal guardians of a trainee get a reduced response (name/trainers only, no
+      # members, no ageRange) built by buildLimitedGroupResponse — not expressible as a single
+      # schema; documented here as the full shape, returned to GROUPS:TRAINING holders and to
+      # trainers of the group.
       description: |
         Returns training group details including trainers and members with their own hypermedia
-        links. Requires GROUPS:TRAINING, or the caller must be a trainer or member of this group.
-        GROUPS:TRAINING holders and trainers of the group get the full response; a trainee gets a
-        reduced response (name and trainers only). The member items carry the member's name and age
+        links. Requires GROUPS:TRAINING, or the caller must be a trainer or member of this group,
+        or the legal guardian of a member of this group. GROUPS:TRAINING holders and trainers of
+        the group get the full response; a trainee and a legal guardian of a trainee get a reduced
+        response (name and trainers only). The member items carry the member's name and age
         for the training groups. Edit, delete and member add/remove templates are offered only with
         GROUPS:TRAINING.
       security:

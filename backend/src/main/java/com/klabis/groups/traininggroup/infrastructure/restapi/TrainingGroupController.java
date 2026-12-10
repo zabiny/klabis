@@ -15,6 +15,7 @@ import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.CurrentUserData;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -48,17 +49,20 @@ class TrainingGroupController implements TrainingGroupsApi {
     private final AuthorizationEvaluator authorizationEvaluator;
     private final TrainingGroupListAccess listAccess;
     private final Members members;
+    private final LegalGuardians legalGuardians;
     private final Clock clock;
 
     TrainingGroupController(TrainingGroupManagementPort trainingGroupManagementService,
                             AuthorizationEvaluator authorizationEvaluator,
                             TrainingGroupListAccess listAccess,
                             Members members,
+                            LegalGuardians legalGuardians,
                             Clock clock) {
         this.trainingGroupManagementService = trainingGroupManagementService;
         this.authorizationEvaluator = authorizationEvaluator;
         this.listAccess = listAccess;
         this.members = members;
+        this.legalGuardians = legalGuardians;
         this.clock = clock;
     }
 
@@ -100,8 +104,18 @@ class TrainingGroupController implements TrainingGroupsApi {
         boolean isMember = currentUser.isMemberOf(group::hasMember);
         boolean isTrainer = authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(id));
 
+        // Guardianship is the fallback only: the three paths above must not pay the extra cross-module lookup.
+        boolean isGuardian = false;
         if (!hasTrainingAuthority && !isMember && !isTrainer) {
-            throw new InsufficientAuthorityException("GROUPS:TRAINING or group membership required");
+            Set<MemberId> wards = legalGuardians.wardsOf(currentUser.userId());
+            isGuardian = group.getMembers().stream()
+                    .map(GroupMembership::memberId)
+                    .anyMatch(wards::contains);
+        }
+
+        if (!hasTrainingAuthority && !isMember && !isTrainer && !isGuardian) {
+            throw new InsufficientAuthorityException(
+                    "GROUPS:TRAINING, group membership or legal guardianship of a trainee required");
         }
 
         TrainingGroupResponse response = hasTrainingAuthority || isTrainer

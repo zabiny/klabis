@@ -12,6 +12,7 @@ import com.klabis.groups.traininggroup.application.MemberAlreadyInTrainingGroupE
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -40,6 +41,8 @@ class TrainingGroupControllerTest {
     private static final String MEMBER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private static final String ACCOUNT_USER_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
     private static final String TRAINER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    private static final String GUARDIAN_ID = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+    private static final String NON_MEMBER_GUARDIAN_USER_ID = "11111111-1111-1111-1111-111111111111";
     private static final UUID GROUP_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
     private static final UUID OTHER_GROUP_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
 
@@ -54,6 +57,9 @@ class TrainingGroupControllerTest {
 
     @Autowired
     private Members members;
+
+    @Autowired
+    private LegalGuardians legalGuardians;
 
     @Autowired
     private Clock clock;
@@ -471,6 +477,55 @@ class TrainingGroupControllerTest {
                             .value("http://localhost/api/members/options"))
                     .andExpect(jsonPath("$._templates.addTrainer.properties[?(@.name=='memberId')].type")
                             .value("MemberId"));
+        }
+
+        @Test
+        @DisplayName("should return the reduced group details to a legal guardian of a trainee")
+        @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
+        void shouldReturnReducedDetailsToGuardianOfTrainee() throws Exception {
+            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
+            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
+            when(legalGuardians.wardsOf(new UserId(UUID.fromString(GUARDIAN_ID))))
+                    .thenReturn(Set.of(new MemberId(UUID.fromString(MEMBER_ID))));
+
+            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.name").value("Juniors"))
+                    .andExpect(jsonPath("$.trainers[0].memberId").value(TRAINER_ID))
+                    .andExpect(jsonPath("$.members").doesNotExist())
+                    .andExpect(jsonPath("$.ageRange").doesNotExist())
+                    .andExpect(jsonPath("$._templates.updateTrainingGroup").doesNotExist())
+                    .andExpect(jsonPath("$._templates.addTrainer").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("should return 403 to a legal guardian whose ward belongs to another group")
+        @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
+        void shouldReturn403ToGuardianOfMemberOfAnotherGroup() throws Exception {
+            TrainingGroup group = buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID);
+            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
+            when(legalGuardians.wardsOf(new UserId(UUID.fromString(GUARDIAN_ID))))
+                    .thenReturn(Set.of(new MemberId(UUID.fromString(MEMBER_ID))));
+
+            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("should return the reduced group details to a legal guardian without a member profile")
+        @WithKlabisMockUser(userId = NON_MEMBER_GUARDIAN_USER_ID, authorities = {Authority.MEMBERS_READ})
+        void shouldReturnReducedDetailsToGuardianWithoutMemberProfile() throws Exception {
+            TrainingGroup group = buildTrainingGroupWithMember(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID, MEMBER_ID);
+            when(trainingGroupManagementService.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
+            when(legalGuardians.wardsOf(new UserId(UUID.fromString(NON_MEMBER_GUARDIAN_USER_ID))))
+                    .thenReturn(Set.of(new MemberId(UUID.fromString(MEMBER_ID))));
+
+            mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.name").value("Juniors"))
+                    .andExpect(jsonPath("$.trainers").isArray())
+                    .andExpect(jsonPath("$.members").doesNotExist())
+                    .andExpect(jsonPath("$.ageRange").doesNotExist());
         }
     }
 

@@ -39,7 +39,7 @@ Consequence: the operation keeps its imperative rule and its place in pattern "c
 
 ### D2 — The check is keyed on the user id, not on a member id
 
-A legal guardian need not be a club member and may have no member profile at all, so `CurrentUserData.memberId()` can be null for the very caller the change is about. The check therefore asks `wardsOf(userId)` and compares the result with the trainees of the group (member ids of the group mapped to user ids), which is also the form `TrainingGroupTagFollowerSource` already uses.
+A legal guardian need not be a club member and may have no member profile at all, so `CurrentUserData.memberId()` can be null for the very caller the change is about. The check therefore asks `wardsOf(userId)` and intersects the returned member ids with the trainees of the group — the same form `TrainingGroupTagFollowerSource` already uses.
 
 ### D3 — A guardian gets the existing reduced response; no third shape
 
