@@ -26,7 +26,7 @@ class AuthorityTest {
                 Arguments.of(Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, TargetType.MEMBER, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.EVENTS_REGISTER_MEMBER, TargetType.MEMBER, EnumSet.of(GrantForm.ALL, GrantForm.SPECIFIC)),
                 Arguments.of(Authority.EVENTS_EDIT, TargetType.EVENT, EnumSet.of(GrantForm.SPECIFIC)),
-                Arguments.of(Authority.EVENTS_REGISTRATIONS_OVERVIEW, TargetType.EVENT, EnumSet.of(GrantForm.SPECIFIC)),
+                Arguments.of(Authority.EVENTS_MANAGE_REGISTRATIONS, TargetType.EVENT, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.GROUPS_OWNER, TargetType.GROUP, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.TAGS_ASSIGN, TargetType.TAG, EnumSet.of(GrantForm.ALL, GrantForm.SPECIFIC)),
                 Arguments.of(Authority.EVENTS_READ, TargetType.EVENT, EnumSet.of(GrantForm.ALL)),
@@ -87,7 +87,7 @@ class AuthorityTest {
     void shouldHaveExpectedAuthoritiesHoldableOverTargets() {
         assertThat(Authority.holdableOverTargets()).containsExactlyInAnyOrder(
                 Authority.MEMBERS_EDIT_PROFILE, Authority.MEMBERS_VIEW_PROFILE, Authority.EVENTS_EDIT,
-                Authority.EVENTS_REGISTRATIONS_OVERVIEW,
+                Authority.EVENTS_MANAGE_REGISTRATIONS,
                 Authority.GROUPS_OWNER, Authority.FINANCE_VIEW, Authority.EVENTS_REGISTER_MEMBER,
                 Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, Authority.NOTIFICATIONS_MANAGE_SETTINGS,
                 Authority.TAGS_ASSIGN);
@@ -138,9 +138,9 @@ class AuthorityTest {
     @DisplayName("coordinator authorities are neither assignable nor grantable over everything")
     void shouldNotOfferCoordinatorAuthoritiesForDirectGrant() {
         assertThat(Authority.assignableAuthorities())
-                .doesNotContain(Authority.EVENTS_EDIT, Authority.EVENTS_REGISTRATIONS_OVERVIEW);
+                .doesNotContain(Authority.EVENTS_EDIT, Authority.EVENTS_MANAGE_REGISTRATIONS);
         assertThat(Authority.grantableOverAll())
-                .doesNotContain(Authority.EVENTS_EDIT, Authority.EVENTS_REGISTRATIONS_OVERVIEW);
+                .doesNotContain(Authority.EVENTS_EDIT, Authority.EVENTS_MANAGE_REGISTRATIONS);
     }
 
     @Test

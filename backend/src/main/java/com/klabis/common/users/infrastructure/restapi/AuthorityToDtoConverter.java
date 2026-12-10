@@ -25,7 +25,7 @@ interface AuthorityToDtoConverter extends Converter<com.klabis.common.users.Auth
     @Override
     @ValueMapping(source = "DEVELOPER", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "EVENTS_EDIT", target = MappingConstants.THROW_EXCEPTION)
-    @ValueMapping(source = "EVENTS_REGISTRATIONS_OVERVIEW", target = MappingConstants.THROW_EXCEPTION)
+    @ValueMapping(source = "EVENTS_MANAGE_REGISTRATIONS", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "MEMBERS_VIEW_PROFILE", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "GROUPS_OWNER", target = MappingConstants.THROW_EXCEPTION)

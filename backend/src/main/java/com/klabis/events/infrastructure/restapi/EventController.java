@@ -543,7 +543,7 @@ class EventAffordanceSupport {
             List.of(RegistrationAction.UNREGISTER, RegistrationAction.EDIT, RegistrationAction.REGISTER);
 
     private static final List<Authority> REGISTRATION_OVERVIEW_AUTHORITIES =
-            List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_REGISTRATIONS_OVERVIEW);
+            List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS);
 
     /**
      * Event-wide registration data (accommodation list, registration time, sorting by it). The

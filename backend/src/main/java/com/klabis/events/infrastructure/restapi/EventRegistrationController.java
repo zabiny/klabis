@@ -222,7 +222,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         MemberId targetMember = new MemberId(memberId);
 
         if (Boolean.TRUE.equals(newRegistration)) {
-            // Not covered by the operation's authorities: EVENTS_REGISTRATIONS_OVERVIEW over the event lets a
+            // Not covered by the operation's authorities: EVENTS_MANAGE_REGISTRATIONS over the event lets a
             // coordinator read registrations, but the defaults expose the name and SI card of any member,
             // registered or not, so registering rights over that member are required.
             if (!authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId))) {

@@ -4,9 +4,9 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 
 ## 1. Coordinator manages the registrations of their event
 
-- [ ] 1.1 Rename `EVENTS_REGISTRATIONS_OVERVIEW` to `EVENTS_MANAGE_REGISTRATIONS` ("EVENTS:MANAGE_REGISTRATIONS") in `Authority`, `EventCoordinatorRelationshipSource`, `EventAffordanceSupport`, `common.yaml`, `events.yaml`, `docs/developerManual/06-security.html` and `docs/design-decisions.md` (D1). Verify that the existing coordinator tests (registrations list timestamp, accommodation list, registration detail) still pass.
-- [ ] 1.2 Write failing `@WebMvcTest`s: a coordinator registers, edits and unregisters any member on their event; a coordinator of another event is refused. Then list `[EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]` on the three write operations with `eventId` as `EVENT` target, regenerate, and make the tests pass.
-- [ ] 1.3 Offer the edit and unregister affordances to the coordinator on every row of the registrations list and on the registration detail (spec "View Own Registration", "Edit Own Registration"). Verify with `@WebMvcTest`s on the HAL templates and with the frontend unit tests of the registrations list; run `npm run lint` and `npm run build`.
+- [x] 1.1 Rename `EVENTS_REGISTRATIONS_OVERVIEW` to `EVENTS_MANAGE_REGISTRATIONS` ("EVENTS:MANAGE_REGISTRATIONS") in `Authority`, `EventCoordinatorRelationshipSource`, `EventAffordanceSupport`, `common.yaml`, `events.yaml`, `docs/developerManual/06-security.html` and `docs/design-decisions.md` (D1). Verify that the existing coordinator tests (registrations list timestamp, accommodation list, registration detail) still pass.
+- [x] 1.2 Write failing `@WebMvcTest`s: a coordinator registers, edits and unregisters any member on their event; a coordinator of another event is refused. Then list `[EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]` on the three write operations with `eventId` as `EVENT` target, regenerate, and make the tests pass.
+- [x] 1.3 Offer the edit and unregister affordances to the coordinator on every row of the registrations list and on the registration detail (spec "View Own Registration", "Edit Own Registration"). Verify with `@WebMvcTest`s on the HAL templates and with the frontend unit tests of the registrations list; run `npm run lint` and `npm run build`.
 
 ## 2. Changes after the deadline for the registrations manager and the coordinator
 

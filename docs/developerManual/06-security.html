@@ -168,7 +168,7 @@
     EVENTS_MANAGE("EVENTS:MANAGE", TargetType.EVENT, GrantForm.ALL),
     EVENTS_REGISTER_MEMBER("EVENTS:REGISTER_MEMBER", TargetType.MEMBER, GrantForm.ALL, GrantForm.SPECIFIC),
     EVENTS_EDIT("EVENTS:EDIT", TargetType.EVENT, GrantForm.SPECIFIC),
-    EVENTS_REGISTRATIONS_OVERVIEW("EVENTS:REGISTRATIONS_OVERVIEW", TargetType.EVENT, GrantForm.SPECIFIC),
+    EVENTS_MANAGE_REGISTRATIONS("EVENTS:MANAGE_REGISTRATIONS", TargetType.EVENT, GrantForm.SPECIFIC),
     GROUPS_TRAINING("GROUPS:TRAINING", TargetType.NONE, GrantForm.ALL),
     FINANCE_MANAGE("FINANCE:MANAGE", TargetType.NONE, GrantForm.ALL),
     SYNC_MANAGE("SYNC:MANAGE", TargetType.NONE, GrantForm.ALL),
@@ -196,7 +196,7 @@
 
     <dt>GrantForm.SPECIFIC</dt>
     <dd>Autoritu lze držet <em>nad konkrétními cíli</em>, odvozenými ze vztahu (<code>holdableOverTargets()</code>).
-        Autorita jen s <code>{ALL}</code> je administrátorská a delegovat ji nelze. Mají ji <code>MEMBERS_EDIT_PROFILE</code> a autority koordinátora akce (<code>EVENTS_EDIT</code>, <code>EVENTS_REGISTRATIONS_OVERVIEW</code>).</dd>
+        Autorita jen s <code>{ALL}</code> je administrátorská a delegovat ji nelze. Mají ji <code>MEMBERS_EDIT_PROFILE</code> a autority koordinátora akce (<code>EVENTS_EDIT</code>, <code>EVENTS_MANAGE_REGISTRATIONS</code>).</dd>
 
     <dt>isKnownAuthority(value)</dt>
     <dd>Použije se k filtrování — Spring <code>DaoAuthenticationProvider</code> přidává
@@ -290,7 +290,7 @@ public record TargetRef(TargetType type, UUID id) { ... }</code></pre>
     <code>authorizationEvaluator.has(Authority.MEMBERS_MANAGE, TargetRef.member(id))</code>.
     Doplňující kontrola je namístě, když jsou deklarované autority pro část operace příliš široké
     (<code>EventRegistrationController.getRegistration</code> s <code>newRegistration=true</code> navíc vyžaduje
-    <code>EVENTS_REGISTER_MEMBER</code> nad členem, protože <code>EVENTS_REGISTRATIONS_OVERVIEW</code> nad akcí
+    <code>EVENTS_REGISTER_MEMBER</code> nad členem, protože <code>EVENTS_MANAGE_REGISTRATIONS</code> nad akcí
     by koordinátorovi odhalila jméno a SI čip libovolného člena).
 </aside>
 

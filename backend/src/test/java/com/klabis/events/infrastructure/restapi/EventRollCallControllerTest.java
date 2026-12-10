@@ -84,7 +84,7 @@ class EventRollCallControllerTest {
 
         @Test
         @DisplayName("event coordinator reads the rows, each with the markPresence template")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorReadsRollCall() throws Exception {
             stubRollCall();
 
@@ -113,7 +113,7 @@ class EventRollCallControllerTest {
 
         @Test
         @DisplayName("coordinator of another event is refused")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
         void coordinatorOfOtherEventRefused() throws Exception {
             mockMvc.perform(get("/api/events/{eventId}/roll-call", EVENT_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -145,7 +145,7 @@ class EventRollCallControllerTest {
 
         @Test
         @DisplayName("event coordinator marks a member present")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorMarksPresence() throws Exception {
             markPresence(BODY).andExpect(status().isNoContent());
 
@@ -163,7 +163,7 @@ class EventRollCallControllerTest {
 
         @Test
         @DisplayName("coordinator of another event is refused")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
         void coordinatorOfOtherEventRefused() throws Exception {
             markPresence(BODY).andExpect(status().isForbidden());
 
@@ -181,7 +181,7 @@ class EventRollCallControllerTest {
 
         @Test
         @DisplayName("a missing present flag is a 400")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void missingFlagRejected() throws Exception {
             markPresence("{}").andExpect(status().isBadRequest());
 
@@ -190,7 +190,7 @@ class EventRollCallControllerTest {
 
         @Test
         @DisplayName("presence before the event date is a 400 with the presence error type")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void beforeEventDateIsBadRequest() throws Exception {
             doThrow(PresenceNotAllowedException.beforeEventDate())
                     .when(registrationServiceMock).markPresence(any(), any(), anyBoolean());
@@ -221,7 +221,7 @@ class EventRollCallControllerTest {
 
         @Test
         @DisplayName("coordinator sees the link on the event day")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorSeesLinkOnEventDay() throws Exception {
             getDetail(eventOn(LocalDate.now(), false))
                     .andExpect(status().isOk())
@@ -239,7 +239,7 @@ class EventRollCallControllerTest {
 
         @Test
         @DisplayName("the link is hidden before the event date")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void hiddenBeforeEventDate() throws Exception {
             getDetail(eventOn(LocalDate.now().plusDays(1), false))
                     .andExpect(status().isOk())

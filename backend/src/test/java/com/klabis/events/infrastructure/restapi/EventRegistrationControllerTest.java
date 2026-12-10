@@ -615,7 +615,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("event coordinator rows carry the registration link")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void coordinatorRowsCarryRegistrationLink() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.randomUUID());
@@ -639,7 +639,7 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0]._links.self.href",
                             containsString("/registrations/" + memberId.value())))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0]._templates").doesNotExist());
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0]._templates.editRegistration.method").value("PUT"));
         }
 
         @Test
@@ -675,7 +675,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("event coordinator sees registrationTime in registration list")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void eventCoordinatorSeesRegistrationTime() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.randomUUID());
@@ -1504,9 +1504,9 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("event coordinator gets 200 with SI card number and neither edit nor unregister template")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
-        void shouldReturn200ForCoordinatorWithoutEditTemplates() throws Exception {
+        @DisplayName("event coordinator gets 200 with SI card number and the edit and unregister templates")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void shouldReturn200ForCoordinatorWithEditTemplates() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId targetMemberId = new MemberId(UUID.fromString(MEMBER_1_ID));
 
@@ -1528,8 +1528,8 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.siCardNumber").value("654321"))
                     .andExpect(jsonPath("$._links.self.href").exists())
-                    .andExpect(jsonPath("$._templates.editRegistration").doesNotExist())
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist());
+                    .andExpect(jsonPath("$._templates.editRegistration.method").value("PUT"))
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent.method").value("DELETE"));
         }
 
         @Test
@@ -1574,7 +1574,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("event coordinator sees both notes")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void coordinatorReadsNotes() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
@@ -1602,7 +1602,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("coordinator of another event gets 403")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void shouldReturn403ForCoordinatorOfAnotherEvent() throws Exception {
             mockMvc.perform(
                             get("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
@@ -2076,7 +2076,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("event coordinator sees the mark in the registration list")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void coordinatorSeesMarkInList() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.randomUUID());
@@ -2200,7 +2200,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("event coordinator sees the flag and the reason in the list")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void coordinatorSeesFlagAndReasonInList() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.randomUUID());
@@ -2229,7 +2229,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("not excused registration reads as not excused without a reason")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void notExcusedHasNoReason() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.randomUUID());
@@ -2263,7 +2263,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("event coordinator sees the flag and the reason on the detail")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void coordinatorSeesFlagAndReasonOnDetail() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.randomUUID());
@@ -2315,7 +2315,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("coordinator gets the sync link for an enrolled registration")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void coordinatorGetsSyncLink() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
@@ -2410,7 +2410,7 @@ class EventRegistrationControllerTest {
         private static final String SELF_GRANT_ONLY_OWNER = MEMBER_1_ID;
 
         private Event activeEventWithRegistrationOf(UUID eventId, MemberId memberId) {
-            Event event = EventTestDataBuilder.anEvent()
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(eventId))
                     .withDate(LocalDate.now().plusDays(30))
                     .addRegistration(aRegistration(memberId, SiCardNumber.of("654321")))
                     .build();
@@ -2520,7 +2520,7 @@ class EventRegistrationControllerTest {
 
         @Test
         @DisplayName("event coordinator is denied registration defaults of a member: the SI card and name are not theirs to read")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void shouldDenyDefaultsToCoordinator() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
@@ -2601,9 +2601,9 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("event coordinator may read but is not allowed to edit or unregister")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
-        void shouldAllowCoordinatorToReadButNotEdit() throws Exception {
+        @DisplayName("event coordinator is offered edit and unregister on the registration detail")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void shouldOfferEditAndUnregisterToCoordinatorOnDetail() throws Exception {
             UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
             MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
             when(eventManagementServiceMock.getEvent(new EventId(eventId), false))
@@ -2613,15 +2613,97 @@ class EventRegistrationControllerTest {
             mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.editRegistration").doesNotExist())
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist());
-            mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
+                    .andExpect(jsonPath("$._templates.editRegistration.method").value("PUT"))
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent.method").value("DELETE"));
+        }
+
+        @Test
+        @DisplayName("event coordinator is offered edit on every row of the registrations list")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void shouldOfferEditToCoordinatorOnEveryListRow() throws Exception {
+            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
+            MemberId first = new MemberId(UUID.fromString(MEMBER_1_ID));
+            MemberId second = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(eventId)).withDate(LocalDate.now().plusDays(30))
+                    .addRegistrations(List.of(aRegistration(first, SiCardNumber.of("111111")),
+                            aRegistration(second, SiCardNumber.of("222222"))))
+                    .build();
+            event.publish();
+            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
+            when(membersMock.findByIds(any())).thenReturn(Map.of(
+                    first, new MemberDto(first.value(), "Jane", "Smith", "j@example.com", null, LocalDateTime.now(), null),
+                    second, new MemberDto(second.value(), "John", "Doe", "d@example.com", null, LocalDateTime.now(), null)));
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList.length()").value(2))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0]._templates.editRegistration.method").value("PUT"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[1]._templates.editRegistration.method").value("PUT"));
+        }
+    }
+
+    @Nested
+    @DisplayName("Coordinator manages registrations of any member on their event")
+    class CoordinatorManagesRegistrationsTests {
+
+        private static final String OTHER_EVENT_ID = "00000000-0000-0000-0000-0000000000e2";
+
+        @Test
+        @DisplayName("coordinator registers any member on their event")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void shouldRegisterAnyMemberOnCoordinatedEvent() throws Exception {
+            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+
+            mockMvc.perform(post("/api/events/{eventId}/registrations/{memberId}", COORDINATED_EVENT_ID, MEMBER_1_ID)
+                            .contentType("application/json")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content(objectMapper.writeValueAsString(command)))
+                    .andExpect(status().isCreated());
+        }
+
+        @Test
+        @DisplayName("coordinator edits any member's registration on their event")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void shouldEditAnyRegistrationOnCoordinatedEvent() throws Exception {
+            mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", COORDINATED_EVENT_ID, MEMBER_1_ID)
+                            .contentType("application/json")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"siCardNumber\":\"111222\",\"categoryId\":null}"))
+                    .andExpect(status().isNoContent());
+        }
+
+        @Test
+        @DisplayName("coordinator unregisters any member from their event")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void shouldUnregisterAnyMemberFromCoordinatedEvent() throws Exception {
+            mockMvc.perform(delete("/api/events/{eventId}/registrations/{memberId}", COORDINATED_EVENT_ID, MEMBER_1_ID))
+                    .andExpect(status().isNoContent());
+
+            verify(registrationServiceMock).unregisterMember(
+                    new EventId(UUID.fromString(COORDINATED_EVENT_ID)), new MemberId(UUID.fromString(MEMBER_1_ID)));
+        }
+
+        @Test
+        @DisplayName("coordinator of another event is refused registering, editing and unregistering")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
+        void shouldRefuseCoordinatorOfAnotherEvent() throws Exception {
+            Event.RegisterCommand command = EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+
+            mockMvc.perform(post("/api/events/{eventId}/registrations/{memberId}", OTHER_EVENT_ID, MEMBER_1_ID)
+                            .contentType("application/json")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content(objectMapper.writeValueAsString(command)))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", OTHER_EVENT_ID, MEMBER_1_ID)
                             .contentType("application/json")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                             .content("{\"siCardNumber\":\"111222\",\"categoryId\":null}"))
                     .andExpect(status().isForbidden());
-            mockMvc.perform(delete("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID))
+            mockMvc.perform(delete("/api/events/{eventId}/registrations/{memberId}", OTHER_EVENT_ID, MEMBER_1_ID))
                     .andExpect(status().isForbidden());
+
+            verifyNoInteractions(registrationServiceMock);
         }
     }
 }

@@ -132,7 +132,7 @@ class EventRegistrationExcuseControllerTest {
 
         @Test
         @DisplayName("event coordinator excuses a member")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorExcuses() throws Exception {
             expectExcused();
         }
@@ -151,7 +151,7 @@ class EventRegistrationExcuseControllerTest {
 
         @Test
         @DisplayName("coordinator of another event is refused")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
         void coordinatorOfOtherEventRefused() throws Exception {
             mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}/excuse", EVENT_ID, MEMBER_ID)
                             .contentType("application/json")
@@ -242,7 +242,7 @@ class EventRegistrationExcuseControllerTest {
 
         @Test
         @DisplayName("coordinator takes back an excuse")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorWithdraws() throws Exception {
             mockMvc.perform(delete("/api/events/{eventId}/registrations/{memberId}/excuse", EVENT_ID, MEMBER_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -251,7 +251,7 @@ class EventRegistrationExcuseControllerTest {
 
         @Test
         @DisplayName("coordinator of another event is refused")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
         void coordinatorOfOtherEventRefused() throws Exception {
             mockMvc.perform(delete("/api/events/{eventId}/registrations/{memberId}/excuse", EVENT_ID, MEMBER_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -325,7 +325,7 @@ class EventRegistrationExcuseControllerTest {
 
         @Test
         @DisplayName("coordinator sees the excuse template on the registration detail")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorSeesExcuseOnDetail() throws Exception {
             excuseOnDetail(eventAfterDeadline());
 

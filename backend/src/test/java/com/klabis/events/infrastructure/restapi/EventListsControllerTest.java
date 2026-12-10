@@ -108,7 +108,7 @@ class EventListsControllerTest {
 
         @Test
         @DisplayName("event coordinator reads every row with participation state and excuse reason")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorReadsList() throws Exception {
             stubRegisteredList();
 
@@ -153,7 +153,7 @@ class EventListsControllerTest {
 
         @Test
         @DisplayName("coordinator of another event is refused")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
         void coordinatorOfOtherEventRefused() throws Exception {
             mockMvc.perform(get("/api/events/{eventId}/registered-list", EVENT_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -187,7 +187,7 @@ class EventListsControllerTest {
 
         @Test
         @DisplayName("event coordinator reads the count and the rows")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorReadsList() throws Exception {
             stubTransportList(true);
 
@@ -237,7 +237,7 @@ class EventListsControllerTest {
 
         @Test
         @DisplayName("coordinator of another event is refused")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = OTHER_EVENT_ID))
         void coordinatorOfOtherEventRefused() throws Exception {
             stubTransportList(true);
 
@@ -271,7 +271,7 @@ class EventListsControllerTest {
 
         @Test
         @DisplayName("coordinator sees registeredList, and transportList when the event offers shared transport")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTRATIONS_OVERVIEW, type = TargetType.EVENT, ids = EVENT_ID))
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
         void coordinatorSeesLinks() throws Exception {
             getDetail(true)
                     .andExpect(status().isOk())
