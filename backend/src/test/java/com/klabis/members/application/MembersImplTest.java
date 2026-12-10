@@ -33,9 +33,12 @@ class MembersImplTest {
     @Mock
     private MemberRepository memberRepository;
 
+    @Mock
+    private MemberContactPort memberContactPort;
+
     private boolean isMinorBornOn(LocalDate dateOfBirth) {
         when(memberRepository.findDateOfBirth(MEMBER)).thenReturn(Optional.of(dateOfBirth));
-        return new MembersImpl(memberRepository, CLOCK).isMinor(MEMBER);
+        return new MembersImpl(memberRepository, CLOCK, memberContactPort).isMinor(MEMBER);
     }
 
     @Test
@@ -49,7 +52,7 @@ class MembersImplTest {
     void unknownMember() {
         when(memberRepository.findDateOfBirth(MEMBER)).thenReturn(Optional.empty());
 
-        assertThat(new MembersImpl(memberRepository, CLOCK).isMinor(MEMBER)).isFalse();
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).isMinor(MEMBER)).isFalse();
     }
 
     @Test
@@ -58,14 +61,44 @@ class MembersImplTest {
         Member member = aMember().withDateOfBirth(LocalDate.of(2014, 12, 20)).build();
         when(memberRepository.findAllByIds(List.of(member.getId()))).thenReturn(List.of(member));
 
-        assertThat(new MembersImpl(memberRepository, CLOCK).birthDatesOf(List.of(member.getId())))
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).birthDatesOf(List.of(member.getId())))
                 .containsExactly(Map.entry(member.getId(), LocalDate.of(2014, 12, 20)));
     }
 
     @Test
     @DisplayName("birthDatesOf without ids queries nothing")
     void birthDatesOfNoIds() {
-        assertThat(new MembersImpl(memberRepository, CLOCK).birthDatesOf(List.of())).isEmpty();
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).birthDatesOf(List.of())).isEmpty();
         verifyNoInteractions(memberRepository);
+    }
+
+    @Test
+    @DisplayName("findEffectiveTelephonesByIds returns the effective telephone, the guardian's for a minor, and skips members without one")
+    void effectiveTelephones() {
+        Member withOwn = aMember().build();
+        Member minor = aMember().build();
+        Member withNone = aMember().build();
+        List<MemberId> ids = List.of(withOwn.getId(), minor.getId(), withNone.getId());
+        when(memberRepository.findAllByIds(ids)).thenReturn(List.of(withOwn, minor, withNone));
+        when(memberContactPort.effectiveContactOf(withOwn)).thenReturn(contactWithPhone("+420111222333", null));
+        when(memberContactPort.effectiveContactOf(minor)).thenReturn(contactWithPhone("+420777888999", "Jana Nováková"));
+        when(memberContactPort.effectiveContactOf(withNone)).thenReturn(EffectiveContact.EMPTY);
+
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).findEffectiveTelephonesByIds(ids))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        withOwn.getId(), "+420111222333",
+                        minor.getId(), "+420777888999"));
+    }
+
+    @Test
+    @DisplayName("findEffectiveTelephonesByIds without ids queries nothing")
+    void effectiveTelephonesNoIds() {
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).findEffectiveTelephonesByIds(List.of()))
+                .isEmpty();
+        verifyNoInteractions(memberRepository, memberContactPort);
+    }
+
+    private static EffectiveContact contactWithPhone(String phone, String guardianName) {
+        return new EffectiveContact(EffectiveContact.Value.EMPTY, new EffectiveContact.Value(phone, guardianName));
     }
 }

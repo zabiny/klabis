@@ -808,6 +808,11 @@ paths:
               description: |
                 Present only when the event offers shared accommodation and the caller is the
                 event coordinator or has EVENTS:REGISTER_MEMBER
+            rollCall:
+              operation: getRollCall
+              description: |
+                Present from the event date on for ACTIVE and FINISHED events, for the registrations
+                manager and the event coordinator
             newRegistration:
               operation: getRegistration
               description: |
@@ -1665,6 +1670,116 @@ paths:
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
+  /api/events/{eventId}/roll-call:
+    get:
+      operationId: getRollCall
+      tags: [EventRegistrations]
+      summary: Get the roll-call of an event
+      description: |
+        Lists every registered member of the event who is not excused, with the telephone to reach
+        them on (a minor without an own telephone shows the legal guardian's) and whether they are
+        checked present. Requires EVENTS:REGISTER_MEMBER over all events (the registrations manager)
+        or EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Available from the
+        event date on, also when the event is FINISHED.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: EVENTS_REGISTER_MEMBER here must be held over ALL events (the registrations
+      # manager), which the declarative form cannot say once it is also held over specific members. The
+      # controller checks it through EventAffordanceSupport.canOverviewRegistrations (same as the
+      # accommodation list), and the postprocessors gate the links and templates the same way.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Roll-call retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RollCallItemDto'
+          x-hal-links:
+            self:
+              description: This roll-call
+            event:
+              operation: getEvent
+              description: |
+                The event this roll-call belongs to. Present only when the caller may also read the
+                event: reaching the roll-call needs EVENTS:REGISTER_MEMBER or being the coordinator,
+                which does not imply EVENTS:READ.
+          x-hal-item-links:
+            self:
+              description: The member's presence mark
+          x-hal-item-templates:
+            markPresence:
+              operation: markPresence
+              description: Present on every row, for callers allowed to take the roll-call
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Forbidden - requires EVENTS:REGISTER_MEMBER over all events or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{eventId}/roll-call/{memberId}:
+    put:
+      operationId: markPresence
+      tags: [EventRegistrations]
+      summary: Check or uncheck a member in the roll-call
+      description: |
+        Marks the member's registration present or not present. Same authorities as getRollCall; the
+        member is not a target, so EVENTS:REGISTER_MEMBER held over specific members (a trainer, a
+        guardian) does not suffice. Only from the event date on, for ACTIVE or FINISHED events, and
+        never for an excused registration.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority, see getRollCall.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+        - $ref: '#/components/parameters/RollCallMemberIdParam'
+      requestBody:
+        required: true
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkPresenceRequest'
+      responses:
+        '204':
+          description: Presence recorded
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: |
+            Forbidden - requires EVENTS:REGISTER_MEMBER over all events or
+            EVENTS:REGISTRATIONS_OVERVIEW over the event
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
   /api/category-presets:
     get:
       operationId: listPresets
@@ -1914,6 +2029,15 @@ components:
       description: Event UUID
       required: true
       x-klabis-target-id: EVENT
+      schema:
+        type: string
+        format: uuid
+
+    RollCallMemberIdParam:
+      name: memberId
+      in: path
+      description: Member UUID
+      required: true
       schema:
         type: string
         format: uuid
@@ -2716,6 +2840,34 @@ components:
           type: string
         addressCountry:
           type: string
+
+    MarkPresenceRequest:
+      type: object
+      required: [present]
+      properties:
+        present:
+          type: boolean
+          description: Whether the member is present at the event.
+
+    RollCallItemDto:
+      type: object
+      x-klabis-relation:
+        collectionRelation: rollCallItems
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        telephone:
+          type: string
+          description: |
+            The member's effective telephone; a minor without an own number shows the legal guardian's.
+            Absent when nobody has one.
+        present:
+          type: boolean
 
     CategoryPresetDto:
       type: object

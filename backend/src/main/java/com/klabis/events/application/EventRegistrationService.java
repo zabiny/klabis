@@ -72,6 +72,14 @@ public class EventRegistrationService implements EventRegistrationPort {
     }
 
     @Override
+    public void markPresence(@NonNull EventId eventId, @NonNull MemberId memberId, boolean present) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        event.markPresence(memberId, present, LocalDate.now());
+        eventRepository.save(event);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<EventRegistration> listRegistrations(@NonNull EventId eventId) {
         Event event = eventRepository.findById(eventId)

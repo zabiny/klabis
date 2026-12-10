@@ -9,12 +9,14 @@ import com.klabis.members.domain.MemberRepository;
 import com.klabis.members.domain.PersonalInformation;
 import com.klabis.members.domain.RegistrationNumber;
 import org.jmolecules.ddd.annotation.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -26,9 +28,12 @@ class MembersImpl implements Members {
 
     private final Clock clock;
 
-    MembersImpl(MemberRepository memberRepository, Clock clock) {
+    private final MemberContactPort memberContactPort;
+
+    MembersImpl(MemberRepository memberRepository, Clock clock, MemberContactPort memberContactPort) {
         this.memberRepository = memberRepository;
         this.clock = clock;
+        this.memberContactPort = memberContactPort;
     }
 
     @Override
@@ -81,6 +86,21 @@ class MembersImpl implements Members {
                 .collect(Collectors.toMap(
                         member -> new MemberId(member.getId().uuid()),
                         this::fromMemberToAccommodationDto));
+    }
+
+    @Override
+    public Map<MemberId, String> findEffectiveTelephonesByIds(Collection<MemberId> memberIds) {
+        if (memberIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<MemberId, String> telephones = new HashMap<>();
+        memberRepository.findAllByIds(memberIds).forEach(member -> {
+            String phone = memberContactPort.effectiveContactOf(member).phone().value();
+            if (StringUtils.hasText(phone)) {
+                telephones.put(member.getId(), phone);
+            }
+        });
+        return telephones;
     }
 
     @Override

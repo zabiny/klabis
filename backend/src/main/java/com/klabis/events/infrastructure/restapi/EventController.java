@@ -619,6 +619,12 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
                     .ifPresent(link -> dtoModel.add(link.withRel("accommodation-list")));
         }
 
+        if (event.isRollCallOpen(LocalDate.now())
+                && EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
+            klabisLinkTo(methodOn(EventRegistrationsApi.class).getRollCall(eventId))
+                    .ifPresent(link -> dtoModel.add(link.withRel("rollCall")));
+        }
+
         syncLinks.addTo(dtoModel, syncTarget);
     }
 

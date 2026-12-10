@@ -23,6 +23,8 @@ public interface EventRegistrationPort {
 
     void withdrawExcuse(@NonNull EventId eventId, @NonNull MemberId memberId);
 
+    void markPresence(@NonNull EventId eventId, @NonNull MemberId memberId, boolean present);
+
     List<EventRegistration> listRegistrations(@NonNull EventId eventId);
 
 }

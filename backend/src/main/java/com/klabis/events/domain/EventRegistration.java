@@ -171,6 +171,11 @@ public class EventRegistration {
                 wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, null, present);
     }
 
+    EventRegistration withPresence(boolean present) {
+        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, wantsSharedTransport,
+                wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, excuse, present);
+    }
+
     private EventRegistration copy(SiCardNumber siCardNumber, EventCategoryId categoryId, boolean wantsSharedTransport,
                                    boolean wantsSharedAccommodation, RegistrationNote internalNote,
                                    RegistrationNote orisNote, boolean wantsToRentSi, boolean missingInOris) {

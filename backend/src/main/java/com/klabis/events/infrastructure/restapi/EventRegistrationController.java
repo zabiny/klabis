@@ -12,6 +12,8 @@ import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.RegistrationAction;
 import com.klabis.events.application.RegistrationEligibility;
+import com.klabis.events.application.RollCall;
+import com.klabis.events.application.RollCallPort;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ExcuseReason;
@@ -56,10 +58,12 @@ class EventRegistrationController implements EventRegistrationsApi {
     private final EventManagementPort eventManagementService;
     private final EventRegistrationPort registrationService;
     private final Members members;
+    private final RollCallPort rollCallService;
     private final AuthorizationEvaluator authorizationEvaluator;
 
     public EventRegistrationController(EventManagementPort eventManagementService, EventRegistrationPort registrationService, Members members,
-                                       AuthorizationEvaluator authorizationEvaluator) {
+                                       RollCallPort rollCallService, AuthorizationEvaluator authorizationEvaluator) {
+        this.rollCallService = rollCallService;
         this.authorizationEvaluator = authorizationEvaluator;
         this.eventManagementService = eventManagementService;
         this.registrationService = registrationService;
@@ -136,6 +140,47 @@ class EventRegistrationController implements EventRegistrationsApi {
 
         registrationService.withdrawExcuse(new EventId(eventId), new MemberId(memberId));
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<List<RollCallItemDto>> getRollCall(@PathVariable UUID eventId) {
+        requireRollCallAccess(eventId);
+
+        RollCall rollCall = rollCallService.getRollCall(new EventId(eventId));
+        List<RollCallItemDto> payload = rollCall.rows().stream()
+                .map(row -> RollCallItemDtoBuilder.builder()
+                        .memberId(row.memberId().value())
+                        .firstName(row.firstName())
+                        .lastName(row.lastName())
+                        .telephone(row.telephone())
+                        .present(row.present())
+                        .build())
+                .toList();
+
+        HalResponseContext.setDomainList(rollCall.rows().stream()
+                .map(row -> new RollCallRowView(eventId, row.memberId()))
+                .toList());
+        HalResponseContext.setContext(rollCall);
+        return ResponseEntity.ok(payload);
+    }
+
+    @Override
+    public ResponseEntity<Void> markPresence(
+            @PathVariable UUID eventId,
+            @PathVariable UUID memberId,
+            MarkPresenceRequest request) {
+
+        requireRollCallAccess(eventId);
+
+        registrationService.markPresence(new EventId(eventId), new MemberId(memberId), request.present());
+        return ResponseEntity.noContent().build();
+    }
+
+    // Not declarative: see getRollCall in events.yaml.
+    private void requireRollCallAccess(UUID eventId) {
+        if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, eventId)) {
+            throw new AccessDeniedException("Roll-call requires EVENTS:REGISTER_MEMBER or being the event coordinator");
+        }
     }
 
     @Override
@@ -239,6 +284,9 @@ class EventRegistrationController implements EventRegistrationsApi {
     record RegistrationView(Event event, MemberId memberId, boolean prefill) {
     }
 
+    record RollCallRowView(UUID eventId, MemberId memberId) {
+    }
+
 }
 
 record RegistrationsCollectionContext(UUID eventId) {
@@ -338,5 +386,31 @@ class RegistrationDetailsPostprocessor
         if (!view.prefill()) {
             RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), memberId);
         }
+    }
+}
+
+@MvcComponent
+class RollCallPostprocessor implements RepresentationModelProcessor<CollectionModel<EntityModel<RollCallItemDto>>> {
+
+    @Override
+    public CollectionModel<EntityModel<RollCallItemDto>> process(CollectionModel<EntityModel<RollCallItemDto>> model) {
+        HalResponseContext.findContext(RollCall.class)
+                .map(RollCall::eventId)
+                .ifPresent(eventId -> klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
+                        .ifPresent(link -> model.add(link.withRel("event"))));
+        return model;
+    }
+}
+
+@MvcComponent
+class RollCallItemPostprocessor
+        extends ModelWithDomainPostprocessor<RollCallItemDto, EventRegistrationController.RollCallRowView> {
+
+    @Override
+    public void process(EntityModel<RollCallItemDto> dtoModel, EventRegistrationController.RollCallRowView row) {
+        klabisLinkTo(methodOn(EventRegistrationsApi.class).markPresence(row.eventId(), row.memberId().value(), null))
+                .ifPresent(selfLinkBuilder -> dtoModel.add(selfLinkBuilder.withSelfRel().andAffordances(
+                        klabisAfford(methodOn(EventRegistrationsApi.class)
+                                .markPresence(row.eventId(), row.memberId().value(), null)))));
     }
 }

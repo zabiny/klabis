@@ -23,6 +23,7 @@ import com.klabis.events.domain.EventTypeNotFoundException;
 import com.klabis.events.domain.InvalidEventStatusTransitionException;
 import com.klabis.events.domain.OrisDisciplineAlreadyMappedException;
 import com.klabis.events.domain.RegistrationDeadlineAfterEventDateException;
+import com.klabis.events.domain.PresenceNotAllowedException;
 import com.klabis.events.domain.RegistrationNotFoundException;
 import com.klabis.events.domain.RegistrationNotOpenException;
 import com.klabis.events.domain.SiCardNumberRequiredException;
@@ -115,6 +116,10 @@ class EventsErrorTypesTest {
         assertError(ExcuseNotAllowedException.eventNotActive(), "excuse-event-not-active", null, Map.of());
         assertError(ExcuseNotAllowedException.beforeDeadline(), "excuse-before-registration-deadline", null, Map.of());
         assertError(ExcuseNotAllowedException.afterEventDate(), "excuse-after-event-date", null, Map.of());
+        assertError(PresenceNotAllowedException.eventNotActive(), "presence-event-not-active", null, Map.of());
+        assertError(PresenceNotAllowedException.beforeEventDate(), "presence-before-event-date", null, Map.of());
+        assertError(PresenceNotAllowedException.excusedRegistration(), "presence-excused-registration", null,
+                Map.of());
         assertError(new SiCardRentalNotAllowedException(), "si-card-rental-not-allowed", "wantsToRentSi", Map.of());
         assertError(new SiCardNumberRequiredException(), "si-card-number-required", "siCardNumber", Map.of());
         assertError(new InvalidEventStatusTransitionException(EventStatus.DRAFT, EventStatus.FINISHED),

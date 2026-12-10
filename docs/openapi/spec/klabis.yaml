@@ -83,6 +83,10 @@ paths:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registrations~1{memberId}'
   /api/events/{eventId}/registrations/{memberId}/excuse:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registrations~1{memberId}~1excuse'
+  /api/events/{eventId}/roll-call:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1roll-call'
+  /api/events/{eventId}/roll-call/{memberId}:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1roll-call~1{memberId}'
   /api/category-presets:
     $ref: './events.yaml#/paths/~1api~1category-presets'
   /api/category-presets/{id}:
