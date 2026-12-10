@@ -3,6 +3,7 @@ package com.klabis.events.domain;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.events.*;
+import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -3633,6 +3634,90 @@ class EventTest {
             event.registerMember(newcomer, register(), AllowedRegistrationWindow.REGULAR);
 
             assertThat(event.findRegistration(newcomer)).isPresent();
+        }
+    }
+    @Nested
+    @DisplayName("Acting user on registration events")
+    class ActingUserOnRegistrationEvents {
+
+        private final MemberId member = new MemberId(UUID.randomUUID());
+        private final UserId actor = UserId.newId();
+
+        private Event activeEvent() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Oblastní žebříček").eventDate(LocalDate.now().plusDays(30))
+                    .location("Les").organizer("OOB").build());
+            event.publish();
+            event.clearDomainEvents();
+            return event;
+        }
+
+        private Event.RegisterCommand registerCommand() {
+            return EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+        }
+
+        @Test
+        @DisplayName("manual registration carries the acting user")
+        void registrationCarriesActor() {
+            Event event = activeEvent();
+
+            event.registerMember(member, registerCommand(), AllowedRegistrationWindow.REGULAR, actor);
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberRegisteredForEventEvent.class, e -> {
+                        assertThat(e.actor()).isEqualTo(actor);
+                        assertThat(e.origin()).isEqualTo(UpdateOrigin.MANUAL);
+                    });
+        }
+
+        @Test
+        @DisplayName("manual unregistration carries the acting user and the reason")
+        void unregistrationCarriesActorAndReason() {
+            Event event = activeEvent();
+            event.registerMember(member, registerCommand());
+            event.clearDomainEvents();
+
+            event.unregisterMember(new Event.UnregisterMember(member, actor, "Akce je plná"),
+                    AllowedRegistrationWindow.REGULAR);
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberUnregisteredFromEventEvent.class, e -> {
+                        assertThat(e.actor()).isEqualTo(actor);
+                        assertThat(e.reason()).isEqualTo("Akce je plná");
+                    });
+        }
+
+        @Test
+        @DisplayName("unregistration without an acting user (system) carries neither actor nor reason")
+        void systemUnregistrationCarriesNoActor() {
+            Event event = activeEvent();
+            event.registerMember(member, registerCommand());
+            event.clearDomainEvents();
+
+            event.unregisterMember(new Event.UnregisterMember(member));
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberUnregisteredFromEventEvent.class, e -> {
+                        assertThat(e.actor()).isNull();
+                        assertThat(e.reason()).isNull();
+                    });
+        }
+
+        @Test
+        @DisplayName("synchronisation from ORIS carries no acting user")
+        void synchronisationCarriesNoActor() {
+            Event event = activeEvent();
+
+            event.syncRegistrationFromOris(member, EventSyncRegistrationFromOrisBuilder.builder()
+                    .siCardNumber(SiCardNumber.of("123456"))
+                    .registeredAt(Instant.parse("2026-03-01T10:15:30Z"))
+                    .build());
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberRegisteredForEventEvent.class, e -> {
+                        assertThat(e.actor()).isNull();
+                        assertThat(e.origin()).isEqualTo(UpdateOrigin.SYNCHRONISATION);
+                    });
         }
     }
 }

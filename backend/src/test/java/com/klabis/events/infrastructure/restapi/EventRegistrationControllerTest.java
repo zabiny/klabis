@@ -153,7 +153,7 @@ class EventRegistrationControllerTest {
                             containsString("/api/events/" + eventId + "/registrations/" + MEMBER_1_ID)));
 
             verify(registrationServiceMock).registerMember(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), any(Event.RegisterCommand.class));
+                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), any(Event.RegisterCommand.class), any());
         }
 
         @Test
@@ -191,7 +191,7 @@ class EventRegistrationControllerTest {
                     .andExpect(header().string("Location", containsString("/registrations/" + OTHER_MEMBER_ID)));
 
             verify(registrationServiceMock).registerMember(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(OTHER_MEMBER_ID))), any(Event.RegisterCommand.class));
+                    eq(new MemberId(UUID.fromString(OTHER_MEMBER_ID))), any(Event.RegisterCommand.class), any());
         }
 
         @Test
@@ -204,7 +204,7 @@ class EventRegistrationControllerTest {
 
             doThrow(new MemberRegistrationBlockedException(memberId))
                     .when(registrationServiceMock)
-                    .registerMember(eq(new EventId(eventId)), eq(memberId), any(Event.RegisterCommand.class));
+                    .registerMember(eq(new EventId(eventId)), eq(memberId), any(Event.RegisterCommand.class), any());
 
             mockMvc.perform(
                             post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
@@ -224,7 +224,7 @@ class EventRegistrationControllerTest {
 
             doThrow(new DuplicateRegistrationException(new MemberId(UUID.fromString(MEMBER_1_ID)), new EventId(eventId), "Jarní závod"))
                     .when(registrationServiceMock)
-                    .registerMember(eq(new EventId(eventId)), any(MemberId.class), any(Event.RegisterCommand.class));
+                    .registerMember(eq(new EventId(eventId)), any(MemberId.class), any(Event.RegisterCommand.class), any());
 
             mockMvc.perform(
                             post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
@@ -288,7 +288,7 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isCreated());
 
             ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
-            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture());
+            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture(), any());
             assertThat(captor.getValue().wantsSharedTransport()).isTrue();
             assertThat(captor.getValue().wantsSharedAccommodation()).isTrue();
         }
@@ -311,7 +311,7 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isCreated());
 
             ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
-            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture());
+            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture(), any());
             assertThat(captor.getValue().wantsSharedTransport()).isFalse();
             assertThat(captor.getValue().wantsSharedAccommodation()).isFalse();
         }
@@ -334,7 +334,7 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isCreated());
 
             ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
-            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture());
+            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture(), any());
             assertThat(captor.getValue().internalNote().text()).isEqualTo("club note");
             assertThat(captor.getValue().orisNote().text()).isEqualTo("oris note");
         }
@@ -754,7 +754,7 @@ class EventRegistrationControllerTest {
 
             doThrow(new com.klabis.common.exceptions.BusinessRuleViolationException("Registration deadline has passed") {})
                     .when(registrationServiceMock)
-                    .registerMember(any(), any(), any());
+                    .registerMember(any(), any(), any(), any());
 
             mockMvc.perform(
                             post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
@@ -1941,7 +1941,7 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isCreated());
 
             ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
-            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture());
+            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture(), any());
             assertThat(captor.getValue().siCardNumber()).isNull();
             assertThat(captor.getValue().wantsToRentSi()).isTrue();
         }
@@ -1952,7 +1952,7 @@ class EventRegistrationControllerTest {
         void registerReturnsRequiredError() throws Exception {
             doThrow(new com.klabis.common.exceptions.BusinessRuleViolationException("SI card number is required") {})
                     .when(registrationServiceMock)
-                    .registerMember(any(), any(), any());
+                    .registerMember(any(), any(), any(), any());
 
             mockMvc.perform(post("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
                             .contentType("application/json")

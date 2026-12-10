@@ -1,0 +1,1 @@
+[# th:if="${change == 'REGISTERED'}"]Přihlášen na akci [(${eventName})][/][# th:if="${change == 'UNREGISTERED'}"]Odhlášen z akce [(${eventName})][/]

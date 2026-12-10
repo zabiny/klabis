@@ -8,6 +8,8 @@ import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
+import com.klabis.events.MemberRegisteredForEventEvent;
+import com.klabis.events.MemberUnregisteredFromEventEvent;
 import com.klabis.events.domain.*;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
@@ -96,7 +98,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(activeEvent);
 
             // When
-            service.registerMember(eventId, TEST_MEMBER_ID, command);
+            service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
 
             // Then
             verify(eventRepository).save(any(Event.class));
@@ -115,7 +117,7 @@ class EventRegistrationServiceTest {
             register(activeEvent, TEST_MEMBER_ID, SiCardNumber.of("123456"), null);
 
             // When/Then - second registration should fail
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(DuplicateRegistrationException.class)
                     .hasMessageContaining("already registered");
 
@@ -129,7 +131,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(activeEvent));
             when(sanctionPort.isMemberBlocked(TEST_MEMBER_ID)).thenReturn(true);
 
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(MemberRegistrationBlockedException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
@@ -146,7 +148,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(draftEvent));
             when(sanctionPort.isMemberBlocked(TEST_MEMBER_ID)).thenReturn(true);
 
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(MemberRegistrationBlockedException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
@@ -165,7 +167,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(draftEvent));
 
             // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("only allowed for ACTIVE events");
 
@@ -180,7 +182,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
 
             // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(EventNotFoundException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
@@ -200,7 +202,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithPastDeadline));
 
             // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("Registration deadline has passed");
 
@@ -222,7 +224,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(eventWithFutureDeadline);
 
             // When
-            service.registerMember(eventId, TEST_MEMBER_ID, command);
+            service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
 
             // Then
             verify(eventRepository).save(any(Event.class));
@@ -246,7 +248,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(eventWithCategories);
 
             // When
-            service.registerMember(eventId, TEST_MEMBER_ID, command);
+            service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
 
             // Then
             verify(eventRepository).save(any(Event.class));
@@ -270,7 +272,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithCategories));
 
             // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("Category is required");
 
@@ -447,6 +449,35 @@ class EventRegistrationServiceTest {
 
             assertThat(event.findRegistration(registered)).isPresent();
             verify(eventRepository, never()).save(any(Event.class));
+        }
+
+        @Test
+        @DisplayName("the event names the acting user and the reason")
+        void eventCarriesActorAndReason() {
+            UserId coordinator = UserId.newId();
+            event.clearDomainEvents();
+
+            service.unregisterMember(eventId, registered, "Nemoc", coordinator);
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberUnregisteredFromEventEvent.class, e -> {
+                        assertThat(e.actor()).isEqualTo(coordinator);
+                        assertThat(e.reason()).isEqualTo("Nemoc");
+                    });
+        }
+
+        @Test
+        @DisplayName("registering names the acting user on the event")
+        void registrationEventCarriesActor() {
+            UserId trainer = UserId.newId();
+            MemberId trainee = new MemberId(UUID.randomUUID());
+            event.clearDomainEvents();
+
+            service.registerMember(eventId, trainee,
+                    EventRegisterCommandBuilder.builder().siCardNumber("123456").build(), trainer);
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberRegisteredForEventEvent.class, e -> assertThat(e.actor()).isEqualTo(trainer));
         }
 
         @Test
@@ -639,7 +670,7 @@ class EventRegistrationServiceTest {
             actingAs(true);
             MemberId newcomer = new MemberId(UUID.randomUUID());
 
-            service.registerMember(eventId, newcomer, register());
+            service.registerMember(eventId, newcomer, register(), TEST_USER_ID);
             service.editRegistration(eventId, registered, edit());
             service.unregisterMember(eventId, registered, "Nemoc", UserId.newId());
 
@@ -652,7 +683,7 @@ class EventRegistrationServiceTest {
         void specificGrantHolderIsRefused() {
             actingAs(false);
 
-            assertThatThrownBy(() -> service.registerMember(eventId, new MemberId(UUID.randomUUID()), register()))
+            assertThatThrownBy(() -> service.registerMember(eventId, new MemberId(UUID.randomUUID()), register(), TEST_USER_ID))
                     .isInstanceOf(RegistrationNotOpenException.class);
             assertThatThrownBy(() -> service.editRegistration(eventId, registered, edit()))
                     .isInstanceOf(RegistrationNotOpenException.class);

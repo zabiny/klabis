@@ -126,7 +126,7 @@ class CalendarMyGroupsIntegrationTest {
     @DisplayName("my-schedule section lists the items of an event the member is registered for")
     void myScheduleSectionShowsRegisteredEvent() throws Exception {
         eventRegistration.registerMember(untaggedEvent.getId(), trainee.getId(),
-                EventRegisterCommandBuilder.builder().siCardNumber("111111").build());
+                EventRegisterCommandBuilder.builder().siCardNumber("111111").build(), trainee.getId().toUserId());
 
         listItems("mySchedule=true&myGroups=false&otherItems=false")
                 .andExpect(status().isOk())

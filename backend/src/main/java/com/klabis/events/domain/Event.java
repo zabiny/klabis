@@ -3,6 +3,8 @@ package com.klabis.events.domain;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.domain.KlabisAggregateRoot;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
+import com.klabis.common.users.UserId;
+import org.jspecify.annotations.Nullable;
 import com.klabis.events.*;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
@@ -208,8 +210,13 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
 
     @RecordBuilder
     public record UnregisterMember(
-            MemberId memberId
+            MemberId memberId,
+            @Nullable UserId actor,
+            @Nullable String reason
     ) {
+        public UnregisterMember(MemberId memberId) {
+            this(memberId, null, null);
+        }
     }
 
     @RecordBuilder
@@ -829,6 +836,11 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     }
 
     public void registerMember(MemberId memberId, RegisterCommand command, AllowedRegistrationWindow window) {
+        registerMember(memberId, command, window, null);
+    }
+
+    public void registerMember(MemberId memberId, RegisterCommand command, AllowedRegistrationWindow window,
+                               @Nullable UserId actor) {
         assertRegistrationsOpen(window);
 
         if (findRegistration(memberId).isPresent()) {
@@ -848,7 +860,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                         command.internalNote(), command.orisNote(), wantsToRentSi));
         registrations.add(registration);
 
-        registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL));
+        registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL, actor));
     }
 
     /**
@@ -870,7 +882,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                     new EventRegistration.CreateEventRegistration(memberId, command.siCardNumber(), categoryId,
                             false, false, null, command.orisNote(), command.wantsToRentSi()),
                     command.registeredAt()));
-            registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.SYNCHRONISATION));
+            registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.SYNCHRONISATION, null));
             return;
         }
 
@@ -946,7 +958,8 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
 
         registrations.remove(registration);
 
-        registerEvent(MemberUnregisteredFromEventEvent.fromAggregate(this, command.memberId(), UpdateOrigin.MANUAL));
+        registerEvent(MemberUnregisteredFromEventEvent.fromAggregate(this, command.memberId(), UpdateOrigin.MANUAL,
+                command.actor(), command.reason()));
     }
 
     public void editRegistration(MemberId memberId, EditRegistrationCommand command) {

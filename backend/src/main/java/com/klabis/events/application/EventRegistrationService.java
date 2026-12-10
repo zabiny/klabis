@@ -33,7 +33,8 @@ public class EventRegistrationService implements EventRegistrationPort {
     }
 
     @Override
-    public void registerMember(@NonNull EventId eventId, @NonNull MemberId memberId, Event.RegisterCommand command) {
+    public void registerMember(@NonNull EventId eventId, @NonNull MemberId memberId, Event.RegisterCommand command,
+                               @NonNull UserId actor) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
@@ -42,7 +43,7 @@ public class EventRegistrationService implements EventRegistrationPort {
             throw new MemberRegistrationBlockedException(memberId);
         }
 
-        event.registerMember(memberId, command, window);
+        event.registerMember(memberId, command, window, actor);
         eventRepository.save(event);
     }
 
@@ -56,7 +57,8 @@ public class EventRegistrationService implements EventRegistrationPort {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
-        event.unregisterMember(new Event.UnregisterMember(memberId), eligibility.windowFor(event));
+        event.unregisterMember(new Event.UnregisterMember(memberId, actor, StringUtils.hasText(reason) ? reason : null),
+                eligibility.windowFor(event));
         eventRepository.save(event);
     }
 

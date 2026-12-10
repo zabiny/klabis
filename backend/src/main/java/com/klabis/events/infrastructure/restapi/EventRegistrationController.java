@@ -88,7 +88,8 @@ class EventRegistrationController implements EventRegistrationsApi {
     public ResponseEntity<Void> registerForEvent(
             @PathVariable UUID eventId,
             @PathVariable UUID memberId,
-            RegisterEventRequest request) {
+            RegisterEventRequest request,
+            @ActingUser CurrentUserData currentUser) {
 
         Event.RegisterCommand command = new Event.RegisterCommand(
                 request.siCardNumber(),
@@ -98,7 +99,8 @@ class EventRegistrationController implements EventRegistrationsApi {
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
                 Boolean.TRUE.equals(request.wantsToRentSi()));
-        registrationService.registerMember(new EventId(eventId), new MemberId(memberId), command);
+        registrationService.registerMember(new EventId(eventId), new MemberId(memberId), command,
+                currentUser.userId());
 
         return ResponseEntity.created(
                 linkTo(methodOn(EventRegistrationsApi.class).getRegistration(memberId,

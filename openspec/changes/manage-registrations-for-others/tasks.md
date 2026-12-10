@@ -40,8 +40,8 @@ Implement after `place-members-in-training-groups-by-hand` and `complete-free-gr
 
 ## 7. Notification "Přihlášky někým jiným"
 
-- [ ] 7.1 Add `actor` to `MemberRegisteredForEventEvent` and `MemberUnregisteredFromEventEvent`, and `reason` to the unregister event (D5). Verify with domain and service tests that manual changes carry the acting user and synchronisation carries none.
-- [ ] 7.2 Notifications: one `NotificationTypeHandler` with listener, templates (feed, push without the reason, e-mail) and the settings row with push and e-mail on. Skip synchronisation, self and guardian-of-member. Write handler tests first: trainer registers an adult trainee; coordinator unregisters with a reason; guardian registers their child (nothing sent); member registers themself (nothing); trainer registers a minor (routed to guardians). Verify the settings page lists the row.
+- [x] 7.1 Add `actor` to `MemberRegisteredForEventEvent` and `MemberUnregisteredFromEventEvent`, and `reason` to the unregister event (D5). Verify with domain and service tests that manual changes carry the acting user and synchronisation carries none.
+- [x] 7.2 Notifications: one `NotificationTypeHandler` with listener, templates (feed, push without the reason, e-mail) and the settings row with push and e-mail on. Skip synchronisation, self and guardian-of-member. Write handler tests first: trainer registers an adult trainee; coordinator unregisters with a reason; guardian registers their child (nothing sent); member registers themself (nothing); trainer registers a minor (routed to guardians). Verify the settings page lists the row.
 
 ## 8. Wrap-up
 

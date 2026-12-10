@@ -15,7 +15,8 @@ import java.util.List;
 @PrimaryPort
 public interface EventRegistrationPort {
 
-    void registerMember(@NonNull EventId eventId, @NonNull MemberId memberId, Event.RegisterCommand command);
+    void registerMember(@NonNull EventId eventId, @NonNull MemberId memberId, Event.RegisterCommand command,
+                        @NonNull UserId actor);
 
     void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId, @Nullable String reason,
                           @NonNull UserId actor);

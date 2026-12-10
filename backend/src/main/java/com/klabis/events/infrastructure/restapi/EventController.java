@@ -615,7 +615,7 @@ class EventAffordanceSupport {
                                                      boolean unregisterReasonRequired) {
         return switch (action) {
             case REGISTER -> klabisAffordWithOptions(
-                    methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null),
+                    methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null, null),
                     categoryOptions);
             case EDIT -> klabisAffordWithOptions(
                     methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null),
