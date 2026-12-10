@@ -1748,4 +1748,24 @@ describe('EventDetailPage', () => {
             expect(screen.queryByTestId(/^sync-status-/)).not.toBeInTheDocument();
         });
     });
+    describe('roll-call link', () => {
+        it('offers Prezenčka when event._links.rollCall is present', () => {
+            const data = mockEventDetailData({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1'},
+                    rollCall: {href: 'http://localhost:8443/api/events/1/roll-call'},
+                },
+            });
+            renderPage(createMockPageData(data));
+
+            expect(screen.getByRole('link', {name: labels.buttons.rollCall}))
+                .toHaveAttribute('href', '/events/1/roll-call');
+        });
+
+        it('does not offer Prezenčka without the rollCall link', () => {
+            renderPage(createMockPageData(mockEventDetailData()));
+
+            expect(screen.queryByRole('link', {name: labels.buttons.rollCall})).not.toBeInTheDocument();
+        });
+    });
 });

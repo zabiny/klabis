@@ -1,0 +1,110 @@
+import {type ReactElement, useState} from 'react';
+import {Link, useParams} from 'react-router-dom';
+import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
+import {useHalCollection} from '../../hooks/useHalCollection.ts';
+import {Skeleton} from '../../components/UI';
+import {ErrorPage} from '../ErrorPage.tsx';
+import {labels} from '../../localization';
+import {describeError} from '../../localization/describeError.ts';
+import {useToast} from '../../contexts/toastContext.ts';
+import {halResource} from '../../api/halResource.ts';
+import {toHref} from '../../api/hateoas.ts';
+import type {GetEventResource, GetRollCallItemResource} from '../../api';
+
+const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement => {
+    const {addToast} = useToast();
+    const {mutate} = useAuthorizedMutation({method: 'PUT'});
+    const [override, setOverride] = useState<boolean | undefined>(undefined);
+
+    const markPresence = halResource(item).template('markPresence');
+    const checked = override ?? item.present ?? false;
+    const name = `${item.firstName ?? ''} ${item.lastName ?? ''}`.trim();
+
+    const handleChange = (present: boolean) => {
+        if (!markPresence?.href) return;
+        setOverride(present);
+        mutate({url: markPresence.href, data: {present}}, {
+            onError: (error) => {
+                setOverride(undefined);
+                addToast(describeError(error), 'error');
+            },
+        });
+    };
+
+    return (
+        <tr className="even:bg-bg-secondary">
+            <td className="border border-border px-3 py-2">{item.firstName}</td>
+            <td className="border border-border px-3 py-2">{item.lastName}</td>
+            <td className="border border-border px-3 py-2">{item.telephone ?? labels.ui.notProvided}</td>
+            <td className="border border-border px-3 py-2">
+                <input
+                    type="checkbox"
+                    className="w-5 h-5"
+                    aria-label={labels.ui.rollCallPresence(name)}
+                    checked={checked}
+                    disabled={!markPresence}
+                    onChange={(e) => handleChange(e.target.checked)}
+                />
+            </td>
+        </tr>
+    );
+};
+
+export const RollCallPage = (): ReactElement => {
+    const {id: eventId} = useParams<{ id: string }>();
+
+    const {data: eventData, isLoading: eventLoading, error: eventError} =
+        useAuthorizedQuery<GetEventResource>(`/api/events/${eventId}`);
+
+    const rollCallLink = eventData?._links?.rollCall;
+    const rollCallUrl = rollCallLink ? toHref(rollCallLink) : undefined;
+
+    const {items, isLoading: listLoading, error: listError} =
+        useHalCollection<GetRollCallItemResource>(rollCallUrl);
+
+    if (eventLoading || listLoading) {
+        return <Skeleton/>;
+    }
+
+    const error = eventError ?? listError;
+    if (error) {
+        return <ErrorPage error={error}/>;
+    }
+
+    if (eventData && !rollCallUrl) {
+        return <ErrorPage error={{status: 403}}/>;
+    }
+
+    return (
+        <div className="flex flex-col gap-6">
+            <div>
+                <Link to={`/events/${eventId}`} className="text-sm text-primary hover:text-primary-light">
+                    {labels.ui.backToList}
+                </Link>
+            </div>
+
+            <div>
+                <h1 className="text-2xl font-bold text-text-primary">{labels.sections.rollCall}</h1>
+                {eventData?.name && <p className="text-text-secondary">{eventData.name}</p>}
+            </div>
+
+            <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm">
+                    <thead>
+                    <tr className="bg-bg-secondary">
+                        <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.firstName}</th>
+                        <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.lastName}</th>
+                        <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.phone}</th>
+                        <th className="border border-border px-3 py-2 text-left font-semibold">{labels.buttons.rollCall}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {items.map((item) => (
+                        <RollCallRow key={item.memberId} item={item}/>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+};

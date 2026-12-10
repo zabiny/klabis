@@ -16,9 +16,9 @@
 
 ## 3. Roll-call
 
-- [ ] 3.1 Domain (D1, D2): `EventRegistration.present`, `Event.markPresence`, `isRollCallUsed` and `participationOf`. Write failing tests first: presence refused before the event date and for excused registrations; allowed on FINISHED events; the four participation states including "roll-call used" after the first check and back to unused after the last uncheck. Make them pass.
-- [ ] 3.2 API: `getRollCall` and `markPresence` with effective telephones from the members module, link `rollCall` on the event detail for the D4 holders from the event date on. Write failing `@WebMvcTest`s for coordinator, registrations manager, trainer (refused) and the hidden link before the event. Make them pass.
-- [ ] 3.3 Frontend: "Prezenčka" page with name, telephone and a checkbox that saves on change and reverts with an error when the save fails. Verify with component tests; run `npm run lint` and `npm run build`.
+- [x] 3.1 Domain (D1, D2): `EventRegistration.present`, `Event.markPresence`, `isRollCallUsed` and `participationOf`. Write failing tests first: presence refused before the event date and for excused registrations; allowed on FINISHED events; the four participation states including "roll-call used" after the first check and back to unused after the last uncheck. Make them pass.
+- [x] 3.2 API: `getRollCall` and `markPresence` with effective telephones from the members module, link `rollCall` on the event detail for the D4 holders from the event date on. Write failing `@WebMvcTest`s for coordinator, registrations manager, trainer (refused) and the hidden link before the event. Make them pass.
+- [x] 3.3 Frontend: "Prezenčka" page with name, telephone and a checkbox that saves on change and reverts with an error when the save fails. Verify with component tests; run `npm run lint` and `npm run build`.
 - [ ] 3.4 E2E: the coordinator checks a member on the event day and the check is still there after reload. Verify by running the scenario locally.
 
 ## 4. "Seznam přihlášených"
