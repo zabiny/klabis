@@ -970,6 +970,50 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         registerEvent(RegistrationEditedEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL));
     }
 
+    public void excuseRegistration(MemberId memberId, ExcuseReason reason, LocalDate today) {
+        assertExcuseWindowOpen(today);
+        EventRegistration current = findRegistration(memberId)
+                .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
+
+        registrations.remove(current);
+        registrations.add(current.excused(new Excuse(reason, Instant.now())));
+    }
+
+    public void withdrawExcuse(MemberId memberId, LocalDate today) {
+        assertExcuseWindowOpen(today);
+        EventRegistration current = findRegistration(memberId)
+                .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
+
+        registrations.remove(current);
+        registrations.add(current.withoutExcuse());
+    }
+
+    /**
+     * An excuse replaces unregistering once registrations have closed, and stays possible through the event day.
+     */
+    public boolean isExcuseWindowOpen(LocalDate today) {
+        return excuseWindowViolation(today).isEmpty();
+    }
+
+    private void assertExcuseWindowOpen(LocalDate today) {
+        excuseWindowViolation(today).ifPresent(violation -> {
+            throw violation;
+        });
+    }
+
+    private Optional<ExcuseNotAllowedException> excuseWindowViolation(LocalDate today) {
+        if (status != EventStatus.ACTIVE) {
+            return Optional.of(ExcuseNotAllowedException.eventNotActive());
+        }
+        if (today.isAfter(eventDate)) {
+            return Optional.of(ExcuseNotAllowedException.afterEventDate());
+        }
+        if (registrationsOpenViolation(today).isEmpty()) {
+            return Optional.of(ExcuseNotAllowedException.beforeDeadline());
+        }
+        return Optional.empty();
+    }
+
     private void assertRegistrationsOpen() {
         registrationsOpenViolation().ifPresent(violation -> {
             throw violation;
@@ -977,10 +1021,13 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     }
 
     private Optional<RegistrationNotOpenException> registrationsOpenViolation() {
+        return registrationsOpenViolation(LocalDate.now());
+    }
+
+    private Optional<RegistrationNotOpenException> registrationsOpenViolation(LocalDate today) {
         if (status != EventStatus.ACTIVE) {
             return Optional.of(RegistrationNotOpenException.eventNotActive());
         }
-        LocalDate today = LocalDate.now();
         if (!registrationDeadlines.registrationsOpen(today)) {
             return Optional.of(RegistrationNotOpenException.deadlinePassed());
         }

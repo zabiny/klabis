@@ -2,10 +2,10 @@
 
 ## 1. Excuse after the deadline
 
-- [ ] 1.1 Domain (D1): `Excuse`, `ExcuseReason`, `EventRegistration.excuse`, `Event.excuseRegistration` and `withdrawExcuse` with their timing invariants. Write failing domain tests first: excuse after the deadline and on the event day succeeds; before the deadline, after the event day and for a non-ACTIVE event it is refused; withdrawal clears it; a blank reason is refused. Make them pass.
-- [ ] 1.2 Persistence: Flyway migration for `excuse_reason`, `excused_at` and `present`, memento mapping. Verify with a repository test that the excuse survives a reload, and with an ORIS synchronisation test that an update from ORIS keeps the excuse (D3).
-- [ ] 1.3 API (D4): write the `excuseRegistration` and `withdrawExcuse` operations in `events.yaml` (klabis-api-spec skill), regenerate, add `EXCUSE` and `WITHDRAW_EXCUSE` to `RegistrationEligibility` and the affordances on registration rows and the detail. Write failing `@WebMvcTest`s first for the member, a guardian, a trainer, the coordinator and an unrelated member (refused). Make them pass.
-- [ ] 1.4 Frontend: "Omluvit" with a required reason and "Zrušit omluvenku" on the registration row and the registration detail. Verify with component tests; run `npm run lint` and `npm run build`.
+- [x] 1.1 Domain (D1): `Excuse`, `ExcuseReason`, `EventRegistration.excuse`, `Event.excuseRegistration` and `withdrawExcuse` with their timing invariants. Write failing domain tests first: excuse after the deadline and on the event day succeeds; before the deadline, after the event day and for a non-ACTIVE event it is refused; withdrawal clears it; a blank reason is refused. Make them pass.
+- [x] 1.2 Persistence: Flyway migration for `excuse_reason`, `excused_at` and `present`, memento mapping. Verify with a repository test that the excuse survives a reload, and with an ORIS synchronisation test that an update from ORIS keeps the excuse (D3).
+- [x] 1.3 API (D4): write the `excuseRegistration` and `withdrawExcuse` operations in `events.yaml` (klabis-api-spec skill), regenerate, add `EXCUSE` and `WITHDRAW_EXCUSE` to `RegistrationEligibility` and the affordances on registration rows and the detail. Write failing `@WebMvcTest`s first for the member, a guardian, a trainer, the coordinator and an unrelated member (refused). Make them pass.
+- [x] 1.4 Frontend: "Omluvit" with a required reason and "Zrušit omluvenku" on the registration row and the registration detail. Verify with component tests; run `npm run lint` and `npm run build`.
 
 ## 2. Excused members in the registrations list and the accommodation list
 

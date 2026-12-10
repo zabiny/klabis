@@ -2,6 +2,8 @@ package com.klabis.events.infrastructure.jdbc;
 
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.Excuse;
+import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.EventRegistrationCreateEventRegistrationBuilder;
 import com.klabis.events.domain.RegistrationNote;
 import com.klabis.members.MemberId;
@@ -59,6 +61,15 @@ class EventRegistrationMemento {
     @Column("missing_in_oris")
     private boolean missingInOris;
 
+    @Column("excuse_reason")
+    private String excuseReason;
+
+    @Column("excused_at")
+    private Instant excusedAt;
+
+    @Column("present")
+    private boolean present;
+
     /**
      * Default constructor required by Spring Data JDBC.
      */
@@ -86,6 +97,9 @@ class EventRegistrationMemento {
         memento.internalNote = RegistrationNote.textOrNull(registration.internalNote());
         memento.orisNote = RegistrationNote.textOrNull(registration.orisNote());
         memento.missingInOris = registration.missingInOris();
+        memento.excuseReason = registration.excuse() != null ? registration.excuse().reason().value() : null;
+        memento.excusedAt = registration.excuse() != null ? registration.excuse().excusedAt() : null;
+        memento.present = registration.present();
 
         return memento;
     }
@@ -107,7 +121,9 @@ class EventRegistrationMemento {
                         .internalNote(RegistrationNote.ofNullable(this.internalNote))
                         .orisNote(RegistrationNote.ofNullable(this.orisNote))
                         .build(),
-                this.missingInOris);
+                this.missingInOris,
+                this.excuseReason != null ? new Excuse(ExcuseReason.of(this.excuseReason), this.excusedAt) : null,
+                this.present);
     }
 
     // Package-private getters for Spring Data JDBC
@@ -145,5 +161,17 @@ class EventRegistrationMemento {
 
     boolean isMissingInOris() {
         return missingInOris;
+    }
+
+    String getExcuseReason() {
+        return excuseReason;
+    }
+
+    Instant getExcusedAt() {
+        return excusedAt;
+    }
+
+    boolean isPresent() {
+        return present;
     }
 }

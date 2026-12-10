@@ -81,6 +81,8 @@ paths:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registrations'
   /api/events/{eventId}/registrations/{memberId}:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registrations~1{memberId}'
+  /api/events/{eventId}/registrations/{memberId}/excuse:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registrations~1{memberId}~1excuse'
   /api/category-presets:
     $ref: './events.yaml#/paths/~1api~1category-presets'
   /api/category-presets/{id}:

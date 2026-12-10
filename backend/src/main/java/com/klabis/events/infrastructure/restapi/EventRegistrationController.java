@@ -14,6 +14,7 @@ import com.klabis.events.application.RegistrationAction;
 import com.klabis.events.application.RegistrationEligibility;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationNotFoundException;
 import com.klabis.events.domain.RegistrationNote;
 import com.klabis.events.domain.RegistrationSyncId;
@@ -114,6 +115,26 @@ class EventRegistrationController implements EventRegistrationsApi {
         );
         registrationService.editRegistration(new EventId(eventId), new MemberId(memberId), command);
 
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> excuseRegistration(
+            @PathVariable UUID eventId,
+            @PathVariable UUID memberId,
+            ExcuseRegistrationRequest request) {
+
+        registrationService.excuseRegistration(new EventId(eventId), new MemberId(memberId),
+                ExcuseReason.of(request.reason()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> withdrawExcuse(
+            @PathVariable UUID eventId,
+            @PathVariable UUID memberId) {
+
+        registrationService.withdrawExcuse(new EventId(eventId), new MemberId(memberId));
         return ResponseEntity.noContent().build();
     }
 
@@ -250,7 +271,8 @@ class RegistrationSummaryPostprocessor
                 .ifPresent(selfLinkBuilder -> {
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, view.memberId()), event, view.memberId(),
-                            List.of(RegistrationAction.EDIT)));
+                            List.of(RegistrationAction.EDIT, RegistrationAction.EXCUSE,
+                                    RegistrationAction.WITHDRAW_EXCUSE)));
                 });
 
         RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), view.memberId());
@@ -301,7 +323,8 @@ class RegistrationDetailsPostprocessor
                 .ifPresent(selfLinkBuilder -> {
                     List<RegistrationAction> rendered = view.prefill()
                             ? List.of(RegistrationAction.REGISTER)
-                            : List.of(RegistrationAction.EDIT, RegistrationAction.UNREGISTER);
+                            : List.of(RegistrationAction.EDIT, RegistrationAction.UNREGISTER, RegistrationAction.EXCUSE,
+                                    RegistrationAction.WITHDRAW_EXCUSE);
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, memberId), event, memberId, rendered));
                 });

@@ -17,6 +17,7 @@ import com.klabis.events.domain.DuplicateRegistrationException;
 import com.klabis.events.domain.EventNotUpdatableException;
 import com.klabis.events.domain.EventStatus;
 import com.klabis.events.domain.EventTypeInUseException;
+import com.klabis.events.domain.ExcuseNotAllowedException;
 import com.klabis.events.domain.EventTypeNameAlreadyExistsException;
 import com.klabis.events.domain.EventTypeNotFoundException;
 import com.klabis.events.domain.InvalidEventStatusTransitionException;
@@ -111,6 +112,9 @@ class EventsErrorTypesTest {
         assertError(RegistrationNotOpenException.deadlinePassed(), "registration-deadline-passed", null, Map.of());
         assertError(RegistrationNotOpenException.eventStarted(), "registration-closed-after-event-date", null,
                 Map.of());
+        assertError(ExcuseNotAllowedException.eventNotActive(), "excuse-event-not-active", null, Map.of());
+        assertError(ExcuseNotAllowedException.beforeDeadline(), "excuse-before-registration-deadline", null, Map.of());
+        assertError(ExcuseNotAllowedException.afterEventDate(), "excuse-after-event-date", null, Map.of());
         assertError(new SiCardRentalNotAllowedException(), "si-card-rental-not-allowed", "wantsToRentSi", Map.of());
         assertError(new SiCardNumberRequiredException(), "si-card-number-required", "siCardNumber", Map.of());
         assertError(new InvalidEventStatusTransitionException(EventStatus.DRAFT, EventStatus.FINISHED),

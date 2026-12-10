@@ -21,6 +21,9 @@ export interface EventRegistrationDialogProps {
     onChanged?: () => void;
 }
 
+const EXCUSE_TEMPLATE_NAMES = ['excuseRegistration', 'withdrawExcuse'] as const;
+type ExcuseTemplateName = typeof EXCUSE_TEMPLATE_NAMES[number];
+
 const MODE_PRESENTATION: Record<RegistrationDialogMode, {title: string; Icon: LucideIcon}> = {
     new: {title: labels.dialogTitles.registerForEvent, Icon: UserPlus},
     view: {title: labels.dialogTitles.registrationDetail, Icon: FileText},
@@ -36,9 +39,11 @@ export const EventRegistrationDialog = ({
 
     const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
     const [confirmingUnregister, setConfirmingUnregister] = useState(false);
+    const [excuseAction, setExcuseAction] = useState<ExcuseTemplateName | null>(null);
     useEffect(() => {
         setServerFieldErrors({});
         setConfirmingUnregister(false);
+        setExcuseAction(null);
     }, [registration?.href]);
 
     const transportProp = template?.properties.find(prop => prop.name === 'wantsSharedTransport');
@@ -105,9 +110,26 @@ export const EventRegistrationDialog = ({
     const unregisterTemplate = mode === 'edit' ? prefillData?._templates?.unregisterFromEvent : undefined;
     const showUnregisterConfirmation = confirmingUnregister && unregisterTemplate !== undefined;
 
+    const excuseTemplates = {
+        excuseRegistration: prefillData?._templates?.excuseRegistration,
+        withdrawExcuse: prefillData?._templates?.withdrawExcuse,
+    };
+    const activeExcuseTemplate = excuseAction ? excuseTemplates[excuseAction] : undefined;
+
+    const excuseButtons = (
+        <>
+            {EXCUSE_TEMPLATE_NAMES.map(name => excuseTemplates[name] && (
+                <Button key={name} type="button" variant="secondary" onClick={() => setExcuseAction(name)}>
+                    {labels.templates[name]}
+                </Button>
+            ))}
+        </>
+    );
+
     const handleClose = () => {
         setServerFieldErrors({});
         setConfirmingUnregister(false);
+        setExcuseAction(null);
         onClose();
     };
 
@@ -159,6 +181,7 @@ export const EventRegistrationDialog = ({
             {hasInternalNote && helpers.renderField('internalNote')}
             {hasOrisNote && helpers.renderField('orisNote')}
             <div className="mt-2 flex items-center gap-3 border-t border-border pt-4">
+                {excuseButtons}
                 {unregisterTemplate && (
                     <Button type="button" variant="danger" onClick={() => setConfirmingUnregister(true)}>
                         {labels.buttons.unregister}
@@ -178,9 +201,11 @@ export const EventRegistrationDialog = ({
             onClose={handleClose}
             closeOnBackdropClick={true}
             size="lg"
-            title={showUnregisterConfirmation
-                ? getDialogTitleLabel('unregisterFromEvent')
-                : dialogTitle}
+            title={activeExcuseTemplate && excuseAction
+                ? getDialogTitleLabel(excuseAction)
+                : showUnregisterConfirmation
+                    ? getDialogTitleLabel('unregisterFromEvent')
+                    : dialogTitle}
             headerIcon={<HeaderIcon className="h-5 w-5 text-primary"/>}
             context={!isLoading && eventContext
                 ? <RegistrationContext event={eventContext}/>
@@ -188,6 +213,18 @@ export const EventRegistrationDialog = ({
         >
             {isLoading ? (
                 <DialogSkeleton/>
+            ) : activeExcuseTemplate && excuseAction ? (
+                <HalFormDisplay
+                    // distinct key: otherwise Formik keeps the edit form values and they leak into the excuse payload
+                    key={excuseAction}
+                    template={activeExcuseTemplate}
+                    templateName={excuseAction}
+                    resourceData={{}}
+                    resourceUrl={activeExcuseTemplate.target ?? registration.href}
+                    onClose={handleClose}
+                    onSubmitSuccess={() => onChanged?.()}
+                    navigateOnSuccess={false}
+                />
             ) : error && !showUnregisterConfirmation ? (
                 <Alert severity="error">{labels.events.registrationModal.prefillLoadError}</Alert>
             ) : showUnregisterConfirmation ? (
@@ -207,6 +244,7 @@ export const EventRegistrationDialog = ({
                     eventContext={eventContext}
                     onClose={handleClose}
                     syncLink={prefillData._links?.sync}
+                    actions={excuseButtons}
                 />
             ) : missingAffordance || !filteredTemplate ? (
                 <Alert severity="error">{labels.events.registrationModal.noRegistrationAffordance}</Alert>
@@ -237,7 +275,8 @@ export const EventRegistrationDialog = ({
 
 const hasText = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
 
-function ReadOnlyRegistration({registration, memberName, eventContext, onClose, syncLink}: {
+function ReadOnlyRegistration({registration, memberName, eventContext, onClose, syncLink, actions}: {
+    actions?: ReactElement;
     syncLink?: HalResourceLinks;
     registration: Record<string, unknown>;
     memberName: string;
@@ -276,7 +315,8 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                     <DetailRow label={getFieldLabel('orisNote')}>{String(registration.orisNote)}</DetailRow>
                 )}
             </dl>
-            <div className="mt-2 flex items-center justify-end border-t border-border pt-4">
+            <div className="mt-2 flex items-center justify-end gap-3 border-t border-border pt-4">
+                {actions}
                 <Button variant="secondary" onClick={onClose}>{labels.buttons.close}</Button>
             </div>
         </div>

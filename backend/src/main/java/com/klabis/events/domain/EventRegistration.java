@@ -49,6 +49,8 @@ public class EventRegistration {
     private final RegistrationNote orisNote;
     private final boolean wantsToRentSi;
     private final boolean missingInOris;
+    private final Excuse excuse;
+    private final boolean present;
 
     /**
      * Private constructor for creating EventRegistration instances.
@@ -63,7 +65,7 @@ public class EventRegistration {
     private EventRegistration(UUID id, MemberId memberId, SiCardNumber siCardNumber, EventCategoryId categoryId,
                               Instant registeredAt, boolean wantsSharedTransport, boolean wantsSharedAccommodation,
                               RegistrationNote internalNote, RegistrationNote orisNote,
-                              boolean wantsToRentSi, boolean missingInOris) {
+                              boolean wantsToRentSi, boolean missingInOris, Excuse excuse, boolean present) {
         this.id = id;
         this.memberId = memberId;
         this.siCardNumber = siCardNumber;
@@ -75,6 +77,8 @@ public class EventRegistration {
         this.orisNote = orisNote;
         this.wantsToRentSi = wantsToRentSi;
         this.missingInOris = missingInOris;
+        this.excuse = excuse;
+        this.present = present;
     }
 
     /**
@@ -109,6 +113,8 @@ public class EventRegistration {
                 command.internalNote(),
                 command.orisNote(),
                 command.wantsToRentSi(),
+                false,
+                null,
                 false
         );
     }
@@ -120,9 +126,14 @@ public class EventRegistration {
      */
     public static EventRegistration reconstruct(UUID id, Instant registeredAt, CreateEventRegistration data,
                                                 boolean missingInOris) {
+        return reconstruct(id, registeredAt, data, missingInOris, null, false);
+    }
+
+    public static EventRegistration reconstruct(UUID id, Instant registeredAt, CreateEventRegistration data,
+                                                boolean missingInOris, Excuse excuse, boolean present) {
         return new EventRegistration(id, data.memberId(), data.siCardNumber(), data.categoryId(), registeredAt,
                 data.wantsSharedTransport(), data.wantsSharedAccommodation(), data.internalNote(), data.orisNote(),
-                data.wantsToRentSi(), missingInOris);
+                data.wantsToRentSi(), missingInOris, excuse, present);
     }
 
     public EventRegistration withChanges(Event.EditRegistrationCommand changes) {
@@ -147,11 +158,24 @@ public class EventRegistration {
                 wantsToRentSi, missingInOris);
     }
 
+    /**
+     * An excused registration is never present, so the presence mark is dropped.
+     */
+    EventRegistration excused(Excuse excuse) {
+        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, wantsSharedTransport,
+                wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, excuse, false);
+    }
+
+    EventRegistration withoutExcuse() {
+        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, wantsSharedTransport,
+                wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, null, present);
+    }
+
     private EventRegistration copy(SiCardNumber siCardNumber, EventCategoryId categoryId, boolean wantsSharedTransport,
                                    boolean wantsSharedAccommodation, RegistrationNote internalNote,
                                    RegistrationNote orisNote, boolean wantsToRentSi, boolean missingInOris) {
         return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, wantsSharedTransport,
-                wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris);
+                wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, excuse, present);
     }
 
     // ========== Getters ==========
@@ -198,6 +222,14 @@ public class EventRegistration {
 
     public boolean missingInOris() {
         return missingInOris;
+    }
+
+    public Excuse excuse() {
+        return excuse;
+    }
+
+    public boolean present() {
+        return present;
     }
 
     // ========== Object Methods ==========

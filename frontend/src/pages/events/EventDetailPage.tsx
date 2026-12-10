@@ -8,6 +8,7 @@ import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
+import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {HalRouteProvider, HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
 import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {TableCell} from '../../components/KlabisTable';
@@ -27,7 +28,7 @@ import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
-import {Banknote, Check, Download, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, XCircle} from 'lucide-react';
+import {Banknote, Check, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
@@ -77,18 +78,22 @@ interface RegistrationsTableProps {
 }
 
 const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionDialog}: RegistrationsTableProps): ReactElement => {
+    const excuseDialog = useTemplateDialog({size: 'md'});
+
     const renderActionsCell = ({item: registration}: TableCellRenderProps<RegistrationData>) => {
         const actions = halResource(registration);
         const editAction = actions.template('editRegistration');
         const accountAction = actions.link('recordTransaction');
         const registrationAction = actions.link('self');
         const syncAction = actions.link('sync');
+        const excuseAction = actions.template('excuseRegistration');
+        const withdrawExcuseAction = actions.template('withdrawExcuse');
 
         const rowAction = editAction
             ? {label: labels.templates.editRegistration, Icon: Pencil}
             : {label: labels.templates.showRegistrationDetail, Icon: Eye};
 
-        const hasAnyAction = registrationAction || accountAction || syncAction;
+        const hasAnyAction = registrationAction || accountAction || syncAction || excuseAction || withdrawExcuseAction;
         if (!hasAnyAction) return null;
 
         return (
@@ -121,51 +126,82 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                         <rowAction.Icon className="w-4 h-4"/>
                     </Button>
                 )}
+                {excuseAction && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={labels.templates.excuseRegistration}
+                        title={labels.templates.excuseRegistration}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            excuseDialog.open(excuseAction);
+                        }}
+                    >
+                        <FileX className="w-4 h-4"/>
+                    </Button>
+                )}
+                {withdrawExcuseAction && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={labels.templates.withdrawExcuse}
+                        title={labels.templates.withdrawExcuse}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            excuseDialog.open(withdrawExcuseAction);
+                        }}
+                    >
+                        <Undo2 className="w-4 h-4"/>
+                    </Button>
+                )}
                 {syncAction && <SyncStatusIndicator syncLink={syncAction.link} mode="icon"/>}
             </div>
         );
     };
 
     return (
-        <HalEmbeddedTable<RegistrationData> hideEmptyColumns defaultOrderBy="registrationTime">
-            <TableCell column="firstName" sortable>{labels.fields.firstName}</TableCell>
-            <TableCell<RegistrationData>
-                column="lastName"
-                sortable
-                dataRender={({value, item}) => (
-                    <span className="inline-flex flex-wrap items-center gap-2">
-                        {value as string}
-                        {item.missingInOris === true && (
-                            <Badge variant="warning">{labels.events.missingInOris}</Badge>
-                        )}
-                    </span>
-                )}
-            >{labels.fields.lastName}</TableCell>
-            {event.categories && event.categories.length > 0 && (
-                <TableCell
-                    column="category"
+        <>
+            <HalEmbeddedTable<RegistrationData> hideEmptyColumns defaultOrderBy="registrationTime">
+                <TableCell column="firstName" sortable>{labels.fields.firstName}</TableCell>
+                <TableCell<RegistrationData>
+                    column="lastName"
                     sortable
-                    dataRender={({value}) => {
-                        const category = value as EventCategory | null | undefined;
-                        return category?.name ?? labels.ui.notProvided;
-                    }}
-                >{labels.fields.categories}</TableCell>
-            )}
-            {event.sharedTransportEnabled && (
-                <TableCell
-                    column="wantsSharedTransport"
-                    dataRender={({value}) => renderYesNo(value)}
-                >{labels.fields.sharedTransportEnabled}</TableCell>
-            )}
-            {event.sharedAccommodationEnabled && (
-                <TableCell
-                    column="wantsSharedAccommodation"
-                    dataRender={({value}) => renderYesNo(value)}
-                >{labels.fields.sharedAccommodationEnabled}</TableCell>
-            )}
-            <TableCell column="registrationTime" sortable dataRender={({value}) => formatDateTime(value as string)}>{labels.tables.registeredAt}</TableCell>
-            <TableCell column="_actions" dataRender={renderActionsCell} alwaysVisible>{labels.tables.actions}</TableCell>
-        </HalEmbeddedTable>
+                    dataRender={({value, item}) => (
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                            {value as string}
+                            {item.missingInOris === true && (
+                                <Badge variant="warning">{labels.events.missingInOris}</Badge>
+                            )}
+                        </span>
+                    )}
+                >{labels.fields.lastName}</TableCell>
+                {event.categories && event.categories.length > 0 && (
+                    <TableCell
+                        column="category"
+                        sortable
+                        dataRender={({value}) => {
+                            const category = value as EventCategory | null | undefined;
+                            return category?.name ?? labels.ui.notProvided;
+                        }}
+                    >{labels.fields.categories}</TableCell>
+                )}
+                {event.sharedTransportEnabled && (
+                    <TableCell
+                        column="wantsSharedTransport"
+                        dataRender={({value}) => renderYesNo(value)}
+                    >{labels.fields.sharedTransportEnabled}</TableCell>
+                )}
+                {event.sharedAccommodationEnabled && (
+                    <TableCell
+                        column="wantsSharedAccommodation"
+                        dataRender={({value}) => renderYesNo(value)}
+                    >{labels.fields.sharedAccommodationEnabled}</TableCell>
+                )}
+                <TableCell column="registrationTime" sortable dataRender={({value}) => formatDateTime(value as string)}>{labels.tables.registeredAt}</TableCell>
+                <TableCell column="_actions" dataRender={renderActionsCell} alwaysVisible>{labels.tables.actions}</TableCell>
+            </HalEmbeddedTable>
+            {excuseDialog.dialog}
+        </>
     );
 };
 

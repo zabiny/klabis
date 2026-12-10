@@ -231,6 +231,9 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/event-not-active-for-registration': () => 'Na tuto akci se nelze přihlásit, protože není aktivní.',
     '/errors/registration-deadline-passed': () => 'Termín přihlášek na tuto akci již vypršel.',
     '/errors/registration-closed-after-event-date': () => 'Přihlášky na akci jsou uzavřeny, protože akce již proběhla.',
+    '/errors/excuse-event-not-active': () => 'Omluvit se lze jen z aktivní akce.',
+    '/errors/excuse-before-registration-deadline': () => 'Před koncem termínu přihlášek se nelze omluvit, odhlaste se z akce.',
+    '/errors/excuse-after-event-date': () => 'Po dni konání akce se již nelze omluvit.',
     '/errors/si-card-rental-not-allowed': () => 'Půjčení SI čipu není u této akce možné.',
     '/errors/si-card-number-required': () => 'Vyplňte číslo SI čipu.',
     '/errors/invalid-event-status-transition': ({from, to}) => {
@@ -503,6 +506,8 @@ export const labels = {
         discoverOrisRegistrations: 'Načíst přihlášky z ORIS',
         editRegistration: 'Upravit přihlášku',
         showRegistrationDetail: 'Detail',
+        excuseRegistration: 'Omluvit',
+        withdrawExcuse: 'Zrušit omluvenku',
         updateEvent: 'Upravit',
         changeEventTags: 'Upravit štítky',
         changeCalendarItemTags: 'Upravit štítky',
@@ -587,6 +592,8 @@ export const labels = {
         unregisterFromEvent: 'Odhlásit se z akce',
         discoverOrisRegistrations: 'Načtení přihlášek z ORIS',
         editRegistration: 'Upravit přihlášku',
+        excuseRegistration: 'Omluvit z akce',
+        withdrawExcuse: 'Zrušit omluvenku',
         registrationDetail: 'Detail přihlášky',
         suspendMember: 'Ukončení členství',
         resumeMember: 'Reaktivace člena',
@@ -1350,6 +1357,7 @@ export function getFieldLabel(fieldName: string, formOverrides?: Record<string, 
 const templateFieldPrompts: Record<string, Record<string, string>> = {
     suspendMember: {reason: 'Důvod', note: 'Poznámka'},
     rejectInvitation: {reason: 'Důvod odmítnutí (volitelné)'},
+    excuseRegistration: {reason: 'Důvod omluvy'},
 };
 
 export function withTemplateFieldPrompts<T extends {properties: Array<{name: string; prompt?: string}>}>(

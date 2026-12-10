@@ -511,6 +511,10 @@ class EventAffordanceSupport {
                     categoryOptions);
             case UNREGISTER -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value()));
+            case EXCUSE -> klabisAfford(
+                    methodOn(EventRegistrationsApi.class).excuseRegistration(eventId, memberId.value(), null));
+            case WITHDRAW_EXCUSE -> klabisAfford(
+                    methodOn(EventRegistrationsApi.class).withdrawExcuse(eventId, memberId.value()));
         };
     }
 
