@@ -794,6 +794,11 @@ paths:
             registrations:
               operation: listRegistrations
               description: Present for events not in DRAFT status
+            registrationManagement:
+              operation: getRegistrationManagement
+              description: |
+                Present when the caller may currently register, edit or unregister a member other than
+                themself on this event
             categoryPresets:
               operation: listPresets
               description: Category presets offered by the event form
@@ -1423,6 +1428,50 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{eventId}/registration-management:
+    get:
+      operationId: getRegistrationManagement
+      tags: [EventRegistrations]
+      summary: Registration management table of an event
+      description: |
+        Rows for the members the caller manages on the event: every active member for the registrations
+        manager (EVENTS:REGISTER_MEMBER over all members) and the coordinators of the event
+        (EVENTS:MANAGE_REGISTRATIONS over the event), otherwise the active members over which the caller
+        holds EVENTS:REGISTER_MEMBER, the caller included. Answers 403 when the caller manages nobody but
+        themself. Rows are sorted by last name.
+      security:
+        - KlabisAuth: [EVENTS]
+      # Not guarded declaratively: a holder of EVENTS:REGISTER_MEMBER over specific members (guardian, trainer,
+      # free group leader) would fail a guard that identifies only the event, since each authority is checked
+      # over the target of its own kind. The application answers 403 itself.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Registration management table
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationManagementDto'
+          x-hal-links:
+            self:
+              description: This table
+            event:
+              operation: getEvent
+              description: The event the table belongs to
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - the caller manages nobody but themself on this event
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
 
   /api/events/{eventId}/registrations:
     get:
@@ -2832,6 +2881,115 @@ components:
           maxLength: 255
           x-hal-input-type: textarea
           description: Free-text remark for the organiser's ORIS entry. Blank or absent means no note.
+
+    RegistrationManagementDto:
+      type: object
+      description: |
+        Table behind "Správa přihlášek". allowedRegistrationWindow says until when the caller may change
+        registrations of this event (UNTIL_EVENT_DATE for the registrations manager and the coordinators,
+        REGULAR for everybody else); deadlinePassed drives the deadline warning.
+      properties:
+        allowedRegistrationWindow:
+          type: string
+          enum: [REGULAR, UNTIL_EVENT_DATE]
+        deadlinePassed:
+          type: boolean
+        rows:
+          type: array
+          x-hal-entity-items: true
+          x-hal-item-links:
+            self:
+              operation: getRegistration
+              description: The member's registration resource; carries the row templates
+            member:
+              operation: getMember
+              description: The member's detail
+            registration:
+              operation: getRegistration
+              description: Present only when the member is registered
+            trainingGroup:
+              operation: getTrainingGroup
+              description: Present only when the member is in a training group
+          x-hal-item-templates:
+            registerForEvent:
+              operation: registerForEvent
+              description: |
+                Present when the member is not registered, not blocked and the caller may register in the
+                current window. The categoryId property carries the event's categories as inline options.
+            editRegistration:
+              operation: editRegistration
+              description: |
+                Present when the member is registered and the caller may edit in the current window. The
+                categoryId property carries the event's categories as inline options.
+            unregisterFromEvent:
+              operation: unregisterFromEvent
+              description: |
+                Present when the member is registered and the caller may unregister in the current window.
+                The reason property is required exactly when the caller is neither the member nor their
+                legal guardian.
+          items:
+            $ref: '#/components/schemas/RegistrationManagementRowDto'
+      required: [allowedRegistrationWindow, deadlinePassed, rows]
+
+    RegistrationManagementRowDto:
+      type: object
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        profileSiCardNumber:
+          type: string
+          description: SI card number from the member's profile; absent when the profile has none.
+        trainingGroup:
+          $ref: '#/components/schemas/RegistrationManagementTrainingGroupDto'
+        blockedReason:
+          type: string
+          description: |
+            Why the member cannot be registered; absent when nothing blocks them. Currently only
+            MEMBERSHIP_FEE_SELECTION_MISSED.
+        registration:
+          $ref: '#/components/schemas/RegistrationManagementRegistrationDto'
+      required: [memberId, firstName, lastName]
+
+    RegistrationManagementTrainingGroupDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required: [id, name]
+
+    RegistrationManagementRegistrationDto:
+      type: object
+      description: |
+        The member's current registration. wantsSharedTransport and wantsSharedAccommodation are present
+        only when the event offers them.
+      properties:
+        siCardNumber:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+        wantsToRentSi:
+          type: boolean
+        wantsSharedTransport:
+          type: boolean
+        wantsSharedAccommodation:
+          type: boolean
+        internalNote:
+          type: string
+        orisNote:
+          type: string
+        registeredAt:
+          type: string
+          format: date-time
+      required: [wantsToRentSi, registeredAt]
 
     # A named schema, not an inline array: the item payload needs a stable wire-contract name. Two
     # operations derive from it — getEvent's x-hal-embedded builds the

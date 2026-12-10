@@ -81,6 +81,8 @@ paths:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1oris-registrations~1discovery'
   /api/events/import-batch:
     $ref: './events.yaml#/paths/~1api~1events~1import-batch'
+  /api/events/{eventId}/registration-management:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registration-management'
   /api/events/{eventId}/registrations:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registrations'
   /api/events/{eventId}/registrations/{memberId}:

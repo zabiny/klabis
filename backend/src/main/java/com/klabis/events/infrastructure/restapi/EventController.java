@@ -662,17 +662,20 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
 
     private final RegistrationEligibility registrationEligibility;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final RegistrationManagementQuery registrationManagementQuery;
     private final SyncPairingLookup pairingLookup;
     private final SyncLinks syncLinks;
     private final TaggingPort taggingPort;
     private final boolean orisRegistrationDiscoveryAvailable;
 
-    EventDetailsPostprocessor(RegistrationEligibility registrationEligibility, SyncPairingLookup pairingLookup,
+    EventDetailsPostprocessor(RegistrationEligibility registrationEligibility,
+                              RegistrationManagementQuery registrationManagementQuery, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
                               TaggingPort taggingPort,
                               AuthorizationEvaluator authorizationEvaluator,
                               Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort) {
         this.registrationEligibility = registrationEligibility;
+        this.registrationManagementQuery = registrationManagementQuery;
         this.authorizationEvaluator = authorizationEvaluator;
         this.pairingLookup = pairingLookup;
         this.syncLinks = syncLinks;
@@ -718,6 +721,11 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).listRegistrations(eventId, null))
                     .ifPresent(link -> dtoModel.add(link.withRel("registrations").expand()));
+        }
+
+        if (registrationManagementQuery.mayChangeRegistrationOfOthers(event, currentMemberId)) {
+            klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistrationManagement(eventId, null))
+                    .ifPresent(link -> dtoModel.add(link.withRel("registrationManagement")));
         }
 
         klabisLinkTo(methodOn(CategoryPresetsApi.class).listPresets())

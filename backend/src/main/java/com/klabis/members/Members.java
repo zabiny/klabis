@@ -18,6 +18,10 @@ public interface Members {
 
     Map<MemberId, MemberDto> findByIds(Collection<MemberId> memberIds);
 
+    Map<MemberId, MemberDto> findAllActive();
+
+    Map<MemberId, MemberDto> findActiveByIds(Collection<MemberId> memberIds);
+
     Map<MemberId, LocalDate> birthDatesOf(Collection<MemberId> memberIds);
 
     Map<MemberId, MemberAccommodationDto> findAccommodationDataByIds(Collection<MemberId> memberIds);
