@@ -364,8 +364,8 @@ describe('SyncOverviewPage settings tab', () => {
     });
 
     const renderWithSettings = (
-        {state = clubKeyState(false), attention = true, rootLinks = {...SYNC_OVERVIEW_LINK, orisClubKey: {href: clubKeyUrl}}, initialEntry = '/sync/attempts?tab=settings'}:
-            {state?: unknown; attention?: boolean; rootLinks?: Record<string, unknown>; initialEntry?: string} = {}) => {
+        {state = clubKeyState(false), attention = true, rootLinks = {...SYNC_OVERVIEW_LINK, orisClubKey: {href: clubKeyUrl}}, initialEntry = '/sync/attempts?tab=settings', pageError = null}:
+            {state?: unknown; attention?: boolean; rootLinks?: Record<string, unknown>; initialEntry?: string; pageError?: Error | null} = {}) => {
         const attempts: HalResponse = {
             _links: {
                 self: {href: 'http://localhost/api/sync/attempts'},
@@ -380,7 +380,9 @@ describe('SyncOverviewPage settings tab', () => {
             if (url.includes('/sync/records')) return {data: {_links: {}, _embedded: {syncRecords: []}}, error: null};
             return {data: attempts, error: null};
         }) as unknown as typeof useAuthorizedQuery);
-        vi.mocked(useHalPageData).mockReturnValue(pageData(attempts));
+        vi.mocked(useHalPageData).mockReturnValue(pageError
+            ? makePageData({error: pageError})
+            : pageData(attempts));
         const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
         return render(
             <QueryClientProvider client={queryClient}>
@@ -476,5 +478,12 @@ describe('SyncOverviewPage settings tab', () => {
         expect(screen.getByText('Klíč klubu ORIS')).toBeInTheDocument();
         const requested = vi.mocked(useAuthorizedQuery).mock.calls.map(c => String(c[0]));
         expect(requested.some(url => url.includes('/sync/'))).toBe(false);
+    });
+
+    it('shows the forbidden page to a user with neither the sync nor the system administrator link', () => {
+        renderWithSettings({rootLinks: {}, initialEntry: '/sync/attempts', pageError: Object.assign(new Error('Forbidden'), {status: 403})});
+
+        expect(screen.getByRole('heading', {level: 1, name: '403'})).toBeInTheDocument();
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     });
 });

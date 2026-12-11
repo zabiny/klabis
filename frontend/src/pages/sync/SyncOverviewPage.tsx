@@ -199,7 +199,7 @@ export const SyncOverviewPage = (): ReactElement => {
         return <Skeleton/>;
     }
 
-    if (!root._links?.syncOverview) {
+    if (!root._links?.syncOverview && root._links?.orisClubKey) {
         return <SyncOverviewContent/>;
     }
 
