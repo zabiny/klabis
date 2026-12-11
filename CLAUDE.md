@@ -5,12 +5,10 @@
 1. **Backend** → `./backend/` (Spring Boot application)
     - API endpoints, OAuth2 server, business logic
     - See `./backend/CLAUDE.md` for build/test/run commands
-    - Gradle build, Java 21+, Spring Boot 4.0.5
 
 2. **Frontend** → `./frontend/` (React + TypeScript + Vite)
     - Modern React SPA with OpenAPI integration
     - OAuth2 authentication via oidc-client-ts
-    - TanStack Query, React Router, Tailwind CSS
     - See `./frontend/CLAUDE.md` for development workflow
 
 3. **Specifications** → `./openspec/` (OpenSpec change proposal workflow)

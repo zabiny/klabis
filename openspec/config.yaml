@@ -24,6 +24,7 @@ context: |
 
 rules:
   specs:
+    - "Follow .claude/rules/openspec-specs.md"
     - "write files strictly using English"
     - "create specs for both backend and frontend"
     - "Write scenarios from user's point of view whe using application frontend - describe user who is performing action, what he does in the application and what is expected result. Focus on business requirements (WHAT), not implementation (HOW)"

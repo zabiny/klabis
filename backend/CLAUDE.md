@@ -15,19 +15,6 @@ gitlabZbmToken=<your-personal-token>
 
 Alternatively, set env var `GITLAB_ZBM_TOKEN`. CI injects it via the same-named repository secret.
 
-### Building
-
-```bash
-# Compile and package
-./gradlew clean build
-
-# Skip tests
-./gradlew clean build -x test
-
-# Run application (dev profile with H2)
-./gradlew bootRun
-```
-
 ### Starting the Development Server
 
 See root `CLAUDE.md` Quick Start section (`./runLocalEnvironment.sh`). Additional notes:
@@ -45,33 +32,18 @@ See root `CLAUDE.md` Quick Start section (`./runLocalEnvironment.sh`). Additiona
 - data Bootstrap via `BootstrapDataLoader` (runs in every profile):
   - **Always**: admin user (`UsersDataBootstrap`), OAuth2 registered clients (`OidcRegisteredClientsBootstrap`), event types Závod/Trénink (`EventTypeDataBootstrap`)
   - **Only with `example-data` profile**: demo members, training groups, events, membership fee types
-- do not add new migration scripts - update best fitting script (domain DDL into V001)
+- do not add new migration scripts — see `.claude/rules/db-migrations.md`
 
 ### Testing
 
-**IMPORTANT:** Always use the `test-runner` agent to execute tests. Never run `./gradlew test` directly.
+**IMPORTANT:** Always use the `test-runner` agent to execute tests. Never run `./gradlew test` directly. Prefer running single tests over the whole suite.
 
 **CRITICAL — never run Gradle / test-runner in parallel tool calls.** Gradle uses a single daemon and a shared `build/` directory; concurrent invocations deadlock on cache locks (`fileHashes.lock`) and require manual cleanup. Always invoke test-runner sequentially — even when running multiple test classes, batch them into one invocation or run them one after another.
 
 - `spring.modulith.test.file-modification-detector=default` is configured as system property in `build.gradle.kts` — no
   need to pass it manually
 
-**Authorization** — see `backend-patterns` skill (`authorization.md`, `field-security.md`) and ADR-010. Key gotchas:
-- Every decision goes through `AuthorizationEvaluator` (permission snapshot carried by the authentication token); `AuthorizationArchitectureTest` (ArchUnit) fails the build when code outside `common.authorization`/`common.security` reads security annotations or `Authentication.getAuthorities()`
-- The permission snapshot is loaded lazily by `KlabisJwtAuthenticationToken` (memoized, once per token = once per request) through `AuthorizationSnapshotLoader`; the converter bean resolves the loader through an `ObjectProvider` because `@WebMvcTest` slices have no permission tables
-- Field rules are `@HasAuthority` / `@TargetId` / `@ReadAuthority` only — SpEL `@PreAuthorize` on a field is not supported (on a method it still works over `getAuthorities()`)
-- `@WithKlabisMockUser(authorities = …, targetGrants = @TargetGrant(…))` builds a token with a fixed snapshot (`KlabisAuthenticationFactory.createAuthenticationToken(jwtParams, snapshot)`) — `@WebMvcTest`s need no permission tables; slice tests get the authorization beans from `KlabisWebMvcSliceConfiguration`
-- Denial texts come from `AuthorizationEvaluator.describeRequirement(...)` — never compose "Required authority …" from annotations in a caller
-- `HalFormsSupport.klabisAfford*`/`klabisLinkTo` fail fast when no `HalFormsSupport` bean is bound (the static instance is bound per test by `HalFormsSupportInstanceTestExecutionListener`); `@WebMvcTest` slices get it from `KlabisWebMvcSliceConfiguration`
-- Owner access is a self-grant (`SelfRelationshipSource` in members), not a rule of the evaluator: list the `SPECIFIC` authority next to the administrator one; an operation may carry one `@TargetId` per `TargetType`, each authority is checked over the target of its own kind (ADR-013)
-- Tests of owner access need `@WithKlabisMockUser(memberId = "...", targetGrants = @TargetGrant(…))` giving the user the grant over themself — `@WithMockUser` creates plain token without `memberIdUuid`
-- Record component annotations with `@Target(METHOD)` propagate to accessor method per JLS §8.10.1
-
-**@WebMvcTest slice + security configuration**
-- `AccountStatusValidationFilter` requires a `UserService` bean (per-request account status check from `ResourceServerSecurityConfiguration` filter chain)
-- `WebSecurityCommonConfiguration` owns the API filter chain and is discovered via `WebMvcConfigurer`; `ResourceServerSecurityConfiguration` provides the JWT converter and `AccountStatusValidationFilter`
-- `@WithPostprocessors` test annotation auto-mocks `UserService` + `UserDetailsService` — use it on any `@WebMvcTest` that imports/scans security configuration classes
-- Without it, slice tests fail with `UnsatisfiedDependencyException` on `accountStatusValidationFilter` bean
+Test conventions and `@WebMvcTest` security gotchas → `.claude/rules/backend-tests.md`; authorization gotchas for production code → `.claude/rules/backend-code.md`.
 
 **Gradle Optimization**
 - Build without `clean` is faster: `./gradlew build -x test` (vs `clean build -x test`)
@@ -92,15 +64,6 @@ Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `
 
 ## Development Guidelines
 
-### Spring Security 7 Notes
-- Authorization Server uses `http.oauth2AuthorizationServer(...)` DSL (not `new OAuth2AuthorizationServerConfigurer()`)
-- Auth server chain (`securityMatcher(getEndpointsMatcher())`) cannot include `/login` — login requires separate filter chain
-
-### Test-Driven Development
-
-- **Always use `test-runner` agent to run tests** — never invoke Gradle test commands directly
-- Prefer running single tests and not the whole test suite - for performance
-
 ### Large Refactorings with OpenSpec
 
 - Use `backend-developer` agent for multi-file refactoring (50+ files)
@@ -111,7 +74,7 @@ Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `
 
 ### Common Module Changes
 
-The `common` package is a shared kernel used by every module (security primitives, HATEOAS helpers, value-object converters, validation, GDPR encryption, rate limiting). When you change anything in `common`, update the `backend-patterns` skill (and this file if behaviour changes) so future sessions stay accurate.
+What to update after changing the shared kernel → `.claude/rules/backend-common.md`.
 
 ### Domain Type Safety Pattern
 
@@ -181,20 +144,3 @@ Web push in the `notifications` module is active only when both `KLABIS_VAPID_PU
 - Generate a key pair once: `npx web-push generate-vapid-keys --json` (public key = base64url uncompressed P-256 point, private key = base64url 32 bytes). Store both as secrets.
 - `runLocalEnvironment.sh` sets a fixed dev pair; never reuse it in a deployed environment.
 - **Rotation invalidates every existing push subscription** (they are bound to the public key) - users must re-enable notifications on each device. Rotate only when the private key leaked.
-
-## Key Technologies
-
-- **Java 21+**
-- **Spring Boot 4.1.1**
-- **Spring Modulith 2.1.1** - Event-driven modular application using hexagonal architecture
-- **Spring Security 7** - OAuth2 Authorization Server + Resource Server
-- **Spring Data JDBC** - Lightweight JDBC-based persistence
-- **Spring HATEOAS** - HAL+FORMS hypermedia
-- **PostgreSQL** (prod) / H2 (dev/test)
-- **Flyway** - Database migrations
-- **Resilience4j** - Rate limiting
-- **Spring Security Crypto** - `AesGcmBytesEncryptor` (AES-256-GCM) field encryption for GDPR data
-- **MapStruct** - DTO mapping
-- **Gradle** (Kotlin DSL) - Build tool
-- **JUnit 5** + **AssertJ** + **Mockito** - Testing
-- **TestContainers** - Integration test database
