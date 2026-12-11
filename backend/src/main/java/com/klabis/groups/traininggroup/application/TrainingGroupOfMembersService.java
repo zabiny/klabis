@@ -31,7 +31,7 @@ class TrainingGroupOfMembersService implements TrainingGroupOfMembers {
         Set<MemberId> wanted = Set.copyOf(memberIds);
         Map<MemberId, TrainingGroupSummary> result = new HashMap<>();
         for (TrainingGroup group : trainingGroupRepository.findAll(TrainingGroupFilter.all())) {
-            TrainingGroupSummary summary = new TrainingGroupSummary(group.getId(), group.getName());
+            TrainingGroupSummary summary = toSummary(group);
             for (GroupMembership<MemberId> membership : group.getMembers()) {
                 if (wanted.contains(membership.memberId())) {
                     result.put(membership.memberId(), summary);
@@ -55,7 +55,11 @@ class TrainingGroupOfMembersService implements TrainingGroupOfMembers {
     @Override
     public List<TrainingGroupSummary> allTrainingGroups() {
         return trainingGroupRepository.findAll(TrainingGroupFilter.all()).stream()
-                .map(group -> new TrainingGroupSummary(group.getId(), group.getName()))
+                .map(TrainingGroupOfMembersService::toSummary)
                 .toList();
+    }
+
+    private static TrainingGroupSummary toSummary(TrainingGroup group) {
+        return new TrainingGroupSummary(group.getId(), group.getName());
     }
 }

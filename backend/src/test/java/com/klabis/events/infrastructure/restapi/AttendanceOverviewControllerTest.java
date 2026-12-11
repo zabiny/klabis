@@ -49,9 +49,13 @@ class AttendanceOverviewControllerTest {
     @Autowired
     private TrainingGroupOfMembers trainingGroupOfMembers;
 
+    private static AttendanceOverviewQuery.Result result(List<AttendanceOverviewQuery.Row> rows) {
+        return new AttendanceOverviewQuery.Result(2026, rows);
+    }
+
     private void stubRows() {
-        when(attendanceOverviewQuery.forYear(AttendanceOverviewQuery.Criteria.forYear(2026))).thenReturn(List.of(
-                new AttendanceOverviewQuery.Row(new MemberId(UUID.fromString(MEMBER_ID)), "Jan", "Novák", "ZBM0001", 2, 1, 1)));
+        when(attendanceOverviewQuery.forYear(new AttendanceOverviewQuery.Criteria(2026, null, null, null))).thenReturn(result(List.of(
+                new AttendanceOverviewQuery.Row(new MemberId(UUID.fromString(MEMBER_ID)), "Jan", "Novák", "ZBM0001", 2, 1, 1))));
     }
 
     @Nested
@@ -119,8 +123,8 @@ class AttendanceOverviewControllerTest {
             var criteria = new AttendanceOverviewQuery.Criteria(2026, new EventTypeId(UUID.fromString(TYPE_ID)),
                     new TrainingGroupId(UUID.fromString(GROUP_ID)),
                     new AttendanceOverviewQuery.Order(AttendanceOverviewQuery.Column.ATTENDED, true));
-            when(attendanceOverviewQuery.forYear(criteria)).thenReturn(List.of(
-                    new AttendanceOverviewQuery.Row(new MemberId(UUID.fromString(MEMBER_ID)), "Jan", "Novák", "ZBM0001", 2, 1, 1)));
+            when(attendanceOverviewQuery.forYear(criteria)).thenReturn(result(List.of(
+                    new AttendanceOverviewQuery.Row(new MemberId(UUID.fromString(MEMBER_ID)), "Jan", "Novák", "ZBM0001", 2, 1, 1))));
 
             mockMvc.perform(get("/api/attendance-overview").param("year", "2026").param("eventTypeId", TYPE_ID)
                             .param("trainingGroupId", GROUP_ID).param("sort", "attended,desc")
@@ -133,7 +137,7 @@ class AttendanceOverviewControllerTest {
         @DisplayName("sorts ascending by default and ignores an unknown sort column")
         @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
         void unknownSortFallsBackToDefault() throws Exception {
-            when(attendanceOverviewQuery.forYear(AttendanceOverviewQuery.Criteria.forYear(2026))).thenReturn(List.of());
+            when(attendanceOverviewQuery.forYear(new AttendanceOverviewQuery.Criteria(2026, null, null, null))).thenReturn(result(List.of()));
 
             mockMvc.perform(get("/api/attendance-overview").param("year", "2026").param("sort", "bogus")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -145,7 +149,7 @@ class AttendanceOverviewControllerTest {
         @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
         void sortWithoutDirection() throws Exception {
             when(attendanceOverviewQuery.forYear(new AttendanceOverviewQuery.Criteria(2026, null, null,
-                    new AttendanceOverviewQuery.Order(AttendanceOverviewQuery.Column.LAST_NAME, false)))).thenReturn(List.of());
+                    new AttendanceOverviewQuery.Order(AttendanceOverviewQuery.Column.LAST_NAME, false)))).thenReturn(result(List.of()));
 
             mockMvc.perform(get("/api/attendance-overview").param("year", "2026").param("sort", "lastName")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -156,7 +160,7 @@ class AttendanceOverviewControllerTest {
         @DisplayName("offers links to the overview's own option endpoints")
         @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
         void offersOptionLinks() throws Exception {
-            when(attendanceOverviewQuery.forYear(AttendanceOverviewQuery.Criteria.forYear(null))).thenReturn(List.of());
+            when(attendanceOverviewQuery.forYear(new AttendanceOverviewQuery.Criteria(null, null, null, null))).thenReturn(result(List.of()));
 
             mockMvc.perform(get("/api/attendance-overview").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(jsonPath("$._links.self.href", containsString("/api/attendance-overview")))
@@ -193,7 +197,7 @@ class AttendanceOverviewControllerTest {
         @WithKlabisMockUser(authorities = {Authority.EVENTS_REGISTER_MEMBER})
         void sameCriteria() throws Exception {
             when(attendanceOverviewQuery.forYear(new AttendanceOverviewQuery.Criteria(2026, null, null,
-                    new AttendanceOverviewQuery.Order(AttendanceOverviewQuery.Column.ABSENT, true)))).thenReturn(List.of());
+                    new AttendanceOverviewQuery.Order(AttendanceOverviewQuery.Column.ABSENT, true)))).thenReturn(result(List.of()));
 
             mockMvc.perform(get("/api/attendance-overview").param("year", "2026").param("sort", "absent,desc")
                             .accept("text/csv"))

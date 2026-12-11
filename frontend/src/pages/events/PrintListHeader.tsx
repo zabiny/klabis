@@ -1,11 +1,9 @@
-import {type ReactElement, type ReactNode, useState} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {Download, Printer} from 'lucide-react';
 import {Button} from '../../components/UI';
-import {downloadCsv} from '../../api/downloadCsv.ts';
+import {useCsvDownload} from '../../hooks/useCsvDownload.ts';
 import {labels} from '../../localization';
-import {describeError} from '../../localization/describeError.ts';
-import {useToast} from '../../contexts/toastContext.ts';
 
 interface PrintListHeaderProps {
     eventId: string | undefined;
@@ -19,19 +17,7 @@ interface PrintListHeaderProps {
 export const PrintListHeader = ({
     eventId, title, eventName, csvUrl, csvFallbackFilename, children,
 }: PrintListHeaderProps): ReactElement => {
-    const [isDownloading, setIsDownloading] = useState(false);
-    const {addToast} = useToast();
-
-    const handleDownloadCsv = async () => {
-        setIsDownloading(true);
-        try {
-            await downloadCsv(csvUrl, csvFallbackFilename);
-        } catch (error) {
-            addToast(describeError(error), 'error');
-        } finally {
-            setIsDownloading(false);
-        }
-    };
+    const {download, isDownloading} = useCsvDownload();
 
     return (
         <>
@@ -50,7 +36,7 @@ export const PrintListHeader = ({
                 <div className="print:hidden flex gap-2">
                     <Button
                         variant="secondary"
-                        onClick={handleDownloadCsv}
+                        onClick={() => download(csvUrl, csvFallbackFilename)}
                         disabled={isDownloading}
                         startIcon={<Download className="w-4 h-4"/>}
                     >

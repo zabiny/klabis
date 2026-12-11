@@ -112,7 +112,7 @@ class AttendanceOverviewQueryTest {
         eventsOfYear(checkedIn, uncheckedOnUsedRollCall, excused, rollCallNotUsed);
         activeMembers(dto(m, "Jan", "Novák", "ZBM0001"), dto(n, "Eva", "Adamová", "ZBM0002"));
 
-        AttendanceOverviewQuery.Row row = rowOf(query.forYear(Criteria.forYear(2026)), m);
+        AttendanceOverviewQuery.Row row = rowOf(query.forYear(new Criteria(2026, null, null, null)).rows(), m);
 
         assertThat(row).isEqualTo(new AttendanceOverviewQuery.Row(m, "Jan", "Novák", "ZBM0001", 2, 1, 1));
     }
@@ -123,22 +123,43 @@ class AttendanceOverviewQueryTest {
         eventsOfYear(eventOn("2026-02-01", m).buildPublished());
         activeMembers(dto(m, "Jan", "Novák", "ZBM0001"), dto(n, "Eva", "Adamová", "ZBM0002"));
 
-        List<AttendanceOverviewQuery.Row> rows = query.forYear(Criteria.forYear(2026));
+        List<AttendanceOverviewQuery.Row> rows = query.forYear(new Criteria(2026, null, null, null)).rows();
 
         assertThat(rowOf(rows, n)).isEqualTo(new AttendanceOverviewQuery.Row(n, "Eva", "Adamová", "ZBM0002", 0, 0, 0));
     }
 
     @Test
-    @DisplayName("does not count events after today or cancelled events")
-    void ignoresFutureAndCancelledEvents() {
-        Event future = eventOn("2026-09-01", m).buildPublished();
-        Event cancelled = eventOn("2026-03-01", m).buildCancelled();
-        eventsOfYear(future, cancelled);
+    @DisplayName("does not count cancelled events")
+    void ignoresCancelledEvents() {
+        eventsOfYear(eventOn("2026-03-01", m).buildCancelled());
         activeMembers(dto(m, "Jan", "Novák", "ZBM0001"));
 
-        List<AttendanceOverviewQuery.Row> rows = query.forYear(Criteria.forYear(2026));
+        List<AttendanceOverviewQuery.Row> rows = query.forYear(new Criteria(2026, null, null, null)).rows();
 
         assertThat(rowOf(rows, m)).isEqualTo(new AttendanceOverviewQuery.Row(m, "Jan", "Novák", "ZBM0001", 0, 0, 0));
+    }
+
+    @Test
+    @DisplayName("asks only for events up to today in the current year")
+    void asksOnlyForEventsUpToToday() {
+        eventsOfYear();
+        activeMembers();
+
+        query.forYear(new Criteria(2026, null, null, null));
+
+        ArgumentCaptor<EventFilter> filter = ArgumentCaptor.forClass(EventFilter.class);
+        verify(eventManagement).listEvents(filter.capture(), eq(Pageable.unpaged()), any(), any());
+        assertThat(filter.getValue().dateFrom()).isEqualTo(LocalDate.of(2026, 1, 1));
+        assertThat(filter.getValue().dateTo()).isEqualTo(LocalDate.of(2026, 6, 15));
+    }
+
+    @Test
+    @DisplayName("reports the effective year")
+    void reportsEffectiveYear() {
+        eventsOfYear();
+        activeMembers();
+
+        assertThat(query.forYear(new Criteria(null, null, null, null)).year()).isEqualTo(2026);
     }
 
     @Test
@@ -147,7 +168,7 @@ class AttendanceOverviewQueryTest {
         eventsOfYear(eventOn("2026-06-15", m).buildPublished());
         activeMembers(dto(m, "Jan", "Novák", "ZBM0001"));
 
-        assertThat(rowOf(query.forYear(Criteria.forYear(2026)), m).attended()).isEqualTo(1);
+        assertThat(rowOf(query.forYear(new Criteria(2026, null, null, null)).rows(), m).attended()).isEqualTo(1);
     }
 
     @Test
@@ -161,7 +182,7 @@ class AttendanceOverviewQueryTest {
             return Map.of(m, dto(m, "Jan", "Novák", "ZBM0001"));
         });
 
-        List<AttendanceOverviewQuery.Row> rows = query.forYear(Criteria.forYear(2026));
+        List<AttendanceOverviewQuery.Row> rows = query.forYear(new Criteria(2026, null, null, null)).rows();
 
         assertThat(rows).containsExactly(new AttendanceOverviewQuery.Row(m, "Jan", "Novák", "ZBM0001", 1, 0, 0));
     }
@@ -172,7 +193,7 @@ class AttendanceOverviewQueryTest {
         eventsOfYear(eventOn("2026-02-01", m).buildPublished());
         activeMembers(dto(m, "Jan", "Novák", "ZBM0001"));
 
-        List<AttendanceOverviewQuery.Row> rows = query.forYear(Criteria.forYear(null));
+        List<AttendanceOverviewQuery.Row> rows = query.forYear(new Criteria(null, null, null, null)).rows();
 
         assertThat(rowOf(rows, m).attended()).isEqualTo(1);
     }
@@ -184,7 +205,7 @@ class AttendanceOverviewQueryTest {
         activeMembers(dto(m, "Jan", "Zelený", "ZBM0001"), dto(n, "Eva", "Čech", "ZBM0002"),
                 dto(new MemberId(UUID.randomUUID()), "Petr", "Novák", "ZBM0003"));
 
-        assertThat(query.forYear(Criteria.forYear(2026)))
+        assertThat(query.forYear(new Criteria(2026, null, null, null)).rows())
                 .extracting(AttendanceOverviewQuery.Row::lastName)
                 .containsExactly("Čech", "Novák", "Zelený");
     }
@@ -195,7 +216,7 @@ class AttendanceOverviewQueryTest {
         eventsOfYear();
         activeMembers(dto(m, "Jan", "Novák", "ZBM0001"), dto(n, "Eva", "Adamová", "ZBM0002"));
 
-        assertThat(query.forYear(Criteria.forYear(2026)))
+        assertThat(query.forYear(new Criteria(2026, null, null, null)).rows())
                 .extracting(AttendanceOverviewQuery.Row::lastName)
                 .containsExactly("Adamová", "Novák");
     }
@@ -222,7 +243,7 @@ class AttendanceOverviewQueryTest {
         activeMembers(dto(m, "Jan", "Novák", "ZBM0001"), dto(n, "Eva", "Adamová", "ZBM0002"));
         when(trainingGroupOfMembers.traineesOf(group)).thenReturn(Set.of(n));
 
-        List<AttendanceOverviewQuery.Row> rows = query.forYear(new Criteria(2026, null, group, null));
+        List<AttendanceOverviewQuery.Row> rows = query.forYear(new Criteria(2026, null, group, null)).rows();
 
         assertThat(rows).extracting(AttendanceOverviewQuery.Row::memberId).containsExactly(n);
     }
@@ -246,7 +267,7 @@ class AttendanceOverviewQueryTest {
         }
 
         private List<String> sortedBy(Column column, boolean descending) {
-            return query.forYear(new Criteria(2026, null, null, new Order(column, descending))).stream()
+            return query.forYear(new Criteria(2026, null, null, new Order(column, descending))).rows().stream()
                     .map(AttendanceOverviewQuery.Row::lastName).toList();
         }
 

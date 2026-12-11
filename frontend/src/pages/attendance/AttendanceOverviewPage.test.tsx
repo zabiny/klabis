@@ -36,8 +36,8 @@ const resource = {
 const requestedUrls = () => vi.mocked(useAuthorizedQuery).mock.calls.map(([url]) => url as string | undefined);
 const lastOverviewUrl = () => requestedUrls().filter(u => u?.includes('year=')).at(-1)!;
 
-const renderPage = () => {
-    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resource as never}));
+const renderPage = (self = resource) => {
+    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: self as never}));
     vi.mocked(useAuthorizedQuery).mockImplementation(((url?: string) => {
         if (url?.includes('event-type-options')) return {data: eventTypes};
         if (url?.includes('training-group-options')) return {data: groups};
@@ -77,6 +77,15 @@ describe('AttendanceOverviewPage', () => {
 
         expect(lastOverviewUrl()).toContain('eventTypeId=type-1');
         expect(lastOverviewUrl()).toContain('trainingGroupId=group-1');
+    });
+
+    it('does not keep filters echoed in the self link after the user clears them', async () => {
+        const echoed = {_links: {...resource._links, self: {href: 'http://localhost/api/attendance-overview?trainingGroupId=group-1'}}};
+        renderPage(echoed);
+
+        await userEvent.selectOptions(screen.getByLabelText('Tréninková skupina'), '');
+
+        expect(lastOverviewUrl()).not.toContain('trainingGroupId');
     });
 
     it('requests rows sorted by the clicked column', async () => {

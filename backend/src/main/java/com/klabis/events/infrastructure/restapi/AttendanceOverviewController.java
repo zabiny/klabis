@@ -23,10 +23,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
@@ -38,31 +35,21 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 @RequestMapping(produces = MediaTypes.HAL_FORMS_JSON_VALUE)
 class AttendanceOverviewController implements AttendanceOverviewApi {
 
-    private static final Map<String, AttendanceOverviewQuery.Column> SORT_COLUMNS = Map.of(
-            "lastName", AttendanceOverviewQuery.Column.LAST_NAME,
-            "firstName", AttendanceOverviewQuery.Column.FIRST_NAME,
-            "registrationNumber", AttendanceOverviewQuery.Column.REGISTRATION_NUMBER,
-            "attended", AttendanceOverviewQuery.Column.ATTENDED,
-            "excused", AttendanceOverviewQuery.Column.EXCUSED,
-            "absent", AttendanceOverviewQuery.Column.ABSENT);
-
     private final AttendanceOverviewQuery attendanceOverviewQuery;
     private final AttendanceOverviewAccess access;
     private final AttendanceOverviewCsvRenderer csvRenderer;
     private final EventTypeManagementPort eventTypeManagementPort;
     private final TrainingGroupOfMembers trainingGroupOfMembers;
-    private final Clock clock;
 
     AttendanceOverviewController(AttendanceOverviewQuery attendanceOverviewQuery, AttendanceOverviewAccess access,
                                  AttendanceOverviewCsvRenderer csvRenderer,
                                  EventTypeManagementPort eventTypeManagementPort,
-                                 TrainingGroupOfMembers trainingGroupOfMembers, Clock clock) {
+                                 TrainingGroupOfMembers trainingGroupOfMembers) {
         this.eventTypeManagementPort = eventTypeManagementPort;
         this.trainingGroupOfMembers = trainingGroupOfMembers;
         this.attendanceOverviewQuery = attendanceOverviewQuery;
         this.access = access;
         this.csvRenderer = csvRenderer;
-        this.clock = clock;
     }
 
     // Narrows the interface's inherited produces (which lists text/csv for documentation) to the HAL variant,
@@ -75,7 +62,7 @@ class AttendanceOverviewController implements AttendanceOverviewApi {
             @RequestParam(required = false) UUID eventTypeId,
             @RequestParam(required = false) UUID trainingGroupId,
             @RequestParam(required = false) String sort) {
-        List<AttendanceOverviewQuery.Row> rows = loadRows(year, eventTypeId, trainingGroupId, sort);
+        List<AttendanceOverviewQuery.Row> rows = loadOverview(year, eventTypeId, trainingGroupId, sort).rows();
 
         HalResponseContext.setDomainList(rows);
         return ResponseEntity.ok(toDtos(rows));
@@ -87,11 +74,11 @@ class AttendanceOverviewController implements AttendanceOverviewApi {
             @RequestParam(required = false) UUID eventTypeId,
             @RequestParam(required = false) UUID trainingGroupId,
             @RequestParam(required = false) String sort) {
-        byte[] csv = csvRenderer.renderToBytes(toDtos(loadRows(year, eventTypeId, trainingGroupId, sort)));
-        int csvYear = year != null ? year : LocalDate.now(clock).getYear();
+        AttendanceOverviewQuery.Result overview = loadOverview(year, eventTypeId, trainingGroupId, sort);
+        byte[] csv = csvRenderer.renderToBytes(toDtos(overview.rows()));
 
         return ResponseEntity.ok()
-                .header("Content-Disposition", "attachment; filename=\"prehled-ucasti-" + csvYear + ".csv\"")
+                .header("Content-Disposition", "attachment; filename=\"prehled-ucasti-" + overview.year() + ".csv\"")
                 .header("Content-Type", "text/csv; charset=UTF-8")
                 .body(csv);
     }
@@ -123,16 +110,14 @@ class AttendanceOverviewController implements AttendanceOverviewApi {
         }
     }
 
-    private List<AttendanceOverviewQuery.Row> loadRows(Integer year, UUID eventTypeId, UUID trainingGroupId, String sort) {
+    private AttendanceOverviewQuery.Result loadOverview(Integer year, UUID eventTypeId, UUID trainingGroupId, String sort) {
         requireAccess();
 
-        AttendanceOverviewQuery.Criteria criteria = new AttendanceOverviewQuery.Criteria(
+        return attendanceOverviewQuery.forYear(new AttendanceOverviewQuery.Criteria(
                 year,
                 eventTypeId != null ? new EventTypeId(eventTypeId) : null,
                 trainingGroupId != null ? new TrainingGroupId(trainingGroupId) : null,
-                parseOrder(sort));
-
-        return attendanceOverviewQuery.forYear(criteria);
+                parseOrder(sort)));
     }
 
     private static List<AttendanceOverviewRowDto> toDtos(List<AttendanceOverviewQuery.Row> rows) {
@@ -150,15 +135,10 @@ class AttendanceOverviewController implements AttendanceOverviewApi {
     }
 
     private static AttendanceOverviewQuery.Order parseOrder(String sort) {
-        if (sort == null || sort.isBlank()) {
-            return null;
-        }
-        String[] parts = sort.split(",", 2);
-        AttendanceOverviewQuery.Column column = SORT_COLUMNS.get(parts[0].trim());
-        if (column == null) {
-            return null;
-        }
-        return new AttendanceOverviewQuery.Order(column, parts.length > 1 && "desc".equalsIgnoreCase(parts[1].trim()));
+        return SortParam.parse(sort)
+                .flatMap(param -> AttendanceOverviewQuery.Column.fromWire(param.field())
+                        .map(column -> new AttendanceOverviewQuery.Order(column, param.descending())))
+                .orElse(null);
     }
 }
 

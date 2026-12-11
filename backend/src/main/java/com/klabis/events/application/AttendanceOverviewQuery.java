@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.common.text.CzechCollation;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
@@ -16,24 +17,25 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.text.Collator;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 @Component
 @Transactional(readOnly = true)
 public class AttendanceOverviewQuery {
 
-    private static final Collator CZECH_COLLATOR = Collator.getInstance(Locale.of("cs", "CZ"));
-    private static final Comparator<Row> BY_NAME = Comparator.comparing(Row::lastName, CZECH_COLLATOR)
-            .thenComparing(Row::firstName, CZECH_COLLATOR);
+    private static final Comparator<String> CZECH = CzechCollation.comparator();
+    private static final Comparator<Row> BY_NAME = Comparator.comparing(Row::lastName, CZECH)
+            .thenComparing(Row::firstName, CZECH);
 
     private final EventManagementPort eventManagement;
     private final Members members;
@@ -49,7 +51,22 @@ public class AttendanceOverviewQuery {
     }
 
     public enum Column {
-        LAST_NAME, FIRST_NAME, REGISTRATION_NUMBER, ATTENDED, EXCUSED, ABSENT
+        LAST_NAME("lastName"),
+        FIRST_NAME("firstName"),
+        REGISTRATION_NUMBER("registrationNumber"),
+        ATTENDED("attended"),
+        EXCUSED("excused"),
+        ABSENT("absent");
+
+        private final String wireName;
+
+        Column(String wireName) {
+            this.wireName = wireName;
+        }
+
+        public static Optional<Column> fromWire(String wireName) {
+            return Arrays.stream(values()).filter(column -> column.wireName.equals(wireName)).findFirst();
+        }
     }
 
     public record Order(Column column, boolean descending) {
@@ -63,23 +80,23 @@ public class AttendanceOverviewQuery {
      */
     public record Criteria(@Nullable Integer year, @Nullable EventTypeId eventTypeId,
                            @Nullable TrainingGroupId trainingGroupId, @Nullable Order order) {
+    }
 
-        public static Criteria forYear(@Nullable Integer year) {
-            return new Criteria(year, null, null, null);
-        }
+    public record Result(int year, List<Row> rows) {
     }
 
     public record Row(MemberId memberId, String firstName, String lastName, String registrationNumber,
                       int attended, int excused, int absent) {
     }
 
-    public List<Row> forYear(Criteria criteria) {
+    public Result forYear(Criteria criteria) {
         LocalDate today = LocalDate.now(clock);
         int year = criteria.year() != null ? criteria.year() : today.getYear();
         LocalDate from = LocalDate.of(year, 1, 1);
         LocalDate to = LocalDate.of(year, 12, 31);
+        LocalDate countedUntil = to.isAfter(today) ? today : to;
 
-        EventFilter eventFilter = EventFilter.byDateRange(from, to);
+        EventFilter eventFilter = EventFilter.byDateRange(from, countedUntil);
         if (criteria.eventTypeId() != null) {
             eventFilter = eventFilter.withEventTypeIds(List.of(criteria.eventTypeId()));
         }
@@ -87,7 +104,7 @@ public class AttendanceOverviewQuery {
         List<Event> counted = eventManagement
                 .listEvents(eventFilter, Pageable.unpaged(), DraftVisibility.all(), null)
                 .stream()
-                .filter(event -> event.getStatus() != EventStatus.CANCELLED && !event.getEventDate().isAfter(today))
+                .filter(event -> event.getStatus() != EventStatus.CANCELLED)
                 .toList();
 
         Map<MemberId, Counts> counts = new HashMap<>();
@@ -97,21 +114,23 @@ public class AttendanceOverviewQuery {
                         .add(event.participationOf(memberId))));
 
         Map<MemberId, MemberDto> overviewMembers = new HashMap<>(members.findActiveBetween(from, to));
-        Set<MemberId> missing = new HashSet<>(counts.keySet());
-        missing.removeAll(overviewMembers.keySet());
-        if (!missing.isEmpty()) {
-            overviewMembers.putAll(members.findByIds(missing));
+        Set<MemberId> registeredOutsideActive = counts.keySet().stream()
+                .filter(memberId -> !overviewMembers.containsKey(memberId))
+                .collect(Collectors.toSet());
+        if (!registeredOutsideActive.isEmpty()) {
+            overviewMembers.putAll(members.findByIds(registeredOutsideActive));
         }
 
-        Set<MemberId> trainees = criteria.trainingGroupId() == null
-                ? null
-                : trainingGroupOfMembers.traineesOf(criteria.trainingGroupId());
+        Predicate<MemberId> inScope = criteria.trainingGroupId() == null
+                ? memberId -> true
+                : trainingGroupOfMembers.traineesOf(criteria.trainingGroupId())::contains;
 
-        return overviewMembers.entrySet().stream()
-                .filter(entry -> trainees == null || trainees.contains(entry.getKey()))
+        List<Row> rows = overviewMembers.entrySet().stream()
+                .filter(entry -> inScope.test(entry.getKey()))
                 .map(entry -> row(entry.getKey(), entry.getValue(), counts.getOrDefault(entry.getKey(), new Counts())))
                 .sorted(comparatorOf(criteria.order()))
                 .toList();
+        return new Result(year, rows);
     }
 
     private static Comparator<Row> comparatorOf(@Nullable Order order) {
@@ -120,8 +139,8 @@ public class AttendanceOverviewQuery {
         }
         Comparator<Row> byColumn = switch (order.column()) {
             case LAST_NAME -> BY_NAME;
-            case FIRST_NAME -> Comparator.comparing(Row::firstName, CZECH_COLLATOR).thenComparing(Row::lastName, CZECH_COLLATOR);
-            case REGISTRATION_NUMBER -> Comparator.comparing(Row::registrationNumber, CZECH_COLLATOR);
+            case FIRST_NAME -> Comparator.comparing(Row::firstName, CZECH).thenComparing(Row::lastName, CZECH);
+            case REGISTRATION_NUMBER -> Comparator.comparing(Row::registrationNumber, CZECH);
             case ATTENDED -> Comparator.comparingInt(Row::attended);
             case EXCUSED -> Comparator.comparingInt(Row::excused);
             case ABSENT -> Comparator.comparingInt(Row::absent);
