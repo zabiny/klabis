@@ -12,62 +12,7 @@ Area-specific conventions load automatically from `.claude/rules/` (`frontend-ui
 - **Legacy:** `constants/messages.ts` re-exports from localization — new code should import `@/localization` directly
 - **HAL integration:** `getTemplateLabel` used in `HalFormTemplateButton`, `getFieldLabel` in `HalFormsInput`, `getNavLabel` in `useRootNavigation`
 
-## Technology Stack
-
-- **Framework:** React 19.1.1 + TypeScript 5.8.3
-- **Build Tool:** Vite 7.1.2
-- **State Management:** TanStack Query (React Query) 5.85.5
-- **Routing:** React Router DOM 6.14.0
-- **Styling:** Tailwind CSS 3.3.0
-- **Forms:** Formik 2.4.6 + Yup 1.7.1
-- **Authentication:** oidc-client-ts 3.3.0 (OAuth2/OIDC)
-- **API Client:** openapi-fetch 0.14.0 + openapi-react-query 0.5.0
-- **Testing:** Vitest 2.1.8 + Testing Library (unit), Playwright + playwright-bdd (E2E)
-
-## Project Structure
-
-```
-frontend/
-├── src/
-│   ├── api/              # API client and HATEOAS utilities
-│   ├── components/       # React components
-│   │   ├── UI/          # Reusable UI components
-│   │   ├── members/     # Member-specific components
-│   │   ├── events/      # Event-specific components
-│   │   ├── KlabisTable/ # Table component with HAL support
-│   │   └── HalNavigator2/ # HATEOAS navigator component
-│   ├── contexts/        # React contexts (HalRouteContext, etc.)
-│   ├── hooks/           # Custom React hooks
-│   ├── pages/           # Page components
-│   ├── theme/           # Theme configuration
-│   ├── utils/           # Utility functions
-│   └── constants/       # Application constants
-├── e2e/                 # Playwright E2E tests (see `e2e/README.md`)
-├── docs/                # Documentation
-└── dist/                # Build output (copied to backend/resources/static)
-```
-
 ## Development Workflow
-
-### Prerequisites
-
-```bash
-# Install dependencies
-npm install
-```
-
-### Running the Application
-
-```bash
-# Development server (http://localhost:3000)
-npm run dev
-
-# Production build
-npm run build
-
-# Preview production build
-npm run preview
-```
 
 **Important:** Backend must be running on `https://localhost:8443` for API proxying to work.
 
@@ -163,64 +108,10 @@ When `VITE_OAUTH_CLIENT_SECRET` is non-empty, `oidc-client-ts` uses `client_secr
 
 **Production** builds use the public `klabis-web` client (empty secret). Silent renewal in production works via the iframe path because the SPA runs same-origin with the backend on `:8443`.
 
-### Usage
-
-```typescript
-import { klabisUserManager } from '@/api/klabisUserManager';
-
-// Login
-await klabisUserManager.signinRedirect();
-
-// Get current user
-const user = await klabisUserManager.getUser();
-
-// Logout
-await klabisUserManager.signoutRedirect();
-```
-
-**Authorized Fetch** (`src/api/authorizedFetch.ts`):
-
-- Automatically adds Bearer token to requests
-- Handles token refresh
-- Redirects to login on 401
-
-## Vite Proxy Configuration
-
-Dev server proxies `/api` → `https://localhost:8443` (strips `/api` prefix) and `/.well-known` for OAuth2 discovery. See `vite.config.ts` for details.
-
 ## Key Conventions
 
 - TanStack Query: `refetchOnWindowFocus: false`, `retry: 1`
 - Forms: Formik + Yup, bindings via `formik-mui` and `formik-mui-x-date-pickers`
-
-## Code Quality
-
-### Linting
-
-```bash
-# Run ESLint
-npm run lint
-```
-
-**Configuration:** `eslint.config.js`
-
-- TypeScript ESLint recommended rules
-- React Hooks plugin
-- React Refresh plugin
-
-### Type Checking
-
-```bash
-# Type check (via build)
-npm run build
-```
-
-**TypeScript Configs:**
-
-- `tsconfig.json` - Base configuration
-- `tsconfig.app.json` - App-specific settings
-- `tsconfig.node.json` - Node/build scripts
-- `tsconfig.e2e.json` - E2E tests (`e2e/`, `playwright.config.ts`)
 
 ## Gotchas & Best Practices
 

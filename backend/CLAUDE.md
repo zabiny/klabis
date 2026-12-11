@@ -15,19 +15,6 @@ gitlabZbmToken=<your-personal-token>
 
 Alternatively, set env var `GITLAB_ZBM_TOKEN`. CI injects it via the same-named repository secret.
 
-### Building
-
-```bash
-# Compile and package
-./gradlew clean build
-
-# Skip tests
-./gradlew clean build -x test
-
-# Run application (dev profile with H2)
-./gradlew bootRun
-```
-
 ### Starting the Development Server
 
 See root `CLAUDE.md` Quick Start section (`./runLocalEnvironment.sh`). Additional notes:
@@ -157,20 +144,3 @@ Web push in the `notifications` module is active only when both `KLABIS_VAPID_PU
 - Generate a key pair once: `npx web-push generate-vapid-keys --json` (public key = base64url uncompressed P-256 point, private key = base64url 32 bytes). Store both as secrets.
 - `runLocalEnvironment.sh` sets a fixed dev pair; never reuse it in a deployed environment.
 - **Rotation invalidates every existing push subscription** (they are bound to the public key) - users must re-enable notifications on each device. Rotate only when the private key leaked.
-
-## Key Technologies
-
-- **Java 21+**
-- **Spring Boot 4.1.1**
-- **Spring Modulith 2.1.1** - Event-driven modular application using hexagonal architecture
-- **Spring Security 7** - OAuth2 Authorization Server + Resource Server
-- **Spring Data JDBC** - Lightweight JDBC-based persistence
-- **Spring HATEOAS** - HAL+FORMS hypermedia
-- **PostgreSQL** (prod) / H2 (dev/test)
-- **Flyway** - Database migrations
-- **Resilience4j** - Rate limiting
-- **Spring Security Crypto** - `AesGcmBytesEncryptor` (AES-256-GCM) field encryption for GDPR data
-- **MapStruct** - DTO mapping
-- **Gradle** (Kotlin DSL) - Build tool
-- **JUnit 5** + **AssertJ** + **Mockito** - Testing
-- **TestContainers** - Integration test database
