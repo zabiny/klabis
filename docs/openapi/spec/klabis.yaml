@@ -73,6 +73,8 @@ paths:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registered-list'
   /api/events/{eventId}/transport-list:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1transport-list'
+  /api/attendance-overview:
+    $ref: './events.yaml#/paths/~1api~1attendance-overview'
   /api/events/import:
     $ref: './events.yaml#/paths/~1api~1events~1import'
   /api/events/sync-from-oris/all-upcoming:

@@ -4,9 +4,9 @@ Implement after `track-event-participation` is merged.
 
 ## 1. Counts for one year
 
-- [ ] 1.1 Members primary port: members active in a date range (D2). Write failing tests first for an active member, a member suspended during the year, one suspended before it and one registered after it. Make them pass.
-- [ ] 1.2 `AttendanceOverviewQuery` (D1): counted events of the year, participation per registration, rows for every active member including zero rows, members with registrations added. Write failing tests first with the four-event example from the spec, a future and a cancelled event, and a member without participation. Make them pass.
-- [ ] 1.3 API (D3): write `getAttendanceOverview` in a new section of the OpenAPI spec (klabis-api-spec skill), regenerate, add the root link `attendanceOverview`. Write failing `@WebMvcTest`s first: FINANCE:MANAGE and the registrations manager get the rows, EVENTS:MANAGE alone and a guardian holding EVENTS:REGISTER_MEMBER over a child are refused, and the link follows the same rule. Make them pass.
+- [x] 1.1 Members primary port: members active in a date range (D2). Write failing tests first for an active member, a member suspended during the year, one suspended before it and one registered after it. Make them pass.
+- [x] 1.2 `AttendanceOverviewQuery` (D1): counted events of the year, participation per registration, rows for every active member including zero rows, members with registrations added. Write failing tests first with the four-event example from the spec, a future and a cancelled event, and a member without participation. Make them pass.
+- [x] 1.3 API (D3): write `getAttendanceOverview` in a new section of the OpenAPI spec (klabis-api-spec skill), regenerate, add the root link `attendanceOverview`. Write failing `@WebMvcTest`s first: FINANCE:MANAGE and the registrations manager get the rows, EVENTS:MANAGE alone and a guardian holding EVENTS:REGISTER_MEMBER over a child are refused, and the link follows the same rule. Make them pass.
 
 ## 2. Filters, sorting and CSV
 

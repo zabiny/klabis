@@ -2168,6 +2168,55 @@ paths:
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
+  /api/attendance-overview:
+    get:
+      operationId: getAttendanceOverview
+      tags: [AttendanceOverview]
+      summary: Get the attendance overview of a year
+      description: |
+        Returns one row per member who was active at some point of the year, with the number of
+        counted events the member attended, was excused from and was absent from. Counted events are
+        those dated in the year, already held (on or before today) and not cancelled. Rows are ordered
+        by name. Accessible only to holders of FINANCE:MANAGE or EVENTS:REGISTER_MEMBER over all members.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: EVENTS_REGISTER_MEMBER may also be held over specific members (a guardian
+      # over a child) and the bundle validator then demands a MEMBER target parameter, which a list has
+      # none of. AttendanceOverviewController checks both authorities over all members through
+      # AuthorizationEvaluator.has, and so does the postprocessor offering the root attendanceOverview link.
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: Calendar year to count; the current year when omitted.
+          schema:
+            type: integer
+            format: int32
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: Attendance overview retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceOverviewRowDto'
+          x-hal-links:
+            self:
+              description: This overview
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - requires FINANCE:MANAGE or EVENTS:REGISTER_MEMBER over all members
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+
 components:
   securitySchemes:
     KlabisAuth:
@@ -3148,6 +3197,30 @@ components:
           type: string
         addressCountry:
           type: string
+
+    AttendanceOverviewRowDto:
+      type: object
+      x-klabis-relation:
+        collectionRelation: attendanceOverview
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        registrationNumber:
+          type: string
+        attended:
+          type: integer
+          format: int32
+        excused:
+          type: integer
+          format: int32
+        absent:
+          type: integer
+          format: int32
 
     RegisteredListItemDto:
       type: object

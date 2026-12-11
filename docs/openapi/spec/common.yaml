@@ -92,6 +92,9 @@ paths:
             notificationFeed:
               operation: getNotificationFeed
               description: The user's notification feed, opened from the bell in the top bar. No menu section.
+            attendanceOverview:
+              operation: getAttendanceOverview
+              description: The attendance overview page. Present for holders of FINANCE:MANAGE or EVENTS:REGISTER_MEMBER over all members.
             unreadNotificationCount:
               operation: getUnreadNotificationCount
               description: Number of unread notifications, shown as the bell badge. No menu section.
