@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -41,7 +42,7 @@ class ReverseServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ReverseService(memberAccountRepository);
+        service = new ReverseService(memberAccountRepository, Clock.systemDefaultZone());
         account = MemberAccount.openFor(MEMBER_ID);
         when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
     }

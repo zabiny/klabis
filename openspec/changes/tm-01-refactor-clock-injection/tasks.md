@@ -17,7 +17,7 @@
 
 ## 4. Finance and membership fees
 
-- [ ] 4.1 Category A in `DepositService`, `ChargeService`, `ReverseService`, `MemberAccountController`, `YearlyFeeChargeMarkerRepositoryAdapter`: inject `Clock`; verify finance and membership fees module tests pass
+- [x] 4.1 Category A in `DepositService`, `ChargeService`, `ReverseService`, `MemberAccountController`, `YearlyFeeChargeMarkerRepositoryAdapter`: inject `Clock`; verify finance and membership fees module tests pass
 
 ## 5. Groups and common building blocks
 

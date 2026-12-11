@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -16,9 +17,11 @@ import java.time.LocalDate;
 class ChargeService implements ChargePort {
 
     private final MemberAccountRepository memberAccountRepository;
+    private final Clock clock;
 
-    ChargeService(MemberAccountRepository memberAccountRepository) {
+    ChargeService(MemberAccountRepository memberAccountRepository, Clock clock) {
         this.memberAccountRepository = memberAccountRepository;
+        this.clock = clock;
     }
 
     @Transactional
@@ -28,7 +31,7 @@ class ChargeService implements ChargePort {
                 .orElseThrow(() -> new MemberAccountNotFoundException(command.memberId()));
         Money amount = Money.ofCzk(command.amount());
         Transaction tx = account.charge(amount, command.note(), command.occurredAt(),
-                Instant.now(), command.recordedBy());
+                Instant.now(clock), command.recordedBy());
         memberAccountRepository.save(account);
         return tx;
     }
@@ -38,7 +41,7 @@ class ChargeService implements ChargePort {
         return charge(new ChargeCommand(
                 memberId,
                 amount,
-                LocalDate.now(),
+                LocalDate.now(clock),
                 "Roční členský příspěvek " + year,
                 SYSTEM_USER_ID));
     }
