@@ -27,11 +27,11 @@ class SystemSettingMemento implements Persistable<String> {
     protected SystemSettingMemento() {
     }
 
-    static SystemSettingMemento of(String settingKey, String settingValue, boolean isNew) {
+    static SystemSettingMemento of(String settingKey, String settingValue, Instant updatedAt, boolean isNew) {
         SystemSettingMemento m = new SystemSettingMemento();
         m.settingKey = settingKey;
         m.settingValue = settingValue;
-        m.updatedAt = Instant.now();
+        m.updatedAt = updatedAt;
         m.isNew = isNew;
         return m;
     }
