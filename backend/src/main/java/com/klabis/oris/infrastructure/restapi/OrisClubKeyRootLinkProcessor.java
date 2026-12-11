@@ -13,7 +13,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 /**
  * The club key is a club-wide administrative setting reached from the API root rather than from
  * any member (design.md D10) — mirrors {@code RootAdminLinkProcessor}. Only visible to a user
- * holding SYNC:MANAGE, via {@code klabisLinkTo}'s authorization check on {@code getClubKeyState}.
+ * holding SYSTEM:ADMINISTRATOR, via {@code klabisLinkTo}'s authorization check on {@code getClubKeyState}.
  */
 @MvcComponent
 @Profile("oris")

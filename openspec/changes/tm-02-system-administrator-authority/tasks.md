@@ -18,8 +18,8 @@
 
 ## 4. Club key managed by the system administrator
 
-- [ ] 4.1 In `docs/openapi/spec/oris.yaml` change `getClubKeyState`, `setClubKey` and `clearClubKey` to `x-klabis-authority: SYSTEM_ADMINISTRATOR` with security `KlabisAuth: [openid]`, then regenerate the OpenAPI bundle and the frontend types; verify the build and spec validation pass
-- [ ] 4.2 Update `OrisClubKeyControllerTest` and `OrisRootLinksApiTest`: the system administrator gets the club key state, the `setClubKey`/`clearClubKey` affordances and the `orisClubKey` root link, a sync manager without `SYSTEM:ADMINISTRATOR` gets none of them and is refused; verify they pass
+- [x] 4.1 In `docs/openapi/spec/oris.yaml` change `getClubKeyState`, `setClubKey` and `clearClubKey` to `x-klabis-authority: SYSTEM_ADMINISTRATOR` with security `KlabisAuth: [openid]`, then regenerate the OpenAPI bundle and the frontend types; verify the build and spec validation pass
+- [x] 4.2 Update `OrisClubKeyControllerTest` and `OrisRootLinksApiTest`: the system administrator gets the club key state, the `setClubKey`/`clearClubKey` affordances and the `orisClubKey` root link, a sync manager without `SYSTEM:ADMINISTRATOR` gets none of them and is refused; verify they pass
 
 ## 5. Synchronisation page and menu for the system administrator
 

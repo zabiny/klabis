@@ -29,18 +29,18 @@ class OrisRootLinksApiTest {
     private OrisApiClient orisApiClient;
 
     @Test
-    @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
-    @DisplayName("adds the club-key link for a user with SYNC:MANAGE")
-    void addsClubKeyLinkForUserWithSyncManage() throws Exception {
+    @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
+    @DisplayName("adds the club-key link for a system administrator")
+    void addsClubKeyLinkForSystemAdministrator() throws Exception {
         mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.orisClubKey.href", endsWith("/api/oris/club-key")));
     }
 
     @Test
-    @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-    @DisplayName("omits the club-key link for a user without SYNC:MANAGE")
-    void omitsClubKeyLinkWithoutSyncManage() throws Exception {
+    @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+    @DisplayName("omits the club-key link for a sync manager without SYSTEM:ADMINISTRATOR")
+    void omitsClubKeyLinkWithoutSystemAdministrator() throws Exception {
         mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.orisClubKey").doesNotExist());

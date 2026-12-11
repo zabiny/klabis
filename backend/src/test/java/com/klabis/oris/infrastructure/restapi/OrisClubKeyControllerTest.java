@@ -38,7 +38,7 @@ class OrisClubKeyControllerTest {
     class GetClubKeyState {
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
         @DisplayName("no key held -> isSet false, only the 'set' affordance")
         void noKeyHeld_reportsUnsetWithSetAffordanceOnly() throws Exception {
             when(orisClubKeyManagementPort.isSet()).thenReturn(false);
@@ -51,7 +51,7 @@ class OrisClubKeyControllerTest {
         }
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
         @DisplayName("key held -> isSet true, only the 'clear' affordance")
         void keyHeld_reportsSetWithClearAffordanceOnly() throws Exception {
             when(orisClubKeyManagementPort.isSet()).thenReturn(true);
@@ -64,7 +64,7 @@ class OrisClubKeyControllerTest {
         }
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
         @DisplayName("response never carries the key value itself")
         void neverDisclosesTheKeyValue() throws Exception {
             when(orisClubKeyManagementPort.isSet()).thenReturn(true);
@@ -76,9 +76,9 @@ class OrisClubKeyControllerTest {
         }
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("user without SYNC:MANAGE -> 403")
-        void withoutSyncManageAuthority_returns403() throws Exception {
+        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @DisplayName("user without SYSTEM:ADMINISTRATOR -> 403")
+        void withoutSystemAdministratorAuthority_returns403() throws Exception {
             when(orisClubKeyManagementPort.isSet()).thenReturn(false);
 
             mockMvc.perform(get("/api/oris/club-key").accept(MediaTypes.HAL_FORMS_JSON))
@@ -98,7 +98,7 @@ class OrisClubKeyControllerTest {
     class SetClubKey {
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
         @DisplayName("valid key -> stored, isSet true in response")
         void validKey_isStored() throws Exception {
             when(orisClubKeyManagementPort.isSet()).thenReturn(true);
@@ -116,7 +116,7 @@ class OrisClubKeyControllerTest {
         }
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
         @DisplayName("blank key -> 400, refused before reaching the port")
         void blankKey_isRefused() throws Exception {
             mockMvc.perform(put("/api/oris/club-key")
@@ -131,9 +131,9 @@ class OrisClubKeyControllerTest {
         }
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("user without SYNC:MANAGE -> 403")
-        void withoutSyncManageAuthority_returns403() throws Exception {
+        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @DisplayName("user without SYSTEM:ADMINISTRATOR -> 403")
+        void withoutSystemAdministratorAuthority_returns403() throws Exception {
             mockMvc.perform(put("/api/oris/club-key")
                             .contentType(MediaType.APPLICATION_JSON)
                             .accept(MediaTypes.HAL_FORMS_JSON)
@@ -149,7 +149,7 @@ class OrisClubKeyControllerTest {
     class ClearClubKey {
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
         @DisplayName("key held -> discarded, 204")
         void keyHeld_isDiscarded() throws Exception {
             mockMvc.perform(delete("/api/oris/club-key").accept(MediaTypes.HAL_FORMS_JSON))
@@ -159,7 +159,7 @@ class OrisClubKeyControllerTest {
         }
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
         @DisplayName("no key held -> still succeeds without error")
         void noKeyHeld_stillSucceeds() throws Exception {
             mockMvc.perform(delete("/api/oris/club-key").accept(MediaTypes.HAL_FORMS_JSON))
@@ -169,9 +169,9 @@ class OrisClubKeyControllerTest {
         }
 
         @Test
-        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("user without SYNC:MANAGE -> 403")
-        void withoutSyncManageAuthority_returns403() throws Exception {
+        @WithKlabisMockUser(authorities = Authority.SYNC_MANAGE)
+        @DisplayName("user without SYSTEM:ADMINISTRATOR -> 403")
+        void withoutSystemAdministratorAuthority_returns403() throws Exception {
             mockMvc.perform(delete("/api/oris/club-key").accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isForbidden());
 
