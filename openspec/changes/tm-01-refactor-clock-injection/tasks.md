@@ -1,8 +1,8 @@
 ## 1. Application clock foundation
 
-- [ ] 1.1 Write failing unit tests for `ApplicationClock` (default source is the system clock, `useSource` replaces it, `reset` restores the system clock, `today()` uses the source's zone), then implement it in `common`; verify the tests pass
-- [ ] 1.2 Make the `Clock` bean in `ClockConfiguration` return `ApplicationClock.asClock()`; verify with a test that a bean injecting `Clock` sees a source installed through `useSource`
-- [ ] 1.3 Add the test-support `FixedApplicationClockExtension` (pins the application time for one test, resets after each test); verify with a test that a pinned time does not leak into the next test
+- [x] 1.1 Write failing unit tests for `ApplicationClock` (default source is the system clock, `useSource` replaces it, `reset` restores the system clock, `today()` uses the source's zone), then implement it in `common`; verify the tests pass
+- [x] 1.2 Make the `Clock` bean in `ClockConfiguration` return `ApplicationClock.asClock()`; verify with a test that a bean injecting `Clock` sees a source installed through `useSource`
+- [x] 1.3 Add the test-support `FixedApplicationClockExtension` (pins the application time for one test, resets after each test); verify with a test that a pinned time does not leak into the next test
 
 ## 2. Events module
 
