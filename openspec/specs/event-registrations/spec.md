@@ -8,7 +8,7 @@ Covers how members register for and unregister from club events. Defines the reg
 
 ### Requirement: Register for Event
 
-The system SHALL allow authenticated members to register themselves for ACTIVE events with open registrations (future event date AND registration deadline not passed). Only users with an associated member profile can register. When the event has categories defined, the member MUST select a category. After a successful registration the member remains on the event detail page and the registration list refreshes to include their new registration.
+The system SHALL allow authenticated members to register themselves for ACTIVE events with open registrations (future event date AND registration deadline not passed). Only users with an associated member profile can register. When the event has categories defined, the member MUST select a category. After a successful registration the member remains on the event detail page and the registration list refreshes to include their new registration. Registering other members, and registering after the deadline by the registrations manager and the event's coordinator, follow the requirements on managing another member's registrations.
 
 When the registration form opens for an event that uses SI cards, the SI card number field SHALL be prefilled with the member's SI card number from their profile if one is set. The prefilled value MAY be overwritten by the member for this registration without affecting the profile. Whether the SI card number is required follows the event's SI policy.
 
@@ -71,6 +71,7 @@ When the registration form opens for an event that uses SI cards, the SI card nu
 
 #### Scenario: Registration after deadline not allowed
 
+- **GIVEN** the member is neither the registrations manager nor the coordinator of the event
 - **WHEN** member attempts to register for an active event whose registration deadline has passed
 - **THEN** the system shows an error that the registration deadline has passed
 
@@ -81,7 +82,7 @@ When the registration form opens for an event that uses SI cards, the SI card nu
 
 ### Requirement: Unregister from Event
 
-The system SHALL allow members to cancel their event registration before the event date and before the registration deadline (if set). A legal guardian SHALL additionally be able to cancel the registration of their minor, and users with the EVENTS:REGISTER_MEMBER authority the registration of any member, under the same timing rules. A single unregister operation serves both cases: it names the member whose registration is cancelled, and the unregister action is offered wherever the user is allowed to use it. The unregister action is reached from the registration edit dialog, where it asks for confirmation; the event detail page does not offer a separate unregister button.
+The system SHALL allow members to cancel their event registration before the event date and before the registration deadline (if set). Everyone who manages a member's registrations SHALL be able to cancel that member's registration under the same timing rules; after the deadline only the registrations manager and the event's coordinator can, until the event date. A single unregister operation names the member whose registration is cancelled, and is reached from the registration edit dialog with a confirmation; the event detail page has no separate unregister button.
 
 #### Scenario: Member unregisters before event date
 
@@ -93,37 +94,44 @@ The system SHALL allow members to cancel their event registration before the eve
 #### Scenario: User with EVENTS:REGISTRATIONS unregisters another member
 
 - **GIVEN** a member is registered for an event that has not started and whose registration deadline has not passed
-- **WHEN** a user with EVENTS:REGISTER_MEMBER opens that member's registration and chooses "Odhlásit" and confirms
+- **WHEN** the registrations manager opens that member's registration, chooses "Odhlásit", enters a reason and confirms
 - **THEN** the member's registration is cancelled
 - **AND** the registrations list no longer shows the member
 
 #### Scenario: Unregister action is offered to a user with EVENTS:REGISTRATIONS on another member's registration
 
 - **GIVEN** a member is registered for an event for which unregistering is still allowed
-- **WHEN** a user with EVENTS:REGISTER_MEMBER opens that member's registration
+- **WHEN** the member's trainer, legal guardian, or the registrations manager opens that member's registration
 - **THEN** the registration shows the unregister action
 
 #### Scenario: Member cannot unregister another member
 
-- **GIVEN** a member without EVENTS:REGISTER_MEMBER
-- **WHEN** they attempt to unregister a different member who is not their minor from an event
+- **GIVEN** a member who does not manage the registrations of member M and does not coordinate the event
+- **WHEN** they attempt to unregister M from an event
 - **THEN** the system refuses the request as forbidden
-- **AND** the other member's registration remains
+- **AND** M's registration remains
 
 #### Scenario: Event coordinator without EVENTS:REGISTRATIONS cannot unregister members
 
-- **GIVEN** an event coordinator who does not hold EVENTS:REGISTER_MEMBER
-- **WHEN** they open a member's registration for their event
+- **GIVEN** a member coordinates event A, not event B, and does not hold EVENTS:REGISTER_MEMBER over all members
+- **WHEN** they open a member's registration for event B
 - **THEN** no unregister action is offered
+
+#### Scenario: Event coordinator unregisters a member from their event
+
+- **GIVEN** a member is registered for an event before its date
+- **WHEN** the event's coordinator opens that member's registration, chooses "Odhlásit", enters a reason and confirms
+- **THEN** the member's registration is cancelled
 
 #### Scenario: Unregistration on or after event date not allowed
 
-- **WHEN** member attempts to unregister on or after the event date
+- **WHEN** a user attempts to unregister a member on or after the event date
 - **THEN** the system shows an error that unregistration is only allowed before the event date
 
 #### Scenario: Unregistration after deadline not allowed
 
-- **WHEN** member attempts to unregister from an event whose registration deadline has passed
+- **GIVEN** the user is neither the registrations manager nor the coordinator of the event
+- **WHEN** the user attempts to unregister a member from an event whose registration deadline has passed
 - **THEN** the system shows an error that the registration deadline has passed
 
 #### Scenario: Unregistration when not registered shows error
@@ -294,7 +302,7 @@ Members without EVENTS:REGISTER_MEMBER authority who are not the event coordinat
 
 ### Requirement: View Own Registration
 
-The system SHALL allow members to view their own registration details including their SI card number. A legal guardian SHALL be able to view the registration details of their minor, and users with the EVENTS:REGISTER_MEMBER authority those of any member, including the SI card number. The coordinator of an event SHALL be able to open the registration details of any registration for that event in read-only form, including the member's SI card number (needed to register the member at the event presentation); the coordinator is not offered any action to change the registration.
+The system SHALL allow members to view their own registration details including their SI card number. Everyone who manages a member's registrations SHALL be able to view that member's registration details, including the SI card number. The coordinator of an event SHALL be able to open the registration details of any registration for that event and is offered the same edit and unregister actions as the registrations manager.
 
 #### Scenario: Member views their own registration
 
@@ -305,19 +313,19 @@ The system SHALL allow members to view their own registration details including 
 
 #### Scenario: User with EVENTS:REGISTRATIONS views a specific member's registration
 
-- **WHEN** authenticated user with EVENTS:REGISTER_MEMBER views a member's registration for an event
+- **WHEN** the registrations manager views a member's registration for an event
 - **THEN** the registration details are shown including the member's SI card number and registration time
 
 #### Scenario: Event coordinator views a member's registration
 
-- **GIVEN** a member is registered for an event coordinated by another member
+- **GIVEN** a member is registered for an active event coordinated by another member, before the event date
 - **WHEN** the coordinator opens that member's registration from the event's registrations list
 - **THEN** the registration details are shown including the member's SI card number, category and registration time
-- **AND** no edit or unregister action is offered
+- **AND** the edit and unregister actions are offered
 
 #### Scenario: User without EVENTS:REGISTRATIONS cannot view another member's registration
 
-- **WHEN** authenticated user without EVENTS:REGISTER_MEMBER who is neither the event coordinator nor the member's legal guardian attempts to view another member's registration details
+- **WHEN** a user who neither manages the member's registrations nor coordinates the event attempts to view another member's registration details
 - **THEN** access is refused
 
 #### Scenario: Own registration page shows not found when not registered
@@ -327,12 +335,12 @@ The system SHALL allow members to view their own registration details including 
 
 #### Scenario: User with EVENTS:REGISTRATIONS views registration for member who is not registered
 
-- **WHEN** user with EVENTS:REGISTER_MEMBER navigates to a registration for a member who is not registered for the event
+- **WHEN** the registrations manager navigates to a registration for a member who is not registered for the event
 - **THEN** the system shows a not-found message
 
 ### Requirement: Edit Own Registration
 
-Members SHALL be able to change their existing event registration (SI card number and category) before the event starts, without having to unregister and register again. A legal guardian SHALL additionally be able to edit the registration of their minor, and users with the EVENTS:REGISTER_MEMBER authority the registration of any member, under the same timing rules. Editing preserves the original registration time so the member does not lose their place in the first-come-first-served order.
+Members SHALL be able to change their existing event registration (SI card number and category) before the event starts, without having to unregister and register again. Everyone who manages a member's registrations SHALL be able to edit that member's registration under the same timing rules; after the deadline only the registrations manager and the event's coordinator can, until the event date. Editing preserves the original registration time so the member does not lose their place in the first-come-first-served order.
 
 #### Scenario: Edit button is visible on own registration view when editing is still allowed
 
@@ -342,7 +350,7 @@ Members SHALL be able to change their existing event registration (SI card numbe
 
 #### Scenario: Edit button is visible on the member's own row in the registrations list
 
-- **GIVEN** a member without EVENTS:REGISTER_MEMBER who is not a legal guardian is registered for an active event with an open registration window
+- **GIVEN** a member who manages no registrations but their own is registered for an active event with an open registration window
 - **WHEN** the member views the registrations list on the event detail page
 - **THEN** the row representing the member shows an "Upravit" action
 - **AND** no other row shows an "Upravit" action
@@ -350,12 +358,19 @@ Members SHALL be able to change their existing event registration (SI card numbe
 #### Scenario: Edit button is visible on every row for a user with EVENTS:REGISTRATIONS
 
 - **GIVEN** an active event with an open registration window and several registrations
-- **WHEN** a user with EVENTS:REGISTER_MEMBER views the registrations list on the event detail page
+- **WHEN** the registrations manager or the event's coordinator views the registrations list on the event detail page
 - **THEN** every registration row shows an "Upravit" action
+
+#### Scenario: Edit button is visible on the rows of managed members
+
+- **GIVEN** an active event with an open registration window where a trainer's trainee and another member are registered
+- **WHEN** the trainer views the registrations list
+- **THEN** the trainee's row shows an "Upravit" action
+- **AND** the other member's row does not
 
 #### Scenario: Edit button is hidden after the registration deadline
 
-- **GIVEN** a member is registered for an event whose registration deadline has passed
+- **GIVEN** a member who is neither the registrations manager nor the event's coordinator is registered for an event whose registration deadline has passed
 - **WHEN** the member opens "Moje přihláška" or the registrations list for that event
 - **THEN** no "Upravit" button is shown
 
@@ -388,8 +403,8 @@ Members SHALL be able to change their existing event registration (SI card numbe
 
 #### Scenario: User with EVENTS:REGISTRATIONS edits another member's registration
 
-- **GIVEN** a user with EVENTS:REGISTER_MEMBER views the registrations list for an active event with an open registration window
-- **WHEN** the user clicks "Upravit" on another member's row, changes the SI card number or category, and submits the form
+- **GIVEN** the registrations manager views the registrations list for an active event with an open registration window
+- **WHEN** the manager clicks "Upravit" on another member's row, changes the SI card number or category, and submits the form
 - **THEN** the registration is updated with the new values
 - **AND** the registration time shown on that row is unchanged
 - **AND** the edited member sees the updated values when they next view their registration
@@ -418,7 +433,7 @@ Members SHALL be able to change their existing event registration (SI card numbe
 
 #### Scenario: Editing another member's registration without EVENTS:REGISTRATIONS is not possible
 
-- **WHEN** a member without EVENTS:REGISTER_MEMBER attempts to open or submit the edit form for the registration of another member who is not their minor
+- **WHEN** a member who neither manages the other member's registrations nor coordinates the event attempts to open or submit the edit form for that member's registration
 - **THEN** the edit action is not offered in the UI
 - **AND** a direct attempt to submit an edit for another member is refused
 
@@ -429,7 +444,7 @@ Members SHALL be able to change their existing event registration (SI card numbe
 
 #### Scenario: Edit submitted after the deadline is refused
 
-- **GIVEN** the member opened the edit form while the window was open
+- **GIVEN** a member who is neither the registrations manager nor the event's coordinator opened the edit form while the window was open
 - **WHEN** the registration deadline passes before the member submits the form
 - **AND** the member submits the form
 - **THEN** the system shows an error that the registration deadline has passed
@@ -1126,7 +1141,7 @@ For a registration matched with ORIS, the registration detail and the registrati
 
 ### Requirement: Registration Edit Dialog Offers Unregistering
 
-When a user edits a registration that they are allowed to cancel — their own, or any member's for a user with EVENTS:REGISTER_MEMBER — the edit dialog SHALL offer an "Odhlásit" action. Choosing it SHALL lead to the same confirmation of unregistering as elsewhere in the application; the registration is cancelled only after confirmation. The action is not offered when unregistering is not allowed.
+When a user edits a registration that they are allowed to cancel — their own, or the registration of a member whose registrations they manage, or any registration of an event they coordinate — the edit dialog SHALL offer an "Odhlásit" action. Choosing it SHALL lead to the same confirmation of unregistering as elsewhere in the application, including the reason field where a reason is required; the registration is cancelled only after confirmation. The action is not offered when unregistering is not allowed.
 
 #### Scenario: Member unregisters from the edit dialog
 
@@ -1138,9 +1153,9 @@ When a user edits a registration that they are allowed to cancel — their own, 
 #### Scenario: Registration manager unregisters another member from the edit dialog
 
 - **GIVEN** a member is registered for an event for which unregistering is still allowed
-- **WHEN** a user with EVENTS:REGISTER_MEMBER opens the edit dialog of that member's registration from the registrations list and chooses "Odhlásit"
-- **THEN** they are asked to confirm unregistering
-- **AND** after confirming, the registration is cancelled and the registrations list no longer shows the member
+- **WHEN** the registrations manager opens the edit dialog of that member's registration from the registrations list and chooses "Odhlásit"
+- **THEN** they are asked to confirm unregistering and to give a reason
+- **AND** after confirming with a reason, the registration is cancelled and the registrations list no longer shows the member
 
 #### Scenario: Member declines to unregister
 
@@ -1150,7 +1165,7 @@ When a user edits a registration that they are allowed to cancel — their own, 
 #### Scenario: Unregister action is hidden when unregistering is not allowed
 
 - **GIVEN** the registration deadline of the event has passed
-- **WHEN** the member opens the edit dialog of their registration
+- **WHEN** a member who is neither the registrations manager nor the event's coordinator opens the edit dialog of their registration
 - **THEN** no "Odhlásit" action is shown
 
 ### Requirement: Event Detail Offers Edit Registration
@@ -1204,3 +1219,421 @@ The registration edit form SHALL open with every value of the existing registrat
 
 - **WHEN** the member opens the registration edit dialog and saves without changing any value
 - **THEN** the registration keeps its category, SI card number, notes and shared service choices
+
+### Requirement: Excusing A Registration
+
+After the registration deadline of an ACTIVE event and up to and including the event day, a registered member SHALL be excusable with a required reason. The member, everyone who manages their registrations, the event's coordinator and the registrations manager can excuse them and take the excuse back. The excused member stays registered. Before the deadline no excuse is offered; the member unregisters instead.
+
+#### Scenario: Member excuses themself after the deadline
+
+- **GIVEN** a member is registered for an active event whose registration deadline has passed and whose date is tomorrow
+- **WHEN** the member chooses "Omluvit" on their registration, enters "Nemoc" and confirms
+- **THEN** the registration is marked "omluven"
+- **AND** the member is still registered for the event
+
+#### Scenario: Reason is required
+
+- **WHEN** a member chooses "Omluvit" and confirms without a reason
+- **THEN** the dialog shows that a reason is required
+- **AND** the registration is not excused
+
+#### Scenario: Legal guardian excuses their child
+
+- **GIVEN** a minor is registered for an event whose registration deadline has passed
+- **WHEN** the minor's legal guardian chooses "Omluvit" on the child's row in the registrations list and gives a reason
+- **THEN** the child's registration is marked "omluven"
+
+#### Scenario: Coordinator excuses a member who phoned in
+
+- **GIVEN** the registration deadline of an event has passed
+- **WHEN** the event's coordinator chooses "Omluvit" on a member's row and gives the reason "Volal, nemoc"
+- **THEN** the member's registration is marked "omluven"
+
+#### Scenario: Excuse is taken back
+
+- **GIVEN** a member's registration is marked "omluven" and the event day has not passed
+- **WHEN** the member chooses "Zrušit omluvenku"
+- **THEN** the registration is no longer excused
+
+#### Scenario: No excuse before the deadline
+
+- **GIVEN** a member is registered for an event whose registration deadline has not passed
+- **WHEN** the member views their registration
+- **THEN** no "Omluvit" action is offered
+- **AND** "Odhlásit" is offered as before
+
+#### Scenario: No excuse after the event day
+
+- **GIVEN** the event day has passed
+- **WHEN** the member views their registration
+- **THEN** neither "Omluvit" nor "Zrušit omluvenku" is offered
+
+#### Scenario: Excuse is not offered in the registration management table
+
+- **WHEN** a trainer opens "Správa přihlášek" on an event after its deadline
+- **THEN** the table offers no excuse action
+
+### Requirement: Excused Registrations Are Flagged In The Registrations List
+
+Every user who sees the registrations list of an event SHALL see excused registrations with the flag "omluven". Only the event's coordinator and the registrations manager SHALL see the reason of the excuse.
+
+#### Scenario: Member sees an excused registration
+
+- **GIVEN** member M is excused from an event
+- **WHEN** an ordinary club member views the registrations list of that event
+- **THEN** M's row shows the flag "omluven"
+- **AND** no reason is shown
+
+#### Scenario: Coordinator sees the reason
+
+- **GIVEN** member M is excused with the reason "Nemoc"
+- **WHEN** the event's coordinator views the registrations list
+- **THEN** M's row shows the flag "omluven" and the reason "Nemoc"
+
+### Requirement: Excused Members Are Left Out Of Event Lists
+
+Excused members SHALL NOT appear on the accommodation list (printable page and CSV), on the transport list (printable page and CSV) or in the roll-call of the event, and are not counted in their totals.
+
+#### Scenario: Accommodation list without excused members
+
+- **GIVEN** two members asked for shared accommodation and one of them is excused
+- **WHEN** the coordinator opens the accommodation list
+- **THEN** only the member who is not excused is listed
+
+#### Scenario: Roll-call without excused members
+
+- **GIVEN** member M is excused from an event
+- **WHEN** the coordinator opens "Prezenčka"
+- **THEN** M is not listed
+
+### Requirement: Roll-Call
+
+The event's coordinator and the registrations manager SHALL be offered "Prezenčka" on the event detail from the first day of the event on, also when the event is FINISHED. There is one roll-call per event. It lists every registered member who is not excused, with first name, last name, telephone and a checkbox. Checking or unchecking a member SHALL be saved at once and marks the member present or not.
+
+#### Scenario: Coordinator takes the roll-call
+
+- **GIVEN** today is the first day of an event coordinated by the user
+- **WHEN** the coordinator opens "Prezenčka" and checks member M
+- **THEN** M is recorded as present without any further confirmation
+- **AND** reopening "Prezenčka" shows M checked
+
+#### Scenario: Roll-call lists all registered members, not only those using transport
+
+- **GIVEN** members M and N are registered and only M asked for shared transport
+- **WHEN** the coordinator opens "Prezenčka"
+- **THEN** both M and N are listed
+
+#### Scenario: Unchecking a member
+
+- **GIVEN** member M is checked in the roll-call
+- **WHEN** the coordinator unchecks M
+- **THEN** M is no longer recorded as present
+
+#### Scenario: Roll-call is not offered before the event
+
+- **GIVEN** the event starts tomorrow
+- **WHEN** the coordinator opens the event detail page
+- **THEN** "Prezenčka" is not offered
+
+#### Scenario: Roll-call of a finished event
+
+- **GIVEN** an event is FINISHED
+- **WHEN** the registrations manager opens "Prezenčka"
+- **THEN** the roll-call can still be changed
+
+#### Scenario: Others are not offered the roll-call
+
+- **GIVEN** a trainer of trainees registered for an event, who is neither its coordinator nor the registrations manager
+- **WHEN** the trainer opens the event detail page on the event day
+- **THEN** "Prezenčka" is not offered
+
+#### Scenario: Minor without own telephone shows the guardian's
+
+- **GIVEN** a registered minor without an own telephone whose legal guardian has one
+- **WHEN** the coordinator opens "Prezenčka"
+- **THEN** the minor's row shows the guardian's telephone
+
+### Requirement: Absence Follows From The Roll-Call
+
+A registered member SHALL count as absent from an event when they are not excused, are not checked in its roll-call, and at least one member is checked in that roll-call. On an event whose roll-call was not used, every registered member who is not excused counts as attended. There is no other way to record absence, and an absent member stays registered and stays in the registrations list.
+
+#### Scenario: Unchecked member on a used roll-call is absent
+
+- **GIVEN** members M and N are registered and not excused
+- **WHEN** the coordinator checks only M in the roll-call
+- **THEN** M counts as attended and N as absent
+
+#### Scenario: Event without a roll-call
+
+- **GIVEN** members M and N are registered, N is excused, and nobody is checked in the roll-call
+- **THEN** M counts as attended
+- **AND** N counts as excused, not as absent
+
+#### Scenario: Absent member stays in the registrations list
+
+- **GIVEN** member M counts as absent from an event
+- **WHEN** a club member views the registrations list
+- **THEN** M is listed without any absence flag
+
+### Requirement: Registered List For Printing
+
+The event's coordinator and the registrations manager SHALL be able to open "Seznam přihlášených", a page designed for printing like the accommodation list, with "Tisknout" and "Stáhnout CSV". It lists every registration with first name, last name, registration number, category, SI card number or "půjčit", participation state with the excuse reason, and the internal note. The CSV holds the same rows and columns and opens in the Czech locale of MS Excel.
+
+#### Scenario: Coordinator prints the registered list
+
+- **GIVEN** an event with registrations, one of them excused with the reason "Nemoc"
+- **WHEN** the coordinator opens "Seznam přihlášených"
+- **THEN** each row shows name, registration number, category, SI card number or "půjčit", participation state and internal note
+- **AND** the excused row shows "omluven" with "Nemoc"
+- **AND** the page offers "Tisknout" and "Stáhnout CSV"
+
+#### Scenario: Ordinary member cannot open the registered list
+
+- **GIVEN** a member who is neither the coordinator nor the registrations manager
+- **WHEN** the member opens the event detail page
+- **THEN** "Seznam přihlášených" is not offered
+
+### Requirement: Transport List
+
+For an event with the shared transport offer turned on, the event's coordinator and the registrations manager SHALL be able to open "Seznam na dopravu", a page designed for printing like the accommodation list, with "Tisknout" and "Stáhnout CSV". It shows the number of people and lists every registered, not excused member who asked for shared transport with first name, last name and telephone. The action is not offered when the event does not offer shared transport.
+
+#### Scenario: Coordinator opens the transport list
+
+- **GIVEN** three registered members asked for shared transport and one of them is excused
+- **WHEN** the coordinator opens "Seznam na dopravu"
+- **THEN** the page shows 2 people with their names and telephones
+- **AND** offers "Tisknout" and "Stáhnout CSV"
+
+#### Scenario: Transport list is not offered without the offer
+
+- **GIVEN** an event with the shared transport offer turned off
+- **WHEN** the coordinator opens the event detail page
+- **THEN** "Seznam na dopravu" is not offered
+
+#### Scenario: Transport list CSV
+
+- **WHEN** the registrations manager downloads the transport list as CSV
+- **THEN** the file is named after the event, starts with Czech column labels and opens in the Czech locale of MS Excel
+
+### Requirement: Managing Another Member's Registrations
+
+Managing a member's registrations ("Správa přihlášek člena") SHALL allow registering, editing and unregistering that member. It is held by the member themself, their legal guardians, the trainers of their training group, the leaders of a free group that delegates it, and the registrations manager over every member. The coordinator of an event SHALL manage the registrations of any club member on that event. Event tags play no role.
+
+#### Scenario: Trainer registers a trainee
+
+- **GIVEN** a trainer of the training group "Žáci" holds no other permission
+- **AND** member M is a trainee of "Žáci"
+- **WHEN** the trainer registers M for an active event with an open registration window
+- **THEN** M is registered for the event
+
+#### Scenario: Trainer manages trainees on events of any tag
+
+- **GIVEN** an active event is tagged only with "Dorost"
+- **AND** member M is a trainee of "Žáci"
+- **WHEN** the trainer of "Žáci" opens "Správa přihlášek" on that event
+- **THEN** M is offered for registration
+
+#### Scenario: Trainer cannot manage a member outside their group
+
+- **GIVEN** member N is not a trainee of any group the trainer trains, nor otherwise managed by the trainer
+- **WHEN** the trainer opens "Správa přihlášek" on an event
+- **THEN** N is not listed
+- **AND** no edit action is offered on N's row in the registrations list
+
+#### Scenario: Free group leader manages members when the group delegates it
+
+- **GIVEN** a free group delegates "Správa přihlášek člena" and member M is its member
+- **WHEN** a leader of that group opens "Správa přihlášek" on an active event
+- **THEN** M is offered for registration
+
+#### Scenario: Coordinator registers any club member on their event
+
+- **GIVEN** a member coordinates an active event and holds no other permission
+- **WHEN** the coordinator opens "Správa přihlášek" on that event
+- **THEN** every active club member is listed
+- **AND** the coordinator can register, edit and unregister any of them on that event
+
+#### Scenario: Coordinator gains nothing on another event
+
+- **GIVEN** a member coordinates event A but not event B and holds no other permission
+- **WHEN** the member opens the detail page of event B
+- **THEN** "Správa přihlášek" is not offered
+- **AND** no edit action is offered on other members' rows in the registrations list
+
+### Requirement: Registration Management Page Is Offered On The Event Detail
+
+The event detail page SHALL offer "Správa přihlášek" to a user who may currently register, edit or unregister at least one member other than themself on that event. The action opens a page with a table of the members the user manages.
+
+#### Scenario: Legal guardian sees the action
+
+- **GIVEN** a legal guardian of one minor and an active event with an open registration window
+- **WHEN** the guardian opens the event detail page
+- **THEN** the page offers "Správa přihlášek"
+
+#### Scenario: Member managing only themself does not see the action
+
+- **GIVEN** a member who manages no registrations but their own
+- **WHEN** the member opens the event detail page
+- **THEN** "Správa přihlášek" is not offered
+- **AND** the member's own registration form is offered as before
+
+#### Scenario: Action is hidden when the user may change nothing
+
+- **GIVEN** a trainer who is neither the coordinator nor the registrations manager
+- **AND** an event whose registration deadline has passed
+- **WHEN** the trainer opens the event detail page
+- **THEN** "Správa přihlášek" is not offered
+
+### Requirement: Registration Management Page Lists The Managed Members
+
+The "Správa přihlášek" page SHALL list every active member the user manages on the event, the user included, sorted by last name. It SHALL offer a search by name and a filter by training group. A member who is blocked from registering SHALL be shown greyed out with the reason and cannot be selected.
+
+#### Scenario: Guardian sees their family
+
+- **GIVEN** a member is the legal guardian of two minors
+- **WHEN** the member opens "Správa přihlášek" on an active event
+- **THEN** the table lists the member and both minors, sorted by last name
+
+#### Scenario: Registrations manager filters by training group
+
+- **GIVEN** the registrations manager opens "Správa přihlášek" and the table lists every active member
+- **WHEN** the manager chooses the training group "Žáci" in the filter
+- **THEN** only the trainees of "Žáci" are listed
+
+#### Scenario: Searching by name
+
+- **WHEN** the user types "Nov" into the search field on "Správa přihlášek"
+- **THEN** only members whose first or last name contains "Nov" are listed
+
+#### Scenario: Blocked member is greyed out
+
+- **GIVEN** member M is blocked from registering for events
+- **WHEN** a user who manages M opens "Správa přihlášek"
+- **THEN** M's row is greyed out and shows the reason
+- **AND** M cannot be selected for registration
+
+### Requirement: Registration Management Table Registers, Edits And Unregisters
+
+Each row of the "Správa přihlášek" table SHALL show the member's first and last name and editable fields for SI card number (prefilled from the profile for an unregistered member), category (never prefilled), internal note and ORIS note, plus shared transport, shared accommodation and SI card rental when the event offers them. Registered members' rows show their registration values. "Odhlásit" on a row only marks the row; one "Uložit" applies all new registrations, edits and unregistrations.
+
+#### Scenario: Registering several members at once
+
+- **GIVEN** an active event with categories and an open registration window
+- **WHEN** a trainer selects three trainees, picks a category for each and clicks "Uložit"
+- **THEN** all three are registered with the chosen categories and SI card numbers
+- **AND** their rows now show them as registered
+
+#### Scenario: SI card number is prefilled and can be overwritten
+
+- **GIVEN** member M has SI card number "123456" in the profile and is not registered
+- **WHEN** the user selects M on "Správa přihlášek", changes the SI card number to "654321" and clicks "Uložit"
+- **THEN** M is registered with "654321"
+- **AND** M's profile still shows "123456"
+
+#### Scenario: Editing a registered member's row
+
+- **GIVEN** member M is registered with category "H12"
+- **WHEN** the user changes M's category to "H14" on "Správa přihlášek" and clicks "Uložit"
+- **THEN** M's registration shows category "H14"
+- **AND** M keeps the original registration time
+
+#### Scenario: Unregistering takes effect only after saving
+
+- **GIVEN** member M is registered for the event
+- **WHEN** the user chooses "Odhlásit" on M's row and fills in the confirmation
+- **THEN** M's row is marked for unregistering and M is still registered
+- **AND** after the user clicks "Uložit", M is no longer registered
+
+#### Scenario: One failing row does not stop the others
+
+- **GIVEN** the user selected two members, one of them without a category on an event that requires one
+- **WHEN** the user clicks "Uložit"
+- **THEN** the member with a category is registered
+- **AND** the other row shows that a category is required and stays unsaved
+
+#### Scenario: Services the event does not offer are not shown
+
+- **GIVEN** an event without the shared accommodation offer
+- **WHEN** the user opens "Správa přihlášek"
+- **THEN** the table has no shared accommodation column
+
+### Requirement: Changes After The Registration Deadline
+
+After the registration deadline and before the event date, only the registrations manager and the coordinator of the event SHALL be able to register, edit and unregister members of that event. Everyone else, legal guardians, trainers and free group leaders included, SHALL be limited to the regular registration window. While the deadline has passed, the registration forms and the "Správa přihlášek" page SHALL show the warning "Uzávěrka přihlášek už uplynula".
+
+#### Scenario: Coordinator registers a member after the deadline
+
+- **GIVEN** the registration deadline of an active event has passed and the event date is tomorrow
+- **WHEN** the event's coordinator opens "Správa přihlášek"
+- **THEN** the page shows the warning "Uzávěrka přihlášek už uplynula"
+- **AND** the coordinator can register a member, who then appears in the registrations list
+
+#### Scenario: Registrations manager edits a registration after the deadline
+
+- **GIVEN** the registration deadline has passed and the event date is in the future
+- **WHEN** the registrations manager edits a member's category
+- **THEN** the change is saved
+
+#### Scenario: Legal guardian cannot register after the deadline
+
+- **GIVEN** the registration deadline of an event has passed
+- **WHEN** a legal guardian without other permissions opens the event detail page
+- **THEN** no action to register their child or to change the child's registration is offered
+
+#### Scenario: Nobody changes registrations on the event date
+
+- **GIVEN** today is the event date
+- **WHEN** the coordinator or the registrations manager opens the event
+- **THEN** no action to register, edit or unregister is offered
+
+### Requirement: Reason When Unregistering Another Member
+
+Whoever unregisters a member other than themself SHALL give a reason, unless they are that member's legal guardian. The unregister confirmation SHALL show a reason field, required in that case and not shown otherwise.
+
+#### Scenario: Coordinator must give a reason
+
+- **GIVEN** a coordinator chooses "Odhlásit" on a member's registration
+- **WHEN** the coordinator confirms without a reason
+- **THEN** the confirmation shows that a reason is required
+- **AND** the registration remains
+
+#### Scenario: Trainer unregisters a trainee with a reason
+
+- **WHEN** a trainer chooses "Odhlásit" on a trainee's registration, enters "Nemoc" and confirms
+- **THEN** the registration is cancelled
+
+#### Scenario: Legal guardian unregisters their child without a reason
+
+- **WHEN** a legal guardian chooses "Odhlásit" on their child's registration
+- **THEN** the confirmation offers no reason field
+- **AND** confirming cancels the registration
+
+#### Scenario: Member unregisters themself without a reason
+
+- **WHEN** a member chooses "Odhlásit" on their own registration
+- **THEN** the confirmation offers no reason field
+
+### Requirement: Notice When Someone Else Registers Or Unregisters A Member
+
+When someone other than the member registers or unregisters them, the member SHALL get a notification of the type "Přihlášky někým jiným". It names the event, who acted and the reason when one was given. No notification is sent when a legal guardian acts for their own child. Notifications about minors reach their guardians as the notifications spec defines.
+
+#### Scenario: Trainee is told about a registration by their trainer
+
+- **GIVEN** an adult trainee M
+- **WHEN** M's trainer registers M for the event "Oblastní žebříček"
+- **THEN** M gets a notification that the trainer registered M for "Oblastní žebříček"
+
+#### Scenario: Member is told about an unregistration with the reason
+
+- **WHEN** the coordinator unregisters member M from their event with the reason "Akce je plná"
+- **THEN** M gets a notification naming the event, the coordinator and the reason "Akce je plná"
+
+#### Scenario: No notice when a guardian acts for their child
+
+- **WHEN** a legal guardian registers their minor child for an event
+- **THEN** no notification about the registration is sent
+
+#### Scenario: No notice when the member acts themself
+
+- **WHEN** a member registers themself in the "Správa přihlášek" table
+- **THEN** no notification about the registration is sent

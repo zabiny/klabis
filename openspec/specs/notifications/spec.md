@@ -136,6 +136,7 @@ The "Nastavení notifikací" tab SHALL offer every notification type the system 
 | Zařazení do tréninkové skupiny | a member is placed into a training group (`user-groups`) | on | off |
 | Pozvánky do skupin | a member is invited to a free group or the invitation is cancelled (`user-groups`) | on | on |
 | Změny ve skupinách | a membership change in a free group concerns the user (`user-groups`) | on | off |
+| Přihlášky někým jiným | someone else registered or unregistered the member for an event (`event-registrations`) | on | on |
 
 #### Scenario: Settings list every notification type
 
