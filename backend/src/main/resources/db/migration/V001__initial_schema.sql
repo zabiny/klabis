@@ -1324,6 +1324,24 @@ COMMENT ON TABLE notifications.notification_preferences IS 'Channel settings a u
 COMMENT ON COLUMN notifications.notification_preferences.overrides IS 'JSON map of notification type key to {push, email}; null values mean use the type default';
 
 -- ============================================================================
+-- COMMON.SYSTEM_SETTING TABLE
+-- Installation-wide settings stored as key/value pairs (for example the ORIS club key).
+-- Each key declares in code whether its value is stored encrypted.
+-- ============================================================================
+
+CREATE TABLE common.system_setting
+(
+    setting_key   VARCHAR(100)  NOT NULL PRIMARY KEY,
+    setting_value VARCHAR(2000) NOT NULL,
+    updated_at    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+COMMENT ON TABLE common.system_setting IS 'Installation-wide settings (key/value). Absence of a row means the setting is not set.';
+COMMENT ON COLUMN common.system_setting.setting_key IS 'Well-known name of the setting, defined in code (for example oris.club-key)';
+COMMENT ON COLUMN common.system_setting.setting_value IS 'Text form of the value; hex-encoded ciphertext for settings declared as encrypted';
+COMMENT ON COLUMN common.system_setting.updated_at IS 'When the value was last written';
+
+-- ============================================================================
 -- BOOTSTRAP DATA NOTE
 -- Bootstrap data (admin user and OAuth2 client) is managed by
 -- BootstrapDataLoader component which reads credentials from environment variables.

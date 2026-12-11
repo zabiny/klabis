@@ -8,8 +8,8 @@
 
 ## 2. Generic system settings store
 
-- [ ] 2.1 Add `common.system_setting` (`setting_key` PK, `setting_value`, `updated_at`) to `V001__initial_schema.sql` with table and column comments
-- [ ] 2.2 Write failing tests for `SystemSettings` (put/find/remove of a plain key, overwrite, find of a missing key is empty, an encrypted key is not stored in readable form, an undecryptable value reads as missing with a warning), then implement `SettingKey`, `SystemSettings`, `JdbcSystemSettingsAdapter` and `SystemSettingMemento` using `EncryptionService`; verify the tests pass
+- [x] 2.1 Add `common.system_setting` (`setting_key` PK, `setting_value`, `updated_at`) to `V001__initial_schema.sql` with table and column comments
+- [x] 2.2 Write failing tests for `SystemSettings` (put/find/remove of a plain key, overwrite, find of a missing key is empty, an encrypted key is not stored in readable form, an undecryptable value reads as missing with a warning), then implement `SettingKey`, `SystemSettings`, `JdbcSystemSettingsAdapter` and `SystemSettingMemento` using `EncryptionService`; verify the tests pass
 
 ## 3. Club key kept across restarts
 
