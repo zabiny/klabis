@@ -8,7 +8,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 
 import java.time.Clock;
-import java.time.Instant;
 
 @SecondaryAdapter
 @Repository
@@ -28,7 +27,7 @@ class MemberRegistrationBlockRepositoryAdapter implements MemberRegistrationBloc
     @Override
     public void block(MemberId memberId) {
         try {
-            jdbcAggregateTemplate.insert(new MemberRegistrationBlockMemento(memberId.value(), Instant.now(clock)));
+            jdbcAggregateTemplate.insert(new MemberRegistrationBlockMemento(memberId.value(), clock.instant()));
         } catch (DataIntegrityViolationException e) {
             // already blocked — idempotent
         }

@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
@@ -290,6 +291,7 @@ class RegistrationEligibilityTest {
 
     @Nested
     @DisplayName("injected clock")
+    @FixedApplicationClock("2020-05-15T10:00:00Z")
     class InjectedClock {
 
         private static final LocalDate PINNED_TODAY = LocalDate.of(2020, 5, 15);

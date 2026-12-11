@@ -196,7 +196,7 @@ An adapter declares what it can actually do — read/write each side, create on 
 
 ## ADR-006: Tests substitute the `Clock` bean via `@TestBean`, not a `@Configuration` override
 
-**Status:** Accepted
+**Status:** Accepted — partially superseded by ADR-016 for domain objects (the bean override still applies to bean-injected code)
 
 **Context:**
 
@@ -219,11 +219,14 @@ static Clock clock() {                       // factory name matches the field n
 
 `@TestBean` replaces the target bean in the `BeanFactory` regardless of configuration registration order, needs no global override flag, and `enforceOverride = true` turns a missing production bean into a hard failure. The field is typed `Clock` because `@TestBean` matches the bean to replace by the field's type (and name), and the production bean is declared `Clock`; a test that needs the mutable API narrows the injected instance back to `MutableClock` (the factory returns one). `com.klabis.sync.fixtures.FixedClockTestSupport` holds only the shared `FIXED_NOW` constant and the `fixedClock()` factory body — it is not a Spring configuration.
 
+**Partially superseded by ADR-016.** Replacing the `Clock` bean remains the correct way to control time for services that read it through injection, but it no longer controls the whole application: aggregates, value objects and domain-event factories cannot get a bean injected and read `com.klabis.common.ApplicationClock` instead, whose source is what the production `Clock` bean delegates to. A test that replaces the bean but also exercises a path that stamps a domain timestamp or domain event must therefore install the same source in `ApplicationClock` (`@FixedApplicationClock` or `ApplicationClock.useSource`) as well — otherwise the injected clock and domain time disagree silently.
+
 **Consequences:**
 
 - Clock substitution is deterministic and local to the test that does it; no context-wide flag, no reliance on evaluation order.
 - The production configuration is untouched — no auto-configuration idiom retrofitted onto a hand-written `@Configuration`.
 - A test opts in explicitly with a `@TestBean` field plus its static factory method; being on the classpath does nothing.
+- The substitution covers bean-injected services only. This stays correct for the two sync tests (`SyncSchedulerTest`, `SyncHistoryRetentionJobTest`), which exercise bean-injected scheduling; everything that also reads domain time pins `ApplicationClock` instead (ADR-016).
 
 **References:** OpenSpec change `sync-followup-clock-injection`, ADR-005 (the `sync` module this seam serves).
 
@@ -510,3 +513,29 @@ Trainers mark events and manual calendar items as meant for their training group
 - Per-tag `PUT`/`DELETE …/tags/{tagId}` guarded declaratively: a cleaner guard, but a checkbox dialog would issue several requests; can be added later without changing the model.
 
 **References:** OpenSpec change `recommend-events-to-training-groups` (`design.md` D1–D6, D9, D10), ADR-010, ADR-011.
+
+## ADR-016: ApplicationClock is the single process-wide source of application time
+
+**Status:** Accepted
+
+**Context:**
+
+Only about a fifth of the backend read the current time through the injected `Clock` bean; the rest called `Instant.now()` / `LocalDate.now()` directly. Aggregates, value objects and domain-event factories cannot get a bean injected, so registration deadlines, event completion, coming of age, invitation and audit timestamps could not be driven by a controlled clock — which blocks `tm-03-time-travel-clock`. Two sources of "now" that can drift apart (beans on the injected clock, domain objects on `Instant.now()`) is also the classic way unit tests become non-deterministic.
+
+**Decision:**
+
+1. **One process-wide source.** `com.klabis.common.ApplicationClock` exposes static `instant()`, `today()`, `asClock()`, `useSource(Clock)` and `reset()`. The source defaults to `Clock.systemDefaultZone()`, so production behaviour is unchanged; `useSource` replaces it for tests (and later for `tm-03`'s shifted clock).
+2. **Domain objects call `ApplicationClock`, beans inject `Clock`.** `ClockConfiguration.clock()` returns `ApplicationClock.asClock()`, a delegating `Clock` that reads the current source on every call. A bean injecting `Clock` and a domain object calling `ApplicationClock` therefore never disagree.
+3. **Tests pin the source.** `@FixedApplicationClock("2026-06-15T10:00:00Z")` (`com.klabis.common`, test support) installs a fixed source in `beforeEach` and resets it in `afterEach`; it works on a method or a test class and takes `zone = "Asia/Tokyo"` when the date line matters. `ApplicationClockTest` and `FixedApplicationClockExtensionTest` guard the semantics and the no-leak guarantee.
+4. **A bean override only covers beans.** A Spring test that replaces the `Clock` bean with `@TestBean` (ADR-006) controls bean-injected code only; domain objects keep reading `ApplicationClock`. If the exercised path also creates domain timestamps or domain events, install the same source in `ApplicationClock` (the annotation, or `ApplicationClock.useSource`) as well. `SyncSchedulerTest` and `SyncHistoryRetentionJobTest` exercise bean-injected scheduling only and stay as they are.
+5. **Category C stays on real time.** Password setup tokens and their repository adapter, `CalendarFeedToken`, `NotificationDevice`, `CustomMetricsTrackingAspect` and the GDPR `BirthNumberAccessedEvent` deliberately read the real system clock. `ApplicationClockArchitectureTest` enforces that every other direct `now()` and every `Clock.systemDefaultZone()` / `Clock.systemUTC()` is gone (allow-list in tm-01 design D3).
+6. **The iCal `DTSTAMP` follows application time.** The feed is generated at application time, so its schedule window and `DTSTAMP` move together; `CalendarFeedToken`, the subscription token itself, stays on real time.
+
+**Consequences:**
+
+- Registration deadlines, excuse windows, event completion, age/coming-of-age, invitation and audit timestamps and domain-event `occurredAt` are all controllable from one place; `tm-03` only has to install its shifted source.
+- Domain classes depend on a static (global) source of time. Accepted knowingly: `Instant.now()` was the same global state, only not controllable, and threading `now`/`today` through ~35 aggregates and ~430 call sites was rejected for its conflict cost (design D1, options b and c).
+- A test that calls `useSource` directly, or that replaces the `Clock` bean, owns its own cleanup; the extension resets after each test.
+- A newly added direct `now()` or a second system clock fails the build instead of silently escaping application time.
+
+**References:** OpenSpec change `tm-01-refactor-clock-injection` (`proposal.md`, `design.md` D1–D4, `tasks.md`), ADR-006 (bean override of the `Clock` bean), `backend-patterns` skill (`references/testing-guide.md`).

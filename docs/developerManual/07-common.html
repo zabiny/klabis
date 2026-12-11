@@ -20,9 +20,9 @@
 
 <p class="lead">
     Tato kapitola popisuje znovu-použitelné domain/infrastructure bloky, které sdílí všechny moduly:
-    <code>UserGroup</code> (kompozice pro skupiny s členstvím a invitation flow), <code>EmailService</code>
-    a <code>TemplateRenderer</code> pro odesílání emailů a doménovou hierarchii výjimek mapovanou na
-    HTTP statusy.
+    <code>UserGroup</code> (kompozice pro skupiny s členstvím a invitation flow), <code>ApplicationClock</code>
+    (jediný zdroj aplikačního času), <code>EmailService</code> a <code>TemplateRenderer</code> pro odesílání
+    emailů a doménovou hierarchii výjimek mapovanou na HTTP statusy.
 </p>
 
 <h2>UserGroup building block</h2>
@@ -160,6 +160,54 @@ public class Invitation {
     v jedné tabulce.
 </p>
 
+<h2>ApplicationClock — aplikační čas</h2>
+
+<p>
+    <code>common.ApplicationClock</code> je jediný procesně široký zdroj "teď" pro byznys čas. Doménové objekty
+    (agregáty, value objecty, továrny doménových eventů) si nemohou nechat injektovat bean, proto čas čtou z
+    <code>ApplicationClock</code>; Spring beany si injektují <code>Clock</code>, jehož bean vrací
+    <code>ApplicationClock.asClock()</code> a deleguje na stejný zdroj. Obě strany tak nikdy nemohou vidět jiný čas.
+</p>
+
+<pre class="signature"><code>public final class ApplicationClock {
+    public static Instant instant();            // "teď" jako Instant
+    public static LocalDate today();            // dnešní datum v zóně zdroje
+    public static Clock asClock();              // delegující Clock, který vrací ClockConfiguration
+    public static void useSource(Clock source); // nahradí zdroj (testy, tm-03 time travel)
+    public static void reset();                 // vrátí systémové hodiny
+}</code></pre>
+
+<aside class="note">
+    <strong>Pravidlo:</strong> doménový objekt čte <code>ApplicationClock</code>, bean si injektuje <code>Clock</code>.
+    Nikdy <code>Instant.now()</code> / <code>LocalDate.now()</code> — přímé volání obchází zdroj času a shodí
+    <code>ApplicationClockArchitectureTest</code>.
+</aside>
+
+<h3>Testování času</h3>
+
+<pre class="signature"><code>@FixedApplicationClock("2026-06-15T10:00:00Z")        // com.klabis.common (test support)
+class RegistrationDeadlineTest {
+    @Test
+    void deadlineIsOpenOnThePinnedDay() { ... }
+}</code></pre>
+
+<p>
+    <code>@FixedApplicationClock</code> instaluje fixní zdroj před testem a po něm ho resetuje; lze ho dát na metodu
+    i na třídu a <code>zone</code> určuje zónu data. Test, který místo toho nahradí <code>Clock</code> bean přes
+    <code>@TestBean</code>, ovládá jen beany — doménové objekty dál čtou <code>ApplicationClock</code>, takže při
+    testování cesty, která razítkuje doménový čas, je potřeba pinnout i ten.
+</p>
+
+<h3>Kategorie C — technický čas</h3>
+
+<p>
+    Technický čas zůstává na reálných hodinách: tokeny (<code>PasswordSetupToken</code>,
+    <code>CalendarFeedToken</code>), <code>NotificationDevice</code>, metriky
+    (<code>CustomMetricsTrackingAspect</code>) a GDPR audit přístupu k rodnému číslu
+    (<code>BirthNumberAccessedEvent</code>). Tyto třídy jsou jediné allow-listované výjimky ArchUnit pravidla.
+    iCal <code>DTSTAMP</code> naopak patří aplikačnímu času, protože se feed generuje v aplikačním čase.
+</p>
+
 <h2>EmailService</h2>
 
 <pre class="signature"><code>public interface EmailService {
@@ -246,6 +294,7 @@ emailService.send(EmailMessage.html(to, subject, html));</code></pre>
 <h2>Související zdroje</h2>
 <ul>
     <li>Aktuální implementace UserGroup v modulu <code>groups</code>: <code>FamilyGroup</code>, <code>TrainingGroup</code>, <code>FreeGroup</code>.</li>
+    <li>Aplikační čas: ADR-016 v <code>docs/design-decisions.md</code> a <code>backend-patterns</code> skill (<code>references/testing-guide.md</code>).</li>
     <li>Kap. 05 — mapování výjimek na HTTP statusy v <code>MvcExceptionHandler</code>.</li>
     <li>Kap. 08 — odesílání emailů z domain event listenerů.</li>
 </ul>

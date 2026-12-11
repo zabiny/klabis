@@ -75,8 +75,9 @@ class CalendarController implements CalendarApi {
             Boolean otherItems,
             @ActingUser CurrentUserData currentUser) {
 
-        LocalDate effectiveStartDate = startDate != null ? startDate : getCurrentMonthFirstDay();
-        LocalDate effectiveEndDate = endDate != null ? endDate : getCurrentMonthLastDay();
+        LocalDate today = LocalDate.now(clock);
+        LocalDate effectiveStartDate = startDate != null ? startDate : today.withDayOfMonth(1);
+        LocalDate effectiveEndDate = endDate != null ? endDate : today.withDayOfMonth(today.lengthOfMonth());
 
         Sort sortObj = parseAndValidateSort(sort);
 
@@ -202,14 +203,6 @@ class CalendarController implements CalendarApi {
         return ResponseEntity.noContent().build();
     }
 
-    private LocalDate getCurrentMonthFirstDay() {
-        return LocalDate.now(clock).withDayOfMonth(1);
-    }
-
-    private LocalDate getCurrentMonthLastDay() {
-        return LocalDate.now(clock).withDayOfMonth(LocalDate.now(clock).lengthOfMonth());
-    }
-
     private CalendarItemDto toDto(CalendarItem calendarItem, List<TagView> tags) {
         var eventId = calendarItem instanceof EventCalendarItem linked ? linked.getEventId() : null;
         return CalendarItemDtoBuilder.builder()
@@ -312,8 +305,9 @@ class CalendarItemListPostprocessor
         var uriComponents = org.springframework.web.util.UriComponentsBuilder.fromUriString(selfHref).build();
         var params = uriComponents.getQueryParams();
 
+        LocalDate today = LocalDate.now(clock);
         LocalDate currentStartDate = params.getFirst("startDate") != null
-                ? LocalDate.parse(params.getFirst("startDate")) : getCurrentMonthFirstDay();
+                ? LocalDate.parse(params.getFirst("startDate")) : today.withDayOfMonth(1);
         String sort = params.getFirst("sort") != null ? params.getFirst("sort") : "startDate,asc";
         Boolean mySchedule = booleanParam(params.getFirst("mySchedule"));
         Boolean myGroups = booleanParam(params.getFirst("myGroups"));
@@ -333,14 +327,6 @@ class CalendarItemListPostprocessor
     private static Boolean booleanParam(String value) {
         return value != null ? Boolean.valueOf(value) : null;
     }
-
-    private LocalDate getCurrentMonthFirstDay() {
-        return LocalDate.now(clock).withDayOfMonth(1);
-    }
-
-    private LocalDate getCurrentMonthLastDay() {
-        return LocalDate.now(clock).withDayOfMonth(LocalDate.now(clock).lengthOfMonth());
-    }
 }
 
 @MvcComponent
@@ -354,9 +340,10 @@ class CalendarRootPostprocessor implements RepresentationModelProcessor<EntityMo
 
     @Override
     public EntityModel<RootModel> process(EntityModel<RootModel> model) {
+        LocalDate today = LocalDate.now(clock);
         klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(
-                LocalDate.now(clock).withDayOfMonth(1),
-                LocalDate.now(clock).withDayOfMonth(LocalDate.now(clock).lengthOfMonth()),
+                today.withDayOfMonth(1),
+                today.withDayOfMonth(today.lengthOfMonth()),
                 "startDate,asc", null, null, null, null
         )).ifPresent(link -> model.add(link.withRel("calendar")));
         return model;

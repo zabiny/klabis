@@ -7,6 +7,14 @@ import java.time.ZoneId;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
+/**
+ * The single process-wide source of application time.
+ *
+ * <p>Domain objects (aggregates, value objects, domain event factories) read "now" here, because they cannot get a
+ * bean injected. Spring beans inject the {@link Clock} bean instead, which delegates to {@link #asClock()}, so both
+ * sides always agree. The source defaults to {@link Clock#systemDefaultZone()} and stays the real system clock in
+ * production; tests pin it through {@code @FixedApplicationClock} ({@code com.klabis.common}, test support).
+ */
 public final class ApplicationClock {
 
     private static final AtomicReference<Clock> SOURCE = new AtomicReference<>(Clock.systemDefaultZone());
@@ -19,7 +27,8 @@ public final class ApplicationClock {
     }
 
     public static LocalDate today() {
-        return LocalDate.now(asClock());
+        Clock source = SOURCE.get();
+        return LocalDate.now(source);
     }
 
     public static Clock asClock() {

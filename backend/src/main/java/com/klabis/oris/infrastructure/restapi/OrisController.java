@@ -46,12 +46,13 @@ public class OrisController implements OrisImportApi {
                 ? List.of(OrisRegion.JIHOMORAVSKA)
                 : region.stream().map(OrisRegion::valueOf).toList();
 
+        LocalDate today = LocalDate.now(clock);
         List<OrisEventSummary> orisEvents = regions.stream()
                 .flatMap(rg -> {
                     OrisEventListFilter filter = OrisEventListFilter.EMPTY
                             .withRegion(rg)
-                            .withDateFrom(LocalDate.now(clock))
-                            .withDateTo(LocalDate.now(clock).plusYears(1));
+                            .withDateFrom(today)
+                            .withDateTo(today.plusYears(1));
                     return orisApiClient.getEventList(filter).payload()
                             .map(eventMap -> eventMap.values().stream())
                             .orElse(Stream.empty());

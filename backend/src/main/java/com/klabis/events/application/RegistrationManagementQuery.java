@@ -84,7 +84,7 @@ public class RegistrationManagementQuery {
                         .thenComparing(MemberDto::firstName, CZECH_COLLATOR))
                 .map(member -> row(event, window, actor, wards, member, trainingGroups))
                 .toList();
-        return new RegistrationManagement(event, window, deadlinePassed(event, clock), rows);
+        return new RegistrationManagement(event, window, deadlinePassed(event), rows);
     }
 
     public boolean mayChangeRegistrationOfOthers(Event event, @Nullable MemberId self) {
@@ -132,7 +132,7 @@ public class RegistrationManagementQuery {
         return grantedMembers().stream().filter(memberId -> !memberId.equals(self)).collect(Collectors.toSet());
     }
 
-    private static boolean deadlinePassed(Event event, Clock clock) {
+    private boolean deadlinePassed(Event event) {
         return !event.getRegistrationDeadlines().registrationsOpen(LocalDate.now(clock));
     }
 }

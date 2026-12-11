@@ -1,5 +1,6 @@
 package com.klabis;
 
+import com.klabis.common.ApplicationClock;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -45,6 +46,8 @@ class ApplicationClockArchitectureTest {
             OffsetDateTime.class, LocalTime.class, Year.class, YearMonth.class);
 
     private static final Set<String> TECHNICAL_TIME_ALLOW_LIST = Set.of(
+            // Documentation-only entry per tm-01 design D3: ApplicationClock's only now() call passes a Clock, so this
+            // rule would never flag it. It lives here so the allow-list mirrors D3 exactly.
             "com.klabis.common.ApplicationClock",
             "com.klabis.common.users.domain.PasswordSetupToken",
             "com.klabis.common.users.infrastructure.jdbc.PasswordSetupTokenRepositoryAdapter",
@@ -74,6 +77,19 @@ class ApplicationClockArchitectureTest {
                 .check(classes);
     }
 
+    @Test
+    @DisplayName("the real system clock is only created by ApplicationClock")
+    void realSystemClockIsOnlyCreatedByApplicationClock() {
+        noClasses()
+                .that().resideInAPackage("com.klabis..")
+                .and(not(equivalentTo(ApplicationClock.class)))
+                .should().callMethodWhere(staticSystemClockCall())
+                .because("Clock.systemDefaultZone()/systemUTC() would feed a second, uncontrollable source of time into "
+                        + "the application (e.g. LocalDate.now(Clock.systemUTC())); install a source through "
+                        + "ApplicationClock instead (tm-01 design D3)")
+                .check(classes);
+    }
+
     private static DescribedPredicate<JavaClass> areTechnicalTimeClasses() {
         return DescribedPredicate.describe(
                 "a category C technical-time class allow-listed in tm-01 design D3",
@@ -89,6 +105,14 @@ class ApplicationClockArchitectureTest {
                         && timeType.test(call.getTarget().getOwner())
                         && call.getTarget().getRawParameterTypes().stream()
                         .noneMatch(parameter -> parameter.isEquivalentTo(Clock.class)));
+    }
+
+    private static DescribedPredicate<JavaMethodCall> staticSystemClockCall() {
+        return DescribedPredicate.describe(
+                "systemDefaultZone() or systemUTC() on java.time.Clock",
+                call -> equivalentTo(Clock.class).test(call.getTarget().getOwner())
+                        && ("systemDefaultZone".equals(call.getTarget().getName())
+                        || "systemUTC".equals(call.getTarget().getName())));
     }
 
     private static DescribedPredicate<JavaClass> equivalentToAny(List<Class<?>> types) {
