@@ -1,11 +1,10 @@
 ---
-name: openspec-writing-guide
-description: This skill should be used whenever a spec.md is written, reviewed or rewritten — in openspec/specs/ or as a delta spec of an OpenSpec change — even when style guidance is not explicitly requested. Defines the canonical Klabis spec style — user-facing scenarios, organization by UI context, and what belongs in specs vs. non-functional-requirements.
-user-invocable: false
-version: 0.1.0
+paths:
+  - "openspec/specs/**/spec.md"
+  - "openspec/changes/**/specs/**/spec.md"
 ---
 
-# OpenSpec Writing Guide
+# OpenSpec spec writing rules
 
 Canonical rules for writing specifications in the Klabis project. The reference example of correct style is `openspec/specs/user-groups/spec.md`.
 
@@ -135,3 +134,7 @@ The `## Purpose` section should describe **what the feature does for users**, no
 - [ ] No JSON field names or response structure details
 - [ ] No HTTP status codes
 - [ ] Technical details moved to non-functional-requirements
+
+## Workflow
+
+Create and change specs only through the OpenSpec skills (`openspec-propose`, `openspec-continue-change`, `openspec-sync-specs`, `openspec-archive-change`, …) — never edit `openspec/specs/` by hand.

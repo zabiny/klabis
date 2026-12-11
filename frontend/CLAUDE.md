@@ -1,7 +1,8 @@
 # Frontend Development Guide
 
-## Recommended skills
-- `hal-navigator-patterns`: use always when working with UI code. It contains knowledge about how to work with Hal+HalForms in the frontend.
+## Rules and skills
+
+Area-specific conventions load automatically from `.claude/rules/` (`frontend-ui.md`, `frontend-tests.md`, `e2e.md`); they point to the `hal-navigator-patterns` and `gherkin-bdd` skills.
 
 ## Localization
 
@@ -81,22 +82,7 @@ npm run preview
 - Environment: jsdom
 - Coverage provider: v8
 
-**Test levels** (same taxonomy as backend `backend-patterns` → `testing-guide.md`). Each behaviour is tested **once, at the lowest level that can verify it**.
-
-| Level | Frontend form | Covers |
-|-------|---------------|--------|
-| Unit | component, hook and util tests | Rendering states, form validation, field visibility by affordances, edge cases, error states |
-| Integration | Page tests (`src/pages/**`) | Cooperation of the page's components and navigation — happy path only |
-| End-to-end | playwright-bdd scenarios (`e2e/`) | User journey through UI + backend — no validation messages, permission matrix or field-by-field checks |
-
-- **Most tests are unit tests.**
-- **Mock only boundaries:** the data/API layer (`useHalPageData`, `useAuthorizedFetch`, `authorizedFetch`), auth (`klabisUserManager`) and browser/router infrastructure. Never mock the component's own child components, hooks or utils — render the real ones.
-- **Higher levels don't repeat lower levels.** Before writing a Page test or E2E scenario, name what it verifies that no lower-level test can. If nothing, don't write it. Behaviour already covered by backend tests (validation rules, authorization) is not re-tested in E2E.
-- **A page test doesn't re-test its child components.** What a component, hook or util test already covers (formatting, conditional fields, dialog states) is not asserted again on the page; the page test checks only that the parts are wired together.
-- **Matrices are one `it.each`.** "Button shown iff link/template", one test per icon, column or authority → one `it.each` with a title template.
-- **Query by role and label.** No `querySelector` by `name`, CSS class or layout class; no tests that assert a removed feature is absent.
-- **Share fixtures.** HAL payloads and harnesses used by more than one test file live in `src/__mocks__/`, not copied between files.
-- **One E2E scenario per user journey.** A spec scenario that is covered at a lower level is listed in the feature file's "Not automated" header with the test that covers it.
+Test levels and how to write unit/page tests → `.claude/rules/frontend-tests.md`.
 
 ### E2E Tests
 
@@ -204,7 +190,7 @@ Dev server proxies `/api` → `https://localhost:8443` (strips `/api` prefix) an
 
 ## Key Conventions
 
-- TanStack Query: `refetchOnWindowFocus: false`, `retry: 1`, query keys as domain-based arrays (`['members']`, `['members', id]`)
+- TanStack Query: `refetchOnWindowFocus: false`, `retry: 1`
 - Forms: Formik + Yup, bindings via `formik-mui` and `formik-mui-x-date-pickers`
 
 ## Code Quality
@@ -242,59 +228,15 @@ npm run build
 
 Always check if frontend is already running before starting — see root `CLAUDE.md`.
 
-### 1. HATEOAS Navigation
-
-❌ **Don't hardcode URLs:**
-
-```typescript
-fetch('/members/123')  // BAD
-```
-
-✅ **Follow HAL links:**
-
-```typescript
-const href = getLinkHref(member, 'self');
-fetch(href);  // GOOD
-```
-
-### 2. API Type Safety
-
-❌ **Don't use `any`:**
-
-```typescript
-const data: any = await response.json();  // BAD
-```
-
-✅ **Use generated types:**
-
-```typescript
-import type { components } from '@/api/klabisApi';
-type Member = components['schemas']['MemberDto'];
-```
-
-### 3. OAuth2 Errors
+### 1. OAuth2 Errors
 
 If getting 401: verify backend is running, check Network tab for `/oauth2/authorize` response, verify `access_token` scopes. Only authorization code flow is supported (not password grant).
 
-### 4. Build Output
+### 2. Build Output
 
 After `npm run build`, **always** run `npm run refresh-backend-server-resources` to update backend static files.
 
-### 5. Testing
-
-- Always mock API calls in tests
-- Use `src/__mocks__/` for shared mocks
-- Follow Testing Library best practices (queries by role/label)
-
-### 6. TanStack Query + StrictMode
-
-- `onSuccess` at `useMutation` hook level can fire multiple times in StrictMode (multiple observers)
-- Use per-call callbacks instead: `mutate(data, { onSuccess: () => {...} })` — fires exactly once
-
-### 7. Icon Library
-
-- Project uses `lucide-react` for icons (not `@heroicons/react`)
-- Lucide naming: `Pencil`, `Banknote`, `Shield`, `UserX`, `Check`, `UserPlus`
+Code conventions (HAL links, generated types, localization, icons, TanStack mutations) → `.claude/rules/frontend-ui.md`.
 
 ## Related Documentation
 
