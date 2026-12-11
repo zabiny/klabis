@@ -16,14 +16,14 @@ import org.springframework.core.convert.converter.Converter;
 interface AuthorityToDtoConverter extends Converter<com.klabis.common.users.Authority, Authority> {
 
     /**
-     * {@code DEVELOPER} is an internal-only authority, deliberately absent from the public
+     * {@code SYSTEM_ADMINISTRATOR} is an internal-only authority, deliberately absent from the public
      * {@code Authority} wire schema and the permissions dialog. It must never reach a DTO;
      * hitting this mapping means it leaked past {@code UserPermissions.getManageableAuthorities()}.
      * The coordinator, group ownership, account viewing and profile viewing authorities are held over specific targets only,
      * never directly, so they cannot appear in a user's permissions either.
      */
     @Override
-    @ValueMapping(source = "DEVELOPER", target = MappingConstants.THROW_EXCEPTION)
+    @ValueMapping(source = "SYSTEM_ADMINISTRATOR", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "EVENTS_EDIT", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "EVENTS_MANAGE_REGISTRATIONS", target = MappingConstants.THROW_EXCEPTION)
     @ValueMapping(source = "MEMBERS_VIEW_PROFILE", target = MappingConstants.THROW_EXCEPTION)

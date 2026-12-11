@@ -160,7 +160,7 @@ describe('useHalFormOptions', () => {
         it('should localise authorities via labels.permissions and fall back to the raw value', () => {
             const {result} = renderHook(
                 () => useHalFormOptions(
-                    {inline: ['MEMBERS:MANAGE', 'SYNC:MANAGE', 'DEVELOPER']},
+                    {inline: ['MEMBERS:MANAGE', 'SYNC:MANAGE', 'SYSTEM:ADMINISTRATOR']},
                     {type: 'Authority'},
                 ),
                 {wrapper: createWrapper()},
@@ -169,7 +169,7 @@ describe('useHalFormOptions', () => {
             expect(result.current.options).toEqual([
                 {value: 'MEMBERS:MANAGE', label: 'Správa členů'},
                 {value: 'SYNC:MANAGE', label: 'Správa synchronizace'},
-                {value: 'DEVELOPER', label: 'DEVELOPER'},
+                {value: 'SYSTEM:ADMINISTRATOR', label: 'SYSTEM:ADMINISTRATOR'},
             ]);
         });
 

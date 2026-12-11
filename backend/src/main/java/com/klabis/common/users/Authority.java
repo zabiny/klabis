@@ -49,7 +49,7 @@ public enum Authority {
     FINANCE_VIEW("FINANCE:VIEW", TargetType.MEMBER, GrantForm.SPECIFIC),
     NOTIFICATIONS_MANAGE_SETTINGS("NOTIFICATIONS:MANAGE_SETTINGS", TargetType.MEMBER, GrantForm.SPECIFIC),
     SYNC_MANAGE("SYNC:MANAGE", TargetType.NONE, GrantForm.ALL),
-    DEVELOPER("DEVELOPER", TargetType.NONE, GrantForm.ALL);
+    SYSTEM_ADMINISTRATOR("SYSTEM:ADMINISTRATOR", TargetType.NONE, GrantForm.ALL);
 
     public static final String CALENDAR_SCOPE = "CALENDAR";
     public static final String MEMBERS_SCOPE = "MEMBERS";
@@ -57,6 +57,7 @@ public enum Authority {
     public static final String GROUPS_SCOPE = "GROUPS";
     public static final String FINANCE_SCOPE = "FINANCE";
     public static final String SYNC_SCOPE = "SYNC";
+    public static final String SYSTEM_SCOPE = "SYSTEM";
 
     private final String value;
     private final TargetType targetType;
@@ -131,19 +132,19 @@ public enum Authority {
     /**
      * The authorities that may be granted over everything through the permissions API: every authority
      * holdable in {@link GrantForm#ALL} except the standard user authorities (held by every user) and
-     * the internal-only {@link #DEVELOPER}. Used to offer the assignable catalogue in HAL-FORMS options —
+     * the internal-only {@link #SYSTEM_ADMINISTRATOR}. Used to offer the assignable catalogue in HAL-FORMS options —
      * not the target user's current authorities.
      */
     public static Set<Authority> assignableAuthorities() {
         EnumSet<Authority> assignable = EnumSet.copyOf(grantableOverAll());
         assignable.removeAll(getStandardUserAuthorities());
-        assignable.remove(DEVELOPER);
+        assignable.remove(SYSTEM_ADMINISTRATOR);
         return assignable;
     }
 
     /**
      * Every authority that may be held over everything ({@link GrantForm#ALL}), i.e. may be a user's direct
-     * authority, including the standard user authorities and {@link #DEVELOPER}.
+     * authority, including the standard user authorities and {@link #SYSTEM_ADMINISTRATOR}.
      */
     public static Set<Authority> grantableOverAll() {
         EnumSet<Authority> grantable = EnumSet.noneOf(Authority.class);

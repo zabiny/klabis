@@ -120,7 +120,7 @@ public class UserPermissions extends KlabisAggregateRoot<UserPermissions, UserId
 
     public Set<Authority> getManageableAuthorities() {
         Set<Authority> manageable = Authority.withoutStandard(directAuthorities);
-        manageable.remove(Authority.DEVELOPER);
+        manageable.remove(Authority.SYSTEM_ADMINISTRATOR);
         return manageable;
     }
 

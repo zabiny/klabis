@@ -33,7 +33,7 @@ class RootController implements RootApi {
 
 /**
  * Adds the {@code admin} link that unlocks developer-only UI affordances (raw API response
- * inspection, admin route-limiting mode). Gated on the {@link Authority#DEVELOPER} authority,
+ * inspection, admin route-limiting mode). Gated on the {@link Authority#SYSTEM_ADMINISTRATOR} authority,
  * which the bootstrap admin holds implicitly.
  */
 @MvcComponent
@@ -50,7 +50,7 @@ class RootAdminLinkProcessor implements RepresentationModelProcessor<EntityModel
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication instanceof KlabisJwtAuthenticationToken
             && authentication.isAuthenticated()
-            && authorizationEvaluator.has(Authority.DEVELOPER)) {
+            && authorizationEvaluator.has(Authority.SYSTEM_ADMINISTRATOR)) {
             model.add(Link.of("/admin").withRel("admin"));
         }
         return model;
