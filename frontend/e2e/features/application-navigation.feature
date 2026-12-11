@@ -15,20 +15,18 @@ Feature: Application navigation
         | Skupiny  |
         | Členové  |
       And the main menu does not offer:
-        | Přehled administrace |
-        | Synchronizace        |
-        | Nastavení akcí       |
+        | Synchronizace  |
+        | Nastavení akcí |
 
     Scenario: Administrator also sees the administration destinations
       When Jan opens the application
       Then the main menu offers:
-        | Kalendář             |
-        | Akce                 |
-        | Finance              |
-        | Skupiny              |
-        | Členové              |
-        | Přehled administrace |
-        | Synchronizace        |
+        | Kalendář      |
+        | Akce          |
+        | Finance       |
+        | Skupiny       |
+        | Členové       |
+        | Synchronizace |
 
     Scenario: Non-member guardian sees the Finance entry
       When Ivana opens the application

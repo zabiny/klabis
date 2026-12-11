@@ -465,7 +465,6 @@ export const labels = {
         'membership-fee-types': 'Katalog typů členského příspěvku',
         'fee-selection-campaigns': 'Kampaň volby členského příspěvku',
         'membership-fees': 'Členské příspěvky',
-        admin: 'Přehled administrace',
         syncOverview: 'Synchronizace',
         attendanceOverview: 'Přehled účasti',
         tags: 'Štítky',

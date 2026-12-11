@@ -111,7 +111,6 @@ describe('HomePage - Admin/SYSTEM:ADMINISTRATOR user gets standard dashboard', (
         {rel: 'members', href: '/members', label: 'Členové', section: 'main'},
         {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
         {rel: 'groups', href: '/groups', label: 'Skupiny', section: 'main'},
-        {rel: 'admin', href: '/admin', label: 'Přehled administrace', section: 'admin'},
     ];
 
     beforeEach(() => {

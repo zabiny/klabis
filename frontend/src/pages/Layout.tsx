@@ -23,7 +23,6 @@ import {
     Heart,
     Home,
     Layers,
-    LayoutDashboard,
     Trophy,
     RefreshCw,
     Settings,
@@ -44,7 +43,6 @@ const navIcons: Record<string, LucideIcon> = {
     syncOverview: RefreshCw,
     tags: Tag,
     account: Banknote,
-    admin: LayoutDashboard,
     settings: Settings,
 }
 

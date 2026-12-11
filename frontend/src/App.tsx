@@ -14,7 +14,6 @@ import {useAdminMode} from "./contexts/adminModeContext.ts";
 import ErrorFallback from './components/ErrorFallback';
 import {GenericHalPage} from "./pages/GenericHalPage.tsx";
 import HomePage from "./pages/HomePage.tsx";
-import AdminDashboardPage from "./pages/admin/AdminDashboardPage.tsx";
 import CalendarPage from "./pages/calendar/CalendarPage.tsx";
 import CalendarItemDetailPage from "./pages/calendar/CalendarItemDetailPage.tsx";
 import {SandplacePage} from "./pages/HalNavigatorPage.tsx";
@@ -103,7 +102,6 @@ function App() {
                         }>
                             {/* Vždy povolené trasy */}
                             <Route path="/sandplace" element={<SandplacePage/>}/>
-                            <Route path="/admin" element={<AdminDashboardPage/>}/>
 
                             {/* Trasy zakázané v admin módu */}
                             <Route element={<AdminModeAwareRoute allowedInAdminMode={false} />}>
