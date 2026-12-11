@@ -1,0 +1,130 @@
+## Purpose
+
+Lets testers move the application's own time forward in a test environment, so that rules depending on dates passing (registration deadlines, event completion, membership fee deadlines, coming of age) can be tried out without waiting for real days to pass. Never available in production.
+
+## ADDED Requirements
+
+### Requirement: Time Travel Is Available Only Where Enabled
+
+Time travel SHALL be available only in an environment where it has been deliberately enabled by configuration. Where it is not enabled, the application SHALL always run on real time, SHALL NOT show the application time and SHALL NOT offer any way to change it, to anyone.
+
+#### Scenario: Production does not offer time travel
+
+- **GIVEN** time travel is not enabled in the environment
+- **WHEN** a system administrator uses the application
+- **THEN** no application time is shown in the top bar
+- **AND** no action to move time forward is offered
+
+#### Scenario: Test environment offers time travel
+
+- **GIVEN** time travel is enabled in the environment
+- **WHEN** a system administrator uses the application
+- **THEN** the top bar shows the application's current date and time
+- **AND** the action "+1 den" is offered
+
+### Requirement: Application Time Is Shown To Everyone
+
+Where time travel is enabled, every signed-in user SHALL see the application's current date and time in the top bar, so that anyone testing knows which day the application believes it is. The shown time SHALL keep running and SHALL reflect every shift.
+
+#### Scenario: Member sees the application time
+
+- **GIVEN** time travel is enabled and the application time was moved 3 days ahead
+- **WHEN** a member without any administrative permission opens the application
+- **THEN** the top bar shows a date 3 days after today's real date
+- **AND** no action to move time forward is offered to them
+
+#### Scenario: Shown time keeps running
+
+- **WHEN** a user keeps the application open for several minutes
+- **THEN** the time shown in the top bar advances with it
+
+### Requirement: System Administrator Moves Time Forward By One Day
+
+Where time travel is enabled, a system administrator SHALL be able to move the application time forward by exactly one day with the action "+1 den" in the top bar, without any confirmation. The application time SHALL keep the time of day and move to the next calendar day.
+
+#### Scenario: System administrator moves time forward
+
+- **GIVEN** the application time is 14 March, 10:30
+- **WHEN** a system administrator clicks "+1 den"
+- **THEN** the top bar shows 15 March, 10:30
+- **AND** the whole application now behaves as on 15 March
+
+#### Scenario: Several shifts add up
+
+- **WHEN** a system administrator clicks "+1 den" three times
+- **THEN** the application time is three days ahead of where it was
+
+#### Scenario: Other users cannot move time
+
+- **WHEN** a user who is not a system administrator views the top bar
+- **THEN** the action "+1 den" is not shown
+
+### Requirement: Time Never Moves Backwards
+
+The application time SHALL only ever move forward, so that the application never holds data dated after its own current time. The system SHALL NOT offer any way to move time back, to undo a shift or to move by less than a whole day.
+
+#### Scenario: No way back
+
+- **GIVEN** the application time was moved forward
+- **WHEN** a system administrator looks for a way to return to an earlier time
+- **THEN** no such action is offered
+
+### Requirement: Moved Time Survives A Restart
+
+The application time SHALL stay moved forward across application restarts. After a restart it SHALL continue from where it was, never earlier than the time shown before the restart.
+
+#### Scenario: Restart keeps the shift
+
+- **GIVEN** the application time was moved 5 days ahead
+- **WHEN** the application restarts
+- **THEN** the top bar still shows a date 5 days after today's real date
+
+### Requirement: Moving Time Takes Effect Immediately
+
+When the application time moves forward, everything that depends on dates passing SHALL happen straight away, as if the application had lived through the skipped days, rather than waiting for the next scheduled real-time run.
+
+#### Scenario: An event in the past becomes finished
+
+- **GIVEN** an active event takes place tomorrow
+- **WHEN** a system administrator moves time forward by two days
+- **THEN** the event is shown as finished without waiting
+
+#### Scenario: Membership fee selection closes on its deadline
+
+- **GIVEN** the membership fee selection deadline is today
+- **WHEN** a system administrator moves time forward by one day
+- **THEN** the fee selection is closed as it would be after the real deadline
+
+#### Scenario: A minor comes of age
+
+- **GIVEN** a member turns 18 tomorrow
+- **WHEN** a system administrator moves time forward by one day
+- **THEN** the member is treated as an adult, exactly as on a real birthday
+
+### Requirement: The Whole Application Uses The Application Time
+
+Wherever the application relies on today's date or the current time — deadlines, ages, event states, default periods shown in the user interface — it SHALL use the application time, so that what the user sees agrees with what the system enforces. Sign-in sessions and the validity of links sent by e-mail SHALL keep running on real time.
+
+#### Scenario: Registration deadline follows the application time
+
+- **GIVEN** an event's registration deadline is tomorrow
+- **WHEN** a system administrator moves time forward by two days
+- **AND** a member opens the event
+- **THEN** registration for the event is no longer offered
+
+#### Scenario: Calendar opens on the application's current month
+
+- **GIVEN** the application time was moved into the next month
+- **WHEN** a member opens the calendar
+- **THEN** the calendar shows the application's current month
+
+#### Scenario: Default year follows the application time
+
+- **GIVEN** the application time was moved into the next year
+- **WHEN** a member opens the event list or the attendance overview
+- **THEN** the year preselected in the filter is the application's current year
+
+#### Scenario: Users stay signed in after a shift
+
+- **WHEN** a system administrator moves time forward by one day
+- **THEN** signed-in users stay signed in
