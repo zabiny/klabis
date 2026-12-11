@@ -13,8 +13,8 @@
 
 ## 3. Club key kept across restarts
 
-- [ ] 3.1 Write failing tests for the club key on top of `SystemSettings` (store then `isSet`, a key stored by one instance is held by a newly created one, `clear` removes it and it stays removed, blank key refused, `currentKey()` returns the stored key), then implement `OrisClubKeySettings` with package-private `SettingKeys.ORIS_CLUB_KEY` (encrypted); verify the tests pass
-- [ ] 3.2 Remove `InMemoryOrisClubKeyAdapter` and the `klabis.oris.club.key` property; verify the ORIS member synchronisation tests (`DefaultOrisClubMembers`, member discovery) still pass and that a fresh start holds no key
+- [x] 3.1 Write failing tests for the club key on top of `SystemSettings` (store then `isSet`, a key stored by one instance is held by a newly created one, `clear` removes it and it stays removed, blank key refused, `currentKey()` returns the stored key), then implement `OrisClubKeySettings` with package-private `SettingKeys.ORIS_CLUB_KEY` (encrypted); verify the tests pass
+- [x] 3.2 Remove `InMemoryOrisClubKeyAdapter` and the `klabis.oris.club.key` property; verify the ORIS member synchronisation tests (`DefaultOrisClubMembers`, member discovery) still pass and that a fresh start holds no key
 
 ## 4. Club key managed by the system administrator
 
