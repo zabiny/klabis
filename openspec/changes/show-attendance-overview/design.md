@@ -36,7 +36,7 @@ A new method on the members primary port returns members active in a date range 
 
 ### D3. Access
 
-The endpoint is guarded by `[FINANCE_MANAGE, EVENTS_REGISTER_MEMBER]` without a target, so only grants over all members pass (ADR-010: an authority without a target requires the `ALL` form). The root API response gets the link `attendanceOverview` for the same users, which drives the menu entry.
+The endpoint is guarded by `[FINANCE_MANAGE, EVENTS_REGISTER_MEMBER]` without a target, so only grants over all members pass (ADR-010: an authority without a target requires the `ALL` form). The bundle validator rejects a targetable authority without a target parameter on a list, so the check is done in code through `AuthorizationEvaluator.has(...)` (as `listTags` and `getRollCall` do) instead of `x-klabis-authority`. The root API response gets the link `attendanceOverview` for the same users, which drives the menu entry.
 
 ## REST API
 
@@ -44,7 +44,10 @@ The endpoint is guarded by `[FINANCE_MANAGE, EVENTS_REGISTER_MEMBER]` without a 
 |-----------|-----------------|-----------------------|
 | `getAttendanceOverview` | `GET /api/attendance-overview` (also `Accept: text/csv`) | `year` (default current), `eventTypeId` (optional), `trainingGroupId` (optional), `sort` (column and direction). Response: `[{ memberId, firstName, lastName, registrationNumber, attended, excused, absent }]` |
 
-HAL: the root resource gets link `attendanceOverview`; the response carries `self` and the event type and training group options for the filters. The CSV uses the same renderer conventions as the accommodation list (UTF-8 BOM, semicolons, Czech header labels) and the name `prehled-ucasti-{year}.csv`.
+| `listAttendanceOverviewEventTypeOptions` | `GET /api/attendance-overview/event-type-options` | `[{ value, prompt }]` |
+| `listAttendanceOverviewTrainingGroupOptions` | `GET /api/attendance-overview/training-group-options` | `[{ value, prompt }]` |
+
+HAL: the root resource gets link `attendanceOverview`; the response carries `self` and the links `eventTypeOptions` and `trainingGroupOptions` to the two option endpoints above. They have the overview's access rule, so the filters work for both roles without EVENTS:READ or GROUPS:TRAINING (the general list endpoints require those). The project has no inline options for query parameters of a GET list; the endpoints follow `listMemberOptions`. The CSV uses the same renderer conventions as the accommodation list (UTF-8 BOM, semicolons, Czech header labels) and the name `prehled-ucasti-{year}.csv`.
 
 ## Risks / Trade-offs
 

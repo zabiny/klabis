@@ -1,6 +1,7 @@
 package com.klabis.groups.traininggroup.application;
 
 import com.klabis.common.groups.domain.GroupMembership;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
@@ -10,8 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 class TrainingGroupOfMembersService implements TrainingGroupOfMembers {
@@ -36,5 +39,23 @@ class TrainingGroupOfMembersService implements TrainingGroupOfMembers {
             }
         }
         return Map.copyOf(result);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<MemberId> traineesOf(TrainingGroupId trainingGroupId) {
+        return trainingGroupRepository.findById(trainingGroupId)
+                .map(group -> group.getMembers().stream()
+                        .map(GroupMembership::memberId)
+                        .collect(Collectors.toUnmodifiableSet()))
+                .orElse(Set.of());
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<TrainingGroupSummary> allTrainingGroups() {
+        return trainingGroupRepository.findAll(TrainingGroupFilter.all()).stream()
+                .map(group -> new TrainingGroupSummary(group.getId(), group.getName()))
+                .toList();
     }
 }

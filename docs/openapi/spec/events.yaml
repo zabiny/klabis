@@ -2177,7 +2177,12 @@ paths:
         Returns one row per member who was active at some point of the year, with the number of
         counted events the member attended, was excused from and was absent from. Counted events are
         those dated in the year, already held (on or before today) and not cancelled. Rows are ordered
-        by name. Accessible only to holders of FINANCE:MANAGE or EVENTS:REGISTER_MEMBER over all members.
+        by name unless `sort` says otherwise. Accessible only to holders of FINANCE:MANAGE or
+        EVENTS:REGISTER_MEMBER over all members.
+
+        This operation also supports `Accept: text/csv`, returning the same rows and columns as a UTF-8 BOM,
+        semicolon-delimited CSV file with Czech headers (Content-Disposition: attachment, file name
+        `prehled-ucasti-{year}.csv`).
       security:
         - KlabisAuth: [EVENTS]
       # No x-klabis-authority: EVENTS_REGISTER_MEMBER may also be held over specific members (a guardian
@@ -2194,6 +2199,29 @@ paths:
             format: int32
             minimum: 2000
             maximum: 2100
+        - name: eventTypeId
+          in: query
+          required: false
+          description: Count only events of this event type.
+          schema:
+            type: string
+            format: uuid
+        - name: trainingGroupId
+          in: query
+          required: false
+          description: List only the current trainees of this training group.
+          schema:
+            type: string
+            format: uuid
+        - name: sort
+          in: query
+          required: false
+          description: |
+            Sort column and optional direction, e.g. 'attended' or 'attended,desc'. Columns: lastName,
+            firstName, registrationNumber, attended, excused, absent. Ties are ordered by name. Unknown
+            columns fall back to the default order by name.
+          schema:
+            type: string
       responses:
         '200':
           description: Attendance overview retrieved successfully
@@ -2203,9 +2231,19 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AttendanceOverviewRowDto'
+            text/csv:
+              schema:
+                type: string
+                format: binary
           x-hal-links:
             self:
-              description: This overview
+              description: This overview, with the current filter and sort parameters
+            eventTypeOptions:
+              operation: listAttendanceOverviewEventTypeOptions
+              description: Event types offered by the event type filter
+            trainingGroupOptions:
+              operation: listAttendanceOverviewTrainingGroupOptions
+              description: Training groups offered by the training group filter
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -2216,6 +2254,66 @@ paths:
             application/problem+json:
               schema:
                 $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+
+  /api/attendance-overview/event-type-options:
+    get:
+      operationId: listAttendanceOverviewEventTypeOptions
+      tags: [AttendanceOverview]
+      summary: List event types as options of the attendance overview filter
+      description: |
+        Value/prompt pairs for the filter of the attendance overview. Accessible to the same callers as the
+        overview itself (FINANCE:MANAGE or EVENTS:REGISTER_MEMBER over all members).
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority, same reason as getAttendanceOverview.
+      responses:
+        '200':
+          description: Options retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceOverviewOptionDto'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceOverviewOptionDto'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+  /api/attendance-overview/training-group-options:
+    get:
+      operationId: listAttendanceOverviewTrainingGroupOptions
+      tags: [AttendanceOverview]
+      summary: List training groups as options of the attendance overview filter
+      description: |
+        Value/prompt pairs for the filter of the attendance overview. Accessible to the same callers as the
+        overview itself (FINANCE:MANAGE or EVENTS:REGISTER_MEMBER over all members).
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority, same reason as getAttendanceOverview.
+      responses:
+        '200':
+          description: Options retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceOverviewOptionDto'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceOverviewOptionDto'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
 
 components:
   securitySchemes:
@@ -3221,6 +3319,16 @@ components:
         absent:
           type: integer
           format: int32
+
+    AttendanceOverviewOptionDto:
+      type: object
+      properties:
+        value:
+          type: string
+          description: UUID of the event type or training group
+        prompt:
+          type: string
+          description: Name shown in the filter
 
     RegisteredListItemDto:
       type: object

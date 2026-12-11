@@ -10,7 +10,7 @@ Implement after `track-event-participation` is merged.
 
 ## 2. Filters, sorting and CSV
 
-- [ ] 2.1 Event type and training group filters, sorting, and the CSV variant with Czech labels and the file name from the design. Write failing tests first for each filter, the sort order and the CSV header and encoding. Make them pass.
+- [x] 2.1 Event type and training group filters, sorting, and the CSV variant with Czech labels and the file name from the design. Write failing tests first for each filter, the sort order and the CSV header and encoding. Make them pass.
 
 ## 3. Frontend
 
