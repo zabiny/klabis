@@ -4,6 +4,7 @@ import {toHref} from '../api/hateoas';
 import {useAuthorizedQuery} from "./useAuthorizedFetch.ts";
 import {labels} from '../localization';
 import {useIsAuthReady} from './useIsAuthReady';
+import {SYNC_OVERVIEW_ROUTE} from '../pages/sync/syncRoutes';
 import {NOTIFICATION_SETTINGS_ROUTE} from '../pages/notifications/settingsRoutes';
 
 /**
@@ -22,7 +23,6 @@ const ADMIN_RELS = new Set(['admin', 'training-groups', 'legalGuardianGroups', '
 export const EVENT_SETTINGS_TAB_RELS = ['disciplines', 'event-types', 'category-presets'] as const;
 const EVENT_SETTINGS_REL = 'event-settings';
 const SYNC_OVERVIEW_REL = 'syncOverview';
-const SYNC_OVERVIEW_ROUTE = '/sync/attempts';
 
 const PERSONAL_RELS = new Set(['profile']);
 

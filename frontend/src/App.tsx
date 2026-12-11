@@ -1,4 +1,5 @@
 import {NotificationFeedPage} from './pages/notifications/NotificationFeedPage';
+import {SYNC_OVERVIEW_ROUTE} from './pages/sync/syncRoutes';
 import {NOTIFICATION_SETTINGS_ROUTE} from './pages/notifications/settingsRoutes';
 import {SettingsPage} from './pages/notifications/SettingsPage';
 import {useEffect} from 'react';
@@ -129,7 +130,7 @@ function App() {
                                 <Route path="/legal-guardian-groups" element={<LegalGuardianGroupsPage/>}/>
                                 <Route path="/legal-guardian-groups/:id" element={<LegalGuardianGroupDetailPage/>}/>
                                 {eventSettingsRoutes}
-                                <Route path="/sync/attempts" element={<SyncOverviewPage/>}/>
+                                <Route path={SYNC_OVERVIEW_ROUTE} element={<SyncOverviewPage/>}/>
                                 <Route path="/attendance-overview" element={<AttendanceOverviewPage/>}/>
                                 <Route path="/tags" element={<TagsPage/>}/>
                                 <Route path="/notifications" element={<NotificationFeedPage/>}/>

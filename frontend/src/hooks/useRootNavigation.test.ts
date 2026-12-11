@@ -51,7 +51,7 @@ describe('useRootNavigation — non-menu rels', () => {
 
         await waitFor(() => expect(result.current.data).toBeDefined());
 
-        expect(result.current.data!.some(i => i.rel === 'orisClubKey')).toBe(false);
+        expect(result.current.data!.map(i => i.rel)).toEqual(['events', 'syncOverview']);
     });
 
     it('never turns the notification links into menu items', async () => {

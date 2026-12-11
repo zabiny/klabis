@@ -192,7 +192,7 @@ const SyncOverviewContent = ({resourceData}: {resourceData?: HalResponse}): Reac
     );
 };
 
-export const SyncOverviewPage = (): ReactElement | null => {
+export const SyncOverviewPage = (): ReactElement => {
     const {data: root} = useRootResource();
 
     if (!root) {

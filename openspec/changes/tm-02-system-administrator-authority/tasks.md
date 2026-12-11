@@ -4,7 +4,7 @@
 
 - [x] 1.1 Adjust `AuthorityTest`, `UserPermissionsTest`, `PermissionControllerTest` and `RootControllerTest` to expect `SYSTEM_ADMINISTRATOR` ("SYSTEM:ADMINISTRATOR") instead of `DEVELOPER` (internal: not assignable, not in the permissions dialog, unlocks the `admin` root link); verify they fail
 - [x] 1.2 Rename `Authority.DEVELOPER` to `SYSTEM_ADMINISTRATOR("SYSTEM:ADMINISTRATOR", NONE, ALL)`, add `SYSTEM_SCOPE`, update `assignableAuthorities()`, `UserPermissions`, `AuthorityToDtoConverter`, `RootAdminLinkProcessor` and the remaining references (including `ProblemDetailAssertions`); verify the tests from 1.1 pass and the bootstrap `admin` and ZBM9000 users still get the `admin` link
-- [ ] 1.3 Verify in the frontend (localhost:3000, ZBM9000) that the raw data toggle and admin mode still appear, and that ZBM9500 does not see them
+- [x] 1.3 Verify in the frontend (localhost:3000, ZBM9000) that the raw data toggle and admin mode still appear, and that ZBM9500 does not see them
 
 ## 2. Generic system settings store
 
