@@ -1,0 +1,1 @@
+[(${addressee.name})]: [# th:if="${change == 'REGISTERED'}"]přihlášen(a) na akci [(${eventName})][/][# th:if="${change == 'UNREGISTERED'}"]odhlášen(a) z akce [(${eventName})][/] (provedl(a) [(${actorName})]).[# th:if="${change == 'UNREGISTERED' and reason != null and !#strings.isEmpty(reason)}"] Důvod: [(${reason})].[/]

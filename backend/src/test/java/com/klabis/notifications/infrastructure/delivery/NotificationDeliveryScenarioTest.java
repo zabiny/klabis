@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.Scenario;
+import com.klabis.events.application.EventDataProvider;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -58,6 +59,8 @@ class NotificationDeliveryScenarioTest {
 
     private static final UserId USER = new UserId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
 
+    @MockitoBean
+    private EventDataProvider eventDataProvider;
     @MockitoBean
     private Members members;
     @MockitoBean

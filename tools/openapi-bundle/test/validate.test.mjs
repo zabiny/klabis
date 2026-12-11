@@ -11,7 +11,7 @@ public enum Authority {
     EVENTS_MANAGE("EVENTS:MANAGE", TargetType.EVENT, GrantForm.ALL),
     MEMBERS_EDIT_PROFILE("MEMBERS:EDIT_PROFILE", TargetType.MEMBER, GrantForm.ALL, GrantForm.SPECIFIC),
     EVENTS_REGISTER_MEMBER("EVENTS:REGISTER_MEMBER", TargetType.MEMBER, GrantForm.ALL, GrantForm.SPECIFIC),
-    EVENTS_REGISTRATIONS_OVERVIEW("EVENTS:REGISTRATIONS_OVERVIEW", TargetType.EVENT, GrantForm.SPECIFIC),
+    EVENTS_MANAGE_REGISTRATIONS("EVENTS:MANAGE_REGISTRATIONS", TargetType.EVENT, GrantForm.SPECIFIC),
     FINANCE_MANAGE("FINANCE:MANAGE", TargetType.NONE, GrantForm.ALL);
 
     public static final String MEMBERS_SCOPE = "MEMBERS";
@@ -23,7 +23,7 @@ describe('parseAuthorities', () => {
     it('extracts enum constants', () => {
         expect([...parseAuthorities(AUTHORITY_JAVA).keys()])
             .toEqual(['CALENDAR_MANAGE', 'MEMBERS_MANAGE', 'EVENTS_MANAGE', 'MEMBERS_EDIT_PROFILE',
-                'EVENTS_REGISTER_MEMBER', 'EVENTS_REGISTRATIONS_OVERVIEW', 'FINANCE_MANAGE']);
+                'EVENTS_REGISTER_MEMBER', 'EVENTS_MANAGE_REGISTRATIONS', 'FINANCE_MANAGE']);
     });
 
     it('reads the target type and grant forms of each constant', () => {
@@ -1155,14 +1155,14 @@ describe('validateSpec — authorities held over specific targets', () => {
 
     it('accepts one target parameter per kind for authorities of different kinds', () => {
         expect(validate(docWithOperation(
-            {'x-klabis-authority': ['EVENTS_REGISTER_MEMBER', 'EVENTS_REGISTRATIONS_OVERVIEW']},
+            {'x-klabis-authority': ['EVENTS_REGISTER_MEMBER', 'EVENTS_MANAGE_REGISTRATIONS']},
             [idParam({'x-klabis-target-id': 'MEMBER'}), idParam({name: 'eventId', 'x-klabis-target-id': 'EVENT'})],
         ))).toEqual([]);
     });
 
     it('rejects a missing target parameter of one of the authorities\' kinds', () => {
         const errors = validate(docWithOperation(
-            {'x-klabis-authority': ['EVENTS_REGISTER_MEMBER', 'EVENTS_REGISTRATIONS_OVERVIEW']},
+            {'x-klabis-authority': ['EVENTS_REGISTER_MEMBER', 'EVENTS_MANAGE_REGISTRATIONS']},
             [idParam({'x-klabis-target-id': 'MEMBER'})],
         ));
         expect(errors).toHaveLength(1);
@@ -1198,15 +1198,15 @@ describe('validateSpec — authorities held over specific targets', () => {
 
     it('cites only the authorities of the kind each error is about', () => {
         const errors = validate(docWithOperation(
-            {'x-klabis-authority': ['EVENTS_REGISTER_MEMBER', 'EVENTS_REGISTRATIONS_OVERVIEW']},
+            {'x-klabis-authority': ['EVENTS_REGISTER_MEMBER', 'EVENTS_MANAGE_REGISTRATIONS']},
             [],
         ));
         expect(errors).toHaveLength(2);
         const member = errors.find((e) => e.message.includes('x-klabis-target-id: MEMBER'));
         const event = errors.find((e) => e.message.includes('x-klabis-target-id: EVENT'));
         expect(member.message).toContain('EVENTS_REGISTER_MEMBER');
-        expect(member.message).not.toContain('EVENTS_REGISTRATIONS_OVERVIEW');
-        expect(event.message).toContain('EVENTS_REGISTRATIONS_OVERVIEW');
+        expect(member.message).not.toContain('EVENTS_MANAGE_REGISTRATIONS');
+        expect(event.message).toContain('EVENTS_MANAGE_REGISTRATIONS');
         expect(event.message).not.toContain('EVENTS_REGISTER_MEMBER');
     });
 

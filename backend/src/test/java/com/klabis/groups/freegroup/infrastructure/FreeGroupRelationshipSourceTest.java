@@ -26,6 +26,8 @@ class FreeGroupRelationshipSourceTest {
 
     private static final Set<Authority> EDIT_PROFILE = Set.of(Authority.MEMBERS_EDIT_PROFILE);
 
+    private static final Set<Authority> INVITATIONS = Set.of(Authority.GROUPS_INVITATIONS);
+
     private final GroupsStub groups = new GroupsStub();
     private final FreeGroupRelationshipSource source = new FreeGroupRelationshipSource(groups);
 
@@ -63,7 +65,8 @@ class FreeGroupRelationshipSourceTest {
 
         var grants = source.grantsOf(user(OWNER));
 
-        assertThat(grants).containsOnlyKeys(Authority.MEMBERS_EDIT_PROFILE, Authority.GROUPS_OWNER);
+        assertThat(grants).containsOnlyKeys(Authority.MEMBERS_EDIT_PROFILE, Authority.GROUPS_OWNER,
+                Authority.GROUPS_INVITATIONS);
         assertThat(grants.get(Authority.MEMBERS_EDIT_PROFILE))
                 .containsExactlyInAnyOrder(target(first), target(second));
     }
@@ -231,6 +234,73 @@ class FreeGroupRelationshipSourceTest {
 
         assertThat(source.grantsOf(user(member))).isEmpty();
         assertThat(source.grantsOf(user(invitee))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("grants an owner the right to invite over the group even when the group delegates nothing")
+    void shouldGrantInvitationsToOwnerAlways() {
+        FreeGroup group = groupWithMembers(OWNER, Set.of(), memberId());
+
+        var grants = source.grantsOf(user(OWNER));
+
+        assertThat(grants.get(Authority.GROUPS_INVITATIONS))
+                .containsExactly(TargetRef.group(group.getId().uuid()));
+    }
+
+    @Test
+    @DisplayName("grants no right to invite over members, only over the group, when the group delegates it")
+    void shouldGrantInvitationsOverGroupNotOverMembers() {
+        MemberId member = memberId();
+        FreeGroup group = groupWithMembers(OWNER, INVITATIONS, member);
+
+        var grants = source.grantsOf(user(OWNER));
+
+        assertThat(grants.get(Authority.GROUPS_INVITATIONS))
+                .containsExactly(TargetRef.group(group.getId().uuid()));
+    }
+
+    @Test
+    @DisplayName("grants a member the right to invite over the group when the group delegates it")
+    void shouldGrantInvitationsToMemberWhenDelegated() {
+        MemberId member = memberId();
+        FreeGroup group = groupWithMembers(OWNER, INVITATIONS, member);
+
+        var grants = source.grantsOf(user(member));
+
+        assertThat(grants).containsOnlyKeys(Authority.GROUPS_INVITATIONS);
+        assertThat(grants.get(Authority.GROUPS_INVITATIONS))
+                .containsExactly(TargetRef.group(group.getId().uuid()));
+    }
+
+    @Test
+    @DisplayName("grants a member no right to invite when the group does not delegate it")
+    void shouldNotGrantInvitationsToMemberWithoutDelegation() {
+        MemberId member = memberId();
+        groupWithMembers(OWNER, EDIT_PROFILE, member);
+
+        assertThat(source.grantsOf(user(member))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("grants no right to invite to an invitee or an outsider even when the group delegates it")
+    void shouldNotGrantInvitationsToNonMembers() {
+        MemberId invitee = memberId();
+        FreeGroup group = groupWithMembers(OWNER, INVITATIONS);
+        group.invite(OWNER, Set.of(invitee));
+        groups.save(group);
+
+        assertThat(source.grantsOf(user(invitee))).isEmpty();
+        assertThat(source.grantsOf(new UserId(UUID.randomUUID()))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("takes the right to invite from a member who left the group")
+    void shouldDropInvitationsFromMemberWhoLeft() {
+        MemberId member = memberId();
+        FreeGroup group = groupWithMembers(OWNER, INVITATIONS, member);
+        group.removeMember(member, null, null);
+
+        assertThat(source.grantsOf(user(member))).isEmpty();
     }
 
     @Test

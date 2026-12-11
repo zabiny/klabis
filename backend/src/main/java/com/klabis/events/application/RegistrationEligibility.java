@@ -1,5 +1,9 @@
 package com.klabis.events.application;
 
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.users.Authority;
+import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.members.MemberId;
@@ -7,20 +11,36 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 @Component
 public class RegistrationEligibility {
 
-    private final MemberRegistrationSanctionPort sanctionPort;
+    private static final List<Authority> LATE_WINDOW_AUTHORITIES =
+            List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS);
 
-    RegistrationEligibility(MemberRegistrationSanctionPort sanctionPort) {
+    private final MemberRegistrationSanctionPort sanctionPort;
+    private final AuthorizationEvaluator authorizationEvaluator;
+
+    RegistrationEligibility(MemberRegistrationSanctionPort sanctionPort, AuthorizationEvaluator authorizationEvaluator) {
         this.sanctionPort = sanctionPort;
+        this.authorizationEvaluator = authorizationEvaluator;
+    }
+
+    public AllowedRegistrationWindow windowFor(Event event) {
+        return authorizationEvaluator.isAllowed(LATE_WINDOW_AUTHORITIES, TargetRef.event(event.getId().value()))
+                ? AllowedRegistrationWindow.UNTIL_EVENT_DATE
+                : AllowedRegistrationWindow.REGULAR;
     }
 
     public RegistrationOptions of(Event event, MemberId memberId) {
-        boolean open = event.areRegistrationsOpen();
+        return of(event, memberId, windowFor(event));
+    }
+
+    public RegistrationOptions of(Event event, MemberId memberId, AllowedRegistrationWindow window) {
+        boolean open = event.areRegistrationsOpen(window);
         Optional<EventRegistration> registration = event.findRegistration(memberId);
         boolean registered = registration.isPresent();
 

@@ -29,6 +29,14 @@ describe('DelegatedAuthoritiesNotice', () => {
         expect(screen.getByText('Přijetím pozvánky nezískají vlastníci skupiny nad vámi žádná oprávnění.')).toBeInTheDocument();
     });
 
+    it('names inviting as a right of members, not of owners over members', () => {
+        render(<DelegatedAuthoritiesNotice authorities={['MEMBERS:EDIT_PROFILE', 'GROUPS:INVITATIONS']} audience="owners"/>);
+
+        expect(screen.getByText(
+            'Vlastníci skupiny (i budoucí) mohou: Úprava údajů člena Členové skupiny smí zvát další.'
+        )).toBeInTheDocument();
+    });
+
     it('falls back to the raw authority code when it has no label', () => {
         render(<DelegatedAuthoritiesNotice authorities={['SOMETHING:NEW']} audience="owners"/>);
 
@@ -46,7 +54,7 @@ describe('DelegatedAuthoritiesReadOnly', () => {
     it('shows the delegated permissions as non-editable text', () => {
         render(<DelegatedAuthoritiesReadOnly authorities={['MEMBERS:EDIT_PROFILE']}/>);
 
-        expect(screen.getByText('Oprávnění vlastníků nad členy')).toBeInTheDocument();
+        expect(screen.getByText('Delegovaná oprávnění')).toBeInTheDocument();
         expect(screen.getByText('Úprava údajů člena')).toBeInTheDocument();
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });

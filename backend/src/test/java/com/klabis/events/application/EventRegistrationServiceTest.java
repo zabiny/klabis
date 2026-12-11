@@ -1,12 +1,18 @@
 package com.klabis.events.application;
 
 import com.klabis.events.EventTestDataBuilder;
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.users.Authority;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
+import com.klabis.events.MemberRegisteredForEventEvent;
+import com.klabis.events.MemberUnregisteredFromEventEvent;
 import com.klabis.events.domain.*;
+import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.klabis.events.EventTestDataBuilder.register;
@@ -50,11 +57,18 @@ class EventRegistrationServiceTest {
     @Mock
     private MemberRegistrationSanctionPort sanctionPort;
 
+    @Mock
+    private AuthorizationEvaluator authorizationEvaluator;
+
+    @Mock
+    private LegalGuardians legalGuardians;
+
     private EventRegistrationPort service;
 
     @BeforeEach
     void setUp() {
-        service = new EventRegistrationService(eventRepository, new RegistrationEligibility(sanctionPort));
+        service = new EventRegistrationService(eventRepository, new RegistrationEligibility(sanctionPort, authorizationEvaluator),
+                new UnregisterReasonPolicy(legalGuardians));
     }
 
     @Nested
@@ -83,7 +97,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(activeEvent);
 
             // When
-            service.registerMember(eventId, TEST_MEMBER_ID, command);
+            service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
 
             // Then
             verify(eventRepository).save(any(Event.class));
@@ -102,7 +116,7 @@ class EventRegistrationServiceTest {
             register(activeEvent, TEST_MEMBER_ID, SiCardNumber.of("123456"), null);
 
             // When/Then - second registration should fail
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(DuplicateRegistrationException.class)
                     .hasMessageContaining("already registered");
 
@@ -116,7 +130,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(activeEvent));
             when(sanctionPort.isMemberBlocked(TEST_MEMBER_ID)).thenReturn(true);
 
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(MemberRegistrationBlockedException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
@@ -133,7 +147,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(draftEvent));
             when(sanctionPort.isMemberBlocked(TEST_MEMBER_ID)).thenReturn(true);
 
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(MemberRegistrationBlockedException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
@@ -152,7 +166,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(draftEvent));
 
             // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("only allowed for ACTIVE events");
 
@@ -167,7 +181,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
 
             // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(EventNotFoundException.class);
 
             verify(eventRepository, never()).save(any(Event.class));
@@ -187,7 +201,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithPastDeadline));
 
             // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("Registration deadline has passed");
 
@@ -209,7 +223,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(eventWithFutureDeadline);
 
             // When
-            service.registerMember(eventId, TEST_MEMBER_ID, command);
+            service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
 
             // Then
             verify(eventRepository).save(any(Event.class));
@@ -233,7 +247,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(eventWithCategories);
 
             // When
-            service.registerMember(eventId, TEST_MEMBER_ID, command);
+            service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID);
 
             // Then
             verify(eventRepository).save(any(Event.class));
@@ -257,7 +271,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithCategories));
 
             // When/Then
-            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command))
+            assertThatThrownBy(() -> service.registerMember(eventId, TEST_MEMBER_ID, command, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("Category is required");
 
@@ -291,7 +305,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(activeEvent);
 
             // When
-            service.unregisterMember(eventId, TEST_MEMBER_ID);
+            service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID);
 
             // Then
             verify(eventRepository).save(any(Event.class));
@@ -315,7 +329,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventOnToday));
 
             // When/Then
-            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID))
+            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("on or after event date");
 
@@ -339,7 +353,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(pastEvent));
 
             // When/Then
-            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID))
+            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("on or after event date");
 
@@ -372,7 +386,7 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(eventWithPastDeadline));
 
             // When/Then
-            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID))
+            assertThatThrownBy(() -> service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("Registration deadline has passed");
 
@@ -394,11 +408,151 @@ class EventRegistrationServiceTest {
             when(eventRepository.save(any(Event.class))).thenReturn(eventWithFutureDeadline);
 
             // When
-            service.unregisterMember(eventId, TEST_MEMBER_ID);
+            service.unregisterMember(eventId, TEST_MEMBER_ID, null, TEST_USER_ID);
 
             // Then
             verify(eventRepository).save(any(Event.class));
             assertThat(eventWithFutureDeadline.getRegistrations()).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("reason when unregistering")
+    class UnregisterReason {
+
+        private final EventId eventId = EventId.generate();
+        private final MemberId registered = new MemberId(UUID.randomUUID());
+        private Event event;
+
+        @BeforeEach
+        void setUp() {
+            event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Test Event").eventDate(LocalDate.now().plusDays(30))
+                    .location("Test Location").organizer("OOB").build());
+            event.publish();
+            register(event, registered, SiCardNumber.of("123456"), null);
+            lenient().when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        }
+
+        @Test
+        @DisplayName("somebody else than the member or their guardian must give a reason")
+        void coordinatorMustGiveReason() {
+            UserId coordinator = UserId.newId();
+            when(legalGuardians.wardsOf(coordinator)).thenReturn(Set.of());
+
+            assertThatThrownBy(() -> service.unregisterMember(eventId, registered, null, coordinator))
+                    .isInstanceOf(UnregisterReasonRequiredException.class)
+                    .satisfies(e -> assertThat(((UnregisterReasonRequiredException) e).field()).isEqualTo("reason"));
+            assertThatThrownBy(() -> service.unregisterMember(eventId, registered, "  ", coordinator))
+                    .isInstanceOf(UnregisterReasonRequiredException.class);
+
+            assertThat(event.findRegistration(registered)).isPresent();
+            verify(eventRepository, never()).save(any(Event.class));
+        }
+
+        @Test
+        @DisplayName("a missing registration is reported before the missing reason")
+        void notRegisteredBeatsMissingReason() {
+            UserId coordinator = UserId.newId();
+            MemberId notRegistered = new MemberId(UUID.randomUUID());
+
+            assertThatThrownBy(() -> service.unregisterMember(eventId, notRegistered, null, coordinator))
+                    .isInstanceOf(RegistrationNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("a missing event is reported before the missing reason")
+        void missingEventBeatsMissingReason() {
+            EventId unknown = EventId.generate();
+            when(eventRepository.findById(unknown)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.unregisterMember(unknown, registered, null, UserId.newId()))
+                    .isInstanceOf(EventNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("closed registrations are reported before the missing reason")
+        void closedRegistrationsBeatMissingReason() {
+            Event closed = EventTestDataBuilder.reconstructed(
+                    eventId, "Closed", LocalDate.now().plusDays(30), "Location", "OOB",
+                    null, null, null, RegistrationDeadlines.single(LocalDate.now().minusDays(1)),
+                    EventStatus.ACTIVE, null, List.of(), null, null,
+                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(registered).siCardNumber(SiCardNumber.of("123456")).build())),
+                    null);
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(closed));
+
+            assertThatThrownBy(() -> service.unregisterMember(eventId, registered, null, UserId.newId()))
+                    .isInstanceOf(RegistrationNotOpenException.class);
+        }
+
+        @Test
+        @DisplayName("the reason is trimmed")
+        void reasonIsTrimmed() {
+            event.clearDomainEvents();
+
+            service.unregisterMember(eventId, registered, "  Nemoc  ", UserId.newId());
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberUnregisteredFromEventEvent.class, e -> assertThat(e.reason()).isEqualTo("Nemoc"));
+        }
+
+        @Test
+        @DisplayName("the event names the acting user and the reason")
+        void eventCarriesActorAndReason() {
+            UserId coordinator = UserId.newId();
+            event.clearDomainEvents();
+
+            service.unregisterMember(eventId, registered, "Nemoc", coordinator);
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberUnregisteredFromEventEvent.class, e -> {
+                        assertThat(e.actor()).isEqualTo(coordinator);
+                        assertThat(e.reason()).isEqualTo("Nemoc");
+                    });
+        }
+
+        @Test
+        @DisplayName("registering names the acting user on the event")
+        void registrationEventCarriesActor() {
+            UserId trainer = UserId.newId();
+            MemberId trainee = new MemberId(UUID.randomUUID());
+            event.clearDomainEvents();
+
+            service.registerMember(eventId, trainee,
+                    EventRegisterCommandBuilder.builder().siCardNumber("123456").build(), trainer);
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberRegisteredForEventEvent.class, e -> assertThat(e.actor()).isEqualTo(trainer));
+        }
+
+        @Test
+        @DisplayName("somebody else with a reason unregisters the member")
+        void coordinatorWithReasonUnregisters() {
+            UserId coordinator = UserId.newId();
+
+            service.unregisterMember(eventId, registered, "Nemoc", coordinator);
+
+            assertThat(event.findRegistration(registered)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("the member unregisters themself without a reason")
+        void memberUnregistersThemselfWithoutReason() {
+            service.unregisterMember(eventId, registered, null, registered.toUserId());
+
+            assertThat(event.findRegistration(registered)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a legal guardian unregisters their ward without a reason")
+        void guardianUnregistersWardWithoutReason() {
+            UserId guardian = UserId.newId();
+            when(legalGuardians.wardsOf(guardian)).thenReturn(Set.of(registered));
+
+            service.unregisterMember(eventId, registered, null, guardian);
+
+            assertThat(event.findRegistration(registered)).isEmpty();
         }
     }
 
@@ -518,4 +672,71 @@ class EventRegistrationServiceTest {
         }
     }
 
+
+    @Nested
+    @DisplayName("changes after the registration deadline")
+    class AfterDeadline {
+
+        private final EventId eventId = EventId.generate();
+        private final MemberId registered = new MemberId(UUID.randomUUID());
+        private Event event;
+
+        @BeforeEach
+        void setUp() {
+            event = EventTestDataBuilder.reconstructed(
+                    eventId, "Test Event", LocalDate.now().plusDays(10),
+                    "Location", "Organizer",
+                    null, null, null,
+                    RegistrationDeadlines.single(LocalDate.now().minusDays(1)),
+                    EventStatus.ACTIVE, null,
+                    List.of(),
+                    null, null,
+                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(registered).siCardNumber(SiCardNumber.of("123456")).build())),
+                    null
+            );
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        }
+
+        private void actingAs(boolean managerOrCoordinator) {
+            when(authorizationEvaluator.isAllowed(
+                    List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS),
+                    TargetRef.event(eventId.value()))).thenReturn(managerOrCoordinator);
+        }
+
+        private Event.RegisterCommand register() {
+            return EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+        }
+
+        private Event.EditRegistrationCommand edit() {
+            return EventEditRegistrationCommandBuilder.builder().siCardNumber(SiCardNumber.of("654321")).build();
+        }
+
+        @Test
+        @DisplayName("registrations manager or coordinator may register, edit and unregister")
+        void managerOrCoordinatorMayChange() {
+            actingAs(true);
+            MemberId newcomer = new MemberId(UUID.randomUUID());
+
+            service.registerMember(eventId, newcomer, register(), TEST_USER_ID);
+            service.editRegistration(eventId, registered, edit());
+            service.unregisterMember(eventId, registered, "Nemoc", UserId.newId());
+
+            assertThat(event.findRegistration(newcomer)).isPresent();
+            assertThat(event.findRegistration(registered)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("guardian or trainer holding grants over specific members is refused")
+        void specificGrantHolderIsRefused() {
+            actingAs(false);
+
+            assertThatThrownBy(() -> service.registerMember(eventId, new MemberId(UUID.randomUUID()), register(), TEST_USER_ID))
+                    .isInstanceOf(RegistrationNotOpenException.class);
+            assertThatThrownBy(() -> service.editRegistration(eventId, registered, edit()))
+                    .isInstanceOf(RegistrationNotOpenException.class);
+            assertThatThrownBy(() -> service.unregisterMember(eventId, registered, "Nemoc", UserId.newId()))
+                    .isInstanceOf(RegistrationNotOpenException.class);
+        }
+    }
 }

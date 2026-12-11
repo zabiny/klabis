@@ -2,6 +2,7 @@ package com.klabis.groups.freegroup.domain;
 
 import org.jspecify.annotations.Nullable;
 import com.klabis.common.domain.AuditMetadata;
+import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.groups.domain.DirectMemberAdditionNotAllowedException;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.MemberGroup;
@@ -26,7 +27,8 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     public static final String TYPE_DISCRIMINATOR = "FREE";
 
     private static final Set<Authority> DELEGATABLE_AUTHORITIES =
-            Collections.unmodifiableSet(EnumSet.of(Authority.MEMBERS_EDIT_PROFILE));
+            Collections.unmodifiableSet(EnumSet.of(Authority.MEMBERS_EDIT_PROFILE, Authority.EVENTS_REGISTER_MEMBER,
+                    Authority.GROUPS_INVITATIONS));
 
     @Identity
     private final FreeGroupId id;
@@ -93,6 +95,23 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
     @Override
     public Set<Authority> delegatedAuthorities() {
         return Set.copyOf(delegatedAuthorities);
+    }
+
+    public boolean delegatesInvitations() {
+        return delegatedAuthorities.contains(Authority.GROUPS_INVITATIONS);
+    }
+
+    /**
+     * Owners manage every pending invitation; anyone else only the ones they sent themselves.
+     */
+    public boolean cancellableBy(Invitation invitation, MemberId actor) {
+        return isOwner(actor) || invitation.getInvitedBy().equals(actor);
+    }
+
+    public List<Invitation> pendingInvitationsVisibleTo(MemberId viewer) {
+        return getPendingInvitations().stream()
+                .filter(invitation -> cancellableBy(invitation, viewer))
+                .toList();
     }
 
     @Override
@@ -180,12 +199,18 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
                 invitation.getInvitedBy(), reason, getOwners()));
     }
 
+    /**
+     * A {@code null} actor is reserved for system cancellations, such as the suspension listener.
+     */
     public void cancelInvitation(InvitationId invitationId, @Nullable MemberId actor, String reason) {
         Assert.notNull(invitationId, "invitationId is required");
         Invitation invitation = invitations.stream()
                 .filter(inv -> inv.getId().equals(invitationId))
                 .findFirst()
                 .orElseThrow(() -> new InvitationNotFoundException(invitationId));
+        if (actor != null && !cancellableBy(invitation, actor)) {
+            throw new InsufficientAuthorityException("Only owners may cancel invitations sent by someone else");
+        }
         invitation.cancel(actor, reason);
         registerEvent(new FreeGroupInvitationEvent.Cancelled(id, getName(), invitation.getInvitedMember(), actor,
                 reason, getOwners()));

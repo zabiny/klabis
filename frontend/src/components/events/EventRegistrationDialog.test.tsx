@@ -170,6 +170,44 @@ describe('EventRegistrationDialog', () => {
         }
     });
 
+    describe('registration deadline warning', () => {
+        const withSystemTime = async (date: string, run: () => Promise<void>) => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date(date));
+            try {
+                await run();
+            } finally {
+                vi.useRealTimers();
+            }
+        };
+
+        it.each([
+            ['new registration', PREFILL_URL, prefillData, undefined],
+            ['edit', EDIT_URL, editInitialData, {registration: {href: EDIT_URL}}],
+        ] as const)('warns on the %s form when all deadlines have passed', async (_name, url, data, options) => {
+            await withSystemTime('2026-03-20', async () => {
+                mockRoutes((u) => u === url ? jsonOk(data()) : jsonOk(eventData()));
+                renderDialog(options);
+
+                await vi.waitFor(() => {
+                    expect(screen.getByText(labels.events.registrationModal.deadlinePassedWarning)).toBeInTheDocument();
+                });
+            });
+        });
+
+        it('does not warn while a deadline is still ahead', async () => {
+            await withSystemTime('2026-02-01', async () => {
+                mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData()));
+                renderDialog();
+
+                await vi.waitFor(() => {
+                    expect(screen.getByTestId('registration-deadline-chip')).toBeInTheDocument();
+                });
+                expect(screen.queryByText(labels.events.registrationModal.deadlinePassedWarning)).not.toBeInTheDocument();
+            });
+        });
+    });
+
     it('edit mode shows member name in the header, prefilled SI chip and category', async () => {
         mockRoutes((url) => url === EDIT_URL ? jsonOk(editInitialData()) : jsonOk(eventData()));
         renderDialog({registration: {href: EDIT_URL}});
@@ -449,6 +487,58 @@ describe('EventRegistrationDialog', () => {
                 (options as RequestInit | undefined)?.method === 'DELETE');
             expect(deleteCalls).toHaveLength(1);
             expect(deleteCalls[0][0]).toBe('/api/events/evt-1/registrations/member-2');
+        });
+
+        describe('reason for unregistering', () => {
+            const reasonProperty = (required: boolean) => ({
+                name: 'reason', prompt: 'Důvod', type: 'textarea', required, maxLength: 500,
+            });
+            const withReason = (required: boolean) => ({
+                ...unregisterTemplate(),
+                properties: [reasonProperty(required)],
+            });
+            const deleteBody = () => {
+                const call = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+                    (options as RequestInit | undefined)?.method === 'DELETE');
+                const body = (call?.[1] as RequestInit | undefined)?.body;
+                return typeof body === 'string' ? JSON.parse(body) : undefined;
+            };
+
+            it('requires the reason when the template marks it required', async () => {
+                const user = userEvent.setup();
+                const onChanged = vi.fn();
+                routesWith({editRegistration: editRegistrationTemplate(), unregisterFromEvent: withReason(true)});
+                renderDialog({registration: {href: EDIT_URL}, onChanged});
+
+                await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
+                const reason = await screen.findByLabelText(/Důvod/);
+                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+
+                expect(hasDelete()).toBe(false);
+                expect(onChanged).not.toHaveBeenCalled();
+
+                await user.type(reason, 'Nemoc');
+                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+
+                await waitFor(() => expect(onChanged).toHaveBeenCalled());
+                expect(deleteBody()).toEqual({reason: 'Nemoc'});
+            });
+
+            it('shows no reason field to the member themself or a guardian, whose template does not require it', async () => {
+                const user = userEvent.setup();
+                const onChanged = vi.fn();
+                routesWith({editRegistration: editRegistrationTemplate(), unregisterFromEvent: withReason(false)});
+                renderDialog({registration: {href: EDIT_URL}, onChanged});
+
+                await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
+                await screen.findByRole('button', {name: labels.buttons.submit});
+                expect(screen.queryByLabelText(/Důvod/)).not.toBeInTheDocument();
+
+                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+
+                await waitFor(() => expect(onChanged).toHaveBeenCalled());
+                expect(deleteBody()?.reason).toBeUndefined();
+            });
         });
 
         it('dismissing the confirmation sends nothing and does not call onChanged', async () => {

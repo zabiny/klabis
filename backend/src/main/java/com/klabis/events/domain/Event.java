@@ -3,6 +3,8 @@ package com.klabis.events.domain;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.domain.KlabisAggregateRoot;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
+import com.klabis.common.users.UserId;
+import org.jspecify.annotations.Nullable;
 import com.klabis.events.*;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
@@ -208,8 +210,13 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
 
     @RecordBuilder
     public record UnregisterMember(
-            MemberId memberId
+            MemberId memberId,
+            @Nullable UserId actor,
+            @Nullable String reason
     ) {
+        public UnregisterMember(MemberId memberId) {
+            this(memberId, null, null);
+        }
     }
 
     @RecordBuilder
@@ -801,7 +808,11 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
      * and the registration deadline (if set) has not passed.
      */
     public boolean areRegistrationsOpen() {
-        return registrationsOpenViolation().isEmpty();
+        return areRegistrationsOpen(AllowedRegistrationWindow.REGULAR);
+    }
+
+    public boolean areRegistrationsOpen(AllowedRegistrationWindow window) {
+        return registrationsOpenViolation(window).isEmpty();
     }
 
     // ========== Registration Methods ==========
@@ -821,7 +832,16 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
      * @throws DuplicateRegistrationException    if member is already registered
      */
     public void registerMember(MemberId memberId, RegisterCommand command) {
-        assertRegistrationsOpen();
+        registerMember(memberId, command, AllowedRegistrationWindow.REGULAR);
+    }
+
+    public void registerMember(MemberId memberId, RegisterCommand command, AllowedRegistrationWindow window) {
+        registerMember(memberId, command, window, null);
+    }
+
+    public void registerMember(MemberId memberId, RegisterCommand command, AllowedRegistrationWindow window,
+                               @Nullable UserId actor) {
+        assertRegistrationsOpen(window);
 
         if (findRegistration(memberId).isPresent()) {
             throw new DuplicateRegistrationException(memberId, this.id, this.name);
@@ -840,7 +860,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                         command.internalNote(), command.orisNote(), wantsToRentSi));
         registrations.add(registration);
 
-        registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL));
+        registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL, actor));
     }
 
     /**
@@ -862,7 +882,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                     new EventRegistration.CreateEventRegistration(memberId, command.siCardNumber(), categoryId,
                             false, false, null, command.orisNote(), command.wantsToRentSi()),
                     command.registeredAt()));
-            registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.SYNCHRONISATION));
+            registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.SYNCHRONISATION, null));
             return;
         }
 
@@ -927,18 +947,27 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
      * @throws RegistrationNotFoundException     if member is not registered
      */
     public void unregisterMember(UnregisterMember command) {
-        assertRegistrationsOpen();
+        unregisterMember(command, AllowedRegistrationWindow.REGULAR);
+    }
+
+    public void unregisterMember(UnregisterMember command, AllowedRegistrationWindow window) {
+        assertRegistrationsOpen(window);
 
         EventRegistration registration = findRegistration(command.memberId())
                 .orElseThrow(() -> new RegistrationNotFoundException(command.memberId(), this.id));
 
         registrations.remove(registration);
 
-        registerEvent(MemberUnregisteredFromEventEvent.fromAggregate(this, command.memberId(), UpdateOrigin.MANUAL));
+        registerEvent(MemberUnregisteredFromEventEvent.fromAggregate(this, command.memberId(), UpdateOrigin.MANUAL,
+                command.actor(), command.reason()));
     }
 
     public void editRegistration(MemberId memberId, EditRegistrationCommand command) {
-        assertRegistrationsOpen();
+        editRegistration(memberId, command, AllowedRegistrationWindow.REGULAR);
+    }
+
+    public void editRegistration(MemberId memberId, EditRegistrationCommand command, AllowedRegistrationWindow window) {
+        assertRegistrationsOpen(window);
 
         EventRegistration current = findRegistration(memberId)
                 .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
@@ -1065,18 +1094,18 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         return Optional.empty();
     }
 
-    private void assertRegistrationsOpen() {
-        registrationsOpenViolation().ifPresent(violation -> {
+    private void assertRegistrationsOpen(AllowedRegistrationWindow window) {
+        registrationsOpenViolation(window).ifPresent(violation -> {
             throw violation;
         });
     }
 
-    private Optional<RegistrationNotOpenException> registrationsOpenViolation() {
-        LocalDate today = LocalDate.now();
+    private Optional<RegistrationNotOpenException> registrationsOpenViolation(AllowedRegistrationWindow window) {
         if (status != EventStatus.ACTIVE) {
             return Optional.of(RegistrationNotOpenException.eventNotActive());
         }
-        if (!registrationDeadlines.registrationsOpen(today)) {
+        LocalDate today = LocalDate.now();
+        if (window == AllowedRegistrationWindow.REGULAR && !registrationDeadlines.registrationsOpen(today)) {
             return Optional.of(RegistrationNotOpenException.deadlinePassed());
         }
         if (!today.isBefore(eventDate)) {

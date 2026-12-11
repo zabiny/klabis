@@ -125,6 +125,7 @@ components:
         - /errors/cancelled-event-cannot-be-updated     # 400, no parameters
         - /errors/category-required                     # 400, field categoryId, no parameters
         - /errors/category-not-available                # 400, field categoryId, no parameters
+        - /errors/unregister-reason-required            # 400, field reason, no parameters
         - /errors/event-not-active-for-registration     # 400, no parameters
         - /errors/registration-deadline-passed          # 400, no parameters
         - /errors/registration-closed-after-event-date  # 400, no parameters

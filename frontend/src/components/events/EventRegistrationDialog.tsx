@@ -100,6 +100,10 @@ export const EventRegistrationDialog = ({
         }
         : undefined;
 
+    const deadlines = eventContext?.deadlines ?? [];
+    const deadlinePassed = deadlines.length > 0
+        && deadlines[getRelevantDeadlineIndex(deadlines, getTodayIso())] < getTodayIso();
+
     const missingAffordance = !isLoading && !error && mode === undefined;
     const {title: baseTitle, Icon: HeaderIcon} = MODE_PRESENTATION[mode ?? 'edit'];
     const dialogTitle = memberName ? `${baseTitle} - ${memberName}` : baseTitle;
@@ -108,7 +112,11 @@ export const EventRegistrationDialog = ({
         : labels.events.registrationModal.confirmEdit;
 
     const unregisterTemplate = mode === 'edit' ? prefillData?._templates?.unregisterFromEvent : undefined;
-    const showUnregisterConfirmation = confirmingUnregister && unregisterTemplate !== undefined;
+    const unregisterConfirmationTemplate = unregisterTemplate && {
+        ...unregisterTemplate,
+        properties: unregisterTemplate.properties.filter(prop => prop.name !== 'reason' || prop.required),
+    };
+    const showUnregisterConfirmation = confirmingUnregister && unregisterConfirmationTemplate !== undefined;
 
     const excuseTemplates = {
         excuseRegistration: prefillData?._templates?.excuseRegistration,
@@ -151,6 +159,9 @@ export const EventRegistrationDialog = ({
         return next;
     };
 
+    const keepReasonOnly = ({reason}: Record<string, unknown>): Record<string, unknown> =>
+        typeof reason === 'string' && reason.trim() !== '' ? {reason} : {};
+
     const handleSubmitError = (submitError: unknown): boolean => {
         if (submitError instanceof ApiError) {
             setServerFieldErrors(
@@ -167,6 +178,7 @@ export const EventRegistrationDialog = ({
             data-testid="event-registration-form"
             className="flex flex-col gap-4"
         >
+            {deadlinePassed && <Alert severity="warning">{labels.events.registrationModal.deadlinePassedWarning}</Alert>}
             {resolvedResource.missingInOris === true && <MissingInOrisNotice/>}
             {mode === 'edit' && <SyncStatusIndicator syncLink={prefillData?._links?.sync} mode="icon+date"/>}
             {showSiField && helpers.renderField('siCardNumber')}
@@ -232,12 +244,13 @@ export const EventRegistrationDialog = ({
                 <Alert severity="error">{labels.events.registrationModal.prefillLoadError}</Alert>
             ) : showUnregisterConfirmation ? (
                 <HalFormDisplay
-                    template={unregisterTemplate}
+                    template={unregisterConfirmationTemplate}
                     templateName="unregisterFromEvent"
-                    resourceData={resolvedResource}
-                    resourceUrl={unregisterTemplate.target ?? registration.href}
+                    resourceData={{}}
+                    resourceUrl={unregisterConfirmationTemplate.target ?? registration.href}
                     onClose={handleClose}
                     onSubmitSuccess={() => onChanged?.()}
+                    postprocessPayload={keepReasonOnly}
                     navigateOnSuccess={false}
                 />
             ) : mode === 'view' && prefillData ? (

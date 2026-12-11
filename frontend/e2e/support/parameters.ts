@@ -23,10 +23,11 @@ defineParameterType({
 
 defineParameterType({
     name: 'day',
-    regexp: /today|yesterday|in \d+ days|\d+ days from today/,
+    regexp: /today|yesterday|tomorrow|in \d+ days|\d+ days from today/,
     transformer: (day: string) => {
         if (day === 'today') return localIsoDate(0);
         if (day === 'yesterday') return localIsoDate(-1);
+        if (day === 'tomorrow') return localIsoDate(1);
         return localIsoDate(Number(day.match(/\d+/)![0]));
     },
 });

@@ -77,7 +77,8 @@ class FreeGroupDetailHalParityTest {
     @Test
     @DisplayName("owner sees a removal affordance on every owner while more than one owner exists")
     @WithKlabisMockUser(memberId = OWNER_ID, authorities = Authority.MEMBERS_READ,
-            targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+            targetGrants = {@TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                    @TargetGrant(authority = Authority.GROUPS_INVITATIONS, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc")})
     void ownersForOwner() throws Exception {
         String body = getGroupBody();
 
@@ -87,7 +88,8 @@ class FreeGroupDetailHalParityTest {
     @Test
     @DisplayName("owner sees no removal affordance on the only owner")
     @WithKlabisMockUser(memberId = OWNER_ID, authorities = Authority.MEMBERS_READ,
-            targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+            targetGrants = {@TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                    @TargetGrant(authority = Authority.GROUPS_INVITATIONS, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc")})
     void singleOwnerHasNoRemoval() throws Exception {
         FreeGroup group = FreeGroup.reconstruct(new FreeGroupId(GROUP_UUID), "Sprint Team",
                 Set.of(member(OWNER_ID)), Set.of(GroupMembership.of(member(MEMBER_ID))), Set.of(), Set.of(), null);
@@ -100,7 +102,8 @@ class FreeGroupDetailHalParityTest {
     @Test
     @DisplayName("owner sees a removal affordance on every member")
     @WithKlabisMockUser(memberId = OWNER_ID, authorities = Authority.MEMBERS_READ,
-            targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+            targetGrants = {@TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                    @TargetGrant(authority = Authority.GROUPS_INVITATIONS, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc")})
     void membersForOwner() throws Exception {
         String body = getGroupBody();
 
@@ -110,7 +113,8 @@ class FreeGroupDetailHalParityTest {
     @Test
     @DisplayName("owner sees accept, reject and cancel affordances on pending invitations")
     @WithKlabisMockUser(memberId = OWNER_ID, authorities = Authority.MEMBERS_READ,
-            targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+            targetGrants = {@TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                    @TargetGrant(authority = Authority.GROUPS_INVITATIONS, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc")})
     void pendingInvitationsForOwner() throws Exception {
         String body = getGroupBody();
 
@@ -131,7 +135,8 @@ class FreeGroupDetailHalParityTest {
     @Test
     @DisplayName("without MEMBERS:READ the member links disappear but owner affordances stay")
     @WithKlabisMockUser(memberId = OWNER_ID,
-            targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+            targetGrants = {@TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                    @TargetGrant(authority = Authority.GROUPS_INVITATIONS, type = TargetType.GROUP, ids = "cccccccc-cccc-cccc-cccc-cccccccccccc")})
     void ownerWithoutMembersRead() throws Exception {
         String body = getGroupBody();
 

@@ -1,5 +1,7 @@
 package com.klabis.events.application;
 
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.ExcuseReason;
@@ -31,6 +33,10 @@ import static com.klabis.events.application.Refusal.MEMBER_BLOCKED;
 import static com.klabis.events.application.Refusal.NOT_REGISTERED;
 import static com.klabis.events.application.Refusal.REGISTRATIONS_CLOSED;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DisplayName("RegistrationEligibility")
 class RegistrationEligibilityTest {
@@ -40,7 +46,9 @@ class RegistrationEligibilityTest {
     private static final List<RegistrationAction> REGISTRATION_ACTIONS = List.of(REGISTER, EDIT, UNREGISTER);
 
     private final Set<MemberId> blocked = new HashSet<>();
-    private final RegistrationEligibility eligibility = new RegistrationEligibility(new FakeSanctionPort(blocked));
+    private final AuthorizationEvaluator authorizationEvaluator = mock(AuthorizationEvaluator.class);
+    private final RegistrationEligibility eligibility =
+            new RegistrationEligibility(new FakeSanctionPort(blocked), authorizationEvaluator);
 
     private static Event openEvent(boolean registered) {
         return eventBuilder(registered, LocalDate.now().plusDays(30), RegistrationDeadlines.none()).buildPublished();
@@ -165,6 +173,40 @@ class RegistrationEligibilityTest {
                 assertThat(options.refusalOf(EDIT)).contains(REGISTRATIONS_CLOSED);
                 assertThat(options.refusalOf(UNREGISTER)).contains(REGISTRATIONS_CLOSED);
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("late window")
+    class LateWindow {
+
+        @Test
+        void untilEventDateOffersEveryApplicableActionAfterDeadline() {
+            RegistrationOptions notRegistered =
+                    eligibility.of(deadlinePassedEvent(false), MEMBER, AllowedRegistrationWindow.UNTIL_EVENT_DATE);
+            RegistrationOptions registered =
+                    eligibility.of(deadlinePassedEvent(true), MEMBER, AllowedRegistrationWindow.UNTIL_EVENT_DATE);
+
+            assertThat(notRegistered.allows(REGISTER)).isTrue();
+            assertThat(registered.allows(EDIT)).isTrue();
+            assertThat(registered.allows(UNREGISTER)).isTrue();
+        }
+
+        @Test
+        void windowIsRegularWithoutRightsOverRegistrations() {
+            when(authorizationEvaluator.isAllowed(anyCollection(), any())).thenReturn(false);
+
+            assertThat(eligibility.windowFor(deadlinePassedEvent(true))).isEqualTo(AllowedRegistrationWindow.REGULAR);
+            assertThat(eligibility.of(deadlinePassedEvent(true), MEMBER).allows(EDIT)).isFalse();
+        }
+
+        @Test
+        void windowIsUntilEventDateWithRightsOverRegistrations() {
+            when(authorizationEvaluator.isAllowed(anyCollection(), any())).thenReturn(true);
+
+            assertThat(eligibility.windowFor(deadlinePassedEvent(true)))
+                    .isEqualTo(AllowedRegistrationWindow.UNTIL_EVENT_DATE);
+            assertThat(eligibility.of(deadlinePassedEvent(true), MEMBER).allows(EDIT)).isTrue();
         }
     }
 

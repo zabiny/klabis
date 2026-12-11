@@ -37,7 +37,7 @@ The permission to manage another member's registrations already exists (`EVENTS:
 - **"Správa přihlášek" table ([#379](https://github.com/zabiny/klabis/issues/379)).** The event detail offers "Správa přihlášek" to a user who may register someone other than themselves. The table lists everyone the user manages, the user included; a member blocked from registering is greyed out with the reason. It has name search and a training group filter, and is sorted by surname. Columns: select, first name, last name, SI card (prefilled from the profile, editable), category (not prefilled), internal note, ORIS note; shared transport, shared accommodation and SI card rental only where the event offers them. Registered members' rows are editable, and "Odhlásit" on a row only collects the decision and the reason. One "Uložit" applies new registrations, edits and unregistrations; each row is saved on its own and shows its own error. On a phone the table scrolls horizontally. No member dropdown is added to the registration form, and the own registration form stays as it is. The existing "Upravit" and "Odhlásit" on another member's registration in the registrations list and the registration dialog stay.
 - **After the deadline ([#33](https://github.com/zabiny/klabis/issues/33)).** Only the registrations manager and the event's coordinator may register, edit and unregister after the registration deadline, until the day before the event (the same end as editing and unregistering today). Guardians, trainers and free group leaders work within the normal window only. The UI warns "Uzávěrka přihlášek už uplynula" and does not mention ORIS.
 - **Unregistering someone else ([#34](https://github.com/zabiny/klabis/issues/34)).** A reason is required when someone other than the member or the member's legal guardian unregisters them.
-- **"Členové smí zvát další" ([#119](https://github.com/zabiny/klabis/issues/119)).** A free group can let its members invite, chosen at creation and not changeable later, like the delegated permissions. Without it only leaders invite. Only leaders cancel invitations, including those sent by members.
+- **"Zvaní do skupiny" ([#119](https://github.com/zabiny/klabis/issues/119)).** A free group can delegate inviting to its members, chosen at creation among the delegated permissions and not changeable later. Leaders always invite and cancel any invitation; with the delegation, members invite too and cancel the invitations they sent. Without it only leaders invite.
 - **Notification.** A new type "Přihlášky někým jiným" (push and e-mail on by default) tells a member that someone else registered or unregistered them: the event, who did it and the reason when one was given. A legal guardian acting for their own child triggers no notice. Notices about minors are routed to guardians by the notification module.
 
 ## Capabilities
@@ -49,7 +49,7 @@ None.
 ### Modified Capabilities
 
 - `event-registrations`: registering another member, the "Správa přihlášek" table, changes after the deadline for the manager and the coordinator, the coordinator managing the registrations of their event, the required reason, and the notice.
-- `user-groups`: trainers manage their trainees' registrations, free groups can delegate "Správa přihlášek člena", the "Členové smí zvát další" setting and inviting by members.
+- `user-groups`: trainers manage their trainees' registrations, free groups can delegate "Správa přihlášek člena" and "Zvaní do skupiny" (inviting by members).
 - `legal-guardians`: guardians also register their minors.
 - `notifications`: the new type on the settings page with its defaults.
 
@@ -61,15 +61,15 @@ None.
 - `openspec/specs/legal-guardians/spec.md` — "Legal Guardians Manage Their Minors' Event Registrations".
 - `openspec/specs/notifications/spec.md` — "Notification Types In The Settings" (also modified by `place-members-in-training-groups-by-hand` and `complete-free-group-membership-flows`; whichever archives later re-bases).
 
-**Affected code (backend):** events module (registration eligibility per actor and deadline, reason on unregister, a domain event naming the actor, coordinator grant widened in `EventCoordinatorRelationshipSource`, an endpoint listing the members the user may manage for an event); `Authority` (rename or re-describe `EVENTS_REGISTRATIONS_OVERVIEW`); groups module (`TrainingGroupRelationshipSource` delegates `EVENTS_REGISTER_MEMBER`, `FreeGroup.DELEGATABLE_AUTHORITIES`, the invite setting); notifications module (one type with listener and handler).
+**Affected code (backend):** events module (registration eligibility per actor and deadline, reason on unregister, a domain event naming the actor, coordinator grant widened in `EventCoordinatorRelationshipSource`, an endpoint listing the members the user may manage for an event); `Authority` (rename or re-describe `EVENTS_REGISTRATIONS_OVERVIEW`); groups module (`TrainingGroupRelationshipSource` delegates `EVENTS_REGISTER_MEMBER`, `FreeGroup.DELEGATABLE_AUTHORITIES`, new `GROUPS_INVITATIONS` authority granted by `FreeGroupRelationshipSource`); notifications module (one type with listener and handler).
 
-**Affected code (frontend):** "Správa přihlášek" page on the event detail, reason field in the unregister confirmation, free group create form (new delegation and setting), invite action for members.
+**Affected code (frontend):** "Správa přihlášek" page on the event detail, reason field in the unregister confirmation, free group create form (new delegations), invite and cancel actions for members.
 
-**APIs (REST):** new list of manageable members with their registration state for an event; reason on unregister; the free group create body gains the invite setting. The frontend is the only client.
+**APIs (REST):** new list of manageable members with their registration state for an event; reason on unregister; the free group create form offers the new delegations; inviting and cancelling invitations are guarded by a new group authority. The frontend is the only client.
 
 **Dependencies:** the notification module (step 2, shipped). Implement after `place-members-in-training-groups-by-hand` and `complete-free-group-membership-flows` are merged, because they change the training group and free group code this change touches.
 
-**Data:** free group invite setting (one column); no change to registrations.
+**Data:** none; the new delegations are kept in the existing delegated permissions of the free group, no change to registrations.
 
 **Out of scope:**
 - Excuses and attendance (part E, `track-event-participation`); they are not handled in the table.

@@ -2,9 +2,11 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
+import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.Authority;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
@@ -14,6 +16,10 @@ import com.klabis.events.application.RegistrationAction;
 import com.klabis.events.application.RegistrationEligibility;
 import com.klabis.events.application.RollCall;
 import com.klabis.events.application.RollCallPort;
+import com.klabis.events.application.RegistrationManagementQuery;
+import com.klabis.events.application.RegistrationManagementQuery.RegistrationManagement;
+import com.klabis.events.application.RegistrationManagementQuery.Row;
+import com.klabis.events.application.UnregisterReasonPolicy;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ExcuseReason;
@@ -22,9 +28,11 @@ import com.klabis.events.domain.RegistrationNote;
 import com.klabis.events.domain.RegistrationSyncId;
 import com.klabis.events.domain.SiCardNumber;
 import org.springframework.util.StringUtils;
+import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+import com.klabis.members.infrastructure.restapi.MembersApi;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncTarget;
 import com.klabis.sync.infrastructure.restapi.SyncLinks;
@@ -36,6 +44,7 @@ import org.springframework.hateoas.server.ExposesResourceFor;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -60,11 +69,16 @@ class EventRegistrationController implements EventRegistrationsApi {
     private final Members members;
     private final RollCallPort rollCallService;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final RegistrationManagementQuery registrationManagementQuery;
+
+    private static final String MEMBERSHIP_FEE_SELECTION_MISSED = "MEMBERSHIP_FEE_SELECTION_MISSED";
 
     public EventRegistrationController(EventManagementPort eventManagementService, EventRegistrationPort registrationService, Members members,
-                                       RollCallPort rollCallService, AuthorizationEvaluator authorizationEvaluator) {
+                                       RollCallPort rollCallService, AuthorizationEvaluator authorizationEvaluator,
+                                       RegistrationManagementQuery registrationManagementQuery) {
         this.rollCallService = rollCallService;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.registrationManagementQuery = registrationManagementQuery;
         this.eventManagementService = eventManagementService;
         this.registrationService = registrationService;
         this.members = members;
@@ -74,7 +88,8 @@ class EventRegistrationController implements EventRegistrationsApi {
     public ResponseEntity<Void> registerForEvent(
             @PathVariable UUID eventId,
             @PathVariable UUID memberId,
-            RegisterEventRequest request) {
+            RegisterEventRequest request,
+            @ActingUser CurrentUserData currentUser) {
 
         Event.RegisterCommand command = new Event.RegisterCommand(
                 request.siCardNumber(),
@@ -84,7 +99,8 @@ class EventRegistrationController implements EventRegistrationsApi {
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
                 Boolean.TRUE.equals(request.wantsToRentSi()));
-        registrationService.registerMember(new EventId(eventId), new MemberId(memberId), command);
+        registrationService.registerMember(new EventId(eventId), new MemberId(memberId), command,
+                currentUser.userId());
 
         return ResponseEntity.created(
                 linkTo(methodOn(EventRegistrationsApi.class).getRegistration(memberId,
@@ -96,9 +112,12 @@ class EventRegistrationController implements EventRegistrationsApi {
     @Override
     public ResponseEntity<Void> unregisterFromEvent(
             @PathVariable UUID eventId,
-            @PathVariable UUID memberId) {
+            @PathVariable UUID memberId,
+            UnregisterRequest request,
+            @ActingUser CurrentUserData currentUser) {
 
-        registrationService.unregisterMember(new EventId(eventId), new MemberId(memberId));
+        registrationService.unregisterMember(new EventId(eventId), new MemberId(memberId),
+                request != null ? request.reason() : null, currentUser.userId());
         return ResponseEntity.noContent().build();
     }
 
@@ -222,7 +241,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         MemberId targetMember = new MemberId(memberId);
 
         if (Boolean.TRUE.equals(newRegistration)) {
-            // Not covered by the operation's authorities: EVENTS_REGISTRATIONS_OVERVIEW over the event lets a
+            // Not covered by the operation's authorities: EVENTS_MANAGE_REGISTRATIONS over the event lets a
             // coordinator read registrations, but the defaults expose the name and SI card of any member,
             // registered or not, so registering rights over that member are required.
             if (!authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId))) {
@@ -251,6 +270,52 @@ class EventRegistrationController implements EventRegistrationsApi {
         RegistrationDto payload = toRegistrationDto(registration, event);
         HalResponseContext.setDomain(new RegistrationView(event, targetMember, false));
         return ResponseEntity.ok(payload);
+    }
+
+    @Override
+    public ResponseEntity<RegistrationManagementDto> getRegistrationManagement(
+            @PathVariable UUID eventId,
+            @ActingUser CurrentUserData currentUser) {
+
+        RegistrationManagement management = registrationManagementQuery.forEvent(new EventId(eventId), currentUser.userId());
+
+        RegistrationManagementDto payload = RegistrationManagementDtoBuilder.builder()
+                .allowedRegistrationWindow(RegistrationManagementDtoAllowedRegistrationWindow.valueOf(management.window().name()))
+                .deadlinePassed(management.deadlinePassed())
+                .rows(management.rows().stream()
+                        .map(row -> EntityModel.of(toRowDto(row, management.event())))
+                        .toList())
+                .build();
+
+        HalResponseContext.setContext(management);
+        HalResponseContext.setDomain(management);
+        return ResponseEntity.ok(payload);
+    }
+
+    private static RegistrationManagementRowDto toRowDto(Row row, Event event) {
+        return RegistrationManagementRowDtoBuilder.builder()
+                .memberId(row.member().memberId())
+                .firstName(row.member().firstName())
+                .lastName(row.member().lastName())
+                .profileSiCardNumber(row.member().chipNumber())
+                .trainingGroup(row.trainingGroup() == null ? null : new RegistrationManagementTrainingGroupDto(
+                        row.trainingGroup().id().value(), row.trainingGroup().name()))
+                .blockedReason(row.blocked() ? MEMBERSHIP_FEE_SELECTION_MISSED : null)
+                .registration(row.registration() == null ? null : toManagementRegistrationDto(row.registration(), event))
+                .build();
+    }
+
+    private static RegistrationManagementRegistrationDto toManagementRegistrationDto(EventRegistration registration, Event event) {
+        return RegistrationManagementRegistrationDtoBuilder.builder()
+                .siCardNumber(registration.siCardNumber() != null ? registration.siCardNumber().value() : null)
+                .categoryId(registration.categoryId() != null ? registration.categoryId().value() : null)
+                .wantsToRentSi(registration.wantsToRentSi())
+                .wantsSharedTransport(RegistrationDtoMapper.wantsSharedTransport(registration, event))
+                .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
+                .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
+                .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
+                .registeredAt(registration.registeredAt())
+                .build();
     }
 
     private RegistrationDto toRegistrationDto(EventRegistration registration, Event event) {
@@ -323,7 +388,7 @@ class RegistrationSummaryPostprocessor
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, view.memberId()), event, view.memberId(),
                             List.of(RegistrationAction.EDIT, RegistrationAction.EXCUSE,
-                                    RegistrationAction.WITHDRAW_EXCUSE)));
+                                    RegistrationAction.WITHDRAW_EXCUSE), false));
                 });
 
         RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), view.memberId());
@@ -357,10 +422,13 @@ class RegistrationDetailsPostprocessor
         extends ModelWithDomainPostprocessor<RegistrationDto, EventRegistrationController.RegistrationView> {
 
     private final RegistrationEligibility registrationEligibility;
+    private final UnregisterReasonPolicy unregisterReasonPolicy;
     private final SyncLinks syncLinks;
 
-    RegistrationDetailsPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks) {
+    RegistrationDetailsPostprocessor(RegistrationEligibility registrationEligibility,
+                                     UnregisterReasonPolicy unregisterReasonPolicy, SyncLinks syncLinks) {
         this.registrationEligibility = registrationEligibility;
+        this.unregisterReasonPolicy = unregisterReasonPolicy;
         this.syncLinks = syncLinks;
     }
 
@@ -377,7 +445,8 @@ class RegistrationDetailsPostprocessor
                             : List.of(RegistrationAction.EDIT, RegistrationAction.UNREGISTER, RegistrationAction.EXCUSE,
                                     RegistrationAction.WITHDRAW_EXCUSE);
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
-                            registrationEligibility.of(event, memberId), event, memberId, rendered));
+                            registrationEligibility.of(event, memberId), event, memberId, rendered,
+                            unregisterReasonRequiredFor(memberId)));
                 });
         klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
                 .map(l -> l.withRel("event"))
@@ -386,6 +455,12 @@ class RegistrationDetailsPostprocessor
         if (!view.prefill()) {
             RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), memberId);
         }
+    }
+
+    private boolean unregisterReasonRequiredFor(MemberId memberId) {
+        return CurrentUserData.from(SecurityContextHolder.getContext().getAuthentication())
+                .map(user -> unregisterReasonPolicy.isRequired(user.userId(), memberId))
+                .orElse(true);
     }
 }
 
@@ -412,5 +487,55 @@ class RollCallItemPostprocessor
                 .ifPresent(selfLinkBuilder -> dtoModel.add(selfLinkBuilder.withSelfRel().andAffordances(
                         klabisAfford(methodOn(EventRegistrationsApi.class)
                                 .markPresence(row.eventId(), row.memberId().value(), null)))));
+    }
+}
+
+@MvcComponent
+class RegistrationManagementPostprocessor
+        extends ModelWithDomainPostprocessor<RegistrationManagementDto, RegistrationManagement> {
+
+    @Override
+    public void process(EntityModel<RegistrationManagementDto> dtoModel, RegistrationManagement management) {
+        UUID eventId = management.event().getId().value();
+        klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistrationManagement(eventId, null))
+                .ifPresent(link -> dtoModel.add(link.withSelfRel()));
+        klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
+                .ifPresent(link -> dtoModel.add(link.withRel("event")));
+    }
+}
+
+@MvcComponent
+class RegistrationManagementRowPostprocessor implements RepresentationModelProcessor<EntityModel<RegistrationManagementRowDto>> {
+
+    @Override
+    public EntityModel<RegistrationManagementRowDto> process(EntityModel<RegistrationManagementRowDto> model) {
+        RegistrationManagement management = HalResponseContext.findContext(RegistrationManagement.class).orElse(null);
+        if (management == null) {
+            return model;
+        }
+        UUID memberId = model.getContent().memberId();
+        Row row = management.rows().stream()
+                .filter(candidate -> candidate.member().memberId().equals(memberId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No management row for member " + memberId));
+        Event event = management.event();
+        UUID eventId = event.getId().value();
+
+        klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(memberId, eventId, false)).ifPresent(link -> {
+            model.add(EventAffordanceSupport.withRegistrationAffordances(link.withSelfRel(), row.options(), event,
+                    new MemberId(memberId),
+                    List.of(RegistrationAction.REGISTER, RegistrationAction.EDIT, RegistrationAction.UNREGISTER),
+                    row.unregisterReasonRequired()));
+            if (row.registration() != null) {
+                model.add(link.withRel("registration"));
+            }
+        });
+        klabisLinkTo(methodOn(MembersApi.class).getMember(memberId, null))
+                .ifPresent(link -> model.add(link.withRel("member")));
+        if (row.trainingGroup() != null) {
+            klabisLinkTo(methodOn(TrainingGroupsApi.class).getTrainingGroup(row.trainingGroup().id().value(), null))
+                    .ifPresent(link -> model.add(link.withRel("trainingGroup")));
+        }
+        return model;
     }
 }

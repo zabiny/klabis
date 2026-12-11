@@ -112,7 +112,7 @@ class FreeGroupController implements GroupsApi {
         HalResponseContext.setDomain(group);
         HalResponseContext.setDeferredContext(FreeGroupItemContext.class,
                 () -> new FreeGroupItemContext(group, isOwner));
-        return ResponseEntity.ok(toGroupResponse(group, isOwner));
+        return ResponseEntity.ok(toGroupResponse(group, pendingInvitationsVisibleTo(group, currentUser)));
     }
 
     @Override
@@ -201,8 +201,15 @@ class FreeGroupController implements GroupsApi {
         return ResponseEntity.noContent().build();
     }
 
-    private GroupResponse toGroupResponse(FreeGroup group, boolean requestingUserIsOwner) {
-        List<Invitation> pendingInvitations = requestingUserIsOwner ? group.getPendingInvitations() : List.of();
+    private List<Invitation> pendingInvitationsVisibleTo(FreeGroup group, CurrentUserData currentUser) {
+        MemberId viewer = currentUser.memberId();
+        if (viewer == null || !authorizationEvaluator.has(Authority.GROUPS_INVITATIONS, TargetRef.group(group.getId().uuid()))) {
+            return List.of();
+        }
+        return group.pendingInvitationsVisibleTo(viewer);
+    }
+
+    private GroupResponse toGroupResponse(FreeGroup group, List<Invitation> pendingInvitations) {
         Map<MemberId, MemberDto> names = members.findByIds(Stream.of(
                         group.getOwners().stream(),
                         group.getMembers().stream().map(GroupMembership::memberId),
@@ -280,10 +287,11 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
         List<Affordance> ownerAffordances = Stream.<List<Affordance>>of(
                         klabisAfford(methodOn(GroupsApi.class).updateGroup(id, null)),
                         klabisAfford(methodOn(GroupsApi.class).deleteGroup(id, null)),
-                        klabisAffordWithOptions(methodOn(GroupsApi.class).addGroupOwner(id, null, null), currentMemberOptions),
-                        klabisAffordWithOptions(methodOn(GroupsApi.class).inviteMember(id, null, null), memberIdOptions))
+                        klabisAffordWithOptions(methodOn(GroupsApi.class).addGroupOwner(id, null, null), currentMemberOptions))
                 .flatMap(List::stream)
                 .toList();
+        List<Affordance> inviteAffordance = klabisAffordWithOptions(
+                methodOn(GroupsApi.class).inviteMember(id, null, null), memberIdOptions);
         // Owners step back through removeGroupOwner, so until then the self link only offers "leave the group"
         // to plain members. It reuses removeGroupMember with the caller's own id; the client renders it as
         // "Opustit skupinu" and reads it off the self link, where it cannot collide with the per-row
@@ -293,7 +301,7 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
                 .map(member -> klabisAfford(
                         methodOn(GroupsApi.class).removeGroupMember(id, member.uuid(), null, null)))
                 .orElseGet(List::of);
-        return Stream.concat(ownerAffordances.stream(), leaveAffordance.stream()).toList();
+        return Stream.of(ownerAffordances, inviteAffordance, leaveAffordance).flatMap(List::stream).toList();
     }
 
     private Optional<MemberId> actingMember() {

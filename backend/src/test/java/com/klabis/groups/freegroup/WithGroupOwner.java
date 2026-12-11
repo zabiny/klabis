@@ -9,11 +9,14 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /**
- * Member aaaaaaaa-... holding GROUPS:OWNER over group cccccccc-..., the ids used by the group controller tests.
+ * Member aaaaaaaa-... holding GROUPS:OWNER and GROUPS:INVITATIONS (owners always hold it) over group cccccccc-..., the ids used by the group controller tests.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @WithKlabisMockUser(memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-        targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
-                ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+        targetGrants = {
+                @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
+                        ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                @TargetGrant(authority = Authority.GROUPS_INVITATIONS, type = TargetType.GROUP,
+                        ids = "cccccccc-cccc-cccc-cccc-cccccccccccc")})
 public @interface WithGroupOwner {
 }

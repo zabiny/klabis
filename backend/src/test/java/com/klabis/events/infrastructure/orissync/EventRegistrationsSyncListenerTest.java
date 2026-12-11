@@ -58,7 +58,7 @@ class EventRegistrationsSyncListenerTest {
     }
 
     private MemberRegisteredForEventEvent registered(UpdateOrigin origin) {
-        return new MemberRegisteredForEventEvent(UUID.randomUUID(), eventId, memberId, Instant.now(), origin);
+        return new MemberRegisteredForEventEvent(UUID.randomUUID(), eventId, memberId, Instant.now(), origin, null);
     }
 
     private RegistrationEditedEvent edited(UpdateOrigin origin) {
@@ -66,7 +66,7 @@ class EventRegistrationsSyncListenerTest {
     }
 
     private MemberUnregisteredFromEventEvent unregistered(UpdateOrigin origin) {
-        return new MemberUnregisteredFromEventEvent(UUID.randomUUID(), eventId, memberId, Instant.now(), origin);
+        return new MemberUnregisteredFromEventEvent(UUID.randomUUID(), eventId, memberId, Instant.now(), origin, null, null);
     }
 
     private SyncRecord recordOf(EventId event, MemberId member) {

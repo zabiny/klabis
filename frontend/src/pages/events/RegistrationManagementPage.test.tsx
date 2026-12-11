@@ -1,0 +1,359 @@
+import '@testing-library/jest-dom';
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {vi} from 'vitest';
+import {RegistrationManagementPage} from './RegistrationManagementPage';
+import {useHalPageData} from '../../hooks/useHalPageData';
+import {makePageData} from '../../__mocks__/pageData';
+import {authorizedFetch} from '../../api/authorizedFetch';
+import {ApiError} from '../../api/apiError';
+import {ToastProvider} from '../../contexts/ToastContext';
+import type {HalResponse} from '../../api';
+
+vi.mock('../../hooks/useHalPageData', () => ({
+    useHalPageData: vi.fn(),
+}));
+
+vi.mock('../../api/klabisUserManager', () => ({
+    klabisAuthUserManager: {
+        getUser: vi.fn().mockReturnValue({access_token: 'test-token', token_type: 'Bearer'}),
+    },
+}));
+
+vi.mock('../../api/authorizedFetch', () => ({
+    authorizedFetch: vi.fn(),
+}));
+
+const CATEGORY_OPTIONS = {inline: [{value: 'cat-h12', prompt: 'H12'}, {value: 'cat-h14', prompt: 'H14'}]};
+
+const rowUrl = (memberId: string) => `/api/events/1/registrations/${memberId}`;
+
+const writeProperties = (extra: Array<Record<string, unknown>> = []) => [
+    {name: 'siCardNumber', prompt: 'SI čip', type: 'text'},
+    {name: 'categoryId', prompt: 'Kategorie', type: 'text', options: CATEGORY_OPTIONS},
+    {name: 'internalNote', prompt: 'Interní poznámka', type: 'text'},
+    {name: 'orisNote', prompt: 'Poznámka do ORIS', type: 'text'},
+    ...extra,
+];
+
+const registerTemplate = (memberId: string, extra: Array<Record<string, unknown>> = []) => ({
+    method: 'POST',
+    target: rowUrl(memberId),
+    properties: writeProperties(extra),
+});
+
+const editTemplate = (memberId: string, extra: Array<Record<string, unknown>> = []) => ({
+    method: 'PUT',
+    target: rowUrl(memberId),
+    properties: writeProperties(extra),
+});
+
+const unregisterTemplate = (memberId: string, reasonRequired: boolean) => ({
+    method: 'DELETE',
+    target: rowUrl(memberId),
+    properties: [{name: 'reason', prompt: 'Důvod odhlášení', type: 'text', required: reasonRequired}],
+});
+
+const unregisteredRow = (memberId: string, lastName: string, overrides: Record<string, unknown> = {}, extra: Array<Record<string, unknown>> = []) => ({
+    memberId,
+    firstName: 'Jan',
+    lastName,
+    profileSiCardNumber: '123456',
+    _links: {self: {href: rowUrl(memberId)}},
+    _templates: {registerForEvent: registerTemplate(memberId, extra)},
+    ...overrides,
+});
+
+const registeredRow = (memberId: string, lastName: string, overrides: Record<string, unknown> = {}, extra: Array<Record<string, unknown>> = [], reasonRequired = true) => ({
+    memberId,
+    firstName: 'Petr',
+    lastName,
+    registration: {
+        siCardNumber: '999888',
+        categoryId: 'cat-h12',
+        wantsToRentSi: false,
+        internalNote: 'stará poznámka',
+        registeredAt: '2026-01-01T10:00:00Z',
+    },
+    _links: {self: {href: rowUrl(memberId)}, registration: {href: rowUrl(memberId)}},
+    _templates: {
+        editRegistration: editTemplate(memberId, extra),
+        unregisterFromEvent: unregisterTemplate(memberId, reasonRequired),
+    },
+    ...overrides,
+});
+
+const buildPage = (rows: unknown[], overrides: Record<string, unknown> = {}): HalResponse => ({
+    allowedRegistrationWindow: 'REGULAR',
+    deadlinePassed: false,
+    rows,
+    _links: {self: {href: '/api/events/1/registration-management'}, event: {href: '/api/events/1'}},
+    ...overrides,
+}) as unknown as HalResponse;
+
+const refetch = vi.fn();
+
+const renderPage = (resource: HalResponse) => {
+    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resource, refetch}));
+    const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
+    return render(
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter initialEntries={['/events/1/registration-management']}>
+                <ToastProvider>
+                    <RegistrationManagementPage/>
+                </ToastProvider>
+            </MemoryRouter>
+        </QueryClientProvider>,
+    );
+};
+
+const okResponse = () => ({ok: true, status: 200, headers: new Headers(), json: async () => ({})}) as unknown as Response;
+
+const requestsOf = () => vi.mocked(authorizedFetch).mock.calls.map(([url, options]) => ({
+    url: String(url),
+    method: (options as RequestInit).method,
+    body: (options as RequestInit).body ? JSON.parse((options as RequestInit).body as string) : undefined,
+}));
+
+const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
+
+describe('RegistrationManagementPage', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(authorizedFetch).mockResolvedValue(okResponse());
+    });
+
+    it('keeps the server order of rows', () => {
+        renderPage(buildPage([
+            unregisteredRow('m-1', 'Adámek'),
+            unregisteredRow('m-2', 'Novák'),
+            unregisteredRow('m-3', 'Zelený'),
+        ]));
+
+        const names = screen.getAllByTestId('registration-management-last-name').map(cell => cell.textContent);
+        expect(names).toEqual(['Adámek', 'Novák', 'Zelený']);
+    });
+
+    describe('registering', () => {
+        it('prefills SI card from profile, leaves category empty and registers selected member', async () => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák')]));
+            const row = rowOf('Novák');
+
+            expect(within(row).getByLabelText('SI čip')).toHaveValue('123456');
+            expect(within(row).getByLabelText('Kategorie')).toHaveValue('');
+
+            fireEvent.click(within(row).getByRole('checkbox'));
+            fireEvent.change(within(row).getByLabelText('SI čip'), {target: {value: '654321'}});
+            fireEvent.change(within(row).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0]).toEqual({
+                url: rowUrl('m-1'),
+                method: 'POST',
+                body: {siCardNumber: '654321', categoryId: 'cat-h14'},
+            });
+            await waitFor(() => expect(refetch).toHaveBeenCalled());
+        });
+
+        it('sends nothing for rows that are not selected', async () => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák')]));
+
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            expect(authorizedFetch).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('editing', () => {
+        it('shows registration values and sends PUT with changed category', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák')]));
+            const row = rowOf('Dvořák');
+
+            expect(within(row).getByLabelText('SI čip')).toHaveValue('999888');
+            expect(within(row).getByLabelText('Kategorie')).toHaveValue('cat-h12');
+            expect(within(row).getByLabelText('Interní poznámka')).toHaveValue('stará poznámka');
+
+            fireEvent.change(within(row).getByLabelText('Kategorie'), {target: {value: 'cat-h14'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0]).toEqual({
+                url: rowUrl('m-1'),
+                method: 'PUT',
+                body: {siCardNumber: '999888', categoryId: 'cat-h14', internalNote: 'stará poznámka'},
+            });
+        });
+
+        it('does not send unchanged registered rows', () => {
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák')]));
+
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            expect(authorizedFetch).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('unregistering', () => {
+        it('only marks the row and sends DELETE with reason after save', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák')]));
+            const row = rowOf('Dvořák');
+
+            fireEvent.click(within(row).getByRole('button', {name: 'Odhlásit'}));
+            expect(authorizedFetch).not.toHaveBeenCalled();
+            expect(within(row).getByText('Bude odhlášen(a)')).toBeInTheDocument();
+
+            fireEvent.change(within(row).getByLabelText('Důvod odhlášení'), {target: {value: 'Nemoc'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0]).toEqual({url: rowUrl('m-1'), method: 'DELETE', body: {reason: 'Nemoc'}});
+        });
+
+        it('does not send a row with missing required reason and shows an error on it', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák')]));
+            const row = rowOf('Dvořák');
+
+            fireEvent.click(within(row).getByRole('button', {name: 'Odhlásit'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            expect(await within(rowOf('Dvořák')).findByText('Zadejte důvod odhlášení')).toBeInTheDocument();
+            expect(authorizedFetch).not.toHaveBeenCalled();
+        });
+
+        it('sends DELETE without body when reason is not required and left empty', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák', {}, [], false)]));
+            const row = rowOf('Dvořák');
+
+            fireEvent.click(within(row).getByRole('button', {name: 'Odhlásit'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0]).toEqual({url: rowUrl('m-1'), method: 'DELETE', body: undefined});
+        });
+
+        it('undo removes the mark', () => {
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák')]));
+            const row = rowOf('Dvořák');
+
+            fireEvent.click(within(row).getByRole('button', {name: 'Odhlásit'}));
+            fireEvent.click(within(row).getByRole('button', {name: 'Zrušit odhlášení'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            expect(authorizedFetch).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('failing row', () => {
+        it('saves other rows and shows the error on the failing row', async () => {
+            vi.mocked(authorizedFetch).mockImplementation(async (url) => {
+                if (String(url) === rowUrl('m-1')) {
+                    throw new ApiError(400, {
+                        type: '/errors/validation-failed',
+                        fieldErrors: {categoryId: 'Kategorie je povinná'},
+                    });
+                }
+                return okResponse();
+            });
+            renderPage(buildPage([unregisteredRow('m-1', 'Adámek'), unregisteredRow('m-2', 'Novák')]));
+
+            fireEvent.click(within(rowOf('Adámek')).getByRole('checkbox'));
+            fireEvent.click(within(rowOf('Novák')).getByRole('checkbox'));
+            fireEvent.change(within(rowOf('Novák')).getByLabelText('Kategorie'), {target: {value: 'cat-h12'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            expect(await within(rowOf('Adámek')).findByText('Kategorie je povinná')).toBeInTheDocument();
+            expect(authorizedFetch).toHaveBeenCalledTimes(2);
+            expect(within(rowOf('Novák')).queryByText('Kategorie je povinná')).not.toBeInTheDocument();
+            expect(within(rowOf('Adámek')).getByRole('checkbox')).toBeChecked();
+            await waitFor(() => expect(refetch).toHaveBeenCalled());
+        });
+    });
+
+    describe('service columns', () => {
+        it('hides transport, accommodation and SI rental columns when templates do not offer them', () => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák')]));
+
+            expect(screen.queryByRole('columnheader', {name: 'Doprava'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('columnheader', {name: 'Ubytování'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('columnheader', {name: 'Půjčit čip'})).not.toBeInTheDocument();
+        });
+
+        it('shows only offered service columns', async () => {
+            const transport = [{name: 'wantsSharedTransport', prompt: 'Doprava', type: 'checkbox'}];
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, transport)]));
+
+            expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
+            expect(screen.queryByRole('columnheader', {name: 'Ubytování'})).not.toBeInTheDocument();
+
+            const row = rowOf('Novák');
+            fireEvent.click(within(row).getByRole('checkbox', {name: /Vybrat/}));
+            fireEvent.click(within(row).getByRole('checkbox', {name: 'Doprava'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0].body).toMatchObject({wantsSharedTransport: true});
+        });
+    });
+
+    describe('blocked rows', () => {
+        it('greys out the row, shows the reason and cannot be selected', () => {
+            renderPage(buildPage([
+                unregisteredRow('m-1', 'Novák', {blockedReason: 'MEMBERSHIP_FEE_SELECTION_MISSED', _templates: {}}),
+            ]));
+            const row = rowOf('Novák');
+
+            expect(within(row).getByText('Člen nemá vybraný členský příspěvek')).toBeInTheDocument();
+            expect(within(row).getByRole('checkbox')).toBeDisabled();
+            expect(row).toHaveClass('opacity-50');
+        });
+    });
+
+    describe('search and filter', () => {
+        const rows = () => [
+            unregisteredRow('m-1', 'Novák', {trainingGroup: {id: 'g-1', name: 'Žáci'}}),
+            unregisteredRow('m-2', 'Svoboda', {firstName: 'Eva', trainingGroup: {id: 'g-2', name: 'Dorost'}}),
+        ];
+
+        it('filters by name', () => {
+            renderPage(buildPage(rows()));
+
+            fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'nov'}});
+
+            expect(screen.getByText('Novák')).toBeInTheDocument();
+            expect(screen.queryByText('Svoboda')).not.toBeInTheDocument();
+        });
+
+        it('filters by training group', () => {
+            renderPage(buildPage(rows()));
+
+            fireEvent.change(screen.getByLabelText('Tréninková skupina'), {target: {value: 'g-2'}});
+
+            expect(screen.queryByText('Novák')).not.toBeInTheDocument();
+            expect(screen.getByText('Svoboda')).toBeInTheDocument();
+        });
+    });
+
+    describe('deadline warning', () => {
+        it('is shown when the deadline has passed', () => {
+            renderPage(buildPage([], {deadlinePassed: true}));
+
+            expect(screen.getByText('Uzávěrka přihlášek už uplynula')).toBeInTheDocument();
+        });
+
+        it('is not shown otherwise', () => {
+            renderPage(buildPage([]));
+
+            expect(screen.queryByText('Uzávěrka přihlášek už uplynula')).not.toBeInTheDocument();
+        });
+    });
+
+    it('renders rows without templates read-only', () => {
+        renderPage(buildPage([registeredRow('m-1', 'Dvořák', {_templates: {}})]));
+        const row = rowOf('Dvořák');
+
+        expect(within(row).getByLabelText('SI čip')).toBeDisabled();
+        expect(within(row).queryByRole('button', {name: 'Odhlásit'})).not.toBeInTheDocument();
+    });
+});

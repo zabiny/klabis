@@ -3,17 +3,20 @@ package com.klabis.events.domain;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.events.*;
+import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
@@ -3484,6 +3487,200 @@ class EventTest {
                     new EventCategoryUpdate(foreignId, "M21", null))))
                     .isInstanceOf(UnknownEventCategoryException.class)
                     .hasMessageContaining(foreignId.toString());
+        }
+    }
+
+    @Nested
+    @DisplayName("Allowed registration window")
+    class AllowedRegistrationWindowRules {
+
+        private final MemberId registered = new MemberId(UUID.randomUUID());
+        private final MemberId newcomer = new MemberId(UUID.randomUUID());
+
+        private Event eventWithRegisteredMember(LocalDate eventDate, RegistrationDeadlines deadlines, EventStatus status) {
+            return EventTestDataBuilder.reconstructed(
+                    EventId.generate(), "Test Event", eventDate,
+                    "Location", "Organizer",
+                    null, null, null,
+                    deadlines,
+                    status, status == EventStatus.CANCELLED ? "rain" : null,
+                    List.of(),
+                    null, null,
+                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(registered).siCardNumber(SiCardNumber.of("123456")).build())),
+                    null
+            );
+        }
+
+        enum Action {REGISTER, EDIT, UNREGISTER}
+
+        enum Situation {
+            AFTER_DEADLINE, ON_EVENT_DATE, CANCELLED, DRAFT
+        }
+
+        private Event eventIn(Situation situation) {
+            return switch (situation) {
+                case AFTER_DEADLINE -> eventWithRegisteredMember(LocalDate.now().plusDays(10),
+                        RegistrationDeadlines.single(LocalDate.now().minusDays(1)), EventStatus.ACTIVE);
+                case ON_EVENT_DATE -> eventWithRegisteredMember(LocalDate.now(),
+                        RegistrationDeadlines.single(LocalDate.now().minusDays(1)), EventStatus.ACTIVE);
+                case CANCELLED -> eventWithRegisteredMember(LocalDate.now().plusDays(10),
+                        RegistrationDeadlines.none(), EventStatus.CANCELLED);
+                case DRAFT -> eventWithRegisteredMember(LocalDate.now().plusDays(10),
+                        RegistrationDeadlines.none(), EventStatus.DRAFT);
+            };
+        }
+
+        private void perform(Action action, Event event, AllowedRegistrationWindow window) {
+            switch (action) {
+                case REGISTER -> event.registerMember(newcomer, register(), window);
+                case EDIT -> event.editRegistration(registered, edit(), window);
+                case UNREGISTER -> event.unregisterMember(new Event.UnregisterMember(registered), window);
+            }
+        }
+
+        private void assertApplied(Action action, Event event) {
+            switch (action) {
+                case REGISTER -> assertThat(event.findRegistration(newcomer)).isPresent();
+                case EDIT -> assertThat(event.findRegistration(registered).orElseThrow().siCardNumber())
+                        .isEqualTo(SiCardNumber.of("654321"));
+                case UNREGISTER -> assertThat(event.findRegistration(registered)).isEmpty();
+            }
+        }
+
+        private Event.EditRegistrationCommand edit() {
+            return EventEditRegistrationCommandBuilder.builder().siCardNumber(SiCardNumber.of("654321")).build();
+        }
+
+        private Event.RegisterCommand register() {
+            return EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+        }
+
+        @ParameterizedTest(name = "UNTIL_EVENT_DATE accepts {0} after the deadline")
+        @EnumSource(Action.class)
+        void untilEventDateAcceptsAfterDeadline(Action action) {
+            Event event = eventIn(Situation.AFTER_DEADLINE);
+
+            perform(action, event, AllowedRegistrationWindow.UNTIL_EVENT_DATE);
+
+            assertApplied(action, event);
+        }
+
+        static Stream<Arguments> refusedChanges() {
+            List<Arguments> cases = new ArrayList<>();
+            for (Action action : Action.values()) {
+                cases.add(Arguments.of(AllowedRegistrationWindow.UNTIL_EVENT_DATE, action, Situation.ON_EVENT_DATE, "on or after event date"));
+                cases.add(Arguments.of(AllowedRegistrationWindow.UNTIL_EVENT_DATE, action, Situation.CANCELLED, "ACTIVE"));
+                cases.add(Arguments.of(AllowedRegistrationWindow.UNTIL_EVENT_DATE, action, Situation.DRAFT, "ACTIVE"));
+                cases.add(Arguments.of(AllowedRegistrationWindow.REGULAR, action, Situation.AFTER_DEADLINE, "deadline"));
+            }
+            return cases.stream();
+        }
+
+        @ParameterizedTest(name = "{0} refuses {1} when the event is {2}")
+        @MethodSource("refusedChanges")
+        void refusesChange(AllowedRegistrationWindow window, Action action, Situation situation, String reason) {
+            Event event = eventIn(situation);
+
+            assertThatThrownBy(() -> perform(action, event, window))
+                    .isInstanceOf(RegistrationNotOpenException.class)
+                    .hasMessageContaining(reason);
+        }
+
+        @Test
+        @DisplayName("REGULAR still accepts changes before the deadline")
+        void regularAcceptsBeforeDeadline() {
+            Event event = eventWithRegisteredMember(LocalDate.now().plusDays(10),
+                    RegistrationDeadlines.single(LocalDate.now().plusDays(1)), EventStatus.ACTIVE);
+
+            event.registerMember(newcomer, register(), AllowedRegistrationWindow.REGULAR);
+
+            assertThat(event.findRegistration(newcomer)).isPresent();
+        }
+    }
+
+    @Nested
+    @DisplayName("Acting user on registration events")
+    class ActingUserOnRegistrationEvents {
+
+        private final MemberId member = new MemberId(UUID.randomUUID());
+        private final UserId actor = UserId.newId();
+
+        private Event activeEvent() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Oblastní žebříček").eventDate(LocalDate.now().plusDays(30))
+                    .location("Les").organizer("OOB").build());
+            event.publish();
+            event.clearDomainEvents();
+            return event;
+        }
+
+        private Event.RegisterCommand registerCommand() {
+            return EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
+        }
+
+        @Test
+        @DisplayName("manual registration carries the acting user")
+        void registrationCarriesActor() {
+            Event event = activeEvent();
+
+            event.registerMember(member, registerCommand(), AllowedRegistrationWindow.REGULAR, actor);
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberRegisteredForEventEvent.class, e -> {
+                        assertThat(e.actor()).isEqualTo(actor);
+                        assertThat(e.origin()).isEqualTo(UpdateOrigin.MANUAL);
+                    });
+        }
+
+        @Test
+        @DisplayName("manual unregistration carries the acting user and the reason")
+        void unregistrationCarriesActorAndReason() {
+            Event event = activeEvent();
+            event.registerMember(member, registerCommand());
+            event.clearDomainEvents();
+
+            event.unregisterMember(new Event.UnregisterMember(member, actor, "Akce je plná"),
+                    AllowedRegistrationWindow.REGULAR);
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberUnregisteredFromEventEvent.class, e -> {
+                        assertThat(e.actor()).isEqualTo(actor);
+                        assertThat(e.reason()).isEqualTo("Akce je plná");
+                    });
+        }
+
+        @Test
+        @DisplayName("unregistration without an acting user (system) carries neither actor nor reason")
+        void systemUnregistrationCarriesNoActor() {
+            Event event = activeEvent();
+            event.registerMember(member, registerCommand());
+            event.clearDomainEvents();
+
+            event.unregisterMember(new Event.UnregisterMember(member));
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberUnregisteredFromEventEvent.class, e -> {
+                        assertThat(e.actor()).isNull();
+                        assertThat(e.reason()).isNull();
+                    });
+        }
+
+        @Test
+        @DisplayName("synchronisation from ORIS carries no acting user")
+        void synchronisationCarriesNoActor() {
+            Event event = activeEvent();
+
+            event.syncRegistrationFromOris(member, EventSyncRegistrationFromOrisBuilder.builder()
+                    .siCardNumber(SiCardNumber.of("123456"))
+                    .registeredAt(Instant.parse("2026-03-01T10:15:30Z"))
+                    .build());
+
+            assertThat(event.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    MemberRegisteredForEventEvent.class, e -> {
+                        assertThat(e.actor()).isNull();
+                        assertThat(e.origin()).isEqualTo(UpdateOrigin.SYNCHRONISATION);
+                    });
         }
     }
 }

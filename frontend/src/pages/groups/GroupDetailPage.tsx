@@ -12,7 +12,10 @@ import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {labels} from '../../localization';
 import {Ban, Crown, LogOut, Pencil, Trash2, Undo2, UserPlus} from 'lucide-react';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
-import {DelegatedAuthoritiesNotice, DelegatedAuthoritiesReadOnly} from '../../components/groups/DelegatedAuthorities.tsx';
+import {
+    DelegatedAuthoritiesNotice,
+    DelegatedAuthoritiesReadOnly,
+} from '../../components/groups/DelegatedAuthorities.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';

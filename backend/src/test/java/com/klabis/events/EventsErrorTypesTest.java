@@ -6,6 +6,7 @@ import com.klabis.events.application.CoordinatorNotFoundException;
 import com.klabis.events.application.EventNotFoundException;
 import com.klabis.events.application.EventSyncNeedsResolutionException;
 import com.klabis.events.application.MemberRegistrationBlockedException;
+import com.klabis.events.application.UnregisterReasonRequiredException;
 import com.klabis.events.domain.CategoryNotAvailableException;
 import com.klabis.events.domain.CategoryRequiredException;
 import com.klabis.events.domain.DisciplineNotArchivedException;
@@ -109,6 +110,7 @@ class EventsErrorTypesTest {
         assertError(EventNotUpdatableException.cancelled(), "cancelled-event-cannot-be-updated", null, Map.of());
         assertError(new CategoryRequiredException(), "category-required", "categoryId", Map.of());
         assertError(new CategoryNotAvailableException(), "category-not-available", "categoryId", Map.of());
+        assertError(new UnregisterReasonRequiredException(), "unregister-reason-required", "reason", Map.of());
         assertError(RegistrationNotOpenException.eventNotActive(), "event-not-active-for-registration", null, Map.of());
         assertError(RegistrationNotOpenException.deadlinePassed(), "registration-deadline-passed", null, Map.of());
         assertError(RegistrationNotOpenException.eventStarted(), "registration-closed-after-event-date", null,

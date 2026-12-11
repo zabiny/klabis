@@ -4,6 +4,9 @@ import {getPermissionInfo, labels} from '../../localization';
 const toLabels = (authorities: readonly string[]): string =>
     authorities.map(authority => getPermissionInfo(authority)?.label ?? authority).join(', ');
 
+// Held by the members over the group itself, so it is not part of what owners may do over members.
+const INVITATIONS = 'GROUPS:INVITATIONS';
+
 interface DelegatedAuthoritiesNoticeProps {
     authorities: readonly string[] | undefined;
     audience: 'owners' | 'invitee';
@@ -16,10 +19,14 @@ interface DelegatedAuthoritiesNoticeProps {
 export const DelegatedAuthoritiesNotice = ({authorities, audience}: DelegatedAuthoritiesNoticeProps): ReactElement | null => {
     if (!authorities) return null;
 
-    const {ownersMayPrefix, ownersGainNothing, invitationGrantsPrefix, invitationGrantsNothing} = labels.groupDelegation;
-    const text = authorities.length === 0
+    const {ownersMayPrefix, ownersGainNothing, invitationGrantsPrefix, invitationGrantsNothing, membersMayInvite} =
+        labels.groupDelegation;
+    const membersInvite = authorities.includes(INVITATIONS);
+    const overMembers = authorities.filter(authority => authority !== INVITATIONS);
+    const ownersPart = overMembers.length === 0
         ? (audience === 'invitee' ? invitationGrantsNothing : ownersGainNothing)
-        : `${audience === 'invitee' ? invitationGrantsPrefix : ownersMayPrefix} ${toLabels(authorities)}`;
+        : `${audience === 'invitee' ? invitationGrantsPrefix : ownersMayPrefix} ${toLabels(overMembers)}`;
+    const text = membersInvite ? `${ownersPart} ${membersMayInvite}` : ownersPart;
 
     return <p className="text-sm text-text-secondary" data-testid="delegated-authorities-notice">{text}</p>;
 };

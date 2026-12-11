@@ -1,6 +1,8 @@
 package com.klabis.events.application;
 
+import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
+import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.EventRepository;
@@ -8,7 +10,9 @@ import com.klabis.events.domain.ExcuseReason;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,31 +23,44 @@ public class EventRegistrationService implements EventRegistrationPort {
 
     private final EventRepository eventRepository;
     private final RegistrationEligibility eligibility;
+    private final UnregisterReasonPolicy unregisterReasonPolicy;
 
-    EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility) {
+    EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility,
+                             UnregisterReasonPolicy unregisterReasonPolicy) {
         this.eventRepository = eventRepository;
         this.eligibility = eligibility;
+        this.unregisterReasonPolicy = unregisterReasonPolicy;
     }
 
     @Override
-    public void registerMember(@NonNull EventId eventId, @NonNull MemberId memberId, Event.RegisterCommand command) {
+    public void registerMember(@NonNull EventId eventId, @NonNull MemberId memberId, Event.RegisterCommand command,
+                               @NonNull UserId actor) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
-        if (eligibility.of(event, memberId).refusalOf(RegistrationAction.REGISTER).filter(Refusal.MEMBER_BLOCKED::equals).isPresent()) {
+        AllowedRegistrationWindow window = eligibility.windowFor(event);
+        if (eligibility.of(event, memberId, window).refusalOf(RegistrationAction.REGISTER).filter(Refusal.MEMBER_BLOCKED::equals).isPresent()) {
             throw new MemberRegistrationBlockedException(memberId);
         }
 
-        event.registerMember(memberId, command);
+        event.registerMember(memberId, command, window, actor);
         eventRepository.save(event);
     }
 
     @Override
-    public void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId) {
+    public void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId, @Nullable String reason,
+                                 @NonNull UserId actor) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
+        AllowedRegistrationWindow window = eligibility.windowFor(event);
+        String trimmedReason = StringUtils.hasText(reason) ? reason.trim() : null;
 
-        event.unregisterMember(new Event.UnregisterMember(memberId));
+        boolean unregisterPossible = eligibility.of(event, memberId, window).allows(RegistrationAction.UNREGISTER);
+        if (unregisterPossible && trimmedReason == null && unregisterReasonPolicy.isRequired(actor, memberId)) {
+            throw new UnregisterReasonRequiredException();
+        }
+
+        event.unregisterMember(new Event.UnregisterMember(memberId, actor, trimmedReason), window);
         eventRepository.save(event);
     }
 
@@ -51,7 +68,7 @@ public class EventRegistrationService implements EventRegistrationPort {
     public void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        event.editRegistration(memberId, command);
+        event.editRegistration(memberId, command, eligibility.windowFor(event));
         eventRepository.save(event);
     }
 

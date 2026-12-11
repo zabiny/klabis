@@ -1,7 +1,11 @@
 package com.klabis.members.application;
 
+import com.klabis.common.domain.AuditMetadata;
 import com.klabis.members.MemberId;
+import com.klabis.members.MemberTestDataBuilder;
+import com.klabis.members.domain.DeactivationReason;
 import com.klabis.members.domain.Member;
+import com.klabis.members.domain.MemberFilter;
 import com.klabis.members.domain.MemberRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +39,11 @@ class MembersImplTest {
 
     @Mock
     private MemberContactPort memberContactPort;
+
+    private static MemberTestDataBuilder persisted(MemberTestDataBuilder builder) {
+        Instant now = Instant.now();
+        return builder.withAuditMetadata(new AuditMetadata(now, "test", now, "test", 1L));
+    }
 
     private boolean isMinorBornOn(LocalDate dateOfBirth) {
         when(memberRepository.findDateOfBirth(MEMBER)).thenReturn(Optional.of(dateOfBirth));
@@ -70,6 +79,33 @@ class MembersImplTest {
     void birthDatesOfNoIds() {
         assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).birthDatesOf(List.of())).isEmpty();
         verifyNoInteractions(memberRepository);
+    }
+
+    @Test
+    @DisplayName("findActiveByIds leaves out suspended members")
+    void findActiveByIdsSkipsSuspended() {
+        Member active = persisted(aMember()).build();
+        Member suspended = persisted(aMember()).suspended(DeactivationReason.ODHLASKA, "Odhláška").build();
+        List<MemberId> ids = List.of(active.getId(), suspended.getId());
+        when(memberRepository.findAllByIds(ids)).thenReturn(List.of(active, suspended));
+
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).findActiveByIds(ids)).containsOnlyKeys(active.getId());
+    }
+
+    @Test
+    @DisplayName("findActiveByIds without ids queries nothing")
+    void findActiveByIdsNoIds() {
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).findActiveByIds(List.of())).isEmpty();
+        verifyNoInteractions(memberRepository);
+    }
+
+    @Test
+    @DisplayName("findAllActive indexes the active members by id")
+    void findAllActive() {
+        Member member = persisted(aMember()).build();
+        when(memberRepository.findAll(MemberFilter.activeOnly())).thenReturn(List.of(member));
+
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).findAllActive()).containsOnlyKeys(member.getId());
     }
 
     @Test

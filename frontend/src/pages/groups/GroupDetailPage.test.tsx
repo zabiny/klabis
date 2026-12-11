@@ -208,6 +208,12 @@ describe('GroupDetailPage', () => {
             expect(readOnly).toHaveTextContent('Úprava údajů člena');
             expect(readOnly.querySelector('input')).toBeNull();
         });
+
+        it('renders the delegated-authorities notice when the group delegates GROUPS:INVITATIONS', () => {
+            renderPage(buildGroupDetail({delegatedAuthorities: ['GROUPS:INVITATIONS']}));
+
+            expect(screen.getByTestId('delegated-authorities-notice')).toBeInTheDocument();
+        });
     });
 
     it('shows "Přidat člena" button when addGroupMember template exists', () => {

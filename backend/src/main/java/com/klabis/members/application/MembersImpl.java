@@ -5,6 +5,7 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.members.domain.Member;
+import com.klabis.members.domain.MemberFilter;
 import com.klabis.members.domain.MemberRepository;
 import com.klabis.members.domain.PersonalInformation;
 import com.klabis.members.domain.RegistrationNumber;
@@ -63,6 +64,25 @@ class MembersImpl implements Members {
                 .collect(Collectors.toMap(
                         member -> new MemberId(member.getId().uuid()),
                         this::fromMember));
+    }
+
+    @Override
+    public Map<MemberId, MemberDto> findAllActive() {
+        return toDtoIndex(memberRepository.findAll(MemberFilter.activeOnly()));
+    }
+
+    @Override
+    public Map<MemberId, MemberDto> findActiveByIds(Collection<MemberId> memberIds) {
+        if (memberIds.isEmpty()) {
+            return Map.of();
+        }
+        return toDtoIndex(memberRepository.findAllByIds(memberIds).stream().filter(Member::isActive).toList());
+    }
+
+    private Map<MemberId, MemberDto> toDtoIndex(Collection<Member> members) {
+        return members.stream().collect(Collectors.toMap(
+                member -> new MemberId(member.getId().uuid()),
+                this::fromMember));
     }
 
     @Override

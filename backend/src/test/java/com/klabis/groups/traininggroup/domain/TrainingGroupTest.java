@@ -32,12 +32,12 @@ class TrainingGroupTest {
     class DelegatedAuthorities {
 
         @Test
-        @DisplayName("should delegate nothing to trainers")
-        void shouldDelegateNothing() {
+        @DisplayName("should delegate registration management to trainers")
+        void shouldDelegateRegistrationManagement() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Junior Sprint", TRAINER, new AgeRange(10, 18)));
 
-            assertThat(group.delegatedAuthorities()).isEmpty();
+            assertThat(group.delegatedAuthorities()).containsExactly(com.klabis.common.users.Authority.EVENTS_REGISTER_MEMBER);
         }
     }
 

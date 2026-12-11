@@ -543,7 +543,7 @@ class EventAffordanceSupport {
             List.of(RegistrationAction.UNREGISTER, RegistrationAction.EDIT, RegistrationAction.REGISTER);
 
     private static final List<Authority> REGISTRATION_OVERVIEW_AUTHORITIES =
-            List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_REGISTRATIONS_OVERVIEW);
+            List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS);
 
     /**
      * Event-wide registration data (accommodation list, registration time, sorting by it). The
@@ -593,32 +593,36 @@ class EventAffordanceSupport {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(currentMemberId.value(), event.getId().value(), true))
                     .ifPresent(link -> dtoModel.add(link.withRel("newRegistration")));
         }
-        return withRegistrationAffordances(selfLink, options, event, currentMemberId, MEMBER_ACTIONS);
+        return withRegistrationAffordances(selfLink, options, event, currentMemberId, MEMBER_ACTIONS, false);
     }
 
     static Link withRegistrationAffordances(Link selfLink, RegistrationOptions options, Event event,
-                                            MemberId memberId, List<RegistrationAction> rendered) {
+                                            MemberId memberId, List<RegistrationAction> rendered,
+                                            boolean unregisterReasonRequired) {
         Map<String, HalFormsOptionsDef> categoryOptions =
                 Map.of("categoryId", new HalFormsOptionsDef.Inline(categoryInlineOptions(event)));
 
         List<Affordance> affordances = rendered.stream()
                 .filter(options::allows)
-                .flatMap(action -> registrationAffordance(action, event.getId().value(), memberId, categoryOptions).stream())
+                .flatMap(action -> registrationAffordance(action, event.getId().value(), memberId, categoryOptions,
+                        unregisterReasonRequired).stream())
                 .toList();
         return selfLink.andAffordances(affordances);
     }
 
     private static List<Affordance> registrationAffordance(RegistrationAction action, UUID eventId, MemberId memberId,
-                                                     Map<String, HalFormsOptionsDef> categoryOptions) {
+                                                     Map<String, HalFormsOptionsDef> categoryOptions,
+                                                     boolean unregisterReasonRequired) {
         return switch (action) {
             case REGISTER -> klabisAffordWithOptions(
-                    methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null),
+                    methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null, null),
                     categoryOptions);
             case EDIT -> klabisAffordWithOptions(
                     methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null),
                     categoryOptions);
-            case UNREGISTER -> klabisAfford(
-                    methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value()));
+            case UNREGISTER -> klabisAffordWithDeleteBody(
+                    methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),
+                    unregisterReasonRequired ? Set.of("reason") : Set.of());
             case EXCUSE -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).excuseRegistration(eventId, memberId.value(), null));
             case WITHDRAW_EXCUSE -> klabisAfford(
@@ -658,17 +662,20 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
 
     private final RegistrationEligibility registrationEligibility;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final RegistrationManagementQuery registrationManagementQuery;
     private final SyncPairingLookup pairingLookup;
     private final SyncLinks syncLinks;
     private final TaggingPort taggingPort;
     private final boolean orisRegistrationDiscoveryAvailable;
 
-    EventDetailsPostprocessor(RegistrationEligibility registrationEligibility, SyncPairingLookup pairingLookup,
+    EventDetailsPostprocessor(RegistrationEligibility registrationEligibility,
+                              RegistrationManagementQuery registrationManagementQuery, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
                               TaggingPort taggingPort,
                               AuthorizationEvaluator authorizationEvaluator,
                               Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort) {
         this.registrationEligibility = registrationEligibility;
+        this.registrationManagementQuery = registrationManagementQuery;
         this.authorizationEvaluator = authorizationEvaluator;
         this.pairingLookup = pairingLookup;
         this.syncLinks = syncLinks;
@@ -714,6 +721,11 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).listRegistrations(eventId, null))
                     .ifPresent(link -> dtoModel.add(link.withRel("registrations").expand()));
+        }
+
+        if (registrationManagementQuery.mayChangeRegistrationOfOthers(event, currentMemberId)) {
+            klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistrationManagement(eventId, null))
+                    .ifPresent(link -> dtoModel.add(link.withRel("registrationManagement")));
         }
 
         klabisLinkTo(methodOn(CategoryPresetsApi.class).listPresets())

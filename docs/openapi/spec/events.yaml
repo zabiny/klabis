@@ -794,6 +794,11 @@ paths:
             registrations:
               operation: listRegistrations
               description: Present for events not in DRAFT status
+            registrationManagement:
+              operation: getRegistrationManagement
+              description: |
+                Present when the caller may currently register, edit or unregister a member other than
+                themself on this event
             categoryPresets:
               operation: listPresets
               description: Category presets offered by the event form
@@ -882,7 +887,7 @@ paths:
               operation: getRegistration
               description: |
                 Present for callers with EVENTS:REGISTER_MEMBER over the row's member or
-                EVENTS:REGISTRATIONS_OVERVIEW over the event
+                EVENTS:MANAGE_REGISTRATIONS over the event
             recordTransaction:
               operation: getAccount
               description: Present only for callers with FINANCE:MANAGE
@@ -1103,7 +1108,7 @@ paths:
       summary: Get accommodation list for an event
       description: |
         Returns the accommodation list for an event with personal details for each registered
-        member. Accessible only to users holding EVENTS:REGISTER_MEMBER or EVENTS:REGISTRATIONS_OVERVIEW
+        member. Accessible only to users holding EVENTS:REGISTER_MEMBER or EVENTS:MANAGE_REGISTRATIONS
         over the event (the event coordinators). Fields that are not recorded for a member are returned as null.
 
         This operation also supports `Accept: text/csv`, returning a UTF-8 BOM, semicolon-delimited
@@ -1111,7 +1116,7 @@ paths:
         representation described below.
       security:
         - KlabisAuth: [EVENTS]
-      # No x-klabis-authority: the caller needs EVENTS_REGISTER_MEMBER or EVENTS_REGISTRATIONS_OVERVIEW over
+      # No x-klabis-authority: the caller needs EVENTS_REGISTER_MEMBER or EVENTS_MANAGE_REGISTRATIONS over
       # the event (the coordinator grant), and the event must offer shared accommodation. Both are
       # checked in EventController through AuthorizationEvaluator.isAllowed over TargetRef.event,
       # because the event offering the service is a domain rule the spec cannot express.
@@ -1168,7 +1173,7 @@ paths:
         registration number, category, SI card number, whether an SI card is to be rented,
         participation state, excuse reason and internal note. Accessible only to users holding
         EVENTS:REGISTER_MEMBER over all events (the registrations manager) or
-        EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators).
+        EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators).
 
         This operation also supports `Accept: text/csv`, returning a UTF-8 BOM, semicolon-delimited
         CSV file with Czech headers (Content-Disposition: attachment) instead of the JSON
@@ -1227,7 +1232,7 @@ paths:
         Returns the registered, not excused members who asked for shared transport, with their
         effective telephone (a minor without an own telephone shows the legal guardian's), and
         their number. Available only when the event offers shared transport, to users holding
-        EVENTS:REGISTER_MEMBER over all events or EVENTS:REGISTRATIONS_OVERVIEW over the event.
+        EVENTS:REGISTER_MEMBER over all events or EVENTS:MANAGE_REGISTRATIONS over the event.
 
         This operation also supports `Accept: text/csv`, returning a UTF-8 BOM, semicolon-delimited
         CSV file with Czech headers (Content-Disposition: attachment) instead of the JSON
@@ -1424,6 +1429,50 @@ paths:
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
+  /api/events/{eventId}/registration-management:
+    get:
+      operationId: getRegistrationManagement
+      tags: [EventRegistrations]
+      summary: Registration management table of an event
+      description: |
+        Rows for the members the caller manages on the event: every active member for the registrations
+        manager (EVENTS:REGISTER_MEMBER over all members) and the coordinators of the event
+        (EVENTS:MANAGE_REGISTRATIONS over the event), otherwise the active members over which the caller
+        holds EVENTS:REGISTER_MEMBER, the caller included. Answers 403 when the caller manages nobody but
+        themself. Rows are sorted by last name.
+      security:
+        - KlabisAuth: [EVENTS]
+      # Not guarded declaratively: a holder of EVENTS:REGISTER_MEMBER over specific members (guardian, trainer,
+      # free group leader) would fail a guard that identifies only the event, since each authority is checked
+      # over the target of its own kind. The application answers 403 itself.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Registration management table
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationManagementDto'
+          x-hal-links:
+            self:
+              description: This table
+            event:
+              operation: getEvent
+              description: The event the table belongs to
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          description: Forbidden - the caller manages nobody but themself on this event
+          content:
+            application/problem+json:
+              schema:
+                $ref: './_shared/problem.yaml#/components/schemas/ProblemDetail'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
   /api/events/{eventId}/registrations:
     get:
       operationId: listRegistrations
@@ -1433,7 +1482,7 @@ paths:
         List all registrations for an event. SI card numbers are not included for privacy
         protection. Supported sort fields: firstName, lastName, category, registrationTime.
         Default sort: registrationTime ASC. sort=registrationTime is silently ignored for members
-        without EVENTS:REGISTER_MEMBER or EVENTS:REGISTRATIONS_OVERVIEW (the event coordinators) over the
+        without EVENTS:REGISTER_MEMBER or EVENTS:MANAGE_REGISTRATIONS (the event coordinators) over the
         event. Unknown sort fields also fall back to default.
       security:
         - KlabisAuth: [EVENTS]
@@ -1483,12 +1532,15 @@ paths:
       summary: Register a member for an event
       description: |
         Register the member named in the path for an event with SI card number. Requires
-        EVENTS:REGISTER_MEMBER over that member: held over everybody by the registrations manager,
-        and over specific members by the member themselves and by their legal guardian. Only
+        EVENTS:REGISTER_MEMBER over that member (held over everybody by the registrations manager,
+        and over specific members by the member themselves and by their legal guardian) or
+        EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Only
         allowed for ACTIVE events. Returns Location header pointing to the registration.
       security:
         - KlabisAuth: [EVENTS]
-      x-klabis-authority: EVENTS_REGISTER_MEMBER
+      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
@@ -1515,7 +1567,7 @@ paths:
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
-          description: Forbidden - requires EVENTS:REGISTER_MEMBER over the member
+          description: Forbidden - requires EVENTS:REGISTER_MEMBER over the member or EVENTS:MANAGE_REGISTRATIONS over the event
           content:
             application/problem+json:
               schema:
@@ -1537,12 +1589,13 @@ paths:
       summary: Edit event registration
       description: |
         Update SI card number and/or category for a member's registration. Requires
-        EVENTS:REGISTER_MEMBER over that member: held over everybody by the registrations manager,
-        and over specific members by the member themselves and by their legal guardian. Only
+        EVENTS:REGISTER_MEMBER over that member (held over everybody by the registrations manager,
+        and over specific members by the member themselves and by their legal guardian) or
+        EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Only
         allowed when registrations are open.
       security:
         - KlabisAuth: [EVENTS]
-      x-klabis-authority: EVENTS_REGISTER_MEMBER
+      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
@@ -1563,7 +1616,7 @@ paths:
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
-          description: Forbidden - requires EVENTS:REGISTER_MEMBER over the member
+          description: Forbidden - requires EVENTS:REGISTER_MEMBER over the member or EVENTS:MANAGE_REGISTRATIONS over the event
           content:
             application/problem+json:
               schema:
@@ -1581,14 +1634,24 @@ paths:
       summary: Unregister a member from an event
       description: |
         Cancel a member's registration. Requires EVENTS:REGISTER_MEMBER over that member
-        (see editRegistration). Only allowed before the event date and before the registration
-        deadline.
+        or EVENTS:MANAGE_REGISTRATIONS over the event (see editRegistration). Only allowed before the event date and before the registration
+        deadline. The reason is required unless the acting user is the member or the member's legal guardian;
+        the template marks it required exactly in that case.
       security:
         - KlabisAuth: [EVENTS]
-      x-klabis-authority: EVENTS_REGISTER_MEMBER
+      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
+      requestBody:
+        required: false
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnregisterRequest'
       responses:
         '204':
           description: Successfully unregistered
@@ -1599,7 +1662,7 @@ paths:
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
-          description: Forbidden - requires EVENTS:REGISTER_MEMBER over the member
+          description: Forbidden - requires EVENTS:REGISTER_MEMBER over the member or EVENTS:MANAGE_REGISTRATIONS over the event
           content:
             application/problem+json:
               schema:
@@ -1617,14 +1680,14 @@ paths:
       summary: Get registration by member ID
       description: |
         Get a member's event registration including SI card number. Requires
-        EVENTS:REGISTER_MEMBER over that member, or EVENTS:REGISTRATIONS_OVERVIEW over the event
+        EVENTS:REGISTER_MEMBER over that member, or EVENTS:MANAGE_REGISTRATIONS over the event
         (the event coordinators). When new=true, returns prefilled defaults (siCardNumber from the
         member's profile) for a not-yet-existing registration, under the same rule.
       security:
         - KlabisAuth: [EVENTS]
       # memberId (MEMBER) and eventId (EVENT) are both identified targets: each authority is
       # checked over the target of its own kind.
-      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
       parameters:
         - $ref: '#/components/parameters/RegMemberIdParam'
         - $ref: '#/components/parameters/RegEventIdParam'
@@ -1695,7 +1758,7 @@ paths:
         '403':
           description: |
             Forbidden - requires EVENTS:REGISTER_MEMBER over the member or
-            EVENTS:REGISTRATIONS_OVERVIEW over the event
+            EVENTS:MANAGE_REGISTRATIONS over the event
           content:
             application/problem+json:
               schema:
@@ -1720,12 +1783,12 @@ paths:
         Record an excuse with a reason on the member's registration; the member stays registered.
         Excusing an already excused registration replaces the reason. Requires
         EVENTS:REGISTER_MEMBER over that member (the member themselves, their legal guardian, the
-        registrations manager) or EVENTS:REGISTRATIONS_OVERVIEW over the event (the event
+        registrations manager) or EVENTS:MANAGE_REGISTRATIONS over the event (the event
         coordinators). Only allowed for ACTIVE events after the registration deadline and up to and
         including the event date.
       security:
         - KlabisAuth: [EVENTS]
-      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
@@ -1748,7 +1811,7 @@ paths:
         '403':
           description: |
             Forbidden - requires EVENTS:REGISTER_MEMBER over the member or
-            EVENTS:REGISTRATIONS_OVERVIEW over the event
+            EVENTS:MANAGE_REGISTRATIONS over the event
           content:
             application/problem+json:
               schema:
@@ -1769,7 +1832,7 @@ paths:
         excuseRegistration.
       security:
         - KlabisAuth: [EVENTS]
-      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+      x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
@@ -1785,7 +1848,7 @@ paths:
         '403':
           description: |
             Forbidden - requires EVENTS:REGISTER_MEMBER over the member or
-            EVENTS:REGISTRATIONS_OVERVIEW over the event
+            EVENTS:MANAGE_REGISTRATIONS over the event
           content:
             application/problem+json:
               schema:
@@ -1806,7 +1869,7 @@ paths:
         Lists every registered member of the event who is not excused, with the telephone to reach
         them on (a minor without an own telephone shows the legal guardian's) and whether they are
         checked present. Requires EVENTS:REGISTER_MEMBER over all events (the registrations manager)
-        or EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Available from the
+        or EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Available from the
         event date on, also when the event is FINISHED.
       security:
         - KlabisAuth: [EVENTS]
@@ -1848,7 +1911,7 @@ paths:
         '403':
           description: |
             Forbidden - requires EVENTS:REGISTER_MEMBER over all events or
-            EVENTS:REGISTRATIONS_OVERVIEW over the event
+            EVENTS:MANAGE_REGISTRATIONS over the event
           content:
             application/problem+json:
               schema:
@@ -1895,7 +1958,7 @@ paths:
         '403':
           description: |
             Forbidden - requires EVENTS:REGISTER_MEMBER over all events or
-            EVENTS:REGISTRATIONS_OVERVIEW over the event
+            EVENTS:MANAGE_REGISTRATIONS over the event
           content:
             application/problem+json:
               schema:
@@ -2770,6 +2833,14 @@ components:
           x-klabis-not-blank: true
           x-hal-input-type: textarea
           description: Why the member cannot take part.
+    UnregisterRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          x-hal-input-type: textarea
+          description: Why the registration is cancelled. Required when the acting user is neither the member nor the member's legal guardian.
 
     EditRegistrationRequest:
       type: object
@@ -2813,6 +2884,115 @@ components:
           x-hal-input-type: textarea
           description: Free-text remark for the organiser's ORIS entry. Blank or absent means no note.
 
+    RegistrationManagementDto:
+      type: object
+      description: |
+        Table behind "Správa přihlášek". allowedRegistrationWindow says until when the caller may change
+        registrations of this event (UNTIL_EVENT_DATE for the registrations manager and the coordinators,
+        REGULAR for everybody else); deadlinePassed drives the deadline warning.
+      properties:
+        allowedRegistrationWindow:
+          type: string
+          enum: [REGULAR, UNTIL_EVENT_DATE]
+        deadlinePassed:
+          type: boolean
+        rows:
+          type: array
+          x-hal-entity-items: true
+          x-hal-item-links:
+            self:
+              operation: getRegistration
+              description: The member's registration resource; carries the row templates
+            member:
+              operation: getMember
+              description: The member's detail
+            registration:
+              operation: getRegistration
+              description: Present only when the member is registered
+            trainingGroup:
+              operation: getTrainingGroup
+              description: Present only when the member is in a training group
+          x-hal-item-templates:
+            registerForEvent:
+              operation: registerForEvent
+              description: |
+                Present when the member is not registered, not blocked and the caller may register in the
+                current window. The categoryId property carries the event's categories as inline options.
+            editRegistration:
+              operation: editRegistration
+              description: |
+                Present when the member is registered and the caller may edit in the current window. The
+                categoryId property carries the event's categories as inline options.
+            unregisterFromEvent:
+              operation: unregisterFromEvent
+              description: |
+                Present when the member is registered and the caller may unregister in the current window.
+                The reason property is required exactly when the caller is neither the member nor their
+                legal guardian.
+          items:
+            $ref: '#/components/schemas/RegistrationManagementRowDto'
+      required: [allowedRegistrationWindow, deadlinePassed, rows]
+
+    RegistrationManagementRowDto:
+      type: object
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        profileSiCardNumber:
+          type: string
+          description: SI card number from the member's profile; absent when the profile has none.
+        trainingGroup:
+          $ref: '#/components/schemas/RegistrationManagementTrainingGroupDto'
+        blockedReason:
+          type: string
+          description: |
+            Why the member cannot be registered; absent when nothing blocks them. Currently only
+            MEMBERSHIP_FEE_SELECTION_MISSED.
+        registration:
+          $ref: '#/components/schemas/RegistrationManagementRegistrationDto'
+      required: [memberId, firstName, lastName]
+
+    RegistrationManagementTrainingGroupDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required: [id, name]
+
+    RegistrationManagementRegistrationDto:
+      type: object
+      description: |
+        The member's current registration. wantsSharedTransport and wantsSharedAccommodation are present
+        only when the event offers them.
+      properties:
+        siCardNumber:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+        wantsToRentSi:
+          type: boolean
+        wantsSharedTransport:
+          type: boolean
+        wantsSharedAccommodation:
+          type: boolean
+        internalNote:
+          type: string
+        orisNote:
+          type: string
+        registeredAt:
+          type: string
+          format: date-time
+      required: [wantsToRentSi, registeredAt]
+
     # A named schema, not an inline array: the item payload needs a stable wire-contract name. Two
     # operations derive from it — getEvent's x-hal-embedded builds the
     # EntityModel<RegistrationSummaryDto> row, listRegistrations the collection envelope.
@@ -2820,7 +3000,7 @@ components:
       type: object
       description: |
         Registration summary for list views. SI card numbers are not included. registrationTime is
-        visible to callers with EVENTS:REGISTER_MEMBER or EVENTS:REGISTRATIONS_OVERVIEW over the event
+        visible to callers with EVENTS:REGISTER_MEMBER or EVENTS:MANAGE_REGISTRATIONS over the event
         (the event coordinators).
       x-klabis-relation:
         collectionRelation: registrationDtoList
@@ -2835,13 +3015,13 @@ components:
         registrationTime:
           type: string
           format: date-time
-          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
         missingInOris:
           type: boolean
           description: |
             The registration's ORIS entry has disappeared; the registration is kept. Visible to callers
-            with EVENTS:REGISTER_MEMBER or EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators).
-          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+            with EVENTS:REGISTER_MEMBER or EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators).
+          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
         excused:
           type: boolean
           description: The registration is excused (omluvenka); the member stays registered.
@@ -2849,8 +3029,8 @@ components:
           type: string
           description: |
             Reason of the excuse. Visible to callers with EVENTS:REGISTER_MEMBER or
-            EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Absent when not excused.
-          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+            EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Absent when not excused.
+          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
         wantsSharedTransport:
           type: boolean
           description: |
@@ -2916,8 +3096,8 @@ components:
           type: string
           description: |
             Reason of the excuse. Visible to callers with EVENTS:REGISTER_MEMBER or
-            EVENTS:REGISTRATIONS_OVERVIEW over the event (the event coordinators). Absent when not excused.
-          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_REGISTRATIONS_OVERVIEW]
+            EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Absent when not excused.
+          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
           x-klabis-halforms-access: READ_ONLY
         # Kept off the wire (@JsonIgnore) but present in the generated Java: the @TargetId source the
         # authorization evaluator needs to evaluate excuseReason over the event.

@@ -93,7 +93,7 @@ class GuardianEventRegistrationIntegrationTest {
                 .build());
         eventManagement.publishEvent(event.getId());
         eventRegistration.registerMember(event.getId(), unrelatedMinor.getId(),
-                EventRegisterCommandBuilder.builder().siCardNumber("111111").build());
+                EventRegisterCommandBuilder.builder().siCardNumber("111111").build(), unrelatedMinor.getId().toUserId());
     }
 
     private RequestPostProcessor memberGuardianToken() {

@@ -21,8 +21,14 @@ const findEvent = async (client: ApiClient, name: string) => {
 export const createDraftEvent = (admin: ApiClient, name: string, coordinators: string[] = []) =>
     createEvent(admin, {name, coordinators});
 
-export const createOpenEvent = async (admin: ApiClient, name: string, {coordinators = [], categories = ['M21']}: {coordinators?: string[]; categories?: string[]} = {}) => {
-    await createEvent(admin, {name, coordinators, deadlines: [REGISTRATION_DEADLINE], categories: categories.map((category) => ({name: category}))});
+type OpenEventOptions = {coordinators?: string[]; categories?: string[]; eventDate?: string; registrationDeadline?: string};
+
+export const createOpenEvent = async (
+    admin: ApiClient,
+    name: string,
+    {coordinators = [], categories = ['M21'], eventDate = EVENT_DATE, registrationDeadline = REGISTRATION_DEADLINE}: OpenEventOptions = {},
+) => {
+    await createEvent(admin, {name, eventDate, coordinators, deadlines: [registrationDeadline], categories: categories.map((category) => ({name: category}))});
     const event = await findEvent(admin, name);
     await admin.post(admin.templateTarget(event, 'publishEvent'), {});
 };

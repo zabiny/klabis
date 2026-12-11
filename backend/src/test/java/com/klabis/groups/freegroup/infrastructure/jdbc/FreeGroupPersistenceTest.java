@@ -182,6 +182,22 @@ class FreeGroupPersistenceTest {
     }
 
     @Nested
+    @DisplayName("save() with delegated invitations — round-trip")
+    class DelegatedInvitationsRoundTrip {
+
+        @Test
+        @DisplayName("should persist and retrieve that the group delegates inviting")
+        void shouldPersistDelegatedInvitations() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Open", CREATOR,
+                    Set.of(Authority.GROUPS_INVITATIONS)));
+
+            freeGroupRepository.save(group);
+
+            assertThat(freeGroupRepository.findById(group.getId()).orElseThrow().delegatesInvitations()).isTrue();
+        }
+    }
+
+    @Nested
     @DisplayName("save() with invitations — round-trip")
     class InvitationRoundTrip {
 

@@ -33,7 +33,8 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
     @Transactional
     @Override
     public FreeGroup createGroup(String name, MemberId creatorMemberId, Set<Authority> delegatedAuthorities) {
-        FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(name, creatorMemberId, delegatedAuthorities));
+        FreeGroup group = FreeGroup.create(
+                new FreeGroup.CreateFreeGroup(name, creatorMemberId, delegatedAuthorities));
         return freeGroupRepository.save(group);
     }
 

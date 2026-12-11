@@ -78,9 +78,13 @@ A new query in the events module returns, for one event, the members the user ma
 
 Each row carries name, profile SI card number, the member's training group, a blocked reason from `MemberRegistrationSanctionPort`, and the existing registration if any. Names and SI cards come from `Members`; the training group from a new groups primary port `TrainingGroupOfMembers` (member ids to group id and name). This is the first dependency from events to groups and goes through a primary port only (ADR-001). Search and the training group filter run in the browser: at most a few hundred rows.
 
-### D7. "Členové smí zvát další" on the free group
+### D7. "Zvaní do skupiny" as a delegated authority over the group
 
-`FreeGroup` gains `membersMayInvite`, set at creation and never changed. The invite operation is guarded by `[GROUPS_OWNER]` today; it becomes an application check "owner, or member when `membersMayInvite`", because a member holds no authority over the group. Cancel stays owner-only. Notices for a member's invitation reuse the "new invitation" notice of `complete-free-group-membership-flows`.
+A new `Authority.GROUPS_INVITATIONS` ("GROUPS:INVITATIONS", target `GROUP`, `SPECIFIC` only, never stored as a user grant) means "may invite into this group and cancel invitations". `FreeGroup.DELEGATABLE_AUTHORITIES` gains it, so it is chosen at creation among the delegated permissions and kept in the existing `delegated_authorities`; no new column. `FreeGroupRelationshipSource` grants it over the group to every owner always, and to every member when the group delegates it. Unlike the other delegated authorities, which owners hold over the members (target `MEMBER`), its holders are the members and its target is the group.
+
+`inviteMember` and `cancelInvitation` are guarded by `[GROUPS_INVITATIONS]` with `groupId` as `GROUP` target. Owners cancel any pending invitation; anyone else only those whose `invitedBy` is the acting member, an application check in `FreeGroup`. The group detail lists the pending invitations to owners in full and to other holders only those they sent, each with the cancel action where allowed. Notices for a member's invitation reuse the "new invitation" notice of `complete-free-group-membership-flows`.
+
+*Alternative:* a boolean `membersMayInvite` on the group with an application check. Rejected in the review of PR #485: inviting belongs in the authorization model, and members need to cancel their own invitations.
 
 ### D8. Domain model
 
@@ -109,7 +113,7 @@ classDiagram
   }
   class FreeGroup {
     Set~Authority~ delegatedAuthorities
-    boolean membersMayInvite
+    cancellableBy(Invitation, MemberId)
   }
   Event ..> AllowedRegistrationWindow
   Event ..> UnregisterMember
@@ -123,7 +127,8 @@ classDiagram
 | `Event` registration methods | Changed: take an `AllowedRegistrationWindow`. |
 | `UnregisterMember` | Changed: optional `reason`. |
 | `MemberRegisteredForEventEvent`, `MemberUnregisteredFromEventEvent` | Changed: `actor`; unregister also `reason`. |
-| `FreeGroup` | Changed: `membersMayInvite`; `EVENTS_REGISTER_MEMBER` delegatable. |
+| `FreeGroup` | Changed: `EVENTS_REGISTER_MEMBER` and `GROUPS_INVITATIONS` delegatable; non-owners cancel only their own invitations. |
+| `Authority.GROUPS_INVITATIONS` | Added: invite into a group and cancel invitations (target `GROUP`, `SPECIFIC`). |
 | `Authority.EVENTS_REGISTRATIONS_OVERVIEW` | Renamed to `EVENTS_MANAGE_REGISTRATIONS`. |
 | `TrainingGroup` grants | Changed: trainers hold `EVENTS_REGISTER_MEMBER` over trainees. |
 
@@ -134,9 +139,10 @@ classDiagram
 | `GET /api/events/{eventId}/registration-management` (`getRegistrationManagement`) | New. Guarded by `[EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]` with `eventId` as `EVENT` target; returns 403 when the user manages nobody but themself on that event. |
 | `POST`, `PUT`, `DELETE /api/events/{eventId}/registrations/{memberId}` | `x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]`; `eventId` gets `x-klabis-target-id: EVENT`. |
 | `DELETE /api/events/{eventId}/registrations/{memberId}` | Optional body `UnregisterRequest { reason: string, max 500 }`. |
-| `POST /api/groups` (`createGroup`) | Body gains `membersMayInvite: boolean` (default false); `delegatedAuthorities` options include `EVENTS:REGISTER_MEMBER`. |
-| `GET /api/groups/{id}` (`getGroup`) | Shows `membersMayInvite`; the `inviteMember` affordance is offered to members when it is true. |
-| `POST /api/groups/{id}/invitations` (`inviteMember`) | Authorization moves from `[GROUPS_OWNER]` to an application check (D7). |
+| `POST /api/groups` (`createGroup`) | `delegatedAuthorities` options include `EVENTS:REGISTER_MEMBER` and `GROUPS:INVITATIONS`. |
+| `GET /api/groups/{id}` (`getGroup`) | The `inviteMember` affordance is offered to holders of `GROUPS_INVITATIONS`; pending invitations are listed to owners in full and to other holders only those they sent (D7). |
+| `POST /api/groups/{id}/invitations` (`inviteMember`) | `x-klabis-authority: [GROUPS_INVITATIONS]` instead of `[GROUPS_OWNER]`. |
+| `DELETE /api/groups/{id}/invitations/{invitationId}` (`cancelInvitation`) | `x-klabis-authority: [GROUPS_INVITATIONS]` instead of `[GROUPS_OWNER]`; non-owners only their own invitations (D7). |
 
 `getRegistrationManagement` response:
 
@@ -178,4 +184,4 @@ HAL: the event detail gets link `registrationManagement` when the user may chang
 
 ## Migration Plan
 
-One Flyway migration adds `members_may_invite boolean not null default false` to the free group table. No data migration for authorities. Implement after `place-members-in-training-groups-by-hand` and `complete-free-group-membership-flows` are merged.
+No database change: `GROUPS_INVITATIONS` is kept in the existing `delegated_authorities` of the free group. No data migration for authorities. Implement after `place-members-in-training-groups-by-hand` and `complete-free-group-membership-flows` are merged.

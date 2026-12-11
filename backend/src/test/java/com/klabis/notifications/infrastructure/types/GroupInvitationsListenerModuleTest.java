@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.Scenario;
+import com.klabis.events.application.EventDataProvider;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -39,6 +40,8 @@ class GroupInvitationsListenerModuleTest {
 
     private static final MemberId INVITEE = new MemberId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
 
+    @MockitoBean
+    private EventDataProvider eventDataProvider;
     @MockitoBean
     private Members members;
     @MockitoBean

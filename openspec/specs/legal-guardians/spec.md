@@ -455,7 +455,13 @@ A legal guardian group SHALL always delegate "Volba členského příspěvku" to
 
 ### Requirement: Legal Guardians Manage Their Minors' Event Registrations
 
-A legal guardian group SHALL always delegate "Správa přihlášek člena" to its guardians over its minors. This cannot be changed. A legal guardian, member or not, therefore views, edits and unregisters the event registrations of each of their minor children under the same timing rules that apply to the child. The guardian loses this permission over a child when the child leaves the group after turning 18, or when the guardian stops being the child's legal guardian.
+A legal guardian group SHALL always delegate "Správa přihlášek člena" to its guardians over its minors. This cannot be changed. A legal guardian, member or not, therefore registers, views, edits and unregisters the event registrations of each of their minor children under the same timing rules that apply to the child, and gives no reason when unregistering them. The guardian loses this permission over a child when the child leaves the group after turning 18, or when the guardian stops being the child's legal guardian.
+
+#### Scenario: Guardian registers their child
+
+- **GIVEN** a legal guardian of a minor and an active event with an open registration window
+- **WHEN** the guardian opens "Správa přihlášek" on the event, selects the child, picks a category and clicks "Uložit"
+- **THEN** the child is registered for the event
 
 #### Scenario: Guardian edits their child's registration from the registrations list
 

@@ -15,7 +15,9 @@ import java.util.stream.Collectors;
 
 /**
  * Turns groups into the grants their owners hold: what each group delegates, over each of its members.
- * Shared by the {@link RelationshipSource}s of every group type so they agree on the shape of a delegation.
+ * Authorities targeting the group itself, such as the right to invite, are not delegations over members and are
+ * skipped here; the group's own relationship source grants them. Shared by the {@link RelationshipSource}s of
+ * every group type so they agree on the shape of a delegation.
  */
 public final class DelegatedGrants {
 
@@ -78,6 +80,9 @@ public final class DelegatedGrants {
                 continue;
             }
             for (Authority authority : group.delegatedAuthorities()) {
+                if (authority.getTargetType() != TargetType.MEMBER) {
+                    continue;
+                }
                 grants.computeIfAbsent(authority, key -> new HashSet<>()).addAll(members);
             }
         }

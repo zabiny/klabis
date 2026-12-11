@@ -69,7 +69,7 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
 
     @Override
     public Set<Authority> delegatedAuthorities() {
-        return Set.of();
+        return Set.of(Authority.EVENTS_REGISTER_MEMBER);
     }
 
     public AgeRange getAgeRange() {
