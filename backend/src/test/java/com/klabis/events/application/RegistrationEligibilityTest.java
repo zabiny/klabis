@@ -1,5 +1,7 @@
 package com.klabis.events.application;
 
+import com.klabis.common.ApplicationClock;
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -48,7 +51,7 @@ class RegistrationEligibilityTest {
     private final Set<MemberId> blocked = new HashSet<>();
     private final AuthorizationEvaluator authorizationEvaluator = mock(AuthorizationEvaluator.class);
     private final RegistrationEligibility eligibility =
-            new RegistrationEligibility(new FakeSanctionPort(blocked), authorizationEvaluator);
+            new RegistrationEligibility(new FakeSanctionPort(blocked), authorizationEvaluator, Clock.systemDefaultZone());
 
     private static Event openEvent(boolean registered) {
         return eventBuilder(registered, LocalDate.now().plusDays(30), RegistrationDeadlines.none()).buildPublished();
@@ -282,6 +285,28 @@ class RegistrationEligibilityTest {
 
             assertThat(eligibility.of(event, MEMBER).refusalOf(EXCUSE)).contains(NOT_REGISTERED);
             assertThat(eligibility.of(event, MEMBER).refusalOf(WITHDRAW_EXCUSE)).contains(NOT_REGISTERED);
+        }
+    }
+
+    @Nested
+    @DisplayName("application time")
+    @FixedApplicationClock("2020-05-15T10:00:00Z")
+    class ApplicationTime {
+
+        private static final LocalDate PINNED_TODAY = LocalDate.of(2020, 5, 15);
+
+        private final RegistrationEligibility pinnedEligibility = new RegistrationEligibility(
+                new FakeSanctionPort(blocked), authorizationEvaluator, ApplicationClock.asClock());
+
+        @Test
+        void evaluatesTheExcuseWindowOnTheApplicationDate() {
+            Event event = eventBuilder(true, PINNED_TODAY.plusDays(5),
+                    RegistrationDeadlines.single(PINNED_TODAY.minusDays(1))).buildPublished();
+
+            RegistrationOptions options = pinnedEligibility.of(event, MEMBER);
+
+            assertThat(options.allows(EXCUSE)).isTrue();
+            assertThat(options.allows(WITHDRAW_EXCUSE)).isFalse();
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.klabis.events;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.events.domain.Event;
 import org.jmolecules.event.annotation.DomainEvent;
 
@@ -33,6 +34,6 @@ public record EventFinishedEvent(
     }
 
     public static EventFinishedEvent fromAggregate(Event event) {
-        return new EventFinishedEvent(UUID.randomUUID(), event.getId(), Instant.now());
+        return new EventFinishedEvent(UUID.randomUUID(), event.getId(), ApplicationClock.instant());
     }
 }

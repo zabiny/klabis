@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
@@ -31,7 +32,7 @@ public record MemberPlacedInTrainingGroupEvent(
 
     public MemberPlacedInTrainingGroupEvent(MemberId member, TrainingGroupId group, String groupName,
                                             Set<MemberId> trainers, @Nullable UserId actor, PlacementKind kind) {
-        this(UUID.randomUUID(), member, group, groupName, trainers, actor, kind, Instant.now());
+        this(UUID.randomUUID(), member, group, groupName, trainers, actor, kind, ApplicationClock.instant());
     }
 
     public MemberPlacedInTrainingGroupEvent {

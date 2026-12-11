@@ -1,5 +1,6 @@
 package com.klabis.members.domain;
 
+import com.klabis.common.ApplicationClock;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.springframework.util.Assert;
 
@@ -78,7 +79,7 @@ public final class PersonalInformation {
             throw new IllegalArgumentException("Date of birth is required");
         }
 
-        if (dateOfBirth.isAfter(LocalDate.now())) {
+        if (dateOfBirth.isAfter(ApplicationClock.today())) {
             throw new DateOfBirthInFutureException();
         }
     }
@@ -95,7 +96,7 @@ public final class PersonalInformation {
      * @return age in years
      */
     public int getAge() {
-        return ageOn(dateOfBirth, LocalDate.now());
+        return ageOn(dateOfBirth, ApplicationClock.today());
     }
 
     /**
@@ -108,7 +109,7 @@ public final class PersonalInformation {
     }
 
     public static boolean isMinor(LocalDate dateOfBirth) {
-        return isMinor(dateOfBirth, LocalDate.now());
+        return isMinor(dateOfBirth, ApplicationClock.today());
     }
 
     public static boolean isMinor(LocalDate dateOfBirth, LocalDate today) {

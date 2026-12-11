@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.time.Instant;
+import java.time.Clock;
 
 @SecondaryAdapter
 @Repository
@@ -18,9 +18,11 @@ class YearlyFeeChargeMarkerRepositoryAdapter implements YearlyFeeChargeMarkerRep
     private static final Logger log = LoggerFactory.getLogger(YearlyFeeChargeMarkerRepositoryAdapter.class);
 
     private final JdbcTemplate jdbcTemplate;
+    private final Clock clock;
 
-    YearlyFeeChargeMarkerRepositoryAdapter(JdbcTemplate jdbcTemplate) {
+    YearlyFeeChargeMarkerRepositoryAdapter(JdbcTemplate jdbcTemplate, Clock clock) {
         this.jdbcTemplate = jdbcTemplate;
+        this.clock = clock;
     }
 
     @Override
@@ -36,7 +38,7 @@ class YearlyFeeChargeMarkerRepositoryAdapter implements YearlyFeeChargeMarkerRep
         try {
             jdbcTemplate.update(
                     "INSERT INTO membershipfees.yearly_fee_charge_marker (member_id, charge_year, charged_at) VALUES (?, ?, ?)",
-                    memberId.value(), year, Instant.now());
+                    memberId.value(), year, clock.instant());
         } catch (DataIntegrityViolationException e) {
             log.debug("Yearly fee charge marker already exists for member {} year {} — ignoring duplicate", memberId, year);
         }

@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 /**
@@ -21,6 +22,12 @@ import java.time.LocalDate;
 @MvcComponent
 class DashboardUpcomingRegistrationsLinkProcessor implements RepresentationModelProcessor<EntityModel<DashboardModel>> {
 
+    private final Clock clock;
+
+    DashboardUpcomingRegistrationsLinkProcessor(Clock clock) {
+        this.clock = clock;
+    }
+
     @Override
     public EntityModel<DashboardModel> process(EntityModel<DashboardModel> model) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -31,7 +38,7 @@ class DashboardUpcomingRegistrationsLinkProcessor implements RepresentationModel
         String href = UriComponentsBuilder.fromPath("/api/events")
                 .queryParam("status", "ACTIVE")
                 .queryParam("registeredBy", "me")
-                .queryParam("dateFrom", LocalDate.now())
+                .queryParam("dateFrom", LocalDate.now(clock))
                 .queryParam("sort", "eventDate,ASC")
                 .queryParam("size", 3)
                 .build()

@@ -1,5 +1,6 @@
 package com.klabis.events;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.events.domain.Event;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
@@ -28,6 +29,6 @@ public record RegistrationEditedEvent(
     }
 
     public static RegistrationEditedEvent fromAggregate(Event event, MemberId memberId, UpdateOrigin origin) {
-        return new RegistrationEditedEvent(UUID.randomUUID(), event.getId(), memberId, Instant.now(), origin);
+        return new RegistrationEditedEvent(UUID.randomUUID(), event.getId(), memberId, ApplicationClock.instant(), origin);
     }
 }

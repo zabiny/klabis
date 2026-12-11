@@ -1,5 +1,6 @@
 package com.klabis.members.domain;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.domain.KlabisAggregateRoot;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
@@ -713,7 +714,7 @@ public class Member extends KlabisAggregateRoot<Member, MemberId> {
 
         this.active = false;
         this.suspensionReason = command.reason();
-        this.suspendedAt = Instant.now();
+        this.suspendedAt = ApplicationClock.instant();
         this.suspensionNote = command.note();
         this.suspendedBy = command.suspendedBy();
 

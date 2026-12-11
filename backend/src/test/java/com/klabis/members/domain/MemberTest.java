@@ -1,5 +1,6 @@
 package com.klabis.members.domain;
 
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
@@ -18,6 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -216,6 +218,25 @@ class MemberTest {
                     .isLessThanOrEqualTo(afterSuspension);
             assertThat(activeMember.getSuspensionNote()).isEqualTo("Member requested termination");
             assertThat(activeMember.getSuspendedBy()).isEqualTo(adminUserId);
+        }
+
+        @Test
+        @FixedApplicationClock("2025-06-15T10:00:00Z")
+        @DisplayName("should stamp the suspension with the application time")
+        void shouldStampSuspensionWithApplicationTime() {
+            // Arrange
+            Member activeMember = createActiveMember();
+            Member.SuspendMembership command = MemberSuspendMembershipBuilder.builder()
+                    .suspendedBy(new UserId(UUID.randomUUID()))
+                    .reason(DeactivationReason.ODHLASKA)
+                    .note(null)
+                    .build();
+
+            // Act
+            activeMember.suspend(command);
+
+            // Assert
+            assertThat(activeMember.getSuspendedAt()).isEqualTo(Instant.parse("2025-06-15T10:00:00Z"));
         }
 
         @Test

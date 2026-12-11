@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -31,14 +32,17 @@ class IcalFeedController implements IcalFeedApi {
     private final IcalFeedPort icalFeedPort;
     private final ICalendarRenderer icalRenderer;
     private final String baseUrl;
+    private final Clock clock;
 
     IcalFeedController(
             IcalFeedPort icalFeedPort,
             ICalendarRenderer icalRenderer,
-            @Value("${klabis.ical.base-url:https://localhost:8443}") String baseUrl) {
+            @Value("${klabis.ical.base-url:https://localhost:8443}") String baseUrl,
+            Clock clock) {
         this.icalFeedPort = icalFeedPort;
         this.icalRenderer = icalRenderer;
         this.baseUrl = baseUrl;
+        this.clock = clock;
     }
 
     @Override
@@ -46,7 +50,7 @@ class IcalFeedController implements IcalFeedApi {
             @RequestParam String token) {
 
         MemberId memberId = resolveAuthenticatedMemberId();
-        List<EventScheduleEntry> entries = icalFeedPort.getMySchedule(memberId, LocalDate.now());
+        List<EventScheduleEntry> entries = icalFeedPort.getMySchedule(memberId, LocalDate.now(clock));
         String body = icalRenderer.render(entries, baseUrl, Instant.now());
 
         return ResponseEntity.ok()

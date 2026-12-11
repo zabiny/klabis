@@ -17,6 +17,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -34,16 +35,19 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
     private final RegistrationNumberGenerator registrationNumberGenerator;
     private final RegistrationPort registrationPort;
     private final LegalGuardianGroupPort legalGuardianGroupPort;
+    private final Clock clock;
 
     MembersDataBootstrap(MemberRepository memberRepository, UserService userService,
                          PasswordEncoder passwordEncoder, RegistrationNumberGenerator registrationNumberGenerator,
-                         RegistrationPort registrationPort, LegalGuardianGroupPort legalGuardianGroupPort) {
+                         RegistrationPort registrationPort, LegalGuardianGroupPort legalGuardianGroupPort,
+                         Clock clock) {
         this.registrationPort = registrationPort;
         this.legalGuardianGroupPort = legalGuardianGroupPort;
         this.memberRepository = memberRepository;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.registrationNumberGenerator = registrationNumberGenerator;
+        this.clock = clock;
     }
 
     @Override
@@ -171,7 +175,7 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
 
     private void createLegalGuardianScenarios(UserId registeredBy, UserId memberGuardian, UserId memberGuardianOfTwo,
                                               String passwordHash) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         NewLegalGuardian ivana = new NewLegalGuardian("Ivana", "Dlouhá", "ivana.dlouha@example.com", "+420 604 100 100");
         NewLegalGuardian lenka = new NewLegalGuardian("Lenka", "Kratochvílová", "lenka.kratochvilova@example.com",
                 "+420 604 200 200");

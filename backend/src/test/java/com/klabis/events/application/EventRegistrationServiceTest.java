@@ -1,6 +1,8 @@
 package com.klabis.events.application;
 
 import com.klabis.events.EventTestDataBuilder;
+import com.klabis.common.ApplicationClock;
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.users.Authority;
@@ -22,6 +24,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -67,8 +71,13 @@ class EventRegistrationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EventRegistrationService(eventRepository, new RegistrationEligibility(sanctionPort, authorizationEvaluator),
-                new UnregisterReasonPolicy(legalGuardians));
+        service = serviceWith(Clock.systemDefaultZone());
+    }
+
+    private EventRegistrationPort serviceWith(Clock clock) {
+        return new EventRegistrationService(eventRepository,
+                new RegistrationEligibility(sanctionPort, authorizationEvaluator, clock),
+                new UnregisterReasonPolicy(legalGuardians), clock);
     }
 
     @Nested
@@ -672,6 +681,46 @@ class EventRegistrationServiceTest {
         }
     }
 
+
+    @Nested
+    @DisplayName("application clock")
+    @FixedApplicationClock("2020-05-15T10:00:00Z")
+    class ApplicationTime {
+
+        private static final LocalDate PINNED_TODAY = LocalDate.of(2020, 5, 15);
+        private static final Instant PINNED_NOW = Instant.parse("2020-05-15T10:00:00Z");
+
+        private final EventId eventId = EventId.generate();
+        private final MemberId registered = new MemberId(UUID.randomUUID());
+
+        @BeforeEach
+        void setUpWithApplicationClock() {
+            service = serviceWith(ApplicationClock.asClock());
+        }
+
+        @Test
+        @DisplayName("excuses on the application date even though the real date is past the event")
+        void excusesOnApplicationDate() {
+            Event event = EventTestDataBuilder.reconstructed(
+                    eventId, "Test Event", PINNED_TODAY.plusDays(5),
+                    "Location", "Organizer",
+                    null, null, null,
+                    RegistrationDeadlines.single(PINNED_TODAY.minusDays(1)),
+                    EventStatus.ACTIVE, null,
+                    List.of(),
+                    null, null,
+                    List.of(EventRegistration.create(EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(registered).siCardNumber(SiCardNumber.of("123456")).build())),
+                    null
+            );
+            when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
+            when(eventRepository.save(any(Event.class))).thenReturn(event);
+
+            service.excuseRegistration(eventId, registered, ExcuseReason.of("Nemoc"));
+
+            assertThat(event.findRegistration(registered).orElseThrow().excuse().excusedAt()).isEqualTo(PINNED_NOW);
+        }
+    }
 
     @Nested
     @DisplayName("changes after the registration deadline")

@@ -1,5 +1,6 @@
 package com.klabis.members;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.members.domain.Member;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.event.annotation.DomainEvent;
@@ -25,7 +26,7 @@ public record MemberCreatedEvent(
 ) {
 
     public MemberCreatedEvent(MemberId memberId, LocalDate dateOfBirth) {
-        this(UUID.randomUUID(), memberId, dateOfBirth, Instant.now());
+        this(UUID.randomUUID(), memberId, dateOfBirth, ApplicationClock.instant());
     }
 
     public MemberCreatedEvent {

@@ -9,6 +9,7 @@ import com.klabis.events.domain.EventRegistration;
 import com.klabis.members.MemberId;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.List;
@@ -23,10 +24,13 @@ public class RegistrationEligibility {
 
     private final MemberRegistrationSanctionPort sanctionPort;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final Clock clock;
 
-    RegistrationEligibility(MemberRegistrationSanctionPort sanctionPort, AuthorizationEvaluator authorizationEvaluator) {
+    RegistrationEligibility(MemberRegistrationSanctionPort sanctionPort, AuthorizationEvaluator authorizationEvaluator,
+                            Clock clock) {
         this.sanctionPort = sanctionPort;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.clock = clock;
     }
 
     public AllowedRegistrationWindow windowFor(Event event) {
@@ -57,7 +61,7 @@ public class RegistrationEligibility {
     }
 
     private Optional<Refusal> excuseRefusal(Event event, Optional<EventRegistration> registration, boolean excusing) {
-        if (!event.isExcuseWindowOpen(LocalDate.now())) {
+        if (!event.isExcuseWindowOpen(LocalDate.now(clock))) {
             return Optional.of(Refusal.EXCUSE_WINDOW_CLOSED);
         }
         if (registration.isEmpty()) {

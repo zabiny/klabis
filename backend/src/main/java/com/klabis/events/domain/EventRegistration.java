@@ -1,5 +1,6 @@
 package com.klabis.events.domain;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.events.EventCategoryId;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
@@ -107,7 +108,7 @@ public class EventRegistration {
                 command.memberId(),
                 command.siCardNumber(),
                 command.categoryId(),
-                registeredAt != null ? registeredAt : Instant.now(),
+                registeredAt != null ? registeredAt : ApplicationClock.instant(),
                 command.wantsSharedTransport(),
                 command.wantsSharedAccommodation(),
                 command.internalNote(),

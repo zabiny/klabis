@@ -1,6 +1,7 @@
 package com.klabis.common.settings;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.annotation.Transient;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
@@ -18,6 +19,7 @@ class SystemSettingMemento implements Persistable<String> {
     @Column("setting_value")
     private String settingValue;
 
+    @LastModifiedDate
     @Column("updated_at")
     private Instant updatedAt;
 
@@ -31,7 +33,6 @@ class SystemSettingMemento implements Persistable<String> {
         SystemSettingMemento m = new SystemSettingMemento();
         m.settingKey = settingKey;
         m.settingValue = settingValue;
-        m.updatedAt = Instant.now();
         m.isNew = isNew;
         return m;
     }

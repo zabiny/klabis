@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.members.MemberId;
 import org.jmolecules.event.annotation.DomainEvent;
 import org.jspecify.annotations.Nullable;
@@ -40,7 +41,7 @@ public sealed interface FreeGroupMembershipChangedEvent {
 
         public MemberRemoved(FreeGroupId group, String groupName, MemberId member, @Nullable MemberId actor,
                              Set<MemberId> owners, @Nullable String reason) {
-            this(UUID.randomUUID(), group, groupName, member, actor, owners, reason, Instant.now());
+            this(UUID.randomUUID(), group, groupName, member, actor, owners, reason, ApplicationClock.instant());
         }
 
         public MemberRemoved {
@@ -62,7 +63,7 @@ public sealed interface FreeGroupMembershipChangedEvent {
 
         public MemberLeft(FreeGroupId group, String groupName, MemberId member, @Nullable MemberId actor,
                           Set<MemberId> owners, @Nullable String reason) {
-            this(UUID.randomUUID(), group, groupName, member, actor, owners, reason, Instant.now());
+            this(UUID.randomUUID(), group, groupName, member, actor, owners, reason, ApplicationClock.instant());
         }
 
         public MemberLeft {
@@ -84,7 +85,7 @@ public sealed interface FreeGroupMembershipChangedEvent {
 
         public OwnerPromoted(FreeGroupId group, String groupName, MemberId member, @Nullable MemberId actor,
                              Set<MemberId> owners) {
-            this(UUID.randomUUID(), group, groupName, member, actor, owners, Instant.now());
+            this(UUID.randomUUID(), group, groupName, member, actor, owners, ApplicationClock.instant());
         }
 
         public OwnerPromoted {
@@ -106,7 +107,7 @@ public sealed interface FreeGroupMembershipChangedEvent {
 
         public OwnerReturnedToMembers(FreeGroupId group, String groupName, MemberId member,
                                       @Nullable MemberId actor, Set<MemberId> owners) {
-            this(UUID.randomUUID(), group, groupName, member, actor, owners, Instant.now());
+            this(UUID.randomUUID(), group, groupName, member, actor, owners, ApplicationClock.instant());
         }
 
         public OwnerReturnedToMembers {

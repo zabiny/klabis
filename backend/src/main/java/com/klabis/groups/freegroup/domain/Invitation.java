@@ -1,9 +1,10 @@
 package com.klabis.groups.freegroup.domain;
 
-import org.jspecify.annotations.Nullable;
+import com.klabis.common.ApplicationClock;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Entity;
 import org.jmolecules.ddd.annotation.Identity;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
 import java.time.Instant;
@@ -39,7 +40,7 @@ public class Invitation {
     }
 
     public static Invitation createPending(MemberId invitedBy, MemberId invitedMember) {
-        return new Invitation(InvitationId.newId(), invitedMember, invitedBy, InvitationStatus.PENDING, Instant.now());
+        return new Invitation(InvitationId.newId(), invitedMember, invitedBy, InvitationStatus.PENDING, ApplicationClock.instant());
     }
 
     public static Invitation reconstruct(InvitationId id, MemberId invitedMember, MemberId invitedBy,
@@ -74,7 +75,7 @@ public class Invitation {
             throw new InvitationNotCancellableException(this.id, this.status);
         }
         this.status = InvitationStatus.CANCELLED;
-        this.cancelledAt = Instant.now();
+        this.cancelledAt = ApplicationClock.instant();
         this.cancelledBy = actor;
         this.cancellationReason = reason;
     }

@@ -1,5 +1,6 @@
 package com.klabis.events;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.common.users.UserId;
 import com.klabis.events.domain.Event;
 import com.klabis.members.MemberId;
@@ -35,7 +36,7 @@ public record MemberRegisteredForEventEvent(
 
     public static MemberRegisteredForEventEvent fromAggregate(Event event, MemberId memberId, UpdateOrigin origin,
                                                               @Nullable UserId actor) {
-        return new MemberRegisteredForEventEvent(UUID.randomUUID(), event.getId(), memberId, Instant.now(), origin,
+        return new MemberRegisteredForEventEvent(UUID.randomUUID(), event.getId(), memberId, ApplicationClock.instant(), origin,
                 actor);
     }
 }

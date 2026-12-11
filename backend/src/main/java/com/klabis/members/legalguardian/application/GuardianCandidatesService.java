@@ -12,6 +12,7 @@ import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,10 +25,13 @@ class GuardianCandidatesService implements GuardianCandidatesPort {
 
     private final LegalGuardianRepository legalGuardianRepository;
     private final MemberRepository memberRepository;
+    private final Clock clock;
 
-    GuardianCandidatesService(LegalGuardianRepository legalGuardianRepository, MemberRepository memberRepository) {
+    GuardianCandidatesService(LegalGuardianRepository legalGuardianRepository, MemberRepository memberRepository,
+                              Clock clock) {
         this.legalGuardianRepository = legalGuardianRepository;
         this.memberRepository = memberRepository;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -57,7 +61,7 @@ class GuardianCandidatesService implements GuardianCandidatesPort {
 
     private void addAdultMembers(Map<UserId, GuardianCandidate> byUser) {
         MemberFilter adultsOnly = MemberFilter.activeOnly()
-                .withBornOnOrBefore(LocalDate.now().minusYears(PersonalInformation.ADULT_AGE));
+                .withBornOnOrBefore(LocalDate.now(clock).minusYears(PersonalInformation.ADULT_AGE));
         for (Member member : memberRepository.findAll(adultsOnly)) {
             String registrationNumber = member.getRegistrationNumber().getValue();
             byUser.put(member.getId().toUserId(), new GuardianCandidate(member.getId().toUserId(),

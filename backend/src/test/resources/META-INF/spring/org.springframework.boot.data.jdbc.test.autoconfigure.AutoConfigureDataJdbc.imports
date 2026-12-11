@@ -1,0 +1,2 @@
+# @DataJdbcTest slices include every @Repository of the application; some repository adapters inject the Clock bean.
+com.klabis.common.ClockConfiguration

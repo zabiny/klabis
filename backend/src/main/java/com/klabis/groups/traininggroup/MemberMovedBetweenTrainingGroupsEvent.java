@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import io.soabase.recordbuilder.core.RecordBuilder;
@@ -34,7 +35,7 @@ public record MemberMovedBetweenTrainingGroupsEvent(
                                                  TrainingGroupId previousGroup, String previousGroupName,
                                                  Set<MemberId> previousTrainers) {
         this(UUID.randomUUID(), member, actor, group, groupName, trainers, previousGroup, previousGroupName,
-                previousTrainers, Instant.now());
+                previousTrainers, ApplicationClock.instant());
     }
 
     public MemberMovedBetweenTrainingGroupsEvent {

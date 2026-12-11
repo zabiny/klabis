@@ -1,5 +1,6 @@
 package com.klabis.events;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.events.domain.Event;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.event.annotation.DomainEvent;
@@ -31,6 +32,6 @@ public record EventUpdatedEvent(
     }
 
     public static EventUpdatedEvent fromAggregate(Event event, UpdateOrigin origin) {
-        return new EventUpdatedEvent(UUID.randomUUID(), event.getId(), Instant.now(), origin);
+        return new EventUpdatedEvent(UUID.randomUUID(), event.getId(), ApplicationClock.instant(), origin);
     }
 }

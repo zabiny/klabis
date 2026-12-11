@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,7 +37,7 @@ class DepositServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DepositService(memberAccountRepository);
+        service = new DepositService(memberAccountRepository, Clock.systemDefaultZone());
     }
 
     private DepositPort.DepositCommand deposit(String amount) {

@@ -54,6 +54,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.*;
@@ -667,13 +668,15 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
     private final SyncLinks syncLinks;
     private final TaggingPort taggingPort;
     private final boolean orisRegistrationDiscoveryAvailable;
+    private final Clock clock;
 
     EventDetailsPostprocessor(RegistrationEligibility registrationEligibility,
                               RegistrationManagementQuery registrationManagementQuery, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
                               TaggingPort taggingPort,
                               AuthorizationEvaluator authorizationEvaluator,
-                              Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort) {
+                              Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort,
+                              Clock clock) {
         this.registrationEligibility = registrationEligibility;
         this.registrationManagementQuery = registrationManagementQuery;
         this.authorizationEvaluator = authorizationEvaluator;
@@ -681,6 +684,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         this.syncLinks = syncLinks;
         this.taggingPort = taggingPort;
         this.orisRegistrationDiscoveryAvailable = orisRegistrationDiscoveryPort.isPresent();
+        this.clock = clock;
     }
 
     @Override
@@ -750,7 +754,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
             }
         }
 
-        if (canOverviewRegistrations && event.isRollCallOpen(LocalDate.now())) {
+        if (canOverviewRegistrations && event.isRollCallOpen(LocalDate.now(clock))) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRollCall(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("rollCall")));
         }

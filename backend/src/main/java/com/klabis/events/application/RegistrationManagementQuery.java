@@ -20,6 +20,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import java.text.Collator;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -40,12 +41,14 @@ public class RegistrationManagementQuery {
     private final RegistrationEligibility eligibility;
     private final UnregisterReasonPolicy unregisterReasonPolicy;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final Clock clock;
 
     RegistrationManagementQuery(EventManagementPort eventManagement, Members members,
                                 TrainingGroupOfMembers trainingGroupOfMembers,
                                 LegalGuardians legalGuardians, RegistrationEligibility eligibility,
                                 UnregisterReasonPolicy unregisterReasonPolicy,
-                                AuthorizationEvaluator authorizationEvaluator) {
+                                AuthorizationEvaluator authorizationEvaluator,
+                                Clock clock) {
         this.eventManagement = eventManagement;
         this.members = members;
         this.trainingGroupOfMembers = trainingGroupOfMembers;
@@ -53,6 +56,7 @@ public class RegistrationManagementQuery {
         this.eligibility = eligibility;
         this.unregisterReasonPolicy = unregisterReasonPolicy;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.clock = clock;
     }
 
     public record Row(MemberDto member, @Nullable TrainingGroupSummary trainingGroup, boolean blocked,
@@ -128,7 +132,7 @@ public class RegistrationManagementQuery {
         return grantedMembers().stream().filter(memberId -> !memberId.equals(self)).collect(Collectors.toSet());
     }
 
-    private static boolean deadlinePassed(Event event) {
-        return !event.getRegistrationDeadlines().registrationsOpen(LocalDate.now());
+    private boolean deadlinePassed(Event event) {
+        return !event.getRegistrationDeadlines().registrationsOpen(LocalDate.now(clock));
     }
 }

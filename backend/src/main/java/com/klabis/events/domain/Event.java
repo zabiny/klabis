@@ -1,5 +1,6 @@
 package com.klabis.events.domain;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.domain.KlabisAggregateRoot;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
@@ -1005,7 +1006,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
 
         registrations.remove(current);
-        registrations.add(current.excused(new Excuse(reason, Instant.now())));
+        registrations.add(current.excused(new Excuse(reason, ApplicationClock.instant())));
     }
 
     public void withdrawExcuse(MemberId memberId, LocalDate today) {
@@ -1104,7 +1105,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         if (status != EventStatus.ACTIVE) {
             return Optional.of(RegistrationNotOpenException.eventNotActive());
         }
-        LocalDate today = LocalDate.now();
+        LocalDate today = ApplicationClock.today();
         if (window == AllowedRegistrationWindow.REGULAR && !registrationDeadlines.registrationsOpen(today)) {
             return Optional.of(RegistrationNotOpenException.deadlinePassed());
         }

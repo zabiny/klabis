@@ -14,3 +14,9 @@ paths:
 - Slices get the authorization beans and the `HalFormsSupport` bean from `KlabisWebMvcSliceConfiguration`; `HalFormsSupport.klabisAfford*`/`klabisLinkTo` fail fast when no bean is bound (the static instance is bound per test by `HalFormsSupportInstanceTestExecutionListener`).
 - `@WithKlabisMockUser(authorities = …, targetGrants = @TargetGrant(…))` builds a token with a fixed permission snapshot, so slices need no permission tables.
 - Owner access is a self-grant: tests need `@WithKlabisMockUser(memberId = "...", targetGrants = @TargetGrant(…))` granting the user access to themself. `@WithMockUser` creates a plain token without `memberIdUuid`.
+
+## Time in tests
+
+- Pin time with `@FixedApplicationClock("…Z")` (method or class, `zone` for the date line); it covers both `ApplicationClock` and the injected `Clock` and resets after each test.
+- Replacing the `Clock` bean (`@TestBean`) controls beans only — domain timestamps and domain-event `occurredAt` keep reading `ApplicationClock`.
+- `@DataJdbcTest` slices get `ClockConfiguration` from `META-INF/spring/…AutoConfigureDataJdbc.imports` (test resources); do not `@Import` it per test.

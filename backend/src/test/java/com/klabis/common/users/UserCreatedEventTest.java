@@ -1,5 +1,6 @@
 package com.klabis.common.users;
 
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.users.domain.AccountStatus;
 import com.klabis.common.users.domain.User;
 import com.klabis.common.users.domain.UserCreatedEvent;
@@ -42,6 +43,21 @@ class UserCreatedEventTest {
             assertThat(event.accountStatus()).isEqualTo(TEST_STATUS);
             assertThat(event.occurredAt()).isNotNull();
             assertThat(event.occurredAt()).isBefore(Instant.now().plusMillis(100)); // Within last 100ms
+        }
+
+        @Test
+        @FixedApplicationClock("2025-06-15T10:00:00Z")
+        @DisplayName("should stamp occurredAt from the application clock")
+        void shouldStampOccurredAtFromApplicationClock() {
+            // When
+            UserCreatedEvent event = UserCreatedEvent.create(
+                    TEST_USER_ID,
+                    TEST_USERNAME,
+                    TEST_STATUS
+            );
+
+            // Then
+            assertThat(event.occurredAt()).isEqualTo(Instant.parse("2025-06-15T10:00:00Z"));
         }
 
         @Test

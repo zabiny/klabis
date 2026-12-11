@@ -14,8 +14,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,7 +40,7 @@ class ChargeServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ChargeService(memberAccountRepository);
+        service = new ChargeService(memberAccountRepository, Clock.systemDefaultZone());
     }
 
     @Test
@@ -76,6 +78,21 @@ class ChargeServiceTest {
 
         assertThat(account.getTransactions()).hasSize(1);
         assertThat(account.getTransactions().get(0).getOccurredAt()).isEqualTo(LocalDate.now());
+    }
+
+    @Test
+    @DisplayName("chargeMembershipFee takes occurredAt from the clock, not from the charged year")
+    void chargeMembershipFeeUsesClockDate() {
+        Clock pinned = Clock.fixed(Instant.parse("2031-03-01T10:00:00Z"), ZoneId.of("Europe/Prague"));
+        ChargeService pinnedService = new ChargeService(memberAccountRepository, pinned);
+        MemberAccount account = MemberAccount.openFor(MEMBER_ID);
+        when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
+        when(memberAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        pinnedService.chargeMembershipFee(MEMBER_ID, FEE_AMOUNT, YEAR);
+
+        assertThat(account.getTransactions().get(0).getOccurredAt()).isEqualTo(LocalDate.of(2031, 3, 1));
+        assertThat(account.getTransactions().get(0).getNote()).isEqualTo("Roční členský příspěvek 2026");
     }
 
     @Test

@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,16 +47,19 @@ class MemberAccountController implements FinanceApi {
     private final ReversePort reversePort;
     private final TransactionQueryPort transactionQueryPort;
     private final ConversionService conversionService;
+    private final Clock clock;
 
     MemberAccountController(DepositPort depositPort, ChargePort chargePort,
                             ReversePort reversePort,
                             TransactionQueryPort transactionQueryPort,
-                            ConversionService conversionService) {
+                            ConversionService conversionService,
+                            Clock clock) {
         this.depositPort = depositPort;
         this.chargePort = chargePort;
         this.reversePort = reversePort;
         this.transactionQueryPort = transactionQueryPort;
         this.conversionService = conversionService;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -110,7 +114,7 @@ class MemberAccountController implements FinanceApi {
             UUID memberId,
             DepositRequest request,
             @ActingUser com.klabis.common.users.UserId currentUserId) {
-        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now();
+        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now(clock);
         Transaction tx = depositPort.deposit(new DepositPort.DepositCommand(
                 new MemberId(memberId), request.amount(), occurredAt, request.note(), currentUserId));
         return ResponseEntity.created(buildTransactionUri(memberId, tx.getId().value())).build();
@@ -121,7 +125,7 @@ class MemberAccountController implements FinanceApi {
             UUID memberId,
             ChargeRequest request,
             @ActingUser com.klabis.common.users.UserId currentUserId) {
-        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now();
+        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now(clock);
         Transaction tx = chargePort.charge(new ChargePort.ChargeCommand(
                 new MemberId(memberId), request.amount(), occurredAt, request.note(), currentUserId));
         return ResponseEntity.created(buildTransactionUri(memberId, tx.getId().value())).build();
@@ -133,7 +137,7 @@ class MemberAccountController implements FinanceApi {
             UUID txId,
             ReverseRequest request,
             @ActingUser com.klabis.common.users.UserId currentUserId) {
-        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now();
+        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now(clock);
         Transaction tx = reversePort.reverse(new ReversePort.ReverseCommand(
                 new MemberId(memberId), new TransactionId(txId), request.note(), occurredAt, currentUserId));
         return ResponseEntity.created(buildTransactionUri(memberId, tx.getId().value())).build();

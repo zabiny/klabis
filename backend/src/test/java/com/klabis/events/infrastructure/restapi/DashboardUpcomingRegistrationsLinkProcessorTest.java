@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.Clock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,7 +19,7 @@ class DashboardUpcomingRegistrationsLinkProcessorTest {
 
     @BeforeEach
     void setUp() {
-        processor = new DashboardUpcomingRegistrationsLinkProcessor();
+        processor = new DashboardUpcomingRegistrationsLinkProcessor(Clock.systemDefaultZone());
         SecurityContextHolder.clearContext();
     }
 
