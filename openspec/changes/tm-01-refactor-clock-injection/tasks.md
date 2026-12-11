@@ -30,8 +30,8 @@
 
 ## 7. Regression guard and verification
 
-- [ ] 7.1 Add an ArchUnit rule forbidding `Instant/LocalDate/LocalDateTime/ZonedDateTime/OffsetDateTime/LocalTime/Year/YearMonth.now()` without a `Clock` argument in `com.klabis..`, with an allow-list for category C (`PasswordSetupToken`, `PasswordSetupTokenRepositoryAdapter`, `CalendarFeedToken`, `NotificationDevice`, `CustomMetricsTrackingAspect`, `BirthNumberAccessedEvent`) and `ApplicationClock`; verify it passes and fails when a direct `now()` is added to a domain class
-- [ ] 7.2 Run the full backend test suite and confirm no behaviour change (existing assertions unchanged, only mechanical updates)
+- [x] 7.1 Add an ArchUnit rule forbidding `Instant/LocalDate/LocalDateTime/ZonedDateTime/OffsetDateTime/LocalTime/Year/YearMonth.now()` without a `Clock` argument in `com.klabis..`, with an allow-list for category C (`PasswordSetupToken`, `PasswordSetupTokenRepositoryAdapter`, `CalendarFeedToken`, `NotificationDevice`, `CustomMetricsTrackingAspect`, `BirthNumberAccessedEvent`) and `ApplicationClock`; verify it passes and fails when a direct `now()` is added to a domain class
+- [x] 7.2 Run the full backend test suite and confirm no behaviour change (existing assertions unchanged, only mechanical updates)
 
 ## Workflow follow-up
 
