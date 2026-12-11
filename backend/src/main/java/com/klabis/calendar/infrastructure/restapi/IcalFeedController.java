@@ -51,7 +51,7 @@ class IcalFeedController implements IcalFeedApi {
 
         MemberId memberId = resolveAuthenticatedMemberId();
         List<EventScheduleEntry> entries = icalFeedPort.getMySchedule(memberId, LocalDate.now(clock));
-        String body = icalRenderer.render(entries, baseUrl, Instant.now(clock));
+        String body = icalRenderer.render(entries, baseUrl, Instant.now());
 
         return ResponseEntity.ok()
                 .contentType(TEXT_CALENDAR)

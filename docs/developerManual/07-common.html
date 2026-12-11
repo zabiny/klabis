@@ -202,10 +202,10 @@ class RegistrationDeadlineTest {
 
 <p>
     Technický čas zůstává na reálných hodinách: tokeny (<code>PasswordSetupToken</code>,
-    <code>CalendarFeedToken</code>), <code>NotificationDevice</code>, metriky
+    <code>CalendarFeedToken</code>), iCal <code>DTSTAMP</code> (<code>IcalFeedController</code> — skutečný čas
+    vygenerování feedu; časové okno feedu se ale řídí aplikačním časem), <code>NotificationDevice</code>, metriky
     (<code>CustomMetricsTrackingAspect</code>) a GDPR audit přístupu k rodnému číslu
     (<code>BirthNumberAccessedEvent</code>). Tyto třídy jsou jediné allow-listované výjimky ArchUnit pravidla.
-    iCal <code>DTSTAMP</code> naopak patří aplikačnímu času, protože se feed generuje v aplikačním čase.
 </p>
 
 <h2>EmailService</h2>

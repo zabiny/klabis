@@ -1,6 +1,5 @@
 package com.klabis.members.infrastructure.jdbc;
 
-import com.klabis.common.ClockConfiguration;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberSuspendedEvent;
@@ -20,7 +19,6 @@ import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -58,7 +56,6 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, statements = "DELETE FROM members.members")
 @ActiveProfiles("test")
 @RecordApplicationEvents
-@Import(ClockConfiguration.class)
 class MemberRepositoryTest {
 
     @Autowired

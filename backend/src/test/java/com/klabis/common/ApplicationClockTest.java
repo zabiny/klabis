@@ -57,6 +57,16 @@ class ApplicationClockTest {
     }
 
     @Test
+    void zonedClockObtainedBeforeUseSourceKeepsReadingTheCurrentSource() {
+        Clock tokyoClock = ApplicationClock.asClock().withZone(ZoneId.of("Asia/Tokyo"));
+
+        ApplicationClock.useSource(Clock.fixed(PINNED, ZoneId.of("Europe/Prague")));
+
+        assertThat(tokyoClock.instant()).isEqualTo(PINNED);
+        assertThat(tokyoClock.getZone()).isEqualTo(ZoneId.of("Asia/Tokyo"));
+    }
+
+    @Test
     void resetRestoresTheSystemClock() {
         ApplicationClock.useSource(Clock.fixed(PINNED, ZoneId.of("Asia/Tokyo")));
 

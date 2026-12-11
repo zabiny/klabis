@@ -1,5 +1,7 @@
 package com.klabis.common;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -45,16 +47,22 @@ public final class ApplicationClock {
 
     private static final class DelegatingClock extends Clock {
 
-        private static final DelegatingClock INSTANCE = new DelegatingClock();
+        private static final DelegatingClock INSTANCE = new DelegatingClock(null);
+
+        private final @Nullable ZoneId zone;
+
+        private DelegatingClock(@Nullable ZoneId zone) {
+            this.zone = zone;
+        }
 
         @Override
         public ZoneId getZone() {
-            return SOURCE.get().getZone();
+            return zone != null ? zone : SOURCE.get().getZone();
         }
 
         @Override
         public Clock withZone(ZoneId zone) {
-            return SOURCE.get().withZone(zone);
+            return new DelegatingClock(Objects.requireNonNull(zone, "zone"));
         }
 
         @Override

@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.events.domain.AllowedRegistrationWindow;
@@ -14,9 +15,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -290,18 +289,17 @@ class RegistrationEligibilityTest {
     }
 
     @Nested
-    @DisplayName("injected clock")
+    @DisplayName("application time")
     @FixedApplicationClock("2020-05-15T10:00:00Z")
-    class InjectedClock {
+    class ApplicationTime {
 
         private static final LocalDate PINNED_TODAY = LocalDate.of(2020, 5, 15);
 
         private final RegistrationEligibility pinnedEligibility = new RegistrationEligibility(
-                new FakeSanctionPort(blocked), authorizationEvaluator,
-                Clock.fixed(Instant.parse("2020-05-15T10:00:00Z"), ZoneOffset.UTC));
+                new FakeSanctionPort(blocked), authorizationEvaluator, ApplicationClock.asClock());
 
         @Test
-        void evaluatesTheExcuseWindowOnTheClockDate() {
+        void evaluatesTheExcuseWindowOnTheApplicationDate() {
             Event event = eventBuilder(true, PINNED_TODAY.plusDays(5),
                     RegistrationDeadlines.single(PINNED_TODAY.minusDays(1))).buildPublished();
 

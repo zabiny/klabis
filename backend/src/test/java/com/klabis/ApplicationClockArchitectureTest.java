@@ -34,9 +34,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * (domain objects) or from an injected {@link Clock} (beans). A direct {@code Instant.now()} /
  * {@code LocalDate.now()} bypasses both and therefore cannot be driven by the shared clock.
  *
- * <p>Category C technical time is allow-listed: password setup tokens, calendar feed tokens, notification devices,
- * the metrics aspect and the GDPR birth-number access audit must state when the event really happened, so they
- * deliberately stay on the real system clock.
+ * <p>Category C technical time is allow-listed: password setup tokens, calendar feed tokens, the iCal feed DTSTAMP,
+ * notification devices, the metrics aspect and the GDPR birth-number access audit must state when the event really
+ * happened, so they deliberately stay on the real system clock.
  */
 @DisplayName("Application clock architecture")
 class ApplicationClockArchitectureTest {
@@ -47,11 +47,14 @@ class ApplicationClockArchitectureTest {
 
     private static final Set<String> TECHNICAL_TIME_ALLOW_LIST = Set.of(
             // Documentation-only entry per tm-01 design D3: ApplicationClock's only now() call passes a Clock, so this
-            // rule would never flag it. It lives here so the allow-list mirrors D3 exactly.
+            // rule would never flag it. It lives here so the allow-list mirrors D3.
             "com.klabis.common.ApplicationClock",
             "com.klabis.common.users.domain.PasswordSetupToken",
             "com.klabis.common.users.infrastructure.jdbc.PasswordSetupTokenRepositoryAdapter",
             "com.klabis.calendar.domain.CalendarFeedToken",
+            // DTSTAMP of the iCal feed states when the file was really generated; the schedule window still uses
+            // the injected Clock.
+            "com.klabis.calendar.infrastructure.restapi.IcalFeedController",
             "com.klabis.notifications.domain.NotificationDevice",
             "com.klabis.common.observability.CustomMetricsTrackingAspect",
             "com.klabis.members.BirthNumberAccessedEvent");
