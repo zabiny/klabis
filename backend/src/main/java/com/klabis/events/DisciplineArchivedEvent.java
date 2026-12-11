@@ -1,5 +1,6 @@
 package com.klabis.events;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.events.domain.Discipline;
 import org.jmolecules.event.annotation.DomainEvent;
 
@@ -30,6 +31,6 @@ public record DisciplineArchivedEvent(
     }
 
     public static DisciplineArchivedEvent fromAggregate(Discipline discipline) {
-        return new DisciplineArchivedEvent(UUID.randomUUID(), discipline.getId(), Instant.now());
+        return new DisciplineArchivedEvent(UUID.randomUUID(), discipline.getId(), ApplicationClock.instant());
     }
 }

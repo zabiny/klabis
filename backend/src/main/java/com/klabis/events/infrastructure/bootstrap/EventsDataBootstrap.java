@@ -15,6 +15,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -30,11 +31,14 @@ class EventsDataBootstrap implements BootstrapDataInitializer {
     private final EventRepository eventRepository;
     private final EventTypeManagementPort eventTypeManagement;
     private final Members members;
+    private final Clock clock;
 
-    EventsDataBootstrap(EventRepository eventRepository, EventTypeManagementPort eventTypeManagement, Members members) {
+    EventsDataBootstrap(EventRepository eventRepository, EventTypeManagementPort eventTypeManagement, Members members,
+                        Clock clock) {
         this.eventRepository = eventRepository;
         this.eventTypeManagement = eventTypeManagement;
         this.members = members;
+        this.clock = clock;
     }
 
     @Override
@@ -44,7 +48,7 @@ class EventsDataBootstrap implements BootstrapDataInitializer {
 
     @Override
     public void bootstrapData() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
 
         MemberId coordinator = members.findByRegistrationNumber("ZBM9000")
                 .map(m -> new MemberId(m.memberId()))
@@ -391,7 +395,7 @@ class EventsDataBootstrap implements BootstrapDataInitializer {
     }
 
     private void registerMembers(List<Event> savedEvents, MemberId regularMember, MemberId adminMember) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
 
         List<Event> openEvents = savedEvents.stream()
                 .filter(e -> e.getEventDate().isAfter(today) && e.areRegistrationsOpen())

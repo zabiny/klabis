@@ -6,9 +6,9 @@
 
 ## 2. Events module
 
-- [ ] 2.1 Category A in the events domain (`Event`, `EventRegistration`) and application layer (`EventRegistrationService`, `RegistrationEligibility`, `RegistrationManagementQuery`): replace direct `now()` by `ApplicationClock` (domain) or injected `Clock` (beans); add or adjust tests that pin the time around a registration deadline and the excuse window; verify events module tests pass
-- [ ] 2.2 Category A in events infrastructure (`EventRepositoryAdapter`, `MemberRegistrationBlockRepositoryAdapter`, `EventController`, `DashboardUpcomingRegistrationsLinkProcessor`, `EventCompletionScheduler`, `EventsDataBootstrap`): inject `Clock`; verify a test that `EventCompletionScheduler` uses the clock's date
-- [ ] 2.3 Category B: `occurredAt` of the events domain events (`EventFinishedEvent`, `EventCancelledEvent`, `EventPublishedEvent`, `EventUpdatedEvent`, `MemberRegisteredForEventEvent`, `MemberUnregisteredFromEventEvent`, `RegistrationEditedEvent`, `DisciplineArchivedEvent`) from `ApplicationClock`; verify with a pinned-time test on one event factory and the events module tests
+- [x] 2.1 Category A in the events domain (`Event`, `EventRegistration`) and application layer (`EventRegistrationService`, `RegistrationEligibility`, `RegistrationManagementQuery`): replace direct `now()` by `ApplicationClock` (domain) or injected `Clock` (beans); add or adjust tests that pin the time around a registration deadline and the excuse window; verify events module tests pass
+- [x] 2.2 Category A in events infrastructure (`EventRepositoryAdapter`, `MemberRegistrationBlockRepositoryAdapter`, `EventController`, `DashboardUpcomingRegistrationsLinkProcessor`, `EventCompletionScheduler`, `EventsDataBootstrap`): inject `Clock`; verify a test that `EventCompletionScheduler` uses the clock's date
+- [x] 2.3 Category B: `occurredAt` of the events domain events (`EventFinishedEvent`, `EventCancelledEvent`, `EventPublishedEvent`, `EventUpdatedEvent`, `MemberRegisteredForEventEvent`, `MemberUnregisteredFromEventEvent`, `RegistrationEditedEvent`, `DisciplineArchivedEvent`) from `ApplicationClock`; verify with a pinned-time test on one event factory and the events module tests
 
 ## 3. Members module
 

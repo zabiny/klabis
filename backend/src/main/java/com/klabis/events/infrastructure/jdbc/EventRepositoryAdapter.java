@@ -19,6 +19,7 @@ import org.springframework.data.relational.core.query.Query;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -43,13 +44,16 @@ class EventRepositoryAdapter implements EventRepository {
     private final EventJdbcRepository jdbcRepository;
     private final JdbcAggregateTemplate jdbcAggregateTemplate;
     private final NamedParameterJdbcTemplate namedJdbc;
+    private final Clock clock;
 
     public EventRepositoryAdapter(EventJdbcRepository jdbcRepository,
                                    JdbcAggregateTemplate jdbcAggregateTemplate,
-                                   NamedParameterJdbcTemplate namedJdbc) {
+                                   NamedParameterJdbcTemplate namedJdbc,
+                                   Clock clock) {
         this.jdbcRepository = jdbcRepository;
         this.jdbcAggregateTemplate = jdbcAggregateTemplate;
         this.namedJdbc = namedJdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -138,7 +142,7 @@ class EventRepositoryAdapter implements EventRepository {
             activeSets.add(findIdsByRegisteredMember(filter.registeredBy()));
         }
         if (filter.deadlineWithin() != null) {
-            LocalDate today = LocalDate.now();
+            LocalDate today = LocalDate.now(clock);
             activeSets.add(findIdsByDeadlineWithin(today, today.plus(filter.deadlineWithin())));
         }
         if (filter.coordinator() != null) {

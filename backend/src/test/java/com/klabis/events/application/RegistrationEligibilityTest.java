@@ -12,7 +12,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -48,7 +51,7 @@ class RegistrationEligibilityTest {
     private final Set<MemberId> blocked = new HashSet<>();
     private final AuthorizationEvaluator authorizationEvaluator = mock(AuthorizationEvaluator.class);
     private final RegistrationEligibility eligibility =
-            new RegistrationEligibility(new FakeSanctionPort(blocked), authorizationEvaluator);
+            new RegistrationEligibility(new FakeSanctionPort(blocked), authorizationEvaluator, Clock.systemDefaultZone());
 
     private static Event openEvent(boolean registered) {
         return eventBuilder(registered, LocalDate.now().plusDays(30), RegistrationDeadlines.none()).buildPublished();
@@ -282,6 +285,28 @@ class RegistrationEligibilityTest {
 
             assertThat(eligibility.of(event, MEMBER).refusalOf(EXCUSE)).contains(NOT_REGISTERED);
             assertThat(eligibility.of(event, MEMBER).refusalOf(WITHDRAW_EXCUSE)).contains(NOT_REGISTERED);
+        }
+    }
+
+    @Nested
+    @DisplayName("injected clock")
+    class InjectedClock {
+
+        private static final LocalDate PINNED_TODAY = LocalDate.of(2020, 5, 15);
+
+        private final RegistrationEligibility pinnedEligibility = new RegistrationEligibility(
+                new FakeSanctionPort(blocked), authorizationEvaluator,
+                Clock.fixed(Instant.parse("2020-05-15T10:00:00Z"), ZoneOffset.UTC));
+
+        @Test
+        void evaluatesTheExcuseWindowOnTheClockDate() {
+            Event event = eventBuilder(true, PINNED_TODAY.plusDays(5),
+                    RegistrationDeadlines.single(PINNED_TODAY.minusDays(1))).buildPublished();
+
+            RegistrationOptions options = pinnedEligibility.of(event, MEMBER);
+
+            assertThat(options.allows(EXCUSE)).isTrue();
+            assertThat(options.allows(WITHDRAW_EXCUSE)).isFalse();
         }
     }
 }

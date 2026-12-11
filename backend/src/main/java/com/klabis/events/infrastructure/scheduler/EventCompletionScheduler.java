@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 /**
@@ -20,14 +21,16 @@ class EventCompletionScheduler {
     private static final Logger log = LoggerFactory.getLogger(EventCompletionScheduler.class);
 
     private final EventManagementPort eventManagementPort;
+    private final Clock clock;
 
-    EventCompletionScheduler(EventManagementPort eventManagementPort) {
+    EventCompletionScheduler(EventManagementPort eventManagementPort, Clock clock) {
         this.eventManagementPort = eventManagementPort;
+        this.clock = clock;
     }
 
     @Scheduled(cron = "0 0 2 * * *")
     void completeExpiredEvents() {
-        completeExpiredEvents(LocalDate.now());
+        completeExpiredEvents(LocalDate.now(clock));
     }
 
     void completeExpiredEvents(LocalDate date) {

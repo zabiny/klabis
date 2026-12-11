@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -24,12 +25,14 @@ public class EventRegistrationService implements EventRegistrationPort {
     private final EventRepository eventRepository;
     private final RegistrationEligibility eligibility;
     private final UnregisterReasonPolicy unregisterReasonPolicy;
+    private final Clock clock;
 
     EventRegistrationService(EventRepository eventRepository, RegistrationEligibility eligibility,
-                             UnregisterReasonPolicy unregisterReasonPolicy) {
+                             UnregisterReasonPolicy unregisterReasonPolicy, Clock clock) {
         this.eventRepository = eventRepository;
         this.eligibility = eligibility;
         this.unregisterReasonPolicy = unregisterReasonPolicy;
+        this.clock = clock;
     }
 
     @Override
@@ -76,7 +79,7 @@ public class EventRegistrationService implements EventRegistrationPort {
     public void excuseRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, @NonNull ExcuseReason reason) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        event.excuseRegistration(memberId, reason, LocalDate.now());
+        event.excuseRegistration(memberId, reason, LocalDate.now(clock));
         eventRepository.save(event);
     }
 
@@ -84,7 +87,7 @@ public class EventRegistrationService implements EventRegistrationPort {
     public void withdrawExcuse(@NonNull EventId eventId, @NonNull MemberId memberId) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        event.withdrawExcuse(memberId, LocalDate.now());
+        event.withdrawExcuse(memberId, LocalDate.now(clock));
         eventRepository.save(event);
     }
 
@@ -92,7 +95,7 @@ public class EventRegistrationService implements EventRegistrationPort {
     public void markPresence(@NonNull EventId eventId, @NonNull MemberId memberId, boolean present) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        event.markPresence(memberId, present, LocalDate.now());
+        event.markPresence(memberId, present, LocalDate.now(clock));
         eventRepository.save(event);
     }
 

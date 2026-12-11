@@ -1,5 +1,6 @@
 package com.klabis.events;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.events.domain.Event;
 import org.jmolecules.event.annotation.DomainEvent;
 
@@ -32,6 +33,6 @@ public record EventPublishedEvent(
     }
 
     public static EventPublishedEvent fromAggregate(Event event) {
-        return new EventPublishedEvent(UUID.randomUUID(), event.getId(), Instant.now());
+        return new EventPublishedEvent(UUID.randomUUID(), event.getId(), ApplicationClock.instant());
     }
 }

@@ -1,5 +1,6 @@
 package com.klabis.events;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.events.domain.Event;
 import org.jmolecules.event.annotation.DomainEvent;
 
@@ -33,6 +34,6 @@ public record EventCancelledEvent(
     }
 
     public static EventCancelledEvent fromAggregate(Event event) {
-        return new EventCancelledEvent(UUID.randomUUID(), event.getId(), Instant.now());
+        return new EventCancelledEvent(UUID.randomUUID(), event.getId(), ApplicationClock.instant());
     }
 }

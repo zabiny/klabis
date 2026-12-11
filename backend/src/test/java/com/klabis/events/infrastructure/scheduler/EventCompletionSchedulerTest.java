@@ -1,32 +1,41 @@
 package com.klabis.events.infrastructure.scheduler;
 
 import com.klabis.events.application.EventManagementPort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("EventCompletionScheduler")
 class EventCompletionSchedulerTest {
 
+    private static final LocalDate TODAY = LocalDate.of(2025, 2, 1);
+
     @Mock
     private EventManagementPort eventManagementPort;
 
-    @InjectMocks
     private EventCompletionScheduler scheduler;
+
+    @BeforeEach
+    void setUp() {
+        scheduler = new EventCompletionScheduler(eventManagementPort,
+                Clock.fixed(Instant.parse("2025-02-01T23:30:00Z"), ZoneOffset.UTC));
+    }
 
     @Test
     @DisplayName("should delegate to EventManagementPort.finishExpiredActiveEvents() with given date")
     void shouldDelegateToPortWithGivenDate() {
-        LocalDate date = LocalDate.of(2025, 2, 1);
+        LocalDate date = LocalDate.of(2025, 3, 15);
 
         scheduler.completeExpiredEvents(date);
 
@@ -34,10 +43,10 @@ class EventCompletionSchedulerTest {
     }
 
     @Test
-    @DisplayName("should delegate to EventManagementPort.finishExpiredActiveEvents() with today when called without parameters")
-    void shouldDelegateToPortWithCurrentDate() {
+    @DisplayName("should delegate to EventManagementPort.finishExpiredActiveEvents() with the clock's date when called without parameters")
+    void shouldDelegateToPortWithClockDate() {
         scheduler.completeExpiredEvents();
 
-        verify(eventManagementPort).finishExpiredActiveEvents(any(LocalDate.class));
+        verify(eventManagementPort).finishExpiredActiveEvents(TODAY);
     }
 }
