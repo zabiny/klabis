@@ -26,7 +26,7 @@
 
 ## 6. Calendar and ORIS
 
-- [ ] 6.1 `CalendarController` and `IcalFeedController` (date window, not the feed token) and `OrisController` (date range of offered ORIS events): inject `Clock`; keep `CalendarFeedToken` on real time; verify calendar and ORIS module tests pass
+- [x] 6.1 `CalendarController` and `IcalFeedController` (date window, not the feed token) and `OrisController` (date range of offered ORIS events): inject `Clock`; keep `CalendarFeedToken` on real time; verify calendar and ORIS module tests pass
 
 ## 7. Regression guard and verification
 

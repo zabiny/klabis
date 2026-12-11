@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -31,10 +32,12 @@ public class OrisController implements OrisImportApi {
 
     private final OrisApiClient orisApiClient;
     private final ImportedOrisEventsPort importedOrisEventsPort;
+    private final Clock clock;
 
-    OrisController(OrisApiClient orisApiClient, ImportedOrisEventsPort importedOrisEventsPort) {
+    OrisController(OrisApiClient orisApiClient, ImportedOrisEventsPort importedOrisEventsPort, Clock clock) {
         this.orisApiClient = orisApiClient;
         this.importedOrisEventsPort = importedOrisEventsPort;
+        this.clock = clock;
     }
 
     @Override
@@ -47,8 +50,8 @@ public class OrisController implements OrisImportApi {
                 .flatMap(rg -> {
                     OrisEventListFilter filter = OrisEventListFilter.EMPTY
                             .withRegion(rg)
-                            .withDateFrom(LocalDate.now())
-                            .withDateTo(LocalDate.now().plusYears(1));
+                            .withDateFrom(LocalDate.now(clock))
+                            .withDateTo(LocalDate.now(clock).plusYears(1));
                     return orisApiClient.getEventList(filter).payload()
                             .map(eventMap -> eventMap.values().stream())
                             .orElse(Stream.empty());

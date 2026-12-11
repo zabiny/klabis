@@ -39,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
@@ -57,9 +58,11 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 class CalendarController implements CalendarApi {
 
     private final CalendarManagementPort calendarManagementService;
+    private final Clock clock;
 
-    public CalendarController(CalendarManagementPort calendarManagementService) {
+    public CalendarController(CalendarManagementPort calendarManagementService, Clock clock) {
         this.calendarManagementService = calendarManagementService;
+        this.clock = clock;
     }
 
     @Override
@@ -200,11 +203,11 @@ class CalendarController implements CalendarApi {
     }
 
     private LocalDate getCurrentMonthFirstDay() {
-        return LocalDate.now().withDayOfMonth(1);
+        return LocalDate.now(clock).withDayOfMonth(1);
     }
 
     private LocalDate getCurrentMonthLastDay() {
-        return LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth());
+        return LocalDate.now(clock).withDayOfMonth(LocalDate.now(clock).lengthOfMonth());
     }
 
     private CalendarItemDto toDto(CalendarItem calendarItem, List<TagView> tags) {
@@ -226,9 +229,11 @@ class CalendarController implements CalendarApi {
 class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarItemDto, CalendarItem> {
 
     private final TaggingPort taggingPort;
+    private final Clock clock;
 
-    CalendarItemPostprocessor(TaggingPort taggingPort) {
+    CalendarItemPostprocessor(TaggingPort taggingPort, Clock clock) {
         this.taggingPort = taggingPort;
+        this.clock = clock;
     }
 
     @Override
@@ -264,7 +269,7 @@ class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarIte
                 TaggableObjectTypeParam.valueOf(tagged.type().name()), tagged.id()))
                 .ifPresent(link -> dtoModel.add(link.withRel("tags")));
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(today.withDayOfMonth(1), today.withDayOfMonth(today.lengthOfMonth()), "startDate,asc", null, null, null, null))
                 .ifPresent(link -> dtoModel.add(link.withRel("collection")));
     }
@@ -278,6 +283,12 @@ class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarIte
 @MvcComponent
 class CalendarItemListPostprocessor
         implements RepresentationModelProcessor<CollectionModel<EntityModel<CalendarItemDto>>> {
+
+    private final Clock clock;
+
+    CalendarItemListPostprocessor(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     public CollectionModel<EntityModel<CalendarItemDto>> process(
@@ -324,22 +335,28 @@ class CalendarItemListPostprocessor
     }
 
     private LocalDate getCurrentMonthFirstDay() {
-        return LocalDate.now().withDayOfMonth(1);
+        return LocalDate.now(clock).withDayOfMonth(1);
     }
 
     private LocalDate getCurrentMonthLastDay() {
-        return LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth());
+        return LocalDate.now(clock).withDayOfMonth(LocalDate.now(clock).lengthOfMonth());
     }
 }
 
 @MvcComponent
 class CalendarRootPostprocessor implements RepresentationModelProcessor<EntityModel<RootModel>> {
 
+    private final Clock clock;
+
+    CalendarRootPostprocessor(Clock clock) {
+        this.clock = clock;
+    }
+
     @Override
     public EntityModel<RootModel> process(EntityModel<RootModel> model) {
         klabisLinkTo(methodOn(CalendarApi.class).listCalendarItems(
-                LocalDate.now().withDayOfMonth(1),
-                LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth()),
+                LocalDate.now(clock).withDayOfMonth(1),
+                LocalDate.now(clock).withDayOfMonth(LocalDate.now(clock).lengthOfMonth()),
                 "startDate,asc", null, null, null, null
         )).ifPresent(link -> model.add(link.withRel("calendar")));
         return model;
