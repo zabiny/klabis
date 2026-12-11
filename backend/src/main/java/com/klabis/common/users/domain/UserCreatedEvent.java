@@ -1,5 +1,6 @@
 package com.klabis.common.users.domain;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.common.users.UserId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.event.annotation.DomainEvent;
@@ -68,7 +69,7 @@ public record UserCreatedEvent(
                 userId,
                 username,
                 accountStatus,
-                Instant.now()
+                ApplicationClock.instant()
         );
     }
 
@@ -84,7 +85,7 @@ public record UserCreatedEvent(
                 user.getId(),
                 user.getUsername(),
                 user.getAccountStatus(),
-                Instant.now()
+                ApplicationClock.instant()
         );
     }
 

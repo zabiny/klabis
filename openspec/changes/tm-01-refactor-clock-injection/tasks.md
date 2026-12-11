@@ -21,8 +21,8 @@
 
 ## 5. Groups and common building blocks
 
-- [ ] 5.1 `AuditMetadata`, `GroupMembership`, `Invitation` from `ApplicationClock`; verify with pinned-time tests on joining a group and accepting/cancelling an invitation
-- [ ] 5.2 Category B: `UserCreatedEvent`, `FreeGroupDeletedEvent`, `FreeGroupInvitationEvent`, `FreeGroupMembershipChangedEvent`, `TrainingGroupCreatedEvent`, `MemberPlacedInTrainingGroupEvent`, `MemberMovedBetweenTrainingGroupsEvent` from `ApplicationClock`; verify groups and common module tests pass
+- [x] 5.1 `AuditMetadata`, `GroupMembership`, `Invitation` from `ApplicationClock`; verify with pinned-time tests on joining a group and accepting/cancelling an invitation
+- [x] 5.2 Category B: `UserCreatedEvent`, `FreeGroupDeletedEvent`, `FreeGroupInvitationEvent`, `FreeGroupMembershipChangedEvent`, `TrainingGroupCreatedEvent`, `MemberPlacedInTrainingGroupEvent`, `MemberMovedBetweenTrainingGroupsEvent` from `ApplicationClock`; verify groups and common module tests pass
 
 ## 6. Calendar and ORIS
 

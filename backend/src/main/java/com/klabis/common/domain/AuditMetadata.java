@@ -1,5 +1,6 @@
 package com.klabis.common.domain;
 
+import com.klabis.common.ApplicationClock;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.ddd.annotation.ValueObject;
 
@@ -41,7 +42,7 @@ public record AuditMetadata(
         return new AuditMetadata(
                 this.createdAt,
                 this.createdBy,
-                Instant.now(),
+                ApplicationClock.instant(),
                 modifiedBy,
                 this.version
         );

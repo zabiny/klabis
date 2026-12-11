@@ -1,5 +1,6 @@
 package com.klabis.groups.traininggroup.domain;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.event.annotation.DomainEvent;
@@ -17,7 +18,7 @@ public record TrainingGroupCreatedEvent(
 ) {
 
     public TrainingGroupCreatedEvent(TrainingGroupId groupId) {
-        this(UUID.randomUUID(), groupId, Instant.now());
+        this(UUID.randomUUID(), groupId, ApplicationClock.instant());
     }
 
     public TrainingGroupCreatedEvent {

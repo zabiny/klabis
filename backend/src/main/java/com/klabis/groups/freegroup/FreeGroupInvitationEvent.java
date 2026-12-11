@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup;
 
+import com.klabis.common.ApplicationClock;
 import com.klabis.members.MemberId;
 import org.jmolecules.event.annotation.DomainEvent;
 import org.jspecify.annotations.Nullable;
@@ -30,7 +31,7 @@ public sealed interface FreeGroupInvitationEvent {
                    Instant occurredAt) implements FreeGroupInvitationEvent {
 
         public Created(FreeGroupId group, String groupName, MemberId invitee, MemberId invitedBy) {
-            this(UUID.randomUUID(), group, groupName, invitee, invitedBy, Instant.now());
+            this(UUID.randomUUID(), group, groupName, invitee, invitedBy, ApplicationClock.instant());
         }
 
         public Created {
@@ -52,7 +53,7 @@ public sealed interface FreeGroupInvitationEvent {
 
         public Cancelled(FreeGroupId group, String groupName, MemberId invitee, @Nullable MemberId actor,
                          @Nullable String reason, Set<MemberId> owners) {
-            this(UUID.randomUUID(), group, groupName, invitee, actor, reason, owners, Instant.now());
+            this(UUID.randomUUID(), group, groupName, invitee, actor, reason, owners, ApplicationClock.instant());
         }
 
         public Cancelled {
@@ -69,7 +70,7 @@ public sealed interface FreeGroupInvitationEvent {
                     Instant occurredAt) implements FreeGroupInvitationEvent {
 
         public Accepted(FreeGroupId group, String groupName, MemberId invitee, Set<MemberId> owners) {
-            this(UUID.randomUUID(), group, groupName, invitee, owners, Instant.now());
+            this(UUID.randomUUID(), group, groupName, invitee, owners, ApplicationClock.instant());
         }
 
         public Accepted {
@@ -88,7 +89,7 @@ public sealed interface FreeGroupInvitationEvent {
 
         public Rejected(FreeGroupId group, String groupName, MemberId invitee, MemberId invitedBy,
                         @Nullable String reason, Set<MemberId> owners) {
-            this(UUID.randomUUID(), group, groupName, invitee, invitedBy, reason, owners, Instant.now());
+            this(UUID.randomUUID(), group, groupName, invitee, invitedBy, reason, owners, ApplicationClock.instant());
         }
 
         public Rejected {
