@@ -8,11 +8,11 @@ Manages the secret club key issued by ORIS that Klabis needs for club-scoped ORI
 
 ### Requirement: The Club Key Is Set Without Ever Being Readable
 
-Reading the club's membership list out of ORIS requires a secret the club administrator obtains from ORIS. The system SHALL let a user with the synchronisation permission supply that secret, and SHALL tell anyone who may set it whether one is currently held. The system SHALL NOT disclose the secret itself to anyone, in full or in part, once it has been supplied — it can only be replaced, never read back.
+Reading the club's membership list out of ORIS requires a secret the club administrator obtains from ORIS. The system SHALL let a system administrator supply that secret, and SHALL tell anyone who may set it whether one is currently held. The system SHALL NOT disclose the secret itself to anyone, in full or in part, once it has been supplied — it can only be replaced, never read back.
 
 #### Scenario: The administrator supplies the club key for the first time
 
-- **WHEN** a user with the synchronisation permission supplies the club key
+- **WHEN** a system administrator supplies the club key
 - **THEN** the system confirms a club key is now held
 - **AND** the value they supplied is not shown back to them
 
@@ -25,54 +25,72 @@ Reading the club's membership list out of ORIS requires a secret the club admini
 #### Scenario: Replacing a key that is already held
 
 - **GIVEN** a club key is already held
-- **WHEN** a user with the synchronisation permission supplies a different one
+- **WHEN** a system administrator supplies a different one
 - **THEN** the new key replaces the previous one
 - **AND** the previous key is not shown at any point
 
 #### Scenario: A user without the permission cannot set the key
 
-- **WHEN** a user without the synchronisation permission views the settings
+- **WHEN** a user who is not a system administrator views the settings
+- **THEN** the action to supply a club key is not offered to them
+- **AND** they are not told whether a key is held
+
+#### Scenario: A sync manager no longer sets the key
+
+- **WHEN** a user with the synchronisation permission who is not a system administrator views the synchronisation settings
 - **THEN** the action to supply a club key is not offered to them
 - **AND** they are not told whether a key is held
 
 #### Scenario: An empty key is refused
 
-- **WHEN** a user with the synchronisation permission supplies a blank club key
+- **WHEN** a system administrator supplies a blank club key
 - **THEN** the system refuses it and explains a value is required
 - **AND** any previously held key remains in force
 
 ### Requirement: The Club Key Can Be Discarded
 
-Because supplying a blank value is refused, discarding a key the club no longer wants used SHALL be a deliberate action of its own. A user with the synchronisation permission SHALL be able to discard the held key without restarting the application, leaving the system as though none had ever been supplied.
+Because supplying a blank value is refused, discarding a key the club no longer wants used SHALL be a deliberate action of its own. A system administrator SHALL be able to discard the held key without restarting the application, leaving the system as though none had ever been supplied.
 
 #### Scenario: The administrator discards the held key
 
 - **GIVEN** a club key is held
-- **WHEN** a user with the synchronisation permission discards it
+- **WHEN** a system administrator discards it
 - **THEN** the system reports that no club key is held
 - **AND** work that needs the key stops running until a new one is supplied
 
 #### Scenario: Discarding when no key is held
 
-- **WHEN** a user with the synchronisation permission discards the club key while none is held
+- **WHEN** a system administrator discards the club key while none is held
 - **THEN** the system still reports that no club key is held
 - **AND** nothing is reported as having gone wrong
 
 #### Scenario: A user without the permission cannot discard the key
 
-- **WHEN** a user without the synchronisation permission views the settings
+- **WHEN** a user who is not a system administrator views the settings
 - **THEN** the action to discard the club key is not offered to them
 
-### Requirement: The Club Key Does Not Survive A Restart
+#### Scenario: A discarded key stays discarded after a restart
 
-The club key SHALL be held only for as long as the application is running. When the application restarts, the system SHALL behave as though no key had ever been supplied, so that the administrator is asked for it again.
+- **GIVEN** a system administrator discarded the club key
+- **WHEN** the application restarts
+- **THEN** the system still reports that no club key is held
 
-#### Scenario: The key is forgotten on restart
+### Requirement: The Club Key Survives A Restart
 
-- **GIVEN** a club key was supplied before the application restarted
-- **WHEN** a user with the synchronisation permission looks at the club key setting afterwards
-- **THEN** they are told no club key is held
-- **AND** they can supply one again
+Once supplied, the club key SHALL stay in force across application restarts until a system administrator replaces or discards it, so that work needing the key does not stop unnoticed after a restart. The held key SHALL be stored encrypted.
+
+#### Scenario: The key is still held after a restart
+
+- **GIVEN** a system administrator supplied a club key
+- **WHEN** the application restarts
+- **THEN** the "Klíč klubu ORIS" section reports that a club key is held
+- **AND** work that needs the key keeps running without the key being supplied again
+
+#### Scenario: The stored key is not readable from storage
+
+- **GIVEN** a club key is held
+- **WHEN** someone reads the application's stored data directly
+- **THEN** the club key is not stored in readable form
 
 ### Requirement: Work Needing The Club Key Stops Clearly When It Is Missing
 
@@ -88,7 +106,7 @@ Anything that needs the club key SHALL refuse to run while no key is held, and S
 #### Scenario: Work resumes once the key is supplied
 
 - **GIVEN** work was refused because no club key was held
-- **WHEN** a user with the synchronisation permission supplies a valid club key
+- **WHEN** a system administrator supplies a valid club key
 - **THEN** that work runs normally from then on
 
 #### Scenario: Reading data that does not need the key is unaffected
@@ -97,24 +115,29 @@ Anything that needs the club key SHALL refuse to run while no key is held, and S
 - **WHEN** the system reads information from ORIS that needs no club key
 - **THEN** that information is read normally
 
-### Requirement: The Club Key Is Managed In The Synchronisation Settings
+### Requirement: The System Administrator Manages The Club Key In The Synchronisation Settings
 
-The club key setting SHALL be reached through the "Nastavení synchronizace" tab of the synchronisation overview, in a section "Klíč klubu ORIS" that shows whether a key is held and offers the actions to supply and discard it. The club key SHALL NOT be offered as an entry of the main menu.
+The club key setting SHALL be reached through the "Nastavení synchronizace" tab of the synchronisation overview, in a section "Klíč klubu ORIS" that shows whether a key is held and offers the actions to supply and discard it. The section SHALL be shown only to a system administrator. The club key SHALL NOT be offered as an entry of the main menu.
 
-#### Scenario: Sync manager finds the club key in the synchronisation settings
+#### Scenario: System administrator finds the club key in the synchronisation settings
 
-- **WHEN** a user with the synchronisation permission opens "Synchronizace" and selects "Nastavení synchronizace"
+- **WHEN** a system administrator opens "Synchronizace" and selects "Nastavení synchronizace"
 - **THEN** they see the section "Klíč klubu ORIS" telling them whether a club key is held
 - **AND** they are offered the actions to supply a club key and to discard the held one
 
 #### Scenario: Supplying the key from the settings tab
 
 - **GIVEN** no club key is held
-- **WHEN** a sync manager supplies a club key in the "Klíč klubu ORIS" section
+- **WHEN** a system administrator supplies a club key in the "Klíč klubu ORIS" section
 - **THEN** the section reports that a club key is held
-- **AND** the sync manager stays on the "Nastavení synchronizace" tab
+- **AND** the system administrator stays on the "Nastavení synchronizace" tab
+
+#### Scenario: Sync manager does not see the club key section
+
+- **WHEN** a user with the synchronisation permission who is not a system administrator opens "Synchronizace"
+- **THEN** no "Klíč klubu ORIS" section is shown to them
 
 #### Scenario: The club key is not in the main menu
 
-- **WHEN** a user with the synchronisation permission looks at the main menu
+- **WHEN** a system administrator looks at the main menu
 - **THEN** no entry for the club key is shown, neither under its own name nor under a technical identifier
