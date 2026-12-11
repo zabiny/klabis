@@ -1,6 +1,7 @@
 package com.klabis.groups.traininggroup.application;
 
 import com.klabis.groups.traininggroup.PlacementKind;
+import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
@@ -82,5 +83,31 @@ class TrainingGroupOfMembersServiceTest {
         givenGroups(group("Žáci", 10, 12, newMemberId()));
 
         assertThat(service.trainingGroupsOf(List.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("lists the trainees of one group and none for an unknown group")
+    void shouldListTraineesOfOneGroup() {
+        MemberId inZaci = newMemberId();
+        TrainingGroup zaci = group("Žáci", 10, 12, inZaci);
+        when(groups.findById(zaci.getId())).thenReturn(java.util.Optional.of(zaci));
+        TrainingGroupId unknown = new TrainingGroupId(UUID.randomUUID());
+        when(groups.findById(unknown)).thenReturn(java.util.Optional.empty());
+        service = new TrainingGroupOfMembersService(groups);
+
+        assertThat(service.traineesOf(zaci.getId())).containsExactly(inZaci);
+        assertThat(service.traineesOf(unknown)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("lists id and name of every training group")
+    void shouldListAllTrainingGroups() {
+        TrainingGroup zaci = group("Žáci", 10, 12);
+        TrainingGroup dorost = group("Dorost", 13, 15);
+        givenGroups(zaci, dorost);
+
+        assertThat(service.allTrainingGroups()).containsExactlyInAnyOrder(
+                new TrainingGroupOfMembers.TrainingGroupSummary(zaci.getId(), "Žáci"),
+                new TrainingGroupOfMembers.TrainingGroupSummary(dorost.getId(), "Dorost"));
     }
 }

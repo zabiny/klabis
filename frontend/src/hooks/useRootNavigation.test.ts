@@ -201,6 +201,24 @@ describe('useRootNavigation — section assignment', () => {
         expect(item?.label).toBe('Synchronizace');
     });
 
+    it('shows attendance overview in admin section only when the root link is present', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'attendanceOverview']));
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        const item = result.current.data!.find(i => i.rel === 'attendanceOverview');
+        expect(item?.section).toBe('admin');
+        expect(item?.label).toBe('Přehled účasti');
+    });
+
+    it('omits attendance overview when the root link is absent', async () => {
+        mockFetchWithResponse(buildHalResponse(['events']));
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.find(i => i.rel === 'attendanceOverview')).toBeUndefined();
+    });
+
     it('assigns admin section and label "Štítky" to tags rel', async () => {
         mockFetchWithResponse(buildHalResponse(['events', 'tags']));
 

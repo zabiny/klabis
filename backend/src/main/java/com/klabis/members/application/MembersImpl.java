@@ -13,6 +13,7 @@ import org.jmolecules.ddd.annotation.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -69,6 +70,25 @@ class MembersImpl implements Members {
     @Override
     public Map<MemberId, MemberDto> findAllActive() {
         return toDtoIndex(memberRepository.findAll(MemberFilter.activeOnly()));
+    }
+
+    @Override
+    public Map<MemberId, MemberDto> findActiveBetween(LocalDate from, LocalDate to) {
+        return toDtoIndex(memberRepository.findAll(MemberFilter.all()).stream()
+                .filter(member -> isActiveBetween(member, from, to))
+                .toList());
+    }
+
+    private boolean isActiveBetween(Member member, LocalDate from, LocalDate to) {
+        Instant createdAt = member.getCreatedAt();
+        boolean registeredInTime = createdAt == null || !toDate(createdAt).isAfter(to);
+        boolean stillMember = member.isActive() || member.getSuspendedAt() == null
+                || !toDate(member.getSuspendedAt()).isBefore(from);
+        return registeredInTime && stillMember;
+    }
+
+    private LocalDate toDate(Instant instant) {
+        return instant.atZone(clock.getZone()).toLocalDate();
     }
 
     @Override

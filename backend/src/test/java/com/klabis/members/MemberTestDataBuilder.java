@@ -199,6 +199,11 @@ public class MemberTestDataBuilder {
         return this;
     }
 
+    public MemberTestDataBuilder suspendedAt(java.time.Instant suspendedAt) {
+        this.suspendedAt = suspendedAt;
+        return this;
+    }
+
     public Member build() {
         Member result = Member.reconstruct(new MemberId(memberId),
                 registrationNumber,

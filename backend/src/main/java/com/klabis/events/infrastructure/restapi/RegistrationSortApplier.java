@@ -45,13 +45,11 @@ class RegistrationSortApplier {
             @Nullable String sort,
             boolean callerCanSortByRegistrationTime) {
 
-        if (sort == null || sort.isBlank()) {
+        SortParam param = SortParam.parse(sort).orElse(null);
+        if (param == null) {
             return sortByRegistrationTimeAsc(registrations);
         }
-
-        String[] parts = sort.split(",", 2);
-        String field = parts[0].trim();
-        boolean descending = parts.length > 1 && "desc".equalsIgnoreCase(parts[1].trim());
+        String field = param.field();
 
         if (!ALLOWED_FIELDS.contains(field)) {
             return sortByRegistrationTimeAsc(registrations);
@@ -62,7 +60,7 @@ class RegistrationSortApplier {
         }
 
         Comparator<EventRegistration> comparator = buildComparator(field, memberIndex, event);
-        if (descending) {
+        if (param.descending()) {
             comparator = comparator.reversed();
         }
         return registrations.stream().sorted(comparator).toList();

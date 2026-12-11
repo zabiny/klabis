@@ -20,6 +20,12 @@ public interface Members {
 
     Map<MemberId, MemberDto> findAllActive();
 
+    /**
+     * Members who belonged to the club at some point of the range: registered on or before its end and either
+     * active now or suspended on or after its start (only the last suspension is known).
+     */
+    Map<MemberId, MemberDto> findActiveBetween(LocalDate from, LocalDate to);
+
     Map<MemberId, MemberDto> findActiveByIds(Collection<MemberId> memberIds);
 
     Map<MemberId, LocalDate> birthDatesOf(Collection<MemberId> memberIds);

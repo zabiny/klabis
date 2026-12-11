@@ -8,6 +8,8 @@ import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberFilter;
 import com.klabis.members.domain.MemberRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import com.klabis.members.MemberDto;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -132,6 +134,71 @@ class MembersImplTest {
         assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).findEffectiveTelephonesByIds(List.of()))
                 .isEmpty();
         verifyNoInteractions(memberRepository, memberContactPort);
+    }
+
+    @Nested
+    @DisplayName("findActiveBetween")
+    class FindActiveBetween {
+
+        private static final LocalDate FROM = LocalDate.of(2026, 1, 1);
+        private static final LocalDate TO = LocalDate.of(2026, 12, 31);
+
+        private Member registeredOn(String date, boolean active, String suspendedOn) {
+            Instant created = LocalDate.parse(date).atStartOfDay().toInstant(ZoneOffset.UTC);
+            MemberTestDataBuilder builder = aMember()
+                    .withAuditMetadata(new AuditMetadata(created, "test", created, "test", 1L))
+                    .withActive(active);
+            if (suspendedOn != null) {
+                builder = builder.suspended(DeactivationReason.ODHLASKA, "x")
+                        .suspendedAt(LocalDate.parse(suspendedOn).atStartOfDay().toInstant(ZoneOffset.UTC));
+            }
+            return builder.build();
+        }
+
+        private Map<MemberId, MemberDto> find(Member... members) {
+            when(memberRepository.findAll(MemberFilter.all())).thenReturn(List.of(members));
+            return new MembersImpl(memberRepository, CLOCK, memberContactPort).findActiveBetween(FROM, TO);
+        }
+
+        @Test
+        @DisplayName("includes an active member registered before the range")
+        void activeMember() {
+            Member active = registeredOn("2020-03-01", true, null);
+
+            assertThat(find(active)).containsOnlyKeys(active.getId());
+        }
+
+        @Test
+        @DisplayName("includes a member suspended during the range")
+        void suspendedDuringRange() {
+            Member suspended = registeredOn("2020-03-01", false, "2026-05-10");
+
+            assertThat(find(suspended)).containsOnlyKeys(suspended.getId());
+        }
+
+        @Test
+        @DisplayName("leaves out a member suspended before the range")
+        void suspendedBeforeRange() {
+            Member suspended = registeredOn("2020-03-01", false, "2025-11-30");
+
+            assertThat(find(suspended)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("leaves out a member registered after the range")
+        void registeredAfterRange() {
+            Member late = registeredOn("2027-01-02", true, null);
+
+            assertThat(find(late)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("includes a member registered on the last day of the range")
+        void registeredOnLastDay() {
+            Member lastDay = registeredOn("2026-12-31", true, null);
+
+            assertThat(find(lastDay)).containsOnlyKeys(lastDay.getId());
+        }
     }
 
     private static EffectiveContact contactWithPhone(String phone, String guardianName) {

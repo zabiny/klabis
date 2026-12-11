@@ -1,6 +1,7 @@
 package com.klabis.events;
 
 import com.klabis.events.application.AccommodationListPort;
+import com.klabis.events.application.AttendanceOverviewQuery;
 import com.klabis.events.application.CategoryPresetManagementPort;
 import com.klabis.events.application.DisciplineManagementPort;
 import com.klabis.events.application.EventManagementPort;
@@ -42,6 +43,7 @@ import java.lang.annotation.Target;
 @Import({RegistrationEligibility.class, UnregisterReasonPolicy.class, RegistrationManagementQuery.class})
 @MockitoBean(types = {
         AccommodationListPort.class,
+        AttendanceOverviewQuery.class,
         EventManagementPort.class,
         EventRegistrationPort.class,
         EventTypeManagementPort.class,
