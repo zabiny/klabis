@@ -32,7 +32,7 @@ See proposal.md for motivation. The overview reads the participation model of `t
 
 ### D2. "Active in the year" from the members module
 
-A new method on the members primary port returns members active in a date range using `active`, registration date and `suspendedAt`. Members suspended twice in one year are covered because only the last suspension matters for "active at some point". Members with a registration in a counted event are added even if the rule misses them (for example data imported later).
+A new method on the members primary port returns members active in a date range using `active`, registration date and `suspendedAt`. Members suspended twice in one year are covered because only the last suspension matters for "active at some point". Members with a registration in a counted event are added even if the rule misses them (for example data imported later). The Member aggregate has no membership start date, so the registration date is the record's creation time (`createdAt`); a member without it counts as registered in time, and an inactive member without `suspendedAt` counts as a member, because nothing says when they left.
 
 ### D3. Access
 

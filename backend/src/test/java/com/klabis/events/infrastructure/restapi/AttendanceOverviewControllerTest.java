@@ -15,6 +15,8 @@ import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
@@ -98,6 +100,16 @@ class AttendanceOverviewControllerTest {
         void eventManagerRefused() throws Exception {
             mockMvc.perform(get("/api/attendance-overview").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isForbidden());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"1999", "2101", "1000000000"})
+        @DisplayName("year outside 2000..2100 is a bad request")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void yearOutOfRangeRejected(String year) throws Exception {
+            mockMvc.perform(get("/api/attendance-overview").param("year", year)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isBadRequest());
         }
 
         @Test
@@ -208,6 +220,38 @@ class AttendanceOverviewControllerTest {
         @DisplayName("is refused for an event manager without the other authorities")
         @WithKlabisMockUser(authorities = {Authority.EVENTS_MANAGE})
         void refusedForEventManager() throws Exception {
+            mockMvc.perform(get("/api/attendance-overview").accept("text/csv"))
+                    .andExpect(status().isForbidden());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"1999", "2101", "1000000000"})
+        @DisplayName("year outside 2000..2100 is a bad request")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void yearOutOfRangeRejected(String year) throws Exception {
+            mockMvc.perform(get("/api/attendance-overview").param("year", year).accept("text/csv"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("guardian holding EVENTS:REGISTER_MEMBER over a child")
+    class GuardianRefusal {
+
+        @ParameterizedTest
+        @ValueSource(strings = {"/api/attendance-overview", "/api/attendance-overview/event-type-options",
+                "/api/attendance-overview/training-group-options"})
+        @DisplayName("is refused by every endpoint")
+        @WithKlabisMockUser(memberId = MEMBER_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER, ids = CHILD_ID))
+        void refused(String path) throws Exception {
+            mockMvc.perform(get(path).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("is refused the CSV variant")
+        @WithKlabisMockUser(memberId = MEMBER_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER, ids = CHILD_ID))
+        void csvRefused() throws Exception {
             mockMvc.perform(get("/api/attendance-overview").accept("text/csv"))
                     .andExpect(status().isForbidden());
         }

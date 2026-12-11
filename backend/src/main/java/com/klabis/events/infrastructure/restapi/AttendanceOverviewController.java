@@ -10,6 +10,8 @@ import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.application.AttendanceOverviewQuery;
 import com.klabis.groups.traininggroup.TrainingGroupId;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.apache.commons.csv.CSVFormat;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -70,7 +72,7 @@ class AttendanceOverviewController implements AttendanceOverviewApi {
 
     @GetMapping(value = AttendanceOverviewApi.PATH_GET_ATTENDANCE_OVERVIEW, produces = "text/csv")
     public ResponseEntity<byte[]> getAttendanceOverviewAsCsv(
-            @RequestParam(required = false) Integer year,
+            @Min(2000) @Max(2100) @RequestParam(required = false) Integer year,
             @RequestParam(required = false) UUID eventTypeId,
             @RequestParam(required = false) UUID trainingGroupId,
             @RequestParam(required = false) String sort) {

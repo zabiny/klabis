@@ -113,17 +113,18 @@ public class AttendanceOverviewQuery {
                 .forEach(memberId -> counts.computeIfAbsent(memberId, id -> new Counts())
                         .add(event.participationOf(memberId))));
 
+        Predicate<MemberId> inScope = criteria.trainingGroupId() == null
+                ? memberId -> true
+                : trainingGroupOfMembers.traineesOf(criteria.trainingGroupId())::contains;
+
         Map<MemberId, MemberDto> overviewMembers = new HashMap<>(members.findActiveBetween(from, to));
         Set<MemberId> registeredOutsideActive = counts.keySet().stream()
                 .filter(memberId -> !overviewMembers.containsKey(memberId))
+                .filter(inScope)
                 .collect(Collectors.toSet());
         if (!registeredOutsideActive.isEmpty()) {
             overviewMembers.putAll(members.findByIds(registeredOutsideActive));
         }
-
-        Predicate<MemberId> inScope = criteria.trainingGroupId() == null
-                ? memberId -> true
-                : trainingGroupOfMembers.traineesOf(criteria.trainingGroupId())::contains;
 
         List<Row> rows = overviewMembers.entrySet().stream()
                 .filter(entry -> inScope.test(entry.getKey()))

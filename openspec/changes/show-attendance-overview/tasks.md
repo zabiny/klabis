@@ -19,7 +19,7 @@ Implement after `track-event-participation` is merged.
 
 ## 4. Wrap-up
 
-- [ ] 4.1 Code review of the whole change with the code-review skill; fix the findings and re-run the affected tests.
+- [x] 4.1 Code review of the whole change with the code-review skill; fix the findings and re-run the affected tests.
 - [ ] 4.2 Run the full backend and frontend suites through the GitHub checks of the pull request and confirm they are green.
 - [ ] 4.3 Add the label `BackendCompleted` to #94 and #95 once the backend part is merged.
 
