@@ -77,8 +77,8 @@ paths:
         held, 'clear' while one is (design.md D10) — a client never has to decide which action
         applies.
       security:
-        - KlabisAuth: [SYNC]
-      x-klabis-authority: SYNC_MANAGE
+        - KlabisAuth: [openid]
+      x-klabis-authority: SYSTEM_ADMINISTRATOR
       responses:
         '200':
           description: Club key state returned
@@ -110,8 +110,8 @@ paths:
         previously held key. The value is never shown back, at any point. A blank value is
         refused — discarding a key is a deliberate DELETE instead (design.md D10).
       security:
-        - KlabisAuth: [SYNC]
-      x-klabis-authority: SYNC_MANAGE
+        - KlabisAuth: [openid]
+      x-klabis-authority: SYSTEM_ADMINISTRATOR
       requestBody:
         required: true
         x-codegen-request-body-name: request
@@ -152,8 +152,8 @@ paths:
         Work needing the key stops until a new one is supplied. Discarding while no key is held
         succeeds without error (design.md D10, spec scenario "Discarding when no key is held").
       security:
-        - KlabisAuth: [SYNC]
-      x-klabis-authority: SYNC_MANAGE
+        - KlabisAuth: [openid]
+      x-klabis-authority: SYSTEM_ADMINISTRATOR
       responses:
         '204':
           description: Club key discarded (or none was held)

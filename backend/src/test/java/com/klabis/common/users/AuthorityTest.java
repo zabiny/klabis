@@ -38,7 +38,7 @@ class AuthorityTest {
                 Arguments.of(Authority.FINANCE_VIEW, TargetType.MEMBER, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.NOTIFICATIONS_MANAGE_SETTINGS, TargetType.MEMBER, EnumSet.of(GrantForm.SPECIFIC)),
                 Arguments.of(Authority.SYNC_MANAGE, TargetType.NONE, EnumSet.of(GrantForm.ALL)),
-                Arguments.of(Authority.DEVELOPER, TargetType.NONE, EnumSet.of(GrantForm.ALL))
+                Arguments.of(Authority.SYSTEM_ADMINISTRATOR, TargetType.NONE, EnumSet.of(GrantForm.ALL))
         );
     }
 
@@ -59,7 +59,7 @@ class AuthorityTest {
     }
 
     @Test
-    @DisplayName("assignable authorities are those holdable over everything, without standard ones and DEVELOPER")
+    @DisplayName("assignable authorities are those holdable over everything, without standard ones and SYSTEM_ADMINISTRATOR")
     void shouldDeriveAssignableAuthoritiesFromGrantForms() {
         var expected = EnumSet.noneOf(Authority.class);
         for (Authority authority : Authority.values()) {
@@ -68,7 +68,7 @@ class AuthorityTest {
             }
         }
         expected.removeAll(Authority.getStandardUserAuthorities());
-        expected.remove(Authority.DEVELOPER);
+        expected.remove(Authority.SYSTEM_ADMINISTRATOR);
 
         assertThat(Authority.assignableAuthorities()).isEqualTo(expected);
     }

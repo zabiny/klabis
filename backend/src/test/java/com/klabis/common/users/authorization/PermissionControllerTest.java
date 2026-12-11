@@ -118,12 +118,12 @@ class PermissionControllerTest {
 
             // When & Then — values only (the frontend localises labels); the catalogue is every
             // assignable authority (not the target user's current set) minus the standard reads
-            // and the internal-only DEVELOPER.
+            // and the internal-only SYSTEM_ADMINISTRATOR.
             mockMvc.perform(get("/api/users/{id}/permissions", USER_ID.uuid()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.updatePermissions.properties[?(@.name=='authorities')].options.inline[?(@=='MEMBERS:MANAGE')]").exists())
                     .andExpect(jsonPath("$._templates.updatePermissions.properties[?(@.name=='authorities')].options.inline[?(@=='EVENTS:MANAGE')]").exists())
-                    .andExpect(jsonPath("$._templates.updatePermissions.properties[?(@.name=='authorities')].options.inline[?(@=='DEVELOPER')]").isEmpty())
+                    .andExpect(jsonPath("$._templates.updatePermissions.properties[?(@.name=='authorities')].options.inline[?(@=='SYSTEM:ADMINISTRATOR')]").isEmpty())
                     .andExpect(jsonPath("$._templates.updatePermissions.properties[?(@.name=='authorities')].options.inline[?(@=='MEMBERS:READ')]").isEmpty())
                     .andExpect(jsonPath("$._templates.updatePermissions.properties[?(@.name=='authorities')].options.inline[?(@=='EVENTS:READ')]").isEmpty());
         }

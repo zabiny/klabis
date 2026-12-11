@@ -32,9 +32,9 @@ class RootControllerTest {
     class GetRoot {
 
         @Test
-        @WithKlabisMockUser(username = "admin", authorities = Authority.DEVELOPER)
-        @DisplayName("wraps the plain payload so contributed links are rendered: admin link for a user with DEVELOPER authority")
-        void shouldAddAdminLinkForDeveloper() throws Exception {
+        @WithKlabisMockUser(username = "admin", authorities = Authority.SYSTEM_ADMINISTRATOR)
+        @DisplayName("wraps the plain payload so contributed links are rendered: admin link for a user with SYSTEM_ADMINISTRATOR authority")
+        void shouldAddAdminLinkForSystemAdministrator() throws Exception {
             mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.admin.href").value("/admin"));
@@ -42,8 +42,8 @@ class RootControllerTest {
 
         @Test
         @WithKlabisMockUser(username = "admin", authorities = Authority.MEMBERS_MANAGE)
-        @DisplayName("omits the admin link for a user without DEVELOPER authority")
-        void shouldNotAddAdminLinkWithoutDeveloperAuthority() throws Exception {
+        @DisplayName("omits the admin link for a user without SYSTEM_ADMINISTRATOR authority")
+        void shouldNotAddAdminLinkWithoutSystemAdministratorAuthority() throws Exception {
             mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.admin").doesNotExist());

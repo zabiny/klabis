@@ -1,170 +1,57 @@
-import {renderHook} from '@testing-library/react';
+import {renderHook, waitFor} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import type {UseQueryResult} from '@tanstack/react-query';
-import type {ApiError} from '../api/authorizedFetch';
-import {type ReactNode} from 'react';
+import React, {type ReactNode} from 'react';
+import {vi} from 'vitest';
 import {useIsAdmin} from './useIsAdmin';
-import type {NavigationItem} from './useRootNavigation';
-import * as rootNavModule from './useRootNavigation';
-import {type MockedFunction, vi} from 'vitest';
+import {useRootNavigation} from './useRootNavigation';
 
-// Mock the useRootNavigation hook
-vi.mock('./useRootNavigation');
+vi.mock('../api/klabisUserManager', () => ({
+    klabisAuthUserManager: {
+        getUser: vi.fn().mockReturnValue({access_token: 'test-token', token_type: 'Bearer'}),
+    },
+}));
 
-const mockUseRootNavigation = rootNavModule.useRootNavigation as MockedFunction<
-    typeof rootNavModule.useRootNavigation
->;
+const createWrapper = () => {
+    const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
+    return ({children}: {children: ReactNode}) =>
+        React.createElement(QueryClientProvider, {client: queryClient}, children);
+};
+
+const mockRootLinks = (rels: string[]) => {
+    const body = {_links: Object.fromEntries(rels.map(rel => [rel, {href: `/api/${rel}`}]))};
+    (globalThis as Record<string, unknown>).fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => body,
+        headers: new Headers(),
+        clone: function () { return this; },
+    } as unknown as Response);
+};
 
 describe('useIsAdmin', () => {
-    let queryClient: QueryClient;
+    it('is true when the root resource has the admin link', async () => {
+        mockRootLinks(['members', 'admin']);
 
-    beforeEach(() => {
-        queryClient = new QueryClient({
-            defaultOptions: {
-                queries: {
-                    retry: false,
-                },
-            },
-        });
+        const {result} = renderHook(() => useIsAdmin(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isAdmin).toBe(true));
     });
 
-    afterEach(() => {
-        vi.clearAllMocks();
-    });
+    it('is false when the root resource has no admin link', async () => {
+        mockRootLinks(['members']);
 
-    const createWrapper = () => {
-        return ({children}: { children: ReactNode }) => (
-            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-        );
-    };
+        const {result} = renderHook(() => useIsAdmin(), {wrapper: createWrapper()});
 
-    it('should return isAdmin true when sourceEvents link exists', () => {
-        const navigationItems: NavigationItem[] = [
-            {rel: 'members', label: 'Members', href: '/members', section: 'main'},
-            {rel: 'admin', label: 'Admin dashboard', href: '/admin', section: 'admin'},
-            {rel: 'events', label: 'Events', href: '/events', section: 'main'},
-        ];
-
-        mockUseRootNavigation.mockReturnValue({
-            data: navigationItems,
-            isLoading: false,
-            isError: false,
-            error: null,
-            status: 'success',
-            fetchStatus: 'idle',
-            isFetched: true,
-            isStale: false,
-            isFetching: false,
-            isPlaceholderData: false,
-            isPending: false,
-            isRefetching: false,
-            refetch: vi.fn(),
-            failureCount: 0,
-            failureReason: null,
-            errorUpdateCount: 0,
-            errorUpdatedAt: null,
-            dataUpdatedAt: Date.now(),
-        } as unknown as UseQueryResult<NavigationItem[] | undefined, ApiError>);
-
-        const {result} = renderHook(() => useIsAdmin(), {
-            wrapper: createWrapper(),
-        });
-
-        expect(result.current.isAdmin).toBe(true);
-        expect(result.current.isLoading).toBe(false);
-    });
-
-    it('should return isAdmin false when sourceEvents link does not exist', () => {
-        const navigationItems: NavigationItem[] = [
-            {rel: 'members', label: 'Members', href: '/members', section: 'main'},
-            {rel: 'events', label: 'Events', href: '/events', section: 'main'},
-        ];
-
-        mockUseRootNavigation.mockReturnValue({
-            data: navigationItems,
-            isLoading: false,
-            isError: false,
-            error: null,
-            status: 'success',
-            fetchStatus: 'idle',
-            isFetched: true,
-            isStale: false,
-            isFetching: false,
-            isPlaceholderData: false,
-            isPending: false,
-            isRefetching: false,
-            refetch: vi.fn(),
-            failureCount: 0,
-            failureReason: null,
-            errorUpdateCount: 0,
-            errorUpdatedAt: null,
-            dataUpdatedAt: Date.now(),
-        } as unknown as UseQueryResult<NavigationItem[] | undefined, ApiError>);
-
-        const {result} = renderHook(() => useIsAdmin(), {
-            wrapper: createWrapper(),
-        });
-
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
         expect(result.current.isAdmin).toBe(false);
-        expect(result.current.isLoading).toBe(false);
     });
 
-    it('should return isLoading true when hook is loading', () => {
-        mockUseRootNavigation.mockReturnValue({
-            data: undefined,
-            isLoading: true,
-            isError: false,
-            error: null,
-            status: 'pending',
-            fetchStatus: 'fetching',
-            isFetched: false,
-            isStale: false,
-            isFetching: true,
-            isPlaceholderData: false,
-            isPending: true,
-            isRefetching: false,
-            refetch: vi.fn(),
-            failureCount: 0,
-            failureReason: null,
-            errorUpdateCount: 0,
-            errorUpdatedAt: null,
-            dataUpdatedAt: 0,
-        } as unknown as UseQueryResult<NavigationItem[] | undefined, ApiError>);
+    it('does not turn the admin link into a menu item', async () => {
+        mockRootLinks(['members', 'admin']);
 
-        const {result} = renderHook(() => useIsAdmin(), {
-            wrapper: createWrapper(),
-        });
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
 
-        expect(result.current.isLoading).toBe(true);
-    });
-
-    it('should return isAdmin false when data is empty array', () => {
-        mockUseRootNavigation.mockReturnValue({
-            data: [],
-            isLoading: false,
-            isError: false,
-            error: null,
-            status: 'success',
-            fetchStatus: 'idle',
-            isFetched: true,
-            isStale: false,
-            isFetching: false,
-            isPlaceholderData: false,
-            isPending: false,
-            isRefetching: false,
-            refetch: vi.fn(),
-            failureCount: 0,
-            failureReason: null,
-            errorUpdateCount: 0,
-            errorUpdatedAt: null,
-            dataUpdatedAt: Date.now(),
-        } as unknown as UseQueryResult<NavigationItem[] | undefined, ApiError>);
-
-        const {result} = renderHook(() => useIsAdmin(), {
-            wrapper: createWrapper(),
-        });
-
-        expect(result.current.isAdmin).toBe(false);
-        expect(result.current.isLoading).toBe(false);
+        await waitFor(() => expect(result.current.data).toBeDefined());
+        expect(result.current.data?.map(i => i.rel)).toEqual(['members']);
     });
 });

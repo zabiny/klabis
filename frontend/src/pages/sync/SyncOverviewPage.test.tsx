@@ -35,6 +35,8 @@ const attempt = (overrides?: Record<string, unknown>) => ({
     ...overrides,
 });
 
+const SYNC_OVERVIEW_LINK = {syncOverview: {href: 'http://localhost/api/sync/attempts'}};
+
 const pageData = (resourceData: HalResponse | null) =>
     makePageData({
         resourceData,
@@ -47,10 +49,10 @@ const renderPage = (items: unknown[], page = {size: 10, totalElements: items.len
         _embedded: {syncAttempts: items},
         page,
     };
-    vi.mocked(useAuthorizedQuery).mockReturnValue({
-        data: resourceData,
+    vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => ({
+        data: url === '/api' ? {_links: SYNC_OVERVIEW_LINK} : resourceData,
         error: null,
-    } as unknown as ReturnType<typeof useAuthorizedQuery>);
+    })) as unknown as typeof useAuthorizedQuery);
     vi.mocked(useHalPageData).mockReturnValue(pageData(resourceData));
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
     return render(
@@ -239,6 +241,7 @@ describe('SyncOverviewPage attention tab', () => {
             _embedded: {syncRecords: records},
         };
         vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => {
+            if (url === '/api') return {data: {_links: SYNC_OVERVIEW_LINK}, error: null};
             const data = url.includes('/sync/records') ? recordsData : attempts;
             return {
                 data,
@@ -361,8 +364,8 @@ describe('SyncOverviewPage settings tab', () => {
     });
 
     const renderWithSettings = (
-        {state = clubKeyState(false), attention = true, rootLinks = {orisClubKey: {href: clubKeyUrl}}, initialEntry = '/sync/attempts?tab=settings'}:
-            {state?: unknown; attention?: boolean; rootLinks?: Record<string, unknown>; initialEntry?: string} = {}) => {
+        {state = clubKeyState(false), attention = true, rootLinks = {...SYNC_OVERVIEW_LINK, orisClubKey: {href: clubKeyUrl}}, initialEntry = '/sync/attempts?tab=settings', pageError = null}:
+            {state?: unknown; attention?: boolean; rootLinks?: Record<string, unknown>; initialEntry?: string; pageError?: Error | null} = {}) => {
         const attempts: HalResponse = {
             _links: {
                 self: {href: 'http://localhost/api/sync/attempts'},
@@ -377,7 +380,9 @@ describe('SyncOverviewPage settings tab', () => {
             if (url.includes('/sync/records')) return {data: {_links: {}, _embedded: {syncRecords: []}}, error: null};
             return {data: attempts, error: null};
         }) as unknown as typeof useAuthorizedQuery);
-        vi.mocked(useHalPageData).mockReturnValue(pageData(attempts));
+        vi.mocked(useHalPageData).mockReturnValue(pageError
+            ? makePageData({error: pageError})
+            : pageData(attempts));
         const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
         return render(
             <QueryClientProvider client={queryClient}>
@@ -406,7 +411,7 @@ describe('SyncOverviewPage settings tab', () => {
     });
 
     it('does not offer the settings tab without the orisClubKey root link', () => {
-        renderWithSettings({rootLinks: {}, initialEntry: '/sync/attempts'});
+        renderWithSettings({rootLinks: SYNC_OVERVIEW_LINK, initialEntry: '/sync/attempts'});
 
         expect(screen.queryByRole('tab', {name: 'Nastavení synchronizace'})).not.toBeInTheDocument();
     });
@@ -418,7 +423,7 @@ describe('SyncOverviewPage settings tab', () => {
     });
 
     it('falls back to the default tab when settings is requested but unavailable', () => {
-        renderWithSettings({rootLinks: {}, initialEntry: '/sync/attempts?tab=settings'});
+        renderWithSettings({rootLinks: SYNC_OVERVIEW_LINK, initialEntry: '/sync/attempts?tab=settings'});
 
         expect(screen.getByRole('tab', {name: 'Vyžaduje pozornost'})).toHaveAttribute('aria-selected', 'true');
     });
@@ -463,5 +468,22 @@ describe('SyncOverviewPage settings tab', () => {
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Nastavení synchronizace'})).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('shows only the settings tab to a system administrator without the sync permission', () => {
+        renderWithSettings({rootLinks: {orisClubKey: {href: clubKeyUrl}}, initialEntry: '/sync/attempts'});
+
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        expect(screen.queryByRole('columnheader', {name: 'Kdy'})).not.toBeInTheDocument();
+        expect(screen.getByText('Klíč klubu ORIS')).toBeInTheDocument();
+        const requested = vi.mocked(useAuthorizedQuery).mock.calls.map(c => String(c[0]));
+        expect(requested.some(url => url.includes('/sync/'))).toBe(false);
+    });
+
+    it('shows the forbidden page to a user with neither the sync nor the system administrator link', () => {
+        renderWithSettings({rootLinks: {}, initialEntry: '/sync/attempts', pageError: Object.assign(new Error('Forbidden'), {status: 403})});
+
+        expect(screen.getByRole('heading', {level: 1, name: '403'})).toBeInTheDocument();
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     });
 });

@@ -15,6 +15,10 @@ vi.mock('../hooks/useRootNavigation', () => ({
     useRootLinkHref: vi.fn().mockReturnValue({data: undefined}),
 }))
 
+vi.mock('../hooks/useIsAdmin', () => ({
+    useIsAdmin: () => ({isAdmin: false, isLoading: false}),
+}))
+
 // Mock useAuth hook
 vi.mock('../contexts/AuthContext2', async () => {
     const actual = await vi.importActual('../contexts/AuthContext2')

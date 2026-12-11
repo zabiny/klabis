@@ -173,7 +173,7 @@
     GROUPS_INVITATIONS("GROUPS:INVITATIONS", TargetType.GROUP, GrantForm.SPECIFIC),
     FINANCE_MANAGE("FINANCE:MANAGE", TargetType.NONE, GrantForm.ALL),
     SYNC_MANAGE("SYNC:MANAGE", TargetType.NONE, GrantForm.ALL),
-    DEVELOPER("DEVELOPER", TargetType.NONE, GrantForm.ALL);
+    SYSTEM_ADMINISTRATOR("SYSTEM:ADMINISTRATOR", TargetType.NONE, GrantForm.ALL);
 
     public String getValue();                       // "MEMBERS:MANAGE"
     public TargetType getTargetType();
@@ -193,7 +193,7 @@
         dřívější „globální“ oprávnění. Jen tyto autority může mít uživatel přidělené přímo
         (<code>grantableOverAll()</code>); <code>UserPermissions</code> jinou odmítne výjimkou
         <code>AuthorityNotGrantableOverAllException</code> (HTTP 400). Dialog oprávnění nabízí
-        <code>assignableAuthorities()</code> — totéž bez standardních autorit a <code>DEVELOPER</code>.</dd>
+        <code>assignableAuthorities()</code> — totéž bez standardních autorit a <code>SYSTEM_ADMINISTRATOR</code>.</dd>
 
     <dt>GrantForm.SPECIFIC</dt>
     <dd>Autoritu lze držet <em>nad konkrétními cíli</em>, odvozenými ze vztahu (<code>holdableOverTargets()</code>).

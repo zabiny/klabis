@@ -4,6 +4,7 @@ import {toHref} from '../api/hateoas';
 import {useAuthorizedQuery} from "./useAuthorizedFetch.ts";
 import {labels} from '../localization';
 import {useIsAuthReady} from './useIsAuthReady';
+import {SYNC_OVERVIEW_ROUTE} from '../pages/sync/syncRoutes';
 import {NOTIFICATION_SETTINGS_ROUTE} from '../pages/notifications/settingsRoutes';
 
 /**
@@ -17,10 +18,11 @@ export interface NavigationItem {
     section: 'main' | 'admin' | 'personal';
 }
 
-const ADMIN_RELS = new Set(['admin', 'training-groups', 'legalGuardianGroups', 'membership-fees', 'syncOverview', 'tags', 'attendanceOverview']);
+const ADMIN_RELS = new Set(['training-groups', 'legalGuardianGroups', 'membership-fees', 'syncOverview', 'tags', 'attendanceOverview']);
 
 export const EVENT_SETTINGS_TAB_RELS = ['disciplines', 'event-types', 'category-presets'] as const;
 const EVENT_SETTINGS_REL = 'event-settings';
+const SYNC_OVERVIEW_REL = 'syncOverview';
 
 const PERSONAL_RELS = new Set(['profile']);
 
@@ -34,7 +36,7 @@ function sectionOf(rel: string): NavigationItem['section'] {
 const ROUTE_OVERRIDES: Record<string, string> = {settings: NOTIFICATION_SETTINGS_ROUTE};
 const NOT_IN_BOTTOM_NAV = new Set(['settings']);
 
-const SYSTEM_RELS = new Set(['self', 'curies', 'orisClubKey']);
+const SYSTEM_RELS = new Set(['self', 'curies', 'orisClubKey', 'admin']);
 const NOTIFICATION_RELS = new Set(['notificationFeed', 'unreadNotificationCount']);
 const isEventSettingsTabRel = (rel: string) => (EVENT_SETTINGS_TAB_RELS as readonly string[]).includes(rel);
 
@@ -87,6 +89,15 @@ function convertItems(response: HalResponse): NavigationItem[] {
             });
         }
     });
+
+    if (!hasLink(response, SYNC_OVERVIEW_REL) && hasLink(response, 'orisClubKey')) {
+        result.push({
+            href: SYNC_OVERVIEW_ROUTE,
+            label: navLabels[SYNC_OVERVIEW_REL],
+            rel: SYNC_OVERVIEW_REL,
+            section: 'admin',
+        });
+    }
 
     return result;
 }

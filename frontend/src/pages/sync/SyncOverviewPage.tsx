@@ -2,7 +2,7 @@ import {type ReactElement, useMemo} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
 import {KlabisTableWithQuery, TableCell} from '../../components/KlabisTable';
-import {Button, Card, TabButton} from '../../components/UI';
+import {Button, Card, Skeleton, TabButton} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
@@ -144,18 +144,18 @@ const ClubKeySection = ({href}: {href: string}): ReactElement => {
 
 type TabId = 'attention' | 'attempts' | 'settings';
 
-const SyncOverviewContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
+const SyncOverviewContent = ({resourceData}: {resourceData?: HalResponse}): ReactElement => {
     const [searchParams, setSearchParams] = useSearchParams();
     const {data: root} = useRootResource();
 
-    const attentionLink = resourceData._links?.recordsNeedingAttention;
+    const attentionLink = resourceData?._links?.recordsNeedingAttention;
     const attentionHref = attentionLink ? toHref(attentionLink) : undefined;
     const clubKeyLink = root?._links?.orisClubKey;
     const clubKeyHref = clubKeyLink ? toHref(clubKeyLink) : undefined;
 
     const tabs: {id: TabId; label: string}[] = [
         ...(attentionHref ? [{id: 'attention' as const, label: labels.syncOverview.tabAttention}] : []),
-        {id: 'attempts', label: labels.syncOverview.tabAttempts},
+        ...(resourceData ? [{id: 'attempts' as const, label: labels.syncOverview.tabAttempts}] : []),
         ...(clubKeyHref ? [{id: 'settings' as const, label: labels.syncOverview.tabSettings}] : []),
     ];
 
@@ -192,8 +192,20 @@ const SyncOverviewContent = ({resourceData}: {resourceData: HalResponse}): React
     );
 };
 
-export const SyncOverviewPage = (): ReactElement => (
-    <HalPageGate>
-        {(resourceData) => <SyncOverviewContent resourceData={resourceData}/>}
-    </HalPageGate>
-);
+export const SyncOverviewPage = (): ReactElement => {
+    const {data: root} = useRootResource();
+
+    if (!root) {
+        return <Skeleton/>;
+    }
+
+    if (!root._links?.syncOverview && root._links?.orisClubKey) {
+        return <SyncOverviewContent/>;
+    }
+
+    return (
+        <HalPageGate>
+            {(resourceData) => <SyncOverviewContent resourceData={resourceData}/>}
+        </HalPageGate>
+    );
+};

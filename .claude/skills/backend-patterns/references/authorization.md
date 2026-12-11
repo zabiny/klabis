@@ -29,7 +29,7 @@ SYNC_MANAGE("SYNC:MANAGE", TargetType.NONE, GrantForm.ALL),
 - `targetType` (`common.authorization.TargetType`): `MEMBER`, `EVENT`, or `NONE` (not about a target).
 - `grantForms` (`GrantForm`): `ALL` = may be held over everything, i.e. be a user's direct authority
   (`Authority.grantableOverAll()`; the permissions dialog offers `Authority.assignableAuthorities()`, which drops
-  the standard authorities and `DEVELOPER`); `SPECIFIC` = may come from a relationship (`Authority.holdableOverTargets()`; the free-group delegation filters it
+  the standard authorities and `SYSTEM_ADMINISTRATOR`); `SPECIFIC` = may come from a relationship (`Authority.holdableOverTargets()`; the free-group delegation filters it
   further to MEMBER-typed ones).
   An `{ALL}`-only authority is an administrator authority and can never be delegated. `UserPermissions` rejects
   a direct authority without `ALL` (`AuthorityNotGrantableOverAllException`, HTTP 400), so a `{SPECIFIC}`-only

@@ -1,4 +1,5 @@
 import {NotificationFeedPage} from './pages/notifications/NotificationFeedPage';
+import {SYNC_OVERVIEW_ROUTE} from './pages/sync/syncRoutes';
 import {NOTIFICATION_SETTINGS_ROUTE} from './pages/notifications/settingsRoutes';
 import {SettingsPage} from './pages/notifications/SettingsPage';
 import {useEffect} from 'react';
@@ -13,7 +14,6 @@ import {useAdminMode} from "./contexts/adminModeContext.ts";
 import ErrorFallback from './components/ErrorFallback';
 import {GenericHalPage} from "./pages/GenericHalPage.tsx";
 import HomePage from "./pages/HomePage.tsx";
-import AdminDashboardPage from "./pages/admin/AdminDashboardPage.tsx";
 import CalendarPage from "./pages/calendar/CalendarPage.tsx";
 import CalendarItemDetailPage from "./pages/calendar/CalendarItemDetailPage.tsx";
 import {SandplacePage} from "./pages/HalNavigatorPage.tsx";
@@ -102,7 +102,6 @@ function App() {
                         }>
                             {/* Vždy povolené trasy */}
                             <Route path="/sandplace" element={<SandplacePage/>}/>
-                            <Route path="/admin" element={<AdminDashboardPage/>}/>
 
                             {/* Trasy zakázané v admin módu */}
                             <Route element={<AdminModeAwareRoute allowedInAdminMode={false} />}>
@@ -129,7 +128,7 @@ function App() {
                                 <Route path="/legal-guardian-groups" element={<LegalGuardianGroupsPage/>}/>
                                 <Route path="/legal-guardian-groups/:id" element={<LegalGuardianGroupDetailPage/>}/>
                                 {eventSettingsRoutes}
-                                <Route path="/sync/attempts" element={<SyncOverviewPage/>}/>
+                                <Route path={SYNC_OVERVIEW_ROUTE} element={<SyncOverviewPage/>}/>
                                 <Route path="/attendance-overview" element={<AttendanceOverviewPage/>}/>
                                 <Route path="/tags" element={<TagsPage/>}/>
                                 <Route path="/notifications" element={<NotificationFeedPage/>}/>
