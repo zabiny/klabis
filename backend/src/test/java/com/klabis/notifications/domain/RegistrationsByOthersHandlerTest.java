@@ -54,6 +54,26 @@ class RegistrationsByOthersHandlerTest {
     }
 
     @Test
+    @DisplayName("a copy for a guardian keeps the registration details and the member as addressee")
+    void copyForGuardianKeepsDetails() {
+        UserId guardian = UserId.newId();
+        RegistrationByOthersNotification original = handler
+                .onUnregistered(member, trainer, Set.of(), event, "Oblastní žebříček", "Akce je plná", NOW)
+                .orElseThrow();
+
+        RegistrationByOthersNotification copy = (RegistrationByOthersNotification) original.copyFor(guardian);
+
+        assertThat(copy.getRecipient()).isEqualTo(guardian);
+        assertThat(copy.addressee()).isEqualTo(member.toUserId());
+        assertThat(copy.getOccurredAt()).isEqualTo(NOW);
+        assertThat(copy.getChange()).isEqualTo(Change.UNREGISTERED);
+        assertThat(copy.getEvent()).isEqualTo(event);
+        assertThat(copy.getEventName()).isEqualTo("Oblastní žebříček");
+        assertThat(copy.getActor()).isEqualTo(trainer);
+        assertThat(copy.getReason()).isEqualTo("Akce je plná");
+    }
+
+    @Test
     @DisplayName("a blank reason is dropped")
     void blankReasonDropped() {
         assertThat(handler.onUnregistered(member, trainer, Set.of(), event, "Žebříček", "  ", NOW))
