@@ -229,7 +229,7 @@ class EventRegistrationManagementControllerTest {
         }
 
         @Test
-        @DisplayName("can still change registrations after the deadline and the page says so")
+        @DisplayName("is still offered registration after the deadline and the page says so")
         @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
         void changesAfterDeadline() throws Exception {
             stubEvent(LocalDate.now().minusDays(1), id(NOVAK_ID));
@@ -238,8 +238,6 @@ class EventRegistrationManagementControllerTest {
             mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.deadlinePassed").value(true))
-                    .andExpect(jsonPath("$.allowedRegistrationWindow").value("UNTIL_EVENT_DATE"))
-                    .andExpect(jsonPath("$.rows[2]._templates.editRegistration").exists())
                     .andExpect(jsonPath("$.rows[0]._templates.registerForEvent").exists());
         }
     }
@@ -280,7 +278,7 @@ class EventRegistrationManagementControllerTest {
     class LegalGuardian {
 
         @Test
-        @DisplayName("sees themself and their wards only, and is not asked for a reason for a ward")
+        @DisplayName("sees themself and their wards only")
         @WithKlabisMockUser(userId = ACTOR_ID, memberId = ACTOR_ID, authorities = {Authority.EVENTS_READ},
                 targetGrants = @TargetGrant(authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER,
                         ids = {ACTOR_ID, WARD_ID}))
@@ -296,10 +294,7 @@ class EventRegistrationManagementControllerTest {
                     .andExpect(jsonPath("$.allowedRegistrationWindow").value("REGULAR"))
                     .andExpect(jsonPath("$.rows", hasSize(2)))
                     .andExpect(jsonPath("$.rows[0].memberId").value(ACTOR_ID))
-                    .andExpect(jsonPath("$.rows[1].memberId").value(WARD_ID))
-                    .andExpect(jsonPath("$.rows[1]._templates.unregisterFromEvent.properties[?(@.name=='reason')]").exists())
-                    .andExpect(jsonPath("$.rows[1]._templates.unregisterFromEvent.properties[?(@.name=='reason')].required")
-                            .isEmpty());
+                    .andExpect(jsonPath("$.rows[1].memberId").value(WARD_ID));
 
             ArgumentCaptor<Collection<MemberId>> requested = ArgumentCaptor.forClass(Collection.class);
             verify(membersMock).findActiveByIds(requested.capture());

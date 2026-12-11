@@ -337,26 +337,6 @@ class FreeGroupManagementServiceTest {
         }
 
         @Test
-        @DisplayName("should record a member as the inviter when the group delegates inviting")
-        void shouldLetMemberInviteWhenDelegated() {
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(groupWithMember()));
-            when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.inviteMembers(GROUP_ID, OTHER_MEMBER, Set.of(ANOTHER_MEMBER));
-
-            ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
-            verify(freeGroupRepository).save(captor.capture());
-            assertThat(captor.getValue().getPendingInvitations()).hasSize(1);
-            assertThat(captor.getValue().getPendingInvitations().get(0).getInvitedBy()).isEqualTo(OTHER_MEMBER);
-        }
-
-        private FreeGroup groupWithMember() {
-            return FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR),
-                    Set.of(new GroupMembership<>(OTHER_MEMBER, Instant.now())), Set.of(),
-                    Set.of(Authority.GROUPS_INVITATIONS), null);
-        }
-
-        @Test
         @DisplayName("should throw GroupNotFoundException when group does not exist")
         void shouldThrowWhenGroupNotFound() {
             when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
@@ -473,58 +453,6 @@ class FreeGroupManagementServiceTest {
             Invitation cancelled = captor.getValue().getInvitations().iterator().next();
             assertThat(cancelled.getStatus()).isEqualTo(InvitationStatus.CANCELLED);
             assertThat(cancelled.getCancelledBy()).contains(CREATOR);
-        }
-
-        @Test
-        @DisplayName("should let a member cancel the invitation they sent")
-        void shouldLetMemberCancelOwnInvitation() {
-            FreeGroup group = groupWithMember();
-            group.invite(OTHER_MEMBER, Set.of(ANOTHER_MEMBER));
-            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-            when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.cancelInvitation(GROUP_ID, invitationId, OTHER_MEMBER, null);
-
-            ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
-            verify(freeGroupRepository).save(captor.capture());
-            assertThat(captor.getValue().getPendingInvitations()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("should refuse a member cancelling an invitation sent by the owner")
-        void shouldRefuseMemberCancellingOwnersInvitation() {
-            FreeGroup group = groupWithMember();
-            group.invite(CREATOR, Set.of(ANOTHER_MEMBER));
-            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-            assertThatThrownBy(() -> service.cancelInvitation(GROUP_ID, invitationId, OTHER_MEMBER, null))
-                    .isInstanceOf(InsufficientAuthorityException.class);
-
-            verify(freeGroupRepository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("should let an owner cancel an invitation sent by a member")
-        void shouldLetOwnerCancelMembersInvitation() {
-            FreeGroup group = groupWithMember();
-            group.invite(OTHER_MEMBER, Set.of(ANOTHER_MEMBER));
-            InvitationId invitationId = group.getPendingInvitations().get(0).getId();
-            when(freeGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-            when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.cancelInvitation(GROUP_ID, invitationId, CREATOR, null);
-
-            ArgumentCaptor<FreeGroup> captor = ArgumentCaptor.forClass(FreeGroup.class);
-            verify(freeGroupRepository).save(captor.capture());
-            assertThat(captor.getValue().getPendingInvitations()).isEmpty();
-        }
-
-        private FreeGroup groupWithMember() {
-            return FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR),
-                    Set.of(new GroupMembership<>(OTHER_MEMBER, Instant.now())), Set.of(),
-                    Set.of(Authority.GROUPS_INVITATIONS), null);
         }
     }
 

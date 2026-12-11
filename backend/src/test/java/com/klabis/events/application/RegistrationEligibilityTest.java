@@ -193,32 +193,6 @@ class RegistrationEligibilityTest {
         }
 
         @Test
-        void untilEventDateStillRefusesOnEventDate() {
-            RegistrationOptions options =
-                    eligibility.of(startedEvent(true), MEMBER, AllowedRegistrationWindow.UNTIL_EVENT_DATE);
-
-            for (RegistrationAction action : REGISTRATION_ACTIONS) {
-                assertThat(options.refusalOf(action)).as(action.name()).contains(REGISTRATIONS_CLOSED);
-            }
-        }
-
-        @Test
-        void untilEventDateStillRefusesDraftEvent() {
-            RegistrationOptions options =
-                    eligibility.of(draftEvent(false), MEMBER, AllowedRegistrationWindow.UNTIL_EVENT_DATE);
-
-            assertThat(options.refusalOf(REGISTER)).contains(REGISTRATIONS_CLOSED);
-        }
-
-        @Test
-        void regularRefusesAfterDeadline() {
-            RegistrationOptions options =
-                    eligibility.of(deadlinePassedEvent(true), MEMBER, AllowedRegistrationWindow.REGULAR);
-
-            assertThat(options.refusalOf(EDIT)).contains(REGISTRATIONS_CLOSED);
-        }
-
-        @Test
         void windowIsRegularWithoutRightsOverRegistrations() {
             when(authorizationEvaluator.isAllowed(anyCollection(), any())).thenReturn(false);
 

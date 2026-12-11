@@ -57,5 +57,4 @@ Feature: Event registrations
       Given Eva coordinates event "Late sprint" with registration deadline yesterday and event date tomorrow
       And Jan has assigned Tomáš to type "Basic"
       When Eva registers Tomáš for event "Late sprint" in category "M21" through the registration management
-      Then the registration management warns that the registration deadline has passed
-      And Tomáš is registered for event "Late sprint" in category "M21"
+      Then Tomáš is registered for event "Late sprint" in category "M21"

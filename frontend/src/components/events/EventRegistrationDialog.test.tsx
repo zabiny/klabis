@@ -181,21 +181,13 @@ describe('EventRegistrationDialog', () => {
             }
         };
 
-        it('warns on the new registration form when all deadlines have passed', async () => {
+        it.each([
+            ['new registration', PREFILL_URL, prefillData, undefined],
+            ['edit', EDIT_URL, editInitialData, {registration: {href: EDIT_URL}}],
+        ] as const)('warns on the %s form when all deadlines have passed', async (_name, url, data, options) => {
             await withSystemTime('2026-03-20', async () => {
-                mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData()));
-                renderDialog();
-
-                await vi.waitFor(() => {
-                    expect(screen.getByText(labels.events.registrationModal.deadlinePassedWarning)).toBeInTheDocument();
-                });
-            });
-        });
-
-        it('warns on the edit form when all deadlines have passed', async () => {
-            await withSystemTime('2026-03-20', async () => {
-                mockRoutes((url) => url === EDIT_URL ? jsonOk(editInitialData()) : jsonOk(eventData()));
-                renderDialog({registration: {href: EDIT_URL}});
+                mockRoutes((u) => u === url ? jsonOk(data()) : jsonOk(eventData()));
+                renderDialog(options);
 
                 await vi.waitFor(() => {
                     expect(screen.getByText(labels.events.registrationModal.deadlinePassedWarning)).toBeInTheDocument();

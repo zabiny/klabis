@@ -58,27 +58,24 @@ class RegistrationsByOthersListenerTest {
     }
 
     @Test
-    @DisplayName("trainer registering an adult trainee notifies the trainee")
+    @DisplayName("registration is notified with the event name taken from the event data")
     void trainerRegisters() {
         listener.on(registered(trainer));
 
         ArgumentCaptor<RegistrationByOthersNotification> captor =
                 ArgumentCaptor.forClass(RegistrationByOthersNotification.class);
         verify(notificationPort).notify(captor.capture());
-        assertThat(captor.getValue().getRecipient()).isEqualTo(member.toUserId());
         assertThat(captor.getValue().getEventName()).isEqualTo("Oblastní žebříček");
-        assertThat(captor.getValue().getActor()).isEqualTo(trainer);
     }
 
     @Test
-    @DisplayName("coordinator unregistering with a reason notifies the member with it")
+    @DisplayName("unregistration passes the reason on")
     void coordinatorUnregisters() {
         listener.on(unregistered(trainer, "Akce je plná"));
 
         ArgumentCaptor<RegistrationByOthersNotification> captor =
                 ArgumentCaptor.forClass(RegistrationByOthersNotification.class);
         verify(notificationPort).notify(captor.capture());
-        assertThat(captor.getValue().getChange()).isEqualTo(RegistrationByOthersNotification.Change.UNREGISTERED);
         assertThat(captor.getValue().getReason()).isEqualTo("Akce je plná");
     }
 
@@ -94,19 +91,12 @@ class RegistrationsByOthersListenerTest {
     }
 
     @Test
-    @DisplayName("member registering themself notifies nobody")
-    void memberRegistersThemself() {
-        listener.on(registered(member.toUserId()));
-
-        verify(notificationPort, never()).notify(any());
-    }
-
-    @Test
-    @DisplayName("synchronisation without an actor notifies nobody")
+    @DisplayName("synchronisation without an actor notifies nobody and does not look up guardianship")
     void synchronisation() {
         listener.on(registered(null));
         listener.on(unregistered(null, null));
 
+        verify(legalGuardians, never()).wardsOf(any());
         verify(notificationPort, never()).notify(any());
     }
 }

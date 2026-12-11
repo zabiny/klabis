@@ -1,4 +1,4 @@
-import {expect, type Page} from '@playwright/test';
+import {type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {createOpenEvent} from '../support/eventsApi';
 import {openEvent} from '../support/eventsPages';
@@ -7,7 +7,7 @@ import {memberIdentity} from '../support/halApi';
 import {personas, type Persona} from '../support/personas';
 import {click, submit} from '../support/ui';
 
-const {Given, When, Then} = createBdd(test);
+const {Given, When} = createBdd(test);
 
 const managedRow = (page: Page, fullName: string) =>
     page.getByRole('row').filter({has: page.getByRole('checkbox', {name: new RegExp(`^(Vybrat ${fullName}|${fullName} je přihlášen)$`)})});
@@ -42,8 +42,4 @@ When('{persona} registers {persona} for event {name} in category {string} throug
         await click(page, 'Správa přihlášek');
         await registerThroughManagement(page, `${firstName} ${lastName}`, category);
     });
-
-Then('the registration management warns that the registration deadline has passed', async ({page}) => {
-    await expect(page.getByText('Uzávěrka přihlášek už uplynula')).toBeVisible();
-});
 

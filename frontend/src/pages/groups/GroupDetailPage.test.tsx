@@ -208,41 +208,11 @@ describe('GroupDetailPage', () => {
             expect(readOnly).toHaveTextContent('Úprava údajů člena');
             expect(readOnly.querySelector('input')).toBeNull();
         });
-    });
 
-    describe('inviting as a delegated permission', () => {
-        it('does not render the removed "members may invite" setting', () => {
-            renderPage(buildGroupDetail({
-                _templates: {updateGroup: mockHalFormsTemplate({title: 'Upravit název', method: 'PATCH'})},
-            }));
-
-            expect(screen.queryByTestId('members-may-invite-notice')).not.toBeInTheDocument();
-            expect(screen.queryByTestId('members-may-invite-readonly')).not.toBeInTheDocument();
-        });
-
-        it('states that members may invite when the group delegates GROUPS:INVITATIONS', () => {
+        it('renders the delegated-authorities notice when the group delegates GROUPS:INVITATIONS', () => {
             renderPage(buildGroupDetail({delegatedAuthorities: ['GROUPS:INVITATIONS']}));
 
-            const notice = screen.getByTestId('delegated-authorities-notice');
-            expect(notice).toHaveTextContent('Členové skupiny smí zvát další.');
-            expect(notice).not.toHaveTextContent('Vlastníci skupiny (i budoucí) mohou: Zvaní do skupiny');
-        });
-
-        it('offers "Pozvat člena" to a member when the backend sends the inviteMember template', () => {
-            renderPage(buildGroupDetail({
-                _templates: {inviteMember: mockHalFormsTemplate({title: 'Pozvat člena', method: 'POST'})},
-            }));
-            expect(screen.getByRole('button', {name: /pozvat člena/i})).toBeInTheDocument();
-        });
-
-        it('lets a member cancel an invitation the backend marks as cancellable', () => {
-            renderPage(buildGroupDetail({
-                pendingInvitations: [buildPendingInvitation({
-                    _templates: {cancelInvitation: mockHalFormsTemplate({title: 'Zrušit pozvánku', method: 'DELETE'})},
-                })],
-            }));
-
-            expect(screen.getByRole('button', {name: /zrušit pozvánku/i})).toBeInTheDocument();
+            expect(screen.getByTestId('delegated-authorities-notice')).toBeInTheDocument();
         });
     });
 

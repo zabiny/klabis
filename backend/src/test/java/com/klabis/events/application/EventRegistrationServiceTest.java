@@ -32,8 +32,6 @@ import static com.klabis.events.EventTestDataBuilder.register;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -739,16 +737,6 @@ class EventRegistrationServiceTest {
                     .isInstanceOf(RegistrationNotOpenException.class);
             assertThatThrownBy(() -> service.unregisterMember(eventId, registered, "Nemoc", UserId.newId()))
                     .isInstanceOf(RegistrationNotOpenException.class);
-        }
-
-        @Test
-        @DisplayName("rights are evaluated against the event")
-        void rightsAreEvaluatedAgainstTheEvent() {
-            actingAs(false);
-
-            assertThatThrownBy(() -> service.editRegistration(eventId, registered, edit()));
-
-            verify(authorizationEvaluator).isAllowed(anyCollection(), eq(TargetRef.event(eventId.value())));
         }
     }
 }

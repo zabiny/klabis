@@ -104,31 +104,20 @@ class FreeGroupTest {
             assertThat(group.delegatedAuthorities()).containsExactly(Authority.MEMBERS_EDIT_PROFILE);
         }
 
-        @Test
-        @DisplayName("should delegate registration management when chosen at creation")
-        void shouldDelegateRegistrationManagement() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(
-                    "Delegating", CREATOR, Set.of(Authority.EVENTS_REGISTER_MEMBER)));
-
-            assertThat(group.delegatedAuthorities()).containsExactly(Authority.EVENTS_REGISTER_MEMBER);
+        static Stream<Arguments> delegations() {
+            return Stream.of(
+                    Arguments.of("registration management", Set.of(Authority.EVENTS_REGISTER_MEMBER), false),
+                    Arguments.of("inviting", Set.of(Authority.GROUPS_INVITATIONS), true),
+                    Arguments.of("nothing", Set.<Authority>of(), false));
         }
 
-        @Test
-        @DisplayName("should delegate inviting when chosen at creation")
-        void shouldDelegateInvitations() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(
-                    "Open", CREATOR, Set.of(Authority.GROUPS_INVITATIONS)));
+        @ParameterizedTest(name = "chosen at creation: {0}")
+        @MethodSource("delegations")
+        void shouldDelegateWhatWasChosenAtCreation(String description, Set<Authority> delegated, boolean delegatesInvitations) {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Delegating", CREATOR, delegated));
 
-            assertThat(group.delegatedAuthorities()).containsExactly(Authority.GROUPS_INVITATIONS);
-            assertThat(group.delegatesInvitations()).isTrue();
-        }
-
-        @Test
-        @DisplayName("should not delegate inviting by default")
-        void shouldNotDelegateInvitationsByDefault() {
-            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Closed", CREATOR, Set.of()));
-
-            assertThat(group.delegatesInvitations()).isFalse();
+            assertThat(group.delegatedAuthorities()).containsExactlyInAnyOrderElementsOf(delegated);
+            assertThat(group.delegatesInvitations()).isEqualTo(delegatesInvitations);
         }
 
         @Test
@@ -549,6 +538,21 @@ class FreeGroupTest {
             assertThat(pending.get(0).getInvitedMember()).isEqualTo(OTHER_MEMBER);
             assertThat(pending.get(0).getInvitedBy()).isEqualTo(CREATOR);
             assertThat(pending.get(0).getStatus()).isEqualTo(InvitationStatus.PENDING);
+        }
+
+        @Test
+        @DisplayName("should record a member as the inviter when the group delegates inviting")
+        void shouldRecordMemberAsInviterWhenDelegated() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup(
+                    "Open", CREATOR, Set.of(Authority.GROUPS_INVITATIONS)));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+
+            group.invite(OTHER_MEMBER, Set.of(ANOTHER_MEMBER));
+
+            assertThat(group.getPendingInvitations()).singleElement().satisfies(invitation -> {
+                assertThat(invitation.getInvitedMember()).isEqualTo(ANOTHER_MEMBER);
+                assertThat(invitation.getInvitedBy()).isEqualTo(OTHER_MEMBER);
+            });
         }
 
         @Test

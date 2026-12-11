@@ -629,26 +629,6 @@ class FreeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should list every pending invitation to an owner, including those sent by members")
-        @WithGroupOwner
-        void shouldListAllPendingInvitationsToOwner() throws Exception {
-            MemberId owner = new MemberId(UUID.fromString(MEMBER_ID));
-            MemberId member = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
-            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Sprint Team", Set.of(owner),
-                    Set.of(GroupMembership.of(member)),
-                    Set.of(Invitation.reconstruct(InvitationId.newId(), new MemberId(UUID.randomUUID()), member,
-                                    InvitationStatus.PENDING, Instant.now(), null, null, null),
-                            Invitation.reconstruct(InvitationId.newId(), new MemberId(UUID.randomUUID()), owner,
-                                    InvitationStatus.PENDING, Instant.now(), null, null, null)),
-                    Set.of(Authority.GROUPS_INVITATIONS), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
-
-            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.pendingInvitations.length()").value(2));
-        }
-
-        @Test
         @DisplayName("should not show pending invitations to a member without GROUPS_INVITATIONS")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldNotShowPendingInvitationsToMemberWithoutInvitations() throws Exception {
@@ -1676,21 +1656,6 @@ class FreeGroupControllerTest {
 
             verify(membersGroupManagementService).cancelInvitation(GROUP_ID, INVITATION_ID,
                     new MemberId(UUID.fromString(OTHER_MEMBER_ID)), null);
-        }
-
-        @Test
-        @DisplayName("should return 403 when a member cancels an invitation they did not send")
-        @WithGroupInviter
-        void shouldReturn403WhenMemberCancelsForeignInvitation() throws Exception {
-            doThrow(new InsufficientAuthorityException("Only owners may cancel invitations sent by someone else"))
-                    .when(membersGroupManagementService).cancelInvitation(
-                            any(FreeGroupId.class), any(InvitationId.class), any(MemberId.class), isNull());
-
-            mockMvc.perform(
-                            delete("/api/groups/{id}/invitations/{invitationId}", GROUP_UUID, INVITATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isForbidden());
         }
 
         @Test

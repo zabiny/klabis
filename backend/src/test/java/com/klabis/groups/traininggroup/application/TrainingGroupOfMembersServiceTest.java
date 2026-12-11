@@ -1,49 +1,49 @@
-package com.klabis.groups.traininggroup;
+package com.klabis.groups.traininggroup.application;
 
-import com.klabis.CleanupTestData;
-import com.klabis.TestApplicationConfiguration;
-import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers;
+import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
+import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ActiveProfiles;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestApplicationConfiguration.class)
-@CleanupTestData
+@ExtendWith(MockitoExtension.class)
 @DisplayName("Training group of members")
-class TrainingGroupOfMembersIntegrationTest {
+class TrainingGroupOfMembersServiceTest {
 
-    @Autowired
-    private TrainingGroupOfMembers trainingGroupOfMembers;
-
-    @Autowired
+    @Mock
     private TrainingGroupRepository groups;
+
+    private TrainingGroupOfMembersService service;
 
     private static MemberId newMemberId() {
         return new MemberId(UUID.randomUUID());
     }
 
-    private TrainingGroup givenGroup(String name, int minAge, int maxAge, MemberId... trainees) {
+    private static TrainingGroup group(String name, int minAge, int maxAge, MemberId... trainees) {
         TrainingGroup group = TrainingGroup.create(
                 new TrainingGroup.CreateTrainingGroup(name, newMemberId(), new AgeRange(minAge, maxAge)));
         for (MemberId trainee : trainees) {
             group.addTrainee(trainee, PlacementKind.MANUAL_ADD, null);
         }
-        group.clearDomainEvents();
-        return groups.save(group);
+        return group;
+    }
+
+    private void givenGroups(TrainingGroup... existing) {
+        when(groups.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(existing));
+        service = new TrainingGroupOfMembersService(groups);
     }
 
     @Test
@@ -51,10 +51,11 @@ class TrainingGroupOfMembersIntegrationTest {
     void shouldMapTraineesToTheirGroups() {
         MemberId inZaci = newMemberId();
         MemberId inDorost = newMemberId();
-        TrainingGroup zaci = givenGroup("Žáci", 10, 12, inZaci);
-        TrainingGroup dorost = givenGroup("Dorost", 13, 15, inDorost);
+        TrainingGroup zaci = group("Žáci", 10, 12, inZaci);
+        TrainingGroup dorost = group("Dorost", 13, 15, inDorost);
+        givenGroups(zaci, dorost);
 
-        var result = trainingGroupOfMembers.trainingGroupsOf(List.of(inZaci, inDorost));
+        var result = service.trainingGroupsOf(List.of(inZaci, inDorost));
 
         assertThat(result).containsOnlyKeys(inZaci, inDorost);
         assertThat(result.get(inZaci).id()).isEqualTo(zaci.getId());
@@ -68,9 +69,9 @@ class TrainingGroupOfMembersIntegrationTest {
         MemberId placed = newMemberId();
         MemberId unplaced = newMemberId();
         MemberId notAsked = newMemberId();
-        givenGroup("Žáci", 10, 12, placed, notAsked);
+        givenGroups(group("Žáci", 10, 12, placed, notAsked));
 
-        var result = trainingGroupOfMembers.trainingGroupsOf(List.of(placed, unplaced));
+        var result = service.trainingGroupsOf(List.of(placed, unplaced));
 
         assertThat(result).containsOnlyKeys(placed);
     }
@@ -78,6 +79,8 @@ class TrainingGroupOfMembersIntegrationTest {
     @Test
     @DisplayName("answers an empty map for no members")
     void shouldAnswerEmptyForNoMembers() {
-        assertThat(trainingGroupOfMembers.trainingGroupsOf(List.of())).isEmpty();
+        givenGroups(group("Žáci", 10, 12, newMemberId()));
+
+        assertThat(service.trainingGroupsOf(List.of())).isEmpty();
     }
 }

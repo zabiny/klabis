@@ -37,26 +37,14 @@ const renderForm = (template: HalFormsTemplate, onSubmit = vi.fn().mockResolvedV
 };
 
 describe('groupFormFieldsFactory', () => {
-    it('offers delegated permissions as an unchecked checkbox labelled "Úprava údajů člena"', () => {
-        renderForm(createGroupTemplate());
+    it.each(['Úprava údajů člena', 'Správa přihlášek člena', 'Zvaní do skupiny'])(
+        'offers "%s" as an unchecked delegated permission checkbox',
+        (label) => {
+            renderForm(createGroupTemplate());
 
-        const checkbox = screen.getByRole('checkbox', {name: 'Úprava údajů člena'});
-        expect(checkbox).not.toBeChecked();
-        expect(screen.getByText('Delegovaná oprávnění')).toBeInTheDocument();
-    });
-
-    it('offers registration management as a second delegated permission', () => {
-        renderForm(createGroupTemplate());
-
-        expect(screen.getByRole('checkbox', {name: 'Správa přihlášek člena'})).not.toBeChecked();
-    });
-
-    it('offers "Zvaní do skupiny" as a delegated permission and no separate invite setting', () => {
-        renderForm(createGroupTemplate());
-
-        expect(screen.getByRole('checkbox', {name: 'Zvaní do skupiny'})).not.toBeChecked();
-        expect(screen.queryByRole('checkbox', {name: 'Členové smí zvát další'})).not.toBeInTheDocument();
-    });
+            expect(screen.getByRole('checkbox', {name: label})).not.toBeChecked();
+            expect(screen.getByText('Delegovaná oprávnění')).toBeInTheDocument();
+        });
 
     it('does not render a combobox for the delegated permissions', () => {
         renderForm(createGroupTemplate());

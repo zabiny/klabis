@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
@@ -3510,14 +3512,40 @@ class EventTest {
             );
         }
 
-        private Event afterDeadline() {
-            return eventWithRegisteredMember(LocalDate.now().plusDays(10),
-                    RegistrationDeadlines.single(LocalDate.now().minusDays(1)), EventStatus.ACTIVE);
+        enum Action {REGISTER, EDIT, UNREGISTER}
+
+        enum Situation {
+            AFTER_DEADLINE, ON_EVENT_DATE, CANCELLED, DRAFT
         }
 
-        private Event onEventDate() {
-            return eventWithRegisteredMember(LocalDate.now(),
-                    RegistrationDeadlines.single(LocalDate.now().minusDays(1)), EventStatus.ACTIVE);
+        private Event eventIn(Situation situation) {
+            return switch (situation) {
+                case AFTER_DEADLINE -> eventWithRegisteredMember(LocalDate.now().plusDays(10),
+                        RegistrationDeadlines.single(LocalDate.now().minusDays(1)), EventStatus.ACTIVE);
+                case ON_EVENT_DATE -> eventWithRegisteredMember(LocalDate.now(),
+                        RegistrationDeadlines.single(LocalDate.now().minusDays(1)), EventStatus.ACTIVE);
+                case CANCELLED -> eventWithRegisteredMember(LocalDate.now().plusDays(10),
+                        RegistrationDeadlines.none(), EventStatus.CANCELLED);
+                case DRAFT -> eventWithRegisteredMember(LocalDate.now().plusDays(10),
+                        RegistrationDeadlines.none(), EventStatus.DRAFT);
+            };
+        }
+
+        private void perform(Action action, Event event, AllowedRegistrationWindow window) {
+            switch (action) {
+                case REGISTER -> event.registerMember(newcomer, register(), window);
+                case EDIT -> event.editRegistration(registered, edit(), window);
+                case UNREGISTER -> event.unregisterMember(new Event.UnregisterMember(registered), window);
+            }
+        }
+
+        private void assertApplied(Action action, Event event) {
+            switch (action) {
+                case REGISTER -> assertThat(event.findRegistration(newcomer)).isPresent();
+                case EDIT -> assertThat(event.findRegistration(registered).orElseThrow().siCardNumber())
+                        .isEqualTo(SiCardNumber.of("654321"));
+                case UNREGISTER -> assertThat(event.findRegistration(registered)).isEmpty();
+            }
         }
 
         private Event.EditRegistrationCommand edit() {
@@ -3528,101 +3556,35 @@ class EventTest {
             return EventRegisterCommandBuilder.builder().siCardNumber("123456").build();
         }
 
-        @Test
-        @DisplayName("UNTIL_EVENT_DATE registers a member after the deadline")
-        void untilEventDateRegistersAfterDeadline() {
-            Event event = afterDeadline();
+        @ParameterizedTest(name = "UNTIL_EVENT_DATE accepts {0} after the deadline")
+        @EnumSource(Action.class)
+        void untilEventDateAcceptsAfterDeadline(Action action) {
+            Event event = eventIn(Situation.AFTER_DEADLINE);
 
-            event.registerMember(newcomer, register(), AllowedRegistrationWindow.UNTIL_EVENT_DATE);
+            perform(action, event, AllowedRegistrationWindow.UNTIL_EVENT_DATE);
 
-            assertThat(event.findRegistration(newcomer)).isPresent();
+            assertApplied(action, event);
         }
 
-        @Test
-        @DisplayName("UNTIL_EVENT_DATE edits a registration after the deadline")
-        void untilEventDateEditsAfterDeadline() {
-            Event event = afterDeadline();
-
-            event.editRegistration(registered, edit(), AllowedRegistrationWindow.UNTIL_EVENT_DATE);
-
-            assertThat(event.findRegistration(registered).orElseThrow().siCardNumber())
-                    .isEqualTo(SiCardNumber.of("654321"));
+        static Stream<Arguments> refusedChanges() {
+            List<Arguments> cases = new ArrayList<>();
+            for (Action action : Action.values()) {
+                cases.add(Arguments.of(AllowedRegistrationWindow.UNTIL_EVENT_DATE, action, Situation.ON_EVENT_DATE, "on or after event date"));
+                cases.add(Arguments.of(AllowedRegistrationWindow.UNTIL_EVENT_DATE, action, Situation.CANCELLED, "ACTIVE"));
+                cases.add(Arguments.of(AllowedRegistrationWindow.UNTIL_EVENT_DATE, action, Situation.DRAFT, "ACTIVE"));
+                cases.add(Arguments.of(AllowedRegistrationWindow.REGULAR, action, Situation.AFTER_DEADLINE, "deadline"));
+            }
+            return cases.stream();
         }
 
-        @Test
-        @DisplayName("UNTIL_EVENT_DATE unregisters a member after the deadline")
-        void untilEventDateUnregistersAfterDeadline() {
-            Event event = afterDeadline();
+        @ParameterizedTest(name = "{0} refuses {1} when the event is {2}")
+        @MethodSource("refusedChanges")
+        void refusesChange(AllowedRegistrationWindow window, Action action, Situation situation, String reason) {
+            Event event = eventIn(situation);
 
-            event.unregisterMember(new Event.UnregisterMember(registered), AllowedRegistrationWindow.UNTIL_EVENT_DATE);
-
-            assertThat(event.findRegistration(registered)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("UNTIL_EVENT_DATE refuses registering on the event date")
-        void untilEventDateRefusesRegisterOnEventDate() {
-            assertThatThrownBy(() -> onEventDate().registerMember(newcomer, register(),
-                    AllowedRegistrationWindow.UNTIL_EVENT_DATE))
+            assertThatThrownBy(() -> perform(action, event, window))
                     .isInstanceOf(RegistrationNotOpenException.class)
-                    .hasMessageContaining("on or after event date");
-        }
-
-        @Test
-        @DisplayName("UNTIL_EVENT_DATE refuses editing on the event date")
-        void untilEventDateRefusesEditOnEventDate() {
-            assertThatThrownBy(() -> onEventDate().editRegistration(registered, edit(),
-                    AllowedRegistrationWindow.UNTIL_EVENT_DATE))
-                    .isInstanceOf(RegistrationNotOpenException.class)
-                    .hasMessageContaining("on or after event date");
-        }
-
-        @Test
-        @DisplayName("UNTIL_EVENT_DATE refuses unregistering on the event date")
-        void untilEventDateRefusesUnregisterOnEventDate() {
-            assertThatThrownBy(() -> onEventDate().unregisterMember(new Event.UnregisterMember(registered),
-                    AllowedRegistrationWindow.UNTIL_EVENT_DATE))
-                    .isInstanceOf(RegistrationNotOpenException.class)
-                    .hasMessageContaining("on or after event date");
-        }
-
-        @Test
-        @DisplayName("UNTIL_EVENT_DATE refuses changes of an event that is not ACTIVE")
-        void untilEventDateRefusesInactiveEvent() {
-            Event cancelled = eventWithRegisteredMember(LocalDate.now().plusDays(10),
-                    RegistrationDeadlines.none(), EventStatus.CANCELLED);
-
-            assertThatThrownBy(() -> cancelled.editRegistration(registered, edit(),
-                    AllowedRegistrationWindow.UNTIL_EVENT_DATE))
-                    .isInstanceOf(RegistrationNotOpenException.class)
-                    .hasMessageContaining("ACTIVE");
-        }
-
-        @Test
-        @DisplayName("REGULAR refuses registering after the deadline")
-        void regularRefusesRegisterAfterDeadline() {
-            assertThatThrownBy(() -> afterDeadline().registerMember(newcomer, register(),
-                    AllowedRegistrationWindow.REGULAR))
-                    .isInstanceOf(RegistrationNotOpenException.class)
-                    .hasMessageContaining("deadline");
-        }
-
-        @Test
-        @DisplayName("REGULAR refuses editing after the deadline")
-        void regularRefusesEditAfterDeadline() {
-            assertThatThrownBy(() -> afterDeadline().editRegistration(registered, edit(),
-                    AllowedRegistrationWindow.REGULAR))
-                    .isInstanceOf(RegistrationNotOpenException.class)
-                    .hasMessageContaining("deadline");
-        }
-
-        @Test
-        @DisplayName("REGULAR refuses unregistering after the deadline")
-        void regularRefusesUnregisterAfterDeadline() {
-            assertThatThrownBy(() -> afterDeadline().unregisterMember(new Event.UnregisterMember(registered),
-                    AllowedRegistrationWindow.REGULAR))
-                    .isInstanceOf(RegistrationNotOpenException.class)
-                    .hasMessageContaining("deadline");
+                    .hasMessageContaining(reason);
         }
 
         @Test
@@ -3636,6 +3598,7 @@ class EventTest {
             assertThat(event.findRegistration(newcomer)).isPresent();
         }
     }
+
     @Nested
     @DisplayName("Acting user on registration events")
     class ActingUserOnRegistrationEvents {

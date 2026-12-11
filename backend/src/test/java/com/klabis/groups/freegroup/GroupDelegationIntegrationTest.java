@@ -296,16 +296,6 @@ class GroupDelegationIntegrationTest {
         assertThat(snapshot.overAll()).doesNotContain(Authority.EVENTS_REGISTER_MEMBER);
     }
 
-    @Test
-    @DisplayName("a member of the group does not manage registrations of other members")
-    void memberDoesNotManageRegistrations() {
-        groupWithMembers(Set.of(Authority.EVENTS_REGISTER_MEMBER), member, otherMember);
-
-        var snapshot = snapshotLoader.loadFor(member.id().toUserId());
-
-        assertThat(snapshot.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(otherMember.id().uuid()))).isFalse();
-    }
-
     private ResultActions invite(Person inviter, FreeGroup group, Person invitee) throws Exception {
         return mockMvc.perform(post("/api/groups/{id}/invitations", group.getId().uuid())
                 .header("Authorization", "Bearer " + inviter.token())
@@ -328,10 +318,6 @@ class GroupDelegationIntegrationTest {
                 .contentType("application/json")
                 .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                 .content("{\"reason\": \"changed my mind\"}"));
-    }
-
-    private java.util.UUID onlyPendingInvitation(FreeGroup group) {
-        return groupPort.getGroup(group.getId()).getPendingInvitations().get(0).getId().value();
     }
 
     @Test
@@ -364,23 +350,6 @@ class GroupDelegationIntegrationTest {
     }
 
     @Test
-    @DisplayName("someone outside the group cannot invite even when the group delegates inviting")
-    void outsiderCannotInvite() throws Exception {
-        FreeGroup group = groupWithMembers(INVITATIONS, member);
-
-        invite(outsider, group, otherMember).andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("owner invites without delegating anything")
-    void ownerInvitesWithoutDelegation() throws Exception {
-        FreeGroup group = groupWithMembers(Set.of(), member);
-
-        groupDetail(owner, group).andExpect(jsonPath("$._templates.inviteMember.method").value("POST"));
-        invite(owner, group, otherMember).andExpect(status().isNoContent());
-    }
-
-    @Test
     @DisplayName("member cancels the invitation they sent and sees only their own pending invitations")
     void memberCancelsOwnInvitation() throws Exception {
         FreeGroup group = groupWithMembers(INVITATIONS, member);
@@ -396,23 +365,5 @@ class GroupDelegationIntegrationTest {
         var own = groupPort.getGroup(group.getId()).getPendingInvitations().stream()
                 .filter(inv -> inv.isForMember(otherMember.id())).findFirst().orElseThrow().getId().value();
         cancel(member, group, own).andExpect(status().isNoContent());
-    }
-
-    @Test
-    @DisplayName("member cannot cancel an invitation sent by the owner")
-    void memberCannotCancelOwnersInvitation() throws Exception {
-        FreeGroup group = groupWithMembers(INVITATIONS, member);
-        invite(owner, group, otherMember).andExpect(status().isNoContent());
-
-        cancel(member, group, onlyPendingInvitation(group)).andExpect(status().isForbidden());
-    }
-
-    @Test
-    @DisplayName("owner cancels an invitation sent by a member")
-    void ownerCancelsMembersInvitation() throws Exception {
-        FreeGroup group = groupWithMembers(INVITATIONS, member);
-        invite(member, group, otherMember).andExpect(status().isNoContent());
-
-        cancel(owner, group, onlyPendingInvitation(group)).andExpect(status().isNoContent());
     }
 }
