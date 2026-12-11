@@ -467,6 +467,7 @@ export const labels = {
         'membership-fees': 'Členské příspěvky',
         admin: 'Přehled administrace',
         syncOverview: 'Synchronizace',
+        attendanceOverview: 'Přehled účasti',
         tags: 'Štítky',
         settings: 'Nastavení',
     },
@@ -1029,6 +1030,16 @@ export const labels = {
         notAssigned: 'Není přiřazen',
     },
 
+    attendanceOverview: {
+        year: 'Rok',
+        eventType: 'Typ akce',
+        trainingGroup: 'Tréninková skupina',
+        allEventTypes: 'Všechny typy akcí',
+        allTrainingGroups: 'Všechny skupiny',
+        attended: 'Účast',
+        excused: 'Omluveno',
+        absent: 'Absence',
+    },
     tables: {
         siCard: 'SI čip',
         note: 'Poznámka',

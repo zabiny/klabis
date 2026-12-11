@@ -2,15 +2,10 @@ import {type ReactElement, type ReactNode, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Download, Printer} from 'lucide-react';
 import {Button} from '../../components/UI';
-import {authorizedFetch} from '../../api/authorizedFetch.ts';
+import {downloadCsv} from '../../api/downloadCsv.ts';
 import {labels} from '../../localization';
 import {describeError} from '../../localization/describeError.ts';
 import {useToast} from '../../contexts/toastContext.ts';
-
-function filenameFromContentDisposition(header: string | null, fallback: string): string {
-    const match = header?.match(/filename="([^"]+)"/);
-    return match ? match[1] : fallback;
-}
 
 interface PrintListHeaderProps {
     eventId: string | undefined;
@@ -30,16 +25,7 @@ export const PrintListHeader = ({
     const handleDownloadCsv = async () => {
         setIsDownloading(true);
         try {
-            const response = await authorizedFetch(csvUrl, {headers: {'Accept': 'text/csv'}}, true);
-            const blob = await response.blob();
-            const filename = filenameFromContentDisposition(
-                response.headers.get('Content-Disposition'), csvFallbackFilename);
-            const objectUrl = URL.createObjectURL(blob);
-            const anchor = document.createElement('a');
-            anchor.href = objectUrl;
-            anchor.download = filename;
-            anchor.click();
-            URL.revokeObjectURL(objectUrl);
+            await downloadCsv(csvUrl, csvFallbackFilename);
         } catch (error) {
             addToast(describeError(error), 'error');
         } finally {
