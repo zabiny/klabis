@@ -12,8 +12,8 @@
 
 ## 3. Members module
 
-- [ ] 3.1 Category A in `Member`, `PersonalInformation` (age, minor check, date of birth in the future), `MinorAgeOutJob`, `GuardianCandidatesService`, `MembersDataBootstrap`; add tests pinning the time around an 18th birthday; verify members module tests pass
-- [ ] 3.2 Category B: `MemberCreatedEvent` from `ApplicationClock`; keep `BirthNumberAccessedEvent` on real time (category C); verify members module tests pass
+- [x] 3.1 Category A in `Member`, `PersonalInformation` (age, minor check, date of birth in the future), `MinorAgeOutJob`, `GuardianCandidatesService`, `MembersDataBootstrap`; add tests pinning the time around an 18th birthday; verify members module tests pass
+- [x] 3.2 Category B: `MemberCreatedEvent` from `ApplicationClock`; keep `BirthNumberAccessedEvent` on real time (category C); verify members module tests pass
 
 ## 4. Finance and membership fees
 

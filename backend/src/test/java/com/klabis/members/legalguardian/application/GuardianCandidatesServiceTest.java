@@ -14,7 +14,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -40,7 +43,7 @@ class GuardianCandidatesServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GuardianCandidatesService(legalGuardianRepository, memberRepository);
+        service = new GuardianCandidatesService(legalGuardianRepository, memberRepository, Clock.systemDefaultZone());
     }
 
     private static Member adultMember(UUID id, String first, String last) {
@@ -82,6 +85,20 @@ class GuardianCandidatesServiceTest {
         verify(memberRepository).findAll(filter.capture());
         assertThat(filter.getValue().status()).isEqualTo(MemberFilter.StatusFilter.ACTIVE);
         assertThat(filter.getValue().bornOnOrBefore()).isEqualTo(LocalDate.now().minusYears(18));
+    }
+
+    @Test
+    @DisplayName("derives the adult cut-off from the injected clock")
+    void derivesAdultCutOffFromInjectedClock() {
+        GuardianCandidatesService fixedTimeService = new GuardianCandidatesService(legalGuardianRepository,
+                memberRepository, Clock.fixed(Instant.parse("2025-02-01T10:00:00Z"), ZoneOffset.UTC));
+        when(memberRepository.findAll(any(MemberFilter.class))).thenReturn(List.of());
+
+        fixedTimeService.findCandidates(GuardianKind.MEMBER);
+
+        ArgumentCaptor<MemberFilter> filter = ArgumentCaptor.forClass(MemberFilter.class);
+        verify(memberRepository).findAll(filter.capture());
+        assertThat(filter.getValue().bornOnOrBefore()).isEqualTo(LocalDate.of(2007, 2, 1));
     }
 
     @Test

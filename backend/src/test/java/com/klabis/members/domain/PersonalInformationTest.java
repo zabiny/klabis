@@ -1,5 +1,6 @@
 package com.klabis.members.domain;
 
+import com.klabis.common.FixedApplicationClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -95,6 +96,49 @@ class PersonalInformationTest {
     @DisplayName("Should identify minor by age on given day")
     void shouldIdentifyMinorByAgeOnGivenDay(LocalDate dateOfBirth, LocalDate today, boolean expectedMinor) {
         assertThat(PersonalInformation.isMinor(dateOfBirth, today)).isEqualTo(expectedMinor);
+    }
+
+    @Nested
+    @DisplayName("With the application time pinned to 2025-06-15")
+    @FixedApplicationClock("2025-06-15T12:00:00Z")
+    class PinnedApplicationTime {
+
+        private static final LocalDate TODAY = LocalDate.of(2025, 6, 15);
+
+        @Test
+        @DisplayName("Should be 17 and a minor the day before the 18th birthday")
+        void shouldBeMinorTheDayBeforeTurning18() {
+            PersonalInformation info = PersonalInformation.of(
+                    "Jan", "Novák", LocalDate.of(2007, 6, 16), Nationality.of("CZ"), Gender.MALE);
+
+            assertThat(info.getAge()).isEqualTo(17);
+            assertThat(info.isMinor()).isTrue();
+            assertThat(PersonalInformation.isMinor(info.getDateOfBirth())).isTrue();
+        }
+
+        @Test
+        @DisplayName("Should be 18 and no longer a minor on the 18th birthday")
+        void shouldBeAdultOnThe18thBirthday() {
+            PersonalInformation info = PersonalInformation.of(
+                    "Jan", "Novák", LocalDate.of(2007, 6, 15), Nationality.of("CZ"), Gender.MALE);
+
+            assertThat(info.getAge()).isEqualTo(18);
+            assertThat(info.isMinor()).isFalse();
+            assertThat(PersonalInformation.isMinor(info.getDateOfBirth())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Should accept a date of birth today but reject one in the future")
+        void shouldRejectOnlyDateOfBirthAfterPinnedToday() {
+            assertThatCode(() -> PersonalInformation.of(
+                    "Jan", "Novák", TODAY, Nationality.of("CZ"), Gender.MALE))
+                    .doesNotThrowAnyException();
+
+            assertThatThrownBy(() -> PersonalInformation.of(
+                    "Jan", "Novák", TODAY.plusDays(1), Nationality.of("CZ"), Gender.MALE))
+                    .isInstanceOf(DateOfBirthInFutureException.class)
+                    .hasMessageContaining("future");
+        }
     }
 
     @Nested
