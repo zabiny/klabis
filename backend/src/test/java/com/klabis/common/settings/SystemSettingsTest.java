@@ -1,6 +1,7 @@
 package com.klabis.common.settings;
 
 import com.klabis.CleanupTestData;
+import com.klabis.common.FixedApplicationClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +14,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
+
+import java.sql.Timestamp;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -106,6 +110,32 @@ class SystemSettingsTest {
 
         assertThat(settings.find(SECRET)).isEmpty();
         assertThat(output.getAll()).contains("WARN").contains(SECRET.name());
+    }
+
+    @Test
+    @DisplayName("stamps a new value with the application time")
+    @FixedApplicationClock("2031-01-02T03:04:05Z")
+    void shouldStampWritesWithApplicationTime() {
+        settings.put(PLAIN, "first");
+        assertThat(storedUpdatedAt(PLAIN)).isEqualTo(Instant.parse("2031-01-02T03:04:05Z"));
+    }
+
+    @Test
+    @DisplayName("moves the stamp forward on overwrite")
+    @FixedApplicationClock("2031-05-06T07:08:09Z")
+    void shouldRestampOnOverwrite() {
+        jdbcTemplate.update("INSERT INTO common.system_setting (setting_key, setting_value, updated_at) VALUES (?, ?, ?)",
+                PLAIN.name(), "first", Timestamp.from(Instant.parse("2020-01-01T00:00:00Z")));
+
+        settings.put(PLAIN, "second");
+
+        assertThat(storedUpdatedAt(PLAIN)).isEqualTo(Instant.parse("2031-05-06T07:08:09Z"));
+    }
+
+    private Instant storedUpdatedAt(SettingKey<?> key) {
+        return jdbcTemplate.queryForObject(
+                "SELECT updated_at FROM common.system_setting WHERE setting_key = ?", Timestamp.class, key.name())
+                .toInstant();
     }
 
     private String storedValue(SettingKey<?> key) {

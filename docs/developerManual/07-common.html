@@ -183,6 +183,13 @@ public class Invitation {
     <code>ApplicationClockArchitectureTest</code>.
 </aside>
 
+<p>
+    Auditní data mement (<code>@CreatedDate</code>, <code>@LastModifiedDate</code>) doplňuje Spring Data JDBC
+    auditing z aplikačního času — <code>JdbcConfiguration</code> registruje <code>DateTimeProvider</code> nad
+    injektovaným <code>Clock</code> (ADR-016). Sloupec „změněno kdy“ (např. <code>system_setting.updated_at</code>)
+    je proto auditní pole, které kód jen čte, nikdy nenastavuje.
+</p>
+
 <h3>Testování času</h3>
 
 <pre class="signature"><code>@FixedApplicationClock("2026-06-15T10:00:00Z")        // com.klabis.common (test support)

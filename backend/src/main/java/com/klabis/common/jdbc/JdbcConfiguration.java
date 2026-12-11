@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.jdbc.core.convert.JdbcCustomConversions;
 import org.springframework.data.jdbc.repository.config.AbstractJdbcConfiguration;
@@ -14,6 +15,7 @@ import org.springframework.data.jdbc.repository.config.EnableJdbcRepositories;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,7 +32,7 @@ import java.util.Optional;
  */
 @Configuration
 @EnableJdbcRepositories(basePackages = {"com.klabis"})
-@EnableJdbcAuditing
+@EnableJdbcAuditing(dateTimeProviderRef = "auditingDateTimeProvider")
 @Import(EncryptionConfiguration.class)
 public class JdbcConfiguration extends AbstractJdbcConfiguration {
 
@@ -48,6 +50,12 @@ public class JdbcConfiguration extends AbstractJdbcConfiguration {
                 encryptedStringToStringConverter,
                 stringToEncryptedStringConverter
         ));
+    }
+
+    // Without it, Spring Data stamps audit dates from the system clock and bypasses application time (ADR-016).
+    @Bean
+    public DateTimeProvider auditingDateTimeProvider(Clock clock) {
+        return () -> Optional.of(clock.instant());
     }
 
     @Bean
