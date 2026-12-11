@@ -47,10 +47,10 @@ const renderPage = (items: unknown[], page = {size: 10, totalElements: items.len
         _embedded: {syncAttempts: items},
         page,
     };
-    vi.mocked(useAuthorizedQuery).mockReturnValue({
-        data: resourceData,
+    vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => ({
+        data: url === '/api' ? {_links: {syncOverview: {href: 'http://localhost/api/sync/attempts'}}} : resourceData,
         error: null,
-    } as unknown as ReturnType<typeof useAuthorizedQuery>);
+    })) as unknown as typeof useAuthorizedQuery);
     vi.mocked(useHalPageData).mockReturnValue(pageData(resourceData));
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
     return render(
@@ -239,6 +239,7 @@ describe('SyncOverviewPage attention tab', () => {
             _embedded: {syncRecords: records},
         };
         vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => {
+            if (url === '/api') return {data: {_links: {syncOverview: {href: 'http://localhost/api/sync/attempts'}}}, error: null};
             const data = url.includes('/sync/records') ? recordsData : attempts;
             return {
                 data,
@@ -363,6 +364,7 @@ describe('SyncOverviewPage settings tab', () => {
     const renderWithSettings = (
         {state = clubKeyState(false), attention = true, rootLinks = {orisClubKey: {href: clubKeyUrl}}, initialEntry = '/sync/attempts?tab=settings'}:
             {state?: unknown; attention?: boolean; rootLinks?: Record<string, unknown>; initialEntry?: string} = {}) => {
+        const rootWithSync = {syncOverview: {href: 'http://localhost/api/sync/attempts'}, ...rootLinks};
         const attempts: HalResponse = {
             _links: {
                 self: {href: 'http://localhost/api/sync/attempts'},
@@ -372,7 +374,7 @@ describe('SyncOverviewPage settings tab', () => {
             page: {size: 10, totalElements: 1, totalPages: 1, number: 0},
         };
         vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => {
-            if (url === '/api') return {data: {_links: rootLinks}, error: null};
+            if (url === '/api') return {data: {_links: rootWithSync}, error: null};
             if (url.includes('/oris/club-key')) return {data: state, error: null};
             if (url.includes('/sync/records')) return {data: {_links: {}, _embedded: {syncRecords: []}}, error: null};
             return {data: attempts, error: null};
@@ -463,5 +465,59 @@ describe('SyncOverviewPage settings tab', () => {
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Nastavení synchronizace'})).toHaveAttribute('aria-selected', 'true');
+    });
+});
+
+describe('SyncOverviewPage access combinations', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    const clubKeyUrl = 'http://localhost/api/oris/club-key';
+    const syncUrl = 'http://localhost/api/sync/attempts';
+
+    const renderFor = (rootLinks: Record<string, unknown>) => {
+        const attempts: HalResponse = {
+            _links: {self: {href: syncUrl}, recordsNeedingAttention: {href: 'http://localhost/api/sync/records'}},
+            _embedded: {syncAttempts: [attempt()]},
+            page: {size: 10, totalElements: 1, totalPages: 1, number: 0},
+        };
+        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => {
+            if (url === '/api') return {data: {_links: rootLinks}, error: null};
+            if (url.includes('/oris/club-key')) return {data: {isSet: false, _links: {self: {href: clubKeyUrl}}}, error: null};
+            if (url.includes('/sync/records')) return {data: {_links: {}, _embedded: {syncRecords: []}}, error: null};
+            return {data: attempts, error: null};
+        }) as unknown as typeof useAuthorizedQuery);
+        vi.mocked(useHalPageData).mockReturnValue(pageData(attempts));
+        const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});
+        return render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={['/sync/attempts']}>
+                    <SyncOverviewPage/>
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+    };
+
+    it('offers no settings tab to a sync manager who is not a system administrator', () => {
+        renderFor({syncOverview: {href: syncUrl}});
+
+        expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Vyžaduje pozornost', 'Všechny pokusy']);
+    });
+
+    it('shows only the settings tab to a system administrator without the sync permission', () => {
+        renderFor({orisClubKey: {href: clubKeyUrl}});
+
+        expect(screen.queryByRole('tab', {name: 'Vyžaduje pozornost'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', {name: 'Všechny pokusy'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('columnheader', {name: 'Kdy'})).not.toBeInTheDocument();
+        expect(screen.getByText('Klíč klubu ORIS')).toBeInTheDocument();
+        const requested = vi.mocked(useAuthorizedQuery).mock.calls.map(c => String(c[0]));
+        expect(requested.some(url => url.includes('/sync/'))).toBe(false);
+    });
+
+    it('offers all tabs to a user who is both sync manager and system administrator', () => {
+        renderFor({syncOverview: {href: syncUrl}, orisClubKey: {href: clubKeyUrl}});
+
+        expect(screen.getAllByRole('tab').map(t => t.textContent))
+            .toEqual(['Vyžaduje pozornost', 'Všechny pokusy', 'Nastavení synchronizace']);
     });
 });

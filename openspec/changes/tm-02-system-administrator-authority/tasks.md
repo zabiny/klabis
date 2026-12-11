@@ -23,9 +23,9 @@
 
 ## 5. Synchronisation page and menu for the system administrator
 
-- [ ] 5.1 Show the "Synchronizace" menu entry when the root carries `syncOverview` or `orisClubKey`; verify with a navigation unit test for a root carrying only `orisClubKey`
-- [ ] 5.2 Let `SyncOverviewPage` load the sync overview resource only when the root carries `syncOverview`, and show only "Nastavení synchronizace" for a root carrying only `orisClubKey`; verify with page tests for the three combinations (sync manager only, system administrator only, both)
-- [ ] 5.3 Run frontend lint, tests and build; verify they pass
+- [x] 5.1 Show the "Synchronizace" menu entry when the root carries `syncOverview` or `orisClubKey`; verify with a navigation unit test for a root carrying only `orisClubKey`
+- [x] 5.2 Let `SyncOverviewPage` load the sync overview resource only when the root carries `syncOverview`, and show only "Nastavení synchronizace" for a root carrying only `orisClubKey`; verify with page tests for the three combinations (sync manager only, system administrator only, both)
+- [x] 5.3 Run frontend lint, tests and build; verify they pass
 
 ## 6. Integration
 

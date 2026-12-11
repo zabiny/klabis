@@ -51,7 +51,7 @@ describe('useRootNavigation — non-menu rels', () => {
 
         await waitFor(() => expect(result.current.data).toBeDefined());
 
-        expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
+        expect(result.current.data!.some(i => i.rel === 'orisClubKey')).toBe(false);
     });
 
     it('never turns the notification links into menu items', async () => {
@@ -62,6 +62,39 @@ describe('useRootNavigation — non-menu rels', () => {
         await waitFor(() => expect(result.current.data).toBeDefined());
 
         expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
+    });
+});
+
+describe('useRootNavigation — synchronisation entry', () => {
+    it('offers the synchronisation entry to a root carrying only the club key link', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'orisClubKey']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.find(i => i.rel === 'syncOverview'))
+            .toMatchObject({section: 'admin', href: '/sync/attempts', label: 'Synchronizace'});
+    });
+
+    it('offers a single synchronisation entry when the root carries both links', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'syncOverview', 'orisClubKey']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.filter(i => i.rel === 'syncOverview')).toHaveLength(1);
+    });
+
+    it('offers no synchronisation entry without either link', async () => {
+        mockFetchWithResponse(buildHalResponse(['events']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.some(i => i.rel === 'syncOverview')).toBe(false);
     });
 });
 

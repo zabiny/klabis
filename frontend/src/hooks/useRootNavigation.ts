@@ -21,6 +21,8 @@ const ADMIN_RELS = new Set(['admin', 'training-groups', 'legalGuardianGroups', '
 
 export const EVENT_SETTINGS_TAB_RELS = ['disciplines', 'event-types', 'category-presets'] as const;
 const EVENT_SETTINGS_REL = 'event-settings';
+const SYNC_OVERVIEW_REL = 'syncOverview';
+const SYNC_OVERVIEW_ROUTE = '/sync/attempts';
 
 const PERSONAL_RELS = new Set(['profile']);
 
@@ -87,6 +89,15 @@ function convertItems(response: HalResponse): NavigationItem[] {
             });
         }
     });
+
+    if (!hasLink(response, SYNC_OVERVIEW_REL) && hasLink(response, 'orisClubKey')) {
+        result.push({
+            href: SYNC_OVERVIEW_ROUTE,
+            label: navLabels[SYNC_OVERVIEW_REL],
+            rel: SYNC_OVERVIEW_REL,
+            section: 'admin',
+        });
+    }
 
     return result;
 }
