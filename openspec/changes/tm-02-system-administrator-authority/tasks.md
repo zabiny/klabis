@@ -30,7 +30,7 @@
 ## 6. Integration
 
 - [ ] 6.1 QA in the browser (localhost:3000) with the `oris` profile: ZBM9000 supplies and discards the club key; a sync manager without the system administrator authority sees no "Klíč klubu ORIS" section. Check survival across a restart only with the `postgresql` profile, because with `h2` (in-memory) the whole database starts empty
-- [ ] 6.2 Run the full backend test suite and verify it passes
+- [x] 6.2 Run the full backend test suite and verify it passes
 
 ## Workflow follow-up
 
