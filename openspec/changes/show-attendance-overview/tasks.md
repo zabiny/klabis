@@ -15,7 +15,7 @@ Implement after `track-event-participation` is merged.
 ## 3. Frontend
 
 - [x] 3.1 "Přehled účasti" entry in the Administrace section driven by the root link, and the page with year picker, event type and training group filters, sortable table and "Stáhnout CSV". Verify with component tests for the menu entry visibility, the filters and the download; run `npm run lint` and `npm run build`.
-- [ ] 3.2 E2E (gherkin-bdd skill): the registrations manager opens the overview and filters by a training group. Verify by running the scenario locally.
+- [x] 3.2 E2E (gherkin-bdd skill): the registrations manager opens the overview and filters by a training group. Verify by running the scenario locally.
 
 ## 4. Wrap-up
 
