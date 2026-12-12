@@ -58,7 +58,7 @@ class FeeSelectionCampaignController implements FeeSelectionCampaignsApi {
     @Override
     public ResponseEntity<List<FeeSelectionCampaignResponse>> listPublications(
             String status) {
-        CampaignStatusFilter filter = status != null ? CampaignStatusFilter.valueOf(status.toUpperCase()) : CampaignStatusFilter.ALL;
+        CampaignStatusFilter filter = status != null ? CampaignStatusFilter.valueOf(status.toUpperCase()) : null;
         List<FeeSelectionCampaign> publications = managementPort.listPublications(filter);
         List<FeeSelectionCampaignResponse> items = publications.stream()
                 .map(publication -> conversionService.convert(publication, FeeSelectionCampaignResponse.class))

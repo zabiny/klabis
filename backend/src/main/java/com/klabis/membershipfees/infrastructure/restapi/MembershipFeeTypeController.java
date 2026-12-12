@@ -113,10 +113,7 @@ class MembershipFeeTypeController implements MembershipFeeTypesApi {
             UUID eventTypeId,
             String ranking) {
         MembershipFeeType type = managementPort.getFeeType(new MembershipFeeTypeId(id));
-        MembershipPaymentRule rule = type.getRules().stream()
-                .filter(r -> r.eventTypeId().value().equals(eventTypeId) && r.rankingShortName().equals(ranking))
-                .findFirst()
-                .orElseThrow(() -> new PaymentRuleNotFoundException(EventTypeReference.of(eventTypeId), ranking));
+        MembershipPaymentRule rule = type.getRule(EventTypeReference.of(eventTypeId), ranking);
         HalResponseContext.setDomain(new PaymentRuleDomain(new MembershipFeeTypeId(id), rule));
         return ResponseEntity.ok(MembershipFeesResponseMapper.toResponse(rule));
     }
@@ -132,12 +129,11 @@ class MembershipFeeTypeController implements MembershipFeeTypesApi {
             UUID id,
             AddPaymentRuleRequest request) {
         MembershipFeeTypeManagementPort.AddRuleCommand command = new MembershipFeeTypeManagementPort.AddRuleCommand(
-                MembershipFeesRequestMapper.toDomain(request));
+                MembershipFeesRequestMapper.toRule(request));
         managementPort.addRule(new MembershipFeeTypeId(id), command);
-        MembershipPaymentRule rule = command.rule();
         return ResponseEntity.created(
                 linkTo(methodOn(MembershipFeeTypesApi.class)
-                        .getRule(id, rule.eventTypeId().value(), rule.rankingShortName())).toUri()
+                        .getRule(id, command.rule().eventTypeId(), command.rule().rankingShortName())).toUri()
         ).build();
     }
 
@@ -150,7 +146,7 @@ class MembershipFeeTypeController implements MembershipFeeTypesApi {
         MembershipFeeTypeManagementPort.EditRuleCommand command = new MembershipFeeTypeManagementPort.EditRuleCommand(
                 EventTypeReference.of(eventTypeId),
                 ranking,
-                MembershipFeesRequestMapper.toRuleValue(request, eventTypeId, ranking)
+                MembershipFeesRequestMapper.toRuleValue(request)
         );
         managementPort.editRule(new MembershipFeeTypeId(id), command);
         return ResponseEntity.noContent().build();

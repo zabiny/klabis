@@ -100,7 +100,8 @@ class MemberFeeHistoryAccessIntegrationTest {
                 null, null, List.of(), null));
 
         var typeId = typeManagementPort.createFeeType(
-                new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní", YEARLY_FEE));
+                new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní",
+                        new com.klabis.membershipfees.application.MoneyInput(YEARLY_FEE.amount(), "CZK")));
         group = MembershipFeeGroup.createSnapshot(
                 typeId, "Závodní", PAST_YEAR, YEARLY_FEE, List.of());
         group.addMember(member.getId(), LocalDate.of(PAST_YEAR - 1, 11, 20), AssignmentSource.ADMIN_ASSIGNMENT);

@@ -95,13 +95,13 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 10. finance and membershipfees (D1, D5)
 
-- [ ] 10.1 Deposit, charge and reverse commands carry a nullable `occurredAt`; the service defaults it to application today; `MemberAccountController` drops `Clock`
-- [ ] 10.2 `ViewableAccounts` switcher rule and ordering move into a finance query port taking the acting user
-- [ ] 10.3 `MemberFeeHistoryPort` resolves the active campaign year itself (same not-found exception)
-- [ ] 10.4 `MembershipFeeType.findRule(...)` (or a port method) replaces the controller stream lookup
-- [ ] 10.5 Payment rule shape validation moves into the domain factory (same exception); CZK currency default, rules-null meaning and `CampaignStatusFilter.ALL` default move into the application
-- [ ] 10.5a `CreateAccountOnMemberRegistered` is a `@PrimaryAdapter` in `finance.application` saving through the repository: split into a listener in `finance.infrastructure.listeners` and one application method; `AccountOwnerRelationshipSource` calls `Members` (a primary port) from a `@SecondaryAdapter` — resolve as in 9.6a
-- [ ] 10.6 The frozen store loses the finance and membershipfees violations; run finance and membershipfees tests
+- [x] 10.1 Deposit, charge and reverse commands carry a nullable `occurredAt`; the service defaults it to application today; `MemberAccountController` drops `Clock`
+- [x] 10.2 `ViewableAccounts` switcher rule and ordering move into a finance query port taking the acting user
+- [x] 10.3 `MemberFeeHistoryPort` resolves the active campaign year itself (same not-found exception)
+- [x] 10.4 `MembershipFeeType.findRule(...)` (or a port method) replaces the controller stream lookup
+- [x] 10.5 Payment rule shape validation moves into the domain factory (same exception); CZK currency default, rules-null meaning and `CampaignStatusFilter.ALL` default move into the application
+- [x] 10.5a `CreateAccountOnMemberRegistered` is a `@PrimaryAdapter` in `finance.application` saving through the repository: split into a listener in `finance.infrastructure.listeners` and one application method; `AccountOwnerRelationshipSource` calls `Members` (a primary port) from a `@SecondaryAdapter` — resolve as in 9.6a
+- [x] 10.6 The frozen store loses the finance and membershipfees violations; run finance and membershipfees tests
 
 ## 11. notifications (D4, D5)
 

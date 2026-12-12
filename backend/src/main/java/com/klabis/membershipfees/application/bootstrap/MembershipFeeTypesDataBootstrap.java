@@ -4,11 +4,12 @@ import com.klabis.common.bootstrap.BootstrapDataInitializer;
 import com.klabis.events.application.EventTypeManagementPort;
 import com.klabis.events.domain.EventType;
 import com.klabis.events.application.bootstrap.EventTypeDataBootstrap;
-import com.klabis.finance.domain.Money;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
+import com.klabis.membershipfees.application.MoneyInput;
+import com.klabis.membershipfees.application.PaymentRuleInput;
+import com.klabis.membershipfees.application.PaymentRuleValueInput;
 import com.klabis.membershipfees.domain.EventTypeReference;
-import com.klabis.membershipfees.domain.MembershipPaymentRule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -51,25 +52,35 @@ public class MembershipFeeTypesDataBootstrap implements BootstrapDataInitializer
         }
 
         MembershipFeeTypeId zakladId = typeManagement.createFeeType(
-                new MembershipFeeTypeManagementPort.CreateTypeCommand("Základ", Money.ofCzk(BigDecimal.valueOf(1000))));
+                new MembershipFeeTypeManagementPort.CreateTypeCommand("Základ", czk(1000)));
         typeManagement.addRule(zakladId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                MembershipPaymentRule.fixedAmount(trainingType, "Others", Money.ofCzk(BigDecimal.valueOf(100)))));
+                new PaymentRuleInput(trainingType.value(), "Others",
+                        new PaymentRuleValueInput("FIXED_AMOUNT", null, czk(100)))));
 
         MembershipFeeTypeId jenOblzId = typeManagement.createFeeType(
-                new MembershipFeeTypeManagementPort.CreateTypeCommand("Jen Oblz", Money.ofCzk(BigDecimal.valueOf(3500))));
+                new MembershipFeeTypeManagementPort.CreateTypeCommand("Jen Oblz", czk(3500)));
         typeManagement.addRule(jenOblzId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                MembershipPaymentRule.percentage(raceType, "Oblastni zebricek", 0)));
+                percentageRule(raceType, "Oblastni zebricek", 0)));
 
         MembershipFeeTypeId allInclusiveId = typeManagement.createFeeType(
-                new MembershipFeeTypeManagementPort.CreateTypeCommand("All inclusive", Money.ofCzk(BigDecimal.valueOf(5500))));
+                new MembershipFeeTypeManagementPort.CreateTypeCommand("All inclusive", czk(5500)));
         typeManagement.addRule(allInclusiveId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                MembershipPaymentRule.percentage(raceType, "Oblastni zebricek", 0)));
+                percentageRule(raceType, "Oblastni zebricek", 0)));
         typeManagement.addRule(allInclusiveId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                MembershipPaymentRule.percentage(raceType, "Zebricek B", 0)));
+                percentageRule(raceType, "Zebricek B", 0)));
         typeManagement.addRule(allInclusiveId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                MembershipPaymentRule.percentage(raceType, "Zebricek A", 0)));
+                percentageRule(raceType, "Zebricek A", 0)));
 
         LOG.info("Created 3 bootstrap membership fee types (Základ, Jen Oblz, All inclusive)");
+    }
+
+    private static MoneyInput czk(long amount) {
+        return new MoneyInput(BigDecimal.valueOf(amount), null);
+    }
+
+    private static PaymentRuleInput percentageRule(EventTypeReference eventType, String ranking, int percentage) {
+        return new PaymentRuleInput(eventType.value(), ranking,
+                new PaymentRuleValueInput("PERCENTAGE", percentage, null));
     }
 
     private static EventTypeReference findEventTypeByName(List<EventType> types, String name) {

@@ -7,6 +7,7 @@ import com.klabis.finance.application.ChargePort;
 import com.klabis.finance.application.DepositPort;
 import com.klabis.finance.application.ReversePort;
 import com.klabis.finance.application.TransactionQueryPort;
+import com.klabis.finance.application.ViewableAccountsPort;
 import com.klabis.finance.application.TransactionWithReversal;
 import com.klabis.finance.domain.Money;
 import com.klabis.finance.domain.Transaction;
@@ -28,7 +29,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -47,19 +47,16 @@ class MemberAccountController implements FinanceApi {
     private final ReversePort reversePort;
     private final TransactionQueryPort transactionQueryPort;
     private final ConversionService conversionService;
-    private final Clock clock;
 
     MemberAccountController(DepositPort depositPort, ChargePort chargePort,
                             ReversePort reversePort,
                             TransactionQueryPort transactionQueryPort,
-                            ConversionService conversionService,
-                            Clock clock) {
+                            ConversionService conversionService) {
         this.depositPort = depositPort;
         this.chargePort = chargePort;
         this.reversePort = reversePort;
         this.transactionQueryPort = transactionQueryPort;
         this.conversionService = conversionService;
-        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -114,9 +111,8 @@ class MemberAccountController implements FinanceApi {
             UUID memberId,
             DepositRequest request,
             @ActingUser com.klabis.common.users.UserId currentUserId) {
-        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now(clock);
         Transaction tx = depositPort.deposit(new DepositPort.DepositCommand(
-                new MemberId(memberId), request.amount(), occurredAt, request.note(), currentUserId));
+                new MemberId(memberId), request.amount(), request.occurredAt(), request.note(), currentUserId));
         return ResponseEntity.created(buildTransactionUri(memberId, tx.getId().value())).build();
     }
 
@@ -125,9 +121,8 @@ class MemberAccountController implements FinanceApi {
             UUID memberId,
             ChargeRequest request,
             @ActingUser com.klabis.common.users.UserId currentUserId) {
-        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now(clock);
         Transaction tx = chargePort.charge(new ChargePort.ChargeCommand(
-                new MemberId(memberId), request.amount(), occurredAt, request.note(), currentUserId));
+                new MemberId(memberId), request.amount(), request.occurredAt(), request.note(), currentUserId));
         return ResponseEntity.created(buildTransactionUri(memberId, tx.getId().value())).build();
     }
 
@@ -137,9 +132,8 @@ class MemberAccountController implements FinanceApi {
             UUID txId,
             ReverseRequest request,
             @ActingUser com.klabis.common.users.UserId currentUserId) {
-        LocalDate occurredAt = request.occurredAt() != null ? request.occurredAt() : LocalDate.now(clock);
         Transaction tx = reversePort.reverse(new ReversePort.ReverseCommand(
-                new MemberId(memberId), new TransactionId(txId), request.note(), occurredAt, currentUserId));
+                new MemberId(memberId), new TransactionId(txId), request.note(), request.occurredAt(), currentUserId));
         return ResponseEntity.created(buildTransactionUri(memberId, tx.getId().value())).build();
     }
 
@@ -160,9 +154,9 @@ record AccountTransaction(MemberId memberId, TransactionWithReversal transaction
 @MvcComponent
 class MemberAccountPostprocessor extends ModelWithDomainPostprocessor<MemberAccountResource, MemberId> {
 
-    private final ViewableAccounts viewableAccounts;
+    private final ViewableAccountsPort viewableAccounts;
 
-    MemberAccountPostprocessor(ViewableAccounts viewableAccounts) {
+    MemberAccountPostprocessor(ViewableAccountsPort viewableAccounts) {
         this.viewableAccounts = viewableAccounts;
     }
 
@@ -187,8 +181,8 @@ class MemberAccountPostprocessor extends ModelWithDomainPostprocessor<MemberAcco
     }
 
     private void addViewableAccountLinks(EntityModel<MemberAccountResource> model, MemberId displayed) {
-        viewableAccounts.switcherFor(displayed.uuid()).forEach(account ->
-                FinanceLinks.accountLink(account.memberId(), "viewableAccount")
+        viewableAccounts.switcherFor(displayed).forEach(account ->
+                FinanceLinks.accountLink(account.memberId().uuid(), "viewableAccount")
                         .ifPresent(link -> model.add(link.withTitle(account.ownerName()))));
     }
 }

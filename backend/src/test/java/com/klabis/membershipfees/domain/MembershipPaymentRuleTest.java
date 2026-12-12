@@ -143,6 +143,60 @@ class MembershipPaymentRuleTest {
     }
 
     @Nested
+    @DisplayName("RuleValue.of(raw shape)")
+    class RuleValueOf {
+
+        private final Money amount = Money.ofCzk(new BigDecimal("200"));
+
+        @Test
+        @DisplayName("PERCENTAGE with a percentage yields a Percentage")
+        void percentage() {
+            assertThat(MembershipPaymentRule.RuleValue.of("PERCENTAGE", 40, null))
+                    .isEqualTo(new MembershipPaymentRule.RuleValue.Percentage(40));
+        }
+
+        @Test
+        @DisplayName("FIXED_AMOUNT with an amount yields a FixedAmount")
+        void fixedAmount() {
+            assertThat(MembershipPaymentRule.RuleValue.of("FIXED_AMOUNT", null, () -> amount))
+                    .isEqualTo(new MembershipPaymentRule.RuleValue.FixedAmount(amount));
+        }
+
+        @Test
+        @DisplayName("PERCENTAGE without a percentage throws PaymentRuleValueMissingException")
+        void percentageMissing() {
+            assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("PERCENTAGE", null, () -> amount))
+                    .isInstanceOf(PaymentRuleValueMissingException.class)
+                    .satisfies(e -> assertThat(((PaymentRuleValueMissingException) e).messageParameters())
+                            .containsEntry("ruleType", "PERCENTAGE"));
+        }
+
+        @Test
+        @DisplayName("FIXED_AMOUNT without an amount throws PaymentRuleValueMissingException")
+        void fixedAmountMissing() {
+            assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("FIXED_AMOUNT", 40, null))
+                    .isInstanceOf(PaymentRuleValueMissingException.class)
+                    .satisfies(e -> assertThat(((PaymentRuleValueMissingException) e).messageParameters())
+                            .containsEntry("ruleType", "FIXED_AMOUNT"));
+        }
+
+        @Test
+        @DisplayName("a negative percentage throws NegativePaymentRulePercentageException")
+        void negativePercentage() {
+            assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("PERCENTAGE", -5, null))
+                    .isInstanceOf(NegativePaymentRulePercentageException.class);
+        }
+
+        @Test
+        @DisplayName("an unknown rule type throws IllegalArgumentException")
+        void unknownRuleType() {
+            assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("BONUS", 10, () -> amount))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("Unknown rule type: BONUS");
+        }
+    }
+
+    @Nested
     @DisplayName("RuleValue sealed type")
     class RuleValueTests {
 

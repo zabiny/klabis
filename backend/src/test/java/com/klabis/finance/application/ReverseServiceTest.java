@@ -76,6 +76,24 @@ class ReverseServiceTest {
     }
 
     @Test
+    @DisplayName("reversal without occurredAt defaults to today, with occurredAt keeps the given day")
+    void defaultsOccurredAtToToday() {
+        Clock pinned = Clock.fixed(Instant.parse("2031-03-01T10:00:00Z"), java.time.ZoneId.of("Europe/Prague"));
+        ReverseService pinnedService = new ReverseService(memberAccountRepository, pinned);
+        deposit("500");
+        Transaction first = charge("100");
+        Transaction second = charge("50");
+
+        Transaction defaulted = pinnedService.reverse(
+                new ReversePort.ReverseCommand(MEMBER_ID, first.getId(), "storno", null, MANAGER));
+        Transaction given = pinnedService.reverse(
+                new ReversePort.ReverseCommand(MEMBER_ID, second.getId(), "storno", LocalDate.of(2030, 1, 5), MANAGER));
+
+        assertThat(defaulted.getOccurredAt()).isEqualTo(LocalDate.of(2031, 3, 1));
+        assertThat(given.getOccurredAt()).isEqualTo(LocalDate.of(2030, 1, 5));
+    }
+
+    @Test
     @DisplayName("reversal of unknown transaction is rejected and nothing is saved")
     void unknownTransactionIsRejected() {
         Transaction foreign = MemberAccount.openFor(new MemberId(UUID.randomUUID()))

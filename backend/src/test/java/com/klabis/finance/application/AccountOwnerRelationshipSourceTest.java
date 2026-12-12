@@ -1,4 +1,4 @@
-package com.klabis.finance.infrastructure;
+package com.klabis.finance.application;
 
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.users.Authority;

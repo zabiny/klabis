@@ -3,7 +3,9 @@ package com.klabis.membershipfees.application;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.domain.*;
+import com.klabis.finance.domain.Money;
 import org.jmolecules.ddd.annotation.Service;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -66,7 +68,7 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
 
     @Transactional(readOnly = true)
     @Override
-    public List<FeeSelectionCampaign> listPublications(CampaignStatusFilter filter) {
+    public List<FeeSelectionCampaign> listPublications(@Nullable CampaignStatusFilter filter) {
         if (filter == CampaignStatusFilter.CLOSED) {
             return publicationRepository.findAll().stream()
                     .filter(c -> feeYearStates.of(c) != FeeYearState.OPEN)
@@ -101,9 +103,11 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
     @Transactional
     @Override
     public void editGroupSnapshot(MembershipFeeGroupId id, EditGroupSnapshotCommand command) {
+        Money yearlyFee = command.yearlyFee().toMoney();
+        List<MembershipPaymentRule> rules = command.rules().stream().map(PaymentRuleInput::toRule).toList();
         MembershipFeeGroup group = groupRepository.findById(id)
                 .orElseThrow(() -> new MembershipFeeGroupNotFoundException(id));
-        group.editSnapshot(command.yearlyFee(), command.rules());
+        group.editSnapshot(yearlyFee, rules);
         groupRepository.save(group);
     }
 }

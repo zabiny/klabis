@@ -2,13 +2,11 @@ package com.klabis.finance.application;
 
 import com.klabis.finance.domain.MemberAccount;
 import com.klabis.finance.domain.MemberAccountRepository;
-import com.klabis.members.MemberCreatedEvent;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -18,27 +16,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("CreateAccountOnMemberRegistered listener tests")
-class CreateAccountOnMemberRegisteredTest {
+@DisplayName("AccountOpeningService")
+class AccountOpeningServiceTest {
 
     @Mock
     private MemberAccountRepository memberAccountRepository;
 
-    @InjectMocks
-    private CreateAccountOnMemberRegistered listener;
-
     @Test
-    @DisplayName("creates a MemberAccount with zero balance when MemberCreatedEvent is received")
-    void createsAccountWithZeroBalanceOnMemberRegistered() {
+    @DisplayName("opens a MemberAccount with zero balance for the member")
+    void opensAccountWithZeroBalance() {
         MemberId memberId = new MemberId(UUID.randomUUID());
-        MemberCreatedEvent event = MemberCreatedEventTestFactory.aMinimalEvent(memberId);
 
-        listener.on(event);
+        new AccountOpeningService(memberAccountRepository).openAccountFor(memberId);
 
         ArgumentCaptor<MemberAccount> captor = ArgumentCaptor.forClass(MemberAccount.class);
         verify(memberAccountRepository).save(captor.capture());
-        MemberAccount savedAccount = captor.getValue();
-        assertThat(savedAccount.getId()).isEqualTo(memberId);
-        assertThat(savedAccount.getBalance().isZero()).isTrue();
+        assertThat(captor.getValue().getId()).isEqualTo(memberId);
+        assertThat(captor.getValue().getBalance().isZero()).isTrue();
     }
 }

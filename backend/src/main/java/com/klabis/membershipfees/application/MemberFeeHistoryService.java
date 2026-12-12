@@ -27,6 +27,15 @@ class MemberFeeHistoryService implements MemberFeeHistoryPort {
 
     @Transactional(readOnly = true)
     @Override
+    public FeeSummary getFeeSummary(MemberId memberId) {
+        int year = feeYearStates.activeCampaign()
+                .orElseThrow(FeeSelectionCampaignNotFoundException::new)
+                .getYear();
+        return new FeeSummary(year, getCurrentLevelInfo(memberId, year));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public CurrentLevelInfo getCurrentLevelInfo(MemberId memberId, int year) {
         Optional<MembershipFeeGroup> currentGroup = groupRepository.findByMemberAndYear(memberId, year);
         boolean votingOpen = feeYearStates.ofYear(year)

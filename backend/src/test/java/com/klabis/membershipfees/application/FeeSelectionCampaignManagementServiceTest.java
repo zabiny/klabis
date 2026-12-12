@@ -122,6 +122,78 @@ class FeeSelectionCampaignManagementServiceTest {
     }
 
     @Nested
+    @DisplayName("editGroupSnapshot()")
+    class EditGroupSnapshot {
+
+        private final com.klabis.membershipfees.MembershipFeeGroupId groupId =
+                new com.klabis.membershipfees.MembershipFeeGroupId(UUID.randomUUID());
+
+        private MembershipFeeGroup anEditableGroup() {
+            return MembershipFeeGroup.reconstruct(groupId, new MembershipFeeTypeId(UUID.randomUUID()),
+                    "Dospělý", YEAR, ofCzk(new BigDecimal("1000")), PublishedLevelStatus.EDITABLE,
+                    List.of(), java.util.Set.of(), null);
+        }
+
+        private PaymentRuleInput percentageRule(String ranking, int percentage) {
+            return new PaymentRuleInput(UUID.randomUUID(), ranking,
+                    new PaymentRuleValueInput("PERCENTAGE", percentage, null));
+        }
+
+        @Test
+        @DisplayName("should default the currency to CZK and turn the given rules into domain rules")
+        void shouldDefaultCurrencyAndConvertRules() {
+            MembershipFeeGroup group = anEditableGroup();
+            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+
+            service.editGroupSnapshot(groupId, new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
+                    new MoneyInput(new BigDecimal("1500"), null), List.of(percentageRule("A", 50))));
+
+            assertThat(group.getYearlyFeeSnapshot()).isEqualTo(ofCzk(new BigDecimal("1500")));
+            assertThat(group.getRulesSnapshot()).hasSize(1);
+            assertThat(group.getRulesSnapshot().get(0).value())
+                    .isEqualTo(new MembershipPaymentRule.RuleValue.Percentage(50));
+            verify(groupRepository).save(group);
+        }
+
+        @Test
+        @DisplayName("should keep a given currency")
+        void shouldKeepGivenCurrency() {
+            MembershipFeeGroup group = anEditableGroup();
+            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+
+            service.editGroupSnapshot(groupId, new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
+                    new MoneyInput(new BigDecimal("60"), "EUR"), List.of()));
+
+            assertThat(group.getYearlyFeeSnapshot().currency().getCurrencyCode()).isEqualTo("EUR");
+        }
+
+        @Test
+        @DisplayName("absent rules mean no rules")
+        void absentRulesMeanNoRules() {
+            MembershipFeeGroup group = anEditableGroup();
+            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+
+            service.editGroupSnapshot(groupId, new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
+                    new MoneyInput(new BigDecimal("1500"), null), null));
+
+            assertThat(group.getRulesSnapshot()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a rule of the wrong shape is rejected before the group is looked up")
+        void invalidRuleRejectedBeforeLookup() {
+            PaymentRuleInput invalid = new PaymentRuleInput(UUID.randomUUID(), "A",
+                    new PaymentRuleValueInput("PERCENTAGE", null, null));
+
+            assertThatThrownBy(() -> service.editGroupSnapshot(groupId,
+                    new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
+                            new MoneyInput(new BigDecimal("1500"), null), List.of(invalid))))
+                    .isInstanceOf(PaymentRuleValueMissingException.class);
+            verifyNoInteractions(groupRepository);
+        }
+    }
+
+    @Nested
     @DisplayName("listPublications(CampaignStatusFilter)")
     class ListPublicationsWithFilter {
 
@@ -149,6 +221,16 @@ class FeeSelectionCampaignManagementServiceTest {
             List<FeeSelectionCampaign> result = service.listPublications(CampaignStatusFilter.ALL);
 
             assertThat(result).containsExactly(active, closed);
+        }
+
+        @Test
+        @DisplayName("should return all campaigns when no filter is given")
+        void shouldReturnAllCampaignsWhenFilterIsNull() {
+            FeeSelectionCampaign active = anActiveCampaign();
+            FeeSelectionCampaign closed = aClosedCampaign();
+            when(publicationRepository.findAll()).thenReturn(List.of(active, closed));
+
+            assertThat(service.listPublications(null)).containsExactly(active, closed);
         }
 
         @Test

@@ -333,6 +333,32 @@ class MembershipFeeTypeTest {
     }
 
     @Nested
+    @DisplayName("getRule()")
+    class GetRule {
+
+        @Test
+        @DisplayName("should return the rule for the event type and ranking")
+        void shouldReturnRule() {
+            MembershipFeeType type = MembershipFeeType.create("Dospělý", YEARLY_FEE);
+            MembershipPaymentRule rule = MembershipPaymentRule.percentage(EVENT_TYPE_A, "A", 50);
+            type.addRule(rule);
+            type.addRule(MembershipPaymentRule.percentage(EVENT_TYPE_B, "A", 10));
+
+            assertThat(type.getRule(EVENT_TYPE_A, "A")).isEqualTo(rule);
+        }
+
+        @Test
+        @DisplayName("should throw PaymentRuleNotFoundException when there is no such rule")
+        void shouldThrowWhenMissing() {
+            MembershipFeeType type = MembershipFeeType.create("Dospělý", YEARLY_FEE);
+            type.addRule(MembershipPaymentRule.percentage(EVENT_TYPE_A, "A", 50));
+
+            assertThatThrownBy(() -> type.getRule(EVENT_TYPE_A, "B"))
+                    .isInstanceOf(PaymentRuleNotFoundException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("reconstruct()")
     class Reconstruct {
 

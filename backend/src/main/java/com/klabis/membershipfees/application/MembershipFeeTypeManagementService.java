@@ -1,6 +1,8 @@
 package com.klabis.membershipfees.application;
 
+import com.klabis.finance.domain.Money;
 import com.klabis.membershipfees.MembershipFeeTypeId;
+import com.klabis.membershipfees.domain.MembershipPaymentRule;
 import com.klabis.membershipfees.domain.MembershipFeeType;
 import com.klabis.membershipfees.domain.MembershipFeeTypeRepository;
 import org.jmolecules.ddd.annotation.Service;
@@ -20,19 +22,24 @@ class MembershipFeeTypeManagementService implements MembershipFeeTypeManagementP
     @Transactional
     @Override
     public MembershipFeeTypeId createFeeType(CreateTypeCommand command) {
-        MembershipFeeType type = MembershipFeeType.create(command.name(), command.yearlyFee());
+        MembershipFeeType type = MembershipFeeType.create(command.name(), command.yearlyFee().toMoney());
         return repository.save(type).getId();
     }
 
     @Transactional
     @Override
     public void editFeeType(MembershipFeeTypeId id, EditTypeCommand command) {
+        Money yearlyFee = command.yearlyFee() != null ? command.yearlyFee().toMoney() : null;
+        // the rules of the request are validated although editing the type leaves its rules alone
+        if (command.rules() != null) {
+            command.rules().forEach(PaymentRuleInput::toRule);
+        }
         MembershipFeeType type = loadType(id);
         if (command.name() != null) {
             type.editName(command.name());
         }
-        if (command.yearlyFee() != null) {
-            type.editYearlyFee(command.yearlyFee());
+        if (yearlyFee != null) {
+            type.editYearlyFee(yearlyFee);
         }
         repository.save(type);
     }
@@ -52,16 +59,18 @@ class MembershipFeeTypeManagementService implements MembershipFeeTypeManagementP
     @Transactional
     @Override
     public void addRule(MembershipFeeTypeId typeId, AddRuleCommand command) {
+        MembershipPaymentRule rule = command.rule().toRule();
         MembershipFeeType type = loadType(typeId);
-        type.addRule(command.rule());
+        type.addRule(rule);
         repository.save(type);
     }
 
     @Transactional
     @Override
     public void editRule(MembershipFeeTypeId typeId, EditRuleCommand command) {
+        MembershipPaymentRule.RuleValue newValue = command.newValue().toRuleValue();
         MembershipFeeType type = loadType(typeId);
-        type.editRuleValue(command.eventTypeId(), command.rankingShortName(), command.newValue());
+        type.editRuleValue(command.eventTypeId(), command.rankingShortName(), newValue);
         repository.save(type);
     }
 

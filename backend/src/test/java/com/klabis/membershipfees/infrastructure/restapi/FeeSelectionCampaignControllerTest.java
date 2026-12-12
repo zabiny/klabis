@@ -191,7 +191,7 @@ class FeeSelectionCampaignControllerTest {
         @DisplayName("should return 200 with list of publications")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturnListOfPublications() throws Exception {
-            when(managementPort.listPublications(CampaignStatusFilter.ALL)).thenReturn(List.of(
+            when(managementPort.listPublications(null)).thenReturn(List.of(
                     buildPublication(PUBLICATION_UUID, 2026),
                     buildPublication(UUID.randomUUID(), 2025)
             ));
@@ -209,7 +209,7 @@ class FeeSelectionCampaignControllerTest {
         @DisplayName("should include publishYear affordance for MEMBERS:MANAGE user")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
         void shouldIncludePublishAffordance() throws Exception {
-            when(managementPort.listPublications(CampaignStatusFilter.ALL)).thenReturn(List.of());
+            when(managementPort.listPublications(null)).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns")
@@ -222,7 +222,7 @@ class FeeSelectionCampaignControllerTest {
         @DisplayName("should not offer publishYear template while a campaign is active")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
         void shouldNotOfferPublishYearWhenCampaignActive() throws Exception {
-            when(managementPort.listPublications(CampaignStatusFilter.ALL)).thenReturn(List.of());
+            when(managementPort.listPublications(null)).thenReturn(List.of());
             when(feeYearStates.activeCampaign()).thenReturn(Optional.of(buildActiveCampaign(UUID.randomUUID())));
 
             mockMvc.perform(
@@ -254,7 +254,7 @@ class FeeSelectionCampaignControllerTest {
         @DisplayName("should return all campaigns when no status parameter is provided")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturnAllCampaignsWithoutStatusParam() throws Exception {
-            when(managementPort.listPublications(CampaignStatusFilter.ALL)).thenReturn(List.of(
+            when(managementPort.listPublications(null)).thenReturn(List.of(
                     buildActiveCampaign(UUID.randomUUID()),
                     buildClosedCampaign(PUBLICATION_UUID)
             ));

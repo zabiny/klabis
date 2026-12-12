@@ -1,11 +1,10 @@
 package com.klabis.membershipfees.application;
 
-import com.klabis.finance.domain.Money;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.domain.EventTypeReference;
 import com.klabis.membershipfees.domain.MembershipFeeType;
-import com.klabis.membershipfees.domain.MembershipPaymentRule;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
 import java.util.List;
@@ -13,23 +12,28 @@ import java.util.List;
 @PrimaryPort
 public interface MembershipFeeTypeManagementPort {
 
-    record CreateTypeCommand(String name, Money yearlyFee) {
+    record CreateTypeCommand(String name, MoneyInput yearlyFee) {
         public CreateTypeCommand {
             Assert.hasText(name, "Name is required");
             Assert.notNull(yearlyFee, "YearlyFee is required");
         }
     }
 
-    record EditTypeCommand(String name, Money yearlyFee, List<MembershipPaymentRule> rules) {
+    /**
+     * @param yearlyFee {@code null} leaves the fee unchanged
+     * @param rules     validated like any rule; {@code null} when not given
+     */
+    record EditTypeCommand(@Nullable String name, @Nullable MoneyInput yearlyFee,
+                           @Nullable List<PaymentRuleInput> rules) {
     }
 
-    record AddRuleCommand(MembershipPaymentRule rule) {
+    record AddRuleCommand(PaymentRuleInput rule) {
         public AddRuleCommand {
             Assert.notNull(rule, "Rule is required");
         }
     }
 
-    record EditRuleCommand(EventTypeReference eventTypeId, String rankingShortName, MembershipPaymentRule.RuleValue newValue) {
+    record EditRuleCommand(EventTypeReference eventTypeId, String rankingShortName, PaymentRuleValueInput newValue) {
         public EditRuleCommand {
             Assert.notNull(eventTypeId, "EventTypeId is required");
             Assert.hasText(rankingShortName, "RankingShortName is required");

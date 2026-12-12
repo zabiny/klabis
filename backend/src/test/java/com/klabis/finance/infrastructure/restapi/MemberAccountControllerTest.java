@@ -10,6 +10,7 @@ import com.klabis.finance.application.DepositPort;
 import com.klabis.finance.application.ReversePort;
 import com.klabis.finance.application.TransactionQueryPort;
 import com.klabis.finance.application.TransactionWithReversal;
+import com.klabis.finance.application.ViewableAccountsPort;
 import com.klabis.finance.domain.MemberAccount;
 import com.klabis.finance.domain.Money;
 import com.klabis.finance.domain.Transaction;
@@ -93,6 +94,9 @@ class MemberAccountControllerTest {
     @Autowired
     private Members membersPort;
 
+    @Autowired
+    private ViewableAccountsPort viewableAccountsPort;
+
     @Nested
     @DisplayName("POST /api/members/{id}/account/transactions (deposit)")
     class DepositEndpoint {
@@ -134,6 +138,28 @@ class MemberAccountControllerTest {
         }
 
         @Test
+        @DisplayName("passes the given occurredAt to the deposit port and null when omitted")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void shouldPassOccurredAtToPort() throws Exception {
+            when(depositPort.deposit(any())).thenReturn(buildDepositTransaction());
+            var captor = org.mockito.ArgumentCaptor.forClass(DepositPort.DepositCommand.class);
+
+            mockMvc.perform(post("/api/members/{id}/account/transactions", MEMBER_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(validDepositBody()))
+                    .andExpect(status().isCreated());
+            mockMvc.perform(post("/api/members/{id}/account/transactions", MEMBER_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"amount\": 200.00, \"note\": \"n\"}"))
+                    .andExpect(status().isCreated());
+
+            verify(depositPort, org.mockito.Mockito.times(2)).deposit(captor.capture());
+            org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(0).occurredAt())
+                    .isEqualTo(LocalDate.of(2026, 5, 1));
+            org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(1).occurredAt()).isNull();
+        }
+
+        @Test
         @DisplayName("maps IllegalArgumentException from the deposit port to 400")
         @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
         void shouldMapIllegalArgumentFromDepositPortTo400() throws Exception {
@@ -163,6 +189,28 @@ class MemberAccountControllerTest {
                     .andExpect(status().isCreated())
                     .andExpect(header().string("Location",
                             containsString("/api/members/" + MEMBER_UUID + "/account/transactions/" + TX_UUID)));
+        }
+
+        @Test
+        @DisplayName("passes the given occurredAt to the charge port and null when omitted")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void shouldPassOccurredAtToPort() throws Exception {
+            when(chargePort.charge(any())).thenReturn(buildChargeTransaction());
+            var captor = org.mockito.ArgumentCaptor.forClass(ChargePort.ChargeCommand.class);
+
+            mockMvc.perform(post("/api/members/{id}/account/transactions/charge", MEMBER_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(validChargeBody()))
+                    .andExpect(status().isCreated());
+            mockMvc.perform(post("/api/members/{id}/account/transactions/charge", MEMBER_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"amount\": 100.00, \"note\": \"n\"}"))
+                    .andExpect(status().isCreated());
+
+            verify(chargePort, org.mockito.Mockito.times(2)).charge(captor.capture());
+            org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(0).occurredAt())
+                    .isEqualTo(LocalDate.of(2026, 5, 1));
+            org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(1).occurredAt()).isNull();
         }
 
         @Test
@@ -202,14 +250,12 @@ class MemberAccountControllerTest {
         record Named(String id, String firstName, String lastName) {
         }
 
-        private void stubMembers(Named... members) {
-            Map<MemberId, MemberDto> byId = new LinkedHashMap<>();
-            for (Named m : members) {
-                UUID id = UUID.fromString(m.id());
-                byId.put(new MemberId(id), MemberDtoBuilder.builder()
-                        .memberId(id).firstName(m.firstName()).lastName(m.lastName()).build());
-            }
-            when(membersPort.findByIds(any())).thenReturn(byId);
+        private void stubSwitcher(String displayed, Named... accounts) {
+            List<ViewableAccountsPort.ViewableAccount> switcher = java.util.Arrays.stream(accounts)
+                    .map(a -> new ViewableAccountsPort.ViewableAccount(
+                            new MemberId(UUID.fromString(a.id())), a.firstName() + " " + a.lastName()))
+                    .toList();
+            when(viewableAccountsPort.switcherFor(new MemberId(UUID.fromString(displayed)))).thenReturn(switcher);
             when(transactionQueryPort.findBalance(any())).thenReturn(Money.zero());
         }
 
@@ -218,10 +264,10 @@ class MemberAccountControllerTest {
         }
 
         @Test
-        @DisplayName("member guardian of two minors sees own account first, then minors by name, on own account")
+        @DisplayName("adds one viewableAccount link per switcher entry, in the order the port returns them")
         @WithKlabisMockUser(memberId = PARENT, targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = {PARENT, CHILD_NOVAK, CHILD_ADAMEC}))
-        void shouldListOwnThenChildrenOnOwnAccount() throws Exception {
-            stubMembers(new Named(CHILD_NOVAK, "Anna", "Novak"), new Named(PARENT, "Petr", "Zeman"), new Named(CHILD_ADAMEC, "Bob", "Adamec"));
+        void shouldListSwitcherInPortOrder() throws Exception {
+            stubSwitcher(PARENT, new Named(PARENT, "Petr", "Zeman"), new Named(CHILD_ADAMEC, "Bob", "Adamec"), new Named(CHILD_NOVAK, "Anna", "Novak"));
 
             getAccount(PARENT)
                     .andExpect(status().isOk())
@@ -234,61 +280,16 @@ class MemberAccountControllerTest {
         }
 
         @Test
-        @DisplayName("same links are present on a child's account")
-        @WithKlabisMockUser(memberId = PARENT, targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = {PARENT, CHILD_NOVAK, CHILD_ADAMEC}))
-        void shouldListSameLinksOnChildAccount() throws Exception {
-            stubMembers(new Named(CHILD_NOVAK, "Anna", "Novak"), new Named(PARENT, "Petr", "Zeman"), new Named(CHILD_ADAMEC, "Bob", "Adamec"));
-
-            getAccount(CHILD_NOVAK)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.viewableAccount", hasSize(3)))
-                    .andExpect(jsonPath("$._links.viewableAccount[0].title").value("Petr Zeman"));
-        }
-
-        @Test
-        @DisplayName("finance manager on a stranger's account gets no switcher")
-        @WithKlabisMockUser(memberId = PARENT, authorities = {Authority.FINANCE_MANAGE}, targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = {PARENT, CHILD_NOVAK}))
-        void shouldHaveNoLinksOnStrangerAccount() throws Exception {
-            stubMembers(new Named(PARENT, "Petr", "Zeman"), new Named(CHILD_NOVAK, "Anna", "Novak"));
+        @DisplayName("asks the port for the switcher of the displayed account and adds no links when it is empty")
+        @WithKlabisMockUser(memberId = PARENT, authorities = {Authority.FINANCE_MANAGE})
+        void shouldHaveNoLinksWhenSwitcherIsEmpty() throws Exception {
+            stubSwitcher(STRANGER);
 
             getAccount(STRANGER)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.viewableAccount").doesNotExist());
-        }
 
-        @Test
-        @DisplayName("member without minors gets no switcher")
-        @WithKlabisMockUser(memberId = PARENT, targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = PARENT))
-        void shouldHaveNoLinksForSingleAccount() throws Exception {
-            stubMembers(new Named(PARENT, "Petr", "Zeman"));
-
-            getAccount(PARENT)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.viewableAccount").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("non-member guardian of one minor gets no switcher")
-        @WithKlabisMockUser(userId = "cccccccc-0000-0000-0000-000000000001", targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = CHILD_NOVAK))
-        void shouldHaveNoLinksForExtGuardianOfOneMinor() throws Exception {
-            stubMembers(new Named(CHILD_NOVAK, "Anna", "Novak"));
-
-            getAccount(CHILD_NOVAK)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.viewableAccount").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("non-member guardian of two minors gets both ordered by name")
-        @WithKlabisMockUser(userId = "cccccccc-0000-0000-0000-000000000001", targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = {CHILD_NOVAK, CHILD_ADAMEC}))
-        void shouldListChildrenByNameForExtGuardian() throws Exception {
-            stubMembers(new Named(CHILD_NOVAK, "Anna", "Novak"), new Named(CHILD_ADAMEC, "Bob", "Adamec"));
-
-            getAccount(CHILD_NOVAK)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._links.viewableAccount", hasSize(2)))
-                    .andExpect(jsonPath("$._links.viewableAccount[0].title").value("Bob Adamec"))
-                    .andExpect(jsonPath("$._links.viewableAccount[1].title").value("Anna Novak"));
+            verify(viewableAccountsPort).switcherFor(new MemberId(UUID.fromString(STRANGER)));
         }
     }
 
@@ -741,6 +742,28 @@ class MemberAccountControllerTest {
         }
 
         @Test
+        @DisplayName("passes the given occurredAt to the reverse port and null when omitted")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void shouldPassOccurredAtToPort() throws Exception {
+            when(reversePort.reverse(any())).thenReturn(buildReversalTransaction(UUID.randomUUID()));
+            var captor = org.mockito.ArgumentCaptor.forClass(ReversePort.ReverseCommand.class);
+
+            mockMvc.perform(post("/api/members/{id}/account/transactions/{txId}/reverse", MEMBER_UUID, TX_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(validReverseBody()))
+                    .andExpect(status().isCreated());
+            mockMvc.perform(post("/api/members/{id}/account/transactions/{txId}/reverse", MEMBER_UUID, TX_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"note\": \"Storno\"}"))
+                    .andExpect(status().isCreated());
+
+            verify(reversePort, org.mockito.Mockito.times(2)).reverse(captor.capture());
+            org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(0).occurredAt())
+                    .isEqualTo(LocalDate.of(2026, 5, 1));
+            org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(1).occurredAt()).isNull();
+        }
+
+        @Test
         @DisplayName("returns 201 Created with Location header on valid reversal")
         @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn201WithLocationOnValidReversal() throws Exception {
@@ -906,8 +929,8 @@ class MemberAccountControllerTest {
         @DisplayName("root contains account link for a user with a member profile")
         @AsAccountOwner
         void rootContainsAccountLinkForMember() throws Exception {
-            when(membersPort.findByIds(any())).thenReturn(Map.of(new MemberId(MEMBER_UUID),
-                    MemberDtoBuilder.builder().memberId(MEMBER_UUID).firstName("Jan").lastName("Novák").build()));
+            when(viewableAccountsPort.viewableAccounts()).thenReturn(
+                    List.of(new ViewableAccountsPort.ViewableAccount(MEMBER_ID, "Jan Novák")));
 
             mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                     .andExpect(status().isOk())

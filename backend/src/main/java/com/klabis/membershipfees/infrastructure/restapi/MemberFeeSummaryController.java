@@ -30,22 +30,16 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 class MemberFeeSummaryController implements MemberFeeSummaryApi {
 
     private final MemberFeeHistoryPort memberFeeHistoryPort;
-    private final FeeYearStates feeYearStates;
 
-    MemberFeeSummaryController(MemberFeeHistoryPort memberFeeHistoryPort,
-                               FeeYearStates feeYearStates) {
+    MemberFeeSummaryController(MemberFeeHistoryPort memberFeeHistoryPort) {
         this.memberFeeHistoryPort = memberFeeHistoryPort;
-        this.feeYearStates = feeYearStates;
     }
 
     @Override
     public ResponseEntity<MemberFeeSummaryResponse> getFeeSummary(UUID memberId) {
-        int year = feeYearStates.activeCampaign()
-                .orElseThrow(FeeSelectionCampaignNotFoundException::new)
-                .getYear();
-
-        MemberFeeHistoryPort.CurrentLevelInfo info = memberFeeHistoryPort.getCurrentLevelInfo(
-                new MemberId(memberId), year);
+        MemberFeeHistoryPort.FeeSummary summary = memberFeeHistoryPort.getFeeSummary(new MemberId(memberId));
+        MemberFeeHistoryPort.CurrentLevelInfo info = summary.level();
+        int year = summary.year();
         MemberFeeSummaryResponse response = MembershipFeesResponseMapper.toResponse(info, year);
 
         HalResponseContext.setDomain(new FeeSummaryView(memberId, year, info));

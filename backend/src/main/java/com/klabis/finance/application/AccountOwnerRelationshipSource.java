@@ -1,4 +1,4 @@
-package com.klabis.finance.infrastructure;
+package com.klabis.finance.application;
 
 import com.klabis.common.authorization.RelationshipSource;
 import com.klabis.common.authorization.TargetRef;
@@ -6,8 +6,7 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.stereotype.Component;
+import org.jmolecules.ddd.annotation.Service;
 
 import java.util.Map;
 import java.util.Set;
@@ -16,8 +15,7 @@ import java.util.Set;
  * A member holds FINANCE:VIEW over their own account. Users without a member profile (non-member guardians,
  * the bootstrap admin) have no account and get no self-grant.
  */
-@Component
-@SecondaryAdapter
+@Service
 class AccountOwnerRelationshipSource implements RelationshipSource {
 
     private final Members members;

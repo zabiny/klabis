@@ -20,7 +20,9 @@ import com.klabis.membershipfees.domain.ActiveCampaignExistsException;
 import com.klabis.membershipfees.domain.CampaignClosedException;
 import com.klabis.membershipfees.domain.DuplicatePaymentRuleException;
 import com.klabis.membershipfees.domain.EventTypeReference;
+import com.klabis.membershipfees.domain.NegativePaymentRulePercentageException;
 import com.klabis.membershipfees.domain.PaymentRuleNotFoundException;
+import com.klabis.membershipfees.domain.PaymentRuleValueMissingException;
 import com.klabis.membershipfees.domain.SnapshotFrozenException;
 import com.klabis.membershipfees.domain.VotingClosedException;
 import org.junit.jupiter.api.BeforeEach;
@@ -215,6 +217,8 @@ class MembershipFeesErrorTypesTest {
         @DisplayName("percentage rule without a percentage names the rule type")
         @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
         void missingPercentage() throws Exception {
+            doThrow(new PaymentRuleValueMissingException("PERCENTAGE")).when(typePort).addRule(any(), any());
+
             addRule("""
                     {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE"}
                     """.formatted(EVENT_TYPE_UUID))
@@ -227,6 +231,8 @@ class MembershipFeesErrorTypesTest {
         @DisplayName("fixed amount rule without an amount names the rule type")
         @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
         void missingFixedAmount() throws Exception {
+            doThrow(new PaymentRuleValueMissingException("FIXED_AMOUNT")).when(typePort).addRule(any(), any());
+
             addRule("""
                     {"eventTypeId":"%s","rankingShortName":"A","ruleType":"FIXED_AMOUNT"}
                     """.formatted(EVENT_TYPE_UUID))
@@ -239,6 +245,8 @@ class MembershipFeesErrorTypesTest {
         @DisplayName("negative percentage carries the entered percentage")
         @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
         void negativePercentage() throws Exception {
+            doThrow(new NegativePaymentRulePercentageException(-5)).when(typePort).addRule(any(), any());
+
             addRule("""
                     {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":-5}
                     """.formatted(EVENT_TYPE_UUID))

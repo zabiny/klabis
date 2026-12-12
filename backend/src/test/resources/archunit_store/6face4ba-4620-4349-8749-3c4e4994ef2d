@@ -1,2 +1,0 @@
-Constructor <com.klabis.finance.infrastructure.restapi.MemberAccountController.<init>(com.klabis.finance.application.DepositPort, com.klabis.finance.application.ChargePort, com.klabis.finance.application.ReversePort, com.klabis.finance.application.TransactionQueryPort, org.springframework.core.convert.ConversionService, java.time.Clock)> has parameter of type <java.time.Clock> in (MemberAccountController.java:0)
-Field <com.klabis.finance.infrastructure.restapi.MemberAccountController.clock> has type <java.time.Clock> in (MemberAccountController.java:0)
