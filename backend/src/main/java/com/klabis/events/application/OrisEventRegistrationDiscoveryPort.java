@@ -7,6 +7,12 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 public interface OrisEventRegistrationDiscoveryPort {
 
     /**
+     * Brings in ORIS entries of paired club members for every ACTIVE event kept in step with ORIS. A failing event
+     * does not stop the others.
+     */
+    void discoverForAllEvents();
+
+    /**
      * Reads the club's ORIS entries of the event afresh and brings in entries of members that are paired with their
      * ORIS club membership and not yet paired as registrations. Does nothing for an event that is not ACTIVE or not
      * kept in step with ORIS.

@@ -1,10 +1,10 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application;
 
-import com.dpolach.api.orisclient.dto.EventEntry;
-import com.dpolach.api.orisclient.dto.EventEntryBuilder;
+import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRepository;
+import com.klabis.events.domain.EventStatus;
 import com.klabis.sync.SyncRecordId;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
@@ -22,15 +22,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
-import com.klabis.events.EventId;
-import com.klabis.events.domain.EventStatus;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
@@ -40,25 +38,25 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("OrisEventRegistrationDiscoveryJob")
-class OrisEventRegistrationDiscoveryJobTest {
+@DisplayName("OrisEventRegistrationDiscoveryService")
+class OrisEventRegistrationDiscoveryServiceTest {
 
     private static final int ORIS_EVENT_ID = 8123;
 
     @Mock
     private EventRepository eventRepository;
     @Mock
-    private OrisEventEntries orisEventEntries;
+    private OrisEventEntrySource orisEventEntries;
     @Mock
     private SyncPairingLookup pairingLookup;
     @Mock
     private SynchronizationPort synchronizationPort;
 
-    private OrisEventRegistrationDiscoveryJob job;
+    private OrisEventRegistrationDiscoveryService service;
 
     @BeforeEach
     void setUp() {
-        job = new OrisEventRegistrationDiscoveryJob(eventRepository, orisEventEntries, pairingLookup,
+        service = new OrisEventRegistrationDiscoveryService(eventRepository, orisEventEntries, pairingLookup,
                 synchronizationPort);
         lenient().when(eventRepository.findActiveIds(anyCollection())).thenAnswer(invocation ->
                 ((Collection<EventId>) invocation.getArgument(0)).stream().filter(activeIds::contains).toList());
@@ -82,10 +80,6 @@ class OrisEventRegistrationDiscoveryJobTest {
                 new ExternalReference(ExternalSystem.ORIS, String.valueOf(orisEventId)));
         when(pairingLookup.findActiveByEntityType(SyncEntityType.EVENT)).thenReturn(List.of(record));
         markActive(event);
-    }
-
-    private static EventEntry entry(Integer clubUserId) {
-        return EventEntryBuilder.builder().id(1).clubUserId(clubUserId).build();
     }
 
     private void givenMemberPairings(int... clubUserIds) {
@@ -116,11 +110,11 @@ class OrisEventRegistrationDiscoveryJobTest {
     @DisplayName("enrols entries of members paired as MEMBER/ORIS")
     void enrolsEntriesOfPairedMembers() {
         givenOrisEvent(activeEvent(), ORIS_EVENT_ID);
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry(11), entry(12)));
+        when(orisEventEntries.clubUserIdsOf(ORIS_EVENT_ID)).thenReturn(List.of(11, 12));
         givenMemberPairings(11, 12);
         givenAlreadyPairedRegistrations();
 
-        job.discover();
+        service.discoverForAllEvents();
 
         verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(11), null);
         verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(12), null);
@@ -130,40 +124,25 @@ class OrisEventRegistrationDiscoveryJobTest {
     @DisplayName("ignores entries of people unknown to Klabis")
     void ignoresUnknownMembers() {
         givenOrisEvent(activeEvent(), ORIS_EVENT_ID);
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry(11), entry(99)));
+        when(orisEventEntries.clubUserIdsOf(ORIS_EVENT_ID)).thenReturn(List.of(11, 99));
         givenMemberPairings(11);
         givenAlreadyPairedRegistrations();
 
-        job.discover();
+        service.discoverForAllEvents();
 
         verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(11), null);
         verify(synchronizationPort, never()).pullAndEnroll(any(), eq(registrationRef(99)), any());
     }
 
     @Test
-    @DisplayName("skips entries without a ClubUserID")
-    void skipsEntriesWithoutClubUserId() {
-        givenOrisEvent(activeEvent(), ORIS_EVENT_ID);
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry(null), entry(11)));
-        givenMemberPairings(11);
-        givenAlreadyPairedRegistrations();
-
-        job.discover();
-
-        verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(11), null);
-        verify(synchronizationPort, never()).pullAndEnroll(any(), eq(new ExternalReference(
-                ExternalSystem.ORIS, ORIS_EVENT_ID + ":null")), any());
-    }
-
-    @Test
     @DisplayName("does not pass registrations that are already paired")
     void subtractsPairedRegistrations() {
         givenOrisEvent(activeEvent(), ORIS_EVENT_ID);
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry(11), entry(12)));
+        when(orisEventEntries.clubUserIdsOf(ORIS_EVENT_ID)).thenReturn(List.of(11, 12));
         givenMemberPairings(11, 12);
         givenAlreadyPairedRegistrations(registrationRef(11).externalId());
 
-        job.discover();
+        service.discoverForAllEvents();
 
         verify(synchronizationPort, never()).pullAndEnroll(any(), eq(registrationRef(11)), any());
         verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(12), null);
@@ -175,9 +154,9 @@ class OrisEventRegistrationDiscoveryJobTest {
         Event draft = EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build();
         givenOrisEvent(draft, ORIS_EVENT_ID);
 
-        job.discover();
+        service.discoverForAllEvents();
 
-        verify(orisEventEntries, never()).entriesOf(ORIS_EVENT_ID);
+        verify(orisEventEntries, never()).clubUserIdsOf(ORIS_EVENT_ID);
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
     }
 
@@ -185,13 +164,13 @@ class OrisEventRegistrationDiscoveryJobTest {
     @DisplayName("one failing entry does not stop the others")
     void failureOfOneEntryIsIsolated() {
         givenOrisEvent(activeEvent(), ORIS_EVENT_ID);
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry(11), entry(12)));
+        when(orisEventEntries.clubUserIdsOf(ORIS_EVENT_ID)).thenReturn(List.of(11, 12));
         givenMemberPairings(11, 12);
         givenAlreadyPairedRegistrations();
         when(synchronizationPort.pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(11), null))
                 .thenThrow(new IllegalStateException("boom"));
 
-        job.discover();
+        service.discoverForAllEvents();
 
         verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(12), null);
     }
@@ -211,12 +190,12 @@ class OrisEventRegistrationDiscoveryJobTest {
                 .thenReturn(List.of(failingRecord, healthyRecord));
         markActive(failing);
         markActive(healthy);
-        when(orisEventEntries.entriesOf(1)).thenThrow(new IllegalStateException("ORIS down"));
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry(11)));
+        when(orisEventEntries.clubUserIdsOf(1)).thenThrow(new IllegalStateException("ORIS down"));
+        when(orisEventEntries.clubUserIdsOf(ORIS_EVENT_ID)).thenReturn(List.of(11));
         givenMemberPairings(11);
         givenAlreadyPairedRegistrations();
 
-        job.discover();
+        service.discoverForAllEvents();
 
         verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(11), null);
     }
@@ -231,11 +210,11 @@ class OrisEventRegistrationDiscoveryJobTest {
         when(pairingLookup.findActiveByTargets(SyncEntityType.EVENT, List.of(event.getId().value().toString())))
                 .thenReturn(List.of(new SyncedEntityReference(record.getTarget(), record.getExternalReference())));
         markActive(event);
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry(11)));
+        when(orisEventEntries.clubUserIdsOf(ORIS_EVENT_ID)).thenReturn(List.of(11));
         givenMemberPairings(11);
         givenAlreadyPairedRegistrations();
 
-        job.discoverForEvent(event.getId(), "admin");
+        service.discoverForEvent(event.getId(), "admin");
 
         verify(orisEventEntries).evict(ORIS_EVENT_ID);
         verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(11), "admin");
@@ -250,13 +229,13 @@ class OrisEventRegistrationDiscoveryJobTest {
                         new SyncTarget(SyncEntityType.EVENT, event.getId().value().toString()),
                         new ExternalReference(ExternalSystem.ORIS, String.valueOf(ORIS_EVENT_ID)))));
         markActive(event);
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry(11), entry(12)));
+        when(orisEventEntries.clubUserIdsOf(ORIS_EVENT_ID)).thenReturn(List.of(11, 12));
         givenMemberPairings(11, 12);
         givenAlreadyPairedRegistrations(registrationRef(11).externalId());
 
-        int discovered = job.discoverForEvent(event.getId(), "admin");
+        int discovered = service.discoverForEvent(event.getId(), "admin");
 
-        org.assertj.core.api.Assertions.assertThat(discovered).isEqualTo(1);
+        assertThat(discovered).isEqualTo(1);
         verify(synchronizationPort, never()).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(11), "admin");
         verify(synchronizationPort).pullAndEnroll(SyncEntityType.EVENT_REGISTRATION, registrationRef(12), "admin");
     }

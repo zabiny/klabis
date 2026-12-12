@@ -6,6 +6,7 @@ import com.dpolach.api.orisclient.dto.lov.DisciplineListEntry;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.events.DisciplineId;
+import com.klabis.events.application.DisciplineDiscoveryPort;
 import com.klabis.events.application.EventTypeManagementPort;
 import com.klabis.events.domain.Discipline;
 import com.klabis.events.domain.DisciplineRepository;
@@ -56,7 +57,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DisciplineArchiveRestoreSyncScenarioIntegrationTest {
 
     @Autowired
-    private DisciplineDiscoveryJob disciplineDiscoveryJob;
+    private DisciplineDiscoveryPort disciplineDiscovery;
 
     @Autowired
     private DisciplineSyncListener disciplineSyncListener;
@@ -80,7 +81,7 @@ class DisciplineArchiveRestoreSyncScenarioIntegrationTest {
     void archivingDisciplineStillAssignedToEventTypeRetiresPairingWithoutBreakingReference() {
         String orisId = String.valueOf(ORIS_ID_SEQUENCE.incrementAndGet());
         stubOrisDisciplines(orisEntry(orisId, "OB", "Orientační běh"));
-        disciplineDiscoveryJob.discoverNewDisciplines();
+        disciplineDiscovery.discoverNewDisciplines();
         Discipline discipline = disciplineByOrisId(orisId);
 
         EventType eventType = eventTypeManagementPort.createEventType(
@@ -106,7 +107,7 @@ class DisciplineArchiveRestoreSyncScenarioIntegrationTest {
     void restoringArchivedDisciplineReactivatesSyncPairing() {
         String orisId = String.valueOf(ORIS_ID_SEQUENCE.incrementAndGet());
         stubOrisDisciplines(orisEntry(orisId, "SP", "Sprint"));
-        disciplineDiscoveryJob.discoverNewDisciplines();
+        disciplineDiscovery.discoverNewDisciplines();
         Discipline discipline = disciplineByOrisId(orisId);
 
         discipline.archive();

@@ -55,9 +55,9 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [x] 6.5 `listEvents` takes the `registeredBy=me` / `notRegisteredBy=me` flags and the caller; the service returns the empty page for a non-member; the controller keeps only parameter parsing
 - [x] 6.6 Draft visibility (`DraftVisibility`, `includeDrafts`) is resolved by the service from `AuthorizationEvaluator`
 - [x] 6.7 Transport and accommodation list ports enforce the offer flag themselves with the same exceptions; remove the controller pre-checks
-- [ ] 6.8 Registration list: the port takes the sort request and returns the sorted view (authorised `registrationTime` sort and silent fallback copied verbatim); move `RegistrationSortApplier` logic into the application; registration prefill (`newRegistration=true`) becomes `EventRegistrationPort.registrationDefaults(eventId, memberId)`; `getRegistration` not-found handled by the port
-- [ ] 6.9 Move the bodies of `OrisEventRegistrationDiscoveryJob` and `DisciplineDiscoveryJob` into application services behind their discovery ports; infrastructure keeps `@Scheduled` triggers; move their tests accordingly
-- [ ] 6.10 The frozen store loses the events violations; run events tests
+- [x] 6.8 Registration list: the port takes the sort request and returns the sorted view (authorised `registrationTime` sort and silent fallback copied verbatim); move `RegistrationSortApplier` logic into the application; registration prefill (`newRegistration=true`) becomes `EventRegistrationPort.registrationDefaults(eventId, memberId)`; `getRegistration` not-found handled by the port
+- [x] 6.9 Move the bodies of `OrisEventRegistrationDiscoveryJob` and `DisciplineDiscoveryJob` into application services behind their discovery ports; infrastructure keeps `@Scheduled` triggers; move their tests accordingly
+- [x] 6.10 The frozen store loses the events violations; run events tests
 
 ## 7. members and legal guardians (D4, D5, D6)
 

@@ -1,5 +1,4 @@
 Class <com.klabis.common.users.infrastructure.TokenCleanupJob> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (TokenCleanupJob.java:0)
-Class <com.klabis.events.infrastructure.orissync.DisciplineDiscoveryJob> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (DisciplineDiscoveryJob.java:0)
 Class <com.klabis.events.infrastructure.orissync.DisciplineProjection> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (DisciplineProjection.java:0)
 Class <com.klabis.events.infrastructure.orissync.DisciplineProjectionMapper> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (DisciplineProjectionMapper.java:0)
 Class <com.klabis.events.infrastructure.orissync.DisciplineSyncAdapter> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (DisciplineSyncAdapter.java:0)
@@ -11,7 +10,6 @@ Class <com.klabis.events.infrastructure.orissync.OrisEventEntries> is not @Prima
 Class <com.klabis.events.infrastructure.orissync.OrisEventEntriesCacheConfiguration> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventEntriesCacheConfiguration.java:0)
 Class <com.klabis.events.infrastructure.orissync.OrisEventProjection> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventProjection.java:0)
 Class <com.klabis.events.infrastructure.orissync.OrisEventProjectionMapper> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventProjectionMapper.java:0)
-Class <com.klabis.events.infrastructure.orissync.OrisEventRegistrationDiscoveryJob> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventRegistrationDiscoveryJob.java:0)
 Class <com.klabis.events.infrastructure.orissync.OrisEventRegistrationProjection> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventRegistrationProjection.java:0)
 Class <com.klabis.events.infrastructure.orissync.OrisEventRegistrationSyncAdapter> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventRegistrationSyncAdapter.java:0)
 Class <com.klabis.events.infrastructure.orissync.OrisEventSyncAdapter> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventSyncAdapter.java:0)

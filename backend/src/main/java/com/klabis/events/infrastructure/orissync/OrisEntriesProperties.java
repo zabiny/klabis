@@ -6,7 +6,7 @@ import java.time.Duration;
 
 /**
  * Operational configuration of the ORIS registration synchronisation: the discovery schedule of
- * {@link OrisEventRegistrationDiscoveryJob} and the read cache of {@link OrisEventEntries}.
+ * {@code OrisEventRegistrationDiscoveryTrigger} and the read cache of {@link OrisEventEntries}.
  */
 @ConfigurationProperties(prefix = "klabis.events")
 class OrisEntriesProperties {

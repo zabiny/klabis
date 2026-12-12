@@ -31,4 +31,23 @@ public interface EventRegistrationPort {
 
     List<EventRegistration> listRegistrations(@NonNull EventId eventId);
 
+    /**
+     * Registrations of a non-draft event sorted by {@code sort} ({@code field[,desc]}). Sorting by
+     * {@code registrationTime} needs registrations-overview access to the event; without it, and for a missing or
+     * unknown field, the order is registration time ascending.
+     */
+    RegistrationList listRegistrations(@NonNull EventId eventId, @Nullable String sort);
+
+    /**
+     * Defaults to prefill a new registration of the member (name and SI card from the member profile).
+     *
+     * @throws org.springframework.security.access.AccessDeniedException without EVENTS:REGISTER_MEMBER over the member
+     */
+    RegistrationDefaults registrationDefaults(@NonNull EventId eventId, @NonNull MemberId memberId);
+
+    /**
+     * @throws com.klabis.events.domain.RegistrationNotFoundException if the member is not registered
+     */
+    RegistrationDetail getRegistration(@NonNull EventId eventId, @NonNull MemberId memberId);
+
 }

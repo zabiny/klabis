@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 
 /**
  * Discovers ORIS club members Klabis has never seen and enrols them for
- * synchronisation, mirroring {@code DisciplineDiscoveryJob} exactly:
+ * synchronisation, mirroring {@code DisciplineDiscoveryService} (run by its scheduler trigger) exactly:
  * read the whole club once, subtract already-paired external ids via
  * {@link SynchronizationPort#findByExternalReferences}, call {@code pullAndEnroll} per
  * new id, catching per-member failures so one bad record cannot stop the run.

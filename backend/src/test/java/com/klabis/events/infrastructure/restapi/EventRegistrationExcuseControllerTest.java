@@ -77,6 +77,8 @@ class EventRegistrationExcuseControllerTest {
     @BeforeEach
     void stubPairingNone() {
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
+        com.klabis.events.RegistrationReadStubs.delegateToStubbedEventAndMembers(registrationServiceMock,
+                eventManagementServiceMock, membersMock);
     }
 
     private Event eventAfterDeadline() {
