@@ -19,6 +19,7 @@ import org.springframework.util.Assert;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 
 @Service
@@ -137,6 +138,10 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
     @Override
     @Transactional
     public User completePasswordSetup(SetupPasswordCommand command, String ipAddress) {
+        if (!command.password().equals(command.passwordConfirmation())) {
+            throw new PasswordsDoNotMatchException();
+        }
+
         PasswordSetupToken token = findValidToken(command.token());
 
         User user = userRepository.findById(token.getUserId())
@@ -191,6 +196,26 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
         sendPasswordSetupEmail("User", email, result.plainToken());
 
         log.info("Password setup token reissued for user {}", user.getId());
+    }
+
+    @Override
+    public int cleanupExpiredTokens() {
+        log.info("Starting password setup token cleanup job");
+
+        try {
+            int deletedCount = tokenRepository.deleteExpiredTokens(Instant.now());
+
+            if (deletedCount > 0) {
+                log.info("Token cleanup completed: {} expired tokens deleted", deletedCount);
+            } else {
+                log.info("Token cleanup completed: no expired tokens found");
+            }
+
+            return deletedCount;
+        } catch (Exception e) {
+            log.error("Error during token cleanup job: {}", e.getMessage(), e);
+            return 0;
+        }
     }
 
     private String buildSetupUrl(String plainToken) {

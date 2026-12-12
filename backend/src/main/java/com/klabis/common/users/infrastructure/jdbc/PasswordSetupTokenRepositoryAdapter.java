@@ -44,9 +44,9 @@ class PasswordSetupTokenRepositoryAdapter implements PasswordSetupTokenRepositor
     }
 
     @Override
-    public List<PasswordSetupToken> findActiveTokensForUser(UserId userId) {
+    public List<PasswordSetupToken> findActiveTokensForUser(UserId userId, Instant now) {
         List<PasswordSetupTokenMemento> mementos =
-                jdbcRepository.findActiveTokensForUser(userId.uuid(), Instant.now());
+                jdbcRepository.findActiveTokensForUser(userId.uuid(), now);
         return mementos.stream()
                 .map(PasswordSetupTokenMemento::toPasswordSetupToken)
                 .toList();
@@ -59,8 +59,8 @@ class PasswordSetupTokenRepositoryAdapter implements PasswordSetupTokenRepositor
     }
 
     @Override
-    public int deleteExpiredTokens() {
-        return jdbcRepository.deleteByExpiresAtBefore(Instant.now());
+    public int deleteExpiredTokens(Instant now) {
+        return jdbcRepository.deleteByExpiresAtBefore(now);
     }
 
     @Override

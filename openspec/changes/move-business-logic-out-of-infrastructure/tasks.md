@@ -115,11 +115,11 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 12. sync and common (D3, D5)
 
-- [ ] 12.1 `SynchronizationController.performedBy`: the history view returns the resolved username; the controller no longer calls `UserService`
-- [ ] 12.2 `PasswordSetupTokenRepositoryAdapter` takes `now` from the caller; `PasswordSetupService.cleanupExpiredTokens()` reads real time (move the category C allow-list entry); `TokenCleanupJob` makes one call
-- [ ] 12.3 Password confirmation check moves into `PasswordSetupService.completePasswordSetup` (same exception)
-- [ ] 12.4 `TaggingPort.options(type, assignableOnly)` replaces the Java filter in `TagController`
-- [ ] 12.4a `SyncHistoryQueryAdapter` implements `SyncHistoryQuery`, a `@PrimaryPort`: split into a primary port served by an application service and a secondary read port; `OrisClubKeySettings` implements unannotated `OrisClubKeyPort` / `OrisClubKeyAccessor`: classify them; `TokenCleanupJob` is classified `@PrimaryAdapter` in 12.2
+- [x] 12.1 `SynchronizationController.performedBy`: the history view returns the resolved username; the controller no longer calls `UserService`
+- [x] 12.2 `PasswordSetupTokenRepositoryAdapter` takes `now` from the caller; `PasswordSetupService.cleanupExpiredTokens()` reads real time (move the category C allow-list entry); `TokenCleanupJob` makes one call
+- [x] 12.3 Password confirmation check moves into `PasswordSetupService.completePasswordSetup` (same exception)
+- [x] 12.4 `TaggingPort.options(type, assignableOnly)` replaces the Java filter in `TagController`
+- [x] 12.4a `SyncHistoryQueryAdapter` implements `SyncHistoryQuery`, a `@PrimaryPort`: split into a primary port served by an application service and a secondary read port; `OrisClubKeySettings` implements unannotated `OrisClubKeyPort` / `OrisClubKeyAccessor`: classify them; `TokenCleanupJob` is classified `@PrimaryAdapter` in 12.2
 - [ ] 12.5 The frozen violation store is empty; remove the `FreezingArchRule` wrapping, the store and the transitional notes from 0.2
 
 ## 13. Documentation and verification

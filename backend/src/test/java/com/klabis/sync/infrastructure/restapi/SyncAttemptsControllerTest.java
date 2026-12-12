@@ -2,9 +2,6 @@ package com.klabis.sync.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
-import com.klabis.common.users.UserId;
-import com.klabis.common.users.UserService;
-import com.klabis.common.users.domain.User;
 import com.klabis.sync.SyncRecordId;
 import com.klabis.sync.SyncWebMvcTest;
 import com.klabis.sync.application.AttemptFilter;
@@ -52,11 +49,6 @@ class SyncAttemptsControllerTest {
     @Autowired
     private SyncHistoryQuery historyQuery;
 
-    @Autowired
-    private UserService userService;
-
-    private final UserId actingUserId = UserId.newId();
-
     @BeforeEach
     void setUp() {
         when(historyQuery.listAttempts(any(), any())).thenReturn(Page.empty());
@@ -65,24 +57,22 @@ class SyncAttemptsControllerTest {
     private AttemptView viewOf(SyncEntityType type, String entityId) {
         SyncAttempt attempt = SyncAttempt.record(SyncRecordId.newId(), STARTED_AT, SyncTriggerKind.SCHEDULED, SyncDirection.INWARD,
                 SyncOutcome.SUCCESS, SyncHash.of("a"), SyncHash.of("b"), null, null);
-        return new AttemptView(attempt, new SyncTarget(type, entityId), "ext-" + entityId);
+        return new AttemptView(attempt, new SyncTarget(type, entityId), "ext-" + entityId, null);
     }
 
     private AttemptView view(SyncTriggerKind trigger, SyncDirection direction, SyncOutcome outcome,
-                             String failureReason, String actingUser) {
+                             String failureReason, String performedBy) {
         SyncAttempt attempt = SyncAttempt.record(SyncRecordId.newId(), STARTED_AT, trigger, direction, outcome,
-                SyncHash.of("h"), SyncHash.of("h"), failureReason, actingUser);
-        return new AttemptView(attempt, new SyncTarget(SyncEntityType.EVENT, "event-1"), "8123");
+                SyncHash.of("h"), SyncHash.of("h"), failureReason, null);
+        return new AttemptView(attempt, new SyncTarget(SyncEntityType.EVENT, "event-1"), "8123", performedBy);
     }
 
     @Test
     @DisplayName("returns attempt fields, resolved username and the syncState link")
     @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
     void returnsAttemptFields() throws Exception {
-        AttemptView manual = view(SyncTriggerKind.MANUAL, SyncDirection.INWARD, SyncOutcome.FAILED, "boom",
-                actingUserId.uuid().toString());
+        AttemptView manual = view(SyncTriggerKind.MANUAL, SyncDirection.INWARD, SyncOutcome.FAILED, "boom", "ZBM9000");
         when(historyQuery.listAttempts(any(), any())).thenReturn(new PageImpl<>(List.of(manual), PageRequest.of(0, 25), 1));
-        when(userService.findUserById(actingUserId)).thenReturn(Optional.of(User.createdUser("ZBM9000")));
 
         mockMvc.perform(get("/api/sync/attempts").accept(MediaTypes.HAL_FORMS_JSON))
                 .andExpect(status().isOk())
@@ -161,15 +151,13 @@ class SyncAttemptsControllerTest {
     }
 
     @Test
-    @DisplayName("omits direction, failureReason and performedBy when absent, and when the user is unknown")
+    @DisplayName("omits direction, failureReason and performedBy when absent")
     @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
     void omitsAbsentFields() throws Exception {
-        AttemptView unknownUser = view(SyncTriggerKind.MANUAL, null, SyncOutcome.SUCCESS, null,
-                actingUserId.uuid().toString());
+        AttemptView manual = view(SyncTriggerKind.MANUAL, null, SyncOutcome.SUCCESS, null, null);
         AttemptView automatic = view(SyncTriggerKind.SCHEDULED, null, SyncOutcome.OUTAGE, null, null);
         when(historyQuery.listAttempts(any(), any()))
-                .thenReturn(new PageImpl<>(List.of(unknownUser, automatic), PageRequest.of(0, 25), 2));
-        when(userService.findUserById(any())).thenReturn(Optional.empty());
+                .thenReturn(new PageImpl<>(List.of(manual, automatic), PageRequest.of(0, 25), 2));
 
         mockMvc.perform(get("/api/sync/attempts").accept(MediaTypes.HAL_FORMS_JSON))
                 .andExpect(status().isOk())
@@ -177,18 +165,6 @@ class SyncAttemptsControllerTest {
                 .andExpect(jsonPath("$._embedded.syncAttempts[0].failureReason").doesNotExist())
                 .andExpect(jsonPath("$._embedded.syncAttempts[0].performedBy").doesNotExist())
                 .andExpect(jsonPath("$._embedded.syncAttempts[1].performedBy").doesNotExist());
-    }
-
-    @Test
-    @DisplayName("treats an acting user that is not a UUID as unknown instead of failing the page")
-    @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
-    void nonUuidActingUserIsUnknown() throws Exception {
-        AttemptView legacy = view(SyncTriggerKind.MANUAL, null, SyncOutcome.SUCCESS, null, "not-a-uuid");
-        when(historyQuery.listAttempts(any(), any())).thenReturn(new PageImpl<>(List.of(legacy), PageRequest.of(0, 25), 1));
-
-        mockMvc.perform(get("/api/sync/attempts").accept(MediaTypes.HAL_FORMS_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.syncAttempts[0].performedBy").doesNotExist());
     }
 
     @Test

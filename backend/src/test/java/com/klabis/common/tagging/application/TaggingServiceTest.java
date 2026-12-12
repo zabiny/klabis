@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @DisplayName("TaggingService")
@@ -349,8 +350,48 @@ class TaggingServiceTest {
         void shouldListOptionsOfType() {
             allTagsExist();
 
-            assertThat(service().options(TaggableType.EVENT))
+            assertThat(service().options(TaggableType.EVENT, false))
                     .containsExactly(new TagView(mine.getId(), "Dorost"), new TagView(foreign.getId(), "Žáci"));
+        }
+
+        @Test
+        @DisplayName("options(assignableOnly) lists only the granted tags for a trainer")
+        void shouldListOnlyAssignableOptionsForTrainer() {
+            allTagsExist();
+            trainerOf(mine);
+
+            assertThat(service().options(TaggableType.EVENT, true))
+                    .containsExactly(new TagView(mine.getId(), "Dorost"));
+        }
+
+        @Test
+        @DisplayName("options(assignableOnly) lists every tag of the type for a holder over all")
+        void shouldListAllOptionsForHolderOverAll() {
+            allTagsExist();
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(true);
+
+            assertThat(service().options(TaggableType.EVENT, true))
+                    .containsExactly(new TagView(mine.getId(), "Dorost"), new TagView(foreign.getId(), "Žáci"));
+        }
+
+        @Test
+        @DisplayName("options(assignableOnly) is empty for a user without grants")
+        void shouldListNoOptionsWithoutGrants() {
+            allTagsExist();
+            when(authorizationEvaluator.has(Authority.TAGS_ASSIGN)).thenReturn(false);
+            when(authorizationEvaluator.targetIdsOf(Authority.TAGS_ASSIGN, TargetType.TAG)).thenReturn(Set.of());
+
+            assertThat(service().options(TaggableType.EVENT, true)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("options() without assignableOnly does not consult grants")
+        void shouldNotConsultGrantsWhenNotAssignableOnly() {
+            allTagsExist();
+
+            service().options(TaggableType.EVENT, false);
+
+            verifyNoInteractions(authorizationEvaluator);
         }
 
         @Test

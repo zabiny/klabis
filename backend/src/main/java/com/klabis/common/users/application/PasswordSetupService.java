@@ -8,7 +8,7 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 @PrimaryPort
 public interface PasswordSetupService {
 
-    record SetupPasswordCommand(String token, String password) {
+    record SetupPasswordCommand(String token, String password, String passwordConfirmation) {
     }
 
     GeneratedTokenResult generateToken(User user);
@@ -22,4 +22,11 @@ public interface PasswordSetupService {
     User completePasswordSetup(SetupPasswordCommand command, String ipAddress);
 
     void requestNewToken(String registrationNumber, String email);
+
+    /**
+     * Removes expired password setup tokens.
+     *
+     * @return the number of deleted tokens, 0 when the cleanup failed
+     */
+    int cleanupExpiredTokens();
 }

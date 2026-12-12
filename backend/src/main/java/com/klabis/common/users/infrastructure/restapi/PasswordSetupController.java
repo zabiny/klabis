@@ -3,7 +3,6 @@ package com.klabis.common.users.infrastructure.restapi;
 import com.klabis.common.exceptions.UserFacingErrorResponses;
 import com.klabis.common.users.application.PasswordSetupService;
 import com.klabis.common.users.domain.PasswordSetupToken;
-import com.klabis.common.users.domain.PasswordsDoNotMatchException;
 import com.klabis.common.users.domain.TokenAlreadyUsedException;
 import com.klabis.common.users.domain.TokenExpiredException;
 import com.klabis.common.users.domain.TokenValidationException;
@@ -73,14 +72,10 @@ public class PasswordSetupController implements PasswordSetupApi {
             SetPasswordRequest request,
             HttpServletRequest httpRequest) {
 
-        if (!request.password().equals(request.passwordConfirmation())) {
-            throw new PasswordsDoNotMatchException();
-        }
-
         String ipAddress = getClientIpAddress(httpRequest);
 
-        PasswordSetupService.SetupPasswordCommand command =
-                new PasswordSetupService.SetupPasswordCommand(request.token(), request.password());
+        PasswordSetupService.SetupPasswordCommand command = new PasswordSetupService.SetupPasswordCommand(
+                request.token(), request.password(), request.passwordConfirmation());
 
         User activatedUser = passwordSetupService.completePasswordSetup(command, ipAddress);
 

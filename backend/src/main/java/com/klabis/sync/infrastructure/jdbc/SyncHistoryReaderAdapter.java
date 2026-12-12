@@ -4,8 +4,7 @@ import com.klabis.sync.SyncAttemptId;
 import com.klabis.sync.SyncRecordId;
 import com.klabis.sync.application.AttemptFilter;
 import com.klabis.sync.application.AttemptView;
-import com.klabis.sync.application.RecordView;
-import com.klabis.sync.application.SyncHistoryQuery;
+import com.klabis.sync.application.SyncHistoryReader;
 import com.klabis.sync.domain.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -24,7 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Component
-class SyncHistoryQueryAdapter implements SyncHistoryQuery {
+class SyncHistoryReaderAdapter implements SyncHistoryReader {
 
     private static final String UNCHANGED_RULE = "NOT (a.outcome = 'SUCCESS' AND a.direction IS NULL AND a.trigger <> 'MANUAL')";
 
@@ -40,15 +39,13 @@ class SyncHistoryQueryAdapter implements SyncHistoryQuery {
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
-    private final SyncAttemptRepository attemptRepository;
 
-    SyncHistoryQueryAdapter(NamedParameterJdbcTemplate jdbc, SyncAttemptRepository attemptRepository) {
+    SyncHistoryReaderAdapter(NamedParameterJdbcTemplate jdbc) {
         this.jdbc = jdbc;
-        this.attemptRepository = attemptRepository;
     }
 
     @Override
-    public Page<AttemptView> listAttempts(AttemptFilter filter, Pageable pageable) {
+    public Page<AttemptView> findAttempts(AttemptFilter filter, Pageable pageable) {
         MapSqlParameterSource params = new MapSqlParameterSource();
         List<String> conditions = new ArrayList<>();
         if (!filter.includeUnchanged()) {
@@ -74,7 +71,7 @@ class SyncHistoryQueryAdapter implements SyncHistoryQuery {
     }
 
     @Override
-    public Page<AttemptView> listAttemptsOf(SyncRecordId recordId, boolean includeUnchanged, Pageable pageable) {
+    public Page<AttemptView> findAttemptsOf(SyncRecordId recordId, boolean includeUnchanged, Pageable pageable) {
         MapSqlParameterSource params = new MapSqlParameterSource("recordId", recordId.value());
         List<String> conditions = new ArrayList<>();
         conditions.add("a.sync_record_id = :recordId");
@@ -98,14 +95,13 @@ class SyncHistoryQueryAdapter implements SyncHistoryQuery {
     }
 
     @Override
-    public List<RecordView> listRecordsIn(Set<SyncStatus> statuses) {
+    public List<RecordRow> findRecordsIn(Set<SyncStatus> statuses) {
         if (statuses.isEmpty()) {
             return List.of();
         }
         MapSqlParameterSource params = new MapSqlParameterSource(
                 "statuses", statuses.stream().map(SyncStatus::name).toList());
-        List<RecordRow> rows = jdbc.query(RECORD_SELECT, params, SyncHistoryQueryAdapter::toRecordRow);
-        return rows.stream().map(this::toRecordView).toList();
+        return jdbc.query(RECORD_SELECT, params, SyncHistoryReaderAdapter::toRecordRow);
     }
 
     private static final String RECORD_SELECT = """
@@ -115,30 +111,19 @@ class SyncHistoryQueryAdapter implements SyncHistoryQuery {
             ORDER BY r.entity_type, r.entity_id
             """;
 
-    private record RecordRow(SyncRecordId id, RecordView view) {
-    }
-
     private static RecordRow toRecordRow(ResultSet rs, int rowNum) throws SQLException {
         Timestamp lastSuccess = rs.getTimestamp("last_successful_sync_at");
         return new RecordRow(
                 new SyncRecordId(rs.getObject("id", UUID.class)),
-                new RecordView(
-                        new SyncTarget(SyncEntityType.valueOf(rs.getString("entity_type")), rs.getString("entity_id")),
-                        rs.getString("external_id"),
-                        SyncStatus.valueOf(rs.getString("status")),
-                        lastSuccess != null ? lastSuccess.toInstant() : null,
-                        0));
-    }
-
-    private RecordView toRecordView(RecordRow row) {
-        int failed = SyncAttempts.failedSinceLastSuccess(attemptRepository.findByRecordIdOrderByStartedAtDesc(row.id()));
-        RecordView view = row.view();
-        return new RecordView(view.target(), view.externalId(), view.status(), view.lastSuccessfulSyncAt(), failed);
+                new SyncTarget(SyncEntityType.valueOf(rs.getString("entity_type")), rs.getString("entity_id")),
+                rs.getString("external_id"),
+                SyncStatus.valueOf(rs.getString("status")),
+                lastSuccess != null ? lastSuccess.toInstant() : null);
     }
 
     private static final RowMapper<AttemptView> ATTEMPT_VIEW = (rs, rowNum) -> {
         SyncTarget target = new SyncTarget(
                 SyncEntityType.valueOf(rs.getString("entity_type")), rs.getString("entity_id"));
-        return new AttemptView(SyncAttemptMemento.fromRow(rs).toSyncAttempt(), target, rs.getString("external_id"));
+        return new AttemptView(SyncAttemptMemento.fromRow(rs).toSyncAttempt(), target, rs.getString("external_id"), null);
     };
 }

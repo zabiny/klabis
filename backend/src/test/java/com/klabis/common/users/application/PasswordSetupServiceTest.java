@@ -301,7 +301,7 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
             PasswordSetupService.SetupPasswordCommand command =
-                    new PasswordSetupService.SetupPasswordCommand(plainToken, password);
+                    new PasswordSetupService.SetupPasswordCommand(plainToken, password, password);
 
             // When
             User result = passwordSetupService.completePasswordSetup(command, ipAddress);
@@ -333,7 +333,7 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
                     .when(passwordValidator).validateBasic(weakPassword);
 
             PasswordSetupService.SetupPasswordCommand command =
-                    new PasswordSetupService.SetupPasswordCommand(plainToken, weakPassword);
+                    new PasswordSetupService.SetupPasswordCommand(plainToken, weakPassword, weakPassword);
 
             // When/Then
             assertThatThrownBy(() -> passwordSetupService.completePasswordSetup(command, "192.168.1.1"))
@@ -342,6 +342,19 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
 
             verify(passwordValidator).validateBasic(weakPassword);
             verify(passwordEncoder, never()).encode(anyString());
+        }
+
+        @Test
+        @DisplayName("should reject password confirmation mismatch before touching the token")
+        void shouldRejectPasswordConfirmationMismatch() {
+            PasswordSetupService.SetupPasswordCommand command =
+                    new PasswordSetupService.SetupPasswordCommand("any-token", "Password123!", "DifferentPassword123!");
+
+            assertThatThrownBy(() -> passwordSetupService.completePasswordSetup(command, "192.168.1.1"))
+                    .isInstanceOf(PasswordsDoNotMatchException.class)
+                    .hasMessage("Passwords do not match");
+
+            verifyNoInteractions(tokenRepository, userRepository, passwordValidator, passwordEncoder);
         }
 
         @Test
@@ -362,7 +375,7 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(tokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(token));
 
             PasswordSetupService.SetupPasswordCommand command =
-                    new PasswordSetupService.SetupPasswordCommand(plainToken, "SecurePassword123!");
+                    new PasswordSetupService.SetupPasswordCommand(plainToken, "SecurePassword123!", "SecurePassword123!");
 
             // When/Then
             assertThatThrownBy(() -> passwordSetupService.completePasswordSetup(command, "192.168.1.1"))
@@ -391,7 +404,7 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
             PasswordSetupService.SetupPasswordCommand command =
-                    new PasswordSetupService.SetupPasswordCommand(plainToken, password);
+                    new PasswordSetupService.SetupPasswordCommand(plainToken, password, password);
 
             // When
             passwordSetupService.completePasswordSetup(command, ipAddress);
@@ -542,6 +555,41 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             verify(tokenRepository, never()).invalidateAllForUser(any());
             verify(tokenRepository, never()).save(any(PasswordSetupToken.class));
             verify(emailService, never()).send(any(EmailMessage.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("cleanupExpiredTokens() tests")
+    class CleanupExpiredTokensTests {
+
+        @Test
+        @DisplayName("should delete expired tokens as of the current real time and return their count")
+        void shouldDeleteExpiredTokensAsOfNow() {
+            when(tokenRepository.deleteExpiredTokens(any(Instant.class))).thenReturn(3);
+            Instant before = Instant.now();
+
+            int deleted = passwordSetupService.cleanupExpiredTokens();
+
+            ArgumentCaptor<Instant> cutOff = ArgumentCaptor.forClass(Instant.class);
+            verify(tokenRepository).deleteExpiredTokens(cutOff.capture());
+            assertThat(deleted).isEqualTo(3);
+            assertThat(cutOff.getValue()).isBetween(before, Instant.now());
+        }
+
+        @Test
+        @DisplayName("should return zero when no token expired")
+        void shouldReturnZeroWhenNothingExpired() {
+            when(tokenRepository.deleteExpiredTokens(any(Instant.class))).thenReturn(0);
+
+            assertThat(passwordSetupService.cleanupExpiredTokens()).isZero();
+        }
+
+        @Test
+        @DisplayName("should swallow a failure and return zero")
+        void shouldSwallowFailure() {
+            when(tokenRepository.deleteExpiredTokens(any(Instant.class))).thenThrow(new IllegalStateException("db down"));
+
+            assertThat(passwordSetupService.cleanupExpiredTokens()).isZero();
         }
     }
 

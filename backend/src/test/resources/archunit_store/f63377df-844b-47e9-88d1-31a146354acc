@@ -1,2 +1,0 @@
-Method <com.klabis.common.users.infrastructure.jdbc.PasswordSetupTokenRepositoryAdapter.deleteExpiredTokens()> calls method <java.time.Instant.now()> in (PasswordSetupTokenRepositoryAdapter.java:63)
-Method <com.klabis.common.users.infrastructure.jdbc.PasswordSetupTokenRepositoryAdapter.findActiveTokensForUser(com.klabis.common.users.UserId)> calls method <java.time.Instant.now()> in (PasswordSetupTokenRepositoryAdapter.java:49)

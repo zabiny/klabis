@@ -40,7 +40,11 @@ public interface TaggingPort {
 
     Set<TagId> tagsFollowedBy(UserId user);
 
-    List<TagView> options(TaggableType type);
+    /**
+     * Tags listing {@code type}, in name order; with {@code assignableOnly} only those the caller may attach
+     * (see {@link #assignableTags}).
+     */
+    List<TagView> options(TaggableType type, boolean assignableOnly);
 
     List<TagView> tagsOf(TaggableRef object);
 
