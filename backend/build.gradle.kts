@@ -363,6 +363,13 @@ openApiModule(
 )
 
 openApiModule(
+    module = "timetravel",
+    pkg = "com.klabis.common.timetravel.infrastructure.restapi",
+    specFile = "timetravel.yaml",
+    mappings = emptyMap()
+)
+
+openApiModule(
     module = "sync",
     pkg = "com.klabis.sync.infrastructure.restapi",
     specFile = "sync.yaml",

@@ -237,6 +237,8 @@ paths:
     $ref: './common.yaml#/paths/~1api'
   /api/dashboard:
     $ref: './common.yaml#/paths/~1api~1dashboard'
+  /api/time-travel:
+    $ref: './timetravel.yaml#/paths/~1api~1time-travel'
   /api/me/password-change:
     $ref: './common.yaml#/paths/~1api~1me~1password-change'
   /api/auth/password-setup/validate:

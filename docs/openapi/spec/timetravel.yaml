@@ -1,0 +1,114 @@
+# Time-travel module — the API surface of the test-environment clock (com.klabis.common.timetravel).
+#
+# Lives in its own spec file because common.yaml generates into com.klabis.common.users.infrastructure.restapi.
+# Both operations exist only while the Spring profile "time-travel" is active.
+
+# Standalone OpenAPI document: this file renders on its own in Swagger UI / Redoc, served
+# from this directory so its ./_shared/*.yaml refs resolve. info is duplicated from
+# klabis.yaml rather than shared, because $ref cannot target a document's own info; the
+# bundler ignores both keys (modules are pulled in by #/paths/... pointer, never whole-file)
+# and validate.mjs pins version to the root's so the two cannot drift.
+openapi: 3.1.0
+
+info:
+  title: Klabis API — Time travel module
+  description: The time-travel slice of the Klabis API. See klabis.yaml for the full API.
+  version: 0.1.0
+
+servers:
+  - url: https://localhost:8443
+    description: Local development server
+  - url: https://api.klabis.com
+    description: Production server
+
+paths:
+
+  /api/time-travel:
+    get:
+      operationId: getTimeTravel
+      tags: [TimeTravel]
+      summary: Current application time
+      description: |
+        The date and time the application considers "now" and how far it runs ahead of real time.
+        Exists only while the profile "time-travel" is active. Readable by every authenticated user;
+        only a system administrator is offered the advanceTime action.
+      security:
+        - KlabisAuth: [openid]
+      responses:
+        '200':
+          description: Current application time
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeTravelResponse'
+          x-hal-links:
+            self:
+              description: This resource
+          x-hal-templates:
+            advanceTime:
+              operation: advanceTime
+              description: Present only for callers with SYSTEM:ADMINISTRATOR
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+
+    post:
+      operationId: advanceTime
+      tags: [TimeTravel]
+      summary: Move the application time one day forward
+      description: |
+        Moves the application time forward by one calendar day, keeping the time of day, and stores
+        the new offset. Date-driven jobs (event completion, membership fee campaign end, coming of age)
+        run for the new day before the response is returned. There is no way back. Exists only while
+        the profile "time-travel" is active.
+      security:
+        - KlabisAuth: [openid]
+      x-klabis-authority: SYSTEM_ADMINISTRATOR
+      responses:
+        '200':
+          description: Application time moved; the new state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeTravelResponse'
+          x-hal-links:
+            self:
+              description: This resource
+          x-hal-templates:
+            advanceTime:
+              operation: advanceTime
+              description: Present only for callers with SYSTEM:ADMINISTRATOR
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    KlabisAuth:
+      type: oauth2
+      description: OAuth2 authentication with Klabis Authorization Server
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth2/authorize
+          tokenUrl: /oauth2/token
+          scopes:
+            openid: authenticate
+            profile: display user profile information
+            MEMBERS: Members
+            EVENTS: Events
+            SYNC: Synchronisation
+
+  schemas:
+    TimeTravelResponse:
+      type: object
+      description: The application's current time and how far it runs ahead of real time.
+      required: [applicationTime, offset]
+      properties:
+        applicationTime:
+          type: string
+          format: date-time
+          description: Current application time.
+        offset:
+          type: string
+          description: ISO-8601 period (whole days, e.g. P3D) by which the application time runs ahead of real time.
+          examples: [P3D]

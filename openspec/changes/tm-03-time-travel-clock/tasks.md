@@ -12,9 +12,9 @@ Prerequisites (implemented and archived): `tm-01-refactor-clock-injection`, `tm-
 
 ## 2. Time-travel resource
 
-- [ ] 2.1 Specify `GET /api/time-travel` (`applicationTime`, `offset`, `self`, `advanceTime` affordance for `SYSTEM_ADMINISTRATOR`) and `POST /api/time-travel` (`x-klabis-authority: SYSTEM_ADMINISTRATOR`, returns the new state) in the OpenAPI spec, plus the `timeTravel` root link; regenerate the bundle and the frontend types; verify spec validation and build pass
-- [ ] 2.2 Write failing `@WebMvcTest` tests: any authenticated user reads the state, only the system administrator gets `advanceTime`, `POST` by a non-administrator is refused, `POST` returns the next day and offset; then implement the controller in `common.timetravel.infrastructure.restapi` (`@PrimaryAdapter`, values only from the `TimeTravel` port, no `Clock`); verify they pass
-- [ ] 2.3 Write failing tests for the root link (`timeTravel` present for every authenticated user with the profile, absent without it), then implement the profile-scoped root postprocessor in `common.timetravel.infrastructure.restapi`; verify they pass
+- [x] 2.1 Specify `GET /api/time-travel` (`applicationTime`, `offset`, `self`, `advanceTime` affordance for `SYSTEM_ADMINISTRATOR`) and `POST /api/time-travel` (`x-klabis-authority: SYSTEM_ADMINISTRATOR`, returns the new state) in the OpenAPI spec, plus the `timeTravel` root link; regenerate the bundle and the frontend types; verify spec validation and build pass
+- [x] 2.2 Write failing `@WebMvcTest` tests: any authenticated user reads the state, only the system administrator gets `advanceTime`, `POST` by a non-administrator is refused, `POST` returns the next day and offset; then implement the controller in `common.timetravel.infrastructure.restapi` (`@PrimaryAdapter`, values only from the `TimeTravel` port, no `Clock`); verify they pass
+- [x] 2.3 Write failing tests for the root link (`timeTravel` present for every authenticated user with the profile, absent without it), then implement the profile-scoped root postprocessor in `common.timetravel.infrastructure.restapi`; verify they pass
 
 ## 3. Date-driven jobs after a shift
 
