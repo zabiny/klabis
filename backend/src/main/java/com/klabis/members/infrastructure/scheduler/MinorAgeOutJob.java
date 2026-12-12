@@ -1,7 +1,9 @@
 package com.klabis.members.infrastructure.scheduler;
 
+import com.klabis.common.timetravel.ApplicationTimeAdvanced;
 import com.klabis.members.application.MemberAgeOutPort;
 import org.jmolecules.ddd.annotation.Service;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 
 @Service
@@ -15,6 +17,12 @@ class MinorAgeOutJob {
 
     @Scheduled(cron = "0 5 0 * * *")
     void processMembersComingOfAge() {
+        memberAgeOutPort.processMembersComingOfAge();
+    }
+
+    // Synchronous on purpose: the shifted day is processed before the time-travel request answers (tm-03 D3).
+    @EventListener
+    void on(ApplicationTimeAdvanced event) {
         memberAgeOutPort.processMembersComingOfAge();
     }
 }

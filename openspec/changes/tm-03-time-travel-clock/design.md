@@ -34,7 +34,7 @@ Starting point (`tm-01`, `tm-02` and `move-business-logic-out-of-infrastructure`
 
 ### D1: The profile installs the shifted source of the application clock
 
-Without the profile nothing changes: `ApplicationClock` keeps its default source (the system clock) and none of the time-travel beans exist (no service, no controller, no root link, no listeners).
+Without the profile nothing changes: `ApplicationClock` keeps its default source (the system clock) and none of the time-travel beans exist (no service, no controller, no root link). The scheduler adapters keep their time-advanced handler, but nothing publishes the event.
 
 With the profile `time-travel`, the time-travel service loads the stored `TimeOffset` from `SystemSettings` during startup, before the application accepts requests, and installs the offset with a new `ApplicationClock.useDayOffset(long days)`. `ApplicationClock` builds the shifted source itself: the real system clock moved forward by the given number of calendar days in the system zone, so the time of day is preserved across daylight-saving changes (spec: "keeps the time of day"); `0` installs the plain system clock. Because the `Clock` bean delegates to `ApplicationClock`, beans and domain objects see the same shifted time.
 
@@ -115,7 +115,7 @@ Every bean is created only with the profile `time-travel`.
 
 ### D3: Jobs run synchronously as part of a shift
 
-Three listeners, one per owning module, react to `ApplicationTimeAdvanced` with a plain synchronous `@EventListener`. Each is a `@PrimaryAdapter` in `<module>.infrastructure.listeners`, exists only with the profile and calls the same date-less port method as the module's cron scheduler:
+The existing cron adapters of the three owning modules (`EventCompletionScheduler`, `FeeSelectionDeadlineScheduler`, `MinorAgeOutJob`, all `@PrimaryAdapter` in `<module>.infrastructure.scheduler`) get a second trigger: a plain synchronous `@EventListener` on `ApplicationTimeAdvanced` that calls the same date-less port method as their `@Scheduled` method. One adapter per module owns both triggers of its date job; no profile gate is needed, because only `TimeTravelService` publishes the event:
 
 - events: `EventManagementPort.finishExpiredActiveEvents()`
 - membership fees: `FeeYearLifecyclePort.processCampaignEnd()`
@@ -147,9 +147,10 @@ Alternative considered: `serverTime` and `timeOffset` directly on the root. Reje
 
 ### D5: Frontend `useNow()` and the top bar
 
-- `useNow()`: when the root carries `timeTravel`, it reads the time-travel resource and the moment it was received (`dataUpdatedAt`) and returns `Date.now() + (applicationTime − receivedAt)`. This covers the offset and a wrong browser clock. Without the link it returns the browser time and does not fetch anything.
+- `ApplicationTimeProvider`, mounted once for the authenticated application: when the root carries `timeTravel`, it reads the time-travel resource and the moment it was received (`dataUpdatedAt`) and provides the difference `applicationTime − receivedAt`. This covers the offset and a wrong browser clock. Without the link it provides 0 and does not fetch anything.
+- `useNow()` returns `Date.now()` plus the provided difference; without a provider (e.g. isolated component tests) it is the browser time. `useTodayIso()` gives the stable ISO date for hook dependencies.
 - Components that display time (top bar clock) re-render every 30 seconds. Components that only need "today" read it once per render.
-- Top bar (`Layout`): when the root carries `timeTravel`, it shows the application date and time (`d. M. yyyy HH:mm`) next to the notification bell. When the time-travel resource carries `advanceTime`, it also shows the "+1 den" button. After a successful submit the time-travel query is updated from the response and all other queries are invalidated, because every date-dependent view may have changed.
+- Top bar (`Layout`): when the root carries `timeTravel`, it shows the application date and time (`d. M. yyyy HH:mm`) next to the notification bell. When the time-travel resource carries `advanceTime`, it also shows the "+1 den" button. After a successful submit all queries are invalidated (the standard behaviour of the authorized mutation), the time-travel resource included, because every date-dependent view may have changed.
 - Switched to `useNow()`: `CalendarPage`, `useEventsFilterState`, `eventsFilterUtils`, `AttendanceOverviewPage`, `registrationAge` (`isMinorOnDate` default argument), `dateUtils`. Unchanged: `HalFormsDateTime` (time zone offset only), `ToastContext` and `staleBundleReload` (technical ids and real elapsed time).
 
 ### D6: Local development and environments

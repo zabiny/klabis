@@ -1,7 +1,9 @@
 package com.klabis.membershipfees.infrastructure.scheduler;
 
+import com.klabis.common.timetravel.ApplicationTimeAdvanced;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import org.jmolecules.ddd.annotation.Service;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 
 @Service
@@ -15,6 +17,12 @@ class FeeSelectionDeadlineScheduler {
 
     @Scheduled(cron = "0 0 3 * * *")
     void processMissedSelections() {
+        feeYearLifecyclePort.processCampaignEnd();
+    }
+
+    // Synchronous on purpose: the shifted day is processed before the time-travel request answers (tm-03 D3).
+    @EventListener
+    void on(ApplicationTimeAdvanced event) {
         feeYearLifecyclePort.processCampaignEnd();
     }
 }

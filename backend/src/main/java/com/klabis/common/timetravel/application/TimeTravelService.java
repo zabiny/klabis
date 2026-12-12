@@ -23,7 +23,7 @@ class TimeTravelService implements TimeTravel, SmartInitializingSingleton {
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
 
-    private TimeOffset offset = TimeOffset.none();
+    private volatile TimeOffset offset = TimeOffset.none();
 
     TimeTravelService(SystemSettings settings, Clock clock, ApplicationEventPublisher eventPublisher) {
         this.settings = settings;
@@ -39,7 +39,7 @@ class TimeTravelService implements TimeTravel, SmartInitializingSingleton {
     }
 
     @Override
-    public synchronized TimeTravelState currentState() {
+    public TimeTravelState currentState() {
         return new TimeTravelState(clock.instant(), offset);
     }
 

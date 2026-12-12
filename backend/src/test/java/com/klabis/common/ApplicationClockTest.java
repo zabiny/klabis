@@ -8,8 +8,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.TimeZone;
 import java.time.temporal.ChronoUnit;
+import java.util.TimeZone;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -103,7 +103,7 @@ class ApplicationClockTest {
         try {
             ApplicationClock.reset();
             ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Europe/Prague"));
-            long daysAcrossChange = ChronoUnit.DAYS.between(now, now.plusMonths(8)) ;
+            long daysAcrossChange = ChronoUnit.DAYS.between(now, now.plusMonths(8));
             ApplicationClock.useDayOffset(daysAcrossChange);
 
             ZonedDateTime shifted = ZonedDateTime.ofInstant(ApplicationClock.instant(), ZoneId.of("Europe/Prague"));

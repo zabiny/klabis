@@ -18,11 +18,11 @@ Prerequisites (implemented and archived): `tm-01-refactor-clock-injection`, `tm-
 
 ## 3. Date-driven jobs after a shift
 
-Each listener is a synchronous `@EventListener` on `ApplicationTimeAdvanced`, a `@PrimaryAdapter` in `<module>.infrastructure.listeners`, active only with the `time-travel` profile, and calls one date-less port method (D3). Module tests pin `ApplicationClock` to the new day before publishing the event.
+Each module's existing cron adapter gets a synchronous `@EventListener` on `ApplicationTimeAdvanced` that calls the same date-less port method as its `@Scheduled` method (D3). The port behaviour is covered by the existing service tests; the adapter tests verify the delegation.
 
-- [x] 3.1 Events: listener calls `EventManagementPort.finishExpiredActiveEvents()`; verify with a module test that publishing the event finishes an active event dated before the new day before `publishEvent` returns
-- [x] 3.2 Membership fees: listener calls `FeeYearLifecyclePort.processCampaignEnd()`; verify with a module test that the fee selection closes when the new day is after its deadline
-- [x] 3.3 Members: listener calls `MemberAgeOutPort.processMembersComingOfAge()`; verify with a module test that a member turning 18 on the new day is treated as an adult
+- [x] 3.1 Events: `EventCompletionScheduler` handler calls `EventManagementPort.finishExpiredActiveEvents()`; verify in `EventCompletionSchedulerTest`
+- [x] 3.2 Membership fees: `FeeSelectionDeadlineScheduler` handler calls `FeeYearLifecyclePort.processCampaignEnd()`; verify in its scheduler test
+- [x] 3.3 Members: `MinorAgeOutJob` handler calls `MemberAgeOutPort.processMembersComingOfAge()`; verify in `MinorAgeOutJobTest`
 
 ## 4. Application time in the top bar
 

@@ -1,7 +1,8 @@
 package com.klabis.common.timetravel.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
-import com.klabis.common.timetravel.TimeTravelWebMvcTest;
+import com.klabis.common.CommonWebMvcMockitoBeans;
+import com.klabis.common.KlabisWebMvcSliceConfiguration;
 import com.klabis.common.timetravel.application.TimeTravel;
 import com.klabis.common.timetravel.application.TimeTravelState;
 import com.klabis.common.timetravel.domain.TimeOffset;
@@ -10,7 +11,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.modulith.test.ModuleSlicing;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
@@ -24,7 +31,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@TimeTravelWebMvcTest
+@WebMvcTest
+@ModuleSlicing(module = "common", mode = ApplicationModuleTest.BootstrapMode.STANDALONE, verifyAutomatically = false)
+@ActiveProfiles({"test", "time-travel"})
+@Import(KlabisWebMvcSliceConfiguration.class)
+@CommonWebMvcMockitoBeans
+@MockitoBean(types = TimeTravel.class)
 @DisplayName("TimeTravelController")
 class TimeTravelControllerTest {
 
@@ -37,7 +49,7 @@ class TimeTravelControllerTest {
     private TimeTravel timeTravel;
 
     private TimeOffset threeDays() {
-        return TimeOffset.none().advancedByOneDay().advancedByOneDay().advancedByOneDay();
+        return new TimeOffset(3);
     }
 
     @Nested
@@ -85,7 +97,7 @@ class TimeTravelControllerTest {
         @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
         @DisplayName("moves time one day forward and returns the new time and offset")
         void shouldAdvanceAndReturnNewState() throws Exception {
-            TimeOffset oneDay = TimeOffset.none().advancedByOneDay();
+            TimeOffset oneDay = new TimeOffset(1);
             when(timeTravel.advanceOneDay())
                     .thenReturn(new TimeTravelState(Instant.parse("2026-03-15T10:30:00Z"), oneDay));
 
