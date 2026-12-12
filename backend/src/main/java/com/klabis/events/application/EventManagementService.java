@@ -5,6 +5,8 @@ import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.events.EventId;
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetRef;
 import com.klabis.events.domain.*;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -31,12 +33,15 @@ public class EventManagementService implements EventManagementPort {
     private final EventRepository eventRepository;
     private final Members members;
     private final TaggingPort taggingPort;
+    private final AuthorizationEvaluator authorizationEvaluator;
     private final Clock clock;
 
-    EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort, Clock clock) {
+    EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort,
+                           AuthorizationEvaluator authorizationEvaluator, Clock clock) {
         this.eventRepository = eventRepository;
         this.members = members;
         this.taggingPort = taggingPort;
+        this.authorizationEvaluator = authorizationEvaluator;
         this.clock = clock;
     }
 
@@ -142,8 +147,29 @@ public class EventManagementService implements EventManagementPort {
 
     @Override
     @Transactional(readOnly = true)
+    public EventDetail getEventDetail(EventId eventId, boolean mayViewDraft) {
+        Event event = getEvent(eventId, mayViewDraft);
+        return new EventDetail(event, sharedServicesSummary(event));
+    }
+
+    private EventDetail.SharedServicesSummary sharedServicesSummary(Event event) {
+        boolean anyOfferEnabled = event.isSharedTransportEnabled() || event.isSharedAccommodationEnabled();
+        if (event.getStatus() != EventStatus.ACTIVE
+                || !anyOfferEnabled
+                || !authorizationEvaluator.isAllowed(
+                        RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES,
+                        TargetRef.event(event.getId().value()))) {
+            return null;
+        }
+        return new EventDetail.SharedServicesSummary(
+                event.isSharedTransportEnabled() ? (int) event.sharedTransportCount() : null,
+                event.isSharedAccommodationEnabled() ? (int) event.sharedAccommodationCount() : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<Event> listEvents(EventFilter filter, Pageable pageable, DraftVisibility draftVisibility, MemberId viewerMemberId) {
-        EventFilter resolved = resolveTag(filter);
+        EventFilter resolved = resolveTag(filter).resolveDeadlineWithin(LocalDate.now(clock));
         if (!(draftVisibility instanceof DraftVisibility.Only(Set<EventId> draftIds))) {
             return eventRepository.findAll(resolved, pageable);
         }

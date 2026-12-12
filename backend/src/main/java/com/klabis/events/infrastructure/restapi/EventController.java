@@ -54,7 +54,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.*;
@@ -145,13 +144,14 @@ public class EventController implements EventsApi {
             @PathVariable UUID id,
             @ActingUser CurrentUserData currentUser) {
 
-        Event event = eventManagementService.getEvent(new EventId(id),
+        EventDetail detail = eventManagementService.getEventDetail(new EventId(id),
                 authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE, Authority.EVENTS_EDIT),
                         TargetRef.event(id)));
+        Event event = detail.event();
 
         EventDto dto = conversionService.convert(event, EventDto.class);
         dto = EventDtoBuilder.builder(dto)
-                .sharedServicesSummary(sharedServicesSummary(event))
+                .sharedServicesSummary(toDto(detail.sharedServicesSummary()))
                 .build();
 
         // Deferred: building the registrations needs the registration port and Members, which
@@ -162,28 +162,17 @@ public class EventController implements EventsApi {
         return ResponseEntity.ok(dto);
     }
 
-    /**
-     * The per-offer count summary shown on the event detail page. Returned only to callers who may read
-     * the event's registrations, only on ACTIVE events, and only while at
-     * least one offer is enabled; {@code null} otherwise, which {@code @JsonInclude(NON_NULL)} on
-     * {@link EventDto} drops from the response. Each sub-object is present only when its offer is
-     * enabled — the count itself is a plain tally regardless of the flag.
-     */
     @Nullable
-    private SharedServicesSummaryDto sharedServicesSummary(Event event) {
-        boolean anyOfferEnabled = event.isSharedTransportEnabled() || event.isSharedAccommodationEnabled();
-        if (event.getStatus() != com.klabis.events.domain.EventStatus.ACTIVE
-                || !anyOfferEnabled
-                || !EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
+    private static SharedServicesSummaryDto toDto(@Nullable EventDetail.SharedServicesSummary summary) {
+        if (summary == null) {
             return null;
         }
-
         return SharedServicesSummaryDtoBuilder.builder()
-                .sharedTransport(event.isSharedTransportEnabled()
-                        ? new SharedServiceCountDto((int) event.sharedTransportCount())
+                .sharedTransport(summary.sharedTransportCount() != null
+                        ? new SharedServiceCountDto(summary.sharedTransportCount())
                         : null)
-                .sharedAccommodation(event.isSharedAccommodationEnabled()
-                        ? new SharedServiceCountDto((int) event.sharedAccommodationCount())
+                .sharedAccommodation(summary.sharedAccommodationCount() != null
+                        ? new SharedServiceCountDto(summary.sharedAccommodationCount())
                         : null)
                 .build();
     }
@@ -543,16 +532,13 @@ class EventAffordanceSupport {
     static final List<RegistrationAction> MEMBER_ACTIONS =
             List.of(RegistrationAction.UNREGISTER, RegistrationAction.EDIT, RegistrationAction.REGISTER);
 
-    private static final List<Authority> REGISTRATION_OVERVIEW_AUTHORITIES =
-            List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS);
-
     /**
      * Event-wide registration data (accommodation list, registration time, sorting by it). The
      * registrations manager holds EVENTS_REGISTER_MEMBER over everybody and passes; a holder of it over
      * specific members (a guardian, the member themself) does not, because the target kinds differ.
      */
     static boolean canOverviewRegistrations(AuthorizationEvaluator authorizationEvaluator, UUID eventId) {
-        return authorizationEvaluator.isAllowed(REGISTRATION_OVERVIEW_AUTHORITIES, TargetRef.event(eventId));
+        return authorizationEvaluator.isAllowed(RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES, TargetRef.event(eventId));
     }
 
     static Link addManagementAffordances(Link selfLink, Event event) {
@@ -668,15 +654,13 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
     private final SyncLinks syncLinks;
     private final TaggingPort taggingPort;
     private final boolean orisRegistrationDiscoveryAvailable;
-    private final Clock clock;
 
     EventDetailsPostprocessor(RegistrationEligibility registrationEligibility,
                               RegistrationManagementQuery registrationManagementQuery, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
                               TaggingPort taggingPort,
                               AuthorizationEvaluator authorizationEvaluator,
-                              Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort,
-                              Clock clock) {
+                              Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort) {
         this.registrationEligibility = registrationEligibility;
         this.registrationManagementQuery = registrationManagementQuery;
         this.authorizationEvaluator = authorizationEvaluator;
@@ -684,7 +668,6 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         this.syncLinks = syncLinks;
         this.taggingPort = taggingPort;
         this.orisRegistrationDiscoveryAvailable = orisRegistrationDiscoveryPort.isPresent();
-        this.clock = clock;
     }
 
     @Override
@@ -754,7 +737,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
             }
         }
 
-        if (canOverviewRegistrations && event.isRollCallOpen(LocalDate.now(clock))) {
+        if (canOverviewRegistrations && event.isRollCallOpen()) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRollCall(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("rollCall")));
         }

@@ -98,6 +98,8 @@ class EventControllerTest {
     @BeforeEach
     void stubPairingNoneByDefault() {
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
+        when(eventManagementService.getEventDetail(any(), anyBoolean())).thenAnswer(invocation ->
+                new EventDetail(eventManagementService.getEvent(invocation.getArgument(0), invocation.getArgument(1)), null));
     }
 
     @Nested
@@ -2200,132 +2202,41 @@ class EventControllerTest {
 
         private static final String COORDINATOR_ID = "00000000-0000-0000-0000-0000000000c0";
 
-        private EventRegistration registration(boolean wantsTransport, boolean wantsAccommodation) {
-            return aRegistrationWithSharedServices(new MemberId(UUID.randomUUID()), SiCardNumber.of("123456"), wantsTransport, wantsAccommodation);
-        }
-
-        private EventTestDataBuilder activeEventWithBothOffers() {
-            return aCoordinatedEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedTransportEnabled(true)
-                    .withSharedAccommodationEnabled(true);
+        private void stubDetailWithSummary(EventDetail.SharedServicesSummary summary) {
+            Event event = aCoordinatedEvent().buildPublished();
+            doReturn(new EventDetail(event, summary)).when(eventManagementService).getEventDetail(any(), anyBoolean());
+            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
         }
 
         @Test
-        @DisplayName("(a) coordinator on ACTIVE event with both offers sees both counts")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = {@TargetGrant(authority = Authority.EVENTS_EDIT, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID), @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID)})
-        void coordinatorSeesBothCounts() throws Exception {
-            Event event = activeEventWithBothOffers()
-                    .addRegistrations(List.of(
-                            registration(true, false),
-                            registration(false, true),
-                            registration(true, true),
-                            registration(false, false)))
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
+        @DisplayName("summary of the view is rendered with a count for each enabled offer")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersBothCounts() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(2, 0));
 
-            mockMvc.perform(get("/api/events/{id}", UUID.fromString(COORDINATED_EVENT_ID)).accept(MediaTypes.HAL_FORMS_JSON))
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(2))
-                    .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.count").value(2));
-        }
-
-        @Test
-        @DisplayName("(a) an enabled offer nobody chose still yields a sub-object with count 0")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = {@TargetGrant(authority = Authority.EVENTS_EDIT, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID), @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID)})
-        void enabledOfferWithNoTakersHasCountZero() throws Exception {
-            Event event = activeEventWithBothOffers()
-                    .addRegistrations(List.of(registration(true, false)))
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-
-            mockMvc.perform(get("/api/events/{id}", UUID.fromString(COORDINATED_EVENT_ID)).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(1))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.count").value(0));
         }
 
         @Test
-        @DisplayName("(b) user with EVENTS:REGISTER_MEMBER (not coordinator) sees the summary")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_REGISTER_MEMBER})
-        void registrationsAuthoritySeesSummary() throws Exception {
-            Event event = activeEventWithBothOffers()
-                    .addRegistrations(List.of(registration(true, true)))
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
+        @DisplayName("an offer without a count has no sub-object")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void omitsOfferWithoutCount() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(2, null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(1))
-                    .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.count").value(1));
-        }
-
-        @Test
-        @DisplayName("(c) plain authenticated member gets no sharedServicesSummary")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-0000000000ff", authorities = {Authority.EVENTS_READ})
-        void plainMemberDoesNotSeeSummary() throws Exception {
-            Event event = activeEventWithBothOffers()
-                    .addRegistrations(List.of(registration(true, true)))
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-
-            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedServicesSummary").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("(d) DRAFT event, coordinator, offers enabled → no sharedServicesSummary")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
-        void draftEventHasNoSummary() throws Exception {
-            Event event = activeEventWithBothOffers()
-                    .addRegistrations(List.of(registration(true, true)))
-                    .build();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-
-            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.status").value("DRAFT"))
-                    .andExpect(jsonPath("$.sharedServicesSummary").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("(e) only sharedTransportEnabled → sharedTransport present, sharedAccommodation absent")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = {@TargetGrant(authority = Authority.EVENTS_EDIT, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID), @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID)})
-        void onlyTransportEnabledShowsOnlyTransport() throws Exception {
-            Event event = aCoordinatedEvent()
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedTransportEnabled(true)
-                    .withSharedAccommodationEnabled(false)
-                    .addRegistrations(List.of(registration(true, false), registration(true, false)))
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
-
-            mockMvc.perform(get("/api/events/{id}", UUID.fromString(COORDINATED_EVENT_ID)).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(2))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation").doesNotExist());
         }
 
         @Test
-        @DisplayName("(f) accommodation offer off but a stored wantsSharedAccommodation=true → no accommodation sub-object; whole summary absent when transport also off")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ})
-        void disabledOfferWithStoredChoiceIsHidden() throws Exception {
-            Event event = EventTestDataBuilder.anEvent()
-                    .withCoordinator(new MemberId(UUID.fromString(COORDINATOR_ID)))
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withSharedTransportEnabled(false)
-                    .withSharedAccommodationEnabled(false)
-                    .addRegistrations(List.of(registration(false, true)))
-                    .buildPublished();
-            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
-            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
+        @DisplayName("view without a summary renders no sharedServicesSummary")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void omitsSummaryWhenViewHasNone() throws Exception {
+            stubDetailWithSummary(null);
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())

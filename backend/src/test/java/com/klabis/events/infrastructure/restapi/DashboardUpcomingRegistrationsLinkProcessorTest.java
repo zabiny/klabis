@@ -8,8 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.time.Clock;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("DashboardUpcomingRegistrationsLinkProcessor (branches not reachable from a controller response; the rest is covered in EventControllerTest)")
@@ -19,7 +17,7 @@ class DashboardUpcomingRegistrationsLinkProcessorTest {
 
     @BeforeEach
     void setUp() {
-        processor = new DashboardUpcomingRegistrationsLinkProcessor(Clock.systemDefaultZone());
+        processor = new DashboardUpcomingRegistrationsLinkProcessor();
         SecurityContextHolder.clearContext();
     }
 

@@ -19,7 +19,7 @@ import java.util.Optional;
 @Component
 public class RegistrationEligibility {
 
-    private static final List<Authority> LATE_WINDOW_AUTHORITIES =
+    public static final List<Authority> REGISTRATION_ACCESS_AUTHORITIES =
             List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS);
 
     private final MemberRegistrationSanctionPort sanctionPort;
@@ -34,7 +34,7 @@ public class RegistrationEligibility {
     }
 
     public AllowedRegistrationWindow windowFor(Event event) {
-        return authorizationEvaluator.isAllowed(LATE_WINDOW_AUTHORITIES, TargetRef.event(event.getId().value()))
+        return authorizationEvaluator.isAllowed(REGISTRATION_ACCESS_AUTHORITIES, TargetRef.event(event.getId().value()))
                 ? AllowedRegistrationWindow.UNTIL_EVENT_DATE
                 : AllowedRegistrationWindow.REGULAR;
     }

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
+import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
@@ -63,11 +64,107 @@ class EventManagementServiceTest {
     @Mock
     private TaggingPort taggingPort;
 
+    @Mock
+    private AuthorizationEvaluator authorizationEvaluator;
+
     private EventManagementPort service;
 
     @BeforeEach
     void setUp() {
-        service = new EventManagementService(eventRepository, members, taggingPort, ApplicationClock.asClock());
+        service = new EventManagementService(eventRepository, members, taggingPort, authorizationEvaluator, ApplicationClock.asClock());
+    }
+
+    @Nested
+    @DisplayName("getEventDetail() method")
+    class GetEventDetailMethod {
+
+        private Event publishedEvent(boolean transport, boolean accommodation, int transportTakers, int accommodationTakers) {
+            List<EventRegistration> registrations = new java.util.ArrayList<>();
+            for (int i = 0; i < transportTakers; i++) {
+                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices(
+                        new MemberId(UUID.randomUUID()), SiCardNumber.of("123456"), true, false));
+            }
+            for (int i = 0; i < accommodationTakers; i++) {
+                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices(
+                        new MemberId(UUID.randomUUID()), SiCardNumber.of("123456"), false, true));
+            }
+            return com.klabis.events.EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withSharedTransportEnabled(transport)
+                    .withSharedAccommodationEnabled(accommodation)
+                    .addRegistrations(registrations)
+                    .buildPublished();
+        }
+
+        private void allowRegistrationOverview(Event event, boolean allowed) {
+            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
+            when(authorizationEvaluator.isAllowed(
+                    eq(List.of(com.klabis.common.users.Authority.EVENTS_REGISTER_MEMBER,
+                            com.klabis.common.users.Authority.EVENTS_MANAGE_REGISTRATIONS)),
+                    eq(com.klabis.common.authorization.TargetRef.event(event.getId().value())))).thenReturn(allowed);
+        }
+
+        @Test
+        @DisplayName("allowed viewer gets the tally of each enabled offer")
+        void allowedViewerGetsBothCounts() {
+            Event event = publishedEvent(true, true, 2, 1);
+            allowRegistrationOverview(event, true);
+
+            EventDetail detail = service.getEventDetail(event.getId(), false);
+
+            assertThat(detail.event()).isSameAs(event);
+            assertThat(detail.sharedServicesSummary())
+                    .isEqualTo(new EventDetail.SharedServicesSummary(2, 1));
+        }
+
+        @Test
+        @DisplayName("an offer that is not enabled has no count")
+        void disabledOfferHasNoCount() {
+            Event event = publishedEvent(true, false, 1, 0);
+            allowRegistrationOverview(event, true);
+
+            assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary())
+                    .isEqualTo(new EventDetail.SharedServicesSummary(1, null));
+        }
+
+        @Test
+        @DisplayName("viewer who may not overview registrations gets no summary")
+        void deniedViewerGetsNoSummary() {
+            Event event = publishedEvent(true, true, 1, 1);
+            allowRegistrationOverview(event, false);
+
+            assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary()).isNull();
+        }
+
+        @Test
+        @DisplayName("event without any enabled offer has no summary")
+        void noOfferNoSummary() {
+            Event event = publishedEvent(false, false, 0, 0);
+            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
+
+            assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary()).isNull();
+        }
+
+        @Test
+        @DisplayName("DRAFT event has no summary")
+        void draftHasNoSummary() {
+            Event draft = com.klabis.events.EventTestDataBuilder.anEvent()
+                    .withSharedTransportEnabled(true)
+                    .build();
+            when(eventRepository.findById(draft.getId())).thenReturn(Optional.of(draft));
+
+            assertThat(service.getEventDetail(draft.getId(), true).sharedServicesSummary()).isNull();
+        }
+
+        @Test
+        @DisplayName("hides a DRAFT event from a viewer who may not see drafts")
+        void hidesDraft() {
+            Event draft = com.klabis.events.EventTestDataBuilder.anEvent().build();
+            when(eventRepository.findById(draft.getId())).thenReturn(Optional.of(draft));
+
+            assertThatThrownBy(() -> service.getEventDetail(draft.getId(), false))
+                    .isInstanceOf(EventNotFoundException.class);
+        }
     }
 
     @Nested
@@ -488,6 +585,22 @@ class EventManagementServiceTest {
     @Nested
     @DisplayName("listEvents() method")
     class ListEventsMethod {
+
+        @Test
+        @FixedApplicationClock("2025-02-01T10:00:00Z")
+        @DisplayName("deadlineWithin is resolved against today into an absolute range")
+        void shouldResolveDeadlineWithinAgainstToday() {
+            Pageable pageable = PageRequest.of(0, 10);
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
+
+            service.listEvents(EventFilter.all().withDeadlineWithin(java.time.Period.ofDays(7)), pageable, DraftVisibility.all(), null);
+
+            ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
+            verify(eventRepository).findAll(captor.capture(), eq(pageable));
+            assertThat(captor.getValue().deadlineFrom()).isEqualTo(LocalDate.of(2025, 2, 1));
+            assertThat(captor.getValue().deadlineTo()).isEqualTo(LocalDate.of(2025, 2, 8));
+            assertThat(captor.getValue().deadlineWithin()).isNull();
+        }
 
         @Test
         @DisplayName("tag filter is resolved into the ids of events carrying the tag")

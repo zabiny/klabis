@@ -29,7 +29,6 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.Period;
 import java.util.Currency;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -1553,7 +1552,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(eventOutsideWindow);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineRange(today, today.plusDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1579,7 +1578,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(event);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineRange(today, today.plusDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1601,7 +1600,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(noDeadlineEvent);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineRange(today, today.plusDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1623,7 +1622,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(event);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineRange(today, today.plusDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1646,7 +1645,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(event);
 
             Page<Event> result = eventRepository.findAll(
-                    EventFilter.all().withDeadlineWithin(Period.ofDays(7)),
+                    EventFilter.all().withDeadlineRange(today, today.plusDays(7)),
                     Pageable.unpaged()
             );
 
@@ -1776,7 +1775,7 @@ class EventJdbcRepositoryTest {
             eventRepository.save(deadlineOutsideWindow);
 
             EventFilter filter = EventFilter.byStatus(EventStatus.ACTIVE)
-                    .withDeadlineWithin(Period.ofDays(7))
+                    .withDeadlineRange(today, today.plusDays(7))
                     .withNotRegisteredBy(member);
 
             Page<Event> result = eventRepository.findAll(filter, Pageable.unpaged());

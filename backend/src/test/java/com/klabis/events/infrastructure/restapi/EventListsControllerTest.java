@@ -72,6 +72,7 @@ class EventListsControllerTest {
 
     @BeforeEach
     void stubPairingNone() {
+        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagement);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
     }
 

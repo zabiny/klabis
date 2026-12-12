@@ -48,10 +48,10 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 6. events (D1, D4, D5)
 
-- [ ] 6.1 `Event.isRollCallOpen()` without argument; `EventDetailsPostprocessor` drops `Clock`
-- [ ] 6.2 `EventFilter.deadlineWithin` becomes an absolute range resolved by the service that builds the filter; `EventRepositoryAdapter` drops `Clock`; repository test with explicit dates
-- [ ] 6.3 Dashboard upcoming-registrations link takes "today" from the application (same definition as the `listEvents` caller); `DashboardUpcomingRegistrationsLinkProcessor` drops `Clock`; link URL unchanged
-- [ ] 6.4 Move the shared-services summary into `EventManagementPort` (view carries the summary or null by the same rule)
+- [x] 6.1 `Event.isRollCallOpen()` without argument; `EventDetailsPostprocessor` drops `Clock`
+- [x] 6.2 `EventFilter.deadlineWithin` becomes an absolute range resolved by the service that builds the filter; `EventRepositoryAdapter` drops `Clock`; repository test with explicit dates
+- [x] 6.3 Dashboard upcoming-registrations link takes "today" from the application (same definition as the `listEvents` caller); `DashboardUpcomingRegistrationsLinkProcessor` drops `Clock`; link URL unchanged
+- [x] 6.4 Move the shared-services summary into `EventManagementPort` (view carries the summary or null by the same rule)
 - [ ] 6.5 `listEvents` takes the `registeredBy=me` / `notRegisteredBy=me` flags and the caller; the service returns the empty page for a non-member; the controller keeps only parameter parsing
 - [ ] 6.6 Draft visibility (`DraftVisibility`, `includeDrafts`) is resolved by the service from `AuthorizationEvaluator`
 - [ ] 6.7 Transport and accommodation list ports enforce the offer flag themselves with the same exceptions; remove the controller pre-checks

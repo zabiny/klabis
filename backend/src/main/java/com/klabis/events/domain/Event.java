@@ -1039,6 +1039,13 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         return presenceWindowViolation(today).isEmpty();
     }
 
+    /**
+     * Same as {@link #isRollCallOpen(LocalDate)} evaluated on the application's today.
+     */
+    public boolean isRollCallOpen() {
+        return isRollCallOpen(ApplicationClock.today());
+    }
+
     private Optional<PresenceNotAllowedException> presenceWindowViolation(LocalDate today) {
         if (status != EventStatus.ACTIVE && status != EventStatus.FINISHED) {
             return Optional.of(PresenceNotAllowedException.eventNotActive());

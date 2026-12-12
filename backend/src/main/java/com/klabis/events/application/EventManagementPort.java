@@ -31,6 +31,11 @@ public interface EventManagementPort {
     Event getEvent(EventId eventId, boolean mayViewDraft);
 
     /**
+     * The event plus the shared-services summary when the calling user may see it.
+     */
+    EventDetail getEventDetail(EventId eventId, boolean mayViewDraft);
+
+    /**
      * @param draftVisibility which DRAFT events the caller may see
      * @param viewerMemberId  the calling member, {@code null} when the user has no member profile;
      *                        ignored when all DRAFT events are visible
