@@ -1,3 +1,14 @@
+## 0. Agent guidance first (D8)
+
+Implementation subagents load these rules and skills, so they describe the target state before any code moves. Committed on its own, before section 1.
+
+- [ ] 0.1 ADRs in `docs/design-decisions.md`: ADR-016 gains "no time in infrastructure; category C real time is read in the application layer"; amend ADR-005 (sync adapters in `application.sync`, technology behind secondary ports, `@Application` precedent withdrawn); new ADR for D4–D7 and D10 (infrastructure = technology adapters only, one port call per trigger, port takes the viewer and returns a view, foreign-port implementations and data bootstraps in `application`, hexagonal classification enforced by ArchUnit)
+- [ ] 0.2 `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `.claude/rules/backend-tests.md` (scheduler and listener logic is tested on the application service); both carry a transitional note: code listed in the frozen ArchUnit store predates the rule and is not a pattern to copy
+- [ ] 0.3 `backend-patterns`: `SKILL.md` (package tree: no `infrastructure/bootstrap`, `application.sync`, `application.bootstrap`), `references/rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`, `testing-guide.md`, `aggregate-checklist.md`, `authorization.md` (access rules in application services), `field-security.md`, `synchronization-adapter.md` (D9); the `sync` paragraph in `backend/CLAUDE.md`
+- [ ] 0.4 `code-review` (new review criteria: no business logic, time or `@Application` in infrastructure; one port call per trigger; hexagonal classification) and `test-review/references/criteria.md` (where moved logic is tested)
+- [ ] 0.5 Review Claude memory files (`~/.claude/projects/<project>/memory/`, outside the repository) that mention the affected classes, packages or patterns; update or delete stale entries
+- [ ] 0.6 Grep `.claude/`, `docs/design-decisions.md` and `backend/CLAUDE.md` for guidance that contradicts the target (`infrastructure.bootstrap`, `infrastructure/bootstrap`, `@Application` sync adapters, `LocalDate.now(clock)` in controller examples, scheduler/listener logic examples); none remains
+
 ## 1. Guard rails (D7, D10)
 
 - [ ] 1.1 Move the six data bootstraps (`MembersDataBootstrap`, `EventsDataBootstrap`, `TrainingGroupDataBootstrap`, `MembershipFeeTypesDataBootstrap`, `EventTypeDataBootstrap`, `UsersDataBootstrap`) from `<module>.infrastructure.bootstrap` to `<module>.application.bootstrap` (package change only); run `ModuleStructureVerificationTest` and the bootstrap tests
@@ -66,7 +77,7 @@
 - [ ] 8.3 Event registrations: `EventRegistrationSynchronization` in `events.application.sync`; `OrisEventEntrySource` implemented over `OrisEventEntries` (cache stays in infrastructure); no `EventEntry` / `OrisClientProperties` in application; projection hashes unchanged
 - [ ] 8.4 Members: `MemberSynchronization` in `members.application.sync`; `OrisMemberSource` implemented over `DefaultOrisClubMembers`; ORIS DTO mapping (`MemberProjectionMapper` ORIS part, `PhoneNumberNormalizer`) stays in the reader; projection hashes unchanged
 - [ ] 8.5 Discovery services from 6.9 and 7.4 read ORIS only through the new source ports
-- [ ] 8.6 Amend ADR-005 (adapters in `application.sync`, technology behind secondary ports, `@Application` precedent withdrawn); update `backend-patterns` `references/synchronization-adapter.md` and the `sync` paragraph in `backend/CLAUDE.md`
+- [ ] 8.6 Align ADR-005, `backend-patterns` `references/synchronization-adapter.md` and `backend/CLAUDE.md` (written in 0.1/0.3) with the class and port names chosen in 8.1–8.4
 - [ ] 8.7 The frozen store loses the sync adapter and ORIS-client violations; run events, members and sync tests
 
 ## 9. groups (D1, D4, D5, D6)
@@ -103,15 +114,13 @@
 - [ ] 12.2 `PasswordSetupTokenRepositoryAdapter` takes `now` from the caller; `PasswordSetupService.cleanupExpiredTokens()` reads real time (move the category C allow-list entry); `TokenCleanupJob` makes one call
 - [ ] 12.3 Password confirmation check moves into `PasswordSetupService.completePasswordSetup` (same exception)
 - [ ] 12.4 `TaggingPort.options(type, assignableOnly)` replaces the Java filter in `TagController`
-- [ ] 12.5 The frozen violation store is empty; remove the `FreezingArchRule` wrapping and the store
+- [ ] 12.5 The frozen violation store is empty; remove the `FreezingArchRule` wrapping, the store and the transitional notes from 0.2
 
 ## 13. Documentation and verification
 
-- [ ] 13.1 ADR-016: add "no time in infrastructure; category C real time is read in the application layer"; record D4/D5 as a new ADR (infrastructure = technology adapters only)
-- [ ] 13.2 Update `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `.claude/rules/backend-tests.md` (Time in tests: scheduler and listener logic is tested on the application service); update `backend-patterns`: `SKILL.md` (package tree: no `infrastructure/bootstrap`, `application.sync`, `application.bootstrap`), `references/rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`, `testing-guide.md`, `aggregate-checklist.md`, `authorization.md` (access rules in application services), `field-security.md`
-- [ ] 13.3 Update the other project skills: `code-review` (new review criteria: no business logic, time or `@Application` in infrastructure; one port call per trigger; hexagonal classification), `test-review/references/criteria.md` (where moved logic is tested), `developer-manual-maintainer/references/scope.md` and `page-inventory.md` (paths of bootstraps and sync adapters)
-- [ ] 13.4 Update the developer manual through the `developer-manual-maintainer` skill where it describes time, listener, bootstrap or synchronisation patterns
-- [ ] 13.5 Review Claude memory files (`~/.claude/projects/<project>/memory/`, outside the repository) that mention moved classes, packages or patterns; update or delete stale entries
-- [ ] 13.6 Grep `.claude/`, `docs/` and `backend/CLAUDE.md` for old locations (`infrastructure.bootstrap`, `infrastructure/bootstrap`, `orissync.*SyncAdapter`, `DiscoveryJob` bodies, `LocalDate.now(clock)` in controller examples); no stale reference remains
-- [ ] 13.7 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
-- [ ] 13.8 Code review of the whole change against design D1–D10
+- [ ] 13.1 Re-check the guidance from section 0 against the implemented code: class, port and method names in ADRs, rules and skill examples match what was built; fix any drift
+- [ ] 13.2 Update `developer-manual-maintainer/references/scope.md` and `page-inventory.md` (paths of bootstraps and sync adapters); update the developer manual through the `developer-manual-maintainer` skill where it describes time, listener, bootstrap or synchronisation patterns
+- [ ] 13.3 Final pass over Claude memory files for names that changed during implementation
+- [ ] 13.4 Grep `.claude/`, `docs/` and `backend/CLAUDE.md` for old locations (`infrastructure.bootstrap`, `infrastructure/bootstrap`, `orissync.*SyncAdapter`, `DiscoveryJob` bodies, `LocalDate.now(clock)` in controller examples); no stale reference remains
+- [ ] 13.5 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
+- [ ] 13.6 Code review of the whole change against design D1–D10

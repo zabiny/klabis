@@ -179,7 +179,9 @@ Orchestration and view assembly cannot be checked mechanically. They are covered
 
 ### D8. Vertical slices per module
 
-Data bootstraps move first, together with the guard rails (D10). Then work proceeds module by module: calendar → oris → events → members → ORIS synchronisation split (D9) → groups → finance → membershipfees → notifications → sync/common. Each slice is one or more independently committable steps, and each step runs green:
+Agent guidance goes first (tasks section 0): ADRs, `.claude/rules`, the `backend-patterns`, `code-review` and `test-review` skills and the memory files are rewritten to the target state and committed before any code moves. Implementation subagents load them, so they work from the new conventions instead of copying the old pattern from the code. Until the store is empty, the rules carry a transitional note that code listed in the frozen ArchUnit store is not a pattern to copy. The developer manual describes the code as it is, so it is updated at the end.
+
+Data bootstraps move next, together with the guard rails (D10). Then work proceeds module by module: calendar → oris → events → members → ORIS synchronisation split (D9) → groups → finance → membershipfees → notifications → sync/common. Each slice is one or more independently committable steps, and each step runs green:
 1. Write the test at the new entry point (service or domain). Behaviour is copied, so the test passes against the moved code.
 2. Move the logic.
 3. Thin the adapter.
@@ -236,5 +238,6 @@ The data bootstraps adapt no technology. They seed data through primary ports an
 - **[More port methods and view records]** → Accepted. Each replaces Java code that already exists in a controller. There are no new abstractions beyond a port method and a record.
 - **[A new class is left unclassified and escapes `ensureHexagonal()` again]** → Rule 2 makes classification mandatory in `..infrastructure..`. Rule 1 derives the port classification from `implements`, so a new repository implemented by a `@SecondaryAdapter` cannot stay unannotated.
 - **[`FreezingArchRule` hides violations]** → The store is committed and reviewed with each slice. Task 12.5 requires it empty before the change is archived.
+- **[Guidance runs ahead of the code]** → Rules and skills describe the target while most code still follows the old pattern. The transitional note points at the frozen store; names chosen during implementation are reconciled in task 13.1.
 - **[The sync split touches the engine's most sensitive paths: conflict detection relies on stable projections]** → `SyncProjectionCodec` hashes and serialises only the canonicalised fields, and it deserialises the stored baseline into the type given by `projectionType()`. The class name is never stored, so moving the projection records to another package is safe as long as field names and types stay. The existing sync adapter and engine tests move with the classes and must pass unchanged.
 - **[Notifications delivery is the biggest single slice]** → It is its own slice (e-mail and push together, sharing one service), placed late so earlier slices settle the pattern.
