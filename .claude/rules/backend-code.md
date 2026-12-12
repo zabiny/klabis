@@ -29,4 +29,3 @@ Full rules: ADR-016. `ApplicationClockArchitectureTest` fails the build on a dir
 
 Infrastructure holds technology adapters only; business logic, access rules and defaults live in `application` and the domain. Full rules: ADR-017; per layer: `backend-patterns` (`SKILL.md` → package structure). `JMoleculesArchitectureTest` enforces the stereotypes.
 
-- Transitional: code listed in the frozen ArchUnit violation store (`backend/src/test/resources/archunit_store`) predates these rules — do not copy its pattern. This note goes away when the store is empty.

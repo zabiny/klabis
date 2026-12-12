@@ -12,7 +12,6 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
-import com.tngtech.archunit.library.freeze.FreezingArchRule;
 import org.jmolecules.architecture.hexagonal.Application;
 import org.jmolecules.architecture.hexagonal.Port;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -42,11 +41,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  *   <li>DDD building blocks are properly used (aggregates, entities, value objects, repositories)</li>
  *   <li>Hexagonal architecture boundaries are respected (ports and adapters)</li>
  * </ul>
- *
- * <p>The hexagonal rules and the classification rules are frozen (ArchUnit {@link FreezingArchRule}): violations
- * that predate them live in {@code src/test/resources/archunit_store} and only new ones fail. Fixing a violation
- * removes it from the store; the store must be empty before the move-business-logic-out-of-infrastructure change
- * is archived.
  *
  * <p>Classification is read from jMolecules stereotypes (on the class, or on its package through
  * {@code package-info.java}) and from {@code implements} relations, never from class names.
@@ -82,7 +76,7 @@ class JMoleculesArchitectureTest {
      */
     @Test
     void hexagonalArchitectureShouldBeRespected() {
-        FreezingArchRule.freeze(JMoleculesArchitectureRules.ensureHexagonal().as("jMolecules hexagonal architecture")).check(classes);
+        JMoleculesArchitectureRules.ensureHexagonal().check(classes);
     }
 
     @Test
@@ -93,7 +87,7 @@ class JMoleculesArchitectureTest {
                 .should(implementOnlyKlabisPorts())
                 .as("Klabis interfaces implemented by a @SecondaryAdapter should be @SecondaryPort or @Port");
 
-        FreezingArchRule.freeze(rule).check(classes);
+        rule.check(classes);
     }
 
     @Test
@@ -103,7 +97,7 @@ class JMoleculesArchitectureTest {
                 .should(be(stereotype(PrimaryAdapter.class).or(stereotype(SecondaryAdapter.class))))
                 .as("Top-level classes in ..infrastructure.. should be @PrimaryAdapter or @SecondaryAdapter");
 
-        FreezingArchRule.freeze(rule).check(classes);
+        rule.check(classes);
     }
 
     @Test
@@ -113,7 +107,7 @@ class JMoleculesArchitectureTest {
                 .should(be(stereotype(Application.class)))
                 .as("Top-level classes in ..infrastructure.. should not be @Application");
 
-        FreezingArchRule.freeze(rule).check(classes);
+        rule.check(classes);
     }
 
     @Test
@@ -123,7 +117,7 @@ class JMoleculesArchitectureTest {
                 .should().dependOnClassesThat().resideInAPackage("com.dpolach.api.orisclient..")
                 .as("com.klabis..application.. should not depend on com.dpolach.api.orisclient..");
 
-        FreezingArchRule.freeze(rule).check(classes);
+        rule.check(classes);
     }
 
     @Test
@@ -135,7 +129,7 @@ class JMoleculesArchitectureTest {
                         .or(assignableTo(ApplicationClock.class)))
                 .as("Adapters (@PrimaryAdapter, @SecondaryAdapter) should not depend on Clock or ApplicationClock");
 
-        FreezingArchRule.freeze(rule).check(classes);
+        rule.check(classes);
     }
 
     @Test
@@ -145,7 +139,7 @@ class JMoleculesArchitectureTest {
                 .should(notReadCurrentTime())
                 .as("Adapters (@PrimaryAdapter, @SecondaryAdapter) should not call java.time now(..)");
 
-        FreezingArchRule.freeze(rule).check(classes);
+        rule.check(classes);
     }
 
     private static ArchCondition<JavaClass> notReadCurrentTime() {

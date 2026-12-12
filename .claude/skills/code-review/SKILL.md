@@ -21,8 +21,7 @@ user-invocable: false
 Rules: ADR-017 and `backend-patterns` (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`). Flag:
 - business logic in `..infrastructure..` (access rules, business defaults, selection, loops, saves) or time (`Clock`, `ApplicationClock`, `now()`);
 - a listener or scheduled job doing more than one primary-port call;
-- a new infrastructure class without a hexagonal stereotype, or an `@Application` class there;
-- new code copying a pattern from a class listed in the frozen ArchUnit store.
+- a new infrastructure class without a hexagonal stereotype, or an `@Application` class there.
 
 # Additional criteria for HATEOAS API
 

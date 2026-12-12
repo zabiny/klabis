@@ -1,9 +1,0 @@
-#
-#Sat Dec 12 02:20:38 CET 2026
-Adapters\ (@PrimaryAdapter,\ @SecondaryAdapter)\ should\ not\ call\ java.time\ now(..)=f63377df-844b-47e9-88d1-31a146354acc
-Adapters\ (@PrimaryAdapter,\ @SecondaryAdapter)\ should\ not\ depend\ on\ Clock\ or\ ApplicationClock=6face4ba-4620-4349-8749-3c4e4994ef2d
-Klabis\ interfaces\ implemented\ by\ a\ @SecondaryAdapter\ should\ be\ @SecondaryPort\ or\ @Port=be6b3218-ed0e-4ea0-88de-27088b8c8342
-Top-level\ classes\ in\ ..infrastructure..\ should\ be\ @PrimaryAdapter\ or\ @SecondaryAdapter=a6fdc7db-e98a-4cac-9996-ffeca2c78ff7
-Top-level\ classes\ in\ ..infrastructure..\ should\ not\ be\ @Application=27e1b53c-084f-4192-88cf-eb203d275b8b
-com.klabis..application..\ should\ not\ depend\ on\ com.dpolach.api.orisclient..=aee2b9a6-92c4-4dd7-8492-16a22348fe2a
-jMolecules\ hexagonal\ architecture=1541ed41-4c46-49a3-8206-6ecf15c2db13

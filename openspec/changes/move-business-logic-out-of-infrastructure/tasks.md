@@ -120,7 +120,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [x] 12.3 Password confirmation check moves into `PasswordSetupService.completePasswordSetup` (same exception)
 - [x] 12.4 `TaggingPort.options(type, assignableOnly)` replaces the Java filter in `TagController`
 - [x] 12.4a `SyncHistoryQueryAdapter` implements `SyncHistoryQuery`, a `@PrimaryPort`: split into a primary port served by an application service and a secondary read port; `OrisClubKeySettings` implements unannotated `OrisClubKeyPort` / `OrisClubKeyAccessor`: classify them; `TokenCleanupJob` is classified `@PrimaryAdapter` in 12.2
-- [ ] 12.5 The frozen violation store is empty; remove the `FreezingArchRule` wrapping, the store and the transitional notes from 0.2
+- [x] 12.5 The frozen violation store is empty; remove the `FreezingArchRule` wrapping, the store and the transitional notes from 0.2
 
 ## 13. Documentation and verification
 
