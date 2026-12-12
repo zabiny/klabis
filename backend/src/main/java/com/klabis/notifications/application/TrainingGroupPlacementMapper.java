@@ -1,22 +1,16 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
-import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.TrainingGroupPlacementNotification;
 import org.jspecify.annotations.Nullable;
-import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @Component
 class TrainingGroupPlacementMapper implements
@@ -65,11 +59,5 @@ class TrainingGroupPlacementMapper implements
         variables.put("groupName", notification.getGroupName());
         variables.put("previousGroupName", notification.getPreviousGroupName());
         return variables;
-    }
-
-    @Override
-    public Optional<Link> link(TrainingGroupPlacementNotification notification) {
-        return Optional.of(linkTo(methodOn(TrainingGroupsApi.class)
-                .getTrainingGroup(notification.getLinkedGroup(), null)).withSelfRel());
     }
 }

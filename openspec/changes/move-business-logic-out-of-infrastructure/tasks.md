@@ -108,10 +108,10 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [x] 11.1 Introduce `NotificationDeliveryService.deliver(notificationId, channel)` owning `DeliveryPolicy`, the guardian-copy re-check (`GuardianContacts`), the recipient address, rendering and sending; rendering goes through a secondary port implemented by `infrastructure.rendering`, sending through `EmailService` and `PushNotifications` as `@SecondaryPort`; the push device loop and forgetting gone endpoints move from `WebPushDelivery` into the service, the push transport sends to one device and reports the result; per-channel `try/catch` stays; service tests per channel and the minor/guardian cases
 - [x] 11.2 `EmailDeliveryListener` and `PushDeliveryListener` make one call to the service and touch no transport
 - [x] 11.3 `RegistrationsByOthersListener` delegates to one application call
-- [ ] 11.4 Notification settings (devices, push availability, managed minors, preference rows) become a query view taking the user; preference change validation (duplicates, unknown types, defaults) moves into the preferences port; the test push message is built by an application method
-- [ ] 11.5 Feed paging rules (size cap, forced newest-first, `unread` default, `hasUnread`) move into the feed port; per-item render skipping stays in the adapter
-- [ ] 11.5a Classify `notifications.infrastructure.delivery`, `rendering`, `types` and the push/e-mail transport interfaces so the classification, port and hexagonal stores lose every notifications entry (shape decided in D4)
-- [ ] 11.6 The frozen store loses the notifications violations; run notifications tests
+- [x] 11.4 Notification settings (devices, push availability, managed minors, preference rows) become a query view taking the user; preference change validation (duplicates, unknown types, defaults) moves into the preferences port; the test push message is built by an application method
+- [x] 11.5 Feed paging rules (size cap, forced newest-first, `unread` default, `hasUnread`) move into the feed port; per-item render skipping stays in the adapter
+- [x] 11.5a Classify `notifications.infrastructure.delivery`, `rendering`, `types` and the push/e-mail transport interfaces so the classification, port and hexagonal stores lose every notifications entry (shape decided in D4)
+- [x] 11.6 The frozen store loses the notifications violations; run notifications tests
 
 ## 12. sync and common (D3, D5)
 

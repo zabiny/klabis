@@ -5,10 +5,8 @@ import com.klabis.common.users.UserId;
 import com.klabis.notifications.NotificationDeviceTestDataBuilder;
 import com.klabis.notifications.NotificationsWebMvcTest;
 import com.klabis.notifications.application.NotificationDeliveryPort;
-import com.klabis.notifications.application.PushMessage;
 import com.klabis.notifications.application.NotificationDevicesPort;
-import com.klabis.notifications.application.NotificationPreferencesPort;
-import com.klabis.notifications.domain.NotificationPreferences;
+import com.klabis.notifications.application.NotificationSettingsPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,11 +18,11 @@ import com.klabis.notifications.domain.PushKeys;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -43,10 +41,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @DisplayName("NotificationController API tests")
 @NotificationsWebMvcTest
-@TestPropertySource(properties = {
-        "klabis.notifications.vapid.public-key=BTestPublicKey",
-        "klabis.notifications.vapid.private-key=testPrivateKey"
-})
 class NotificationControllerTest {
 
     private static final String USER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
@@ -61,12 +55,11 @@ class NotificationControllerTest {
     private NotificationDeliveryPort deliveryPort;
 
     @Autowired
-    private NotificationPreferencesPort preferencesPort;
+    private NotificationSettingsPort settingsPort;
 
     @BeforeEach
-    void stubPreferences() {
-        when(preferencesPort.preferencesOf(any()))
-                .thenAnswer(i -> NotificationPreferences.forUser(i.getArgument(0)));
+    void stubSettings() {
+        when(settingsPort.settingsOf(any())).thenReturn(NotificationSettingsViews.of(List.of()));
     }
 
     @Test
@@ -79,7 +72,7 @@ class NotificationControllerTest {
                 .withEndpoint("https://push.example.org/send/own")
                 .withDescription("Chrome · Android")
                 .build();
-        when(devicesPort.listDevices(currentUser)).thenReturn(List.of(device));
+        when(settingsPort.settingsOf(currentUser)).thenReturn(NotificationSettingsViews.of(List.of(device)));
 
         mockMvc.perform(get("/api/notifications").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -91,20 +84,22 @@ class NotificationControllerTest {
                 .andExpect(jsonPath("$.devices[0].enabledAt").exists())
                 .andExpect(jsonPath("$._links.self.href", endsWith("/api/notifications")));
 
-        verify(devicesPort).listDevices(currentUser);
+        verify(settingsPort).settingsOf(eq(currentUser));
     }
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET /api/notifications queries devices of the current user only")
+    @DisplayName("GET /api/notifications asks for the settings of the current user only")
     void neverQueriesOtherUsers() throws Exception {
         UserId otherUser = new UserId(UUID.randomUUID());
-        when(devicesPort.listDevices(otherUser)).thenReturn(List.of(
-                NotificationDeviceTestDataBuilder.aDevice().withOwner(otherUser).build()));
+        when(settingsPort.settingsOf(otherUser)).thenReturn(NotificationSettingsViews.of(List.of(
+                NotificationDeviceTestDataBuilder.aDevice().withOwner(otherUser).build())));
 
         mockMvc.perform(get("/api/notifications").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.devices", hasSize(0)));
+
+        verify(settingsPort).settingsOf(eq(new UserId(UUID.fromString(USER_ID))));
     }
 
     @Test
@@ -227,8 +222,8 @@ class NotificationControllerTest {
     @DisplayName("GET /api/notifications offers sendTestNotification only when the user has a device")
     void offersTestTemplateOnlyWithDevice() throws Exception {
         UserId currentUser = new UserId(UUID.fromString(USER_ID));
-        when(devicesPort.listDevices(currentUser)).thenReturn(List.of(
-                NotificationDeviceTestDataBuilder.aDevice().withOwner(currentUser).build()));
+        when(settingsPort.settingsOf(currentUser)).thenReturn(NotificationSettingsViews.of(List.of(
+                NotificationDeviceTestDataBuilder.aDevice().withOwner(currentUser).build())));
 
         mockMvc.perform(get("/api/notifications").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -242,7 +237,7 @@ class NotificationControllerTest {
     @DisplayName("GET /api/notifications hides sendTestNotification when the user has no device")
     void hidesTestTemplateWithoutDevice() throws Exception {
         UserId currentUser = new UserId(UUID.fromString(USER_ID));
-        when(devicesPort.listDevices(currentUser)).thenReturn(List.of());
+        when(settingsPort.settingsOf(currentUser)).thenReturn(NotificationSettingsViews.of(List.of()));
 
         mockMvc.perform(get("/api/notifications").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -258,8 +253,7 @@ class NotificationControllerTest {
         mockMvc.perform(post("/api/notifications/test").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isNoContent());
 
-        verify(deliveryPort).pushToDevicesOf(currentUser, new PushMessage("Notifikace fungují",
-                "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/settings/notifications"));
+        verify(deliveryPort).sendTestPush(eq(currentUser));
     }
 
     @Test
@@ -267,7 +261,7 @@ class NotificationControllerTest {
     void testNotificationRequiresAuthentication() throws Exception {
         mockMvc.perform(post("/api/notifications/test").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isUnauthorized());
-        verify(deliveryPort, never()).pushToDevicesOf(any(), any());
+        verify(deliveryPort, never()).sendTestPush(any());
     }
 
     @Test
@@ -311,7 +305,7 @@ class NotificationControllerTest {
     void deviceItemsCarryLinkAndTemplate() throws Exception {
         UserId currentUser = new UserId(UUID.fromString(USER_ID));
         var device = NotificationDeviceTestDataBuilder.aDevice().withOwner(currentUser).build();
-        when(devicesPort.listDevices(currentUser)).thenReturn(List.of(device));
+        when(settingsPort.settingsOf(currentUser)).thenReturn(NotificationSettingsViews.of(List.of(device)));
 
         mockMvc.perform(get("/api/notifications").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())

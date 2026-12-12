@@ -1,4 +1,4 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.members.MemberDto;
@@ -7,7 +7,9 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.GroupChangeNotification;
 import com.klabis.notifications.domain.GroupChangesHandler;
+import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
+import com.klabis.notifications.infrastructure.rendering.GroupChangesLinkBuilder;
 import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
@@ -48,7 +50,8 @@ class GroupChangesTemplatesTest {
     private static final String AUTOMATIC_WORDING = "Pozvánka zanikla, protože člen byl deaktivován";
 
     @TestConfiguration
-    @Import({GroupChangesMapper.class, NotificationTypeRegistry.class, NotificationMessageFactory.class,
+    @Import({GroupChangesMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
+            TestNotificationPropertiesConfiguration.class, NotificationRendering.class, GroupChangesLinkBuilder.class, NotificationMessageFactory.class,
             NotificationRenderer.class})
     static class Config {
         @Bean
@@ -66,7 +69,7 @@ class GroupChangesTemplatesTest {
     private Members members;
 
     @Autowired
-    private NotificationRenderer renderer;
+    private NotificationRendering renderer;
 
     @Autowired
     private GroupChangesHandler handler;
@@ -96,7 +99,7 @@ class GroupChangesTemplatesTest {
     @MethodSource("channelsAndChanges")
     @DisplayName("names the member and the group; the automatic cancellation has fixed wording and no stored reason")
     void texts(NotificationChannel channel, boolean automatic) {
-        RenderedNotification rendered = renderer.render(notification(automatic), channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification(automatic), channel);
 
         assertThat(rendered.title()).contains("Štafety");
         assertThat(rendered.text()).contains("Jan Novák");
@@ -111,7 +114,7 @@ class GroupChangesTemplatesTest {
     @MethodSource("channelsAndReasonVisibility")
     @DisplayName("reason of a manual cancellation is in feed and e-mail, never in push")
     void reasonVisibility(NotificationChannel channel, boolean reasonShown) {
-        RenderedNotification rendered = renderer.render(notification(false), channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification(false), channel);
 
         assertThat(rendered.text().contains("Moje důvody")).isEqualTo(reasonShown);
     }
@@ -138,7 +141,7 @@ class GroupChangesTemplatesTest {
     @MethodSource("channelsAndAnswers")
     @DisplayName("names the member and the group for an accepted and a rejected invitation")
     void answerTexts(NotificationChannel channel, boolean accepted) {
-        RenderedNotification rendered = renderer.render(answered(accepted), channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(answered(accepted), channel);
 
         assertThat(rendered.title()).contains("Štafety").contains(accepted ? "přijata" : "odmítnuta");
         assertThat(rendered.text()).contains("Jan Novák").contains(accepted ? "přijal(a)" : "odmítl(a)");
@@ -148,7 +151,7 @@ class GroupChangesTemplatesTest {
     @MethodSource("channelsAndReasonVisibility")
     @DisplayName("reason of a rejection is in feed and e-mail, never in push")
     void rejectionReasonVisibility(NotificationChannel channel, boolean reasonShown) {
-        RenderedNotification rendered = renderer.render(answered(false), channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(answered(false), channel);
 
         assertThat(rendered.text().contains("Moje důvody")).isEqualTo(reasonShown);
     }
@@ -156,8 +159,7 @@ class GroupChangesTemplatesTest {
     @Test
     @DisplayName("e-mail links to the group detail")
     void emailLink() {
-        RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL);
 
         assertThat(rendered.text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
     }
@@ -173,8 +175,7 @@ class GroupChangesTemplatesTest {
     @MethodSource("channelsAndAnswers")
     @DisplayName("names the member and the group for a removed and a left member; reason only in feed and e-mail")
     void membershipTexts(NotificationChannel channel, boolean removed) {
-        RenderedNotification rendered = renderer.render(membershipChange(removed), channel,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(membershipChange(removed), channel);
 
         assertThat(rendered.title()).contains("Štafety");
         assertThat(rendered.text()).contains("Jan Novák").contains("Štafety")
@@ -190,7 +191,7 @@ class GroupChangesTemplatesTest {
                 .onMemberRemoved(GROUP, "Štafety", INVITEE, OWNER, "Moje důvody", Set.of(OWNER), NOW).stream()
                 .filter(n -> n.getRecipient().equals(INVITEE.toUserId())).findFirst().orElseThrow();
 
-        RenderedNotification rendered = renderer.render(forRemoved, channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(forRemoved, channel);
 
         assertThat(rendered.text()).contains("Byl(a) jste odebrán(a) ze skupiny").doesNotContain("Jan Novák");
         assertThat(rendered.text().contains("Moje důvody")).isEqualTo(reasonShown);
@@ -202,11 +203,11 @@ class GroupChangesTemplatesTest {
         GroupChangeNotification forRemoved = handler
                 .onMemberRemoved(GROUP, "Štafety", INVITEE, null, "Moje důvody", Set.of(OWNER), NOW).stream()
                 .filter(n -> n.getRecipient().equals(INVITEE.toUserId())).findFirst().orElseThrow();
-        assertThat(renderer.render(forRemoved, NotificationChannel.EMAIL, "https://klabis.example.org")
+        assertThat(renderer.render(forRemoved, NotificationChannel.EMAIL)
                 .text()).contains("href=\"https://klabis.example.org/groups\"");
-        assertThat(renderer.render(membershipChange(true), NotificationChannel.EMAIL, "https://klabis.example.org")
+        assertThat(renderer.render(membershipChange(true), NotificationChannel.EMAIL)
                 .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
-        assertThat(renderer.render(membershipChange(false), NotificationChannel.EMAIL, "https://klabis.example.org")
+        assertThat(renderer.render(membershipChange(false), NotificationChannel.EMAIL)
                 .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
     }
 
@@ -218,7 +219,7 @@ class GroupChangesTemplatesTest {
                 ? handler.onOwnerPromoted(GROUP, "Štafety", INVITEE, OWNER, NOW)
                 : handler.onOwnerReturnedToMembers(GROUP, "Štafety", INVITEE, OWNER, NOW)).getFirst();
 
-        RenderedNotification rendered = renderer.render(notification, channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification, channel);
 
         assertThat(rendered.title()).contains("Štafety");
         assertThat(rendered.text()).contains(promoted
@@ -240,7 +241,7 @@ class GroupChangesTemplatesTest {
         GroupChangeNotification notification = handler
                 .onGroupDeleted(GROUP, "Štafety", null, Set.of(OWNER), Set.of(), NOW).getFirst();
 
-        RenderedNotification rendered = renderer.render(notification, channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification, channel);
 
         assertThat(rendered.title()).contains("Štafety");
         assertThat(rendered.text()).contains("Skupina").contains("Štafety").contains("byla zrušena");
@@ -256,7 +257,7 @@ class GroupChangesTemplatesTest {
         GroupChangeNotification notification = handler
                 .onGroupDeleted(GROUP, "Štafety", null, Set.of(OWNER), Set.of(), NOW).getFirst();
 
-        assertThat(renderer.render(notification, NotificationChannel.EMAIL, "https://klabis.example.org").text())
+        assertThat(renderer.render(notification, NotificationChannel.EMAIL).text())
                 .contains("href=\"https://klabis.example.org/groups\"");
     }
 }

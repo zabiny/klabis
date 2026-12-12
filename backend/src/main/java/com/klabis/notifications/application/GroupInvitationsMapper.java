@@ -1,22 +1,16 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
-import com.klabis.common.groups.infrastructure.restapi.GroupsApi;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.GroupInvitationNotification;
 import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationType;
 import org.jspecify.annotations.Nullable;
-import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @Component
 class GroupInvitationsMapper implements
@@ -62,14 +56,5 @@ class GroupInvitationsMapper implements
         variables.put("groupName", notification.getGroupName());
         variables.put("reason", notification.getReason());
         return variables;
-    }
-
-    /**
-     * The invitee cannot open the group before accepting, so invitations lead to the group list with the pending
-     * invitations.
-     */
-    @Override
-    public Optional<Link> link(GroupInvitationNotification notification) {
-        return Optional.of(linkTo(methodOn(GroupsApi.class).listGroups(null)).withSelfRel());
     }
 }

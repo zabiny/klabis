@@ -1,7 +1,6 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
 import com.klabis.common.users.UserId;
-import com.klabis.events.infrastructure.restapi.EventsApi;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -9,16 +8,11 @@ import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.RegistrationByOthersNotification;
 import org.jspecify.annotations.Nullable;
-import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @Component
 class RegistrationsByOthersMapper implements
@@ -69,11 +63,6 @@ class RegistrationsByOthersMapper implements
         variables.put("actorName", actorName(notification.getActor()));
         variables.put("reason", notification.getReason());
         return variables;
-    }
-
-    @Override
-    public Optional<Link> link(RegistrationByOthersNotification notification) {
-        return Optional.of(linkTo(methodOn(EventsApi.class).getEvent(notification.getEvent(), null)).withSelfRel());
     }
 
     private String actorName(UserId actor) {

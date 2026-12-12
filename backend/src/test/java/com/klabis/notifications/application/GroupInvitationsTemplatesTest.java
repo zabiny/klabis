@@ -1,4 +1,4 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.members.MemberDto;
@@ -7,7 +7,9 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.GroupInvitationNotification;
 import com.klabis.notifications.domain.GroupInvitationsHandler;
+import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
+import com.klabis.notifications.infrastructure.rendering.GroupInvitationsLinkBuilder;
 import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
@@ -47,7 +49,9 @@ class GroupInvitationsTemplatesTest {
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
     @TestConfiguration
-    @Import({GroupInvitationsMapper.class, NotificationTypeRegistry.class, NotificationMessageFactory.class,
+    @Import({GroupInvitationsMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
+            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
+            GroupInvitationsLinkBuilder.class, NotificationMessageFactory.class,
             NotificationRenderer.class})
     static class Config {
         @Bean
@@ -65,7 +69,7 @@ class GroupInvitationsTemplatesTest {
     private Members members;
 
     @Autowired
-    private NotificationRenderer renderer;
+    private NotificationRendering renderer;
 
     @Autowired
     private GroupInvitationsHandler handler;
@@ -95,7 +99,7 @@ class GroupInvitationsTemplatesTest {
     @MethodSource("channelsAndChanges")
     @DisplayName("names the member and the group")
     void texts(NotificationChannel channel, boolean created) {
-        RenderedNotification rendered = renderer.render(notification(created), channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification(created), channel);
 
         assertThat(rendered.title()).contains("Štafety");
         assertThat(rendered.text()).contains("Jan Novák").contains("Štafety")
@@ -106,7 +110,7 @@ class GroupInvitationsTemplatesTest {
     @MethodSource("channelsAndReasonVisibility")
     @DisplayName("reason of a cancellation is in feed and e-mail, never in push")
     void reasonVisibility(NotificationChannel channel, boolean reasonShown) {
-        RenderedNotification rendered = renderer.render(notification(false), channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification(false), channel);
 
         assertThat(rendered.text().contains("Moje důvody")).isEqualTo(reasonShown);
     }
@@ -119,8 +123,7 @@ class GroupInvitationsTemplatesTest {
     @Test
     @DisplayName("e-mail links to the group list with the pending invitations")
     void emailLink() {
-        RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL);
 
         assertThat(rendered.text()).contains("href=\"https://klabis.example.org/groups\"");
     }
@@ -138,7 +141,7 @@ class GroupInvitationsTemplatesTest {
         GroupInvitationNotification notification = handler.onGroupDeleted(GROUP, "Štafety", Set.of(INVITEE), NOW)
                 .getFirst();
 
-        RenderedNotification rendered = renderer.render(notification, channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(notification, channel);
 
         assertThat(rendered.title()).contains("Štafety");
         assertThat(rendered.text()).contains("Štafety").contains("skupina byla zrušena");

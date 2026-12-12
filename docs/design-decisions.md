@@ -492,6 +492,8 @@ Several modules will want to tell users something (a balance drops below zero, l
 - A global event log filtered at read time: needs separate per-user read state and shows old events to users who gain a role later.
 - A closed `NotificationType` enum or a table per subtype: every new type would edit shared code or the schema.
 
+**Amendment 2026-12-12:** the mappers moved to `notifications.application` and no longer build links. Per-type link construction lives in `notifications.infrastructure.rendering` (`NotificationLinkBuilder`, one per type) as plain string paths pinned against the generated `*Api` constants by `NotificationLinkPathsTest`, so the module no longer needs the owners' `@NamedInterface` on `infrastructure.restapi`. Handlers are looked up through `NotificationTypes`; `NotificationTypeRegistry` indexes mappers only. The e-mail link prefix is read from configuration (`klabis.notifications.base-url`) by the renderer.
+
 **References:** OpenSpec change `introduce-notification-feed` (`design.md` D1, D3, D4, D8, D12), ADR-001, `backend-patterns` skill (`references/notification-types.md`).
 
 ## ADR-015: Tags are a generic `common.tagging` component; attaching is authorised by `TAGS:ASSIGN`

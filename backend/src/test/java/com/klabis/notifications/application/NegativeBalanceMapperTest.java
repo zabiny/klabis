@@ -1,9 +1,7 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
-import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.notifications.domain.NegativeBalanceNotification;
-import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationId;
 import org.junit.jupiter.api.DisplayName;
@@ -28,19 +26,6 @@ class NegativeBalanceMapperTest {
     void metadata() {
         assertThat(mapper.type().key()).isEqualTo("negative-balance");
         assertThat(mapper.attributesClass()).isEqualTo(NegativeBalanceMapper.NegativeBalanceAttributes.class);
-    }
-
-    @Test
-    @DisplayName("links to the account of the child for the owner and for guardians alike")
-    void link() {
-        NegativeBalanceNotification ownerCopy = new NegativeBalanceNotification(owner.toUserId(), NOW, owner,
-                new BigDecimal("-50"));
-        Notification guardianCopy = ownerCopy.copyFor(new UserId(UUID.randomUUID()));
-
-        assertThat(mapper.link(ownerCopy)).hasValueSatisfying(
-                link -> assertThat(link.getHref()).isEqualTo("/api/members/" + owner.uuid() + "/account"));
-        assertThat(mapper.link((NegativeBalanceNotification) guardianCopy)).hasValueSatisfying(
-                link -> assertThat(link.getHref()).isEqualTo("/api/members/" + owner.uuid() + "/account"));
     }
 
     @Test

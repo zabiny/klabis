@@ -4,9 +4,7 @@ import com.klabis.notifications.application.NotificationDeliveryPort;
 import com.klabis.notifications.application.NotificationDevicesPort;
 import com.klabis.notifications.application.NotificationFeedPort;
 import com.klabis.notifications.application.NotificationPreferencesPort;
-import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
-import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
+import com.klabis.notifications.application.NotificationSettingsPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.lang.annotation.Documented;
@@ -22,9 +20,7 @@ import java.lang.annotation.Target;
         NotificationDevicesPort.class,
         NotificationFeedPort.class,
         NotificationPreferencesPort.class,
-        NotificationTypeRegistry.class,
-        NotificationRenderer.class,
-        NotificationMessageFactory.class,
+        NotificationSettingsPort.class,
         NotificationDeliveryPort.class
 })
 public @interface NotificationsWebMvcMockitoBeans {

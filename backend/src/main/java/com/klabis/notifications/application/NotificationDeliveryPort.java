@@ -15,7 +15,8 @@ public interface NotificationDeliveryPort {
     void deliver(NotificationId notificationId, NotificationChannel channel);
 
     /**
-     * Sends the message to every device of the user, without waiting for the push services.
+     * Sends the "notifications work" test message to every device of {@code recipient}, who must be the acting
+     * user, without waiting for the push services.
      */
-    void pushToDevicesOf(UserId recipient, PushMessage message);
+    void sendTestPush(UserId recipient);
 }

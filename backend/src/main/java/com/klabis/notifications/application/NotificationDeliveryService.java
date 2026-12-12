@@ -15,7 +15,6 @@ import com.klabis.notifications.domain.NotificationId;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
 import com.klabis.notifications.domain.NotificationRepository;
-import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.NotificationTypeHandler;
 import org.jmolecules.ddd.annotation.Service;
 import org.slf4j.Logger;
@@ -24,11 +23,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 class NotificationDeliveryService implements NotificationDeliveryPort {
@@ -37,32 +32,29 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
 
     private final NotificationRepository notificationRepository;
     private final NotificationPreferencesRepository preferencesRepository;
-    private final Map<NotificationType, NotificationTypeHandler<?>> handlers;
+    private final NotificationTypes types;
     private final Members members;
     private final LegalGuardians legalGuardians;
     private final NotificationRendering rendering;
     private final EmailService emailService;
     private final PushNotifications pushNotifications;
     private final NotificationDevicesPort devicesPort;
-    private final String baseUrl;
 
     NotificationDeliveryService(NotificationRepository notificationRepository,
                                 NotificationPreferencesRepository preferencesRepository,
-                                List<NotificationTypeHandler<?>> handlers, Members members,
+                                NotificationTypes types, Members members,
                                 LegalGuardians legalGuardians, NotificationRendering rendering,
                                 EmailService emailService, PushNotifications pushNotifications,
-                                NotificationDevicesPort devicesPort, NotificationProperties properties) {
+                                NotificationDevicesPort devicesPort) {
         this.notificationRepository = notificationRepository;
         this.preferencesRepository = preferencesRepository;
-        this.handlers = handlers.stream().collect(Collectors.toUnmodifiableMap(NotificationTypeHandler::type,
-                Function.identity()));
+        this.types = types;
         this.members = members;
         this.legalGuardians = legalGuardians;
         this.rendering = rendering;
         this.emailService = emailService;
         this.pushNotifications = pushNotifications;
         this.devicesPort = devicesPort;
-        this.baseUrl = properties.baseUrl();
     }
 
     @Override
@@ -86,13 +78,14 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
 
     @Async
     @Override
-    public void pushToDevicesOf(UserId recipient, PushMessage message) {
-        pushToDevices(recipient, message);
+    public void sendTestPush(UserId recipient) {
+        pushToDevices(recipient, new PushMessage("Notifikace fungují",
+                "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/settings/notifications"));
     }
 
     private void sendEmail(Notification notification) {
         emailOf(notification).ifPresent(address -> {
-            RenderedNotification rendered = rendering.render(notification, NotificationChannel.EMAIL, baseUrl);
+            RenderedNotification rendered = rendering.render(notification, NotificationChannel.EMAIL);
             emailService.send(EmailMessage.html(address, rendered.title(), rendered.text()));
         });
     }
@@ -101,7 +94,7 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
         if (notification.isForGuardian() && guardianContactOf(notification).isEmpty()) {
             return;
         }
-        RenderedNotification rendered = rendering.render(notification, NotificationChannel.PUSH, "");
+        RenderedNotification rendered = rendering.render(notification, NotificationChannel.PUSH);
         pushToDevices(notification.getRecipient(),
                 new PushMessage(rendered.title(), rendered.text(), rendered.targetPath()));
     }
@@ -122,7 +115,7 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
         if (isPushToMinor(notification, channel)) {
             return false;
         }
-        NotificationTypeHandler<?> handler = handlers.get(notification.getType());
+        NotificationTypeHandler<?> handler = types.find(notification.getType()).orElse(null);
         if (handler == null) {
             log.warn("Notification {} of type '{}' has no registered handler, delivery skipped",
                     notification.getId().value(), notification.getType().key());

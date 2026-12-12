@@ -1,4 +1,4 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;

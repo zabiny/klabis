@@ -29,7 +29,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +49,6 @@ import static org.mockito.Mockito.when;
 class NotificationDeliveryServiceTest {
 
     private static final UserId USER = new UserId(UUID.randomUUID());
-    private static final String BASE_URL = "https://klabis.example.org";
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
     private static final RenderedNotification RENDERED_EMAIL = new RenderedNotification("Predmet", "<p>Telo</p>", null);
     private static final RenderedNotification RENDERED_PUSH = new RenderedNotification("Titulek", "Text", "/test-targets/1");
@@ -84,9 +82,9 @@ class NotificationDeliveryServiceTest {
     }
 
     private NotificationDeliveryService serviceWith(List<com.klabis.notifications.domain.NotificationTypeHandler<?>> handlers) {
-        return new NotificationDeliveryService(notificationRepository, preferencesRepository, handlers, members,
-                legalGuardians, rendering, emailService, pushNotifications, devicesPort,
-                new NotificationProperties(BASE_URL + "/", Duration.ofDays(90)));
+        return new NotificationDeliveryService(notificationRepository, preferencesRepository,
+                new NotificationTypes(handlers), members,
+                legalGuardians, rendering, emailService, pushNotifications, devicesPort);
     }
 
     private void switchOff(UserId owner, boolean pushOff, boolean emailOff) {
@@ -118,7 +116,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("sends the rendered HTML e-mail, with the link prefixed by the base URL, to the recipient's address")
         void sendsToRecipient() {
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+            when(rendering.render(notification, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
 
             service.deliver(notification.getId(), NotificationChannel.EMAIL);
 
@@ -130,7 +128,7 @@ class NotificationDeliveryServiceTest {
         void minorWithOwnEmail() {
             lenient().when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
             memberWithEmail("kuba@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+            when(rendering.render(notification, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
 
             service.deliver(notification.getId(), NotificationChannel.EMAIL);
 
@@ -189,7 +187,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("a failing renderer does not propagate")
         void failingRenderer() {
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL, BASE_URL)).thenThrow(new IllegalStateException("boom"));
+            when(rendering.render(notification, NotificationChannel.EMAIL)).thenThrow(new IllegalStateException("boom"));
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
                     .doesNotThrowAnyException();
@@ -199,7 +197,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("a failing e-mail service does not propagate")
         void failingEmailService() {
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+            when(rendering.render(notification, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
             doThrow(new IllegalStateException("smtp down")).when(emailService).send(any());
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
@@ -235,7 +233,7 @@ class NotificationDeliveryServiceTest {
                 when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
                         new LegalGuardianContactDto(new UserId(UUID.randomUUID()), "Jiný", "Rodič", "other@example.org"),
                         new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
-                when(rendering.render(copy, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+                when(rendering.render(copy, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
 
                 service.deliver(copy.getId(), NotificationChannel.EMAIL);
 
@@ -248,7 +246,7 @@ class NotificationDeliveryServiceTest {
                 switchOff(guardian, false, true);
                 when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
                         new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
-                when(rendering.render(copy, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+                when(rendering.render(copy, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
 
                 service.deliver(copy.getId(), NotificationChannel.EMAIL);
 
@@ -296,7 +294,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("sends the rendered push with the page path as target to every device of the recipient")
         void sendsToAllDevices() {
             devicesOf(USER, first, second);
-            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
@@ -310,7 +308,7 @@ class NotificationDeliveryServiceTest {
         void forgetsGoneDevice() {
             devicesOf(USER, first, second);
             when(pushNotifications.send(first, message)).thenReturn(PushResult.GONE);
-            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
@@ -324,7 +322,7 @@ class NotificationDeliveryServiceTest {
         void keepsDevice(PushResult result) {
             devicesOf(USER, first);
             when(pushNotifications.send(first, message)).thenReturn(result);
-            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
@@ -355,7 +353,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("adult addressee: push follows the type default when there are no stored settings")
         void defaultsApply() {
             devicesOf(USER, first);
-            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
 
             service.deliver(notification.getId(), NotificationChannel.PUSH);
 
@@ -383,7 +381,7 @@ class NotificationDeliveryServiceTest {
         @Test
         @DisplayName("a failing renderer does not propagate")
         void failingRenderer() {
-            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenThrow(new IllegalStateException("boom"));
+            when(rendering.render(notification, NotificationChannel.PUSH)).thenThrow(new IllegalStateException("boom"));
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
                     .doesNotThrowAnyException();
@@ -394,7 +392,7 @@ class NotificationDeliveryServiceTest {
         void failingSender() {
             devicesOf(USER, first);
             when(pushNotifications.send(any(), any())).thenThrow(new IllegalStateException("boom"));
-            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
                     .doesNotThrowAnyException();
@@ -404,7 +402,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("a failing device lookup does not propagate")
         void failingDeviceLookup() {
             when(devicesPort.listDevices(USER)).thenThrow(new IllegalStateException("db down"));
-            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+            when(rendering.render(notification, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
                     .doesNotThrowAnyException();
@@ -420,14 +418,16 @@ class NotificationDeliveryServiceTest {
         }
 
         @Test
-        @DisplayName("pushToDevicesOf sends the message to every device of the user and forgets gone ones")
-        void pushToDevicesOf() {
+        @DisplayName("sendTestPush sends the test message to every device of the user and forgets gone ones")
+        void sendTestPush() {
+            PushMessage testMessage = new PushMessage("Notifikace fungují",
+                    "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/settings/notifications");
             devicesOf(USER, first, second);
-            when(pushNotifications.send(second, message)).thenReturn(PushResult.GONE);
+            when(pushNotifications.send(second, testMessage)).thenReturn(PushResult.GONE);
 
-            service.pushToDevicesOf(USER, message);
+            service.sendTestPush(USER);
 
-            verify(pushNotifications).send(first, message);
+            verify(pushNotifications).send(first, testMessage);
             verify(devicesPort).forgetEndpoint(second.getEndpoint());
             verify(devicesPort, never()).forgetEndpoint(first.getEndpoint());
         }
@@ -454,7 +454,7 @@ class NotificationDeliveryServiceTest {
                 devicesOf(guardian, guardianDevice);
                 when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
                         new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
-                when(rendering.render(copy, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+                when(rendering.render(copy, NotificationChannel.PUSH)).thenReturn(RENDERED_PUSH);
 
                 service.deliver(copy.getId(), NotificationChannel.PUSH);
 

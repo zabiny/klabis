@@ -5,7 +5,7 @@ import com.klabis.events.application.EventDataProvider;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.domain.ChannelDefaults;
 import com.klabis.notifications.domain.NotificationTypeHandler;
-import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
+import com.klabis.notifications.application.NotificationTypes;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +22,7 @@ class NotificationTemplatesTest {
     private EventDataProvider eventDataProvider;
 
     @Autowired
-    private NotificationTypeRegistry registry;
+    private NotificationTypes registry;
 
     @Test
     @DisplayName("every registered handler has all six templates, so a new type cannot ship without its texts")

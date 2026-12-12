@@ -2,7 +2,8 @@ package com.klabis.notifications.infrastructure.rendering;
 
 import com.klabis.common.templating.Template;
 import com.klabis.common.templating.TemplateRenderer;
-import com.klabis.notifications.application.NotificationRendering;
+import com.klabis.notifications.application.NotificationProperties;
+import com.klabis.notifications.application.NotificationTemplateRendering;
 import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationChannel;
@@ -15,32 +16,40 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-public class NotificationRenderer implements NotificationRendering {
+public class NotificationRenderer implements NotificationTemplateRendering {
 
     private static final String TEMPLATES_ROOT = "templates/notifications/";
 
     private final NotificationMessageFactory messageFactory;
     private final TemplateRenderer templateRenderer;
+    private final NotificationProperties properties;
     private final Map<String, Resource> templates = new ConcurrentHashMap<>();
 
-    NotificationRenderer(NotificationMessageFactory messageFactory, TemplateRenderer templateRenderer) {
+    NotificationRenderer(NotificationMessageFactory messageFactory, TemplateRenderer templateRenderer,
+                         NotificationProperties properties) {
         this.messageFactory = messageFactory;
         this.templateRenderer = templateRenderer;
+        this.properties = properties;
     }
 
     @Override
-    public RenderedNotification render(Notification notification, NotificationChannel channel, String linkPrefix) {
-        Map<String, Object> context = messageFactory.templateContext(notification, linkPrefix);
+    public RenderedNotification render(Notification notification, NotificationChannel channel,
+                                       Map<String, Object> variables) {
+        String linkPrefix = channel == NotificationChannel.EMAIL ? properties.baseUrl() : "";
+        Map<String, Object> context = new HashMap<>(variables);
+        String targetPath = messageFactory.targetPath(notification).orElse(null);
+        context.put(NotificationMessageFactory.TARGET_PATH, targetPath);
+        context.put("link", targetPath != null ? linkPrefix + targetPath : null);
         NotificationType type = notification.getType();
         String title = templateRenderer.render(new Template(template(type, channel, Part.TITLE), context));
         String text = templateRenderer.render(new Template(template(type, channel, Part.TEXT), context));
-        return new RenderedNotification(title.strip(), text.strip(),
-                (String) context.get(NotificationMessageFactory.TARGET_PATH));
+        return new RenderedNotification(title.strip(), text.strip(), targetPath);
     }
 
     public static List<String> missingTemplates(NotificationType type) {

@@ -6,7 +6,7 @@ import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationId;
 import com.klabis.notifications.domain.NotificationType;
-import com.klabis.notifications.infrastructure.types.NotificationTypeMapper;
+import com.klabis.notifications.application.NotificationTypeMapper;
 import org.springframework.data.annotation.*;
 import org.springframework.data.domain.AfterDomainEventPublication;
 import org.springframework.data.domain.DomainEvents;

@@ -1,4 +1,4 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.UserId;
@@ -6,10 +6,12 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.TrainingGroupPlacementHandler;
 import com.klabis.notifications.domain.TrainingGroupPlacementNotification;
 import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
+import com.klabis.notifications.infrastructure.rendering.TrainingGroupPlacementLinkBuilder;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,7 +50,9 @@ class TrainingGroupPlacementTemplatesTest {
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
     @TestConfiguration
-    @Import({TrainingGroupPlacementMapper.class, NotificationTypeRegistry.class, NotificationMessageFactory.class,
+    @Import({TrainingGroupPlacementMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
+            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
+            TrainingGroupPlacementLinkBuilder.class, NotificationMessageFactory.class,
             NotificationRenderer.class})
     static class Config {
         @Bean
@@ -66,7 +70,7 @@ class TrainingGroupPlacementTemplatesTest {
     private Members members;
 
     @Autowired
-    private NotificationRenderer renderer;
+    private NotificationRendering renderer;
 
     @Autowired
     private TrainingGroupPlacementHandler handler;
@@ -106,7 +110,7 @@ class TrainingGroupPlacementTemplatesTest {
     void feedAndPushNameMemberAndGroups(NotificationChannel channel, boolean isMove, String expectedText) {
         TrainingGroupPlacementNotification notification = isMove ? move() : placement();
 
-        RenderedNotification rendered = renderer.render(notification, channel, "");
+        RenderedNotification rendered = renderer.render(notification, channel);
 
         assertThat(rendered.title()).isEqualTo("Zařazení do tréninkové skupiny: Jan Novák");
         assertThat(rendered.text()).isEqualTo(expectedText);
@@ -119,7 +123,7 @@ class TrainingGroupPlacementTemplatesTest {
                 "Dorost", Set.of(), NOW).getFirst();
         UserId guardian = new UserId(UUID.randomUUID());
 
-        RenderedNotification rendered = renderer.render(forMember.copyFor(guardian), NotificationChannel.FEED, "");
+        RenderedNotification rendered = renderer.render(forMember.copyFor(guardian), NotificationChannel.FEED);
 
         assertThat(rendered.text()).startsWith("Jan Novák přechází");
     }
@@ -129,7 +133,7 @@ class TrainingGroupPlacementTemplatesTest {
     void unknownMember() {
         when(members.findById(CHILD)).thenReturn(java.util.Optional.empty());
 
-        RenderedNotification rendered = renderer.render(placement(), NotificationChannel.FEED, "");
+        RenderedNotification rendered = renderer.render(placement(), NotificationChannel.FEED);
 
         assertThat(rendered.title()).isEqualTo("Zařazení do tréninkové skupiny: Člen");
     }
@@ -137,8 +141,7 @@ class TrainingGroupPlacementTemplatesTest {
     @Test
     @DisplayName("e-mail of a move names both groups and links to the group the recipient can open")
     void email() {
-        RenderedNotification rendered = renderer.render(move(), NotificationChannel.EMAIL,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(move(), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Zařazení do tréninkové skupiny: Jan Novák");
         assertThat(rendered.text()).contains("Jan Novák").contains("Dorost").contains("Žáci")
@@ -148,8 +151,7 @@ class TrainingGroupPlacementTemplatesTest {
     @Test
     @DisplayName("e-mail of a placement names the group")
     void emailPlacement() {
-        RenderedNotification rendered = renderer.render(placement(), NotificationChannel.EMAIL,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(placement(), NotificationChannel.EMAIL);
 
         assertThat(rendered.text()).contains("je nově v tréninkové skupině").contains("Žáci");
     }

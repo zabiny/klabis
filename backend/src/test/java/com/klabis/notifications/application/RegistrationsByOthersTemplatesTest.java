@@ -1,4 +1,4 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.UserId;
@@ -8,10 +8,12 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.RegistrationByOthersNotification;
 import com.klabis.notifications.domain.RegistrationsByOthersHandler;
 import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
+import com.klabis.notifications.infrastructure.rendering.RegistrationsByOthersLinkBuilder;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +52,9 @@ class RegistrationsByOthersTemplatesTest {
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
     @TestConfiguration
-    @Import({RegistrationsByOthersMapper.class, NotificationTypeRegistry.class, NotificationMessageFactory.class,
+    @Import({RegistrationsByOthersMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
+            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
+            RegistrationsByOthersLinkBuilder.class, NotificationMessageFactory.class,
             NotificationRenderer.class})
     static class Config {
         @Bean
@@ -70,7 +74,7 @@ class RegistrationsByOthersTemplatesTest {
     private LegalGuardians legalGuardians;
 
     @Autowired
-    private NotificationRenderer renderer;
+    private NotificationRendering renderer;
     @Autowired
     private RegistrationsByOthersHandler handler;
 
@@ -102,7 +106,7 @@ class RegistrationsByOthersTemplatesTest {
     @EnumSource(NotificationChannel.class)
     @DisplayName("registration names the event")
     void registrationTexts(NotificationChannel channel) {
-        RenderedNotification rendered = renderer.render(registered(), channel, "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(registered(), channel);
 
         assertThat(rendered.title()).contains("Oblastní žebříček");
         assertThat(rendered.text()).contains("Oblastní žebříček").contains("přihlášen");
@@ -112,8 +116,7 @@ class RegistrationsByOthersTemplatesTest {
     @EnumSource(value = NotificationChannel.class, names = {"FEED", "EMAIL"})
     @DisplayName("feed and e-mail name who acted and the reason")
     void actorAndReason(NotificationChannel channel) {
-        RenderedNotification rendered = renderer.render(unregistered(TRAINER.toUserId()), channel,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(unregistered(TRAINER.toUserId()), channel);
 
         assertThat(rendered.text()).contains("Petr Trenér").contains("Akce je plná").contains("odhlášen");
     }
@@ -121,8 +124,7 @@ class RegistrationsByOthersTemplatesTest {
     @Test
     @DisplayName("push never carries the reason")
     void pushWithoutReason() {
-        RenderedNotification rendered = renderer.render(unregistered(TRAINER.toUserId()), NotificationChannel.PUSH,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(unregistered(TRAINER.toUserId()), NotificationChannel.PUSH);
 
         assertThat(rendered.text()).doesNotContain("Akce je plná").contains("Oblastní žebříček");
     }
@@ -130,8 +132,7 @@ class RegistrationsByOthersTemplatesTest {
     @Test
     @DisplayName("a non-member legal guardian is named from the guardian records")
     void nonMemberActorName() {
-        RenderedNotification rendered = renderer.render(unregistered(NON_MEMBER_GUARDIAN), NotificationChannel.FEED,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(unregistered(NON_MEMBER_GUARDIAN), NotificationChannel.FEED);
 
         assertThat(rendered.text()).contains("Eva Dlouhá");
     }
@@ -139,8 +140,7 @@ class RegistrationsByOthersTemplatesTest {
     @Test
     @DisplayName("e-mail links to the event")
     void emailLink() {
-        RenderedNotification rendered = renderer.render(registered(), NotificationChannel.EMAIL,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(registered(), NotificationChannel.EMAIL);
 
         assertThat(rendered.text()).contains("href=\"https://klabis.example.org/events/" + EVENT + "\"");
     }

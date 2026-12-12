@@ -1,49 +1,36 @@
 package com.klabis.notifications.infrastructure.restapi;
 
-import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
-import com.klabis.common.authorization.TargetType;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
 import com.klabis.common.users.ActingUser;
-import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
-import com.klabis.members.MemberDto;
-import com.klabis.members.MemberId;
-import com.klabis.members.Members;
 import com.klabis.notifications.application.NotificationDeliveryPort;
-import com.klabis.notifications.application.PushMessage;
-import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.application.NotificationDevicesPort;
 import com.klabis.notifications.application.NotificationDevicesPort.RegisterDeviceCommand;
 import com.klabis.notifications.application.NotificationFeedPort;
+import com.klabis.notifications.application.NotificationFeedPort.NotificationFeed;
 import com.klabis.notifications.application.NotificationPreferencesPort;
-import com.klabis.notifications.application.NotificationPreferencesPort.PreferenceChoice;
-import com.klabis.notifications.application.DuplicateNotificationTypeException;
-import com.klabis.notifications.application.UnknownNotificationTypeException;
-import com.klabis.notifications.application.VapidProperties;
+import com.klabis.notifications.application.NotificationPreferencesPort.PreferenceChange;
+import com.klabis.notifications.application.NotificationSettingsPort;
+import com.klabis.notifications.application.NotificationSettingsPort.MinorView;
+import com.klabis.notifications.application.NotificationSettingsPort.PreferenceView;
+import com.klabis.notifications.application.NotificationSettingsPort.SettingsView;
+import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.domain.Notification;
-import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationDeviceId;
 import com.klabis.notifications.domain.NotificationId;
-import com.klabis.notifications.domain.NotificationPreferences;
-import com.klabis.notifications.domain.NotificationType;
+import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.domain.PushEndpoint;
 import com.klabis.notifications.domain.PushKeys;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
-import com.klabis.notifications.domain.NotificationTypeHandler;
-import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
-import org.springframework.data.domain.Page;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.util.Assert;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -56,58 +43,43 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import static com.klabis.notifications.infrastructure.restapi.NotificationLinks.addSelfWithAffordances;
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
-import static org.springframework.util.StringUtils.hasText;
 
 @PrimaryAdapter
 @RestController
 @RequestMapping(produces = MediaTypes.HAL_FORMS_JSON_VALUE)
 class NotificationController implements NotificationsApi {
 
-    private static final int MAX_FEED_PAGE_SIZE = 500;
-
     private static final Logger log = LoggerFactory.getLogger(NotificationController.class);
 
     private final NotificationDevicesPort devicesPort;
-    private final VapidProperties vapidProperties;
     private final NotificationDeliveryPort deliveryPort;
     private final NotificationFeedPort feedPort;
-    private final NotificationRenderer renderer;
     private final NotificationPreferencesPort preferencesPort;
-    private final NotificationTypeRegistry registry;
-    private final AuthorizationEvaluator authorizationEvaluator;
-    private final Members members;
+    private final NotificationSettingsPort settingsPort;
 
-    NotificationController(NotificationDevicesPort devicesPort, VapidProperties vapidProperties,
-                           NotificationDeliveryPort deliveryPort, NotificationFeedPort feedPort,
-                           NotificationRenderer renderer,
-                           NotificationPreferencesPort preferencesPort, NotificationTypeRegistry registry,
-                           AuthorizationEvaluator authorizationEvaluator, Members members) {
+    NotificationController(NotificationDevicesPort devicesPort, NotificationDeliveryPort deliveryPort,
+                           NotificationFeedPort feedPort, NotificationPreferencesPort preferencesPort,
+                           NotificationSettingsPort settingsPort) {
         this.devicesPort = devicesPort;
         this.deliveryPort = deliveryPort;
-        this.vapidProperties = vapidProperties;
         this.feedPort = feedPort;
-        this.renderer = renderer;
         this.preferencesPort = preferencesPort;
-        this.registry = registry;
-        this.authorizationEvaluator = authorizationEvaluator;
-        this.members = members;
+        this.settingsPort = settingsPort;
     }
 
     @Override
     public ResponseEntity<NotificationSettings> getNotificationSettings(@ActingUser UserId currentUserId) {
-        var devices = devicesPort.listDevices(currentUserId).stream()
+        SettingsView view = settingsPort.settingsOf(currentUserId);
+
+        var devices = view.devices().stream()
                 .map(device -> EntityModel.of(NotificationDeviceBuilder.builder()
                         .id(device.getId().value())
                         .description(device.getDescription())
@@ -116,17 +88,13 @@ class NotificationController implements NotificationsApi {
                         .build()))
                 .toList();
 
-        boolean pushAvailable = vapidProperties.isConfigured();
-        NotificationPreferences preferences = preferencesPort.preferencesOf(currentUserId);
-
         NotificationSettings settings = NotificationSettingsBuilder.builder()
-                .vapidPublicKey(pushAvailable ? vapidProperties.publicKey() : null)
-                .pushAvailable(pushAvailable)
-                .managedByGuardians(!authorizationEvaluator.has(Authority.NOTIFICATIONS_MANAGE_SETTINGS,
-                        TargetRef.member(currentUserId.uuid())))
-                .preferences(preferenceRows(preferences))
+                .vapidPublicKey(view.vapidPublicKey())
+                .pushAvailable(view.pushAvailable())
+                .managedByGuardians(view.managedByGuardians())
+                .preferences(preferenceRows(view.preferences()))
                 .devices(devices)
-                .minors(managedMinors(currentUserId))
+                .minors(view.minors().stream().map(this::toMinorSettings).map(EntityModel::of).toList())
                 .build();
 
         HalResponseContext.setDomain(settings);
@@ -134,48 +102,22 @@ class NotificationController implements NotificationsApi {
         return ResponseEntity.ok(settings);
     }
 
-    private List<EntityModel<NotificationMinorSettings>> managedMinors(UserId currentUserId) {
-        Set<MemberId> managed = authorizationEvaluator.targetIdsOf(Authority.NOTIFICATIONS_MANAGE_SETTINGS, TargetType.MEMBER)
-                .stream()
-                .filter(id -> !id.equals(currentUserId.uuid()))
-                .map(id -> MemberId.fromUserId(new UserId(id)))
-                .filter(members::isMinor)
-                .collect(Collectors.toSet());
-        if (managed.isEmpty()) {
-            return List.of();
-        }
-        return members.findByIds(managed).values().stream()
-                .sorted(Comparator.comparing(MemberDto::lastName).thenComparing(MemberDto::firstName))
-                .map(this::toMinorSettings)
-                .map(EntityModel::of)
-                .toList();
-    }
-
-    private NotificationMinorSettings toMinorSettings(MemberDto member) {
-        NotificationPreferences preferences = preferencesPort.preferencesOf(new UserId(member.memberId()));
+    private NotificationMinorSettings toMinorSettings(MinorView minor) {
         return NotificationMinorSettingsBuilder.builder()
-                .memberId(member.memberId())
-                .firstName(member.firstName())
-                .lastName(member.lastName())
-                .preferences(preferenceRows(preferences))
+                .memberId(minor.memberId())
+                .firstName(minor.firstName())
+                .lastName(minor.lastName())
+                .preferences(preferenceRows(minor.preferences()))
                 .build();
     }
 
     @Override
     public ResponseEntity<Void> updateNotificationPreferences(UUID memberId,
                                                               UpdateNotificationPreferencesRequest request) {
-        Set<String> seen = new HashSet<>();
-        List<PreferenceChoice> choices = new ArrayList<>();
-        for (NotificationPreferenceChange change : request.preferences()) {
-            if (!seen.add(change.type())) {
-                throw new DuplicateNotificationTypeException(change.type());
-            }
-            NotificationType type = new NotificationType(change.type());
-            NotificationTypeHandler<?> handler = registry.findHandler(type)
-                    .orElseThrow(() -> new UnknownNotificationTypeException(change.type()));
-            choices.add(new PreferenceChoice(type, handler.defaults(), change.push(), change.email()));
-        }
-        preferencesPort.changePreferences(new UserId(memberId), choices);
+        List<PreferenceChange> changes = request.preferences().stream()
+                .map(change -> new PreferenceChange(change.type(), change.push(), change.email()))
+                .toList();
+        preferencesPort.changePreferences(new UserId(memberId), changes);
         return ResponseEntity.noContent().build();
     }
 
@@ -200,8 +142,7 @@ class NotificationController implements NotificationsApi {
 
     @Override
     public ResponseEntity<Void> sendTestNotification(@ActingUser UserId currentUserId) {
-        deliveryPort.pushToDevicesOf(currentUserId, new PushMessage("Notifikace fungují",
-                "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/settings/notifications"));
+        deliveryPort.sendTestPush(currentUserId);
         return ResponseEntity.noContent().build();
     }
 
@@ -209,14 +150,10 @@ class NotificationController implements NotificationsApi {
     public ResponseEntity<Page<NotificationFeedItem>> getNotificationFeed(
             String type, Boolean unread, @PageableDefault(size = 20) Pageable pageable,
             @ActingUser UserId currentUserId) {
-        // The generated interface cannot validate the page size (the spec maximum is folded into Pageable), so the cap is enforced here.
-        Assert.isTrue(pageable.getPageSize() <= MAX_FEED_PAGE_SIZE, "size must not exceed " + MAX_FEED_PAGE_SIZE);
-        // The feed is always newest first, so a client-supplied sort is dropped rather than passed to the query.
-        Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
-        Page<Notification> page = feedPort.listFeed(currentUserId, hasText(type) ? new NotificationType(type) : null,
-                Boolean.TRUE.equals(unread), newestFirst);
+        NotificationFeed feed = feedPort.listFeed(currentUserId, type, unread, pageable);
+        Page<Notification> page = feed.page();
 
-        HalResponseContext.setContext(new FeedState(feedPort.unreadCount(currentUserId) > 0));
+        HalResponseContext.setContext(new FeedState(feed.hasUnread()));
         List<Notification> renderable = new ArrayList<>();
         List<NotificationFeedItem> items = new ArrayList<>();
         for (Notification notification : page.getContent()) {
@@ -233,7 +170,7 @@ class NotificationController implements NotificationsApi {
 
     @Override
     public ResponseEntity<List<NotificationTypeOption>> getNotificationTypes() {
-        List<NotificationTypeHandler<?>> handlers = registry.all();
+        List<NotificationTypeHandler<?>> handlers = preferencesPort.availableTypes();
         List<NotificationTypeOption> options = handlers.stream()
                 .map(handler -> NotificationTypeOptionBuilder.builder()
                         .type(handler.type().key())
@@ -266,19 +203,19 @@ class NotificationController implements NotificationsApi {
         return ResponseEntity.noContent().build();
     }
 
-    private List<NotificationPreference> preferenceRows(NotificationPreferences preferences) {
-        return registry.all().stream()
-                .map(handler -> NotificationPreferenceBuilder.builder()
-                        .type(handler.type().key())
-                        .label(handler.label())
-                        .push(preferences.isEnabled(handler.type(), NotificationChannel.PUSH, handler.defaults()))
-                        .email(preferences.isEnabled(handler.type(), NotificationChannel.EMAIL, handler.defaults()))
+    private List<NotificationPreference> preferenceRows(List<PreferenceView> preferences) {
+        return preferences.stream()
+                .map(row -> NotificationPreferenceBuilder.builder()
+                        .type(row.type().key())
+                        .label(row.label())
+                        .push(row.push())
+                        .email(row.email())
                         .build())
                 .toList();
     }
 
     private NotificationFeedItem toFeedItem(Notification notification) {
-        RenderedNotification rendered = renderer.render(notification, NotificationChannel.FEED, "");
+        RenderedNotification rendered = feedPort.renderForFeed(notification);
         return NotificationFeedItemBuilder.builder()
                 .id(notification.getId().value())
                 .type(notification.getType().key())

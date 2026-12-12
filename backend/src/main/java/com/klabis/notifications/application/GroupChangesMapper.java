@@ -1,22 +1,16 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
-import com.klabis.common.groups.infrastructure.restapi.GroupsApi;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.GroupChangeNotification;
 import com.klabis.notifications.domain.Notification.NotificationData;
 import com.klabis.notifications.domain.NotificationType;
 import org.jspecify.annotations.Nullable;
-import org.springframework.hateoas.Link;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @Component
 class GroupChangesMapper implements
@@ -65,17 +59,5 @@ class GroupChangesMapper implements
         variables.put("groupName", notification.getGroupName());
         variables.put("reason", notification.getReason());
         return variables;
-    }
-
-    @Override
-    public Optional<Link> link(GroupChangeNotification notification) {
-        MemberId member = notification.getMember();
-        boolean addressedIsMember = member != null && notification.getRecipient().equals(member.toUserId());
-        if ((notification.getChange() == GroupChangeNotification.Change.MEMBER_REMOVED && addressedIsMember)
-                || notification.getChange() == GroupChangeNotification.Change.GROUP_DELETED) {
-            return Optional.of(linkTo(methodOn(GroupsApi.class).listGroups(null)).withSelfRel());
-        }
-        return Optional.of(linkTo(methodOn(GroupsApi.class).getGroup(notification.getGroup(), null))
-                .withSelfRel());
     }
 }

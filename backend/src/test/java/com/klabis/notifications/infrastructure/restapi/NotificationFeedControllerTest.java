@@ -4,16 +4,15 @@ import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.UserId;
 import com.klabis.notifications.NotificationsWebMvcTest;
 import com.klabis.notifications.application.NotificationFeedPort;
+import com.klabis.notifications.application.NotificationFeedPort.NotificationFeed;
 import com.klabis.notifications.application.NotificationNotFoundException;
+import com.klabis.notifications.application.NotificationPreferencesPort;
+import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.domain.Notification;
-import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationId;
 import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.domain.TestNotification;
-import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
-import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
-import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,12 +30,13 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -57,15 +57,12 @@ class NotificationFeedControllerTest {
     private NotificationFeedPort feedPort;
 
     @Autowired
-    private NotificationRenderer renderer;
-
-    @Autowired
-    private NotificationTypeRegistry registry;
+    private NotificationPreferencesPort preferencesPort;
 
     @BeforeEach
     void stubRendering() {
-        reset(feedPort, renderer, registry);
-        when(renderer.render(any(), eq(NotificationChannel.FEED), eq("")))
+        reset(feedPort, preferencesPort);
+        when(feedPort.renderForFeed(any()))
                 .thenReturn(new RenderedNotification("Titulek", "Text", "/members/1/account"));
     }
 
@@ -79,15 +76,19 @@ class NotificationFeedControllerTest {
         return notification;
     }
 
+    private static NotificationFeed feed(List<Notification> items, PageRequest pageable, long total,
+                                         boolean hasUnread) {
+        return new NotificationFeed(new PageImpl<>(items, pageable, total), hasUnread);
+    }
+
     @Test
     @WithKlabisMockUser(userId = USER_ID)
     @DisplayName("GET feed lists the user's notifications in the order of the port (newest first) with default size 20")
     void listsOwnNotificationsNewestFirst() throws Exception {
         TestNotification newer = unread(Instant.parse("2026-03-02T10:00:00Z"));
         TestNotification older = read(Instant.parse("2026-03-01T10:00:00Z"));
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(newer, older), PageRequest.of(0, 20), 2));
-        when(feedPort.unreadCount(USER)).thenReturn(1L);
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(newer, older), PageRequest.of(0, 20), 2, true));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -110,9 +111,8 @@ class NotificationFeedControllerTest {
     @DisplayName("GET feed with type lists only that type and its paging links keep the type")
     void filtersByType() throws Exception {
         TestNotification item = unread(Instant.parse("2026-03-02T10:00:00Z"));
-        when(feedPort.listFeed(USER, TestNotification.TYPE, false, PageRequest.of(0, 1)))
-                .thenReturn(new PageImpl<Notification>(List.of(item), PageRequest.of(0, 1), 3));
-        when(feedPort.unreadCount(USER)).thenReturn(1L);
+        when(feedPort.listFeed(eq(USER), eq("test-notification"), isNull(), eq(PageRequest.of(0, 1))))
+                .thenReturn(feed(List.of(item), PageRequest.of(0, 1), 3, true));
 
         mockMvc.perform(get("/api/notifications/feed?type=test-notification&size=1")
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -129,9 +129,8 @@ class NotificationFeedControllerTest {
     @DisplayName("GET feed with unread=true lists only unread, combines with type and its paging links keep both")
     void filtersUnreadCombinedWithType() throws Exception {
         TestNotification item = unread(Instant.parse("2026-03-02T10:00:00Z"));
-        when(feedPort.listFeed(USER, TestNotification.TYPE, true, PageRequest.of(0, 1)))
-                .thenReturn(new PageImpl<Notification>(List.of(item), PageRequest.of(0, 1), 3));
-        when(feedPort.unreadCount(USER)).thenReturn(3L);
+        when(feedPort.listFeed(eq(USER), eq("test-notification"), eq(true), eq(PageRequest.of(0, 1))))
+                .thenReturn(feed(List.of(item), PageRequest.of(0, 1), 3, true));
 
         mockMvc.perform(get("/api/notifications/feed?type=test-notification&unread=true&size=1")
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -146,25 +145,24 @@ class NotificationFeedControllerTest {
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET feed with unread=false does not restrict to read notifications")
-    void unreadFalseMeansNoRestriction() throws Exception {
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(), PageRequest.of(0, 20), 0));
+    @DisplayName("GET feed passes unread=false on to the port")
+    void unreadFalseIsPassedOn() throws Exception {
+        when(feedPort.listFeed(eq(USER), isNull(), eq(false), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(), PageRequest.of(0, 20), 0, false));
 
         mockMvc.perform(get("/api/notifications/feed").param("unread", "false")
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk());
 
-        verify(feedPort).listFeed(USER, null, false, PageRequest.of(0, 20));
+        verify(feedPort).listFeed(eq(USER), isNull(), eq(false), eq(PageRequest.of(0, 20)));
     }
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
     @DisplayName("GET feed with an unknown type answers an empty page, not 400")
     void unknownTypeGivesEmptyPage() throws Exception {
-        NotificationType unknown = new NotificationType("removed-type");
-        when(feedPort.listFeed(USER, unknown, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(), PageRequest.of(0, 20), 0));
+        when(feedPort.listFeed(eq(USER), eq("removed-type"), isNull(), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(), PageRequest.of(0, 20), 0, false));
 
         mockMvc.perform(get("/api/notifications/feed").param("type", "removed-type")
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -176,8 +174,8 @@ class NotificationFeedControllerTest {
     @WithKlabisMockUser(userId = USER_ID)
     @DisplayName("GET feed links the notification type catalogue")
     void linksTypeCatalogue() throws Exception {
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(), PageRequest.of(0, 20), 0));
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(), PageRequest.of(0, 20), 0, false));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(jsonPath("$._links.notificationTypes.href", endsWith("/api/notifications/types")));
@@ -189,7 +187,7 @@ class NotificationFeedControllerTest {
     void listsTypes() throws Exception {
         NotificationTypeHandler<?> first = handler("first", "První", 1);
         NotificationTypeHandler<?> second = handler("second", "Druhý", 2);
-        when(registry.all()).thenReturn(List.of(first, second));
+        when(preferencesPort.availableTypes()).thenReturn(List.of(first, second));
 
         mockMvc.perform(get("/api/notifications/types").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -218,16 +216,17 @@ class NotificationFeedControllerTest {
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET feed ignores a client supplied sort")
-    void ignoresSort() throws Exception {
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(1, 5)))
-                .thenReturn(new PageImpl<Notification>(List.of(), PageRequest.of(1, 5), 0));
+    @DisplayName("GET feed passes the requested paging to the port")
+    void passesPaging() throws Exception {
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), argThat(p -> p.getPageNumber() == 1 && p.getPageSize() == 5)))
+                .thenReturn(feed(List.of(), PageRequest.of(1, 5), 0, false));
 
         mockMvc.perform(get("/api/notifications/feed").param("page", "1").param("size", "5")
-                        .param("sort", "occurred_at,asc").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk());
 
-        verify(feedPort).listFeed(USER, null, false, PageRequest.of(1, 5));
+        verify(feedPort).listFeed(eq(USER), isNull(), isNull(),
+                argThat(p -> p.getPageNumber() == 1 && p.getPageSize() == 5));
     }
 
     @Test
@@ -236,9 +235,8 @@ class NotificationFeedControllerTest {
     void itemTemplateOnlyWhileUnread() throws Exception {
         TestNotification unread = unread(Instant.parse("2026-03-02T10:00:00Z"));
         TestNotification read = read(Instant.parse("2026-03-01T10:00:00Z"));
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(unread, read), PageRequest.of(0, 20), 2));
-        when(feedPort.unreadCount(USER)).thenReturn(1L);
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(unread, read), PageRequest.of(0, 20), 2, true));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -252,10 +250,9 @@ class NotificationFeedControllerTest {
     @WithKlabisMockUser(userId = USER_ID)
     @DisplayName("markAllNotificationsRead template is present while any notification is unread")
     void collectionTemplateWhileUnread() throws Exception {
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(read(Instant.parse("2026-03-01T10:00:00Z"))),
-                        PageRequest.of(0, 20), 1));
-        when(feedPort.unreadCount(USER)).thenReturn(2L);
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(read(Instant.parse("2026-03-01T10:00:00Z"))), PageRequest.of(0, 20), 1,
+                        true));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -267,10 +264,9 @@ class NotificationFeedControllerTest {
     @WithKlabisMockUser(userId = USER_ID)
     @DisplayName("markAllNotificationsRead template is absent when everything is read")
     void collectionTemplateAbsentWhenAllRead() throws Exception {
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(read(Instant.parse("2026-03-01T10:00:00Z"))),
-                        PageRequest.of(0, 20), 1));
-        when(feedPort.unreadCount(USER)).thenReturn(0L);
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(read(Instant.parse("2026-03-01T10:00:00Z"))), PageRequest.of(0, 20), 1,
+                        false));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -281,8 +277,8 @@ class NotificationFeedControllerTest {
     @WithKlabisMockUser(userId = USER_ID)
     @DisplayName("empty feed still answers a collection")
     void emptyFeed() throws Exception {
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(), PageRequest.of(0, 20), 0));
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(), PageRequest.of(0, 20), 0, false));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -352,10 +348,9 @@ class NotificationFeedControllerTest {
     void skipsUnrenderableItem() throws Exception {
         TestNotification broken = unread(Instant.parse("2026-03-02T10:00:00Z"));
         TestNotification fine = unread(Instant.parse("2026-03-01T10:00:00Z"));
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<Notification>(List.of(broken, fine), PageRequest.of(0, 20), 2));
-        when(feedPort.unreadCount(USER)).thenReturn(2L);
-        when(renderer.render(eq(broken), eq(NotificationChannel.FEED), eq(""))).thenThrow(new IllegalStateException("template"));
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), eq(PageRequest.of(0, 20))))
+                .thenReturn(feed(List.of(broken, fine), PageRequest.of(0, 20), 2, true));
+        when(feedPort.renderForFeed(broken)).thenThrow(new IllegalStateException("template"));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
@@ -365,25 +360,12 @@ class NotificationFeedControllerTest {
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET feed accepts the maximum page size 500")
-    void acceptsMaximumPageSize() throws Exception {
-        when(feedPort.listFeed(USER, null, false, PageRequest.of(0, 500)))
-                .thenReturn(new PageImpl<Notification>(List.of(), PageRequest.of(0, 500), 0));
-        when(feedPort.unreadCount(USER)).thenReturn(0L);
-
-        mockMvc.perform(get("/api/notifications/feed?size=500").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isOk());
-
-        verify(feedPort).listFeed(USER, null, false, PageRequest.of(0, 500));
-    }
-
-    @Test
-    @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET feed rejects page size above 500 without calling the port")
+    @DisplayName("GET feed answers 400 when the port rejects the page size")
     void rejectsPageSizeAboveMaximum() throws Exception {
+        when(feedPort.listFeed(eq(USER), isNull(), isNull(), argThat(p -> p.getPageSize() == 501)))
+                .thenThrow(new IllegalArgumentException("size must not exceed 500"));
+
         mockMvc.perform(get("/api/notifications/feed?size=501").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(feedPort);
     }
 }

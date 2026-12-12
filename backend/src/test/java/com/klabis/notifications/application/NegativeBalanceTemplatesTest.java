@@ -1,4 +1,4 @@
-package com.klabis.notifications.infrastructure.types;
+package com.klabis.notifications.application;
 
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.UserId;
@@ -8,7 +8,9 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.NegativeBalanceHandler;
 import com.klabis.notifications.domain.NegativeBalanceNotification;
+import com.klabis.notifications.TestNotificationPropertiesConfiguration;
 import com.klabis.notifications.domain.NotificationChannel;
+import com.klabis.notifications.infrastructure.rendering.NegativeBalanceLinkBuilder;
 import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import com.klabis.notifications.application.RenderedNotification;
@@ -41,7 +43,9 @@ class NegativeBalanceTemplatesTest {
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
 
     @TestConfiguration
-    @Import({NegativeBalanceMapper.class, NotificationTypeRegistry.class, NotificationMessageFactory.class,
+    @Import({NegativeBalanceMapper.class, NotificationTypes.class, NotificationTypeRegistry.class,
+            TestNotificationPropertiesConfiguration.class, NotificationRendering.class,
+            NegativeBalanceLinkBuilder.class, NotificationMessageFactory.class,
             NotificationRenderer.class})
     static class Config {
         @Bean
@@ -59,7 +63,7 @@ class NegativeBalanceTemplatesTest {
     private Members members;
 
     @Autowired
-    private NotificationRenderer renderer;
+    private NotificationRendering renderer;
 
     @Autowired
     private NegativeBalanceHandler handler;
@@ -79,7 +83,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("feed names the addressee and states the new balance in Kč")
     void feed() {
-        RenderedNotification rendered = renderer.render(forOwner("-50"), NotificationChannel.FEED, "");
+        RenderedNotification rendered = renderer.render(forOwner("-50"), NotificationChannel.FEED);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).isEqualTo("Zůstatek na účtu Jan Novák je -50 Kč.");
@@ -88,7 +92,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("guardian copy of the feed names the child")
     void feedForGuardian() {
-        RenderedNotification rendered = renderer.render(forGuardian("-30.5"), NotificationChannel.FEED, "");
+        RenderedNotification rendered = renderer.render(forGuardian("-30.5"), NotificationChannel.FEED);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).isEqualTo("Zůstatek na účtu Jan Novák je -30,5 Kč.");
@@ -97,7 +101,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("push names the addressee and does not state the amount")
     void push() {
-        RenderedNotification rendered = renderer.render(forOwner("-1234"), NotificationChannel.PUSH, "");
+        RenderedNotification rendered = renderer.render(forOwner("-1234"), NotificationChannel.PUSH);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).isEqualTo("Zůstatek na účtu Jan Novák je záporný.");
@@ -107,7 +111,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("guardian copy of the push names the child")
     void pushForGuardian() {
-        RenderedNotification rendered = renderer.render(forGuardian("-50"), NotificationChannel.PUSH, "");
+        RenderedNotification rendered = renderer.render(forGuardian("-50"), NotificationChannel.PUSH);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).contains("Jan Novák");
@@ -116,8 +120,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("e-mail names the addressee, states the balance and links to the account")
     void email() {
-        RenderedNotification rendered = renderer.render(forOwner("-100"), NotificationChannel.EMAIL,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(forOwner("-100"), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).contains("Jan Novák").contains("<span>-100</span> Kč")
@@ -127,8 +130,7 @@ class NegativeBalanceTemplatesTest {
     @Test
     @DisplayName("guardian copy of the e-mail names the child and links to the child's account")
     void emailForGuardian() {
-        RenderedNotification rendered = renderer.render(forGuardian("-30"), NotificationChannel.EMAIL,
-                "https://klabis.example.org");
+        RenderedNotification rendered = renderer.render(forGuardian("-30"), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
         assertThat(rendered.text()).contains("Jan Novák")
