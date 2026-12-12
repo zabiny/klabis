@@ -14,7 +14,3 @@ UnsatisfiedDependencyException
 Update(X|Cmd)
 ItemType
 TrainingCancelled.*
-
-# Target-state names of move-business-logic-out-of-infrastructure; remove each line once the class exists
-(Event|EventRegistration)Synchronization
-Oris(Discipline|Event|EventEntry|Member)Source

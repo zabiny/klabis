@@ -125,7 +125,7 @@ public interface PermissionService {
 
 <pre class="signature"><code>@PrimaryPort
 public interface PasswordSetupService {
-    record SetupPasswordCommand(String token, String password) {}
+    record SetupPasswordCommand(String token, String password, String passwordConfirmation) {}
 
     GeneratedTokenResult generateToken(User user);
     void sendPasswordSetupEmail(String firstName, String email, String plainToken);
