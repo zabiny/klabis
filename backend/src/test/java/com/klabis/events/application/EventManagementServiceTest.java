@@ -2,6 +2,8 @@ package com.klabis.events.application;
 
 import java.time.LocalDateTime;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
+import com.klabis.common.ApplicationClock;
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
@@ -65,7 +67,7 @@ class EventManagementServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EventManagementService(eventRepository, members, taggingPort);
+        service = new EventManagementService(eventRepository, members, taggingPort, ApplicationClock.asClock());
     }
 
     @Nested
@@ -813,6 +815,7 @@ class EventManagementServiceTest {
     class FinishExpiredActiveEventsMethod {
 
         @Test
+        @FixedApplicationClock("2025-02-01T23:30:00Z")
         @DisplayName("should finish all ACTIVE events with past dates and save each one")
         void shouldFinishActiveEventsWithPastDates() {
             // Given
@@ -831,7 +834,7 @@ class EventManagementServiceTest {
             when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
             // When
-            service.finishExpiredActiveEvents(today);
+            service.finishExpiredActiveEvents();
 
             // Then
             assertThat(event1.getStatus()).isEqualTo(EventStatus.FINISHED);
@@ -841,6 +844,7 @@ class EventManagementServiceTest {
         }
 
         @Test
+        @FixedApplicationClock("2025-02-01T23:30:00Z")
         @DisplayName("should not finish any event when no ACTIVE events with past dates exist")
         void shouldNotFinishAnyEventWhenNoneExpired() {
             // Given
@@ -848,7 +852,7 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(EventFilter.activeEventsWithDateBefore(today), Pageable.unpaged())).thenReturn(new PageImpl<>(List.of()));
 
             // When
-            service.finishExpiredActiveEvents(today);
+            service.finishExpiredActiveEvents();
 
             // Then
             verify(eventRepository, never()).save(any(Event.class));

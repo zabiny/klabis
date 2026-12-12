@@ -82,7 +82,8 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
 
     @Transactional
     @Override
-    public void processCampaignEnd(LocalDate toDate) {
+    public void processCampaignEnd() {
+        LocalDate toDate = LocalDate.now(clock);
         List<FeeSelectionCampaign> unprocessed = campaignRepository.findAll().stream()
                 .filter(campaign -> campaign.stateOn(toDate) == FeeYearState.CLOSED)
                 .toList();

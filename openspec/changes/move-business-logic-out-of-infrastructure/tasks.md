@@ -20,10 +20,10 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 2. Schedulers without a date (D1, first because `tm-03` depends on it)
 
-- [ ] 2.1 events: `EventManagementPort.finishExpiredActiveEvents()` resolves today in the service; `EventCompletionScheduler` makes one call; move the scheduler test to the service with `@FixedApplicationClock`; drop the `completeExpiredEvents(LocalDate)` overload
-- [ ] 2.2 membershipfees: `FeeYearLifecyclePort.processCampaignEnd()` without a date; thin `FeeSelectionDeadlineScheduler`; adapt its tests
-- [ ] 2.3 members: `MemberAgeOutPort.processMembersComingOfAge()` without a date; thin `MinorAgeOutJob`; adapt its tests
-- [ ] 2.4 The frozen store loses the scheduler violations; run the affected module tests
+- [x] 2.1 events: `EventManagementPort.finishExpiredActiveEvents()` resolves today in the service; `EventCompletionScheduler` makes one call; move the scheduler test to the service with `@FixedApplicationClock`; drop the `completeExpiredEvents(LocalDate)` overload
+- [x] 2.2 membershipfees: `FeeYearLifecyclePort.processCampaignEnd()` without a date; thin `FeeSelectionDeadlineScheduler`; adapt its tests
+- [x] 2.3 members: `MemberAgeOutPort.processMembersComingOfAge()` without a date; thin `MinorAgeOutJob`; adapt its tests
+- [x] 2.4 The frozen store loses the scheduler violations; run the affected module tests
 
 ## 3. Audit stamps (D2)
 

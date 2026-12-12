@@ -9,7 +9,6 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.time.LocalDate;
 import java.util.Set;
 
 @PrimaryPort
@@ -23,7 +22,7 @@ public interface EventManagementPort {
 
     void cancelEvent(EventId eventId, Event.CancelEvent command);
 
-    void finishExpiredActiveEvents(LocalDate currentDate);
+    void finishExpiredActiveEvents();
 
     void changeEventTags(EventId eventId, Set<TagId> selected);
 

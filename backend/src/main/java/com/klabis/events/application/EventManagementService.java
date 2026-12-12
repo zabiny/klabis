@@ -9,10 +9,13 @@ import com.klabis.events.domain.*;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Set;
@@ -23,14 +26,18 @@ import java.util.stream.Collectors;
 @Service
 public class EventManagementService implements EventManagementPort {
 
+    private static final Logger log = LoggerFactory.getLogger(EventManagementService.class);
+
     private final EventRepository eventRepository;
     private final Members members;
     private final TaggingPort taggingPort;
+    private final Clock clock;
 
-    EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort) {
+    EventManagementService(EventRepository eventRepository, Members members, TaggingPort taggingPort, Clock clock) {
         this.eventRepository = eventRepository;
         this.members = members;
         this.taggingPort = taggingPort;
+        this.clock = clock;
     }
 
     @Transactional
@@ -112,11 +119,14 @@ public class EventManagementService implements EventManagementPort {
 
     @Transactional
     @Override
-    public void finishExpiredActiveEvents(LocalDate currentDate) {
-        eventRepository.findAll(EventFilter.activeEventsWithDateBefore(currentDate), Pageable.unpaged()).getContent().forEach(event -> {
+    public void finishExpiredActiveEvents() {
+        LocalDate currentDate = LocalDate.now(clock);
+        var expired = eventRepository.findAll(EventFilter.activeEventsWithDateBefore(currentDate), Pageable.unpaged()).getContent();
+        expired.forEach(event -> {
             event.finish();
             eventRepository.save(event);
         });
+        log.info("Finished expired active events on {}: {}", currentDate, expired.size());
     }
 
     @Override

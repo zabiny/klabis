@@ -125,7 +125,7 @@ class EventManagementCrossModuleTest extends SecurityTestBase {
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
 
         // When: Finish the event via the scheduler path (ACTIVE → FINISHED)
-        eventManagementPort.finishExpiredActiveEvents(LocalDate.now());
+        eventManagementPort.finishExpiredActiveEvents();
 
         // Then: Verify final state
         mockMvc.perform(
@@ -447,7 +447,7 @@ class EventManagementCrossModuleTest extends SecurityTestBase {
                         .contentType("application/json")
         ).andExpect(status().isNoContent());
 
-        eventManagementPort.finishExpiredActiveEvents(LocalDate.now());
+        eventManagementPort.finishExpiredActiveEvents();
 
         // When: Try to update finished event
         Event.UpdateEvent updateCommand = EventUpdateEventBuilder.builder()

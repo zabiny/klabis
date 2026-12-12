@@ -397,7 +397,7 @@ class OrisEventSyncScenarioIntegrationTest {
             // .activeEventsWithDateBefore) — a freshly imported event starts DRAFT.
             eventManagementPort.publishEvent(eventId);
 
-            eventManagementPort.finishExpiredActiveEvents(LocalDate.now().plusYears(10));
+            eventManagementPort.finishExpiredActiveEvents();
 
             SyncRecord afterFinish = synchronizationPort.state(enrolled.getId());
             assertThat(afterFinish.getStatus()).isEqualTo(SyncStatus.RETIRED);

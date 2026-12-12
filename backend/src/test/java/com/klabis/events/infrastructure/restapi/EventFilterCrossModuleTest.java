@@ -1,6 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.CrossModuleTest;
+import com.klabis.common.ApplicationClock;
 import com.klabis.common.security.JwtParams;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
@@ -19,6 +20,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
@@ -179,7 +182,13 @@ class EventFilterCrossModuleTest {
         registerMember(finished, TEST_MEMBER_ID);
         registerMember(cancelledRegistered, TEST_MEMBER_ID);
 
-        eventManagementPort.finishExpiredActiveEvents(LocalDate.now().plusDays(2));
+        // Time must move mid-test (registration needs a future event date), so @FixedApplicationClock cannot be used
+        ApplicationClock.useSource(Clock.offset(Clock.systemDefaultZone(), Duration.ofDays(2)));
+        try {
+            eventManagementPort.finishExpiredActiveEvents();
+        } finally {
+            ApplicationClock.reset();
+        }
         cancelEvent(cancelledRegistered);
         cancelEvent(cancelledUnregistered);
 
