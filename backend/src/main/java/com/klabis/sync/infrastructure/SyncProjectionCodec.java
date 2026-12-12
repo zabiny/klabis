@@ -29,6 +29,7 @@ import java.util.HexFormat;
 public final class SyncProjectionCodec {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder()
+            .annotationIntrospector(new SyncTransientIntrospector())
             .enable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY)
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)

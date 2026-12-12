@@ -1,4 +1,4 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
 import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.OrisWebUrls;
@@ -57,7 +57,7 @@ import static org.mockito.Mockito.when;
 @Import(TestApplicationConfiguration.class)
 @CleanupTestData
 @DisplayName("Events on the sync engine — end-to-end scenarios")
-class OrisEventSyncScenarioIntegrationTest {
+class EventSynchronizationScenarioIntegrationTest {
 
     @Autowired
     private EventManagementPort eventManagementPort;
@@ -122,7 +122,7 @@ class OrisEventSyncScenarioIntegrationTest {
          * spans an external call" (see {@code SynchronizationService} javadoc). Captures
          * whether a real transaction is active from inside the mocked
          * {@code orisApiClient.getEventDetails} call, which is where {@code
-         * OrisEventSyncAdapter.readExternal} performs the "external" read that
+         * EventSynchronization.readExternal} performs the "external" read that
          * production code guards against running inside a transaction.
          */
         @Test
@@ -421,7 +421,7 @@ class OrisEventSyncScenarioIntegrationTest {
     class SelfInflictedDirtyMarkerSuppression {
 
         @Autowired
-        private OrisEventSyncAdapter orisEventSyncAdapter;
+        private EventSynchronization orisEventSyncAdapter;
 
         private SyncRecord baseline;
 
@@ -433,13 +433,13 @@ class OrisEventSyncScenarioIntegrationTest {
         }
 
         /**
-         * Exercises {@link OrisEventSyncAdapter#applyToLocal} directly rather than via
+         * Exercises {@link EventSynchronization#applyToLocal} directly rather than via
          * {@code SynchronizationPort.synchronizeNow} — that entry point's own
          * outcome-persist step runs after the listener and would overwrite
          * {@code dirtySince}, masking the effect under test.
          */
         @Test
-        @DisplayName("OrisEventSyncAdapter.applyToLocal does not leave the paired SyncRecord dirty")
+        @DisplayName("EventSynchronization.applyToLocal does not leave the paired SyncRecord dirty")
         void applyToLocalDoesNotLeaveRecordDirty() {
             stubOrisEventDetails("Spring Sprint Renamed By ORIS", null);
             var externalProjection = orisEventSyncAdapter.readExternal(String.valueOf(orisId));

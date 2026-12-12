@@ -2,6 +2,7 @@ package com.klabis.events.application;
 
 import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
+import com.klabis.events.application.sync.OrisEventEntrySource;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.EventStatus;

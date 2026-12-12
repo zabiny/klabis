@@ -2,6 +2,7 @@ package com.klabis.events.application;
 
 import com.klabis.common.OrisIntegrationComponent;
 import com.klabis.events.EventId;
+import com.klabis.events.application.sync.OrisEventEntrySource;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.OrisRegistrationId;
 import com.klabis.sync.application.SyncPairingLookup;

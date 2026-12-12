@@ -1,6 +1,6 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.klabis.sync.domain.SyncTransient;
 import com.klabis.events.EventTypeId;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncProjection;
@@ -26,21 +26,21 @@ import java.util.List;
  * codec deliberately does not carry.
  * <p>
  * {@code resolvedEventTypeId} is the one exception to "plain JSON-friendly types":
- * it is {@link JsonIgnore}d so {@link com.klabis.sync.infrastructure.SyncProjectionCodec}
+ * it is {@link SyncTransient} so {@link com.klabis.sync.infrastructure.SyncProjectionCodec}
  * never serialises it — the event type is Klabis-owned and must not
  * participate in hashing, persistence or field-level divergence, exactly like every
  * other Klabis-owned field. It carries the ORIS discipline resolution from
- * {@link OrisEventSyncAdapter#readExternal} to {@link OrisEventSyncAdapter#applyToLocal}
+ * {@link EventSynchronization#readExternal} to {@link EventSynchronization#applyToLocal}
  * on the external projection itself, so the value travels with the exact projection it
  * was resolved from instead of through thread-local state keyed by call order. Always {@code null} on the
  * local-side projection
- * ({@link OrisEventProjectionMapper#fromEvent}): the event type is never read back out
+ * ({@link EventSynchronization#readLocal}): the event type is never read back out
  * of a local {@code Event} for synchronisation purposes.
  * <p>
- * {@code orisId} is likewise {@link JsonIgnore}d — Klabis-owned identity for the
+ * {@code orisId} is likewise {@link SyncTransient} — Klabis-owned identity for the
  * pairing, not an ORIS-owned field — and carries the external record's ORIS id from
- * {@link OrisEventSyncAdapter#readExternal} through to
- * {@link OrisEventSyncAdapter#createLocal}, which has no other way to learn it: the
+ * {@link EventSynchronization#readExternal} through to
+ * {@link EventSynchronization#createLocal}, which has no other way to learn it: the
  * engine hands {@code createLocal} only the projection {@code readExternal} produced.
  * Boxed as {@link Integer}, not a primitive: a
  * projection read back out of storage via {@code SyncProjectionCodec.fromCanonicalJson}
@@ -63,8 +63,8 @@ public record OrisEventProjection(
         String rankingName,
         BigDecimal baseEntryFeeAmount,
         String baseEntryFeeCurrency,
-        @JsonIgnore EventTypeId resolvedEventTypeId,
-        @JsonIgnore Integer orisId
+        @SyncTransient EventTypeId resolvedEventTypeId,
+        @SyncTransient Integer orisId
 ) implements SyncProjection {
 
     @Override

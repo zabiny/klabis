@@ -1,5 +1,6 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
+import com.klabis.events.DisciplineId;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
@@ -10,10 +11,17 @@ import com.klabis.events.application.EventNotFoundException;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventCreateEventFromOrisBuilder;
 import com.klabis.events.domain.EventRepository;
+import com.klabis.events.domain.EventType;
+import com.klabis.events.domain.EventTypeRepository;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.members.MemberId;
+import com.klabis.sync.application.SyncPairingLookup;
+import com.klabis.sync.domain.ExternalReference;
+import com.klabis.sync.domain.ExternalSystem;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncProjection;
+import com.klabis.sync.domain.SyncTarget;
+import com.klabis.sync.domain.SyncedEntityReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -27,44 +35,73 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.klabis.events.EventTestDataBuilder.register;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("OrisEventSyncAdapter")
-class OrisEventSyncAdapterTest {
+@DisplayName("EventSynchronization")
+class EventSynchronizationTest {
 
     @Mock
     private EventManagementPort eventManagementPort;
 
     @Mock
-    private OrisEventDetailsReader orisEventDetailsReader;
+    private OrisEventSource orisEventSource;
 
     @Mock
     private EventRepository eventRepository;
 
-    private OrisEventSyncAdapter adapter;
+    @Mock
+    private EventTypeRepository eventTypeRepository;
+
+    @Mock
+    private SyncPairingLookup pairingLookup;
+
+    private EventSynchronization adapter;
 
     private static final UUID EVENT_UUID = UUID.randomUUID();
     private static final EventId EVENT_ID = new EventId(EVENT_UUID);
     private static final int ORIS_ID = 4242;
+    private static final int ORIS_DISCIPLINE_ID = 3;
 
     @BeforeEach
     void setUp() {
-        adapter = new OrisEventSyncAdapter(eventManagementPort, orisEventDetailsReader, eventRepository);
+        adapter = new EventSynchronization(eventManagementPort, orisEventSource, eventRepository,
+                eventTypeRepository, pairingLookup);
     }
 
-    private static OrisEventProjection projection(String name, LocalDate date, String location, String organizer,
-                                                  EventTypeId resolvedEventTypeId) {
-        return new OrisEventProjection(name, date, location, organizer, null,
-                null, null, null, List.of(), null, null, null, null, null, resolvedEventTypeId, ORIS_ID);
+    private static OrisEventDataBuilder data(String name, LocalDate date, String location, String organizer) {
+        return OrisEventDataBuilder.builder()
+                .orisId(ORIS_ID)
+                .name(name)
+                .date(date)
+                .place(location)
+                .websiteUrl("https://oris.example/event/" + ORIS_ID)
+                .organizer1Abbreviation(organizer)
+                .classes(List.of());
+    }
+
+    private void orisReturns(OrisEventData data) {
+        when(orisEventSource.read(data.orisId())).thenReturn(data);
+    }
+
+    private OrisEventDataBuilder pairedToEventType(OrisEventDataBuilder data, EventTypeId eventTypeId) {
+        DisciplineId disciplineId = DisciplineId.generate();
+        when(pairingLookup.findByExternalReferences(SyncEntityType.DISCIPLINE, ExternalSystem.ORIS,
+                List.of(String.valueOf(ORIS_DISCIPLINE_ID))))
+                .thenReturn(List.of(new SyncedEntityReference(
+                        new SyncTarget(SyncEntityType.DISCIPLINE, disciplineId.value().toString()),
+                        new ExternalReference(ExternalSystem.ORIS, String.valueOf(ORIS_DISCIPLINE_ID)))));
+        when(eventTypeRepository.findByDisciplineId(disciplineId)).thenReturn(Optional.of(
+                EventType.reconstruct(eventTypeId, "Sprint", "#123456", 1, null, Set.of())));
+        return data.disciplineId(ORIS_DISCIPLINE_ID);
     }
 
     @Test
@@ -104,10 +141,9 @@ class OrisEventSyncAdapterTest {
     class ReadExternalMethod {
 
         @Test
-        @DisplayName("returns the projection read through OrisEventDetailsReader")
+        @DisplayName("returns the projection of the data read through OrisEventSource")
         void mapsOrisFieldsIntoProjection() {
-            OrisEventProjection fields = projection("Spring Sprint", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", null);
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(fields);
+            orisReturns(data("Spring Sprint", LocalDate.of(2026, 5, 1), "Brno Park", "OOB").build());
 
             SyncProjection projection = adapter.readExternal(String.valueOf(ORIS_ID));
 
@@ -146,7 +182,7 @@ class OrisEventSyncAdapterTest {
         @Test
         @DisplayName("writes the projection inward via Event.syncFromOris and saves through EventRepository")
         void writesInwardViaSyncFromOris() {
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("New name", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", null));
+            orisReturns(data("New name", LocalDate.of(2026, 5, 1), "Brno Park", "OOB").build());
             // The engine always calls readExternal before applyToLocal within one pass
             // and passes the very projection readExternal
             // returned — that is what now carries the resolved event type across
@@ -171,7 +207,7 @@ class OrisEventSyncAdapterTest {
         @Test
         @DisplayName("throws EventNotFoundException when the event does not exist")
         void throwsWhenEventNotFound() {
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("New name", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", null));
+            orisReturns(data("New name", LocalDate.of(2026, 5, 1), "Brno Park", "OOB").build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
             when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.empty());
 
@@ -183,7 +219,8 @@ class OrisEventSyncAdapterTest {
         @DisplayName("carries the event type resolved by readExternal, without reading ORIS a second time")
         void carriesResolvedEventTypeWithoutSecondOrisRead() {
             EventTypeId resolvedType = EventTypeId.generate();
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("New name", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", resolvedType));
+            orisReturns(pairedToEventType(data("New name", LocalDate.of(2026, 5, 1), "Brno Park", "OOB"),
+                    resolvedType).build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
@@ -200,7 +237,7 @@ class OrisEventSyncAdapterTest {
             assertThat(event.getEventTypeId()).contains(resolvedType);
             // read must have been called exactly once — by readExternal — not
             // again inside applyToLocal.
-            verify(orisEventDetailsReader, Mockito.times(1)).read(ORIS_ID);
+            verify(orisEventSource, Mockito.times(1)).read(ORIS_ID);
         }
 
         @Test
@@ -208,7 +245,8 @@ class OrisEventSyncAdapterTest {
         void preservesExistingEventTypeOnSync() {
             EventTypeId existingTypeId = EventTypeId.generate();
             EventTypeId differentResolvedType = EventTypeId.generate();
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("New name", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", differentResolvedType));
+            orisReturns(pairedToEventType(data("New name", LocalDate.of(2026, 5, 1), "Brno Park", "OOB"),
+                    differentResolvedType).build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             Event event = com.klabis.events.EventTestDataBuilder.anEvent()
@@ -230,8 +268,9 @@ class OrisEventSyncAdapterTest {
             EventId otherEventId = new EventId(UUID.randomUUID());
             EventTypeId firstResolvedType = EventTypeId.generate();
 
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("First event", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", firstResolvedType));
-            when(orisEventDetailsReader.read(otherOrisId)).thenReturn(projection("Second event", LocalDate.of(2026, 6, 1), "Praha Park", "POB", null));
+            orisReturns(pairedToEventType(data("First event", LocalDate.of(2026, 5, 1), "Brno Park", "OOB"),
+                    firstResolvedType).build());
+            orisReturns(data("Second event", LocalDate.of(2026, 6, 1), "Praha Park", "POB").orisId(otherOrisId).build());
 
             // Two records processed in sequence on the same thread, exactly as the
             // engine does (one record at a time): reading the second record's
@@ -258,7 +297,8 @@ class OrisEventSyncAdapterTest {
         @DisplayName("fills eventTypeId when event has none and the resolved discipline matched (moved from OrisEventTypeAutoMappingTest.SyncAutoMapping)")
         void fillsEventTypeIdOnSyncWhenEmpty() {
             EventTypeId matchedType = EventTypeId.generate();
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("Klasická závod", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", matchedType));
+            orisReturns(pairedToEventType(data("Klasická závod", LocalDate.of(2026, 5, 1), "Brno Park", "OOB"),
+                    matchedType).build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             Event event = com.klabis.events.EventTestDataBuilder.anEvent()
@@ -276,7 +316,7 @@ class OrisEventSyncAdapterTest {
         @DisplayName("does not overwrite existing eventTypeId when discipline has no catalog match (moved from OrisEventTypeAutoMappingTest.SyncAutoMapping)")
         void preservesExistingEventTypeWhenNoDisciplineMatch() {
             EventTypeId existingTypeId = EventTypeId.generate();
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("Strange Resync", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", null));
+            orisReturns(data("Strange Resync", LocalDate.of(2026, 5, 1), "Brno Park", "OOB").build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             Event event = com.klabis.events.EventTestDataBuilder.anEvent()
@@ -295,7 +335,7 @@ class OrisEventSyncAdapterTest {
         @DisplayName("preserves existing eventTypeId when discipline is null (moved from OrisEventTypeAutoMappingTest.SyncAutoMapping)")
         void preservesExistingEventTypeWhenDisciplineIsNull() {
             EventTypeId existingTypeId = EventTypeId.generate();
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("No Discipline Resync", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", null));
+            orisReturns(data("No Discipline Resync", LocalDate.of(2026, 5, 1), "Brno Park", "OOB").build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             Event event = com.klabis.events.EventTestDataBuilder.anEvent()
@@ -313,9 +353,8 @@ class OrisEventSyncAdapterTest {
         @Test
         @DisplayName("maps ORIS ranking level into EventRanking on sync (moved from OrisEventImportServiceTest.RankingMapping)")
         void mapsLevelToRankingOnSync() {
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(new OrisEventProjection(
-                    "Updated Race", LocalDate.of(2026, 9, 1), "Forest", "OOB", null,
-                    null, null, null, List.of(), 5, "ŽB", "Žebříček B", null, null, null, ORIS_ID));
+            orisReturns(data("Updated Race", LocalDate.of(2026, 9, 1), "Forest", "OOB")
+                    .levelId(5).levelShortName("ŽB").levelName("Žebříček B").build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
@@ -334,7 +373,7 @@ class OrisEventSyncAdapterTest {
         @Test
         @DisplayName("sets ranking to null when the projection carries no ranking (moved from OrisEventImportServiceTest.RankingMapping)")
         void setsRankingNullWhenAbsentOnSync() {
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("Updated Race", LocalDate.of(2026, 9, 1), "Forest", "OOB", null));
+            orisReturns(data("Updated Race", LocalDate.of(2026, 9, 1), "Forest", "OOB").build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
@@ -351,9 +390,10 @@ class OrisEventSyncAdapterTest {
         @Test
         @DisplayName("derives baseEntryFee from the projection's amount and currency on sync (moved from OrisEventImportServiceTest.BaseEntryFeeMapping)")
         void derivesBaseEntryFeeOnSync() {
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(new OrisEventProjection(
-                    "Sync Fee Race", LocalDate.of(2026, 9, 1), "Forest", "OOB", null,
-                    null, null, null, List.of(), null, null, null, new java.math.BigDecimal("400"), "CZK", null, ORIS_ID));
+            orisReturns(data("Sync Fee Race", LocalDate.of(2026, 9, 1), "Forest", "OOB")
+                    .currency("CZK")
+                    .classes(List.of(new OrisEventData.EventClass("1", "M21", "400")))
+                    .build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
@@ -385,10 +425,9 @@ class OrisEventSyncAdapterTest {
             MemberId memberId = new MemberId(UUID.randomUUID());
             register(event, memberId, new SiCardNumber("12345"), m21.id());
 
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(new OrisEventProjection(
-                    "Race Updated", eventDate.plusDays(14), "Forest", "OOB", null,
-                    null, null, null, List.of(new OrisEventProjection.Category("W21", "W21")),
-                    null, null, null, null, null, null, ORIS_ID));
+            orisReturns(data("Race Updated", eventDate.plusDays(14), "Forest", "OOB")
+                    .classes(List.of(new OrisEventData.EventClass("W21", "W21", null)))
+                    .build());
             SyncProjection incoming = adapter.readExternal(String.valueOf(ORIS_ID));
 
             when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
@@ -410,7 +449,8 @@ class OrisEventSyncAdapterTest {
         @DisplayName("builds an event from the ORIS projection, applies the auto-mapped event type, and returns its identifier")
         void buildsEventFromProjectionAndReturnsId() {
             EventTypeId resolvedType = EventTypeId.generate();
-            when(orisEventDetailsReader.read(ORIS_ID)).thenReturn(projection("Spring Sprint", LocalDate.of(2026, 5, 1), "Brno Park", "OOB", resolvedType));
+            orisReturns(pairedToEventType(data("Spring Sprint", LocalDate.of(2026, 5, 1), "Brno Park", "OOB"),
+                    resolvedType).build());
             SyncProjection externalProjection = adapter.readExternal(String.valueOf(ORIS_ID));
 
             ArgumentCaptor<Event> savedEventCaptor = ArgumentCaptor.forClass(Event.class);

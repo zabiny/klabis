@@ -1,3 +1,1 @@
-Class <com.klabis.events.infrastructure.orissync.OrisEventRegistrationSyncAdapter> is @Application (class or package) in (OrisEventRegistrationSyncAdapter.java:0)
-Class <com.klabis.events.infrastructure.orissync.OrisEventSyncAdapter> is @Application (class or package) in (OrisEventSyncAdapter.java:0)
 Class <com.klabis.members.infrastructure.orissync.MemberSyncAdapter> is @Application (class or package) in (MemberSyncAdapter.java:0)

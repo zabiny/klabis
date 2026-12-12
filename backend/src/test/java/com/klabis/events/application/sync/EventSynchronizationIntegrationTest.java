@@ -1,4 +1,4 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
 import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.OrisWebUrls;
@@ -42,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 /**
- * Integration tests for {@link OrisEventSyncAdapter} wired into the real
+ * Integration tests for {@link EventSynchronization} wired into the real
  * synchronisation engine against a stubbed ORIS client.
  */
 @SpringBootTest
@@ -50,8 +50,8 @@ import static org.mockito.Mockito.when;
 @MockitoBean(types = {OrisApiClient.class, OrisWebUrls.class})
 @Import(TestApplicationConfiguration.class)
 @CleanupTestData
-@DisplayName("OrisEventSyncAdapter — wired into the synchronisation engine")
-class OrisEventSyncAdapterIntegrationTest {
+@DisplayName("EventSynchronization — wired into the synchronisation engine")
+class EventSynchronizationIntegrationTest {
 
     @Autowired
     private EventManagementPort eventManagementPort;

@@ -1,6 +1,6 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.klabis.sync.domain.SyncTransient;
 import com.klabis.events.domain.OrisRegistrationId;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncProjection;
@@ -16,7 +16,7 @@ import java.time.Instant;
  * does not raise a difference on every pass.
  * <p>
  * {@code registeredAt} and {@code orisId} are carried for {@code createLocal} only and are
- * {@link JsonIgnore}d, so they never reach the hash or the stored snapshot.
+ * {@link SyncTransient}, so they never reach the hash or the stored snapshot.
  */
 public record OrisEventRegistrationProjection(
         boolean present,
@@ -24,8 +24,8 @@ public record OrisEventRegistrationProjection(
         String siCardNumber,
         boolean wantsToRentSi,
         String orisNote,
-        @JsonIgnore Instant registeredAt,
-        @JsonIgnore OrisRegistrationId orisId
+        @SyncTransient Instant registeredAt,
+        @SyncTransient OrisRegistrationId orisId
 ) implements SyncProjection {
 
     public static OrisEventRegistrationProjection absent() {

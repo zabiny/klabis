@@ -1,7 +1,5 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
-import com.dpolach.api.orisclient.autoconfigure.OrisClientProperties;
-import com.dpolach.api.orisclient.dto.EventEntry;
 import com.klabis.common.OrisIntegrationComponent;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventId;
@@ -48,31 +46,28 @@ import java.util.UUID;
  * {@link SynchronizationPort}, which depends on every adapter. {@link SynchronizationPort} is injected
  * {@code @Lazy} for the single {@code markDirty} that asks the event's own synchronisation to bring in a category.
  * <p>
- * Classified as {@link Application}, like the other ORIS adapters: it implements {@code sync}'s secondary port and
- * calls a foreign primary port at once.
+ * The ORIS entries are read through {@link OrisEventEntrySource}; Klabis rules on them (SI card and note
+ * normalisation) are applied here.
  */
 @OrisIntegrationComponent
 @Application
-class OrisEventRegistrationSyncAdapter implements SynchronizationAdapter {
+class EventRegistrationSynchronization implements SynchronizationAdapter {
 
     private static final SyncCapabilities CAPABILITIES =
             new SyncCapabilities(true, true, true, false, true, false, true);
 
     private final EventRepository eventRepository;
-    private final OrisEventEntries orisEventEntries;
+    private final OrisEventEntrySource orisEventEntrySource;
     private final SyncPairingLookup pairingLookup;
-    private final OrisClientProperties orisClientProperties;
     private final SynchronizationPort synchronizationPort;
 
-    OrisEventRegistrationSyncAdapter(EventRepository eventRepository,
-                                     OrisEventEntries orisEventEntries,
+    EventRegistrationSynchronization(EventRepository eventRepository,
+                                     OrisEventEntrySource orisEventEntrySource,
                                      SyncPairingLookup pairingLookup,
-                                     OrisClientProperties orisClientProperties,
                                      @Lazy SynchronizationPort synchronizationPort) {
         this.eventRepository = eventRepository;
-        this.orisEventEntries = orisEventEntries;
+        this.orisEventEntrySource = orisEventEntrySource;
         this.pairingLookup = pairingLookup;
-        this.orisClientProperties = orisClientProperties;
         this.synchronizationPort = synchronizationPort;
     }
 
@@ -126,29 +121,26 @@ class OrisEventRegistrationSyncAdapter implements SynchronizationAdapter {
         int orisEventId = orisId.orisEventId();
         int clubUserId = orisId.clubUserId();
 
-        List<EventEntry> entries;
+        Optional<OrisEventEntryData> entry;
         try {
-            entries = orisEventEntries.entriesOf(orisEventId);
+            entry = orisEventEntrySource.entryOf(orisEventId, clubUserId);
         } catch (IllegalStateException e) {
             throw new RetryableSyncFailureException("ORIS did not answer the entries of event " + orisEventId, e);
         }
 
-        return entries.stream()
-                .filter(entry -> entry.clubUserId() != null && entry.clubUserId() == clubUserId)
-                .findFirst()
-                .map(entry -> externalProjection(entry, orisId))
+        return entry
+                .map(found -> externalProjection(found, orisId))
                 .orElseGet(OrisEventRegistrationProjection::absent);
     }
 
-    private OrisEventRegistrationProjection externalProjection(EventEntry entry, OrisRegistrationId orisId) {
+    private static OrisEventRegistrationProjection externalProjection(OrisEventEntryData entry, OrisRegistrationId orisId) {
         return new OrisEventRegistrationProjection(
                 true,
-                entry.classId() != null ? String.valueOf(entry.classId()) : null,
-                normalisedSiCard(entry.si()),
-                Boolean.TRUE.equals(entry.rentSi()),
+                entry.categoryOrisId(),
+                normalisedSiCard(entry.siCard()),
+                entry.rentSi(),
                 RegistrationNote.textOrNull(RegistrationNote.truncatingOf(entry.note())),
-                entry.createdDateTime() != null
-                        ? entry.createdDateTime().atZone(orisClientProperties.timezone()).toInstant() : null,
+                entry.registeredAt(),
                 orisId);
     }
 

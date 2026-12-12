@@ -30,7 +30,7 @@ class OrisEventImportService implements OrisEventImportPort {
      * Delegates to the synchronisation engine's {@code pullAndEnroll} instead of building the event and
      * enrolling it by hand: creation,
      * pairing and the initial pass all now live in the engine, with
-     * {@code OrisEventSyncAdapter.createLocal} supplying the ORIS-specific build. A repeated import
+     * {@code EventSynchronization.createLocal} supplying the ORIS-specific build. A repeated import
      * synchronises the existing pairing and
      * returns the existing event rather than failing with a duplicate —
      * <p>

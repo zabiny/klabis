@@ -1,8 +1,9 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.WebsiteUrl;
+import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.domain.*;
 import com.klabis.sync.infrastructure.SyncProjectionCodec;
 import org.junit.jupiter.api.DisplayName;
@@ -15,9 +16,20 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-@DisplayName("OrisEventProjectionMapper")
-class OrisEventProjectionMapperTest {
+@DisplayName("EventSynchronization — local projection")
+class EventSynchronizationProjectionTest {
+
+    private static OrisEventProjection fromEvent(Event event) {
+        EventManagementPort eventManagementPort = mock(EventManagementPort.class);
+        when(eventManagementPort.getEvent(any(), eq(true))).thenReturn(event);
+        return (OrisEventProjection) new EventSynchronization(eventManagementPort, null, null, null, null)
+                .readLocal(UUID.randomUUID().toString());
+    }
 
     @Test
     void memberInfoDoesNotAffectProjection() {
@@ -26,12 +38,12 @@ class OrisEventProjectionMapperTest {
                 .eventDate(LocalDate.of(2026, 5, 1))
                 .organizer("OOB")
                 .build());
-        OrisEventProjection before = OrisEventProjectionMapper.fromEvent(event);
+        OrisEventProjection before = fromEvent(event);
 
         event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
                 .memberInfo("Sraz v 8:00").build());
 
-        assertThat(OrisEventProjectionMapper.fromEvent(event)).isEqualTo(before);
+        assertThat(fromEvent(event)).isEqualTo(before);
     }
 
     @Test
@@ -50,7 +62,7 @@ class OrisEventProjectionMapperTest {
                 .baseEntryFee(Money.of(new BigDecimal("100.00"), Currency.getInstance("CZK")))
                 .build());
 
-        OrisEventProjection projection = OrisEventProjectionMapper.fromEvent(event);
+        OrisEventProjection projection = fromEvent(event);
 
         assertThat(projection.name()).isEqualTo("Spring Sprint");
         assertThat(projection.eventDate()).isEqualTo(LocalDate.of(2026, 5, 1));
@@ -82,7 +94,7 @@ class OrisEventProjectionMapperTest {
                         EventCategory.create("Custom category")))
                 .build());
 
-        OrisEventProjection projection = OrisEventProjectionMapper.fromEvent(event);
+        OrisEventProjection projection = fromEvent(event);
 
         assertThat(projection.categories()).containsExactly(new OrisEventProjection.Category("101", "M21"));
     }
@@ -111,7 +123,7 @@ class OrisEventProjectionMapperTest {
                 1, "A", "Mistrovství republiky",
                 new BigDecimal("100"), "CZK", null, 1234);
 
-        OrisEventProjection fromEventSide = OrisEventProjectionMapper.fromEvent(event);
+        OrisEventProjection fromEventSide = fromEvent(event);
 
         assertThat(SyncProjectionCodec.hash(fromEventSide)).isEqualTo(SyncProjectionCodec.hash(fromOrisSide));
     }
@@ -134,7 +146,7 @@ class OrisEventProjectionMapperTest {
                 null, null, null, List.of(), null, null, null,
                 new BigDecimal("150"), "CZK", null, 1234);
 
-        OrisEventProjection fromEventSide = OrisEventProjectionMapper.fromEvent(event);
+        OrisEventProjection fromEventSide = fromEvent(event);
 
         assertThat(SyncProjectionCodec.hash(fromEventSide)).isNotEqualTo(SyncProjectionCodec.hash(fromOrisSide));
     }

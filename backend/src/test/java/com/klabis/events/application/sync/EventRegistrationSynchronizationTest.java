@@ -1,8 +1,5 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
-import com.dpolach.api.orisclient.autoconfigure.OrisClientProperties;
-import com.dpolach.api.orisclient.dto.EventEntry;
-import com.dpolach.api.orisclient.dto.EventEntryBuilder;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.Event;
@@ -32,11 +29,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.OptimisticLockingFailureException;
 
-import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,8 +46,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("OrisEventRegistrationSyncAdapter")
-class OrisEventRegistrationSyncAdapterTest {
+@DisplayName("EventRegistrationSynchronization")
+class EventRegistrationSynchronizationTest {
 
     private static final int ORIS_EVENT_ID = 8123;
     private static final int CLUB_USER_ID = 777;
@@ -61,13 +55,13 @@ class OrisEventRegistrationSyncAdapterTest {
     @Mock
     private EventRepository eventRepository;
     @Mock
-    private OrisEventEntries orisEventEntries;
+    private OrisEventEntrySource orisEventEntrySource;
     @Mock
     private SyncPairingLookup pairingLookup;
     @Mock
     private SynchronizationPort synchronizationPort;
 
-    private OrisEventRegistrationSyncAdapter adapter;
+    private EventRegistrationSynchronization adapter;
 
     private Event event;
     private final MemberId memberId = new MemberId(UUID.randomUUID());
@@ -80,17 +74,15 @@ class OrisEventRegistrationSyncAdapterTest {
         return ORIS_EVENT_ID + ":" + CLUB_USER_ID;
     }
 
-    private static EventEntryBuilder entry() {
-        return EventEntryBuilder.builder().id(1).clubUserId(CLUB_USER_ID).classId(101).si(123456).rentSi(true)
-                .note("hello").createdDateTime(LocalDateTime.of(2026, 3, 1, 12, 0, 0));
+    private static OrisEventEntryDataBuilder entry() {
+        return OrisEventEntryDataBuilder.builder().categoryOrisId("101").siCard(123456).rentSi(true)
+                .note("hello").registeredAt(Instant.parse("2026-03-01T11:00:00Z"));
     }
 
     @BeforeEach
     void setUp() {
-        OrisClientProperties orisProperties = new OrisClientProperties(true, URI.create("https://oris.example"),
-                URI.create("https://oris.example"), ZoneId.of("Europe/Prague"), "yyyy-MM-dd HH:mm:ss", 205);
-        adapter = new OrisEventRegistrationSyncAdapter(eventRepository, orisEventEntries, pairingLookup,
-                orisProperties, synchronizationPort);
+        adapter = new EventRegistrationSynchronization(eventRepository, orisEventEntrySource, pairingLookup,
+                synchronizationPort);
         event = EventTestDataBuilder.anEvent()
                 .withDate(LocalDate.now().plusDays(30))
                 .withCategories(List.of(EventCategory.createFromOris("101", "M21"),
@@ -109,9 +101,9 @@ class OrisEventRegistrationSyncAdapterTest {
                         new ExternalReference(ExternalSystem.ORIS, String.valueOf(CLUB_USER_ID)))));
     }
 
-    private OrisEventRegistrationProjection readExternalOf(EventEntry... entries) {
+    private OrisEventRegistrationProjection readExternalOf(OrisEventEntryData entry) {
         pairingsResolve();
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entries));
+        when(orisEventEntrySource.entryOf(ORIS_EVENT_ID, CLUB_USER_ID)).thenReturn(Optional.of(entry));
         return (OrisEventRegistrationProjection) adapter.readExternal(externalId());
     }
 
@@ -178,7 +170,7 @@ class OrisEventRegistrationSyncAdapterTest {
         }
 
         @Test
-        @DisplayName("converts the ORIS local creation time with the configured timezone")
+        @DisplayName("carries the ORIS creation time as registeredAt")
         void convertsCreationTime() {
             OrisEventRegistrationProjection projection = readExternalOf(entry().build());
 
@@ -188,7 +180,7 @@ class OrisEventRegistrationSyncAdapterTest {
         @Test
         @DisplayName("is absent when ORIS lists no entry of that person")
         void absentWithoutEntry() {
-            when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of(entry().clubUserId(999).build()));
+            when(orisEventEntrySource.entryOf(ORIS_EVENT_ID, CLUB_USER_ID)).thenReturn(Optional.empty());
 
             assertThat(adapter.readExternal(externalId())).isEqualTo(OrisEventRegistrationProjection.absent());
         }
@@ -196,26 +188,20 @@ class OrisEventRegistrationSyncAdapterTest {
         @Test
         @DisplayName("normalises SI 0 to no card")
         void siZero() {
-            assertThat(readExternalOf(entry().si(0).build()).siCardNumber()).isNull();
+            assertThat(readExternalOf(entry().siCard(0).build()).siCardNumber()).isNull();
         }
 
         @Test
         @DisplayName("normalises a missing SI to no card")
         void siNull() {
-            assertThat(readExternalOf(entry().si(null).build()).siCardNumber()).isNull();
+            assertThat(readExternalOf(entry().siCard(null).build()).siCardNumber()).isNull();
         }
 
         @Test
         @DisplayName("normalises an SI that is not 4-8 digits to no card")
         void siOutOfRange() {
-            assertThat(readExternalOf(entry().si(123).build()).siCardNumber()).isNull();
-            assertThat(readExternalOf(entry().si(123456789).build()).siCardNumber()).isNull();
-        }
-
-        @Test
-        @DisplayName("normalises a null RentSI to false")
-        void rentNull() {
-            assertThat(readExternalOf(entry().rentSi(null).build()).wantsToRentSi()).isFalse();
+            assertThat(readExternalOf(entry().siCard(123).build()).siCardNumber()).isNull();
+            assertThat(readExternalOf(entry().siCard(123456789).build()).siCardNumber()).isNull();
         }
 
         @Test
@@ -236,7 +222,7 @@ class OrisEventRegistrationSyncAdapterTest {
         @Test
         @DisplayName("wraps a non-OK ORIS answer as retryable")
         void orisErrorIsRetryable() {
-            when(orisEventEntries.entriesOf(ORIS_EVENT_ID))
+            when(orisEventEntrySource.entryOf(ORIS_EVENT_ID, CLUB_USER_ID))
                     .thenThrow(new IllegalStateException("ORIS API returned error response with status ERROR"));
 
             assertThatThrownBy(() -> adapter.readExternal(externalId()))
@@ -295,7 +281,7 @@ class OrisEventRegistrationSyncAdapterTest {
         @DisplayName("is idempotent with the next read: local and external projections hash equal")
         void secondPassIsEqual() {
             OrisEventRegistrationProjection external = readExternalOf(
-                    entry().si(0).rentSi(null).note("x".repeat(400)).build());
+                    entry().siCard(0).rentSi(false).note("x".repeat(400)).build());
             when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
 
             adapter.createLocal(external);
@@ -306,7 +292,7 @@ class OrisEventRegistrationSyncAdapterTest {
         @Test
         @DisplayName("marks the EVENT record dirty and fails retryable when the category is not synchronised yet")
         void unknownCategory() {
-            OrisEventRegistrationProjection projection = readExternalOf(entry().classId(999).build());
+            OrisEventRegistrationProjection projection = readExternalOf(entry().categoryOrisId("999").build());
             when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
 
             assertThatThrownBy(() -> adapter.createLocal(projection))
@@ -360,7 +346,7 @@ class OrisEventRegistrationSyncAdapterTest {
                 SiCardNumber.of("123456"), true, RegistrationNote.ofNullable("hello"), Instant.now()));
         event.markRegistrationMissingInOris(memberId);
         when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
-        when(orisEventEntries.entriesOf(ORIS_EVENT_ID)).thenReturn(List.of());
+        when(orisEventEntrySource.entryOf(ORIS_EVENT_ID, CLUB_USER_ID)).thenReturn(Optional.empty());
 
         assertThat(adapter.readLocal(entityId())).isEqualTo(OrisEventRegistrationProjection.absent());
         assertThat(adapter.readExternal(externalId())).isEqualTo(adapter.readLocal(entityId()));

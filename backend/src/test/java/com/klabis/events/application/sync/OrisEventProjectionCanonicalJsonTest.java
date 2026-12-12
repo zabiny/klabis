@@ -1,4 +1,4 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
 import com.klabis.events.EventTypeId;
 import com.klabis.sync.infrastructure.SyncProjectionCodec;
@@ -49,5 +49,6 @@ class OrisEventProjectionCanonicalJsonTest {
         assertThat(json).isEqualTo("""
                 {"baseEntryFeeAmount":150,"baseEntryFeeCurrency":"CZK","categories":[{"name":"M21","orisId":"101"},{"name":"M20","orisId":"102"}],"eventDate":"2026-05-01","location":"Brno Park","name":"Spring Sprint","organizer":"OOB","rankingLevelId":1,"rankingName":"Mistrovství republiky","rankingShortName":"A","registrationDeadline1":"2026-04-01","registrationDeadline2":"2026-04-15","registrationDeadline3":"2026-04-20","websiteUrl":"https://oris.ceskyorientak.cz/Zavod?id=1234"}""");
         assertThat(json).doesNotContain("resolvedEventTypeId");
+        assertThat(SyncProjectionCodec.hash(projection).value()).isEqualTo("74a61d7e6e084f4b1af2c51338fec98d9c3cc19d3e8d3a83072891badd57c1af");
     }
 }

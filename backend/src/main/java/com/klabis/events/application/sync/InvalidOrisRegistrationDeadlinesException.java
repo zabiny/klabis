@@ -1,4 +1,4 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.exceptions.UserFacingError;
