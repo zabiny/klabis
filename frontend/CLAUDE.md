@@ -43,8 +43,6 @@ npm run publish-frontend-resources
 # Note: If tests fail, the deployment is aborted (build won't run)
 ```
 
-- Always run `publish-frontend-resources` before commit if frontend files have been changed.
-
 ## API Integration
 
 ### OpenAPI Client Generation
