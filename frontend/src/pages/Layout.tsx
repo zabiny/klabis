@@ -9,6 +9,7 @@ import type {AuthUserDetails} from '../contexts/authContext'
 import {useAuth} from '../contexts/authContext'
 import {useRootLinkHref, useRootNavigation} from '../hooks/useRootNavigation'
 import {NotificationBell} from '../components/notifications/NotificationBell'
+import {TimeTravelIndicator} from '../components/time-travel/TimeTravelIndicator'
 import {usePushReregistration} from '../pwa/usePushReregistration'
 import {HalFormsPageLayout} from "../components/HalNavigator2/HalFormsPageLayout.tsx"
 import {HalFormProvider} from '../contexts/HalFormContext.tsx'
@@ -156,6 +157,8 @@ const Layout = () => {
                                 </span>
                             )
                         )}
+
+                        <TimeTravelIndicator/>
 
                         {notificationFeedHref && <NotificationBell/>}
 

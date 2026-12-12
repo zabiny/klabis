@@ -26,8 +26,8 @@ Each listener is a synchronous `@EventListener` on `ApplicationTimeAdvanced`, a 
 
 ## 4. Application time in the top bar
 
-- [ ] 4.1 Write failing tests for `useNow()` (browser time and no fetch without the `timeTravel` link, application time derived from the resource and the receive moment with the link), then implement it; verify the tests pass
-- [ ] 4.2 Write failing tests for the top bar: application date and time shown only with the `timeTravel` link, "+1 den" only with the `advanceTime` affordance, a click updates the shown date and invalidates queries; then implement it in `Layout`; verify the tests pass
+- [x] 4.1 Write failing tests for `useNow()` (browser time and no fetch without the `timeTravel` link, application time derived from the resource and the receive moment with the link), then implement it; verify the tests pass
+- [x] 4.2 Write failing tests for the top bar: application date and time shown only with the `timeTravel` link, "+1 den" only with the `advanceTime` affordance, a click updates the shown date and invalidates queries; then implement it in `Layout`; verify the tests pass
 
 ## 5. Frontend "today" follows the application time
 

@@ -509,6 +509,7 @@ export const labels = {
     },
 
     templates: {
+        advanceTime: '+1 den',
         cancelEvent: 'Zrušit akci',
         unregisterFromEvent: 'Odhlásit se z akce',
         discoverOrisRegistrations: 'Načíst přihlášky z ORIS',
