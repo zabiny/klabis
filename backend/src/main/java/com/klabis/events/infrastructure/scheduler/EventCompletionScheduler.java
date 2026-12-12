@@ -27,8 +27,8 @@ class EventCompletionScheduler {
     }
 
     // Synchronous on purpose: the shifted day is processed before the time-travel request answers (tm-03 D3).
-    @EventListener
-    void on(ApplicationTimeAdvanced event) {
+    @EventListener(ApplicationTimeAdvanced.class)
+    void on() {
         eventManagementPort.finishExpiredActiveEvents();
     }
 }

@@ -1,15 +1,11 @@
 package com.klabis.events.infrastructure.scheduler;
 
-import com.klabis.common.timetravel.ApplicationTimeAdvanced;
-import com.klabis.common.timetravel.domain.TimeOffset;
 import com.klabis.events.application.EventManagementPort;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.LocalDate;
 
 import static org.mockito.Mockito.verify;
 
@@ -31,7 +27,7 @@ class EventCompletionSchedulerTest {
     @Test
     @DisplayName("should run the job when application time advances")
     void shouldRunOnTimeAdvanced() {
-        new EventCompletionScheduler(eventManagementPort).on(new ApplicationTimeAdvanced(LocalDate.now(), TimeOffset.none()));
+        new EventCompletionScheduler(eventManagementPort).on();
 
         verify(eventManagementPort).finishExpiredActiveEvents();
     }

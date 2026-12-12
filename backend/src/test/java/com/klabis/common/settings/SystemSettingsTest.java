@@ -19,6 +19,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("System settings")
 @DataJdbcTest
@@ -119,6 +120,19 @@ class SystemSettingsTest {
 
         assertThat(settings.find(SECRET)).isEmpty();
         assertThat(output.getAll()).contains("WARN").contains(SECRET.name());
+    }
+
+    @Test
+    @DisplayName("fails naming the key when a stored integer is malformed")
+    void shouldFailOnMalformedInteger() {
+        jdbcTemplate.update("INSERT INTO common.system_setting (setting_key, setting_value) VALUES (?, ?)",
+                NUMBER.name(), "abc");
+
+        assertThatThrownBy(() -> settings.find(NUMBER))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(NUMBER.name())
+                .hasMessageContaining("abc")
+                .hasCauseInstanceOf(NumberFormatException.class);
     }
 
     @Test

@@ -19,6 +19,12 @@ public record SettingKey<T>(String name, Class<T> valueType, boolean encrypted,
     }
 
     public static SettingKey<Integer> integer(String name, boolean encrypted) {
-        return new SettingKey<>(name, Integer.class, encrypted, String::valueOf, Integer::valueOf);
+        return new SettingKey<>(name, Integer.class, encrypted, String::valueOf, text -> {
+            try {
+                return Integer.valueOf(text);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Setting '" + name + "' has a non-integer value: '" + text + "'", e);
+            }
+        });
     }
 }
