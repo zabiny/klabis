@@ -108,7 +108,10 @@
 ## 13. Documentation and verification
 
 - [ ] 13.1 ADR-016: add "no time in infrastructure; category C real time is read in the application layer"; record D4/D5 as a new ADR (infrastructure = technology adapters only)
-- [ ] 13.2 Update `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `backend-patterns` references (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`)
-- [ ] 13.3 Update the developer manual through the `developer-manual-maintainer` skill where it describes time or listener patterns
-- [ ] 13.4 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
-- [ ] 13.5 Code review of the whole change against design D1–D10
+- [ ] 13.2 Update `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `.claude/rules/backend-tests.md` (Time in tests: scheduler and listener logic is tested on the application service); update `backend-patterns`: `SKILL.md` (package tree: no `infrastructure/bootstrap`, `application.sync`, `application.bootstrap`), `references/rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`, `testing-guide.md`, `aggregate-checklist.md`, `authorization.md` (access rules in application services), `field-security.md`
+- [ ] 13.3 Update the other project skills: `code-review` (new review criteria: no business logic, time or `@Application` in infrastructure; one port call per trigger; hexagonal classification), `test-review/references/criteria.md` (where moved logic is tested), `developer-manual-maintainer/references/scope.md` and `page-inventory.md` (paths of bootstraps and sync adapters)
+- [ ] 13.4 Update the developer manual through the `developer-manual-maintainer` skill where it describes time, listener, bootstrap or synchronisation patterns
+- [ ] 13.5 Review Claude memory files (`~/.claude/projects/<project>/memory/`, outside the repository) that mention moved classes, packages or patterns; update or delete stale entries
+- [ ] 13.6 Grep `.claude/`, `docs/` and `backend/CLAUDE.md` for old locations (`infrastructure.bootstrap`, `infrastructure/bootstrap`, `orissync.*SyncAdapter`, `DiscoveryJob` bodies, `LocalDate.now(clock)` in controller examples); no stale reference remains
+- [ ] 13.7 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
+- [ ] 13.8 Code review of the whole change against design D1–D10

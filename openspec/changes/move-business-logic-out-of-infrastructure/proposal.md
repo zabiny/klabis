@@ -79,7 +79,7 @@ Every item moves existing logic between layers of the backend. No request or res
 - Backend modules: events, members (incl. legal guardians and guardian groups), groups (training, free), calendar, oris, finance, membershipfees, notifications, sync, common (users, tagging).
 - New or changed primary port methods; scheduler ports lose their date parameter. Tests calling `completeExpiredEvents(LocalDate)` and similar move to the application service with `@FixedApplicationClock`.
 - Hexagonal annotations on repositories and infrastructure packages; new ArchUnit rules in `JMoleculesArchitectureTest`, frozen (`FreezingArchRule`) until the slices are done; `ApplicationClockArchitectureTest` allow-list changes (the iCal and password-token entries move from infrastructure to application classes).
-- Documentation: ADR-016 amendment (no time in infrastructure), ADR-005 amendment (sync adapters in `application.sync`), `.claude/rules/backend-code.md`, `backend-patterns` skill (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`).
+- Documentation and agent guidance: ADR-016 and ADR-005 amendments plus a new ADR (infrastructure = technology adapters), `.claude/rules/backend-code.md` and `backend-tests.md`, the `backend-patterns`, `code-review`, `test-review` and `developer-manual-maintainer` skills, the developer manual, and a review of Claude memory files (outside the repository).
 - No frontend, API spec or database change.
 - Relation to other changes:
   - `tm-03-time-travel-clock`: its "time advanced" listeners call the date-less ports introduced here.
