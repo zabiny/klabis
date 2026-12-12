@@ -4,11 +4,13 @@
 
 1. **Backend** → `./backend/` (Spring Boot application)
     - API endpoints, OAuth2 server, business logic
+    - Gradle build, Java 21+, Spring Boot 4
     - See `./backend/CLAUDE.md` for build/test/run commands
 
 2. **Frontend** → `./frontend/` (React + TypeScript + Vite)
     - Modern React SPA with OpenAPI integration
     - OAuth2 authentication via oidc-client-ts
+    - TanStack Query, React Router, Tailwind CSS
     - See `./frontend/CLAUDE.md` for development workflow
 
 3. **Specifications** → `./openspec/` (OpenSpec change proposal workflow)
@@ -23,7 +25,7 @@ To start application on localhost, use:
 ./runLocalEnvironment.sh
 ```
 
-This will start both backend and frontend. Script je blocking - skonci az ve chvili kdy bud oba backend a frontend bezi (pak vrati PIDs nastartovanych casti) nebo vrati chybovy stav (pokud se neco nepovede nastartovat - obvykle protoze BE nebo FE uz bezi). V takovem pripade zkontroluj PIDs bezicih procesu na portu 8443 a 3000 a pokud jde o BE a FE, tak je zabij (kill)
+This will start both backend and frontend. Script je blocking - skonci az ve chvili kdy bud oba backend a frontend bezi (pak vrati PIDs nastartovanych casti) nebo vrati chybovy stav (obvykle protoze BE nebo FE uz bezi - viz Check Before Starting Services).
 Backend listens on https://localhost:8443. Frontend listens on http://localhost:3000.
 Frontend on port 3000 is updated automatically (VITE dev server). 
 Frontend part on port 8443 is NOT updated automatically - to propagate changes to frontend on port 8443, 'publish-frontend-resources' NPM task needs to be ran and backend needs to be restarted. 
@@ -53,7 +55,7 @@ Playwright + playwright-bdd scenarios against a running instance (needs the `exa
 
 ### Check Before Starting Services
 
-**CRITICAL:** Always check if services are already running before starting new processes (`lsof -i :8443`, `lsof -i :3000`, or check IntelliJ Run tool window).
+**CRITICAL:** Always check if services are already running before starting new processes (`lsof -i :8443`, `lsof -i :3000`, or check IntelliJ Run tool window). If `runLocalEnvironment.sh` fails because BE/FE already run, check the PIDs on ports 8443 and 3000 and kill them when they are BE/FE.
 
 ### Design principles
 
@@ -110,11 +112,11 @@ browser_evaluate: async () => {
 
 ### Backend Development
 
-For backend development, use the `backend-developer` agent which always loads the `backend-patterns` skill.
+For backend development, use the `backend-developer` agent.
 
 ### Commit changes to version system (git)
 
-Use git-operator for active git commands - especially when commiting changes to git repository
+Use git-operator for active git commands - especially when commiting changes to git repository. Commit messages follow Conventional Commits (`type(scope): description`).
 
 ## Component-Specific Instructions
 
@@ -128,22 +130,6 @@ Before starting work, check the appropriate CLAUDE.md:
 
 - **Specifications** → Reference `./openspec/` for change proposals
     - Feature specifications and design documents
-
-## Commit Conventions
-
-Follow Conventional Commits format:
-
-```
-<type>(<scope>): <description>
-
-feat(members): add member registration endpoint
-fix(email): correct welcome email template
-test(members): add tests for registration number generation
-docs(api): update authentication examples
-refactor(users): extract password validation to service
-```
-
-**Common types:** feat, fix, test, docs, refactor, chore, perf, style, ci
 
 ## OpenSpec Workflow
 - Always use the openspec skill for creating proposals. Do not write proposals manually. Follow the skill's directory naming conventions.

@@ -45,7 +45,7 @@ A target is a `TargetRef(TargetType type, UUID id)` (`TargetRef.member(id)`, `Ta
 `RelationshipSource` beans). The snapshot is carried by the authentication: the resource server builds a new
 `KlabisJwtAuthenticationToken` per request, and the token holds a memoized supplier that calls
 `AuthorizationSnapshotLoader.loadFor(userId)` on the first authorization question. Every later decision of
-the request reads the same instance — one permission set per request, no request-scoped bean.
+the request reads the same instance — one permission set per request, no request-scoped bean. The converter bean resolves the loader through an `ObjectProvider`, because `@WebMvcTest` slices have no permission tables.
 `AuthorizationSnapshotProvider.current()` just reads the snapshot from the current authentication.
 
 - Access tokens of users carry **no** `authorities` claim. `KlabisJwtAuthenticationToken.getAuthorities()`

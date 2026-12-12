@@ -15,11 +15,12 @@ Test levels, mocking rules and per-layer conventions. Controller tests (`@<Modul
 
 Each behaviour is tested **once, at the lowest level that can verify it**.
 
-| Level | Scope | Backend | Frontend |
-|-------|-------|---------|----------|
-| Unit | Confined to one module, with or without Spring | domain/service tests (no Spring), `@DataJdbcTest`, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` | component, hook and util tests |
-| Integration | Backend: real application/domain logic of >1 module. Frontend: Page tests | `@CrossModuleTest`, `@KlabisModuleTest` with business modules in `extraIncludes` / `ALL_DEPENDENCIES` | page tests |
-| End-to-end | Backend + frontend together | — | playwright-bdd scenarios in `frontend/e2e` |
+| Level | Scope | Backend |
+|-------|-------|---------|
+| Unit | Confined to one module, with or without Spring | domain/service tests (no Spring), `@DataJdbcTest`, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` |
+| Integration | Real application/domain logic of >1 module | `@CrossModuleTest`, `@KlabisModuleTest` with business modules in `extraIncludes` / `ALL_DEPENDENCIES` |
+
+Frontend and end-to-end levels: `.claude/rules/frontend-tests.md`.
 
 Rules:
 - **Test only public entry points.** A test calls an entry point of its layer: aggregate or value object, primary port (service), repository adapter, controller (REST API), listener. Converters, mappers, mementos and other internal helpers get no dedicated test; they are verified through the entry point that uses them (request/response mapping in the `@<Module>WebMvcTest`, persistence round-trip in the repository test). Tests must survive replacing such a class.
@@ -97,6 +98,7 @@ class MemberRegistrationIntegrationTest { … }
         type = TargetType.MEMBER, ids = {"<member uuid>"}))                // grants over specific targets
 ```
 
+- Owner access is a self-grant: a test of a user acting on their own data needs `memberId` plus a `targetGrants` entry over that member.
 - The annotation builds a `KlabisJwtAuthenticationToken` with a fixed `AuthorizationSnapshot`, so slice tests never touch the permission tables. Defaults: random `userId`, no member, username `ZBM8001`.
 - The test snapshot does not filter: a `targetGrants` authority must be one with `GrantForm.SPECIFIC` in a real deployment.
 - To build a token by hand, use `KlabisAuthenticationFactory.createAuthenticationToken(JwtParams[, AuthorizationSnapshot])`. Never build a `Jwt` and a converter yourself.
@@ -118,4 +120,5 @@ class MemberRegistrationIntegrationTest { … }
 | Asserting published domain events | `@RecordApplicationEvents` + `ApplicationEvents`, not a custom `@EventListener` bean (an `@Import` on the class splits the context cache key) |
 | Domain events not fired in `@CrossModuleTest` | Add the `SyncTaskExecutor` `@TestConfiguration` |
 | Tests interfere with each other in H2 | `@CleanupTestData` or `@Sql(statements = "DELETE FROM ...")` |
+| `@DataJdbcTest` slice fails on a missing `Clock` | `ClockConfiguration` is registered by an auto-configuration `.imports` file in test resources; do not `@Import` it per test |
 | Link authorization (`klabisLinkTo`/`klabisAfford`) depends on test order | `HalFormsSupportInstanceTestExecutionListener` binds the static `HalFormsSupport` instance per test method; it is `null` outside the method (so `@BeforeAll` fails fast). Plain unit tests get an instance from the auto-detected `PlainHalFormsSupportExtension`. A class declaring `@TestExecutionListeners` must use `MERGE`. |

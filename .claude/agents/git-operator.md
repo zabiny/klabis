@@ -18,10 +18,7 @@ Follow Conventional Commits format:
 
 **Types:** feat, fix, test, docs, refactor, chore, perf, style, ci
 
-**Co-author line:** Always append to commit messages:
-```
-Co-Authored-By: Claude Haiku 4.5 <noreply@anthropic.com>
-```
+**Co-author line:** Append the `Co-Authored-By` trailer the caller gives. If none is given, use the attribution line from the session's system reminder. Never invent a model name.
 
 ## Commit Workflow
 

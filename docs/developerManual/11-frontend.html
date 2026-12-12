@@ -500,12 +500,12 @@ getEnumLabel('memberStatus', 'ACTIVE')                     // "Aktivní"</code><
     <thead><tr><th>Port</th><th>Použití</th></tr></thead>
     <tbody>
         <tr><td><code>3000</code></td><td><strong>Vždy</strong> používejte pro vývoj a Playwright testy. Vite HMR auto-reload.</td></tr>
-        <tr><td><code>8443</code></td><td>Backend + statický bundle (poslední <code>npm run refresh-backend-server-resources</code>). HMR neexistuje.</td></tr>
+        <tr><td><code>8443</code></td><td>Backend + statický bundle (poslední <code>npm run publish-frontend-resources</code>). HMR neexistuje.</td></tr>
     </tbody>
 </table>
 
 <aside class="note warn">
-    Před commitem frontend změn vždy spusťte <code>npm run refresh-backend-server-resources</code> —
+    Před commitem frontend změn vždy spusťte <code>npm run publish-frontend-resources</code> —
     publikuje nový bundle do <code>backend/src/main/resources/static/</code>. Skript napřed pustí
     testy a buildí jen pokud projdou.
 </aside>

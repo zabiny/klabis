@@ -4,7 +4,7 @@ Binding sources for test levels and mocking — read them first, do not restate 
 
 - `.claude/skills/backend-patterns/references/testing-guide.md` — levels, "mock only boundaries", "higher levels don't repeat lower levels"
 - `.claude/skills/backend-patterns/references/testing-webmvc.md` — what a `@<Module>WebMvcTest` slice verifies
-- `frontend/CLAUDE.md`, section **Testing** — frontend levels and rules
+- `.claude/rules/frontend-tests.md` — frontend levels and rules (mocking boundaries)
 - `frontend/e2e/README.md` — E2E rules, "Not automated" header
 
 ## Contents
@@ -16,11 +16,7 @@ Binding sources for test levels and mocking — read them first, do not restate 
 
 ## Layers and Cost Order
 
-| Layer | Backend | Frontend |
-|-------|---------|----------|
-| Unit | plain JUnit/Mockito, `@DataJdbcTest`, `@<Module>WebMvcTest`, single-module `@KlabisModuleTest` | component, hook, util tests |
-| Integration | `@CrossModuleTest`, `@KlabisModuleTest` with business modules in `extraIncludes` / `ALL_DEPENDENCIES` | page tests (`frontend/src/pages/**`) |
-| E2E | — | playwright-bdd scenarios (`frontend/e2e`) |
+Levels per stack: backend `testing-guide.md` (Test Levels), frontend `.claude/rules/frontend-tests.md` (unit, page tests in `frontend/src/pages/**`, E2E in `frontend/e2e`).
 
 Cost order inside the backend unit layer: plain JUnit/Mockito < `@DataJdbcTest` < `@<Module>WebMvcTest` < `@KlabisModuleTest` < `@SpringBootTest`.
 
@@ -52,7 +48,7 @@ Never propose a move that needs mocking a class of the module under test, a new 
 Mark as suspicious a test that:
 
 - tests a method that is not a public entry point of its layer (aggregate/primary port/controller/component API), or a dedicated test of an internal class (converter, mapper, memento, package-private helper) — fold its assertions into the entry-point test,
-- mocks anything other than `@PrimaryPort` / `@SecondaryPort` (backend) or the boundaries listed in `frontend/CLAUDE.md` (frontend),
+- mocks anything other than `@PrimaryPort` / `@SecondaryPort` (backend) or the boundaries listed in `.claude/rules/frontend-tests.md` (frontend),
 - mocks a class of its own module (domain object, domain service, mapper, converter, helper) or its own child component/hook,
 - mocks data objects — entities, value objects, DTOs, mementos,
 - mocks more than 3 collaborators,

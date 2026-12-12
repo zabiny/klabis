@@ -39,6 +39,7 @@ In collections (`GET /members`), each item is evaluated independently — a user
 - Class-level `@HandleAuthorizationDenied(handlerClass = NullDeniedHandler.class)` sets default deny behavior
 - Per-field override with `@HandleAuthorizationDenied(handlerClass = MaskDeniedHandler.class)` for masked fields
 - `@HasAuthority({...})` lists authorities of which any one suffices; `@PreAuthorize` on a field or record component is **not** supported
+- A record component annotation with `@Target(METHOD)` propagates to the accessor method (JLS §8.10.1)
 - Never read these annotations yourself — `AuthorizationArchitectureTest` fails the build; ask the evaluator
 
 ## Field-Level Authorization on Request DTOs (PATCH)
