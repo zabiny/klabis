@@ -28,6 +28,9 @@ class AccommodationListService implements AccommodationListPort {
     @Override
     public AccommodationList getAccommodationList(@NonNull EventId eventId) {
         Event event = eventManagement.getEvent(eventId, false);
+        if (!event.isSharedAccommodationEnabled()) {
+            throw AccommodationListAccessDeniedException.sharedAccommodationNotOffered();
+        }
 
         List<EventRegistration> registrations = event.getRegistrations().stream()
                 .filter(registration -> !registration.isExcused())

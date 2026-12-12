@@ -1,17 +1,16 @@
 package com.klabis.events.application;
 
 import com.klabis.events.EventTestDataBuilder;
+import com.klabis.events.EventTypeId;
+import com.klabis.events.application.AttendanceOverviewQuery.Column;
+import com.klabis.events.application.AttendanceOverviewQuery.Criteria;
+import com.klabis.events.application.AttendanceOverviewQuery.Order;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.SiCardNumber;
-import com.klabis.events.EventTypeId;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers;
-import com.klabis.events.application.AttendanceOverviewQuery.Column;
-import com.klabis.events.application.AttendanceOverviewQuery.Criteria;
-import com.klabis.events.application.AttendanceOverviewQuery.Order;
-import org.mockito.ArgumentCaptor;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -20,26 +19,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.time.*;
+import java.util.*;
 
 import static com.klabis.events.EventTestDataBuilder.aRegistration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -85,8 +74,8 @@ class AttendanceOverviewQueryTest {
     }
 
     private void eventsOfYear(Event... events) {
-        when(eventManagement.listEvents(any(EventFilter.class), eq(Pageable.unpaged()), any(), any()))
-                .thenReturn(new PageImpl<>(List.of(events)));
+        when(eventManagement.listAllEvents(any(EventFilter.class)))
+                .thenReturn(List.of(events));
     }
 
     private void activeMembers(MemberDto... active) {
@@ -148,7 +137,7 @@ class AttendanceOverviewQueryTest {
         query.forYear(new Criteria(2026, null, null, null));
 
         ArgumentCaptor<EventFilter> filter = ArgumentCaptor.forClass(EventFilter.class);
-        verify(eventManagement).listEvents(filter.capture(), eq(Pageable.unpaged()), any(), any());
+        verify(eventManagement).listAllEvents(filter.capture());
         assertThat(filter.getValue().dateFrom()).isEqualTo(LocalDate.of(2026, 1, 1));
         assertThat(filter.getValue().dateTo()).isEqualTo(LocalDate.of(2026, 6, 15));
     }
@@ -231,7 +220,7 @@ class AttendanceOverviewQueryTest {
         query.forYear(new Criteria(2026, trainingType, null, null));
 
         ArgumentCaptor<EventFilter> filter = ArgumentCaptor.forClass(EventFilter.class);
-        verify(eventManagement).listEvents(filter.capture(), eq(Pageable.unpaged()), any(), any());
+        verify(eventManagement).listAllEvents(filter.capture());
         assertThat(filter.getValue().eventTypeIds()).containsExactly(trainingType);
     }
 

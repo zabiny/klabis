@@ -1,16 +1,17 @@
 package com.klabis.events.application;
 
-import java.time.LocalDateTime;
-import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetType;
+import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.tagging.TagId;
-import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.users.Authority;
 import com.klabis.events.EventId;
+import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.*;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
@@ -29,21 +30,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
-import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.time.LocalDateTime;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for EventManagementPort.
@@ -586,6 +580,69 @@ class EventManagementServiceTest {
     @DisplayName("listEvents() method")
     class ListEventsMethod {
 
+        private void callerIsManager() {
+            when(authorizationEvaluator.has(Authority.EVENTS_MANAGE)).thenReturn(true);
+        }
+
+        @Test
+        @DisplayName("registeredByMe restricts the filter to the caller's registrations")
+        void shouldRestrictToCallerRegistrations() {
+            Pageable pageable = PageRequest.of(0, 10);
+            MemberId caller = new MemberId(UUID.randomUUID());
+            callerIsManager();
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
+
+            service.listEvents(EventFilter.all(), true, false, pageable, caller);
+
+            verify(eventRepository).findAll(EventFilter.all().withRegisteredBy(caller), pageable);
+        }
+
+        @Test
+        @DisplayName("notRegisteredByMe restricts the filter to events the caller is not registered for")
+        void shouldRestrictToEventsWithoutCallerRegistration() {
+            Pageable pageable = PageRequest.of(0, 10);
+            MemberId caller = new MemberId(UUID.randomUUID());
+            callerIsManager();
+            when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
+
+            service.listEvents(EventFilter.all(), false, true, pageable, caller);
+
+            verify(eventRepository).findAll(EventFilter.all().withNotRegisteredBy(caller), pageable);
+        }
+
+        @Test
+        @DisplayName("a caller without a member profile asking for registeredByMe gets an empty page without a query")
+        void shouldReturnEmptyPageForNonMemberAskingRegisteredByMe() {
+            Pageable pageable = PageRequest.of(0, 10);
+
+            Page<Event> result = service.listEvents(EventFilter.all(), true, false, pageable, null);
+
+            assertThat(result).isEmpty();
+            assertThat(result.getPageable()).isEqualTo(pageable);
+            verifyNoInteractions(eventRepository);
+        }
+
+        @Test
+        @DisplayName("a caller without a member profile asking for notRegisteredByMe gets an empty page without a query")
+        void shouldReturnEmptyPageForNonMemberAskingNotRegisteredByMe() {
+            Pageable pageable = PageRequest.of(0, 10);
+
+            Page<Event> result = service.listEvents(EventFilter.all(), false, true, pageable, null);
+
+            assertThat(result).isEmpty();
+            verifyNoInteractions(eventRepository);
+        }
+
+        @Test
+        @DisplayName("listAllEvents ignores the caller's draft and cancelled visibility")
+        void shouldListAllEventsUnrestricted() {
+            Event event = EventTestDataBuilder.anEvent().build();
+            when(eventRepository.findAll(EventFilter.all(), Pageable.unpaged())).thenReturn(new PageImpl<>(List.of(event)));
+
+            assertThat(service.listAllEvents(EventFilter.all())).containsExactly(event);
+            verifyNoInteractions(authorizationEvaluator);
+        }
+
         @Test
         @FixedApplicationClock("2025-02-01T10:00:00Z")
         @DisplayName("deadlineWithin is resolved against today into an absolute range")
@@ -593,7 +650,9 @@ class EventManagementServiceTest {
             Pageable pageable = PageRequest.of(0, 10);
             when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
 
-            service.listEvents(EventFilter.all().withDeadlineWithin(java.time.Period.ofDays(7)), pageable, DraftVisibility.all(), null);
+            callerIsManager();
+
+            service.listEvents(EventFilter.all().withDeadlineWithin(java.time.Period.ofDays(7)), false, false, pageable, null);
 
             ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
             verify(eventRepository).findAll(captor.capture(), eq(pageable));
@@ -611,7 +670,9 @@ class EventManagementServiceTest {
             when(taggingPort.objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(taggedEvent));
             when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
 
-            service.listEvents(EventFilter.all().withTag(tag), pageable, DraftVisibility.all(), null);
+            callerIsManager();
+
+            service.listEvents(EventFilter.all().withTag(tag), false, false, pageable, null);
 
             ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
             verify(eventRepository).findAll(captor.capture(), eq(pageable));
@@ -630,7 +691,9 @@ class EventManagementServiceTest {
                             : new PageImpl<>(List.of(Event.create(EventCreateEventBuilder.builder()
                             .name("E").eventDate(LocalDate.of(2026, 6, 1)).location("L").organizer("OOB").build()))));
 
-            Page<Event> result = service.listEvents(EventFilter.all().withTag(unknown), pageable, DraftVisibility.all(), null);
+            callerIsManager();
+
+            Page<Event> result = service.listEvents(EventFilter.all().withTag(unknown), false, false, pageable, null);
 
             assertThat(result).isEmpty();
         }
@@ -644,7 +707,7 @@ class EventManagementServiceTest {
             when(taggingPort.objectsTaggedWithAny(Set.of(tag), TaggableType.EVENT)).thenReturn(Set.of(taggedEvent));
             when(eventRepository.findAll(any(EventFilter.class), eq(pageable))).thenReturn(Page.empty(pageable));
 
-            service.listEvents(EventFilter.all().withTag(tag), pageable, DraftVisibility.only(Set.of()), null);
+            service.listEvents(EventFilter.all().withTag(tag), false, false, pageable, null);
 
             ArgumentCaptor<EventFilter> captor = ArgumentCaptor.forClass(EventFilter.class);
             verify(eventRepository).findAll(captor.capture(), eq(pageable));
@@ -667,7 +730,9 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(EventFilter.all(), pageable)).thenReturn(eventPage);
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.all(), pageable, DraftVisibility.all(), null);
+            callerIsManager();
+
+            Page<Event> result = service.listEvents(EventFilter.all(), false, false, pageable, null);
 
             // Then
             assertThat(result.getContent()).hasSize(2);
@@ -690,7 +755,7 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(expectedFilter, pageable)).thenReturn(eventPage);
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.all(), pageable, DraftVisibility.only(Set.of()), null);
+            Page<Event> result = service.listEvents(EventFilter.all(), false, false, pageable, null);
 
             // Then
             assertThat(result.getContent()).hasSize(1);
@@ -706,7 +771,7 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(expectedFilter, pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.DRAFT), pageable, DraftVisibility.only(Set.of()), null);
+            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.DRAFT), false, false, pageable, null);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -726,7 +791,9 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(EventFilter.byStatus(EventStatus.DRAFT), pageable)).thenReturn(eventPage);
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.DRAFT), pageable, DraftVisibility.all(), null);
+            callerIsManager();
+
+            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.DRAFT), false, false, pageable, null);
 
             // Then
             assertThat(result.getContent()).hasSize(1);
@@ -747,7 +814,7 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(EventFilter.byStatus(EventStatus.ACTIVE).withDraftsLimitedTo(Set.of()), pageable)).thenReturn(eventPage);
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.ACTIVE), pageable, DraftVisibility.only(Set.of()), null);
+            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.ACTIVE), false, false, pageable, null);
 
             // Then
             assertThat(result.getContent()).hasSize(1);
@@ -771,7 +838,7 @@ class EventManagementServiceTest {
                     .thenReturn(new PageImpl<>(List.of(cancelledEvent), pageable, 1));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.all(), pageable, DraftVisibility.only(Set.of()), viewer);
+            Page<Event> result = service.listEvents(EventFilter.all(), false, false, pageable, viewer);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -789,7 +856,7 @@ class EventManagementServiceTest {
                     .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.all(), pageable, DraftVisibility.only(Set.of()), null);
+            Page<Event> result = service.listEvents(EventFilter.all(), false, false, pageable, null);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -805,7 +872,7 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(expectedFilter, pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.CANCELLED), pageable, DraftVisibility.only(Set.of()), null);
+            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.CANCELLED), false, false, pageable, null);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -828,7 +895,7 @@ class EventManagementServiceTest {
                     .thenReturn(new PageImpl<>(List.of(cancelledEvent), pageable, 1));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.CANCELLED), pageable, DraftVisibility.only(Set.of()), viewer);
+            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.CANCELLED), false, false, pageable, viewer);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -848,7 +915,10 @@ class EventManagementServiceTest {
                     .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            service.listEvents(EventFilter.all(), pageable, DraftVisibility.only(Set.of(granted)), null);
+            when(authorizationEvaluator.targetIdsOf(Authority.EVENTS_EDIT, TargetType.EVENT))
+                    .thenReturn(Set.of(granted.value()));
+
+            service.listEvents(EventFilter.all(), false, false, pageable, null);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -865,7 +935,9 @@ class EventManagementServiceTest {
                     .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            service.listEvents(requested, pageable, DraftVisibility.all(), viewer);
+            callerIsManager();
+
+            service.listEvents(requested, false, false, pageable, viewer);
 
             // Then
             verify(eventRepository).findAll(requested, pageable);
@@ -881,7 +953,7 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(expectedFilter, pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.DRAFT), pageable, DraftVisibility.only(Set.of()), viewer);
+            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.DRAFT), false, false, pageable, viewer);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -900,7 +972,7 @@ class EventManagementServiceTest {
                     .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            service.listEvents(requested, pageable, DraftVisibility.only(Set.of()), viewer);
+            service.listEvents(requested, false, false, pageable, viewer);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);
@@ -915,7 +987,7 @@ class EventManagementServiceTest {
             when(eventRepository.findAll(expectedFilter, pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
             // When
-            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.DRAFT, EventStatus.CANCELLED), pageable, DraftVisibility.only(Set.of()), null);
+            Page<Event> result = service.listEvents(EventFilter.byStatus(EventStatus.DRAFT, EventStatus.CANCELLED), false, false, pageable, null);
 
             // Then
             verify(eventRepository).findAll(expectedFilter, pageable);

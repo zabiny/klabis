@@ -1,13 +1,18 @@
 package com.klabis.events.application;
 
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.authorization.TargetType;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.users.Authority;
 import com.klabis.events.EventId;
-import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
-import com.klabis.events.domain.*;
+import com.klabis.events.domain.Event;
+import com.klabis.events.domain.EventFilter;
+import com.klabis.events.domain.EventRepository;
+import com.klabis.events.domain.EventStatus;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
@@ -20,9 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.Set;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -168,9 +173,20 @@ public class EventManagementService implements EventManagementPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Event> listEvents(EventFilter filter, Pageable pageable, DraftVisibility draftVisibility, MemberId viewerMemberId) {
-        EventFilter resolved = resolveTag(filter).resolveDeadlineWithin(LocalDate.now(clock));
-        if (!(draftVisibility instanceof DraftVisibility.Only(Set<EventId> draftIds))) {
+    public Page<Event> listEvents(EventFilter filter, boolean registeredByMe, boolean notRegisteredByMe,
+                                  Pageable pageable, MemberId viewerMemberId) {
+        if ((registeredByMe || notRegisteredByMe) && viewerMemberId == null) {
+            return Page.empty(pageable);
+        }
+        EventFilter requested = filter;
+        if (registeredByMe) {
+            requested = requested.withRegisteredBy(viewerMemberId);
+        }
+        if (notRegisteredByMe) {
+            requested = requested.withNotRegisteredBy(viewerMemberId);
+        }
+        EventFilter resolved = resolveTag(requested).resolveDeadlineWithin(LocalDate.now(clock));
+        if (!(draftVisibilityOfCaller() instanceof DraftVisibility.Only(Set<EventId> draftIds))) {
             return eventRepository.findAll(resolved, pageable);
         }
         EventFilter visible = resolved.withDraftsLimitedTo(draftIds);
@@ -178,6 +194,22 @@ public class EventManagementService implements EventManagementPort {
                 ? visible.withExcludedStatus(EventStatus.CANCELLED)
                 : visible.withCancelledVisibleTo(viewerMemberId);
         return eventRepository.findAll(visible, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Event> listAllEvents(EventFilter filter) {
+        return eventRepository.findAll(resolveTag(filter).resolveDeadlineWithin(LocalDate.now(clock)), Pageable.unpaged())
+                .getContent();
+    }
+
+    private DraftVisibility draftVisibilityOfCaller() {
+        if (authorizationEvaluator.has(Authority.EVENTS_MANAGE)) {
+            return DraftVisibility.all();
+        }
+        return DraftVisibility.only(authorizationEvaluator.targetIdsOf(Authority.EVENTS_EDIT, TargetType.EVENT).stream()
+                .map(EventId::new)
+                .collect(Collectors.toUnmodifiableSet()));
     }
 
     private EventFilter resolveTag(EventFilter filter) {

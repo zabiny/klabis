@@ -2,30 +2,19 @@ package com.klabis.events.application;
 
 import com.klabis.common.text.CzechCollation;
 import com.klabis.events.EventTypeId;
-import com.klabis.events.domain.Event;
-import com.klabis.events.domain.EventFilter;
-import com.klabis.events.domain.EventRegistration;
-import com.klabis.events.domain.EventStatus;
-import com.klabis.events.domain.ParticipationState;
+import com.klabis.events.domain.*;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -102,7 +91,7 @@ public class AttendanceOverviewQuery {
         }
 
         List<Event> counted = eventManagement
-                .listEvents(eventFilter, Pageable.unpaged(), DraftVisibility.all(), null)
+                .listAllEvents(eventFilter)
                 .stream()
                 .filter(event -> event.getStatus() != EventStatus.CANCELLED)
                 .toList();

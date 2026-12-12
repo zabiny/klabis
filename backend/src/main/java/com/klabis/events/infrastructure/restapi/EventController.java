@@ -2,20 +2,15 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
-import com.klabis.common.authorization.TargetType;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.security.KlabisJwtAuthenticationToken;
-import com.klabis.common.ui.*;
-import com.klabis.common.users.ActingUser;
-import com.klabis.common.users.Authority;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
-import com.klabis.common.tagging.infrastructure.restapi.ChangeTagsRequest;
-import com.klabis.common.tagging.infrastructure.restapi.TagDtos;
-import com.klabis.common.tagging.infrastructure.restapi.TagSelectionResponse;
-import com.klabis.common.tagging.infrastructure.restapi.TagsApi;
-import com.klabis.common.tagging.infrastructure.restapi.TaggableObjectTypeParam;
+import com.klabis.common.tagging.infrastructure.restapi.*;
+import com.klabis.common.ui.*;
+import com.klabis.common.users.ActingUser;
+import com.klabis.common.users.Authority;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.application.*;
@@ -27,10 +22,9 @@ import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.members.infrastructure.restapi.MembersApi;
-import com.klabis.events.application.OrisEventRegistrationDiscoveryPort;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncPairing;
-import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncTarget;
 import com.klabis.sync.infrastructure.restapi.SyncLinks;
 import jakarta.annotation.Nullable;
@@ -38,7 +32,6 @@ import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -57,7 +50,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.*;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
@@ -202,50 +194,38 @@ public class EventController implements EventsApi {
 
         Period deadlinePeriod = deadlineWithin != null ? Period.parse(deadlineWithin) : null;
 
-        EventFilter filter = buildFilter(status, q, organizer, coordinator, registeredBy, dateFrom, dateTo, deadlinePeriod, notRegisteredBy, eventTypeId, currentUser);
-        if (filter == null) {
-            Page<Event> empty = new PageImpl<>(List.of(), pageable, 0);
-            HalResponseContext.setDomainList(List.of());
-            return ResponseEntity.ok(empty.map(e -> conversionService.convert(e, EventSummaryDto.class)));
-        }
-        Page<Event> page = eventManagementService.listEvents(filter.withTag(tag == null ? null : new TagId(tag)), pageable,
-                draftVisibilityOfCaller(), currentUser.memberId());
+        EventFilter filter = buildFilter(status, q, organizer, coordinator, dateFrom, dateTo, deadlinePeriod, eventTypeId);
+        Page<Event> page = eventManagementService.listEvents(filter.withTag(tag == null ? null : new TagId(tag)),
+                isMe("registeredBy", registeredBy), isMe("notRegisteredBy", notRegisteredBy), pageable,
+                currentUser.memberId());
 
         HalResponseContext.setDomainList(page.getContent());
         return ResponseEntity.ok(page.map(e -> conversionService.convert(e, EventSummaryDto.class)));
     }
 
-    private DraftVisibility draftVisibilityOfCaller() {
-        if (authorizationEvaluator.has(Authority.EVENTS_MANAGE)) {
-            return DraftVisibility.all();
+    /**
+     * @throws IllegalArgumentException when the value is anything other than {@code "me"}, which propagates to HTTP 400.
+     */
+    private static boolean isMe(String parameter, String value) {
+        if (value == null) {
+            return false;
         }
-        return DraftVisibility.only(authorizationEvaluator.targetIdsOf(Authority.EVENTS_EDIT, TargetType.EVENT).stream()
-                .map(EventId::new)
-                .collect(Collectors.toUnmodifiableSet()));
+        if (!"me".equals(value)) {
+            throw new IllegalArgumentException(
+                    "Unsupported " + parameter + " value: '" + value + "'. Only 'me' is currently accepted.");
+        }
+        return true;
     }
 
-    /**
-     * Builds an {@link EventFilter} from the query parameters received by {@code listEvents}.
-     * Returns {@code null} when the request implies an empty result without querying the
-     * repository — specifically when {@code registeredBy=me} or {@code notRegisteredBy=me}
-     * is requested but the current user has no member profile (silent no-op per design decision).
-     *
-     * @throws IllegalArgumentException when {@code registeredBy} or {@code notRegisteredBy}
-     *         has an unsupported value (anything other than {@code "me"}), which propagates to HTTP 400.
-     */
-    @Nullable
     private EventFilter buildFilter(
             EventStatus status,
             String q,
             String organizer,
             UUID coordinator,
-            String registeredBy,
             LocalDate dateFrom,
             LocalDate dateTo,
             Period deadlineWithin,
-            String notRegisteredBy,
-            List<UUID> eventTypeId,
-            CurrentUserData currentUser) {
+            List<UUID> eventTypeId) {
 
         EventFilter filter = status != null ? EventFilter.byStatus(toDomainStatus(status)) : EventFilter.all();
 
@@ -267,28 +247,6 @@ public class EventController implements EventsApi {
 
         if (deadlineWithin != null) {
             filter = filter.withDeadlineWithin(deadlineWithin);
-        }
-
-        if (registeredBy != null) {
-            if (!"me".equals(registeredBy)) {
-                throw new IllegalArgumentException(
-                        "Unsupported registeredBy value: '" + registeredBy + "'. Only 'me' is currently accepted.");
-            }
-            if (!currentUser.isMember()) {
-                return null;
-            }
-            filter = filter.withRegisteredBy(currentUser.memberId());
-        }
-
-        if (notRegisteredBy != null) {
-            if (!"me".equals(notRegisteredBy)) {
-                throw new IllegalArgumentException(
-                        "Unsupported notRegisteredBy value: '" + notRegisteredBy + "'. Only 'me' is currently accepted.");
-            }
-            if (!currentUser.isMember()) {
-                return null;
-            }
-            filter = filter.withNotRegisteredBy(currentUser.memberId());
         }
 
         if (eventTypeId != null && !eventTypeId.isEmpty()) {
@@ -368,7 +326,7 @@ public class EventController implements EventsApi {
             @PathVariable UUID eventId) {
 
         EventId id = new EventId(eventId);
-        loadAuthorizedEventForAccommodation(id);
+        requireAccommodationListAccess(id);
         AccommodationList accommodationList = accommodationListService.getAccommodationList(id);
         List<AccommodationListItemDto> items = toAccommodationListItems(accommodationList);
 
@@ -382,7 +340,7 @@ public class EventController implements EventsApi {
             @PathVariable UUID eventId) {
 
         EventId id = new EventId(eventId);
-        loadAuthorizedEventForAccommodation(id);
+        requireAccommodationListAccess(id);
         AccommodationList accommodationList = accommodationListService.getAccommodationList(id);
         List<AccommodationListItemDto> items = toAccommodationListItems(accommodationList);
         byte[] csv = csvRenderer.renderToBytes(items);
@@ -421,7 +379,7 @@ public class EventController implements EventsApi {
     @GetMapping(value = EventsApi.PATH_GET_TRANSPORT_LIST, produces = {MediaTypes.HAL_FORMS_JSON_VALUE, "application/problem+json"})
     @Override
     public ResponseEntity<TransportListDto> getTransportList(@PathVariable UUID eventId) {
-        requireTransportListAccess(new EventId(eventId));
+        requireOverviewAccess(eventId);
 
         TransportList transportList = transportListService.getTransportList(new EventId(eventId));
 
@@ -431,7 +389,7 @@ public class EventController implements EventsApi {
 
     @GetMapping(value = "/api/events/{eventId}/transport-list", produces = "text/csv")
     public ResponseEntity<byte[]> getTransportListAsCsv(@PathVariable UUID eventId) {
-        requireTransportListAccess(new EventId(eventId));
+        requireOverviewAccess(eventId);
 
         TransportList transportList = transportListService.getTransportList(new EventId(eventId));
         byte[] csv = transportListCsvRenderer.renderToBytes(toTransportListDto(transportList).rows());
@@ -451,13 +409,6 @@ public class EventController implements EventsApi {
         if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, eventId)) {
             throw new AccessDeniedException(
                     "Event lists require EVENTS:REGISTER_MEMBER authority or being the event coordinator");
-        }
-    }
-
-    private void requireTransportListAccess(EventId eventId) {
-        requireOverviewAccess(eventId.value());
-        if (!eventManagementService.getEvent(eventId, false).isSharedTransportEnabled()) {
-            throw new AccessDeniedException("Transport list is available only when the event offers shared transport");
         }
     }
 
@@ -490,15 +441,10 @@ public class EventController implements EventsApi {
                 .build();
     }
 
-    private Event loadAuthorizedEventForAccommodation(EventId eventId) {
-        Event event = eventManagementService.getEvent(eventId, false);
-        if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value())) {
+    private void requireAccommodationListAccess(EventId eventId) {
+        if (!EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, eventId.value())) {
             throw AccommodationListAccessDeniedException.callerNotPermitted();
         }
-        if (!event.isSharedAccommodationEnabled()) {
-            throw AccommodationListAccessDeniedException.sharedAccommodationNotOffered();
-        }
-        return event;
     }
 
     private static List<AccommodationListItemDto> toAccommodationListItems(AccommodationList accommodationList) {

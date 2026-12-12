@@ -1,11 +1,11 @@
-package com.klabis.events.infrastructure.restapi;
+package com.klabis.events.application;
 
 import com.klabis.common.exceptions.AuthorizationException;
 import com.klabis.common.exceptions.UserFacingError;
 
 import java.util.Set;
 
-class AccommodationListAccessDeniedException extends AuthorizationException implements UserFacingError {
+public class AccommodationListAccessDeniedException extends AuthorizationException implements UserFacingError {
 
     private static final String CALLER_NOT_PERMITTED = "accommodation-list-access-denied";
     private static final String SHARED_ACCOMMODATION_NOT_OFFERED = "shared-accommodation-not-offered";
@@ -17,13 +17,13 @@ class AccommodationListAccessDeniedException extends AuthorizationException impl
         this.errorType = errorType;
     }
 
-    static AccommodationListAccessDeniedException callerNotPermitted() {
+    public static AccommodationListAccessDeniedException callerNotPermitted() {
         return new AccommodationListAccessDeniedException(
                 "Access to accommodation list requires EVENTS:REGISTER_MEMBER authority or being the event coordinator",
                 CALLER_NOT_PERMITTED);
     }
 
-    static AccommodationListAccessDeniedException sharedAccommodationNotOffered() {
+    public static AccommodationListAccessDeniedException sharedAccommodationNotOffered() {
         return new AccommodationListAccessDeniedException(
                 "Accommodation list is available only when the event offers shared accommodation",
                 SHARED_ACCOMMODATION_NOT_OFFERED);

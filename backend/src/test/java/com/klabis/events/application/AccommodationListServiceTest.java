@@ -16,7 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -127,6 +126,17 @@ class AccommodationListServiceTest {
         when(eventManagement.getEvent(eventId, false)).thenThrow(new EventNotFoundException(eventId));
 
         assertThatThrownBy(() -> service.getAccommodationList(eventId)).isInstanceOf(EventNotFoundException.class);
+        verifyNoInteractions(members);
+    }
+
+    @Test
+    @DisplayName("is refused when the event does not offer shared accommodation")
+    void refusedWithoutOffer() {
+        EventId eventId = stubEvent(EventTestDataBuilder.anEvent().withSharedAccommodationEnabled(false).buildPublished());
+
+        assertThatThrownBy(() -> service.getAccommodationList(eventId))
+                .isInstanceOfSatisfying(AccommodationListAccessDeniedException.class,
+                        e -> assertThat(e.errorType()).isEqualTo("shared-accommodation-not-offered"));
         verifyNoInteractions(members);
     }
 }

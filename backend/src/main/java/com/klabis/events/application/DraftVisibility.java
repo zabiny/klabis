@@ -4,7 +4,7 @@ import com.klabis.events.EventId;
 
 import java.util.Set;
 
-public sealed interface DraftVisibility {
+sealed interface DraftVisibility {
 
     static DraftVisibility all() {
         return All.INSTANCE;
