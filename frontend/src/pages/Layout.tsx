@@ -129,6 +129,11 @@ const Layout = () => {
                         </NavLink>
                     </div>
 
+                    {/* Middle: application time (time travel) */}
+                    <div className="flex flex-1 min-w-0 justify-center px-2">
+                        <TimeTravelIndicator/>
+                    </div>
+
                     {/* Right side: User info, theme, admin, logout */}
                     <div className="flex items-center gap-2 sm:gap-3">
                         {/* User name/info */}
@@ -157,8 +162,6 @@ const Layout = () => {
                                 </span>
                             )
                         )}
-
-                        <TimeTravelIndicator/>
 
                         {notificationFeedHref && <NotificationBell/>}
 
