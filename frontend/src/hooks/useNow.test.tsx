@@ -4,7 +4,7 @@ import React, {type ReactNode} from 'react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {ApplicationTimeProvider} from '../contexts/ApplicationTimeProvider';
 import {createTestQueryClient, stubFetch} from '../__mocks__/halDialogTest';
-import {useNow, useTodayIso} from './useNow';
+import {TIME_TRAVEL_REFRESH_MS, useNow, useTodayIso} from './useNow';
 
 vi.mock('../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
@@ -51,6 +51,21 @@ describe('useNow', () => {
             expect(result.current.getTime()).toBeLessThanOrEqual(Date.now());
             expect(calledUrls(fetchMock).some(url => url.includes('time-travel'))).toBe(false);
         });
+
+        it('does not poll the time-travel resource', async () => {
+            vi.useFakeTimers({shouldAdvanceTime: true});
+            const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            const fetchMock = mockApi({_links: {self: {href: '/api'}}});
+            renderHook(() => useNow(), {wrapper: createWrapper()});
+            await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+            const callsBefore = fetchMock.mock.calls.length;
+
+            await vi.advanceTimersByTimeAsync(TIME_TRAVEL_REFRESH_MS * 2);
+
+            expect(fetchMock.mock.calls.length).toBe(callsBefore);
+            expect(consoleError).not.toHaveBeenCalled();
+            consoleError.mockRestore();
+        });
     });
 
     describe('with the timeTravel root link', () => {
@@ -83,6 +98,21 @@ describe('useNow', () => {
             await waitFor(() => expect(screen.getByTestId('a')).toHaveTextContent('2030-05-17'));
             expect(screen.getByTestId('b')).toHaveTextContent('2030-05-17');
             expect(calledUrls(fetchMock).filter(url => url.includes('time-travel'))).toHaveLength(1);
+        });
+
+        it('picks up a time shift made on the server within a minute', async () => {
+            vi.useFakeTimers({shouldAdvanceTime: true});
+            let serverTime = applicationTime;
+            stubFetch(url => url.endsWith('/api/time-travel')
+                ? {applicationTime: serverTime, offset: 'P3D', _links: {self: {href: '/api/time-travel'}}}
+                : root);
+            const {result} = renderHook(() => useNow(), {wrapper: createWrapper()});
+            await waitFor(() => expect(result.current.getFullYear()).toBe(2030));
+
+            serverTime = '2031-05-17T10:00:00Z';
+            await vi.advanceTimersByTimeAsync(TIME_TRAVEL_REFRESH_MS);
+
+            await waitFor(() => expect(result.current.getFullYear()).toBe(2031));
         });
     });
 });

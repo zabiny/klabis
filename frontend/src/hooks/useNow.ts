@@ -5,11 +5,14 @@ import {getTodayIso} from '../utils/dateUtils';
 import {useAuthorizedQuery} from './useAuthorizedFetch';
 import {useRootLinkHref} from './useRootNavigation';
 
-export const TIME_TRAVEL_STALE_MS = 60_000;
+export const TIME_TRAVEL_REFRESH_MS = 60_000;
 
 export function useTimeTravelResource() {
     const {data: href} = useRootLinkHref('timeTravel');
-    const query = useAuthorizedQuery<GetTimeTravelResource>(href, {staleTime: TIME_TRAVEL_STALE_MS});
+    const query = useAuthorizedQuery<GetTimeTravelResource>(href, {
+        staleTime: TIME_TRAVEL_REFRESH_MS,
+        refetchInterval: TIME_TRAVEL_REFRESH_MS,
+    });
     return {href, ...query};
 }
 
