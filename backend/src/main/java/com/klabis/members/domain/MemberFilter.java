@@ -27,6 +27,19 @@ public record MemberFilter(StatusFilter status, String fulltextQuery, boolean in
         this(status, fulltextQuery, incompleteOnly, null, null);
     }
 
+    /**
+     * What a viewer may list: a missing status means active members; whoever cannot manage members sees active
+     * members only and cannot filter by incomplete data.
+     */
+    public static MemberFilter forViewer(StatusFilter requestedStatus, String fulltextQuery, boolean incompleteOnly,
+                                         boolean canManage) {
+        if (!canManage) {
+            return new MemberFilter(StatusFilter.ACTIVE, fulltextQuery, false);
+        }
+        return new MemberFilter(requestedStatus == null ? StatusFilter.ACTIVE : requestedStatus, fulltextQuery,
+                incompleteOnly);
+    }
+
     public static MemberFilter all() {
         return new MemberFilter(StatusFilter.ALL, null, false);
     }

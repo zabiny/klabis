@@ -1,8 +1,5 @@
-package com.klabis.members.infrastructure.orissync;
+package com.klabis.members.application;
 
-import com.klabis.members.application.OrisClubMembers;
-import com.dpolach.api.orisclient.dto.ClubMember;
-import com.dpolach.api.orisclient.dto.ClubMemberBuilder;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,18 +9,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("MemberDiscoveryJob")
-class MemberDiscoveryJobTest {
+@DisplayName("MemberDiscoveryService")
+class MemberDiscoveryServiceTest {
 
     @Mock
     private OrisClubMembers orisClubMembers;
@@ -31,24 +25,24 @@ class MemberDiscoveryJobTest {
     @Mock
     private SynchronizationPort synchronizationPort;
 
-    private MemberDiscoveryJob job;
+    private MemberDiscoveryService service;
 
     @BeforeEach
     void setUp() {
-        job = new MemberDiscoveryJob(orisClubMembers, synchronizationPort);
+        service = new MemberDiscoveryService(orisClubMembers, synchronizationPort);
     }
 
     @Test
     @DisplayName("enrols only ORIS members not already paired, leaving already-discovered ones untouched")
     void enrolsOnlyUndiscoveredMembers() {
-        stubOrisMembers(clubMember(1, "ZBM0001", true), clubMember(2, "ZBM0002", true), clubMember(3, "ZBM0003", true));
+        stubOrisMembers(membership(1, true), membership(2, true), membership(3, true));
         when(synchronizationPort.findByExternalReferences(
                 eq(SyncEntityType.MEMBER), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of(new SyncedEntityReference(
                         new SyncTarget(SyncEntityType.MEMBER, "existing-member-id"),
                         new ExternalReference(ExternalSystem.ORIS, "2"))));
 
-        job.discoverNewMembers();
+        service.discoverNewMembers();
 
         verify(synchronizationPort).pullAndEnroll(
                 SyncEntityType.MEMBER, new ExternalReference(ExternalSystem.ORIS, "1"), null);
@@ -62,14 +56,14 @@ class MemberDiscoveryJobTest {
     @Test
     @DisplayName("enrols nothing when every ORIS member is already paired")
     void enrolsNothingWhenAllMembersAlreadyPaired() {
-        stubOrisMembers(clubMember(1, "ZBM0001", true));
+        stubOrisMembers(membership(1, true));
         when(synchronizationPort.findByExternalReferences(
                 eq(SyncEntityType.MEMBER), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of(new SyncedEntityReference(
                         new SyncTarget(SyncEntityType.MEMBER, "existing-member-id"),
                         new ExternalReference(ExternalSystem.ORIS, "1"))));
 
-        job.discoverNewMembers();
+        service.discoverNewMembers();
 
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
     }
@@ -79,7 +73,7 @@ class MemberDiscoveryJobTest {
     void doesNothingWhenOrisReportsNoMembers() {
         stubOrisMembers();
 
-        job.discoverNewMembers();
+        service.discoverNewMembers();
 
         verify(synchronizationPort, never()).findByExternalReferences(any(), any(), any());
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
@@ -88,12 +82,12 @@ class MemberDiscoveryJobTest {
     @Test
     @DisplayName("never enrols a new member whose ORIS club membership has lapsed")
     void skipsNewMemberWithLapsedMembership() {
-        stubOrisMembers(clubMember(1, "ZBM0001", false), clubMember(2, "ZBM0002", true));
+        stubOrisMembers(membership(1, false), membership(2, true));
         when(synchronizationPort.findByExternalReferences(
                 eq(SyncEntityType.MEMBER), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of());
 
-        job.discoverNewMembers();
+        service.discoverNewMembers();
 
         verify(synchronizationPort, never()).pullAndEnroll(
                 eq(SyncEntityType.MEMBER), eq(new ExternalReference(ExternalSystem.ORIS, "1")), any());
@@ -104,9 +98,9 @@ class MemberDiscoveryJobTest {
     @Test
     @DisplayName("never checks pairing for a lapsed member — the validity filter runs before pairing is even considered")
     void neverChecksPairingForALapsedMember() {
-        stubOrisMembers(clubMember(1, "ZBM0001", false));
+        stubOrisMembers(membership(1, false));
 
-        job.discoverNewMembers();
+        service.discoverNewMembers();
 
         verify(synchronizationPort, never()).findByExternalReferences(any(), any(), any());
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
@@ -115,9 +109,9 @@ class MemberDiscoveryJobTest {
     @Test
     @DisplayName("does nothing and makes no ORIS call when no club key is held")
     void doesNothingWhenNoClubKeyHeld() {
-        when(orisClubMembers.listClubMembers()).thenThrow(new ClubKeyNotSetException());
+        when(orisClubMembers.listMemberships()).thenThrow(new ClubKeyNotSetException());
 
-        job.discoverNewMembers();
+        service.discoverNewMembers();
 
         verify(synchronizationPort, never()).findByExternalReferences(any(), any(), any());
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
@@ -126,7 +120,7 @@ class MemberDiscoveryJobTest {
     @Test
     @DisplayName("one member's enrolment failure does not stop the rest of the run")
     void oneMemberFailureDoesNotStopTheRest() {
-        stubOrisMembers(clubMember(1, "ZBM0001", true), clubMember(2, "ZBM0002", true));
+        stubOrisMembers(membership(1, true), membership(2, true));
         when(synchronizationPort.findByExternalReferences(
                 eq(SyncEntityType.MEMBER), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of());
@@ -134,7 +128,7 @@ class MemberDiscoveryJobTest {
                 eq(SyncEntityType.MEMBER), eq(new ExternalReference(ExternalSystem.ORIS, "1")), any()))
                 .thenThrow(new RuntimeException("boom"));
 
-        job.discoverNewMembers();
+        service.discoverNewMembers();
 
         verify(synchronizationPort).pullAndEnroll(
                 SyncEntityType.MEMBER, new ExternalReference(ExternalSystem.ORIS, "1"), null);
@@ -142,31 +136,11 @@ class MemberDiscoveryJobTest {
                 SyncEntityType.MEMBER, new ExternalReference(ExternalSystem.ORIS, "2"), null);
     }
 
-    private static ClubMember clubMember(int id, String regNum, boolean valid) {
-        return ClubMemberBuilder.builder()
-                .id(id)
-                .regNum(regNum)
-                .valid(valid)
-                .firstName("Jan")
-                .lastName("Novak")
-                .birthday(LocalDate.of(1990, 1, 15))
-                .gender("M")
-                .nationality("CZ")
-                .persNum("900115/0000")
-                .email("jan@example.com")
-                .street("Testovaci 1")
-                .city("Brno")
-                .zip("60000")
-                .country("CZ")
-                .si("0")
-                .build();
+    private static OrisClubMembership membership(int id, boolean valid) {
+        return new OrisClubMembership(String.valueOf(id), valid);
     }
 
-    private void stubOrisMembers(ClubMember... members) {
-        Map<String, ClubMember> byId = new LinkedHashMap<>();
-        for (ClubMember member : members) {
-            byId.put(String.valueOf(member.id()), member);
-        }
-        when(orisClubMembers.listClubMembers()).thenReturn(byId);
+    private void stubOrisMembers(OrisClubMembership... memberships) {
+        when(orisClubMembers.listMemberships()).thenReturn(List.of(memberships));
     }
 }

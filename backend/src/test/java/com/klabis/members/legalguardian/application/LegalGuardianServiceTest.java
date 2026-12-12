@@ -73,7 +73,7 @@ class LegalGuardianServiceTest {
         @Test
         @DisplayName("creates an account with the next EXT login number, with the standard user authorities")
         void createsAccountWithLoginNumber() {
-            when(loginNumberSequence.next()).thenReturn("EXT0008");
+            when(loginNumberSequence.next()).thenReturn(8L);
             when(userService.createUser("EXT0008", Set.of(Authority.MEMBERS_READ, Authority.EVENTS_READ))).thenReturn(USER_ID);
             when(legalGuardianRepository.save(any(LegalGuardian.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -120,7 +120,7 @@ class LegalGuardianServiceTest {
         void acceptsEmailOfMinorMember() {
             when(memberRepository.findAllByEmail("jan@example.com")).thenReturn(List.of(
                     aMemberWithId(UUID.randomUUID()).withDateOfBirth(LocalDate.now().minusYears(10)).build()));
-            when(loginNumberSequence.next()).thenReturn("EXT0001");
+            when(loginNumberSequence.next()).thenReturn(1L);
             when(userService.createUser(anyString(), any())).thenReturn(USER_ID);
             when(legalGuardianRepository.save(any(LegalGuardian.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -202,7 +202,7 @@ class LegalGuardianServiceTest {
         @Test
         @DisplayName("passes chosen guardians through and registers new ones in the same call")
         void resolvesChosenAndNewGuardians() {
-            when(loginNumberSequence.next()).thenReturn("EXT0002");
+            when(loginNumberSequence.next()).thenReturn(2L);
             when(userService.createUser("EXT0002", Set.of(Authority.MEMBERS_READ, Authority.EVENTS_READ))).thenReturn(USER_ID);
             when(legalGuardianRepository.save(any(LegalGuardian.class))).thenAnswer(inv -> inv.getArgument(0));
 

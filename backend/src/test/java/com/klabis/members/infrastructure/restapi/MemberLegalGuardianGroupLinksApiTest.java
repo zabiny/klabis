@@ -7,9 +7,10 @@ import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.MembersWebMvcTest;
+import com.klabis.members.application.EffectiveContact;
+import com.klabis.members.application.MemberDetail;
 import com.klabis.members.application.MemberViewAccess;
 import com.klabis.members.domain.Member;
-import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -31,9 +32,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @MembersWebMvcTest
 class MemberLegalGuardianGroupLinksApiTest extends MemberApiTestBase {
 
-    @Autowired
-    private LegalGuardianGroupPort legalGuardianGroupPort;
-
     private static final String CHILD_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private static final MemberId CHILD = new MemberId(UUID.fromString(CHILD_ID));
     private static final String OTHER_CHILD_ID = "33333333-3333-3333-3333-333333333333";
@@ -47,9 +45,8 @@ class MemberLegalGuardianGroupLinksApiTest extends MemberApiTestBase {
 
     private void givenMember(LocalDate dateOfBirth, LegalGuardianGroup group) {
         Member member = MemberTestDataBuilder.aMemberWithId(CHILD.uuid()).withDateOfBirth(dateOfBirth).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
-        when(legalGuardianGroupPort.findGroupOf(any(MemberId.class))).thenReturn(Optional.ofNullable(group));
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(new MemberDetail(member, group, Set.of(), EffectiveContact.EMPTY));
     }
 
     private ResultActions getChild() throws Exception {

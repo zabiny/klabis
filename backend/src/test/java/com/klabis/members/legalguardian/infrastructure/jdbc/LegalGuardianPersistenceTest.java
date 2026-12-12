@@ -93,10 +93,9 @@ class LegalGuardianPersistenceTest {
     @Test
     @DisplayName("login number series hands out increasing numbers")
     void loginNumberSeriesIncreases() {
-        String first = loginNumberSequence.next();
-        String second = loginNumberSequence.next();
+        long first = loginNumberSequence.next();
+        long second = loginNumberSequence.next();
 
-        assertThat(first).matches("EXT\\d{4}");
-        assertThat(Integer.parseInt(second.substring(3))).isEqualTo(Integer.parseInt(first.substring(3)) + 1);
+        assertThat(second).isEqualTo(first + 1);
     }
 }

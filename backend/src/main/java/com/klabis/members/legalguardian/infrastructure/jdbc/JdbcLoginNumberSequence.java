@@ -5,12 +5,11 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 @SecondaryAdapter
 @Component
 class JdbcLoginNumberSequence implements LoginNumberSequence {
-
-    private static final String PREFIX = "EXT";
-    private static final long MAX_NUMBER = 9999;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -19,11 +18,8 @@ class JdbcLoginNumberSequence implements LoginNumberSequence {
     }
 
     @Override
-    public String next() {
-        Long number = jdbcTemplate.queryForObject("SELECT nextval('members.legal_guardian_login_number_seq')", Long.class);
-        if (number == null || number > MAX_NUMBER) {
-            throw new IllegalStateException("The series of legal guardian login numbers is exhausted");
-        }
-        return "%s%04d".formatted(PREFIX, number);
+    public long next() {
+        return Objects.requireNonNull(
+                jdbcTemplate.queryForObject("SELECT nextval('members.legal_guardian_login_number_seq')", Long.class));
     }
 }

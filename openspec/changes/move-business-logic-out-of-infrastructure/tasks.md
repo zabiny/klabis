@@ -61,11 +61,11 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 7. members and legal guardians (D4, D5, D6)
 
-- [ ] 7.1 Member list filter (status default ACTIVE, non-manager forced to ACTIVE, `incomplete` ignored) moves into the application (`MemberFilter.forViewer(...)` or the port); keep the 400 for an unknown status in the controller
-- [ ] 7.2 Member detail becomes a view from the port (member, guardian group, live missing data, effective contact); list rows get their effective contact from the port
-- [ ] 7.3 Move `MemberActivationContactVerifier` to `members.application`; the activation contact rule moves to `Member` with unit tests
-- [ ] 7.4 Move the `MemberDiscoveryJob` body into the application service behind `MemberDiscoveryPort`; keep the `@Scheduled` triggers
-- [ ] 7.5 `JdbcLoginNumberSequence` keeps only the sequence call; the `EXT` prefix and 9999 limit move to the domain
+- [x] 7.1 Member list filter (status default ACTIVE, non-manager forced to ACTIVE, `incomplete` ignored) moves into the application (`MemberFilter.forViewer(...)` or the port); keep the 400 for an unknown status in the controller
+- [x] 7.2 Member detail becomes a view from the port (member, guardian group, live missing data, effective contact); list rows get their effective contact from the port. Deliberate D5 exception: the `MemberViewAccess` decision (`canReadField` on the response DTO for `birthNumber`) stays in the controller, because application code must not import restapi DTOs
+- [x] 7.3 Move `MemberActivationContactVerifier` to `members.application`; the activation contact rule moves to `Member` with unit tests
+- [x] 7.4 Move the `MemberDiscoveryJob` body into the application service behind `MemberDiscoveryPort`; keep the `@Scheduled` triggers
+- [x] 7.5 `JdbcLoginNumberSequence` keeps only the sequence call; the `EXT` prefix and 9999 limit move to the domain
 - [ ] 7.6 Guardian groups: move `LegalGuardianCascadeAdapter` and `LegalGuardianGroupSuspensionBlockersAdapter` to the guardian-group `application` package; their filters become domain predicates; `GuardianListAccess` rule moves into the port
 - [ ] 7.7 Move `GroupParticipantsAdapter` to `members.application`; it reads through the groups' primary port instead of `common.groups` JDBC; `GroupMemberNameLookup` (implements `common.groups` `MemberNameLookup`, delegates to `Members`) moves to `members.application` too
 - [ ] 7.7a `BirthNumberAuditService` (listener writing `BirthNumberAuditLogJdbcRepository` directly, frozen by `ensureHexagonal()`): the audit write moves behind an application method with a secondary port; the listener makes one call
@@ -77,7 +77,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [ ] 8.2 Events: `EventSynchronization` in `events.application.sync`; `OrisEventSource` implemented by `OrisEventDetailsReader`; base entry fee, organizer fallback and event-type resolution move to the application or domain side; projection hashes unchanged
 - [ ] 8.3 Event registrations: `EventRegistrationSynchronization` in `events.application.sync`; `OrisEventEntrySource` implemented over `OrisEventEntries` (cache stays in infrastructure); no `EventEntry` / `OrisClientProperties` in application; projection hashes unchanged
 - [ ] 8.4 Members: `MemberSynchronization` in `members.application.sync`; `OrisMemberSource` implemented over `DefaultOrisClubMembers`; ORIS DTO mapping (`MemberProjectionMapper` ORIS part, `PhoneNumberNormalizer`) stays in the reader; projection hashes unchanged
-- [ ] 8.5 Discovery services from 6.9 and 7.4 read ORIS only through the new source ports
+- [ ] 8.5 Discovery services from 6.9 and 7.4 read ORIS only through the new source ports (7.4 seeded this with `OrisClubMembers.listMemberships()` / `OrisClubMembership`; 8.4 turns it into `OrisMemberSource` while `MemberSyncAdapter` keeps `listClubMembers()` until then; 6.9 seeded `OrisDisciplineSource` / `OrisEventEntrySource` in `events.application`, which 8.1/8.3 extend or move into `application.sync`)
 - [ ] 8.6 Align ADR-005, `backend-patterns` `references/synchronization-adapter.md` and `backend/CLAUDE.md` (written in 0.1/0.3) with the class and port names chosen in 8.1–8.4
 - [ ] 8.6a Classify what stays in `*.infrastructure.orissync` (readers, properties, exceptions, sync listeners) so the classification store loses every orissync entry
 - [ ] 8.7 The frozen store loses the sync adapter and ORIS-client violations; run events, members and sync tests

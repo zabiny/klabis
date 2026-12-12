@@ -551,6 +551,13 @@ public class Member extends KlabisAggregateRoot<Member, MemberId> {
         return email;
     }
 
+    /**
+     * A minor never activates their account by themself; an admin does it for them.
+     */
+    public boolean isActivationContact(String candidateEmail) {
+        return !personalInformation.isMinor() && email != null && email.matches(candidateEmail);
+    }
+
     public PhoneNumber getPhone() {
         return phone;
     }

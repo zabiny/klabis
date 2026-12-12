@@ -6,7 +6,7 @@ import org.jmolecules.architecture.hexagonal.SecondaryPort;
 public interface LoginNumberSequence {
 
     /**
-     * Next login number of a non-member legal guardian: EXT0001, EXT0002, ... Numbers are never reused.
+     * Next number of the series of non-member legal guardian login names: 1, 2, ... Numbers are never reused.
      */
-    String next();
+    long next();
 }

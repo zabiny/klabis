@@ -4,9 +4,9 @@ import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.settings.OrisClubKeyManagementPort;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MembersWebMvcTest;
-import com.klabis.members.application.ManagementPort;
 import com.klabis.members.application.MemberDiscoveryPort;
-import com.klabis.members.domain.MemberFilter;
+import com.klabis.members.application.MemberListQuery;
+import com.klabis.members.application.MemberViewPort;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class MemberOrisImportEnabledApiTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ManagementPort managementService;
+    private MemberViewPort memberViewPort;
 
     @Autowired
     private MemberDiscoveryPort memberDiscoveryPort;
@@ -85,7 +85,7 @@ class MemberOrisImportEnabledApiTest {
     class ImportFromOrisAffordanceTests {
 
         private void givenEmptyMemberList() {
-            when(managementService.listMembers(any(MemberFilter.class), any(org.springframework.data.domain.Pageable.class)))
+            when(memberViewPort.listMembers(any(MemberListQuery.class), any(org.springframework.data.domain.Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of()));
         }
 

@@ -1,17 +1,13 @@
-package com.klabis.members.infrastructure;
+package com.klabis.members.application;
 
 import com.klabis.common.users.UserId;
 import com.klabis.common.users.application.ActivationContactVerifier;
 import com.klabis.members.MemberId;
-import com.klabis.members.domain.EmailAddress;
-import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberRepository;
 import com.klabis.members.legalguardian.domain.LegalGuardianRepository;
-import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.stereotype.Component;
+import org.jmolecules.ddd.annotation.Service;
 
-@SecondaryAdapter
-@Component
+@Service
 class MemberActivationContactVerifier implements ActivationContactVerifier {
 
     private final MemberRepository memberRepository;
@@ -28,21 +24,10 @@ class MemberActivationContactVerifier implements ActivationContactVerifier {
         if (email == null) {
             return false;
         }
-        String candidate = email.trim();
-
         return memberRepository.findById(MemberId.fromUserId(userId))
-                .map(member -> matchesMember(member, candidate))
+                .map(member -> member.isActivationContact(email))
                 .orElseGet(() -> legalGuardianRepository.findById(userId)
-                        .map(guardian -> matches(guardian.getEmail(), candidate))
+                        .map(guardian -> guardian.isActivationContact(email))
                         .orElse(false));
-    }
-
-    // A minor never activates their account by themself; an admin does it for them.
-    private boolean matchesMember(Member member, String candidate) {
-        return !member.getPersonalInformation().isMinor() && matches(member.getEmail(), candidate);
-    }
-
-    private boolean matches(EmailAddress address, String candidate) {
-        return address != null && address.value().trim().equalsIgnoreCase(candidate);
     }
 }

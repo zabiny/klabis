@@ -13,6 +13,7 @@ import com.klabis.common.users.UserService;
 import com.klabis.common.users.domain.AccountStatus;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.ManagementPort;
+import com.klabis.members.application.MemberDiscoveryPort;
 import com.klabis.members.domain.MemberUpdateMemberBuilder;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.*;
@@ -49,7 +50,7 @@ class MemberOrisSyncScenarioIntegrationTest {
     private OrisClubKeyPort orisClubKeyPort;
 
     @Autowired
-    private MemberDiscoveryJob memberDiscoveryJob;
+    private MemberDiscoveryPort memberDiscoveryPort;
 
     @Autowired
     private SynchronizationPort synchronizationPort;
@@ -81,7 +82,7 @@ class MemberOrisSyncScenarioIntegrationTest {
         Optional<EmailMessage> lastEmailBefore = loggingEmailService().getLastEmailSent();
         stubClubMembers(orisClubMember(orisId, regNum, "700000001"));
 
-        memberDiscoveryJob.discoverNewMembers();
+        memberDiscoveryPort.discoverNewMembers();
 
         SyncRecord record = enrolledRecord(orisId);
         assertThat(record.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
@@ -101,7 +102,7 @@ class MemberOrisSyncScenarioIntegrationTest {
         Optional<EmailMessage> lastEmailBefore = loggingEmailService().getLastEmailSent();
         stubClubMembers(memberWithoutEmail(orisId, regNum));
 
-        memberDiscoveryJob.discoverNewMembers();
+        memberDiscoveryPort.discoverNewMembers();
 
         SyncRecord record = enrolledRecord(orisId);
         assertThat(record.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
@@ -117,7 +118,7 @@ class MemberOrisSyncScenarioIntegrationTest {
         int orisId = nextOrisId();
         String regNum = regNumOf(orisId);
         stubClubMembers(orisClubMember(orisId, regNum, "700000001"));
-        memberDiscoveryJob.discoverNewMembers();
+        memberDiscoveryPort.discoverNewMembers();
         SyncRecord enrolled = enrolledRecord(orisId);
 
         stubClubMembers(orisClubMember(orisId, regNum, "700000002"));
@@ -132,7 +133,7 @@ class MemberOrisSyncScenarioIntegrationTest {
     void chipNumberEnteredInKlabisBecomesConflictWhenOrisHoldsNone() {
         int orisId = nextOrisId();
         stubClubMembers(orisClubMember(orisId, regNumOf(orisId), "700000001"));
-        memberDiscoveryJob.discoverNewMembers();
+        memberDiscoveryPort.discoverNewMembers();
         SyncRecord enrolled = enrolledRecord(orisId);
         MemberId memberId = memberIdOf(enrolled);
         managementPort.updateMember(memberId, MemberUpdateMemberBuilder

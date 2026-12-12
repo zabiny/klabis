@@ -996,4 +996,43 @@ class MemberTest {
     private static Set<MissingDataItem> missing(Member member) {
         return MemberCompleteness.missingData(member, GuardianContacts.NONE);
     }
+
+    @Nested
+    @DisplayName("isActivationContact")
+    class IsActivationContact {
+
+        private Member adult(String email) {
+            return aMember().withDateOfBirth(LocalDate.of(1990, 1, 1)).withEmail(email).build();
+        }
+
+        @Test
+        @DisplayName("matches an adult's own e-mail, trimmed and case-insensitively")
+        void matchesOwnEmail() {
+            Member member = adult("member@example.com");
+
+            assertThat(member.isActivationContact("member@example.com")).isTrue();
+            assertThat(member.isActivationContact("  Member@Example.com  ")).isTrue();
+        }
+
+        @Test
+        @DisplayName("rejects any other address")
+        void rejectsOtherAddress() {
+            assertThat(adult("member@example.com").isActivationContact("attacker@example.com")).isFalse();
+        }
+
+        @Test
+        @DisplayName("rejects a null address")
+        void rejectsNull() {
+            assertThat(adult("member@example.com").isActivationContact(null)).isFalse();
+        }
+
+        @Test
+        @DisplayName("never accepts a minor, not even with their own e-mail")
+        void rejectsMinor() {
+            Member minor = aMember().withDateOfBirth(LocalDate.now().minusYears(12)).withEmail("child@example.com")
+                    .build();
+
+            assertThat(minor.isActivationContact("child@example.com")).isFalse();
+        }
+    }
 }

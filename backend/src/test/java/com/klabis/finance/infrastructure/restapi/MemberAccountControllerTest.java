@@ -24,8 +24,9 @@ import com.klabis.finance.application.MemberAccountNotFoundException;
 import com.klabis.finance.application.TransactionNotFoundException;
 import com.klabis.finance.domain.OverdraftLimitExceededException;
 import com.klabis.members.MemberTestDataBuilder;
-import com.klabis.members.application.ManagementPort;
+import com.klabis.members.MemberViewStubs;
 import com.klabis.members.application.MemberViewAccess;
+import com.klabis.members.application.MemberViewPort;
 import com.klabis.members.domain.Member;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -87,7 +88,7 @@ class MemberAccountControllerTest {
     private TransactionQueryPort transactionQueryPort;
 
     @Autowired
-    private ManagementPort managementPort;
+    private MemberViewPort memberViewPort;
 
     @Autowired
     private Members membersPort;
@@ -993,13 +994,14 @@ class MemberAccountControllerTest {
         }
 
         private void stubMember(boolean active) {
-            when(managementPort.getMemberAndRecordView(any(), any(), any(MemberViewAccess.class)))
-                    .thenReturn(MemberTestDataBuilder.aMemberWithId(OTHER_MEMBER_UUID).withActive(active).build());
+            when(memberViewPort.getMemberDetail(any(), any(), any(MemberViewAccess.class)))
+                    .thenReturn(MemberViewStubs.detailOf(
+                            MemberTestDataBuilder.aMemberWithId(OTHER_MEMBER_UUID).withActive(active).build()));
         }
 
         private void stubMemberList(boolean active) {
             Member member = MemberTestDataBuilder.aMemberWithId(OTHER_MEMBER_UUID).withActive(active).build();
-            when(managementPort.listMembers(any(), any())).thenReturn(new PageImpl<>(List.of(member)));
+            when(memberViewPort.listMembers(any(), any())).thenReturn(MemberViewStubs.pageOf(member));
         }
     }
 
