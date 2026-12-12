@@ -7,9 +7,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.TimeZone;
 import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 class ApplicationClockTest {
@@ -75,5 +78,53 @@ class ApplicationClockTest {
         assertThat(ApplicationClock.instant()).isCloseTo(Instant.now(), within(5, ChronoUnit.SECONDS));
         assertThat(ApplicationClock.today()).isEqualTo(LocalDate.now());
         assertThat(ApplicationClock.asClock().getZone()).isEqualTo(ZoneId.systemDefault());
+    }
+
+    @Test
+    void zeroDayOffsetGivesThePlainSystemClock() {
+        ApplicationClock.useDayOffset(0);
+
+        assertThat(ApplicationClock.instant()).isCloseTo(Instant.now(), within(5, ChronoUnit.SECONDS));
+        assertThat(ApplicationClock.asClock().getZone()).isEqualTo(ZoneId.systemDefault());
+    }
+
+    @Test
+    void dayOffsetMovesTheSystemClockForwardByWholeDays() {
+        ApplicationClock.useDayOffset(3);
+
+        assertThat(ApplicationClock.today()).isEqualTo(LocalDate.now().plusDays(3));
+        assertThat(ApplicationClock.instant()).isCloseTo(Instant.now().plus(3, ChronoUnit.DAYS), within(1, ChronoUnit.HOURS));
+    }
+
+    @Test
+    void dayOffsetKeepsTheTimeOfDayAcrossDaylightSavingChange() {
+        TimeZone original = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Prague"));
+        try {
+            ApplicationClock.reset();
+            ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Europe/Prague"));
+            long daysAcrossChange = ChronoUnit.DAYS.between(now, now.plusMonths(8)) ;
+            ApplicationClock.useDayOffset(daysAcrossChange);
+
+            ZonedDateTime shifted = ZonedDateTime.ofInstant(ApplicationClock.instant(), ZoneId.of("Europe/Prague"));
+            assertThat(shifted.toLocalTime()).isCloseTo(now.toLocalTime(), within(5, ChronoUnit.SECONDS));
+            assertThat(shifted.toLocalDate()).isEqualTo(now.toLocalDate().plusDays(daysAcrossChange));
+        } finally {
+            TimeZone.setDefault(original);
+        }
+    }
+
+    @Test
+    void negativeDayOffsetIsRejected() {
+        assertThatThrownBy(() -> ApplicationClock.useDayOffset(-1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void resetRemovesTheDayOffset() {
+        ApplicationClock.useDayOffset(5);
+
+        ApplicationClock.reset();
+
+        assertThat(ApplicationClock.today()).isEqualTo(LocalDate.now());
     }
 }

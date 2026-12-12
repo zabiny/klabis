@@ -4,11 +4,11 @@ Prerequisites (implemented and archived): `tm-01-refactor-clock-injection`, `tm-
 
 ## 1. Time offset and the shifted application clock
 
-- [ ] 1.1 Write failing tests for `ApplicationClock.useDayOffset(days)` (moves the real time forward by whole calendar days in the system zone, keeps the time of day across a daylight-saving change, `0` gives the plain system clock, `reset()` removes the offset), then implement it; update ADR-016 point 1 and the `backend-patterns` reference that lists the `ApplicationClock` API; verify the tests pass and `ApplicationClockArchitectureTest` stays green
-- [ ] 1.2 Write failing tests for `SettingKey.integer(name, encrypted)` (stores the value as decimal text through `SystemSettings` and reads it back as `Integer`), then implement it; verify the tests pass
-- [ ] 1.3 Write failing unit tests for `TimeOffset` in `common.timetravel.domain` (starts at zero days, `advancedByOneDay()` adds one day, a negative value cannot be created), then implement it; verify the tests pass
-- [ ] 1.4 Write failing tests for `TimeTravelService` in `common.timetravel.application` (installs the stored offset with `ApplicationClock.useDayOffset` at startup, advance stores the new offset through `SystemSettings` under `TIME_OFFSET` (`SettingKey.integer`), installs it before publishing `ApplicationTimeAdvanced` with the new date, advances are serialized, a newly started service continues from the stored offset), then implement it under the `time-travel` profile; verify the tests pass
-- [ ] 1.5 Verify with a context test that without the profile no time-travel bean exists and the application clock is the system clock
+- [x] 1.1 Write failing tests for `ApplicationClock.useDayOffset(days)` (moves the real time forward by whole calendar days in the system zone, keeps the time of day across a daylight-saving change, `0` gives the plain system clock, `reset()` removes the offset), then implement it; update ADR-016 point 1 and the `backend-patterns` reference that lists the `ApplicationClock` API; verify the tests pass and `ApplicationClockArchitectureTest` stays green
+- [x] 1.2 Write failing tests for `SettingKey.integer(name, encrypted)` (stores the value as decimal text through `SystemSettings` and reads it back as `Integer`), then implement it; verify the tests pass
+- [x] 1.3 Write failing unit tests for `TimeOffset` in `common.timetravel.domain` (starts at zero days, `advancedByOneDay()` adds one day, a negative value cannot be created), then implement it; verify the tests pass
+- [x] 1.4 Write failing tests for `TimeTravelService` in `common.timetravel.application` (installs the stored offset with `ApplicationClock.useDayOffset` at startup, advance stores the new offset through `SystemSettings` under `TIME_OFFSET` (`SettingKey.integer`), installs it before publishing `ApplicationTimeAdvanced` with the new date, advances are serialized, a newly started service continues from the stored offset), then implement it under the `time-travel` profile; verify the tests pass
+- [x] 1.5 Verify with a context test that without the profile no time-travel bean exists and the application clock is the system clock
 
 ## 2. Time-travel resource
 

@@ -17,4 +17,8 @@ public record SettingKey<T>(String name, Class<T> valueType, boolean encrypted,
     public static SettingKey<String> string(String name, boolean encrypted) {
         return new SettingKey<>(name, String.class, encrypted, Function.identity(), Function.identity());
     }
+
+    public static SettingKey<Integer> integer(String name, boolean encrypted) {
+        return new SettingKey<>(name, Integer.class, encrypted, String::valueOf, Integer::valueOf);
+    }
 }
