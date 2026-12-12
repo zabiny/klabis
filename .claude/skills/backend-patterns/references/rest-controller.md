@@ -48,6 +48,11 @@ Writing any of these on the controller is either drift (a hand-written `@Operati
 
 The generated interface also exposes path constants — `MembersApi.PATH_GET_MEMBER` = `"/api/members/{id}"` — for anything that needs the literal path (security config, tests) rather than re-typing it.
 
+**A controller adapts HTTP, nothing more.** It parses and validates input (enum parse, sort whitelist, request flags), calls the primary port(s) of the operation, maps the returned view to the DTO and builds HAL links. Everything else sits behind the port, which takes the acting user or member (`@ActingUser`/`@ActingMember`) and returns a view record:
+- no defaults that are business decisions (dates, "today", status filters, currency, region) — commands carry `null` for "not given" and the service resolves it;
+- no access or visibility rules and no assembling a view from several ports — `authorization.md`;
+- no `Clock`/`ApplicationClock`. A default window that appears in a link URL (calendar month, "upcoming from today") is defined once in application or domain and the controller or link processor takes the resolved dates from there.
+
 The controller keeps only: `@PrimaryAdapter`, `@RestController`, a `@RequestMapping(produces = …)` default, `@ExposesResourceFor(Aggregate.class)`, and `@Override` on each method. Note there is no `value=`/`path=` on the class-level `@RequestMapping` — the full path comes from the interface.
 
 The generated `*Api` interface is class-level `@Validated`, so a constrained `@RequestParam` is rejected by `MethodValidationInterceptor` **before** MVC argument resolution: it throws `ConstraintViolationException`, not the `HandlerMethodValidationException` the exception handler maps — a 500 where a 400 is intended.

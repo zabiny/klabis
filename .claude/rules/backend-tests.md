@@ -19,4 +19,6 @@ paths:
 
 - Pin time with `@FixedApplicationClock("…Z")` (method or class, `zone` for the date line); it covers both `ApplicationClock` and the injected `Clock` and resets after each test.
 - Replacing the `Clock` bean (`@TestBean`) controls beans only — domain timestamps and domain-event `occurredAt` keep reading `ApplicationClock`.
+- Scheduler, listener and controller-default logic is tested on the application service under `@FixedApplicationClock`, not through the scheduler or listener. WebMvc tests stay as the regression net for status codes and links.
+- Transitional: tests of code in the frozen ArchUnit store (`backend/src/test/resources/archunit_store`) predate this — do not copy their pattern.
 - `@DataJdbcTest` slices get `ClockConfiguration` from `META-INF/spring/…AutoConfigureDataJdbc.imports` (test resources); do not `@Import` it per test.

@@ -36,6 +36,7 @@ For each test (method, `it`, `Scenario`):
    - Page test re-asserting a child component → component test, or drop.
    - `@CrossModuleTest` / multi-module `@KlabisModuleTest` whose assertion stays inside one module → single-module test, WebMvc slice or domain test.
    - `@KlabisModuleTest` checking only status, HAL link or validation error → WebMvc slice.
+   - Scheduler, listener or controller test asserting selection, defaults or "today" logic → test on the application service or domain (`@FixedApplicationClock`); WebMvc tests stay as the regression net for status codes and links.
    - Spring test asserting a business rule or invariant → plain JUnit domain test.
 4. **Keep it** when the assertion needs the layer: a user journey through UI + API (E2E), an event crossing modules (integration), real wiring/transactions/persistence (`@KlabisModuleTest`). Name what only this layer verifies.
 5. **Search for an existing lower-level test** of the same assertion (class, endpoint, component, label). Found → the higher test is a **duplicate** (remove), not a move.

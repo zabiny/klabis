@@ -16,6 +16,14 @@ user-invocable: false
 - Dead or unused code
 - KISS
 
+# Additional criteria for infrastructure code
+
+- No business logic in `..infrastructure..`: access rules, defaults, selection, loops over ports/repositories and transaction scripts belong in an application service or the domain.
+- No time (`Clock`, `ApplicationClock`, `now()`) and no `@Application` class in infrastructure; category C real time is read in an application class.
+- One port call per trigger (request, scheduled run, event); the port takes the viewer and returns a view. Access rules and defaults are resolved in the application.
+- A new infrastructure class or package carries a hexagonal stereotype (`@PrimaryAdapter` / `@SecondaryAdapter`). Implementations of another module's port and data bootstraps live in `application`.
+- Code listed in the frozen ArchUnit store is not a pattern to copy.
+
 # Additional criteria for HATEOAS API
 
 - A response containing the ID of another domain object must also contain a `_links` entry for that object.

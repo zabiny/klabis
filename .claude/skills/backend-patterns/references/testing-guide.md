@@ -52,6 +52,7 @@ Rules:
 ## Per-layer Tests
 
 - **Service:** `ManagementServiceTest`. The service is constructed by hand with `@Mock` ports. Use `@MockitoSettings(strictness = LENIENT)` only when `@BeforeEach` stubs mocks that some tests don't use.
+- **Scheduler and listener logic** (selection, loop, per-item failure isolation, date resolution) is tested on the application service under `@FixedApplicationClock`, with mocked secondary ports. The trigger (`@Scheduled` method, `@ApplicationModuleListener`) is one delegating call and needs no logic test.
 - **Repository:** `MemberRepositoryTest`:
   ```java
   @DataJdbcTest(includeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION, value = {Repository.class}))

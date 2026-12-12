@@ -29,5 +29,15 @@ Full rules: `backend-patterns` skill (`authorization.md`, `field-security.md`) a
 
 Full rules: ADR-016. `ApplicationClockArchitectureTest` fails the build on a direct `now()`.
 
-- Domain objects (aggregates, value objects, domain-event factories) read `ApplicationClock.instant()` / `today()`; beans inject `java.time.Clock` (`LocalDate.now(clock)`). Never `Instant.now()` / `LocalDate.now()` or `Clock.systemDefaultZone()`.
-- Technical time (tokens, metrics, GDPR access audit, iCal `DTSTAMP`) stays on the real clock: add the class to the category C allow-list in `ApplicationClockArchitectureTest` and say why.
+- Domain objects (aggregates, value objects, domain-event factories) read `ApplicationClock.instant()` / `today()`; application services inject `java.time.Clock` (`LocalDate.now(clock)`). Never `Instant.now()` / `LocalDate.now()` or `Clock.systemDefaultZone()`.
+- Infrastructure never reads time (`Clock`, `ApplicationClock`, `now()`). "Today" and date defaults come from the application service or the domain; schedulers call date-less ports; audit stamps are `@CreatedDate` / `@LastModifiedDate`.
+- Technical time (tokens, metrics, GDPR access audit, iCal `DTSTAMP`) stays on the real clock, read in an application class — never in a controller or adapter. Add that class to the category C allow-list in `ApplicationClockArchitectureTest` and say why.
+
+## Infrastructure layer
+
+Full rules: ADR-017 and the `backend-patterns` skill. Infrastructure holds technology adapters only (HTTP, JDBC, scheduler, listeners, ORIS client); business logic, access rules and defaults live in `application` and the domain.
+
+- One port call per trigger (request, scheduled run, event). The port takes the viewer and returns a view.
+- Implementations of another module's port, and data bootstraps, live in `application` (`application.sync`, `application.bootstrap`).
+- jMolecules stereotypes classify every infrastructure package (`@PrimaryAdapter` / `@SecondaryAdapter`); ArchUnit enforces it.
+- Transitional: code listed in the frozen ArchUnit violation store (`backend/src/test/resources/archunit_store`) predates these rules — do not copy its pattern. This note goes away when the store is empty.

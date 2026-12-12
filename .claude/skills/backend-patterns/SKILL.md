@@ -2,7 +2,7 @@
 name: backend-patterns
 description: Klabis backend Java conventions. Use whenever implementing, modifying or fixing backend code — aggregates, application ports/services, spec-first controllers implementing generated *Api interfaces, HAL links/affordances/HAL-FORMS options, PATCH with JsonNullable, DTO converters, mementos/repositories, domain events, authorization and field-level security, notification types, sync adapters, or backend tests (@WebMvcTest, @KlabisModuleTest). Authoritative for HalResponseContext, klabisAfford, ConversionService converters, @HasAuthority/@TargetId and the memento pattern.
 user-invocable: false
-version: 0.18.1
+version: 0.19.0
 ---
 
 # Klabis Backend Patterns
@@ -50,27 +50,33 @@ com.klabis.<module>/
 ├── application/               # Orchestration layer
 │   ├── <Feature>Port.java     # @PrimaryPort, Interface with nested command record
 │   ├── <Feature>Service.java  # @Service implementation
-│   └── <Module>Configuration.java  # @Configuration for module beans (if needed)
+│   ├── <Module>Configuration.java  # @Configuration for module beans (if needed)
+│   ├── bootstrap/             # Data bootstraps (@Application, profile-gated) — seed data through ports
+│   └── sync/                  # SynchronizationAdapter implementations (@Application) + projections + secondary ports to the external system
 │
-├── infrastructure/
-│   ├── restapi/               # REST controllers, converters, postprocessors
+├── infrastructure/            # Technology adapters only; package-info.java carries the jMolecules stereotype
+│   ├── restapi/               # @PrimaryAdapter package: REST controllers, converters, postprocessors
 │   │   ├── <Aggregate>Controller.java  # @RestController @PrimaryAdapter, implements <X>Api
 │   │   ├── <Dto>Converter.java         # MapStruct @Mapper extends Converter<S,T>
 │   │   └── ...postprocessors (often nested at the end of the controller file)
 │   │   # <X>Api + request/response DTOs are GENERATED from docs/openapi/spec/<module>.yaml
 │   │
-│   ├── jdbc/                  # Persistence
+│   ├── jdbc/                  # @SecondaryAdapter package: persistence
 │   │   ├── <Aggregate>RepositoryAdapter.java  # @SecondaryAdapter
 │   │   ├── <Aggregate>JdbcRepository.java     # Spring Data interface
 │   │   └── <Aggregate>Memento.java            # @Table persistence class
 │   │
-│   └── listeners/             # Cross-module event listeners (if any)
-│       └── <Module>EventsListener.java  # @PrimaryAdapter @Component
+│   ├── listeners/             # @PrimaryAdapter package: cross-module event listeners (if any)
+│   │   └── <Module>EventsListener.java
+│   ├── scheduler/             # @PrimaryAdapter package: @Scheduled triggers (if any)
+│   └── orissync/              # @SecondaryAdapter readers of the external system (if any) — see synchronization-adapter.md
 │
 ├── <Aggregate>Id.java         # Type-safe ID record — in root if referenced by other modules
 ├── <Aggregate>CreatedEvent.java  # Domain events — in root if consumed by other modules
 └── <Module>Dto.java           # Cross-module read DTO (if needed)
 ```
+
+**Infrastructure = technology adapters only** (HTTP, JDBC, scheduler, Modulith events, ORIS): parse, delegate to one primary port, map. Business rules, defaults, time and orchestration live in `application`/`domain` (ADR-017). Domain repositories are `@SecondaryPort`; every class under `infrastructure` is a `@PrimaryAdapter` or `@SecondaryAdapter` through its package. Per layer: controllers `rest-controller.md`, listeners and triggers `domain-events.md`, persistence `jdbc-adapter.md`, viewer-dependent access `authorization.md`.
 
 **Root vs. domain decision:** Classes referenced by other modules stay in root package (public API). Everything else goes into `domain/`. To check cross-module usage:
 ```bash
@@ -97,7 +103,7 @@ Canonical examples: `events.application` (`EventDataProvider`, `EventScheduleQue
 
 - Use package-protected visibility as default for new classes — make public only when accessed from another package
 - Use `org.springframework.util.Assert` for parameter validation inside methods and command record compact constructors (not raw `if` throws)
-- Use `@NonNull` (from `org.jspecify`) on required service parameters; handle defaults in controller before delegating
+- Use `@NonNull` (from `org.jspecify`) on required service parameters; defaults that are business decisions are resolved in the service (`rest-controller.md`)
 - Use `@MvcComponent` annotation on components in the presentation (restapi) layer
 - Do not use Lombok in domain classes — use records or plain Java
 - Use `@RecordBuilder` (from `io.soabase.recordbuilder`) on command records, events, and response DTOs — generates builder classes

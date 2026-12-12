@@ -2,12 +2,12 @@
 
 Implementation subagents load these rules and skills, so they describe the target state before any code moves. Committed on its own, before section 1.
 
-- [ ] 0.1 ADRs in `docs/design-decisions.md`: ADR-016 gains "no time in infrastructure; category C real time is read in the application layer"; amend ADR-005 (sync adapters in `application.sync`, technology behind secondary ports, `@Application` precedent withdrawn); new ADR for D4–D7 and D10 (infrastructure = technology adapters only, one port call per trigger, port takes the viewer and returns a view, foreign-port implementations and data bootstraps in `application`, hexagonal classification enforced by ArchUnit)
-- [ ] 0.2 `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `.claude/rules/backend-tests.md` (scheduler and listener logic is tested on the application service); both carry a transitional note: code listed in the frozen ArchUnit store predates the rule and is not a pattern to copy
-- [ ] 0.3 `backend-patterns`: `SKILL.md` (package tree: no `infrastructure/bootstrap`, `application.sync`, `application.bootstrap`), `references/rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`, `testing-guide.md`, `aggregate-checklist.md`, `authorization.md` (access rules in application services), `field-security.md`, `synchronization-adapter.md` (D9); the `sync` paragraph in `backend/CLAUDE.md`
-- [ ] 0.4 `code-review` (new review criteria: no business logic, time or `@Application` in infrastructure; one port call per trigger; hexagonal classification) and `test-review/references/criteria.md` (where moved logic is tested)
-- [ ] 0.5 Review Claude memory files (`~/.claude/projects/<project>/memory/`, outside the repository) that mention the affected classes, packages or patterns; update or delete stale entries
-- [ ] 0.6 Grep `.claude/`, `docs/design-decisions.md` and `backend/CLAUDE.md` for guidance that contradicts the target (`infrastructure.bootstrap`, `infrastructure/bootstrap`, `@Application` sync adapters, `LocalDate.now(clock)` in controller examples, scheduler/listener logic examples); none remains
+- [x] 0.1 ADRs in `docs/design-decisions.md`: ADR-016 gains "no time in infrastructure; category C real time is read in the application layer"; amend ADR-005 (sync adapters in `application.sync`, technology behind secondary ports, `@Application` precedent withdrawn); new ADR for D4–D7 and D10 (infrastructure = technology adapters only, one port call per trigger, port takes the viewer and returns a view, foreign-port implementations and data bootstraps in `application`, hexagonal classification enforced by ArchUnit)
+- [x] 0.2 `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `.claude/rules/backend-tests.md` (scheduler and listener logic is tested on the application service); both carry a transitional note: code listed in the frozen ArchUnit store predates the rule and is not a pattern to copy
+- [x] 0.3 `backend-patterns`: `SKILL.md` (package tree: no `infrastructure/bootstrap`, `application.sync`, `application.bootstrap`), `references/rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`, `testing-guide.md`, `aggregate-checklist.md`, `authorization.md` (access rules in application services), `field-security.md`, `synchronization-adapter.md` (D9); the `sync` paragraph in `backend/CLAUDE.md`
+- [x] 0.4 `code-review` (new review criteria: no business logic, time or `@Application` in infrastructure; one port call per trigger; hexagonal classification) and `test-review/references/criteria.md` (where moved logic is tested)
+- [x] 0.5 Review Claude memory files (`~/.claude/projects/<project>/memory/`, outside the repository) that mention the affected classes, packages or patterns; update or delete stale entries
+- [x] 0.6 Grep `.claude/`, `docs/design-decisions.md` and `backend/CLAUDE.md` for guidance that contradicts the target (`infrastructure.bootstrap`, `infrastructure/bootstrap`, `@Application` sync adapters, `LocalDate.now(clock)` in controller examples, scheduler/listener logic examples); none remains
 
 ## 1. Guard rails (D7, D10)
 
@@ -118,7 +118,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 13. Documentation and verification
 
-- [ ] 13.1 Re-check the guidance from section 0 against the implemented code: class, port and method names in ADRs, rules and skill examples match what was built; fix any drift
+- [ ] 13.1 Re-check the guidance from section 0 against the implemented code: class, port and method names in ADRs, rules and skill examples match what was built; fix any drift; remove the target-state names from `backend-patterns/scripts/check-refs.allow` and run `check-refs.sh`
 - [ ] 13.2 Update `developer-manual-maintainer/references/scope.md` and `page-inventory.md` (paths of bootstraps and sync adapters); update the developer manual through the `developer-manual-maintainer` skill where it describes time, listener, bootstrap or synchronisation patterns
 - [ ] 13.3 Final pass over Claude memory files for names that changed during implementation
 - [ ] 13.4 Grep `.claude/`, `docs/` and `backend/CLAUDE.md` for old locations (`infrastructure.bootstrap`, `infrastructure/bootstrap`, `orissync.*SyncAdapter`, `DiscoveryJob` bodies, `LocalDate.now(clock)` in controller examples); no stale reference remains
