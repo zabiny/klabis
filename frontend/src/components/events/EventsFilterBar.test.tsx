@@ -8,7 +8,6 @@ import {EventsFilterBar, type EventsFilterBarProps, type EventsFilterValue} from
 import {labels} from '../../localization';
 import type {EventTypeCatalogItem} from '../../hooks/useEventTypes';
 
-vi.mock('../../hooks/useNow', () => ({useNow: () => new Date()}));
 
 const mockEventTypes: EventTypeCatalogItem[] = [
     { id: 'et-1', name: 'Klub', sortOrder: 1 },

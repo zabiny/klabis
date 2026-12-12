@@ -12,8 +12,8 @@ import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialo
 import {HalRouteProvider, HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
 import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {TableCell} from '../../components/KlabisTable';
-import {useNow} from '../../hooks/useNow.ts';
-import {formatDate, formatDateTime, getRelevantDeadlineIndex, getTodayIso} from '../../utils/dateUtils.ts';
+import {useTodayIso} from '../../hooks/useNow.ts';
+import {formatDate, formatDateTime, getRelevantDeadlineIndex} from '../../utils/dateUtils.ts';
 import type {GetEventItemResource, GetEventResource, Link as HalLink} from '../../api';
 import type {components} from '../../api/klabisApi';
 import type {HalFormsTemplate} from '../../api';
@@ -217,7 +217,7 @@ interface EventDetailContentProps {
 }
 
 const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactElement => {
-    const todayIso = getTodayIso(useNow());
+    const todayIso = useTodayIso();
     const {refetch} = useHalPageData<EventDetail>();
     const {getById: getEventTypeById} = useEventTypes();
     const location = useLocation();

@@ -3,8 +3,7 @@ import type {Link} from '../api';
 import {asLinkArray, selfHref} from '../api/hateoas';
 import {useHalCollection} from './useHalCollection';
 import type {EventSummaryRow} from './eventSummaryRow';
-import {getTodayIso} from '../utils/dateUtils';
-import {useNow} from './useNow';
+import {useTodayIso} from './useNow';
 
 export interface UpcomingDeadlineItem {
     selfHref: string;
@@ -39,7 +38,7 @@ const toUpcomingDeadlineItems = (events: EventSummaryRow[], today: string): Upco
     });
 
 export function useUpcomingDeadlines(href: string | undefined): UseUpcomingDeadlinesResult {
-    const today = getTodayIso(useNow());
+    const today = useTodayIso();
     const select = useCallback((events: EventSummaryRow[]) => toUpcomingDeadlineItems(events, today), [today]);
     const {items, pageMetadata, refetch} = useHalCollection<EventSummaryRow, UpcomingDeadlineItem>(href, {
         select,

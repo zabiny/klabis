@@ -12,7 +12,6 @@ import {createMockResponse} from '../../__mocks__/mockFetch.ts';
 import type {HalResponse} from '../../api';
 import {EventDetailPage} from './EventDetailPage';
 
-vi.mock('../../hooks/useNow', () => ({useNow: () => new Date()}));
 
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {

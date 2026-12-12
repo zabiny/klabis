@@ -1,14 +1,12 @@
 import {useCallback, useMemo} from "react";
-import {useNow} from "../../hooks/useNow.ts";
+import {useTodayIso} from "../../hooks/useNow.ts";
 import {useUrlFilters} from "../../hooks/useUrlFilters.ts";
 import type {EventsFilterValue} from "../../components/events/EventsFilterBar.tsx";
 import {
     combineYearAndTimeWindowToDateParams,
     DEFAULT_TIME_WINDOW,
     getDefaultSortForTimeWindow,
-    getTodayIso,
     getTimeWindowFromWhenParam,
-    isCurrentYear,
     REGISTERED_BY_ME,
     type TimeWindow,
 } from "../../components/events/eventsFilterUtils.ts";
@@ -26,8 +24,8 @@ interface EventsFilterState {
 }
 
 export function useEventsFilterState(): EventsFilterState {
-    const now = useNow();
-    const currentYear = now.getFullYear();
+    const today = useTodayIso();
+    const currentYear = Number(today.slice(0, 4));
     const {values, setValues} = useUrlFilters({
         year: {type: 'string', default: String(currentYear)},
         when: {type: 'string', default: DEFAULT_TIME_WINDOW},
@@ -44,7 +42,7 @@ export function useEventsFilterState(): EventsFilterState {
     // today falls outside a non-current year, so budouci/probehle would be meaningless there
     const requestedTimeWindow = getTimeWindowFromWhenParam(values.when);
     const effectiveTimeWindow: TimeWindow =
-        selectedYear !== null && !isCurrentYear(selectedYear, now) && requestedTimeWindow !== 'vse'
+        selectedYear !== null && selectedYear !== currentYear && requestedTimeWindow !== 'vse'
             ? 'vse'
             : requestedTimeWindow;
 
@@ -72,7 +70,6 @@ export function useEventsFilterState(): EventsFilterState {
         });
     }, [setValues]);
 
-    const today = getTodayIso(now);
     const {dateFrom, dateTo} = combineYearAndTimeWindowToDateParams(selectedYear, effectiveTimeWindow, today);
 
     const extraParams = useMemo((): Record<string, string | string[]> => {

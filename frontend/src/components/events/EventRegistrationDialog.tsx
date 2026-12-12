@@ -7,8 +7,8 @@ import {type RegistrationDialogData, type RegistrationDialogMode, useRegistratio
 import {ApiError} from '../../api/apiError';
 import type {Link} from '../../api/types';
 import type {HalResourceLinks} from '../../api';
-import {useNow} from '../../hooks/useNow';
-import {formatDate, formatDateTime, getRelevantDeadlineIndex, getTodayIso} from '../../utils/dateUtils';
+import {useTodayIso} from '../../hooks/useNow';
+import {formatDate, formatDateTime, getRelevantDeadlineIndex} from '../../utils/dateUtils';
 import {HalFormDisplay} from '../HalNavigator2/HalFormDisplay';
 import type {FormRenderHelpers, RenderFormCallback} from '../HalNavigator2/halforms';
 import * as Yup from 'yup';
@@ -38,7 +38,7 @@ export const EventRegistrationDialog = ({
 }: EventRegistrationDialogProps): ReactElement | null => {
     const {mode, template, memberName, prefillData, eventContext, isLoading, error} = useRegistrationDialogData(registration);
 
-    const todayIso = getTodayIso(useNow());
+    const todayIso = useTodayIso();
     const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
     const [confirmingUnregister, setConfirmingUnregister] = useState(false);
     const [excuseAction, setExcuseAction] = useState<ExcuseTemplateName | null>(null);
@@ -373,7 +373,7 @@ function RegistrationContext({
 }: {
     event: RegistrationDialogData['eventContext'];
 }) {
-    const todayIso = getTodayIso(useNow());
+    const todayIso = useTodayIso();
     const relevantDeadline = event?.deadlines && event.deadlines.length > 0
         ? event.deadlines[getRelevantDeadlineIndex(event.deadlines, todayIso)]
         : undefined;

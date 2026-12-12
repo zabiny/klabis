@@ -50,13 +50,6 @@ export function invalidateAuthorizedQueries(queryClient: QueryClient): Promise<v
 }
 
 /**
- * Replaces the cached response of an authorized query, e.g. with the body of a mutation response.
- */
-export function setAuthorizedQueryData(queryClient: QueryClient, url: string, data: unknown): void {
-    queryClient.setQueryData([...AUTHORIZED_QUERY_KEY, toApiHref(url)], data);
-}
-
-/**
  * Hook to fetch data using authorizedFetch with React Query
  *
  * Automatically handles:

@@ -5,6 +5,7 @@ import {SettingsPage} from './pages/notifications/SettingsPage';
 import {useEffect} from 'react';
 import {Outlet, Route, Routes} from 'react-router-dom';
 import {ErrorBoundary} from 'react-error-boundary';
+import {ApplicationTimeProvider} from './contexts/ApplicationTimeProvider';
 import {useAuth} from './contexts/authContext';
 import Layout from './pages/Layout';
 import LoginPage from './pages/LoginPage';
@@ -97,7 +98,9 @@ function App() {
                         {/* Protected routes - authentication required */}
                         <Route path="/" element={
                             <ProtectedRoute>
-                                <Layout/>
+                                <ApplicationTimeProvider>
+                                    <Layout/>
+                                </ApplicationTimeProvider>
                             </ProtectedRoute>
                         }>
                             {/* Vždy povolené trasy */}

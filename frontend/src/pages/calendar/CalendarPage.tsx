@@ -53,7 +53,7 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
     };
 
     const now = useNow();
-    const currentDate = useMemo(() => {
+    const explicitDate = useMemo(() => {
         // Primary: use startDate from self link (reflects actual fetched month)
         if (resourceData._links?.self) {
             const selfHref = toHref(resourceData._links.self);
@@ -87,8 +87,9 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                 }
             }
         }
-        return now;
-    }, [resourceData, searchParams, now]);
+        return undefined;
+    }, [resourceData, searchParams]);
+    const currentDate = explicitDate ?? now;
 
     const calendarItems = embeddedItems<CalendarItem>(resourceData);
 

@@ -1,40 +1,41 @@
-import type {ReactElement} from 'react';
-import {useQueryClient} from '@tanstack/react-query';
+import {type ReactElement, useEffect, useState} from 'react';
 import {halResource} from '../../api/halResource';
-import {setAuthorizedQueryData, useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
+import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 import {useNow, useTimeTravelResource} from '../../hooks/useNow';
 import {formatDateTime} from '../../utils/dateUtils';
 import {Button} from '../UI';
 
 const CLOCK_TICK_MS = 30_000;
 
+const TickingClock = (): ReactElement => {
+    const [, setTick] = useState(0);
+    useEffect(() => {
+        const id = setInterval(() => setTick(tick => tick + 1), CLOCK_TICK_MS);
+        return () => clearInterval(id);
+    }, []);
+
+    return (
+        <span className="text-sm font-medium text-amber-700 dark:text-amber-400 tabular-nums">
+            {formatDateTime(useNow().toISOString())}
+        </span>
+    );
+};
+
 export const TimeTravelIndicator = (): ReactElement | null => {
     const {href, data} = useTimeTravelResource();
-    const now = useNow({tickMs: CLOCK_TICK_MS});
-    const queryClient = useQueryClient();
     const {mutate, isPending} = useAuthorizedMutation({method: 'POST'});
 
     if (!href || !data) return null;
 
     const advance = halResource(data).template('advanceTime');
-
-    const handleAdvance = () => {
-        if (!advance?.href) return;
-        mutate({url: advance.href}, {
-            onSuccess: ({data: response}) => {
-                if (response) setAuthorizedQueryData(queryClient, href, response);
-            },
-        });
-    };
+    const advanceHref = advance?.href;
 
     return (
         <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-amber-700 dark:text-amber-400 tabular-nums">
-                {formatDateTime(now.toISOString())}
-            </span>
-            {advance && (
-                <Button variant="secondary" size="sm" onClick={handleAdvance} disabled={isPending}>
-                    {advance.label}
+            <TickingClock/>
+            {advanceHref && (
+                <Button variant="secondary" size="sm" onClick={() => mutate({url: advanceHref})} disabled={isPending}>
+                    {advance?.label}
                 </Button>
             )}
         </div>

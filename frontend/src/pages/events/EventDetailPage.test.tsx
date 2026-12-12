@@ -16,7 +16,6 @@ import {labels} from '../../localization';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 
-vi.mock('../../hooks/useNow', () => ({useNow: () => new Date()}));
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {

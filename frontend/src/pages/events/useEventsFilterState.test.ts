@@ -3,11 +3,6 @@ import {MemoryRouter} from 'react-router-dom';
 import {createElement} from 'react';
 import {describe, expect, it, vi, beforeEach, afterEach} from 'vitest';
 import {useEventsFilterState} from './useEventsFilterState';
-import {useNow} from '../../hooks/useNow';
-
-vi.mock('../../hooks/useNow', () => ({
-    useNow: vi.fn(() => new Date()),
-}));
 
 function wrapper(initialUrl: string) {
     return ({children}: {children: React.ReactNode}) =>
@@ -43,12 +38,11 @@ describe('useEventsFilterState — basic URL load (legacy)', () => {
 
     describe('default year — URL param semantics', () => {
         it('defaults selectedYear to the year of the application time', () => {
-            vi.mocked(useNow).mockReturnValue(new Date(2031, 0, 5));
+            vi.setSystemTime(new Date(2031, 0, 5));
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/'),
             });
             expect(result.current.filterValue.selectedYear).toBe(2031);
-            vi.mocked(useNow).mockImplementation(() => new Date());
         });
 
         it('keeps selectedYear=2024 when ?year=2024 is present (explicit param overrides default)', () => {

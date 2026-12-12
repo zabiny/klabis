@@ -1,5 +1,7 @@
-import {useEffect, useState} from 'react';
+import {useContext} from 'react';
 import type {GetTimeTravelResource} from '../api';
+import {ApplicationTimeOffsetContext} from '../contexts/applicationTimeContext';
+import {getTodayIso} from '../utils/dateUtils';
 import {useAuthorizedQuery} from './useAuthorizedFetch';
 import {useRootLinkHref} from './useRootNavigation';
 
@@ -11,28 +13,12 @@ export function useTimeTravelResource() {
     return {href, ...query};
 }
 
-interface UseNowOptions {
-    /** Re-render every tickMs milliseconds; omit for components that only read "today" once per render. */
-    tickMs?: number;
+/** Current application time; the browser time when no ApplicationTimeProvider (or time travel) is present. */
+export function useNow(): Date {
+    return new Date(Date.now() + useContext(ApplicationTimeOffsetContext));
 }
 
-/**
- * Current application time. Without the `timeTravel` root link it is the browser time and nothing is fetched;
- * with it, the time-travel resource is the source of truth and its receive moment anchors the browser clock.
- */
-export function useNow({tickMs}: UseNowOptions = {}): Date {
-    const {data, dataUpdatedAt} = useTimeTravelResource();
-    const [, setTick] = useState(0);
-
-    useEffect(() => {
-        if (!tickMs) return;
-        const id = setInterval(() => setTick(tick => tick + 1), tickMs);
-        return () => clearInterval(id);
-    }, [tickMs]);
-
-    const applicationTime = data?.applicationTime ? new Date(data.applicationTime).getTime() : NaN;
-    if (Number.isNaN(applicationTime)) {
-        return new Date();
-    }
-    return new Date(Date.now() + (applicationTime - dataUpdatedAt));
+/** Today's date (YYYY-MM-DD) in application time; a stable string safe for hook dependencies. */
+export function useTodayIso(): string {
+    return getTodayIso(useNow());
 }

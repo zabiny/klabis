@@ -121,17 +121,18 @@ describe('eventsFilterUtils', () => {
         });
     });
 
+    const NOW = new Date(2024, 5, 15);
+
     describe('getYearRange', () => {
         it('returns range from currentYear-10 to currentYear+2', () => {
-            const currentYear = new Date().getFullYear();
-            const range = getYearRange(new Date());
-            expect(range[0]).toBe(currentYear - 10);
-            expect(range[range.length - 1]).toBe(currentYear + 2);
+            const range = getYearRange(NOW);
+            expect(range[0]).toBe(2014);
+            expect(range[range.length - 1]).toBe(2026);
             expect(range).toHaveLength(13);
         });
 
         it('returns years in ascending order', () => {
-            const range = getYearRange(new Date());
+            const range = getYearRange(NOW);
             for (let i = 1; i < range.length; i++) {
                 expect(range[i]).toBe(range[i - 1] + 1);
             }
@@ -162,22 +163,19 @@ describe('eventsFilterUtils', () => {
 
     describe('isCurrentYear', () => {
         it('returns true for the current calendar year', () => {
-            const currentYear = new Date().getFullYear();
-            expect(isCurrentYear(currentYear, new Date())).toBe(true);
+            expect(isCurrentYear(2024, NOW)).toBe(true);
         });
 
         it('returns false for a past year', () => {
-            const currentYear = new Date().getFullYear();
-            expect(isCurrentYear(currentYear - 1, new Date())).toBe(false);
+            expect(isCurrentYear(2023, NOW)).toBe(false);
         });
 
         it('returns false for a future year', () => {
-            const currentYear = new Date().getFullYear();
-            expect(isCurrentYear(currentYear + 1, new Date())).toBe(false);
+            expect(isCurrentYear(2025, NOW)).toBe(false);
         });
 
         it('returns false for null (no year selected)', () => {
-            expect(isCurrentYear(null, new Date())).toBe(false);
+            expect(isCurrentYear(null, NOW)).toBe(false);
         });
     });
 

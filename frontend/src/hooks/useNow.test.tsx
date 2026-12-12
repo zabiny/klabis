@@ -1,8 +1,10 @@
-import {act, renderHook, waitFor} from '@testing-library/react';
-import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {render, renderHook, screen, waitFor} from '@testing-library/react';
+import {QueryClientProvider} from '@tanstack/react-query';
 import React, {type ReactNode} from 'react';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {useNow} from './useNow';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {ApplicationTimeProvider} from '../contexts/ApplicationTimeProvider';
+import {createTestQueryClient, stubFetch} from '../__mocks__/halDialogTest';
+import {useNow, useTodayIso} from './useNow';
 
 vi.mock('../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
@@ -11,38 +13,32 @@ vi.mock('../api/klabisUserManager', () => ({
 }));
 
 const createWrapper = () => {
-    const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
+    const queryClient = createTestQueryClient();
     return ({children}: {children: ReactNode}) =>
-        React.createElement(QueryClientProvider, {client: queryClient}, children);
+        React.createElement(QueryClientProvider, {client: queryClient},
+            React.createElement(ApplicationTimeProvider, null, children));
 };
 
-const jsonResponse = (data: unknown) => ({
-    ok: true,
-    status: 200,
-    json: async () => data,
-    headers: new Headers(),
-    clone: function () { return this; },
-}) as unknown as Response;
-
-const mockApi = (root: unknown, timeTravel?: unknown) => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.endsWith('/api/time-travel')) return jsonResponse(timeTravel);
-        return jsonResponse(root);
-    });
-    (globalThis as Record<string, unknown>).fetch = fetchMock;
-    return fetchMock;
-};
+const mockApi = (root: unknown, timeTravel?: unknown) =>
+    stubFetch(url => url.endsWith('/api/time-travel') ? timeTravel : root).fetchSpy;
 
 const calledUrls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.map(call => String(call[0]));
 
 afterEach(() => {
-    delete (globalThis as Record<string, unknown>).fetch;
+    vi.unstubAllGlobals();
     vi.useRealTimers();
-    vi.clearAllMocks();
 });
 
 describe('useNow', () => {
+    it('returns the browser time without a provider', () => {
+        const before = Date.now();
+
+        const {result} = renderHook(() => useNow());
+
+        expect(result.current.getTime()).toBeGreaterThanOrEqual(before);
+        expect(result.current.getTime()).toBeLessThanOrEqual(Date.now());
+    });
+
     describe('without the timeTravel root link', () => {
         it('returns the browser time and never fetches the time-travel resource', async () => {
             const fetchMock = mockApi({_links: {self: {href: '/api'}}});
@@ -61,11 +57,10 @@ describe('useNow', () => {
         const root = {_links: {timeTravel: {href: 'http://localhost/api/time-travel'}}};
         const applicationTime = '2030-05-17T10:00:00Z';
 
-        beforeEach(() => {
-            mockApi(root, {applicationTime, offset: 'P3D', _links: {self: {href: '/api/time-travel'}}});
-        });
+        const setup = () => mockApi(root, {applicationTime, offset: 'P3D', _links: {self: {href: '/api/time-travel'}}});
 
         it('returns application time moved on by the time elapsed since it was received', async () => {
+            setup();
             const {result} = renderHook(() => useNow(), {wrapper: createWrapper()});
 
             await waitFor(() => expect(result.current.getFullYear()).toBe(2030));
@@ -75,17 +70,19 @@ describe('useNow', () => {
             expect(drift).toBeLessThan(5000);
         });
 
-        it('re-renders on the tick interval when asked to', async () => {
-            vi.useFakeTimers({shouldAdvanceTime: true});
-            const {result} = renderHook(() => useNow({tickMs: 30_000}), {wrapper: createWrapper()});
-            await waitFor(() => expect(result.current.getFullYear()).toBe(2030));
-            const first = result.current.getTime();
+        it('fetches the time-travel resource once for all consumers', async () => {
+            const fetchMock = setup();
+            const Consumers = () => <><Probe id="a"/><Probe id="b"/></>;
+            const Probe = ({id}: {id: string}) => <span data-testid={id}>{useTodayIso()}</span>;
+            render(
+                <QueryClientProvider client={createTestQueryClient()}>
+                    <ApplicationTimeProvider><Consumers/></ApplicationTimeProvider>
+                </QueryClientProvider>
+            );
 
-            act(() => {
-                vi.advanceTimersByTime(30_000);
-            });
-
-            expect(result.current.getTime() - first).toBeGreaterThanOrEqual(30_000);
+            await waitFor(() => expect(screen.getByTestId('a')).toHaveTextContent('2030-05-17'));
+            expect(screen.getByTestId('b')).toHaveTextContent('2030-05-17');
+            expect(calledUrls(fetchMock).filter(url => url.includes('time-travel'))).toHaveLength(1);
         });
     });
 });
