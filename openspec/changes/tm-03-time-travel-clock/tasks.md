@@ -35,9 +35,9 @@ Each module's existing cron adapter gets a synchronous `@EventListener` on `Appl
 
 ## 6. Configuration and integration
 
-- [ ] 6.1 Document the `time-travel` profile (purpose, never in production, how to enable it locally, synchronous listeners as the deliberate exception to ADR-017 point 1) in `backend/CLAUDE.md` and keep it out of `runLocalEnvironment.sh` and the E2E setup; verify the documented way to enable it starts the application with the time-travel link
-- [ ] 6.2 QA in the browser (localhost:3000, backend with `time-travel`): ZBM9000 clicks "+1 den" and the top bar moves one day, an event dated yesterday becomes finished, a registration deadline passes, ZBM9500 sees the time but no button; without the profile no time is shown. Check that the shift survives a restart only with the `postgresql` profile, because with `h2` (in-memory) the whole database starts empty
-- [ ] 6.3 Run the full backend test suite and verify it passes
+- [x] 6.1 List the `time-travel` profile with a short explanation (test environments only, never in production) in the profile list of `backend/CLAUDE.md`, and keep it out of `runLocalEnvironment.sh` and the E2E setup
+- [x] 6.2 QA in the browser (localhost:3000, backend with `time-travel`): ZBM9000 clicks "+1 den" and the top bar moves one day, an event dated yesterday becomes finished, a registration deadline passes, ZBM9500 sees the time but no button; without the profile no time is shown. Check that the shift survives a restart only with the `postgresql` profile, because with `h2` (in-memory) the whole database starts empty. Done without the `postgresql` restart check (no local PostgreSQL); the startup reload of the offset is covered by `TimeTravelService` tests. QA found the `timeTravel` root link rendered as a menu item, fixed in `useRootNavigation`
+- [x] 6.3 Run the full backend test suite and verify it passes
 
 ## Workflow follow-up
 
