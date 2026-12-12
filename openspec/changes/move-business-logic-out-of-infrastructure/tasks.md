@@ -128,5 +128,5 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [x] 13.2 Update `developer-manual-maintainer/references/scope.md` and `page-inventory.md` (paths of bootstraps and sync adapters); update the developer manual through the `developer-manual-maintainer` skill where it describes time, listener, bootstrap or synchronisation patterns
 - [x] 13.3 Final pass over Claude memory files for names that changed during implementation
 - [x] 13.4 Grep `.claude/`, `docs/` and `backend/CLAUDE.md` for old locations (`infrastructure.bootstrap`, `infrastructure/bootstrap`, `orissync.*SyncAdapter`, `DiscoveryJob` bodies, `LocalDate.now(clock)` in controller examples); no stale reference remains
-- [ ] 13.5 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
-- [ ] 13.6 Code review of the whole change against design D1–D10
+- [x] 13.5 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
+- [x] 13.6 Code review of the whole change against design D1–D10

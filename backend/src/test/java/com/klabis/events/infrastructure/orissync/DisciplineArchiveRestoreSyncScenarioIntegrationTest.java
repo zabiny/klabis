@@ -7,6 +7,7 @@ import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.events.DisciplineId;
 import com.klabis.events.application.DisciplineDiscoveryPort;
+import com.klabis.events.application.DisciplineManagementPort;
 import com.klabis.events.application.EventTypeManagementPort;
 import com.klabis.events.domain.Discipline;
 import com.klabis.events.domain.DisciplineRepository;
@@ -41,12 +42,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * engine's existing retire/reactivate lifecycle" requirement, mirroring {@link
  * DisciplineDiscoverySyncScenarioIntegrationTest}'s structure:
  * real {@link SynchronizationPort}/database, only {@code OrisApiClient} mocked.
- * <p>
- * Group 9 ({@code DisciplineManagementService}/{@code DisciplineController}) does not
- * exist yet, so both scenarios drive {@link Discipline#archive()}/{@link
- * Discipline#restore()} and {@link DisciplineSyncListener} directly, the same way
- * this change's Group 7 tests already exercise the domain layer ahead of its REST
- * surface.
  */
 @SpringBootTest
 @ActiveProfiles({"test", "oris"})
@@ -60,7 +55,7 @@ class DisciplineArchiveRestoreSyncScenarioIntegrationTest {
     private DisciplineDiscoveryPort disciplineDiscovery;
 
     @Autowired
-    private DisciplineSyncListener disciplineSyncListener;
+    private DisciplineManagementPort disciplineManagementPort;
 
     @Autowired
     private SynchronizationPort synchronizationPort;
@@ -115,10 +110,7 @@ class DisciplineArchiveRestoreSyncScenarioIntegrationTest {
         SyncRecord retired = synchronizationPort.findByTarget(disciplineTarget(discipline.getId())).orElseThrow();
         assertThat(retired.getStatus()).isEqualTo(SyncStatus.RETIRED);
 
-        Discipline toRestore = disciplineRepository.findById(discipline.getId()).orElseThrow();
-        toRestore.restore();
-        disciplineRepository.save(toRestore);
-        disciplineSyncListener.reactivate(discipline.getId(), "test-user");
+        disciplineManagementPort.restore(discipline.getId(), "test-user");
 
         SyncRecord reactivated = synchronizationPort.findByTarget(disciplineTarget(discipline.getId())).orElseThrow();
         assertThat(reactivated.getStatus()).isEqualTo(SyncStatus.IN_SYNC);

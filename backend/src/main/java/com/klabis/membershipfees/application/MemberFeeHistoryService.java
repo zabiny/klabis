@@ -35,8 +35,7 @@ class MemberFeeHistoryService implements MemberFeeHistoryPort {
     }
 
     @Transactional(readOnly = true)
-    @Override
-    public CurrentLevelInfo getCurrentLevelInfo(MemberId memberId, int year) {
+    CurrentLevelInfo getCurrentLevelInfo(MemberId memberId, int year) {
         Optional<MembershipFeeGroup> currentGroup = groupRepository.findByMemberAndYear(memberId, year);
         boolean votingOpen = feeYearStates.ofYear(year)
                 .map(state -> state == FeeYearState.OPEN)

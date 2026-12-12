@@ -33,8 +33,6 @@ public interface MemberFeeHistoryPort {
 
     record FeeSummary(int year, CurrentLevelInfo level) {}
 
-    CurrentLevelInfo getCurrentLevelInfo(MemberId memberId, int year);
-
     /**
      * The member's current level in the year of the active campaign.
      *

@@ -117,8 +117,7 @@ class ModuleStructureVerificationTest {
         ApplicationModules modules = ApplicationModules.of(KlabisApplication.class);
 
         // Then: No architectural violations should exist. The jMolecules DDD and hexagonal rules that Modulith adds
-        // by default run in JMoleculesArchitectureTest (strict, with a frozen violation store), so they are not
-        // repeated here without the store.
+        // by default run unfrozen in JMoleculesArchitectureTest, so they are not repeated here.
         assertThatCode(() -> modules.verify(VerificationOptions.defaults().withoutAdditionalVerifications()))
                 .doesNotThrowAnyException();
     }
