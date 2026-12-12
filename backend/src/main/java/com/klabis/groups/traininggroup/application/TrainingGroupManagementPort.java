@@ -17,8 +17,6 @@ public interface TrainingGroupManagementPort {
 
     TrainingGroup getTrainingGroup(TrainingGroupId id);
 
-    boolean existsAnyTrainingGroup(Set<TrainingGroupId> ids);
-
     Optional<TrainingGroup> findTrainingGroupOfMember(MemberId memberId);
 
     TrainingGroup createTrainingGroup(TrainingGroup.CreateTrainingGroup command);

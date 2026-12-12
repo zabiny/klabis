@@ -84,9 +84,9 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 9. groups (D1, D4, D5, D6)
 
-- [ ] 9.1 `TrainingGroupPlacementPort.placeNewMember(...)` and `placeInitialTrainees(groupId)` own today, selection, idempotence and saves; both listeners make one call; module tests of both listeners stay green
-- [ ] 9.2 Training group list visibility and the full/limited detail view come from the port with the viewer; age-this-year and outside-age-range are computed in the view with application time; `TrainingGroupController` drops `Clock`
-- [ ] 9.3 `moveTargets` becomes a port method; `TrainingGroup.canRemoveTrainer()` replaces `trainers.size() > 1`
+- [x] 9.1 `TrainingGroupPlacementPort.placeNewMember(...)` and `placeInitialTrainees(groupId)` own today, selection, idempotence and saves; both listeners make one call; module tests of both listeners stay green
+- [x] 9.2 Training group list visibility and the full/limited detail view come from the port with the viewer; age-this-year and outside-age-range are computed in the view with application time; `TrainingGroupController` drops `Clock`
+- [x] 9.3 `moveTargets` becomes a port method; `TrainingGroup.canRemoveTrainer()` replaces `trainers.size() > 1`
 - [ ] 9.4 `FreeGroupManagementPort.cancelInvitationsOf(memberId)` replaces the logic in `MemberSuspendedListener`
 - [ ] 9.5 Free group detail access and pending-invitation visibility move into the port view; `FreeGroup.canRemoveOwner()` replaces `owners.size() > 1`
 - [ ] 9.6 Move the training and free group suspension-blocker adapters to their `application` packages; `isLastTrainer` / `isLastOwner` filters become domain predicates (7.6 already removed their restapi link dependency: `OwnedGroup` carries id and type, `MembersExceptionHandler` builds the link; only the move and the predicates remain)

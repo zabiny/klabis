@@ -353,6 +353,31 @@ class TrainingGroupTest {
     }
 
     @Nested
+    @DisplayName("canRemoveTrainer()")
+    class CanRemoveTrainerMethod {
+
+        @Test
+        @DisplayName("should be false for the only trainer")
+        void falseForSoleTrainer() {
+            TrainingGroup group = TrainingGroup.reconstruct(
+                    new TrainingGroupId(UUID.randomUUID()), "Juniors", Set.of(TRAINER), Set.of(),
+                    new AgeRange(10, 18), null);
+
+            assertThat(group.canRemoveTrainer()).isFalse();
+        }
+
+        @Test
+        @DisplayName("should be true when there are several trainers")
+        void trueForMultipleTrainers() {
+            TrainingGroup group = TrainingGroup.reconstruct(
+                    new TrainingGroupId(UUID.randomUUID()), "Juniors", Set.of(TRAINER, TRAINER_2), Set.of(),
+                    new AgeRange(10, 18), null);
+
+            assertThat(group.canRemoveTrainer()).isTrue();
+        }
+    }
+
+    @Nested
     @DisplayName("isLastTrainer()")
     class IsLastTrainerMethod {
 

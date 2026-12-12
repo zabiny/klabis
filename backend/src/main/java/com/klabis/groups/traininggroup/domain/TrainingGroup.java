@@ -157,6 +157,10 @@ public class TrainingGroup extends MemberGroup<TrainingGroup, TrainingGroupId, M
         return isLastOwner(trainerId);
     }
 
+    public boolean canRemoveTrainer() {
+        return getTrainers().size() > 1;
+    }
+
     public boolean matchesByBirthYear(LocalDate dateOfBirth, LocalDate today) {
         Assert.notNull(dateOfBirth, "Date of birth is required");
         Assert.notNull(today, "Today is required");

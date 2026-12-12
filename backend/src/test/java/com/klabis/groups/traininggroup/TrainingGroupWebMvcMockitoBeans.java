@@ -1,6 +1,7 @@
 package com.klabis.groups.traininggroup;
 
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
+import com.klabis.groups.traininggroup.application.TrainingGroupViewPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.lang.annotation.Documented;
@@ -17,7 +18,8 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 @Documented
 @MockitoBean(types = {
-        TrainingGroupManagementPort.class
+        TrainingGroupManagementPort.class,
+        TrainingGroupViewPort.class
 })
 public @interface TrainingGroupWebMvcMockitoBeans {
 }
