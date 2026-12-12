@@ -1,5 +1,7 @@
 package com.klabis.members.infrastructure.orissync;
 
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+
 import java.util.Map;
 
 /**
@@ -14,6 +16,7 @@ import java.util.Map;
  * likely to need tuning against real club data (foreign members, {@code 00}-prefixed
  * numbers, extensions).
  */
+@SecondaryAdapter
 final class PhoneNumberNormalizer {
 
     private static final Map<String, String> DIALLING_PREFIXES = Map.of("CZ", "+420");

@@ -4,6 +4,7 @@ import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.autoconfigure.OrisClientProperties;
 import com.dpolach.api.orisclient.dto.EventEntry;
 import com.klabis.common.OrisIntegrationComponent;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 
@@ -17,6 +18,7 @@ import java.util.List;
  * run followed by the passes it triggers, should cost one ORIS call.
  */
 @OrisIntegrationComponent
+@SecondaryAdapter
 public class OrisEventEntries {
 
     static final String CACHE_NAME = "orisEventEntries";

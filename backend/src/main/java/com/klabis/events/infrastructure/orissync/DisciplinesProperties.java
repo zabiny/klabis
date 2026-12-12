@@ -1,5 +1,6 @@
 package com.klabis.events.infrastructure.orissync;
 
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -10,6 +11,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * {@code @ConfigurationProperties}-with-coded-default convention {@code SyncProperties}
  * already uses.
  */
+@SecondaryAdapter
 @ConfigurationProperties(prefix = "klabis.disciplines")
 class DisciplinesProperties {
 

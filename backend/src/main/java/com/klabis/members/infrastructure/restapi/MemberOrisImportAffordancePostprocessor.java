@@ -1,10 +1,8 @@
-package com.klabis.members.infrastructure.orissync;
+package com.klabis.members.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.settings.OrisClubKeyManagementPort;
 import com.klabis.members.application.MemberDiscoveryPort;
-import com.klabis.members.infrastructure.restapi.MemberSummaryResponse;
-import com.klabis.members.infrastructure.restapi.MembersApi;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -22,11 +20,6 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
  * offered even to a caller holding SYNC:MANAGE. {@code klabisAfford} already withholds the
  * affordance from a caller lacking SYNC:MANAGE, so this postprocessor only adds the second,
  * state-dependent condition.
- * <p>
- * Lives in {@code orissync} rather than alongside {@code MemberListPostprocessor} in
- * {@code restapi} because the import affordance is an ORIS-integration concern, not a plain
- * member-listing one — only the profile already gated on {@code oris} changes the plain list
- * shape. The port it reads the key state for now lives in {@code common.settings}.
  */
 @MvcComponent
 public class MemberOrisImportAffordancePostprocessor implements RepresentationModelProcessor<PagedModel<EntityModel<MemberSummaryResponse>>> {

@@ -8,6 +8,7 @@ import com.klabis.members.domain.EmailAddress;
 import com.klabis.members.domain.Gender;
 import com.klabis.members.domain.PhoneNumber;
 import org.apache.commons.lang3.StringUtils;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,6 +20,7 @@ import org.slf4j.LoggerFactory;
  * {@code null}, not {@code "0"}: chip number zero does not exist, and treating it as a
  * value would make "no chip" and "chip 0" hash differently.
  */
+@SecondaryAdapter
 final class MemberProjectionMapper {
 
     private static final Logger log = LoggerFactory.getLogger(MemberProjectionMapper.class);

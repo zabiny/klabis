@@ -1,5 +1,6 @@
 package com.klabis.members.infrastructure.orissync;
 
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -9,6 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * — member discovery runs on its own schedule, independent of both, following the same
  * {@code @ConfigurationProperties}-with-coded-default convention they already use.
  */
+@SecondaryAdapter
 @ConfigurationProperties(prefix = "klabis.members")
 class MembersOrisDiscoveryProperties {
 
