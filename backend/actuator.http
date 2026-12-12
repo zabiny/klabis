@@ -1,7 +1,7 @@
 ### List of available actuator endpoints
 GET {{host}}/actuator
 Accept: application/json
-Authorization: Bearer {{$auth.token("frontend")}}
+Authorization: Bearer {{$auth.token("Full")}}
 
 ### Healthcheck endpoint (public)
 GET {{host}}/actuator/health
@@ -14,12 +14,12 @@ Accept: application/json
 ### List of loggers and their settings
 GET {{host}}/actuator/loggers/oauthserver
 Accept: application/json
-Authorization: Bearer {{$auth.token("frontend")}}
+Authorization: Bearer {{$auth.token("Full")}}
 
 ### Update loggers - Authorization server + OAuth2 debug
 POST {{host}}/actuator/loggers/oauthserver
 Content-Type: application/json
-Authorization: Bearer {{$auth.token("frontend")}}
+Authorization: Bearer {{$auth.token("Full")}}
 
 {
   "configuredLevel": "trace"
@@ -27,4 +27,4 @@ Authorization: Bearer {{$auth.token("frontend")}}
 
 ### Modulith
 GET {{host}}/actuator/modulith
-Authorization: Bearer {{$auth.token("frontend@Local")}}
+Authorization: Bearer {{$auth.token("Full")}}
