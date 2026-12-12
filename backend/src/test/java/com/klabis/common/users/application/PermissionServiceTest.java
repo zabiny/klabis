@@ -72,6 +72,27 @@ class PermissionServiceTest {
         }
 
         @Test
+        @DisplayName("should preserve SYSTEM_ADMINISTRATOR which is not manageable through permissions form")
+        void shouldPreserveSystemAdministrator() {
+            UserPermissions existingPermissions = UserPermissions.create(
+                    USER_ID,
+                    Set.of(Authority.SYSTEM_ADMINISTRATOR, Authority.EVENTS_MANAGE)
+            );
+            when(permissionsRepository.findById(USER_ID)).thenReturn(Optional.of(existingPermissions));
+            when(permissionsRepository.save(any(UserPermissions.class))).thenAnswer(invocation -> invocation.getArgument(
+                    0));
+
+            UserPermissions updatedPermissions = service.updateUserPermissions(
+                    USER_ID,
+                    Set.of(Authority.MEMBERS_MANAGE)
+            );
+
+            assertThat(updatedPermissions.getDirectAuthorities())
+                    .contains(Authority.SYSTEM_ADMINISTRATOR, Authority.MEMBERS_MANAGE)
+                    .doesNotContain(Authority.EVENTS_MANAGE);
+        }
+
+        @Test
         @DisplayName("should always persist standard authorities even when not included in request")
         void shouldAlwaysPersistStandardAuthoritiesEvenWhenNotInRequest() {
             // Given - request does not include MEMBERS_READ or EVENTS_READ

@@ -225,6 +225,21 @@ public class UserPermissions extends KlabisAggregateRoot<UserPermissions, UserId
         this.directAuthorities = new HashSet<>(newAuthorities);
     }
 
+    /**
+     * Replaces the authorities manageable through the permissions form, keeping standard authorities
+     * and authorities that are not manageable (see {@link #getManageableAuthorities()}), such as SYSTEM_ADMINISTRATOR.
+     *
+     * @param newManageableAuthorities the new set of manageable authorities
+     */
+    public void replaceManageableAuthorities(Set<Authority> newManageableAuthorities) {
+        Assert.notNull(newManageableAuthorities, "New authorities must not be null");
+
+        Set<Authority> result = new HashSet<>(directAuthorities);
+        result.removeAll(getManageableAuthorities());
+        result.addAll(Authority.withStandard(newManageableAuthorities));
+        replaceAuthorities(result);
+    }
+
     private static void requireGrantableOverAll(Set<Authority> authorities) {
         requireGrantableOverAll(authorities, Authority.grantableOverAll());
     }
