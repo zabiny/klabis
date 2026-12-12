@@ -7,27 +7,23 @@ import org.jmolecules.ddd.annotation.Repository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 
-import java.time.Clock;
-
 @SecondaryAdapter
 @Repository
 class MemberRegistrationBlockRepositoryAdapter implements MemberRegistrationBlockRepository {
 
     private final MemberRegistrationBlockJdbcRepository jdbcRepository;
     private final JdbcAggregateTemplate jdbcAggregateTemplate;
-    private final Clock clock;
 
     MemberRegistrationBlockRepositoryAdapter(MemberRegistrationBlockJdbcRepository jdbcRepository,
-                                             JdbcAggregateTemplate jdbcAggregateTemplate, Clock clock) {
+                                             JdbcAggregateTemplate jdbcAggregateTemplate) {
         this.jdbcRepository = jdbcRepository;
         this.jdbcAggregateTemplate = jdbcAggregateTemplate;
-        this.clock = clock;
     }
 
     @Override
     public void block(MemberId memberId) {
         try {
-            jdbcAggregateTemplate.insert(new MemberRegistrationBlockMemento(memberId.value(), clock.instant()));
+            jdbcAggregateTemplate.insert(new MemberRegistrationBlockMemento(memberId.value()));
         } catch (DataIntegrityViolationException e) {
             // already blocked — idempotent
         }

@@ -27,9 +27,9 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 3. Audit stamps (D2)
 
-- [ ] 3.1 `MemberRegistrationBlockMemento`: `blockedAt` becomes `@CreatedDate`, memento implements `Persistable` (new on insert); the adapter drops `Clock`; a repository test asserts `blockedAt` equals the pinned application time
-- [ ] 3.2 Yearly fee charge marker: introduce a memento inserted through `JdbcAggregateTemplate` with `@CreatedDate charged_at` and `Persistable`; keep the duplicate-key idempotence; the adapter drops `Clock`; a repository test asserts the stamp and the idempotence
-- [ ] 3.3 The frozen store loses both entries; run events and membershipfees repository tests
+- [x] 3.1 `MemberRegistrationBlockMemento`: `blockedAt` becomes `@CreatedDate`, memento implements `Persistable` (new on insert); the adapter drops `Clock`; a repository test asserts `blockedAt` equals the pinned application time
+- [x] 3.2 Yearly fee charge marker: introduce a memento inserted through `JdbcAggregateTemplate` with `@CreatedDate charged_at` and `Persistable`; keep the duplicate-key idempotence; the adapter drops `Clock`; a repository test asserts the stamp and the idempotence
+- [x] 3.3 The frozen store loses both entries; run events and membershipfees repository tests
 
 ## 4. calendar (D1, D3, D5)
 
