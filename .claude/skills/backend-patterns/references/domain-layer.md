@@ -33,9 +33,12 @@ public class Member extends KlabisAggregateRoot<Member, MemberId> {
     // Command handlers — mutate state, register events
     public void handle(SuspendMembership command) {
         this.active = false;
-        this.suspendedAt = Instant.now();
+        this.suspendedAt = ApplicationClock.instant();
         registerEvent(MemberSuspendedEvent.fromAggregate(this));
     }
+
+    // Time-dependent condition: no-arg variant reads ApplicationClock, parameterised one is for domain tests
+    public boolean isAdult() { return isAdult(ApplicationClock.today()); }
 }
 ```
 

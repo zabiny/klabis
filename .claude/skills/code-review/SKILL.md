@@ -16,6 +16,14 @@ user-invocable: false
 - Dead or unused code
 - KISS
 
+# Additional criteria for infrastructure code
+
+Rules: ADR-017 and `backend-patterns` (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`). Flag:
+- business logic in `..infrastructure..` (access rules, business defaults, selection, loops, saves) or time (`Clock`, `ApplicationClock`, `now()`);
+- a listener or scheduled job doing more than one primary-port call;
+- a new infrastructure class without a hexagonal stereotype, or an `@Application` class there;
+- new code copying a pattern from a class listed in the frozen ArchUnit store.
+
 # Additional criteria for HATEOAS API
 
 - A response containing the ID of another domain object must also contain a `_links` entry for that object.

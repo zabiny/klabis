@@ -12,9 +12,10 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
   - [ ] One method per command
   - [ ] PATCH: `UpdateX.from(Aggregate)` baseline factory
 - [ ] Value objects as records with compact-constructor validation
-- [ ] `<Aggregate>Repository` interface annotated `@Port`
+- [ ] `<Aggregate>Repository` interface annotated `@SecondaryPort`
 - [ ] Domain exceptions under the base class matching the HTTP status
 - [ ] Domain events for significant state changes — `domain-events.md`
+- [ ] Time-dependent conditions as no-arg predicates (`isAdult()`) reading `ApplicationClock`; the parameterised variant is for domain tests — `domain-layer.md`
 
 ## 2. Application Layer — `domain-layer.md`
 
@@ -30,7 +31,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 
 ## 4. REST Adapter
 
-- [ ] Controller `implements <X>Api` — only the annotations listed in "Spec-First" (`rest-controller.md`)
+- [ ] Controller `implements <X>Api` — only the annotations listed in "Spec-First"; no business defaults, access rules or time (`rest-controller.md`)
 - [ ] PATCH: hand-written `toCommand(request, prefilled, …)` overlay mapper using `common.patch.PatchOverlay` (`rest-controller.md`)
 - [ ] `Converter<S,T>` per DTO↔domain conversion (`dto-mapping.md`)
 - [ ] `HalResponseContext.setDomain(...)` + `ModelWithDomainPostprocessor` with state-driven affordances (`hateoas.md`)
@@ -39,7 +40,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 
 ## 5. JDBC Adapter — `jdbc-adapter.md`
 
-- [ ] `<Aggregate>Memento` (`@Table`, `Persistable<UUID>`, event delegation)
+- [ ] `<Aggregate>Memento` (`@Table`, `Persistable<UUID>`, event delegation; creation/change stamps as `@CreatedDate`/`@LastModifiedDate`)
 - [ ] `<Aggregate>JdbcRepository`
 - [ ] `<Aggregate>RepositoryAdapter` (`@SecondaryAdapter @Repository`)
 - [ ] Table DDL added to the existing `V001__initial_schema.sql` — do not create new migration files
@@ -47,7 +48,7 @@ Walk the layers in order when adding a new aggregate or Spring Modulith module. 
 ## 6. Cross-Module Integration (if needed) — `domain-events.md`
 
 - [ ] Consumed events in the module root package
-- [ ] `@ApplicationModuleListener` in the consumer's `infrastructure/listeners/`
+- [ ] `@ApplicationModuleListener` in the consumer's `infrastructure/listeners/`, delegating to one primary-port call
 - [ ] Aggregate sharing identity with `User` (1:0-1): create the user first, derive `<Aggregate>Id` via `fromUserId(...)`
 
 ## 7. Tests — `testing-guide.md`, `testing-webmvc.md`

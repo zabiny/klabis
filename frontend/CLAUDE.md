@@ -4,13 +4,7 @@
 
 Area-specific conventions load automatically from `.claude/rules/` (`frontend-ui.md`, `frontend-tests.md`, `e2e.md`); they point to the `hal-navigator-patterns` and `gherkin-bdd` skills.
 
-## Localization
-
-- **System:** In-house `src/localization/labels.ts` — no i18n framework (single language: Czech)
-- **Usage:** `import { labels, getFieldLabel, getTemplateLabel, getNavLabel, getEnumLabel } from '@/localization'`
-- **Field override:** `getFieldLabel('eventDate', { eventDate: 'Custom label' })` — per-form override via second arg
-- **Legacy:** `constants/messages.ts` re-exports from localization — new code should import `@/localization` directly
-- **HAL integration:** `getTemplateLabel` used in `HalFormTemplateButton`, `getFieldLabel` in `HalFormsInput`, `getNavLabel` in `useRootNavigation`
+Localization (`src/localization/labels.ts`, Czech only) → `.claude/rules/frontend-ui.md`.
 
 ## Development Workflow
 
@@ -18,7 +12,7 @@ Area-specific conventions load automatically from `.claude/rules/` (`frontend-ui
 
 ### Testing
 
-**IMPORTANT:** Always use the `test-runner` agent to execute unit tests (Vitest). Never run `npm test` directly. E2E tests are separate — see [E2E Tests](e2e/README.md).
+**IMPORTANT:** Run unit tests (Vitest) only through the `developer:test-runner` agent (subagents that cannot spawn agents use the `developer:test-runner-skill` skill directly, in the foreground). Never run `npm test` directly. E2E tests are separate — see [E2E Tests](e2e/README.md).
 
 **Test Configuration (Vitest):**
 
@@ -37,7 +31,7 @@ Playwright + playwright-bdd scenarios drive a running Klabis instance through th
 
 ```bash
 # Build and copy to backend static resources
-npm run refresh-backend-server-resources
+npm run publish-frontend-resources
 
 # This command:
 # 1. Runs all tests (npm run test) - MUST PASS before proceeding
@@ -49,7 +43,7 @@ npm run refresh-backend-server-resources
 # Note: If tests fail, the deployment is aborted (build won't run)
 ```
 
-- Always run `refresh-backend-server-resources` before commit if frontend files have been changed. 
+- Always run `publish-frontend-resources` before commit if frontend files have been changed.
 
 ## API Integration
 
@@ -64,7 +58,7 @@ npm run openapi
 
 **Important:** `docs/openapi/spec/` is the source of truth; `klabis-full.json`, `klabisApi.d.ts`
 and `halTypes.ts` are all gitignored build artifacts. `npm run openapi` regenerates the bundle
-and both type files in one command — no separate `./gradlew openapiBundle` step needed. It also
+and both type files in one command — run it after every spec change. `./gradlew openapiBundle` (same bundler; `-PopenapiCheck` validates without writing) is an alternative and the CI check. It also
 runs automatically as a `pre*` hook before `dev`, `build`, `test` and `lint`, so a fresh checkout
 works without a manual step.
 
@@ -115,17 +109,9 @@ When `VITE_OAUTH_CLIENT_SECRET` is non-empty, `oidc-client-ts` uses `client_secr
 
 ## Gotchas & Best Practices
 
-### 0. Process Management
-
-Always check if frontend is already running before starting — see root `CLAUDE.md`.
-
 ### 1. OAuth2 Errors
 
 If getting 401: verify backend is running, check Network tab for `/oauth2/authorize` response, verify `access_token` scopes. Only authorization code flow is supported (not password grant).
-
-### 2. Build Output
-
-After `npm run build`, **always** run `npm run refresh-backend-server-resources` to update backend static files.
 
 Code conventions (HAL links, generated types, localization, icons, TanStack mutations) → `.claude/rules/frontend-ui.md`.
 

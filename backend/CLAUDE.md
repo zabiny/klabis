@@ -27,23 +27,21 @@ See root `CLAUDE.md` Quick Start section (`./runLocalEnvironment.sh`). Additiona
 
 ### Database Migrations
 
-**Migrations:** Three layers - V001 (domain: 6 tables), V002 (OAuth2: 3 tables), V003 (Modulith: 1 table). 
-- H2 resets on restart
+- Do not add new migration scripts — see `.claude/rules/db-migrations.md`
 - data Bootstrap via `BootstrapDataLoader` (runs in every profile):
   - **Always**: admin user (`UsersDataBootstrap`), OAuth2 registered clients (`OidcRegisteredClientsBootstrap`), event types Závod/Trénink (`EventTypeDataBootstrap`)
   - **Only with `example-data` profile**: demo members, training groups, events, membership fee types
-- do not add new migration scripts — see `.claude/rules/db-migrations.md`
 
 ### Testing
 
-**IMPORTANT:** Always use the `test-runner` agent to execute tests. Never run `./gradlew test` directly. Prefer running single tests over the whole suite.
+**IMPORTANT:** Run tests only through the `developer:test-runner` agent (subagents that cannot spawn agents use the `developer:test-runner-skill` skill directly, in the foreground). Never run `./gradlew test` directly. Prefer running single tests over the whole suite.
 
-**CRITICAL — never run Gradle / test-runner in parallel tool calls.** Gradle uses a single daemon and a shared `build/` directory; concurrent invocations deadlock on cache locks (`fileHashes.lock`) and require manual cleanup. Always invoke test-runner sequentially — even when running multiple test classes, batch them into one invocation or run them one after another.
+**CRITICAL — never run Gradle / test-runner in parallel tool calls.** Gradle uses a single daemon and a shared `build/` directory; concurrent invocations deadlock on cache locks (`fileHashes.lock`) and require manual cleanup. Always run tests sequentially — even when running multiple test classes, batch them into one invocation or run them one after another.
 
 - `spring.modulith.test.file-modification-detector=default` is configured as system property in `build.gradle.kts` — no
   need to pass it manually
 
-Test conventions and `@WebMvcTest` security gotchas → `.claude/rules/backend-tests.md`; authorization gotchas for production code → `.claude/rules/backend-code.md`.
+Test conventions and `@WebMvcTest` security gotchas → `.claude/rules/backend-tests.md`.
 
 **Gradle Optimization**
 - Build without `clean` is faster: `./gradlew build -x test` (vs `clean build -x test`)
@@ -53,46 +51,24 @@ Test conventions and `@WebMvcTest` security gotchas → `.claude/rules/backend-t
 
 Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `calendar`, `finance`, `oris` (ORIS integration), `authorizationserver`, `common` (shared kernel), and:
 
-- **`sync`** — generic bidirectional synchronisation engine (`com.klabis.sync`). Owns change detection, conflict handling, retry and audit for any entity paired against any external system; entirely unaware of ORIS or any other integration. Adapters today (both in `com.klabis.events.infrastructure.orissync`): `OrisEventSyncAdapter` (moves the existing ORIS event synchronisation behind the engine) and `OrisEventRegistrationSyncAdapter` (pairs one event participation with the member's ORIS entry, ORIS to Klabis only). It lives in the module that owns the entity, not in `com.klabis.oris` — see ADR-005 and openspec `relocate-oris-event-sync-adapter` for why. See `docs/design-decisions.md` ADR-005 and the `backend-patterns` skill (`references/synchronization-adapter.md`) for how to add another one.
+- **`sync`** — generic bidirectional synchronisation engine (`com.klabis.sync`). Owns change detection, conflict handling, retry and audit for any entity paired against any external system; entirely unaware of ORIS or any other integration. Synchronisation adapters live in `<module>.application.sync` of the module that owns the entity (member, event, event registration and discipline synchronisation); they hold the local side and reach ORIS through secondary ports implemented by `@SecondaryAdapter` readers in `infrastructure.orissync`. Application code depends on no `orisclient` type. Each adapter lives in the module that owns the entity, not in `com.klabis.oris`. See `docs/design-decisions.md` ADR-005 for why and the `backend-patterns` skill (`references/synchronization-adapter.md`) for how to add another one.
 
 ## Documentation Index
 
-- **Backend conventions** (aggregates, controllers, HATEOAS affordances, JDBC mementos, field-level authorization, testing) → load **`backend-patterns`** skill — single source of truth
 - **Event flows & module dependencies** → [docs/EVENT-DRIVEN-ARCHITECTURE.md](docs/EVENT-DRIVEN-ARCHITECTURE.md)
 - **External resources** (Spring Boot/Modulith/HATEOAS/Security reference, RFCs, DDD/outbox patterns) → [docs/README.md](docs/README.md)
 - **Getting started** → [README.md](README.md)
-
-## Development Guidelines
-
-### Large Refactorings with OpenSpec
-
-- Use `backend-developer` agent for multi-file refactoring (50+ files)
-- Agent runs tests automatically and fixes failures
-- OpenSpec tasks.md must be updated manually after completion (CLI doesn't auto-detect)
-- Provide `design.md`, `proposal.md`, and `tasks.md` context files to agent
-- Expect 1-4 hours for major refactoring across multiple modules
-
-### Common Module Changes
-
-What to update after changing the shared kernel → `.claude/rules/backend-common.md`.
-
-### Domain Type Safety Pattern
-
-See `backend-patterns` skill for detailed patterns including type-safe IDs, Memento, application services, and REST controllers.
 
 ## Security Extension Points
 
 These are the Klabis-specific hooks on top of Spring Security / Spring Authorization Server. The mainline filter-chain / JWT theory lives in the Spring docs (see [docs/README.md](docs/README.md)).
 
 - **`KlabisAuthorizationServerCustomizer`** (`com.klabis.authorizationserver`) — Spring AS customizer that wires Klabis-specific behaviour into the authorization server chain (registered clients, token customizers).
-- **JWT custom claims** — user access tokens carry `registrationNumber`, `memberIdUuid` and `user_id`, but no `authorities`: `KlabisJwtAuthenticationToken.getAuthorities()` reads them per request from the `AuthorizationSnapshot` (so permission changes apply without re-login; outside an HTTP request a user token grants nothing). `client_credentials` tokens keep scope-derived `authorities`. `Authority.isKnownAuthority()` filters out the `FACTOR_PASSWORD` authority that `DaoAuthenticationProvider` auto-adds for the MFA framework.
-- **`MemberIdToUuidConverter` + `CurrentUserArgumentResolver`** (`members.infrastructure.mvc`) — resolve `@CurrentUser Member` parameters in controllers from the JWT subject (`memberIdUuid` claim). See `backend-patterns` skill.
-- **`AuthorizationEvaluator`** (`common.authorization`) — the single place that answers authorization questions, over the `AuthorizationSnapshot` of the current authentication (loaded lazily, once per request, by the user token) (grants over everything from `PermissionService` + grants over specific targets from `RelationshipSource` beans). Used by method security, affordances, field security and application code (`has(authority)`, `has(authority, target)`, `isSelf(target)` for presentation only). See ADR-010, ADR-013.
-- **`@HasAuthority({Authority.X, …})`** — any of the listed authorities; with a `@TargetId(TargetType.X)` parameter an authority may also be held over just that target. Generated from `x-klabis-authority` / `x-klabis-target-id` in the spec. See `backend-patterns` skill.
-- **Field-level authorization** — `@HasAuthority`, `@TargetId`, `@ReadAuthority`, `JsonNullable<T>` on record components. See `backend-patterns` skill.
+- **JWT custom claims** — user access tokens carry `registrationNumber`, `memberIdUuid` and `user_id`, but no `authorities`: `KlabisJwtAuthenticationToken.getAuthorities()` reads them per request from the `AuthorizationSnapshot`, so permission changes apply without re-login. `client_credentials` tokens keep scope-derived `authorities`. `Authority.isKnownAuthority()` filters out the `FACTOR_PASSWORD` authority that `DaoAuthenticationProvider` auto-adds for the MFA framework.
+- **`MemberIdToUuidConverter` + `CurrentUserArgumentResolver`** (`members.infrastructure.mvc`) — resolve `@CurrentUser Member` parameters in controllers from the JWT subject (`memberIdUuid` claim).
+- **`AuthorizationEvaluator`** (`common.authorization`), **`@HasAuthority` / `@TargetId` / `@ReadAuthority`**, field-level authorization, **`Authority`** (`common.users`) — authorization rules and how to grant each authority: `backend-patterns` skill (`references/authorization.md`, `field-security.md`), ADR-010, ADR-013.
 - **`KlabisUserDetailsService`** (`com.klabis.authorizationserver`) — bridges `users` aggregate + `Authority` enum into Spring Security `UserDetails`.
 - **Custom `AuthenticationEntryPoint`** — validates the OAuth2 `redirect_uri` against `RegisteredClientRepository` before redirecting (prevents open-redirector).
-- **Authorities** — all authorities, with their target type and grant forms, are defined in `common.users.Authority`; how each is granted (direct, self, delegated, relationship source) is described in the `backend-patterns` skill (`references/authorization.md`).
 
 ### Synchronisation Engine Configuration (`sync` module)
 
@@ -105,7 +81,7 @@ These are the Klabis-specific hooks on top of Spring Security / Spring Authoriza
 
 Both under `klabis.events.*` in `application.yml`:
 
-- `oris-entries-discovery-cron` (env `KLABIS_EVENTS_ORIS_ENTRIES_DISCOVERY_CRON`, default `0 30 * * * *` = hourly at :30) — schedule of `OrisEventRegistrationDiscoveryJob`, which pulls in ORIS entries of paired club members for every ACTIVE ORIS-synced event (also runs once 30 s after startup). Already-paired registrations are kept in step by the engine's own scans, not by this job.
+- `oris-entries-discovery-cron` (env `KLABIS_EVENTS_ORIS_ENTRIES_DISCOVERY_CRON`, default `0 30 * * * *` = hourly at :30) — schedule of the ORIS entries discovery, which pulls in ORIS entries of paired club members for every ACTIVE ORIS-synced event (also runs once 30 s after startup). Already-paired registrations are kept in step by the engine's own scans, not by this job.
 - `oris-entries-cache-ttl` (env `KLABIS_EVENTS_ORIS_ENTRIES_CACHE_TTL`, default `5m`) — TTL of the per-event ORIS entries cache (`OrisEventEntries`) shared by the discovery job and the adapter, so one ORIS read serves a whole pass and on-demand registration loads.
 
 ## Application Profiles
@@ -124,7 +100,7 @@ Feature-based profiles (composable independently):
 - **local-dev** — **local developer machines only**. Registers a second OAuth2 client `klabis-web-local` (confidential, `CLIENT_SECRET_POST`, PKCE required, `AUTHORIZATION_CODE` + `REFRESH_TOKEN` grants). This enables refresh-token-based silent token renewal when the frontend runs on `http://localhost:3000` (cross-origin from the backend on `:8443`). Spring AS refuses to issue refresh tokens to public clients, so this profile adds a confidential workaround client that stays out of production entirely. See `openspec/changes/enable-refresh-tokens-for-local-dev` for full rationale. **Never activate in any deployed environment.**
 - **example-data** — seeds demo data (17 members incl. ZBM9000/ZBM9500, 4 training groups, 27 events, 3 membership fee types) via the profile-gated `BootstrapDataInitializer`s. Without it the database starts empty apart from always-bootstrapped data (admin user, OAuth2 clients, event types). The four initializers (`MembersDataBootstrap`, `TrainingGroupDataBootstrap`, `EventsDataBootstrap`, `MembershipFeeTypesDataBootstrap`) are gated `@Profile("example-data & !oris")`: **demo data stands down whenever `oris` is also active**, so ORIS-imported members never collide with sample registration numbers. Sample and ORIS-sourced data are alternatives, never both at once.
 
-Default active profiles: `h2,ssl,debug,metrics,oris,example-data` (zero-config local dev, HTTPS on 8443, H2 database). Because `oris` and `example-data` are both active here, the `!oris` gate above means **this default profile set now yields an empty database** — no demo members, training groups, events or fee types. `runLocalEnvironment.sh` adds `local-dev` and `example-data` automatically, but does not drop `oris`, so the same applies there.
+Default active profiles: `h2,ssl,debug,metrics,oris,example-data` (zero-config local dev, HTTPS on 8443, H2 database). Because `oris` and `example-data` are both active here, the `!oris` gate above means **this default profile set now yields an empty database** — no demo members, training groups, events or fee types. `runLocalEnvironment.sh` sets its own profiles, `h2,ssl,debug,metrics,local-dev,example-data` (no `oris`), so it does give demo data.
 
 Getting demo data back: drop `oris` from the active profiles, e.g. `SPRING_PROFILES_ACTIVE=h2,ssl,debug,metrics,example-data ./gradlew bootRun`.
 

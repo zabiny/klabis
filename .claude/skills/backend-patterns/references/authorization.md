@@ -45,7 +45,7 @@ A target is a `TargetRef(TargetType type, UUID id)` (`TargetRef.member(id)`, `Ta
 `RelationshipSource` beans). The snapshot is carried by the authentication: the resource server builds a new
 `KlabisJwtAuthenticationToken` per request, and the token holds a memoized supplier that calls
 `AuthorizationSnapshotLoader.loadFor(userId)` on the first authorization question. Every later decision of
-the request reads the same instance — one permission set per request, no request-scoped bean.
+the request reads the same instance — one permission set per request, no request-scoped bean. The converter bean resolves the loader through an `ObjectProvider`, because `@WebMvcTest` slices have no permission tables.
 `AuthorizationSnapshotProvider.current()` just reads the snapshot from the current authentication.
 
 - Access tokens of users carry **no** `authorities` claim. `KlabisJwtAuthenticationToken.getAuthorities()`
@@ -138,8 +138,9 @@ boolean self      = authorizationEvaluator.isSelf(TargetRef.member(id)); // pres
   an operation any authenticated user may call, or hiding an owner-accessible link from the owner),
   and say why in a one-line comment.
 - An inline check on top of the declared authorities is right when they are too broad for part of an operation (e.g. one mode of the operation exposes a member's personal data, so it additionally requires `has(authority, TargetRef.member(id))`).
+- **Viewer-dependent access lives in the application service.** Which rows or how much detail a user may see (list filters, full vs. limited view, own vs. others) is decided by an application service whose port takes the acting user or member and returns a view; the controller maps that view. The service asks `AuthorizationEvaluator` and throws the same exception types the controller would. Rules a view needs become domain predicates (`canRemoveTrainer()` on `TrainingGroup`). Declarative `@HasAuthority`/`@TargetId` and HAL link visibility through domain predicates or primary-port queries stay as described here.
 - To restrict a list query to what the user holds a grant over (e.g. DRAFT events a coordinator may see), ask
-  `targetIdsOf(authority, type)` in the controller and pass the ids down as a query criterion. Combine with
+  `targetIdsOf(authority, type)` in the application service and use the ids as a query criterion. Combine with
   `has(authority)` (grant over everything = unrestricted). Modules must not re-derive relationships
   (coordinator, guardian, ...) for access control in services or adapters — the grant is the single source.
 - Prefer `has(authority, target)` whenever the question is about a specific member or event, so a

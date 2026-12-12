@@ -2,15 +2,15 @@
 
 How to plug a new entity type into the `sync` engine (`com.klabis.sync`), which owns change detection, conflict handling, retry and audit generically. Background: ADR-005 in `docs/design-decisions.md`, `openspec/changes/add-bidirectional-sync-engine/design.md`.
 
-The reference implementation is `OrisEventSyncAdapter` (`com.klabis.events.infrastructure.orissync`) — read it alongside this page. Snippets naming `Member` are illustrative only: no member adapter exists.
+The reference implementation is `EventSynchronization` (`com.klabis.events.application.sync`) with its ORIS side `OrisEventSource` — read them alongside this page. Snippets naming `Member` are illustrative.
 
-`OrisEventRegistrationSyncAdapter` (same package) is the second reference, for a **child entity reached only through its aggregate** (a registration is loaded and saved via `Event`, never its own repository), with a composite entity id (`<eventId>:<memberId>`) and external id (`<orisEventId>:<clubUserId>`) that survive deleting and re-creating the record. It is pull-only with `containsSensitiveData = true`, resolves the EVENT/MEMBER pairings through `SyncPairingLookup` (not `SynchronizationPort`, which depends on every adapter), injects `SynchronizationPort` `@Lazy` only for the one `markDirty` it needs, and has no external version token (ORIS offers none per entry). New records come from a scheduled discovery job (`OrisEventRegistrationDiscoveryJob`, `klabis.events.oris-entries-discovery-cron`) calling `pullAndEnroll`; a short-TTL cache (`OrisEventEntries`, `klabis.events.oris-entries-cache-ttl`) shares one ORIS read per event across the job and the adapter.
+`EventRegistrationSynchronization` (same package) is the second reference, for a **child entity reached only through its aggregate** (a registration is loaded and saved via `Event`, never its own repository), with a composite entity id (`<eventId>:<memberId>`) and external id (`<orisEventId>:<clubUserId>`) that survive deleting and re-creating the record. It is pull-only with `containsSensitiveData = true`, resolves the EVENT/MEMBER pairings through `SyncPairingLookup` (not `SynchronizationPort`, which depends on every adapter), injects `SynchronizationPort` `@Lazy` only for the one `markDirty` it needs, and has no external version token (ORIS offers none per entry). New records come from a scheduled discovery job (a discovery application service triggered by `@Scheduled` in infrastructure, `klabis.events.oris-entries-discovery-cron`) calling `pullAndEnroll`; a short-TTL cache (`OrisEventEntries`, `klabis.events.oris-entries-cache-ttl`) shares one ORIS read per event across the job and the adapter.
 
 ## Contents
 - Before starting
 - 1. Add the entity type
 - 2. Write the projection
-- 3. Write the adapter (traps: jMolecules classification, bean-construction cycle)
+- 3. Write the adapter (application side, ORIS side; traps: dependency direction, bean-construction cycle)
 - 4. Enrol and retire
 - 5. Mark dirty on update
 - 6. Expose it over REST
@@ -54,14 +54,19 @@ public record MemberOrisProjection(
 - **`@JsonIgnore` for write-time-only values.** A value computed during `readExternal` and needed by `applyToLocal` travels on the same projection instance as an `@JsonIgnore` component (e.g. `OrisEventProjection.resolvedEventTypeId`) — excluded from hash, persisted column and diffs. Never use it for a Klabis-owned business field, and never carry such values in thread-local state.
 - **Canonicalise for hashing.** `BigDecimal` `100` and `100.00` must hash identically — this is not automatic (see step 7).
 
-## 3. Write the adapter
+## 3. Write the adapter — application side and external side
 
-Place it in the module that OWNS the entity, under `infrastructure` (e.g. `events.infrastructure.orissync`) — never in `sync`, and in an integration package only when no Klabis module owns the entity. The adapter then reaches the owning module's repository and aggregate directly; `sync` imports nothing from owning modules, so no cycle arises.
+`SynchronizationAdapter` has two halves, placed in different layers:
+
+- **Local side** (`readLocal`, `applyToLocal`, `createLocal`) and the projection ↔ domain mapping are application logic. The implementation lives in `<owning module>.application.sync` as `@Application` (e.g. `events.application.sync`) — never in `sync`, and in an integration package only when no Klabis module owns the entity. The projection record lives next to it, so the application layer depends on no ORIS type.
+- **External side** (`readExternal`, `externalVersion`, `applyToExternal`) is technology. The implementation delegates it to a secondary port declared next to it in `application.sync` (`OrisMemberSource`, `OrisEventSource`, `OrisEventEntrySource`, `OrisDisciplineSource`), which returns the projection or a version token. The port is implemented in `<module>.infrastructure.orissync` as `@SecondaryAdapter`: it calls the ORIS client and maps ORIS DTOs to the projection (anti-corruption layer) and translates fields only.
+- **ORIS business choices** (maximum class fee as base entry fee, organizer fallback, event-type resolution) sit on the application or domain side, not in the reader.
+- Discovery job bodies are application services; only the `@Scheduled` trigger stays in infrastructure (`domain-events.md`).
+- Projection hashes do not depend on the package: the codec stores field names and values, never the class name.
 
 ```java
-@OrisIntegrationComponent   // or the equivalent module-scoped component annotation
-@Application                // not @SecondaryAdapter — see "jMolecules classification"
-class MemberOrisSyncAdapter implements SynchronizationAdapter {
+@Application
+class MemberSynchronization implements SynchronizationAdapter {
 
     private static final SyncCapabilities CAPABILITIES =
             new SyncCapabilities(
@@ -70,13 +75,15 @@ class MemberOrisSyncAdapter implements SynchronizationAdapter {
                     false, false,   // createsLocal, createsExternal
                     true);          // containsSensitiveData — birth number, name
 
+    private final OrisMemberSource orisMemberSource;   // secondary port, implemented in infrastructure.orissync
+
     @Override public SyncEntityType entityType() { return SyncEntityType.MEMBER; }
     @Override public ExternalSystem system() { return ExternalSystem.ORIS; }
     @Override public SyncCapabilities capabilities() { return CAPABILITIES; }
     @Override public Class<? extends SyncProjection> projectionType() { return MemberOrisProjection.class; }
 
     @Override public SyncProjection readLocal(String entityId) { /* aggregate -> projection */ }
-    @Override public SyncProjection readExternal(String externalId) { /* external payload -> projection */ }
+    @Override public SyncProjection readExternal(String externalId) { return orisMemberSource.read(externalId); }
     @Override public Optional<ExternalVersionToken> externalVersion(String externalId) { /* see below */ }
     @Override public void applyToLocal(String entityId, SyncProjection projection) { /* aggregate command */ }
     @Override public void applyToExternal(String externalId, SyncProjection projection) { /* idempotent write */ }
@@ -84,12 +91,12 @@ class MemberOrisSyncAdapter implements SynchronizationAdapter {
 ```
 
 - **Declare `SyncCapabilities` honestly** — the engine decides which directions to attempt from them. A wrong `writesExternal` silently drops a write path or triggers a call the adapter cannot perform.
-- **`containsSensitiveData = true` for any personal data.** Projection columns are encrypted regardless (D13), but the flag keeps the access-audit obligation visible. Event data is public, so `OrisEventSyncAdapter` declares `false`.
-- **External version token.** Return a cheap per-record version when the external API has one; the engine then skips the full read while it is unchanged and the record is not dirty. Verify availability against the client library JAR, not the design doc. When none exists, return `Optional.empty()` with a comment stating why (see `OrisEventSyncAdapter`) — a bare `empty()` reads as unfinished.
+- **`containsSensitiveData = true` for any personal data.** Projection columns are encrypted regardless (D13), but the flag keeps the access-audit obligation visible. Event data is public, so `EventSynchronization` declares `false`.
+- **External version token.** Return a cheap per-record version when the external API has one; the engine then skips the full read while it is unchanged and the record is not dirty. Verify availability against the client library JAR, not the design doc. When none exists, return `Optional.empty()` with a comment stating why (see `EventSynchronization`) — a bare `empty()` reads as unfinished.
 
-### Trap: jMolecules classification
+### Trap: dependency direction
 
-The adapter is driven by `sync` (secondary role) and calls the owning module's `@PrimaryPort` (primary role). `@PrimaryAdapter` and `@SecondaryAdapter` are mutually exclusive, and a `@SecondaryAdapter` may not reach a primary port — classify it `@Application`. This is the correct classification, not a workaround.
+The implementation is driven by `sync` and calls the owning module's `@PrimaryPort`, so it is `@Application` — neither adapter stereotype fits, and that is correct. `..application..` must not depend on `com.dpolach.api.orisclient..`; ORIS types stay behind the `*Source` ports.
 
 ### Trap: the bean-construction cycle
 
@@ -142,7 +149,7 @@ The `sync` controller already serves every entity type at `/api/{entityType}/{id
 ## 7. Test it
 
 1. **Projection hashing** — independently built equal projections hash equally, including `BigDecimal` scale differences. Tests *this* projection's serialisation, not the engine.
-2. **Adapter mapping** — agreeing local and external data map to the same projection.
+2. **Adapter mapping** — agreeing local and external data map to the same projection. The application side is tested with the `*Source` port mocked; the `@SecondaryAdapter` reader is tested for its ORIS DTO → projection translation.
 3. **Capabilities honesty** — an operation declared unavailable throws instead of silently doing nothing.
 4. **Conflict path** — a local edit to a projected field, run through a full pass, raises a conflict (or resolves per capabilities) instead of being overwritten. This is the guarantee the engine exists for.
 5. **Version-token fallback** (if a token exists) — full read skipped when unchanged, performed when changed or absent.
