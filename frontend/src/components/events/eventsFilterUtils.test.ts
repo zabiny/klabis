@@ -124,14 +124,14 @@ describe('eventsFilterUtils', () => {
     describe('getYearRange', () => {
         it('returns range from currentYear-10 to currentYear+2', () => {
             const currentYear = new Date().getFullYear();
-            const range = getYearRange();
+            const range = getYearRange(new Date());
             expect(range[0]).toBe(currentYear - 10);
             expect(range[range.length - 1]).toBe(currentYear + 2);
             expect(range).toHaveLength(13);
         });
 
         it('returns years in ascending order', () => {
-            const range = getYearRange();
+            const range = getYearRange(new Date());
             for (let i = 1; i < range.length; i++) {
                 expect(range[i]).toBe(range[i - 1] + 1);
             }
@@ -163,21 +163,21 @@ describe('eventsFilterUtils', () => {
     describe('isCurrentYear', () => {
         it('returns true for the current calendar year', () => {
             const currentYear = new Date().getFullYear();
-            expect(isCurrentYear(currentYear)).toBe(true);
+            expect(isCurrentYear(currentYear, new Date())).toBe(true);
         });
 
         it('returns false for a past year', () => {
             const currentYear = new Date().getFullYear();
-            expect(isCurrentYear(currentYear - 1)).toBe(false);
+            expect(isCurrentYear(currentYear - 1, new Date())).toBe(false);
         });
 
         it('returns false for a future year', () => {
             const currentYear = new Date().getFullYear();
-            expect(isCurrentYear(currentYear + 1)).toBe(false);
+            expect(isCurrentYear(currentYear + 1, new Date())).toBe(false);
         });
 
         it('returns false for null (no year selected)', () => {
-            expect(isCurrentYear(null)).toBe(false);
+            expect(isCurrentYear(null, new Date())).toBe(false);
         });
     });
 

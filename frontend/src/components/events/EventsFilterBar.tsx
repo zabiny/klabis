@@ -1,6 +1,7 @@
 import type {ReactElement} from 'react';
 import {labels} from '../../localization';
 import {FilterSelect, FulltextSearchInput, PillGroup} from '../UI';
+import {useNow} from '../../hooks/useNow';
 import {getYearRange, isCurrentYear, type TimeWindow} from './eventsFilterUtils';
 import type {EventTypeCatalogItem} from '../../hooks/useEventTypes';
 
@@ -33,7 +34,6 @@ const TIME_WINDOW_OPTIONS: { value: TimeWindow; label: string }[] = [
 ];
 
 const ALL_EVENT_TYPES = '';
-const YEAR_OPTIONS = getYearRange();
 
 export function EventsFilterBar({
     value,
@@ -43,6 +43,8 @@ export function EventsFilterBar({
     coordinatorOptions,
     tagOptions,
 }: EventsFilterBarProps): ReactElement {
+    const now = useNow();
+    const yearOptions = getYearRange(now);
     const eventTypeOptions = eventTypes
         ? [
               { value: ALL_EVENT_TYPES, label: labels.eventsFilter.eventTypeAll },
@@ -53,7 +55,7 @@ export function EventsFilterBar({
     const selectedEventType = value.eventTypeIds[0] ?? ALL_EVENT_TYPES;
 
     const timeWindowDisabled: TimeWindow[] =
-        value.selectedYear !== null && !isCurrentYear(value.selectedYear)
+        value.selectedYear !== null && !isCurrentYear(value.selectedYear, now)
             ? ['budouci', 'probehle']
             : [];
 
@@ -62,7 +64,7 @@ export function EventsFilterBar({
             onChange({ ...value, selectedYear: null });
         } else {
             const newYear = parseInt(yearStr, 10);
-            const needsCoercion = !isCurrentYear(newYear) && value.timeWindow !== 'vse';
+            const needsCoercion = !isCurrentYear(newYear, now) && value.timeWindow !== 'vse';
             onChange({
                 ...value,
                 selectedYear: newYear,
@@ -100,7 +102,7 @@ export function EventsFilterBar({
                 onChange={handleYearChange}
             >
                 <option value="">{labels.eventsFilter.noYear}</option>
-                {YEAR_OPTIONS.map((y) => (
+                {yearOptions.map((y) => (
                     <option key={y} value={y}>{y}</option>
                 ))}
             </FilterSelect>

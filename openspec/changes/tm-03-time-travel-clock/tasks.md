@@ -31,7 +31,7 @@ Each listener is a synchronous `@EventListener` on `ApplicationTimeAdvanced`, a 
 
 ## 5. Frontend "today" follows the application time
 
-- [ ] 5.1 Switch `CalendarPage`, `useEventsFilterState`, `eventsFilterUtils`, `AttendanceOverviewPage`, `registrationAge` and `dateUtils` from `new Date()` to `useNow()`; add tests for the calendar default month and the default filter year with a mocked application time; verify frontend lint, tests and build pass
+- [x] 5.1 Switch `CalendarPage`, `useEventsFilterState`, `eventsFilterUtils`, `AttendanceOverviewPage`, `registrationAge` and `dateUtils` from `new Date()` to `useNow()`; add tests for the calendar default month and the default filter year with a mocked application time; verify frontend lint, tests and build pass
 
 ## 6. Configuration and integration
 

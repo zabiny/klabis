@@ -1,6 +1,7 @@
 import {useMemo, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import {Button, FilterCheckbox, Modal, Spinner} from '../../components/UI';
+import {useNow} from '../../hooks/useNow.ts';
 import {embeddedItems} from '../../hooks/useHalCollection.ts';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {toHref} from '../../api/hateoas.ts';
@@ -51,6 +52,7 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
         });
     };
 
+    const now = useNow();
     const currentDate = useMemo(() => {
         // Primary: use startDate from self link (reflects actual fetched month)
         if (resourceData._links?.self) {
@@ -85,15 +87,14 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                 }
             }
         }
-        return new Date();
-    }, [resourceData, searchParams]);
+        return now;
+    }, [resourceData, searchParams, now]);
 
     const calendarItems = embeddedItems<CalendarItem>(resourceData);
 
     // Calculate month properties
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
-    const now = new Date();
     const todayDay = (now.getFullYear() === year && now.getMonth() === month) ? now.getDate() : null;
 
     // First day of the month and total days in month

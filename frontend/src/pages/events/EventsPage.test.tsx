@@ -17,6 +17,8 @@ import {useAuth} from '../../contexts/authContext';
 import {labels} from '../../localization';
 import {useHalForm} from '../../contexts/halFormContext';
 
+vi.mock('../../hooks/useNow', () => ({useNow: () => new Date()}));
+
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
 }));

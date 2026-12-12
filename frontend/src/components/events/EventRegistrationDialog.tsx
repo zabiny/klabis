@@ -7,6 +7,7 @@ import {type RegistrationDialogData, type RegistrationDialogMode, useRegistratio
 import {ApiError} from '../../api/apiError';
 import type {Link} from '../../api/types';
 import type {HalResourceLinks} from '../../api';
+import {useNow} from '../../hooks/useNow';
 import {formatDate, formatDateTime, getRelevantDeadlineIndex, getTodayIso} from '../../utils/dateUtils';
 import {HalFormDisplay} from '../HalNavigator2/HalFormDisplay';
 import type {FormRenderHelpers, RenderFormCallback} from '../HalNavigator2/halforms';
@@ -37,6 +38,7 @@ export const EventRegistrationDialog = ({
 }: EventRegistrationDialogProps): ReactElement | null => {
     const {mode, template, memberName, prefillData, eventContext, isLoading, error} = useRegistrationDialogData(registration);
 
+    const todayIso = getTodayIso(useNow());
     const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
     const [confirmingUnregister, setConfirmingUnregister] = useState(false);
     const [excuseAction, setExcuseAction] = useState<ExcuseTemplateName | null>(null);
@@ -102,7 +104,7 @@ export const EventRegistrationDialog = ({
 
     const deadlines = eventContext?.deadlines ?? [];
     const deadlinePassed = deadlines.length > 0
-        && deadlines[getRelevantDeadlineIndex(deadlines, getTodayIso())] < getTodayIso();
+        && deadlines[getRelevantDeadlineIndex(deadlines, todayIso)] < todayIso;
 
     const missingAffordance = !isLoading && !error && mode === undefined;
     const {title: baseTitle, Icon: HeaderIcon} = MODE_PRESENTATION[mode ?? 'edit'];
@@ -371,8 +373,9 @@ function RegistrationContext({
 }: {
     event: RegistrationDialogData['eventContext'];
 }) {
+    const todayIso = getTodayIso(useNow());
     const relevantDeadline = event?.deadlines && event.deadlines.length > 0
-        ? event.deadlines[getRelevantDeadlineIndex(event.deadlines, getTodayIso())]
+        ? event.deadlines[getRelevantDeadlineIndex(event.deadlines, todayIso)]
         : undefined;
 
     return (

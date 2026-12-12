@@ -130,13 +130,13 @@ export function getYearFromParams(
     return fromYear;
 }
 
-export function isCurrentYear(year: number | null): boolean {
+export function isCurrentYear(year: number | null, now: Date): boolean {
     if (year === null) return false;
-    return year === new Date().getFullYear();
+    return year === now.getFullYear();
 }
 
-export function getYearRange(): number[] {
-    const current = new Date().getFullYear();
+export function getYearRange(now: Date): number[] {
+    const current = now.getFullYear();
     const years: number[] = [];
     for (let y = current - 10; y <= current + 2; y++) {
         years.push(y);

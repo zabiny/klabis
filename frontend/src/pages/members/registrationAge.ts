@@ -1,7 +1,7 @@
 const ADULT_AGE = 18;
 
 /** Returns undefined while the date is not a complete ISO date, so the form can hold back age-dependent sections. */
-export const isMinorOnDate = (dateOfBirth: unknown, today: Date = new Date()): boolean | undefined => {
+export const isMinorOnDate = (dateOfBirth: unknown, today: Date): boolean | undefined => {
     if (typeof dateOfBirth !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return undefined;
     const [year, month, day] = dateOfBirth.split('-').map(Number);
     if (year < 1900) return undefined;

@@ -7,6 +7,7 @@ import CalendarPage from './CalendarPage.tsx';
 import {vi} from 'vitest';
 import userEvent from '@testing-library/user-event';
 import {useHalPageData} from '../../hooks/useHalPageData';
+import {useNow} from '../../hooks/useNow';
 import {makePageData} from '../../__mocks__/pageData';
 import type {HalResponse} from '../../api';
 
@@ -98,7 +99,12 @@ vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
 }));
 
+vi.mock('../../hooks/useNow', () => ({
+    useNow: vi.fn(() => new Date()),
+}));
+
 const mockUseHalPageData = vi.mocked(useHalPageData);
+const mockUseNow = vi.mocked(useNow);
 
 describe('CalendarPage Component', () => {
     let queryClient: QueryClient;
@@ -112,6 +118,7 @@ describe('CalendarPage Component', () => {
 
         vi.clearAllMocks();
         mockNavigate.mockReset();
+        mockUseNow.mockImplementation(() => new Date());
     });
 
     // Helper function to create a complete mock context for useHalPageData
@@ -158,6 +165,17 @@ describe('CalendarPage Component', () => {
                 year: 'numeric',
             }).format(today);
 
+            expect(screen.getByText(monthName)).toBeInTheDocument();
+        });
+
+        it('should default to the month of the application time, not the browser time', () => {
+            mockUseNow.mockReturnValue(new Date(2031, 2, 10, 12, 0));
+            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
+
+            renderWithRouter(<CalendarPage/>);
+
+            const monthName = new Intl.DateTimeFormat('cs-CZ', {month: 'long', year: 'numeric'})
+                .format(new Date(2031, 2, 1));
             expect(screen.getByText(monthName)).toBeInTheDocument();
         });
 
