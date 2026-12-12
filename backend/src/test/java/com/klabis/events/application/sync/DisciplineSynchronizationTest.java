@@ -1,7 +1,5 @@
-package com.klabis.events.infrastructure.orissync;
+package com.klabis.events.application.sync;
 
-import com.dpolach.api.orisclient.OrisApiClient;
-import com.dpolach.api.orisclient.dto.lov.DisciplineListEntry;
 import com.klabis.events.DisciplineId;
 import com.klabis.events.domain.Discipline;
 import com.klabis.events.domain.DisciplineNotFoundException;
@@ -9,6 +7,7 @@ import com.klabis.events.domain.DisciplineRepository;
 import com.klabis.sync.domain.ExternalSystem;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncProjection;
+import com.klabis.sync.infrastructure.SyncProjectionCodec;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -18,7 +17,6 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,16 +26,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DisciplineSyncAdapter")
-class DisciplineSyncAdapterTest {
+@DisplayName("DisciplineSynchronization")
+class DisciplineSynchronizationTest {
 
     @Mock
     private DisciplineRepository disciplineRepository;
 
     @Mock
-    private OrisApiClient orisApiClient;
+    private OrisDisciplineSource orisDisciplineSource;
 
-    private DisciplineSyncAdapter adapter;
+    private DisciplineSynchronization adapter;
 
     private static final UUID DISCIPLINE_UUID = UUID.randomUUID();
     private static final DisciplineId DISCIPLINE_ID = new DisciplineId(DISCIPLINE_UUID);
@@ -45,9 +43,38 @@ class DisciplineSyncAdapterTest {
 
     @BeforeEach
     void setUp() {
-        adapter = new DisciplineSyncAdapter(disciplineRepository, orisApiClient);
+        adapter = new DisciplineSynchronization(disciplineRepository, orisDisciplineSource);
     }
 
+    @Test
+    @DisplayName("projection hash is pinned: the persisted hash of existing records must not change")
+    void projectionHashIsStable() {
+        var hash = SyncProjectionCodec.hash(new DisciplineProjection("OB", "Orientační běh"));
+
+        assertThat(hash.value()).isEqualTo("c55100192ab4786b85378beb69b54114b0cf0aa206f9ab6df422963772b8ccc8");
+    }
+
+    @Test
+    @DisplayName("local and ORIS projections of equal data hash equally")
+    void equalDataHashesEqually() {
+        Discipline discipline = Discipline.create(new Discipline.CreateDiscipline("OB", "Orientační běh"));
+        when(disciplineRepository.findById(any())).thenReturn(Optional.of(discipline));
+        when(orisDisciplineSource.read(ORIS_ID)).thenReturn(new DisciplineProjection("OB", "Orientační běh"));
+
+        assertThat(SyncProjectionCodec.hash(adapter.readLocal(DISCIPLINE_UUID.toString())))
+                .isEqualTo(SyncProjectionCodec.hash(adapter.readExternal(ORIS_ID)));
+    }
+
+    @Test
+    @DisplayName("a changed field on either side hashes differently")
+    void differentDataHashesDifferently() {
+        Discipline discipline = Discipline.create(new Discipline.CreateDiscipline("OB", "Orientační běh"));
+        when(disciplineRepository.findById(any())).thenReturn(Optional.of(discipline));
+        when(orisDisciplineSource.read(ORIS_ID)).thenReturn(new DisciplineProjection("SP", "Sprint"));
+
+        assertThat(SyncProjectionCodec.hash(adapter.readLocal(DISCIPLINE_UUID.toString())))
+                .isNotEqualTo(SyncProjectionCodec.hash(adapter.readExternal(ORIS_ID)));
+    }
     @Test
     @DisplayName("declares pull-only-creating capabilities: no outward write, creates the local side, no sensitive data")
     void declaresPullOnlyCreatingCapabilities() {
@@ -85,27 +112,24 @@ class DisciplineSyncAdapterTest {
     class ReadExternalMethod {
 
         @Test
-        @DisplayName("maps the matching ORIS discipline entry into the canonical projection")
-        void mapsMatchingEntryIntoProjection() {
-            DisciplineListEntry entry = orisEntry(ORIS_ID, "OB", "Orientační běh");
-            stubOrisDisciplines(entry);
+        @DisplayName("returns the projection the ORIS source reads")
+        void delegatesToOrisSource() {
+            DisciplineProjection projection = new DisciplineProjection("OB", "Orientační běh");
+            when(orisDisciplineSource.read(ORIS_ID)).thenReturn(projection);
 
-            SyncProjection projection = adapter.readExternal(ORIS_ID);
-
-            assertThat(projection).isInstanceOf(DisciplineProjection.class);
-            assertThat(((DisciplineProjection) projection).code()).isEqualTo("OB");
-            assertThat(((DisciplineProjection) projection).name()).isEqualTo("Orientační běh");
+            assertThat(adapter.readExternal(ORIS_ID)).isSameAs(projection);
         }
 
         @Test
-        @DisplayName("throws DisciplineNotFoundException when no ORIS entry matches the external id")
-        void throwsWhenNoEntryMatches() {
-            stubOrisDisciplines(orisEntry("99", "SP", "Sprint"));
+        @DisplayName("propagates DisciplineNotFoundException from the ORIS source")
+        void propagatesNotFound() {
+            when(orisDisciplineSource.read(ORIS_ID)).thenThrow(new DisciplineNotFoundException(ORIS_ID));
 
             assertThatThrownBy(() -> adapter.readExternal(ORIS_ID))
                     .isInstanceOf(DisciplineNotFoundException.class);
         }
     }
+
 
     @Nested
     @DisplayName("readLocal()")
@@ -197,23 +221,5 @@ class DisciplineSyncAdapterTest {
             assertThatThrownBy(() -> adapter.applyToExternal(ORIS_ID, projection))
                     .isInstanceOf(UnsupportedOperationException.class);
         }
-    }
-
-    private static DisciplineListEntry orisEntry(String id, String name, String descriptionCZ) {
-        DisciplineListEntry entry = Mockito.mock(DisciplineListEntry.class);
-        Mockito.lenient().when(entry.id()).thenReturn(id);
-        Mockito.lenient().when(entry.name()).thenReturn(name);
-        Mockito.lenient().when(entry.descriptionCZ()).thenReturn(descriptionCZ);
-        return entry;
-    }
-
-    private void stubOrisDisciplines(DisciplineListEntry... entries) {
-        Map<String, DisciplineListEntry> byId = new java.util.LinkedHashMap<>();
-        for (DisciplineListEntry entry : entries) {
-            byId.put(entry.id(), entry);
-        }
-        OrisApiClient.OrisResponse<Map<String, DisciplineListEntry>> response =
-                new OrisApiClient.OrisResponse<>(byId, "JSON", "OK", null, "listDisciplines");
-        Mockito.doReturn(response).when(orisApiClient).listDisciplines();
     }
 }

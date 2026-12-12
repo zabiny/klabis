@@ -1,7 +1,4 @@
 Class <com.klabis.common.users.infrastructure.TokenCleanupJob> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (TokenCleanupJob.java:0)
-Class <com.klabis.events.infrastructure.orissync.DisciplineProjection> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (DisciplineProjection.java:0)
-Class <com.klabis.events.infrastructure.orissync.DisciplineProjectionMapper> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (DisciplineProjectionMapper.java:0)
-Class <com.klabis.events.infrastructure.orissync.DisciplineSyncAdapter> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (DisciplineSyncAdapter.java:0)
 Class <com.klabis.events.infrastructure.orissync.DisciplinesProperties> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (DisciplinesProperties.java:0)
 Class <com.klabis.events.infrastructure.orissync.InvalidOrisRegistrationDeadlinesException> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (InvalidOrisRegistrationDeadlinesException.java:0)
 Class <com.klabis.events.infrastructure.orissync.OrisEntriesProperties> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEntriesProperties.java:0)

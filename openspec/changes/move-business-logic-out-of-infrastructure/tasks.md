@@ -73,7 +73,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 8. ORIS synchronisation split (D9)
 
-- [ ] 8.1 Disciplines: `DisciplineSynchronization` in `events.application.sync` with the local side and `DisciplineProjection`; `OrisDisciplineSource` port; ORIS reader in `infrastructure.orissync` holding `OrisApiClient`; move `DisciplineSyncAdapter` tests; projection hashes unchanged
+- [x] 8.1 Disciplines: `DisciplineSynchronization` in `events.application.sync` with the local side and `DisciplineProjection`; `OrisDisciplineSource` port; ORIS reader in `infrastructure.orissync` holding `OrisApiClient`; move `DisciplineSyncAdapter` tests; projection hashes unchanged
 - [ ] 8.2 Events: `EventSynchronization` in `events.application.sync`; `OrisEventSource` implemented by `OrisEventDetailsReader`; base entry fee, organizer fallback and event-type resolution move to the application or domain side; projection hashes unchanged
 - [ ] 8.3 Event registrations: `EventRegistrationSynchronization` in `events.application.sync`; `OrisEventEntrySource` implemented over `OrisEventEntries` (cache stays in infrastructure); no `EventEntry` / `OrisClientProperties` in application; projection hashes unchanged
 - [ ] 8.4 Members: `MemberSynchronization` in `members.application.sync`; `OrisMemberSource` implemented over `DefaultOrisClubMembers`; ORIS DTO mapping (`MemberProjectionMapper` ORIS part, `PhoneNumberNormalizer`) stays in the reader; projection hashes unchanged

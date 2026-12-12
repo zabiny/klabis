@@ -1,5 +1,6 @@
 package com.klabis.events.application;
 
+import com.klabis.events.application.sync.OrisDisciplineSource;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.ExternalReference;
 import com.klabis.sync.domain.ExternalSystem;

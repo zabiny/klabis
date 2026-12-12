@@ -38,7 +38,7 @@ import java.util.UUID;
  * <p>
  * Reaches {@code members} through {@link ManagementPort} (read/write the local side)
  * and {@link RegistrationPort} (create the local side from an ORIS import), and
- * reaches ORIS through {@link OrisClubMembers}, matching {@code DisciplineSyncAdapter}
+ * reaches ORIS through {@link OrisClubMembers}, matching {@code DisciplineSynchronization}
  * and {@code OrisEventSyncAdapter}'s "load the whole list, find by id" pattern for the
  * external read — {@code oris-client}'s club member listing offers no per-id lookup.
  * <p>
@@ -112,7 +112,7 @@ class MemberSyncAdapter implements SynchronizationAdapter {
 
     /**
      * Always empty: {@code oris-client}'s club member listing carries no per-record or
-     * per-list version signal, mirroring {@code DisciplineSyncAdapter} and
+     * per-list version signal, mirroring {@code DisciplineSynchronization} and
      * {@code OrisEventSyncAdapter}. The engine falls back to a full read on every pass.
      */
     @Override
