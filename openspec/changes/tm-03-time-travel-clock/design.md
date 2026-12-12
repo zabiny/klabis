@@ -4,12 +4,13 @@
 
 See proposal.md for motivation and `specs/time-travel/spec.md` for the requirements.
 
-Starting point after the prerequisites:
+Starting point (`tm-01`, `tm-02` and `move-business-logic-out-of-infrastructure` are implemented and archived):
 
-- `tm-01-refactor-clock-injection` (option a): every business rule and business timestamp reads "now" from the process-wide `ApplicationClock`. The `Clock` bean delegates to it. `ApplicationClock.useSource(Clock)` replaces the source. Category C (tokens, OAuth2, metrics, GDPR access audit) stays on real time.
-- `tm-02-system-administrator-authority` (option b): the internal authority `SYSTEM:ADMINISTRATOR` and the generic `SystemSettings` port with typed `SettingKey`s over `common.system_setting`.
+- `tm-01-refactor-clock-injection` (ADR-016): every business rule and business timestamp reads "now" from the process-wide `ApplicationClock`. The `Clock` bean delegates to it. `ApplicationClock.useSource(Clock)` replaces the source. Category C (tokens, OAuth2, metrics, GDPR access audit, iCal `DTSTAMP`) stays on real time. `ApplicationClockArchitectureTest` allows `Clock.systemDefaultZone()` / `systemUTC()` only inside `ApplicationClock`, with no allow-list.
+- `tm-02-system-administrator-authority`: the internal authority `SYSTEM:ADMINISTRATOR` and the generic `SystemSettings` port with typed `SettingKey`s over `common.system_setting`. `SettingKey` offers only the `string(name, encrypted)` factory today.
+- `move-business-logic-out-of-infrastructure` (ADR-016 point 8, ADR-017): infrastructure holds technology adapters only. Every class in `..infrastructure..` is a `@PrimaryAdapter` or `@SecondaryAdapter`; adapters never read time (`Clock`, `ApplicationClock`, `now()`); a listener or scheduler delegates to one primary-port method. `common.tagging` shows the `application` / `domain` / `infrastructure` layout inside `common`.
 - `GET /api` (`RootController`, `common.ui`) returns an empty `RootModel`. Every link comes from per-module postprocessors on `EntityModel<RootModel>`. The frontend caches the root with `useRootResource` (`staleTime` 5 min).
-- Date-driven jobs already take the date as an argument: `EventCompletionScheduler.completeExpiredEvents(LocalDate)`, `FeeYearLifecyclePort.processCampaignEnd(LocalDate)`, `MemberAgeOutPort.processMembersComingOfAge(LocalDate)`. Age-out matches members born exactly 18 years before the given date, so every application date must be processed once and none skipped.
+- Date-driven jobs are date-less port methods that resolve "today" from the injected `Clock` in the application service: `EventManagementPort.finishExpiredActiveEvents()`, `FeeYearLifecyclePort.processCampaignEnd()`, `MemberAgeOutPort.processMembersComingOfAge()`. The cron schedulers (`infrastructure.scheduler`) only call them. Age-out matches members born exactly 18 years before today, so every application date must be processed once and none skipped.
 - Profiles are already used as on/off switches (`email` / `!email`, `oris`, `metrics`).
 
 ## Goals / Non-Goals
@@ -18,7 +19,7 @@ Starting point after the prerequisites:
 
 - Application time = real time + whole days of offset, only with the profile `time-travel`.
 - Forward-only, +1 day per action, offset kept across restarts.
-- Date-driven jobs run for the new day right after a shift.
+- Date-driven jobs run for the new day as part of the shift, before it is answered.
 - Frontend "now" agrees with the backend's application time.
 - The root resource stays free of feature-specific state: it only links to time travel.
 
@@ -35,7 +36,9 @@ Starting point after the prerequisites:
 
 Without the profile nothing changes: `ApplicationClock` keeps its default source (the system clock) and none of the time-travel beans exist (no service, no controller, no root link, no listeners).
 
-With the profile `time-travel`, the time-travel service loads the stored `TimeOffset` from `SystemSettings` during startup, before the application accepts requests, and installs a shifted source with `ApplicationClock.useSource(...)`. The shifted source returns the real instant moved forward by the offset's number of calendar days in the system zone, so the time of day is preserved across daylight-saving changes (spec: "keeps the time of day"). Because the `Clock` bean delegates to `ApplicationClock`, beans and domain objects see the same shifted time.
+With the profile `time-travel`, the time-travel service loads the stored `TimeOffset` from `SystemSettings` during startup, before the application accepts requests, and installs the offset with a new `ApplicationClock.useDayOffset(long days)`. `ApplicationClock` builds the shifted source itself: the real system clock moved forward by the given number of calendar days in the system zone, so the time of day is preserved across daylight-saving changes (spec: "keeps the time of day"); `0` installs the plain system clock. Because the `Clock` bean delegates to `ApplicationClock`, beans and domain objects see the same shifted time.
+
+The shift lives in `ApplicationClock` because only it may create the real system clock (`ApplicationClockArchitectureTest`), and the injected `Clock` cannot serve as the base: it delegates to `ApplicationClock` and would shift itself. ADR-016 point 1 gains `useDayOffset`.
 
 Alternative considered: a configuration flag (`klabis.time-travel.enabled`). Rejected because the user asked for a profile and profiles are the existing on/off mechanism.
 
@@ -55,7 +58,6 @@ classDiagram
         days
         none()
         advancedByOneDay()
-        applyTo(Clock) Clock
     }
     class TimeTravel {
         <<primary port>>
@@ -76,7 +78,7 @@ classDiagram
     }
     class ApplicationClock {
         <<from tm-01>>
-        useSource(Clock)
+        useDayOffset(days)
     }
     class ApplicationTimeAdvanced {
         <<domain event>>
@@ -86,36 +88,49 @@ classDiagram
     TimeTravel <|.. TimeTravelService
     TimeTravelService ..> TimeOffset
     TimeTravelService ..> SystemSettings : TIME_OFFSET key
-    TimeTravelService ..> ApplicationClock : installs shifted source
+    TimeTravelService ..> ApplicationClock : installs day offset
     TimeTravelService ..> ApplicationTimeAdvanced : publishes
     TimeTravel ..> TimeTravelState
 ```
 
 | Element | Change | Description |
 |---|---|---|
-| `TimeOffset` | added | Value object: whole number of days, never negative. `advancedByOneDay()` is its only way to grow, so moving backwards cannot be expressed. `applyTo(realClock)` produces the shifted clock. |
+| `TimeOffset` | added | Value object: whole number of days, never negative. `advancedByOneDay()` is its only way to grow, so moving backwards cannot be expressed. |
 | `TimeTravel` | added | Primary port used by the REST adapter: current state, advance by one day. |
-| `TimeTravelService` | added | Loads the offset from `SystemSettings` at startup and installs the shifted source. On advance: computes the next offset, stores it, installs the new source, publishes `ApplicationTimeAdvanced`. |
-| `TimeTravelState` | added | What the UI needs: current application time and offset. |
-| `TIME_OFFSET` setting key | added | `clock.offset-days`, integer, not encrypted. Defined in the time-travel package and stored through `SystemSettings`. |
+| `TimeTravelService` | added | Loads the offset from `SystemSettings` at startup and installs it with `ApplicationClock.useDayOffset`. On advance: computes the next offset, stores it, installs it, publishes `ApplicationTimeAdvanced` (D3). Advances are serialized, so two requests never interleave. |
+| `TimeTravelState` | added | What the UI needs: current application time (read by the service from the injected `Clock`) and offset. |
+| `TIME_OFFSET` setting key | added | `clock.offset-days`, `SettingKey.integer(name, encrypted = false)`, defined in the time-travel package and stored through `SystemSettings`. |
+| `SettingKey.integer` (tm-02) | added | Factory next to `string`: stores the `Integer` as its decimal text and parses it back. (`int` is a Java keyword, hence `integer`.) |
 | `ApplicationTimeAdvanced` | added | Domain event: the new application date and offset. Published API of the time-travel package, consumed by events, membership fees and members. |
-| `ApplicationClock` (tm-01) | unchanged | Receives the shifted source through `useSource`. |
+| `ApplicationClock` (tm-01) | changed | New `useDayOffset(long days)` installs the system clock moved forward by whole calendar days (D1). `useSource` and `reset` stay for tests. |
 
-All time-travel types live in `com.klabis.common.timetravel` and are created only with the profile `time-travel`, except `TimeOffset` and `ApplicationTimeAdvanced`, which are plain types.
+Package layout follows ADR-017, like `common.tagging`:
 
-### D3: Jobs run asynchronously after a shift
+- `com.klabis.common.timetravel`: `ApplicationTimeAdvanced` (published API, plain type).
+- `common.timetravel.domain`: `TimeOffset` (plain type).
+- `common.timetravel.application`: `TimeTravel`, `TimeTravelService`, `TimeTravelState`, `TIME_OFFSET`.
+- `common.timetravel.infrastructure.restapi`: controller and root link processor, `@PrimaryAdapter`.
 
-Three listeners, one per owning module, react to `ApplicationTimeAdvanced` with `@ApplicationModuleListener` (asynchronous, after the shift's transaction commits, tracked by the Spring Modulith event publication registry):
+Every bean is created only with the profile `time-travel`.
 
-- events: `completeExpiredEvents(newToday)`
-- membership fees: `processCampaignEnd(newToday)`
-- members: `processMembersComingOfAge(newToday)`
+### D3: Jobs run synchronously as part of a shift
 
-The shift itself completes immediately and does not depend on the jobs. A failing job does not undo the shift or stop the others. It stays as an incomplete publication in the registry and is visible in the logs.
+Three listeners, one per owning module, react to `ApplicationTimeAdvanced` with a plain synchronous `@EventListener`. Each is a `@PrimaryAdapter` in `<module>.infrastructure.listeners`, exists only with the profile and calls the same date-less port method as the module's cron scheduler:
 
-Because each action moves exactly one day and every advanced day is processed, age-out does not skip a date. The nightly cron jobs keep running on real time and process the current application date. The only overlap is a shift made between real midnight and the cron run (00:05 for age-out): that application date is then processed twice and the previous one not at all. This is accepted for a test tool (see Risks).
+- events: `EventManagementPort.finishExpiredActiveEvents()`
+- membership fees: `FeeYearLifecyclePort.processCampaignEnd()`
+- members: `MemberAgeOutPort.processMembersComingOfAge()`
 
-Alternative considered: synchronous `@EventListener`, so the response returns after the jobs finish. Rejected by decision: the jobs stay decoupled from the request, as with other cross-module reactions.
+`TimeTravelService.advanceOneDay()` stores the offset, installs it in `ApplicationClock` and only then publishes the event, so the services already read the new day from the injected `Clock`. `newToday` in the event is informative; the listeners do not pass it on. The listeners run in the request thread, so `POST /api/time-travel` answers after all three jobs are done. Each port method keeps its own transaction; the shift is not wrapped in one transaction with them.
+
+Because advances are serialized and the jobs finish before the next advance can start, every application date is processed exactly once, even with quick repeated clicks. The nightly cron jobs keep running on real time and process the current application date. The only overlap is a shift made between real midnight and the cron run (00:05 for age-out): that application date is then processed twice and the previous one not at all. This is accepted for a test tool (see Risks).
+
+This deliberately deviates from the usual `@ApplicationModuleListener` (ADR-017 point 1): the event exists only to fan the shift out to the owning modules, and running it asynchronously would let a later shift overtake an earlier one's jobs, which skips an age-out date.
+
+Alternatives considered:
+
+- Asynchronous `@ApplicationModuleListener`: two quick shifts can process the later day twice and skip the earlier one. Rejected by decision.
+- Port overloads taking the date from the event: reintroduce the dates `move-business-logic-out-of-infrastructure` removed and give every job two entry points. Rejected.
 
 ### D4: Dedicated time-travel resource, root only links to it
 
@@ -123,6 +138,8 @@ Alternative considered: synchronous `@EventListener`, so the response returns af
 
 - `GET` returns the application time and the offset, and the `advanceTime` affordance when the caller holds `SYSTEM_ADMINISTRATOR`.
 - `POST` advances by one day and returns the new state (same body as `GET`), so the client does not need a second request.
+
+The controller reads both values from `TimeTravel.currentState()` / `advanceOneDay()` and never reads time itself (ADR-016 point 8).
 
 The frontend detects time travel by the presence of the `timeTravel` root link. No link means no time travel: offset 0 and the browser's own time.
 
@@ -167,15 +184,15 @@ The root body is unchanged.
 ### `POST /api/time-travel` (new)
 
 - Exists only with profile `time-travel`. `x-klabis-authority: SYSTEM_ADMINISTRATOR`, security `KlabisAuth: [openid]`.
-- No request body. Moves the application time forward by one calendar day, stores the offset and publishes `ApplicationTimeAdvanced` (jobs run asynchronously, D3).
+- No request body. Moves the application time forward by one calendar day, stores the offset and publishes `ApplicationTimeAdvanced`; the date-driven jobs finish before the response (D3).
 - Response `200` with the same body, links and affordances as `GET`.
 
 ## Risks / Trade-offs
 
 - [The profile is enabled in production by mistake] → It is never in default profiles or in the production deployment configuration. Without `SYSTEM:ADMINISTRATOR` nobody can shift anyway, and the top bar makes an active offset visible to everyone.
 - [Something still reads real time for a business rule (missed in tm-01)] → The tm-01 ArchUnit guard. QA scenarios in the spec exercise deadlines, event completion and age-out after a shift.
-- [The UI refreshes before the asynchronous jobs finish and shows an event as not yet finished] → The jobs take well under a second at club scale. A later refetch (navigation, focus) shows the result. Acceptable for a test tool.
-- [A listener job fails] → The shift stays. The incomplete event publication stays in the registry, and the failure is logged. All three jobs are idempotent for already processed data (events already finished, campaign already closed).
+- [The shift request takes as long as the three jobs] → Well under a second at club scale. In return the UI invalidates its queries only after the jobs are done and shows their result.
+- [A listener job fails] → The shift stays (offset stored and installed before the event), the request fails with an error and the failure is logged; listeners after the failing one do not run for that day. Event completion and campaign end catch up on the next shift or cron run, because they select by "before today" and are idempotent; a missed age-out date is not repeated. Acceptable for a test tool.
 - [A shift between real midnight and the nightly cron runs processes one application date twice and skips the previous one] → Accepted for a test tool. Testers avoid shifting around midnight, and a skipped age-out date affects only members born on that exact day.
 - [Other open browser tabs show a stale clock] → The clock keeps running locally from the last received application time. Other users see a shift after their next refetch of the time-travel resource. Acceptable for a test environment.
 
