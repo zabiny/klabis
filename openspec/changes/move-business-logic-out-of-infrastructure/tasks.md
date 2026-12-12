@@ -33,12 +33,12 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 4. calendar (D1, D3, D5)
 
-- [ ] 4.1 Introduce one definition of the default calendar window (e.g. `CalendarWindow.currentMonth()`) with a unit test under `@FixedApplicationClock`
-- [ ] 4.2 `listCalendarItems` takes nullable bounds and the three section flags; the service resolves the window and the section set; the controller passes request values through
-- [ ] 4.3 The `collection`, root and next/prev link builders take the window from 4.1; existing WebMvc link assertions stay unchanged (URLs byte-identical)
-- [ ] 4.4 Move blank-description normalisation into `CalendarItem`
-- [ ] 4.5 `IcalFeedPort` resolves the schedule window and returns `generatedAt` (real time, category C) for `DTSTAMP`; move the `ApplicationClockArchitectureTest` category C entry from `IcalFeedController` to the service; `IcalFeedController` drops `Clock`
-- [ ] 4.6 The frozen store loses the calendar violations; run calendar tests
+- [x] 4.1 Introduce one definition of the default calendar window (e.g. `CalendarWindow.currentMonth()`) with a unit test under `@FixedApplicationClock`
+- [x] 4.2 `listCalendarItems` takes nullable bounds and the three section flags; the service resolves the window and the section set; the controller passes request values through
+- [x] 4.3 The `collection`, root and next/prev link builders take the window from 4.1; existing WebMvc link assertions stay unchanged (URLs byte-identical)
+- [x] 4.4 Move blank-description normalisation into `CalendarItem`
+- [x] 4.5 `IcalFeedPort` resolves the schedule window and returns `generatedAt` (real time, category C) for `DTSTAMP`; move the `ApplicationClockArchitectureTest` category C entry from `IcalFeedController` to the service; `IcalFeedController` drops `Clock`
+- [x] 4.6 The frozen store loses the calendar violations; run calendar tests
 
 ## 5. oris (D1, D4)
 

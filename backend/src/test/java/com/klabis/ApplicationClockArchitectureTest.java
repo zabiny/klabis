@@ -54,7 +54,7 @@ class ApplicationClockArchitectureTest {
             "com.klabis.calendar.domain.CalendarFeedToken",
             // DTSTAMP of the iCal feed states when the file was really generated; the schedule window still uses
             // the injected Clock.
-            "com.klabis.calendar.infrastructure.restapi.IcalFeedController",
+            "com.klabis.calendar.application.IcalFeedService",
             "com.klabis.notifications.domain.NotificationDevice",
             "com.klabis.common.observability.CustomMetricsTrackingAspect",
             "com.klabis.members.BirthNumberAccessedEvent");

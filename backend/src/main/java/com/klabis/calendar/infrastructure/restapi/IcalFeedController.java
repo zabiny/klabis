@@ -1,7 +1,6 @@
 package com.klabis.calendar.infrastructure.restapi;
 
 import com.klabis.calendar.application.IcalFeedPort;
-import com.klabis.calendar.application.IcalFeedPort.EventScheduleEntry;
 import com.klabis.calendar.infrastructure.ical.ICalendarRenderer;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
@@ -17,10 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 @PrimaryAdapter
@@ -32,17 +27,14 @@ class IcalFeedController implements IcalFeedApi {
     private final IcalFeedPort icalFeedPort;
     private final ICalendarRenderer icalRenderer;
     private final String baseUrl;
-    private final Clock clock;
 
     IcalFeedController(
             IcalFeedPort icalFeedPort,
             ICalendarRenderer icalRenderer,
-            @Value("${klabis.ical.base-url:https://localhost:8443}") String baseUrl,
-            Clock clock) {
+            @Value("${klabis.ical.base-url:https://localhost:8443}") String baseUrl) {
         this.icalFeedPort = icalFeedPort;
         this.icalRenderer = icalRenderer;
         this.baseUrl = baseUrl;
-        this.clock = clock;
     }
 
     @Override
@@ -50,8 +42,8 @@ class IcalFeedController implements IcalFeedApi {
             @RequestParam String token) {
 
         MemberId memberId = resolveAuthenticatedMemberId();
-        List<EventScheduleEntry> entries = icalFeedPort.getMySchedule(memberId, LocalDate.now(clock));
-        String body = icalRenderer.render(entries, baseUrl, Instant.now());
+        IcalFeedPort.IcalFeed feed = icalFeedPort.getMySchedule(memberId);
+        String body = icalRenderer.render(feed.entries(), baseUrl, feed.generatedAt());
 
         return ResponseEntity.ok()
                 .contentType(TEXT_CALENDAR)
