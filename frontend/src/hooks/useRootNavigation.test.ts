@@ -63,6 +63,16 @@ describe('useRootNavigation — non-menu rels', () => {
 
         expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
     });
+
+    it('never turns the time travel link into a menu item', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'timeTravel']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.map(i => i.rel)).toEqual(['events']);
+    });
 });
 
 describe('useRootNavigation — synchronisation entry', () => {

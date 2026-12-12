@@ -114,6 +114,10 @@ describe('CalendarPage Component', () => {
         mockNavigate.mockReset();
     });
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     // Helper function to create a complete mock context for useHalPageData
     const createMockContext = (resourceData: HalResponse | null = null) => makePageData({resourceData});
 
@@ -158,6 +162,18 @@ describe('CalendarPage Component', () => {
                 year: 'numeric',
             }).format(today);
 
+            expect(screen.getByText(monthName)).toBeInTheDocument();
+        });
+
+        it('should default to the month of the application time, not the browser time', () => {
+            vi.useFakeTimers({toFake: ['Date']});
+            vi.setSystemTime(new Date(2031, 2, 10, 12, 0));
+            mockUseHalPageData.mockReturnValue(createMockContext(mockCalendarData()));
+
+            renderWithRouter(<CalendarPage/>);
+
+            const monthName = new Intl.DateTimeFormat('cs-CZ', {month: 'long', year: 'numeric'})
+                .format(new Date(2031, 2, 1));
             expect(screen.getByText(monthName)).toBeInTheDocument();
         });
 

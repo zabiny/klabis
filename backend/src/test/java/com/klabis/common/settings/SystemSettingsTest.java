@@ -19,6 +19,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("System settings")
 @DataJdbcTest
@@ -31,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SystemSettingsTest {
 
     private static final SettingKey<String> PLAIN = SettingKey.string("test.plain", false);
+    private static final SettingKey<Integer> NUMBER = SettingKey.integer("test.number", false);
     private static final SettingKey<String> SECRET = SettingKey.string("test.secret", true);
 
     @Autowired
@@ -51,6 +53,14 @@ class SystemSettingsTest {
         settings.put(PLAIN, "hello");
 
         assertThat(settings.find(PLAIN)).contains("hello");
+    }
+
+    @Test
+    @DisplayName("round-trips an integer value")
+    void shouldRoundTripInteger() {
+        settings.put(NUMBER, 42);
+
+        assertThat(settings.find(NUMBER)).contains(42);
     }
 
     @Test
@@ -110,6 +120,19 @@ class SystemSettingsTest {
 
         assertThat(settings.find(SECRET)).isEmpty();
         assertThat(output.getAll()).contains("WARN").contains(SECRET.name());
+    }
+
+    @Test
+    @DisplayName("fails naming the key when a stored integer is malformed")
+    void shouldFailOnMalformedInteger() {
+        jdbcTemplate.update("INSERT INTO common.system_setting (setting_key, setting_value) VALUES (?, ?)",
+                NUMBER.name(), "abc");
+
+        assertThatThrownBy(() -> settings.find(NUMBER))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(NUMBER.name())
+                .hasMessageContaining("abc")
+                .hasCauseInstanceOf(NumberFormatException.class);
     }
 
     @Test

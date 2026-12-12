@@ -8,6 +8,7 @@ import {EventsFilterBar, type EventsFilterBarProps, type EventsFilterValue} from
 import {labels} from '../../localization';
 import type {EventTypeCatalogItem} from '../../hooks/useEventTypes';
 
+
 const mockEventTypes: EventTypeCatalogItem[] = [
     { id: 'et-1', name: 'Klub', sortOrder: 1 },
     { id: 'et-2', name: 'Oblastní', sortOrder: 2, color: '#ff0000' },

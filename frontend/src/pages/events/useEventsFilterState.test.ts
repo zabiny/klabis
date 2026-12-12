@@ -37,6 +37,14 @@ describe('useEventsFilterState — basic URL load (legacy)', () => {
     });
 
     describe('default year — URL param semantics', () => {
+        it('defaults selectedYear to the year of the application time', () => {
+            vi.setSystemTime(new Date(2031, 0, 5));
+            const {result} = renderHook(() => useEventsFilterState(), {
+                wrapper: wrapper('/'),
+            });
+            expect(result.current.filterValue.selectedYear).toBe(2031);
+        });
+
         it('keeps selectedYear=2024 when ?year=2024 is present (explicit param overrides default)', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/?year=2024&when=budouci'),

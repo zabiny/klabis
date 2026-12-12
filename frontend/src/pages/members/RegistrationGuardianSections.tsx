@@ -1,6 +1,7 @@
 import {type ReactElement, type ReactNode, useEffect} from 'react';
 import {useFormikContext} from 'formik';
 import {DetailRow} from '../../components/UI';
+import {useNow} from '../../hooks/useNow.ts';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
 import type {components} from '../../api/klabisApi';
 import {labels} from '../../localization';
@@ -20,7 +21,8 @@ interface RegistrationGuardianSectionsProps extends RegistrationSectionProps {
 
 const useIsMinor = (): boolean | undefined => {
     const {values} = useFormikContext<Record<string, unknown>>();
-    return isMinorOnDate(values.dateOfBirth);
+    const now = useNow();
+    return isMinorOnDate(values.dateOfBirth, now);
 };
 
 /** Backend requires own email and phone only for adults, so the required mark follows the age. */

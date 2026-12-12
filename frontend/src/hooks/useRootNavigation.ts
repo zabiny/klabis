@@ -36,7 +36,7 @@ function sectionOf(rel: string): NavigationItem['section'] {
 const ROUTE_OVERRIDES: Record<string, string> = {settings: NOTIFICATION_SETTINGS_ROUTE};
 const NOT_IN_BOTTOM_NAV = new Set(['settings']);
 
-const SYSTEM_RELS = new Set(['self', 'curies', 'orisClubKey', 'admin']);
+const SYSTEM_RELS = new Set(['self', 'curies', 'orisClubKey', 'admin', 'timeTravel']);
 const NOTIFICATION_RELS = new Set(['notificationFeed', 'unreadNotificationCount']);
 const isEventSettingsTabRel = (rel: string) => (EVENT_SETTINGS_TAB_RELS as readonly string[]).includes(rel);
 

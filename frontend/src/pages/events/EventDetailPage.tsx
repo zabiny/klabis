@@ -12,7 +12,8 @@ import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialo
 import {HalRouteProvider, HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
 import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {TableCell} from '../../components/KlabisTable';
-import {formatDate, formatDateTime, getRelevantDeadlineIndex, getTodayIso} from '../../utils/dateUtils.ts';
+import {useTodayIso} from '../../hooks/useNow.ts';
+import {formatDate, formatDateTime, getRelevantDeadlineIndex} from '../../utils/dateUtils.ts';
 import type {GetEventItemResource, GetEventResource, Link as HalLink} from '../../api';
 import type {components} from '../../api/klabisApi';
 import type {HalFormsTemplate} from '../../api';
@@ -216,6 +217,7 @@ interface EventDetailContentProps {
 }
 
 const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactElement => {
+    const todayIso = useTodayIso();
     const {refetch} = useHalPageData<EventDetail>();
     const {getById: getEventTypeById} = useEventTypes();
     const location = useLocation();
@@ -511,7 +513,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.deadlines}</h3>
                         <ul className="space-y-1">
                             {(() => {
-                                const relevantIndex = getRelevantDeadlineIndex(event.deadlines!, getTodayIso());
+                                const relevantIndex = getRelevantDeadlineIndex(event.deadlines!, todayIso);
                                 return event.deadlines!.map((deadline, index) => {
                                     const isRelevant = index === relevantIndex;
                                     return (

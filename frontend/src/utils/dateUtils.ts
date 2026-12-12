@@ -22,10 +22,9 @@ export function getFutureDeadlines(
 }
 
 /**
- * Returns today's date as an ISO string (YYYY-MM-DD) in local time.
+ * Returns the date of `now` (application time) as an ISO string (YYYY-MM-DD) in local time.
  */
-export function getTodayIso(): string {
-    const now = new Date();
+export function getTodayIso(now: Date): string {
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');

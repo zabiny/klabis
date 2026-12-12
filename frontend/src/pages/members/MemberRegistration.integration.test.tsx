@@ -8,6 +8,7 @@ import {klabisFieldsFactory} from '../../components/KlabisFieldsFactory';
 import {ApiError} from '../../api/authorizedFetch.ts';
 import {RegistrationContactSection, RegistrationGuardianSections} from './RegistrationGuardianSections.tsx';
 
+
 const guardianProfiles = vi.hoisted(() => ({current: undefined as Record<string, unknown> | undefined}));
 const requestedUrls = vi.hoisted(() => [] as string[]);
 const candidates = vi.hoisted(() => [

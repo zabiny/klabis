@@ -5,6 +5,7 @@ import {KlabisTable, TableCell} from '../../components/KlabisTable';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
 import {useHalCollection} from '../../hooks/useHalCollection.ts';
+import {useNow} from '../../hooks/useNow.ts';
 import {useTableSort} from '../../hooks/useTableSort.ts';
 import {useCsvDownload} from '../../hooks/useCsvDownload.ts';
 import {expandHref, selfHref, toHref} from '../../api/hateoas.ts';
@@ -23,10 +24,9 @@ const useOptions = (href: string | undefined): Option[] =>
 
 const withoutQuery = (href: string): string => href.replace(/[?{].*$/, '');
 
-const currentYear = new Date().getFullYear();
-const YEARS = Array.from({length: YEARS_BACK + 1}, (_, i) => currentYear - i);
-
 const AttendanceOverviewContent = ({resourceData}: {resourceData: GetAttendanceOverviewResource}): ReactElement => {
+    const currentYear = useNow().getFullYear();
+    const years = Array.from({length: YEARS_BACK + 1}, (_, i) => currentYear - i);
     const [year, setYear] = useState(String(currentYear));
     const [eventTypeId, setEventTypeId] = useState(ALL);
     const [trainingGroupId, setTrainingGroupId] = useState(ALL);
@@ -61,7 +61,7 @@ const AttendanceOverviewContent = ({resourceData}: {resourceData: GetAttendanceO
 
             <div className="flex flex-wrap gap-4">
                 <FilterSelect id="attendance-year" label={labels.attendanceOverview.year} value={year} onChange={setYear}>
-                    {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+                    {years.map((y) => <option key={y} value={y}>{y}</option>)}
                 </FilterSelect>
                 <FilterSelect id="attendance-event-type" label={labels.attendanceOverview.eventType}
                               value={eventTypeId} onChange={setEventTypeId}>

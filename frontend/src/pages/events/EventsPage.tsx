@@ -29,7 +29,7 @@ import {EventTypeBadge} from "../../components/events/EventTypeBadge.tsx";
 import {SyncStatusIndicator} from "../../components/sync/SyncStatusIndicator.tsx";
 import {useAuth} from "../../contexts/authContext";
 import {useEventTypes} from "../../hooks/useEventTypes.ts";
-import {getTodayIso} from "../../components/events/eventsFilterUtils.ts";
+import {useTodayIso} from "../../hooks/useNow.ts";
 import {useEventsFilterState} from "./useEventsFilterState.ts";
 import {HalPageGate} from "../HalPageGate.tsx";
 
@@ -92,6 +92,7 @@ const CREATE_FORM_SI_POLICY_FIELDS = ['siUsage', 'siRentalAllowed'];
 const CREATE_FORM_SHARED_SERVICE_FIELDS = ['sharedTransportEnabled', 'sharedAccommodationEnabled'];
 
 const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
+    const today = useTodayIso();
     const {navigateToResource, refetch} = useHalPageData();
     const {getUser} = useAuth();
     const {getById: getEventTypeById, eventTypes} = useEventTypes();
@@ -303,7 +304,6 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                            dataRender={({item: event}) => {
                                const deadlines = event.deadlines;
                                if (!deadlines || deadlines.length === 0) return null;
-                               const today = getTodayIso();
                                const relevantIndex = getRelevantDeadlineIndex(deadlines, today);
                                const primary = deadlines[relevantIndex];
                                const activeOrdinal = relevantIndex + 1;

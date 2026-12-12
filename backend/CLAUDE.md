@@ -89,18 +89,20 @@ Both under `klabis.events.*` in `application.yml`:
 ⚠️ **Development Status**: Application is currently in development. There is no production environment yet.
 
 Feature-based profiles (composable independently):
-- **h2** — H2 in-memory database, H2 console enabled
-- **postgresql** — PostgreSQL datasource with env-var configuration
-- **ssl** — HTTPS on port 8443, keystore config (overridable via `KLABIS_SSL_*` env vars)
-- **debug** — verbose logging (`com.klabis: DEBUG`, `spring.security: DEBUG`)
-- **email** — activates real email sending via JavaMailSender (requires `KLABIS_SMTP_HOST` env var; without this profile, `LoggingEmailService` is used)
-- **metrics** — enables custom Klabis metrics (Modulith event counters, listener latency)
-- **test** — for integration tests, isolated H2 database (auto-includes `h2` and `debug` via profile group). `BootstrapDataLoader` runs with only the necessary initializers (admin user, OAuth2 clients, event types).
-- **test-bootstrap** — test-only addition: activates `example-data` via profile group so tests can also bootstrap demo data (`@ActiveProfiles({"test", "test-bootstrap"})`)
-- **local-dev** — **local developer machines only**. Registers a second OAuth2 client `klabis-web-local` (confidential, `CLIENT_SECRET_POST`, PKCE required, `AUTHORIZATION_CODE` + `REFRESH_TOKEN` grants). This enables refresh-token-based silent token renewal when the frontend runs on `http://localhost:3000` (cross-origin from the backend on `:8443`). Spring AS refuses to issue refresh tokens to public clients, so this profile adds a confidential workaround client that stays out of production entirely. See `openspec/changes/enable-refresh-tokens-for-local-dev` for full rationale. **Never activate in any deployed environment.**
-- **example-data** — seeds demo data (17 members incl. ZBM9000/ZBM9500, 4 training groups, 27 events, 3 membership fee types) via the profile-gated `BootstrapDataInitializer`s. Without it the database starts empty apart from always-bootstrapped data (admin user, OAuth2 clients, event types). The four initializers (`MembersDataBootstrap`, `TrainingGroupDataBootstrap`, `EventsDataBootstrap`, `MembershipFeeTypesDataBootstrap`) are gated `@Profile("example-data & !oris")`: **demo data stands down whenever `oris` is also active**, so ORIS-imported members never collide with sample registration numbers. Sample and ORIS-sourced data are alternatives, never both at once.
+- **h2** — H2 in-memory database with H2 console
+- **postgresql** — PostgreSQL datasource configured from env vars
+- **ssl** — HTTPS on port 8443
+- **debug** — verbose logging
+- **email** — real email sending (without it emails are only logged)
+- **metrics** — custom Klabis metrics
+- **oris** — ORIS integration; demo data from `example-data` stands down while it is active
+- **test** — integration tests: isolated H2 database, minimal bootstrap data
+- **test-bootstrap** — tests that also need the demo data
+- **local-dev** — local machines only: confidential OAuth2 client for silent token renewal from `http://localhost:3000`. **Never in a deployed environment.**
+- **example-data** — seeds demo data (members incl. ZBM9000/ZBM9500, training groups, events, fee types)
+- **time-travel** — test environments only: a system administrator can move the application time forward by a day. **Never in production.**
 
-Default active profiles: `h2,ssl,debug,metrics,oris,example-data` (zero-config local dev, HTTPS on 8443, H2 database). Because `oris` and `example-data` are both active here, the `!oris` gate above means **this default profile set now yields an empty database** — no demo members, training groups, events or fee types. `runLocalEnvironment.sh` sets its own profiles, `h2,ssl,debug,metrics,local-dev,example-data` (no `oris`), so it does give demo data.
+Default active profiles: `h2,ssl,debug,metrics,oris,example-data` (zero-config local dev, HTTPS on 8443, H2 database). Because `oris` is active here, **this default profile set yields an empty database** — no demo members, training groups, events or fee types. `runLocalEnvironment.sh` sets its own profiles, `h2,ssl,debug,metrics,local-dev,example-data` (no `oris`), so it does give demo data.
 
 Getting demo data back: drop `oris` from the active profiles, e.g. `SPRING_PROFILES_ACTIVE=h2,ssl,debug,metrics,example-data ./gradlew bootRun`.
 

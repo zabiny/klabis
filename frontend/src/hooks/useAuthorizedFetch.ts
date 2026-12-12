@@ -23,6 +23,11 @@ export interface UseAuthorizedQueryOptions<T = unknown> {
      */
     staleTime?: number;
 
+    /**
+     * Refetch from the server every N milliseconds, regardless of staleTime (default: no polling)
+     */
+    refetchInterval?: number;
+
     gcTime?: number,
 
     retry?: number | boolean,
@@ -91,6 +96,7 @@ export function useAuthorizedQuery<T = unknown>(
         ...(options?.retry !== undefined && {retry: options.retry}),
         enabled: options?.enabled !== false,
         staleTime: options?.staleTime ?? 0,
+        refetchInterval: options?.refetchInterval,
     });
 }
 

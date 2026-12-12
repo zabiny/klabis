@@ -12,6 +12,7 @@ import {createMockResponse} from '../../__mocks__/mockFetch.ts';
 import type {HalResponse} from '../../api';
 import {EventDetailPage} from './EventDetailPage';
 
+
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
         getUser: vi.fn().mockReturnValue({access_token: 'test-token', token_type: 'Bearer'}),

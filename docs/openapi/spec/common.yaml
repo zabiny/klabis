@@ -98,6 +98,9 @@ paths:
             unreadNotificationCount:
               operation: getUnreadNotificationCount
               description: Number of unread notifications, shown as the bell badge. No menu section.
+            timeTravel:
+              operation: getTimeTravel
+              description: The application time, shown in the top bar. Present for every authenticated user, only with the profile "time-travel".
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':

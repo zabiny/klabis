@@ -41,8 +41,46 @@ public final class ApplicationClock {
         SOURCE.set(Objects.requireNonNull(source, "source"));
     }
 
+    /**
+     * Installs the system clock moved forward by whole calendar days in the system zone, so the time of day is
+     * preserved across daylight-saving changes. {@code 0} installs the plain system clock.
+     */
+    public static void useDayOffset(long days) {
+        if (days < 0) {
+            throw new IllegalArgumentException("Day offset must not be negative: " + days);
+        }
+        Clock system = Clock.systemDefaultZone();
+        SOURCE.set(days == 0 ? system : new DayOffsetClock(system, days));
+    }
+
     public static void reset() {
         SOURCE.set(Clock.systemDefaultZone());
+    }
+
+    private static final class DayOffsetClock extends Clock {
+
+        private final Clock base;
+        private final long days;
+
+        private DayOffsetClock(Clock base, long days) {
+            this.base = base;
+            this.days = days;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return base.getZone();
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return new DayOffsetClock(base.withZone(zone), days);
+        }
+
+        @Override
+        public Instant instant() {
+            return base.instant().atZone(base.getZone()).plusDays(days).toInstant();
+        }
     }
 
     private static final class DelegatingClock extends Clock {

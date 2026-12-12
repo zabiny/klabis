@@ -23,4 +23,12 @@ class MinorAgeOutJobTest {
 
         verify(memberAgeOutPort).processMembersComingOfAge();
     }
+
+    @Test
+    @DisplayName("should run the job when application time advances")
+    void shouldRunOnTimeAdvanced() {
+        new MinorAgeOutJob(memberAgeOutPort).on();
+
+        verify(memberAgeOutPort).processMembersComingOfAge();
+    }
 }

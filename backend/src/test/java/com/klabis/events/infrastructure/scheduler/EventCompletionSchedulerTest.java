@@ -23,4 +23,12 @@ class EventCompletionSchedulerTest {
 
         verify(eventManagementPort).finishExpiredActiveEvents();
     }
+
+    @Test
+    @DisplayName("should run the job when application time advances")
+    void shouldRunOnTimeAdvanced() {
+        new EventCompletionScheduler(eventManagementPort).on();
+
+        verify(eventManagementPort).finishExpiredActiveEvents();
+    }
 }
