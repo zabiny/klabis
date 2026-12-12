@@ -1,6 +1,8 @@
 package com.klabis.members.application;
 
 import com.klabis.common.OrisIntegrationComponent;
+import com.klabis.members.application.sync.OrisClubMembership;
+import com.klabis.members.application.sync.OrisMemberSource;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.ExternalReference;
 import com.klabis.sync.domain.ExternalSystem;
@@ -25,7 +27,7 @@ import java.util.stream.Collectors;
  *     — an already-paired member's validity is never even looked at,
  *     since the engine keeps it current regardless of ORIS membership lapsing.</li>
  *     <li>It does nothing at all, logging rather than surfacing a failure, when no
- *     club key is held — {@link OrisClubMembers#listMemberships()}
+ *     club key is held — {@link OrisMemberSource#listMemberships()}
  *     throws {@link ClubKeyNotSetException} before ORIS is ever contacted.</li>
  * </ul>
  * Runs on its own {@code klabis.members.oris-discovery-cron} schedule, independent of the sync engine's own
@@ -37,11 +39,11 @@ class MemberDiscoveryService implements MemberDiscoveryPort {
 
     private static final Logger log = LoggerFactory.getLogger(MemberDiscoveryService.class);
 
-    private final OrisClubMembers orisClubMembers;
+    private final OrisMemberSource orisMemberSource;
     private final SynchronizationPort synchronizationPort;
 
-    MemberDiscoveryService(OrisClubMembers orisClubMembers, SynchronizationPort synchronizationPort) {
-        this.orisClubMembers = orisClubMembers;
+    MemberDiscoveryService(OrisMemberSource orisMemberSource, SynchronizationPort synchronizationPort) {
+        this.orisMemberSource = orisMemberSource;
         this.synchronizationPort = synchronizationPort;
     }
 
@@ -51,7 +53,7 @@ class MemberDiscoveryService implements MemberDiscoveryPort {
 
         List<OrisClubMembership> memberships;
         try {
-            memberships = orisClubMembers.listMemberships();
+            memberships = orisMemberSource.listMemberships();
         } catch (ClubKeyNotSetException e) {
             log.info("ORIS member discovery skipped: no ORIS club key is held");
             return;

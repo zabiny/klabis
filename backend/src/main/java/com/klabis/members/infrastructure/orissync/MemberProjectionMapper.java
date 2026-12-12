@@ -1,21 +1,18 @@
 package com.klabis.members.infrastructure.orissync;
 
 import com.dpolach.api.orisclient.dto.ClubMember;
-import com.klabis.members.domain.Address;
+import com.klabis.members.application.sync.MemberProjection;
 import com.klabis.members.domain.BirthNumber;
 import com.klabis.members.domain.Country;
-import com.klabis.members.domain.Nationality;
 import com.klabis.members.domain.EmailAddress;
 import com.klabis.members.domain.Gender;
-import com.klabis.members.domain.Member;
 import com.klabis.members.domain.PhoneNumber;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Maps both sides of a {@code Member} synchronisation into the canonical
- * {@link MemberProjection} shape.
+ * Translates an ORIS {@code ClubMember} into the canonical {@link MemberProjection} shape.
  * <p>
  * Blank strings from either side are normalised to {@code null}, so that "absent" has
  * one representation on both sides of the hash. {@code si == 0} maps to
@@ -74,26 +71,6 @@ final class MemberProjectionMapper {
         boolean anyPresent = street != null || city != null || postalCode != null || country != null;
         boolean allPresent = street != null && city != null && postalCode != null && country != null;
         return anyPresent && !allPresent;
-    }
-
-    static MemberProjection fromMember(Member member) {
-        Address address = member.getAddress();
-        return new MemberProjection(
-                member.getRegistrationNumber() != null ? member.getRegistrationNumber().getValue() : null,
-                blankToNull(member.getFirstName()),
-                blankToNull(member.getLastName()),
-                member.getDateOfBirth(),
-                member.getGender(),
-                Nationality.codeOf(member.getNationality()),
-                member.getBirthNumber() != null ? member.getBirthNumber().value() : null,
-                member.getEmail() != null ? member.getEmail().value() : null,
-                member.getPhone() != null ? member.getPhone().value() : null,
-                address != null ? blankToNull(address.street()) : null,
-                address != null ? blankToNull(address.city()) : null,
-                address != null ? blankToNull(address.postalCode()) : null,
-                address != null ? Country.codeOf(address.country()) : null,
-                blankToNull(member.getChipNumber())
-        );
     }
 
     /**

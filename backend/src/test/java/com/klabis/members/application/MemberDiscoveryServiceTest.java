@@ -1,5 +1,7 @@
 package com.klabis.members.application;
 
+import com.klabis.members.application.sync.OrisClubMembership;
+import com.klabis.members.application.sync.OrisMemberSource;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +22,7 @@ import static org.mockito.Mockito.*;
 class MemberDiscoveryServiceTest {
 
     @Mock
-    private OrisClubMembers orisClubMembers;
+    private OrisMemberSource orisMemberSource;
 
     @Mock
     private SynchronizationPort synchronizationPort;
@@ -29,7 +31,7 @@ class MemberDiscoveryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new MemberDiscoveryService(orisClubMembers, synchronizationPort);
+        service = new MemberDiscoveryService(orisMemberSource, synchronizationPort);
     }
 
     @Test
@@ -109,7 +111,7 @@ class MemberDiscoveryServiceTest {
     @Test
     @DisplayName("does nothing and makes no ORIS call when no club key is held")
     void doesNothingWhenNoClubKeyHeld() {
-        when(orisClubMembers.listMemberships()).thenThrow(new ClubKeyNotSetException());
+        when(orisMemberSource.listMemberships()).thenThrow(new ClubKeyNotSetException());
 
         service.discoverNewMembers();
 
@@ -141,6 +143,6 @@ class MemberDiscoveryServiceTest {
     }
 
     private void stubOrisMembers(OrisClubMembership... memberships) {
-        when(orisClubMembers.listMemberships()).thenReturn(List.of(memberships));
+        when(orisMemberSource.listMemberships()).thenReturn(List.of(memberships));
     }
 }

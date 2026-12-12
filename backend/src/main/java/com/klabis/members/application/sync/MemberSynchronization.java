@@ -1,19 +1,15 @@
-package com.klabis.members.infrastructure.orissync;
+package com.klabis.members.application.sync;
 
-import com.klabis.members.application.OrisClubMembers;
-import com.dpolach.api.orisclient.dto.ClubMember;
 import com.klabis.common.OrisIntegrationComponent;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.ManagementPort;
-import com.klabis.members.application.MemberNotFoundException;
 import com.klabis.members.application.RegistrationPort;
 import com.klabis.members.domain.Address;
 import com.klabis.members.domain.BirthNumber;
+import com.klabis.members.domain.Country;
 import com.klabis.members.domain.EmailAddress;
-import com.klabis.members.domain.Gender;
 import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberSyncFromOrisBuilder;
-import com.klabis.members.domain.Country;
 import com.klabis.members.domain.Nationality;
 import com.klabis.members.domain.PersonalInformation;
 import com.klabis.members.domain.PhoneNumber;
@@ -38,22 +34,20 @@ import java.util.UUID;
  * <p>
  * Reaches {@code members} through {@link ManagementPort} (read/write the local side)
  * and {@link RegistrationPort} (create the local side from an ORIS import), and
- * reaches ORIS through {@link OrisClubMembers}, matching {@code DisciplineSynchronization}
- * and {@code OrisEventSyncAdapter}'s "load the whole list, find by id" pattern for the
- * external read — {@code oris-client}'s club member listing offers no per-id lookup.
+ * reaches ORIS through {@link OrisMemberSource}, whose reader loads the whole club list and finds by id —
+ * {@code oris-client}'s club member listing offers no per-id lookup.
  * <p>
  * Declares {@code containsSensitiveData = true}: a birth number and a
- * name are personal data, unlike the public event/discipline data the two existing
+ * name are personal data, unlike the public event/discipline data the other
  * adapters synchronise.
  * <p>
- * Classified as {@link Application}, matching the existing adapters: this class holds
- * both a driven role (implementing {@code sync}'s {@link SynchronizationAdapter}) and
- * a driving role (calling {@code members}' primary ports), which jMolecules cannot
- * express with a single hexagonal stereotype.
+ * Classified as {@link Application}: this class holds both a driven role (implementing
+ * {@code sync}'s {@link SynchronizationAdapter}) and a driving role (calling {@code members}'
+ * primary ports), which jMolecules cannot express with a single hexagonal stereotype.
  */
 @OrisIntegrationComponent
 @Application
-class MemberSyncAdapter implements SynchronizationAdapter {
+class MemberSynchronization implements SynchronizationAdapter {
 
     /**
      * {@code pullOnlyCreating()}'s six flags with {@code containsSensitiveData} flipped to
@@ -66,13 +60,13 @@ class MemberSyncAdapter implements SynchronizationAdapter {
 
     private final ManagementPort managementPort;
     private final RegistrationPort registrationPort;
-    private final OrisClubMembers orisClubMembers;
+    private final OrisMemberSource orisMemberSource;
 
-    MemberSyncAdapter(ManagementPort managementPort, RegistrationPort registrationPort,
-                       OrisClubMembers orisClubMembers) {
+    MemberSynchronization(ManagementPort managementPort, RegistrationPort registrationPort,
+                          OrisMemberSource orisMemberSource) {
         this.managementPort = managementPort;
         this.registrationPort = registrationPort;
-        this.orisClubMembers = orisClubMembers;
+        this.orisMemberSource = orisMemberSource;
     }
 
     @Override
@@ -98,22 +92,18 @@ class MemberSyncAdapter implements SynchronizationAdapter {
     @Override
     public SyncProjection readLocal(String entityId) {
         Member member = managementPort.getMember(toMemberId(entityId));
-        return MemberProjectionMapper.fromMember(member);
+        return projectionOf(member);
     }
 
     @Override
     public SyncProjection readExternal(String externalId) {
-        ClubMember clubMember = orisClubMembers.listClubMembers().values().stream()
-                .filter(candidate -> externalId.equals(String.valueOf(candidate.id())))
-                .findFirst()
-                .orElseThrow(() -> new MemberNotFoundException(externalId));
-        return MemberProjectionMapper.fromOrisClubMember(clubMember);
+        return orisMemberSource.read(externalId);
     }
 
     /**
      * Always empty: {@code oris-client}'s club member listing carries no per-record or
      * per-list version signal, mirroring {@code DisciplineSynchronization} and
-     * {@code OrisEventSyncAdapter}. The engine falls back to a full read on every pass.
+     * {@code EventSynchronization}. The engine falls back to a full read on every pass.
      */
     @Override
     public Optional<ExternalVersionToken> externalVersion(String externalId) {
@@ -148,6 +138,29 @@ class MemberSyncAdapter implements SynchronizationAdapter {
     public void applyToExternal(String externalId, SyncProjection projection) {
         throw new UnsupportedOperationException(
                 "The ORIS member adapter declares no outward write capability");
+    }
+
+    /**
+     * Blank strings are normalised to {@code null} so that "absent" has one representation on both sides of the hash.
+     */
+    private static MemberProjection projectionOf(Member member) {
+        Address address = member.getAddress();
+        return new MemberProjection(
+                member.getRegistrationNumber() != null ? member.getRegistrationNumber().getValue() : null,
+                blankToNull(member.getFirstName()),
+                blankToNull(member.getLastName()),
+                member.getDateOfBirth(),
+                member.getGender(),
+                Nationality.codeOf(member.getNationality()),
+                member.getBirthNumber() != null ? member.getBirthNumber().value() : null,
+                member.getEmail() != null ? member.getEmail().value() : null,
+                member.getPhone() != null ? member.getPhone().value() : null,
+                address != null ? blankToNull(address.street()) : null,
+                address != null ? blankToNull(address.city()) : null,
+                address != null ? blankToNull(address.postalCode()) : null,
+                address != null ? Country.codeOf(address.country()) : null,
+                blankToNull(member.getChipNumber())
+        );
     }
 
     private static Member.SyncFromOris buildSyncFromOris(MemberProjection projection) {
@@ -190,7 +203,7 @@ class MemberSyncAdapter implements SynchronizationAdapter {
     }
 
     /**
-     * {@link MemberProjectionMapper} already normalises a partial ORIS address to fully absent, so a {@code
+     * The ORIS reader already normalises a partial ORIS address to fully absent, so a {@code
      * null} street here means all four components are null —
      * never a partial set that would blow up {@link Address}'s all-or-nothing constructor.
      */
@@ -200,6 +213,10 @@ class MemberSyncAdapter implements SynchronizationAdapter {
         }
         return new Address(projection.street(), projection.city(), projection.postalCode(),
                 Country.of(projection.country()));
+    }
+
+    private static String blankToNull(String value) {
+        return (value == null || value.isBlank()) ? null : value;
     }
 
     private static MemberId toMemberId(String entityId) {

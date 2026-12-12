@@ -1,4 +1,4 @@
-package com.klabis.members.application;
+package com.klabis.members.application.sync;
 
 /**
  * @param externalId ORIS id of the club member

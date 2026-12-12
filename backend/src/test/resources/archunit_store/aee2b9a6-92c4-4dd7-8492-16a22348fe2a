@@ -1,1 +1,0 @@
-Method <com.klabis.members.application.OrisClubMembers.listClubMembers()> has generic return type <java.util.Map<java.lang.String, com.dpolach.api.orisclient.dto.ClubMember>> with type argument depending on <com.dpolach.api.orisclient.dto.ClubMember> in (OrisClubMembers.java:0)

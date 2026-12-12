@@ -1,4 +1,4 @@
-package com.klabis.members.infrastructure.orissync;
+package com.klabis.members.application.sync;
 
 import com.klabis.members.domain.Gender;
 import com.klabis.sync.domain.SyncEntityType;
