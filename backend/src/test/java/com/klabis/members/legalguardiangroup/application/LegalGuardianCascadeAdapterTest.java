@@ -1,9 +1,8 @@
-package com.klabis.members.legalguardiangroup.infrastructure;
+package com.klabis.members.legalguardiangroup.application;
 
 import com.klabis.members.MemberId;
 import com.klabis.members.application.NotSoleGuardianGroupException;
 import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
-import com.klabis.members.legalguardiangroup.application.InMemoryLegalGuardianGroupRepository;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Guardian;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Minor;

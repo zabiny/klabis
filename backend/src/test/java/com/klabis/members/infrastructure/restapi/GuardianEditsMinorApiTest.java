@@ -14,6 +14,7 @@ import com.klabis.members.application.MemberDetail;
 import com.klabis.members.application.MemberViewAccess;
 import com.klabis.members.application.MemberViewPort;
 import com.klabis.members.domain.Member;
+import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,9 @@ class GuardianEditsMinorApiTest {
     @Autowired
     private MemberViewPort memberViewPort;
 
+    @Autowired
+    private LegalGuardianGroupPort legalGuardianGroupPort;
+
     private static LegalGuardianGroup groupOf(String childId) {
         return LegalGuardianGroup.create(
                 Set.of(new LegalGuardianGroup.Guardian(new UserId(UUID.fromString(GUARDIAN_ID)), "Nováková")),
@@ -88,6 +92,7 @@ class GuardianEditsMinorApiTest {
                     ids = CHILD_ID))
     void guardianSeesFullDetailAndEditTemplateOfMinor() throws Exception {
         givenMinor(CHILD_ID);
+        when(legalGuardianGroupPort.mayListGuardians(any(LegalGuardianGroup.class))).thenReturn(true);
 
         getMember(CHILD_ID)
                 .andExpect(status().isOk())

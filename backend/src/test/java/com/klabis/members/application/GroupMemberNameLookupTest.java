@@ -1,4 +1,4 @@
-package com.klabis.members.infrastructure;
+package com.klabis.members.application;
 
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberDtoBuilder;

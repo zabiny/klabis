@@ -1,8 +1,7 @@
-package com.klabis.members.infrastructure;
+package com.klabis.common.groups.infrastructure.jdbc;
 
+import com.klabis.common.groups.application.GroupParticipantsQuery.GroupParticipants;
 import com.klabis.common.groups.domain.GroupMembership;
-import com.klabis.common.groups.infrastructure.jdbc.GroupJdbcRepository;
-import com.klabis.common.groups.infrastructure.jdbc.GroupMemento;
 import com.klabis.common.users.UserId;
 import com.klabis.groups.freegroup.FreeGroupId;
 import com.klabis.groups.freegroup.domain.FreeGroup;
@@ -10,7 +9,6 @@ import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.MemberId;
-import com.klabis.members.application.GroupParticipantsPort.GroupParticipants;
 import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import org.junit.jupiter.api.DisplayName;
@@ -24,15 +22,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@DisplayName("GroupParticipantsAdapter")
-class GroupParticipantsAdapterTest {
+@DisplayName("GroupParticipantsJdbcSource")
+class GroupParticipantsJdbcSourceTest {
 
     private static final UUID GROUP_ID = UUID.randomUUID();
     private static final MemberId OWNER = new MemberId(UUID.randomUUID());
     private static final MemberId MEMBER = new MemberId(UUID.randomUUID());
 
     private final GroupJdbcRepository groups = mock(GroupJdbcRepository.class);
-    private final GroupParticipantsAdapter adapter = new GroupParticipantsAdapter(groups);
+    private final GroupParticipantsJdbcSource source = new GroupParticipantsJdbcSource(groups);
 
     @Test
     @DisplayName("free group: owners and members")
@@ -42,7 +40,7 @@ class GroupParticipantsAdapterTest {
                         Set.of(GroupMembership.of(MEMBER)), Set.of(), Set.of(), null),
                 GROUP_ID, FreeGroup.TYPE_DISCRIMINATOR, MemberId::value)));
 
-        assertThat(adapter.findByGroupId(GROUP_ID)).contains(new GroupParticipants(Set.of(OWNER.uuid()), Set.of(MEMBER.uuid())));
+        assertThat(source.read(GROUP_ID)).contains(new GroupParticipants(Set.of(OWNER.uuid()), Set.of(MEMBER.uuid())));
     }
 
     @Test
@@ -53,7 +51,7 @@ class GroupParticipantsAdapterTest {
                         Set.of(GroupMembership.of(MEMBER)), new AgeRange(6, 12), null),
                 GROUP_ID, TrainingGroup.TYPE_DISCRIMINATOR, MemberId::value)));
 
-        assertThat(adapter.findByGroupId(GROUP_ID)).contains(new GroupParticipants(Set.of(OWNER.uuid()), Set.of(MEMBER.uuid())));
+        assertThat(source.read(GROUP_ID)).contains(new GroupParticipants(Set.of(OWNER.uuid()), Set.of(MEMBER.uuid())));
     }
 
     @Test
@@ -65,7 +63,7 @@ class GroupParticipantsAdapterTest {
                         Set.of(nonMember, OWNER.toUserId()), Set.of(GroupMembership.of(MEMBER.toUserId())), null),
                 GROUP_ID, LegalGuardianGroup.TYPE_DISCRIMINATOR, UserId::uuid)));
 
-        assertThat(adapter.findByGroupId(GROUP_ID))
+        assertThat(source.read(GROUP_ID))
                 .contains(new GroupParticipants(Set.of(nonMember.uuid(), OWNER.uuid()), Set.of(MEMBER.uuid())));
     }
 
@@ -74,6 +72,6 @@ class GroupParticipantsAdapterTest {
     void unknownGroup() {
         when(groups.findById(GROUP_ID)).thenReturn(Optional.empty());
 
-        assertThat(adapter.findByGroupId(GROUP_ID)).isEmpty();
+        assertThat(source.read(GROUP_ID)).isEmpty();
     }
 }

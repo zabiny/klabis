@@ -66,10 +66,10 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [x] 7.3 Move `MemberActivationContactVerifier` to `members.application`; the activation contact rule moves to `Member` with unit tests
 - [x] 7.4 Move the `MemberDiscoveryJob` body into the application service behind `MemberDiscoveryPort`; keep the `@Scheduled` triggers
 - [x] 7.5 `JdbcLoginNumberSequence` keeps only the sequence call; the `EXT` prefix and 9999 limit move to the domain
-- [ ] 7.6 Guardian groups: move `LegalGuardianCascadeAdapter` and `LegalGuardianGroupSuspensionBlockersAdapter` to the guardian-group `application` package; their filters become domain predicates; `GuardianListAccess` rule moves into the port
-- [ ] 7.7 Move `GroupParticipantsAdapter` to `members.application`; it reads through the groups' primary port instead of `common.groups` JDBC; `GroupMemberNameLookup` (implements `common.groups` `MemberNameLookup`, delegates to `Members`) moves to `members.application` too
-- [ ] 7.7a `BirthNumberAuditService` (listener writing `BirthNumberAuditLogJdbcRepository` directly, frozen by `ensureHexagonal()`): the audit write moves behind an application method with a secondary port; the listener makes one call
-- [ ] 7.8 The frozen store loses the members violations; run members tests
+- [x] 7.6 Guardian groups: move `LegalGuardianCascadeAdapter` and `LegalGuardianGroupSuspensionBlockersAdapter` to the guardian-group `application` package; their filters become domain predicates; `GuardianListAccess` rule moves into the port
+- [x] 7.7 Move `GroupParticipantsAdapter` to `members.application`; it reads through the groups' primary port instead of `common.groups` JDBC; `GroupMemberNameLookup` (implements `common.groups` `MemberNameLookup`, delegates to `Members`) moves to `members.application` too
+- [x] 7.7a `BirthNumberAuditService` (listener writing `BirthNumberAuditLogJdbcRepository` directly, frozen by `ensureHexagonal()`): the audit write moves behind an application method with a secondary port; the listener makes one call
+- [x] 7.8 The frozen store loses the members violations; run members tests
 
 ## 8. ORIS synchronisation split (D9)
 
@@ -89,7 +89,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [ ] 9.3 `moveTargets` becomes a port method; `TrainingGroup.canRemoveTrainer()` replaces `trainers.size() > 1`
 - [ ] 9.4 `FreeGroupManagementPort.cancelInvitationsOf(memberId)` replaces the logic in `MemberSuspendedListener`
 - [ ] 9.5 Free group detail access and pending-invitation visibility move into the port view; `FreeGroup.canRemoveOwner()` replaces `owners.size() > 1`
-- [ ] 9.6 Move the training and free group suspension-blocker adapters to their `application` packages; `isLastTrainer` / `isLastOwner` filters become domain predicates
+- [ ] 9.6 Move the training and free group suspension-blocker adapters to their `application` packages; `isLastTrainer` / `isLastOwner` filters become domain predicates (7.6 already removed their restapi link dependency: `OwnedGroup` carries id and type, `MembersExceptionHandler` builds the link; only the move and the predicates remain)
 - [ ] 9.6a `TrainingGroupRelationshipSource` calls `TaggingPort` (a primary port) from a `@SecondaryAdapter`, frozen by `ensureHexagonal()`; `TrainingGroupTagFollowerSource` (`@SecondaryAdapter` implementing `TagFollowerSource`) calls `TaggingPort` and `LegalGuardians` the same way; resolve both without changing the grants or followers (if it needs a design change for `RelationshipSource` placement, pause and ask)
 - [ ] 9.7 The frozen store loses the groups violations; run groups tests
 

@@ -124,8 +124,8 @@ class ManagementServiceSuspensionTest {
             void shouldThrowWhenMemberIsLastGroupOwner() {
                 when(memberRepository.findById(new MemberId(testMemberId))).thenReturn(Optional.of(testActiveMember));
                 when(memberOwnedGroupsPort.findGroupsBlockingSuspension(new MemberId(testMemberId))).thenReturn(List.of(
-                        new OwnedGroup("group-id-1", "Trail Runners", "FREE", java.net.URI.create("/api/groups/group-id-1")),
-                        new OwnedGroup("group-id-2", "Juniors", "TRAINING", java.net.URI.create("/api/groups/group-id-2"))));
+                        new OwnedGroup("group-id-1", "Trail Runners", "FREE"),
+                        new OwnedGroup("group-id-2", "Juniors", "TRAINING")));
 
                 var command = MemberSuspendMembershipBuilder.builder()
                         .suspendedBy(new UserId(adminUserId))
@@ -187,7 +187,7 @@ class ManagementServiceSuspensionTest {
             void shouldReportBothBlockersWhenBothConditionsApply() {
                 when(memberRepository.findById(new MemberId(testMemberId))).thenReturn(Optional.of(testActiveMember));
                 when(memberOwnedGroupsPort.findGroupsBlockingSuspension(new MemberId(testMemberId))).thenReturn(List.of(
-                        new OwnedGroup("group-id-1", "Trail Runners", "FREE", java.net.URI.create("/api/groups/group-id-1"))));
+                        new OwnedGroup("group-id-1", "Trail Runners", "FREE")));
                 var snapshot = new MemberFinancialStatePort.MemberFinancialSnapshot(
                         new MemberId(testMemberId),
                         new MonetaryAmount(new BigDecimal("-250"), "CZK"),
@@ -271,8 +271,7 @@ class ManagementServiceSuspensionTest {
             }
 
             private OwnedGroup guardianGroup() {
-                return new OwnedGroup(groupId.uuid().toString(), "Smith", "LEGAL_GUARDIAN",
-                        java.net.URI.create("/api/legal-guardian-groups/" + groupId.uuid()));
+                return new OwnedGroup(groupId.uuid().toString(), "Smith", "LEGAL_GUARDIAN");
             }
 
             private void minorOwesMoney(MemberId minorId) {
@@ -333,7 +332,7 @@ class ManagementServiceSuspensionTest {
             void shouldBlockEverybodyWhenMinorIsLastOwner() {
                 givenFamilyLoadable();
                 givenGuardianOwnsOnlyTheCascadedGroup();
-                var freeGroup = new OwnedGroup("free-1", "Kids", "FREE", java.net.URI.create("/api/groups/free-1"));
+                var freeGroup = new OwnedGroup("free-1", "Kids", "FREE");
                 when(memberOwnedGroupsPort.findGroupsBlockingSuspension(minorOneId)).thenReturn(List.of(freeGroup));
 
                 assertThatThrownBy(() -> testedSubject.suspendMember(guardianId, command, Set.of(groupId)))
@@ -350,8 +349,7 @@ class ManagementServiceSuspensionTest {
             @DisplayName("should still report other blockers of the guardian together with the dependents' blockers")
             void shouldReportGuardiansOtherBlockers() {
                 givenFamilyLoadable();
-                var trainingGroup = new OwnedGroup("training-1", "Juniors", "TRAINING",
-                        java.net.URI.create("/api/training-groups/training-1"));
+                var trainingGroup = new OwnedGroup("training-1", "Juniors", "TRAINING");
                 when(memberOwnedGroupsPort.findGroupsBlockingSuspension(guardianId))
                         .thenReturn(List.of(guardianGroup(), trainingGroup));
                 minorOwesMoney(minorOneId);

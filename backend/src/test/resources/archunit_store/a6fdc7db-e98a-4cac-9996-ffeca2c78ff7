@@ -13,7 +13,6 @@ Class <com.klabis.events.infrastructure.orissync.OrisEventProjectionMapper> is n
 Class <com.klabis.events.infrastructure.orissync.OrisEventRegistrationProjection> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventRegistrationProjection.java:0)
 Class <com.klabis.events.infrastructure.orissync.OrisEventRegistrationSyncAdapter> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventRegistrationSyncAdapter.java:0)
 Class <com.klabis.events.infrastructure.orissync.OrisEventSyncAdapter> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (OrisEventSyncAdapter.java:0)
-Class <com.klabis.members.infrastructure.GroupMemberNameLookup> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (GroupMemberNameLookup.java:0)
 Class <com.klabis.members.infrastructure.orissync.MemberOrisImportAffordancePostprocessor> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (MemberOrisImportAffordancePostprocessor.java:0)
 Class <com.klabis.members.infrastructure.orissync.MemberProjection> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (MemberProjection.java:0)
 Class <com.klabis.members.infrastructure.orissync.MemberProjectionMapper> is not @PrimaryAdapter (class or package) or @SecondaryAdapter (class or package) in (MemberProjectionMapper.java:0)

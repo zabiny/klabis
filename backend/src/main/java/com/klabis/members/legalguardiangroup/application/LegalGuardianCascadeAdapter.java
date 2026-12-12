@@ -1,4 +1,4 @@
-package com.klabis.members.legalguardiangroup.infrastructure;
+package com.klabis.members.legalguardiangroup.application;
 
 import com.klabis.members.MemberId;
 import com.klabis.members.application.LegalGuardianCascadePort;
@@ -6,14 +6,12 @@ import com.klabis.members.application.NotSoleGuardianGroupException;
 import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupRepository;
-import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.stereotype.Component;
+import org.jmolecules.ddd.annotation.Service;
 
 import java.util.List;
 import java.util.Set;
 
-@SecondaryAdapter
-@Component
+@Service
 class LegalGuardianCascadeAdapter implements LegalGuardianCascadePort {
 
     private final LegalGuardianGroupRepository repository;

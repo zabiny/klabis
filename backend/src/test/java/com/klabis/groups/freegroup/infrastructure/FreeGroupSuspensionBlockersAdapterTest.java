@@ -45,8 +45,7 @@ class FreeGroupSuspensionBlockersAdapterTest {
         when(repository.findAll(any(FreeGroupFilter.class))).thenReturn(List.of(group));
 
         assertThat(adapter.findGroupsBlockingSuspension(MEMBER))
-                .containsExactly(new OwnedGroup(group.getId().uuid().toString(), group.getName(), FreeGroup.TYPE_DISCRIMINATOR,
-                        URI.create("/api/groups/" + group.getId().uuid())));
+                .containsExactly(new OwnedGroup(group.getId().uuid().toString(), group.getName(), FreeGroup.TYPE_DISCRIMINATOR));
     }
 
     @Test

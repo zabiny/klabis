@@ -45,8 +45,7 @@ class TrainingGroupSuspensionBlockersAdapterTest {
         when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(group));
 
         assertThat(adapter.findGroupsBlockingSuspension(MEMBER))
-                .containsExactly(new OwnedGroup(group.getId().uuid().toString(), group.getName(), TrainingGroup.TYPE_DISCRIMINATOR,
-                        URI.create("/api/training-groups/" + group.getId().uuid())));
+                .containsExactly(new OwnedGroup(group.getId().uuid().toString(), group.getName(), TrainingGroup.TYPE_DISCRIMINATOR));
     }
 
     @Test

@@ -1,23 +1,17 @@
-package com.klabis.members.legalguardiangroup.infrastructure;
+package com.klabis.members.legalguardiangroup.application;
 
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.OwnedGroup;
-import com.klabis.members.infrastructure.restapi.LegalGuardianGroupsApi;
 import com.klabis.members.application.MemberOwnedGroupsPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupFilter;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupRepository;
-import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.stereotype.Component;
+import org.jmolecules.ddd.annotation.Service;
 
 import java.util.List;
 
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
-
-@SecondaryAdapter
-@Component
+@Service
 class LegalGuardianGroupSuspensionBlockersAdapter implements MemberOwnedGroupsPort {
 
     private final LegalGuardianGroupRepository repository;
@@ -30,13 +24,12 @@ class LegalGuardianGroupSuspensionBlockersAdapter implements MemberOwnedGroupsPo
     public List<OwnedGroup> findGroupsBlockingSuspension(MemberId memberId) {
         UserId userId = memberId.toUserId();
         return repository.findAll(LegalGuardianGroupFilter.all().withGuardianIs(userId)).stream()
-                .filter(group -> group.hasMinors() && group.isLastGuardian(userId))
+                .filter(group -> group.blocksSuspensionOf(userId))
                 .map(LegalGuardianGroupSuspensionBlockersAdapter::toOwnedGroup)
                 .toList();
     }
 
     private static OwnedGroup toOwnedGroup(LegalGuardianGroup group) {
-        return new OwnedGroup(group.getId().uuid().toString(), group.getName(), LegalGuardianGroup.TYPE_DISCRIMINATOR,
-                linkTo(methodOn(LegalGuardianGroupsApi.class).getLegalGuardianGroup(group.getId().uuid())).toUri());
+        return new OwnedGroup(group.getId().uuid().toString(), group.getName(), LegalGuardianGroup.TYPE_DISCRIMINATOR);
     }
 }

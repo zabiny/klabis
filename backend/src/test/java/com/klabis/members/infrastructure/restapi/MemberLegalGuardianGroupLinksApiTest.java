@@ -11,6 +11,7 @@ import com.klabis.members.application.EffectiveContact;
 import com.klabis.members.application.MemberDetail;
 import com.klabis.members.application.MemberViewAccess;
 import com.klabis.members.domain.Member;
+import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -36,6 +37,9 @@ class MemberLegalGuardianGroupLinksApiTest extends MemberApiTestBase {
     private static final MemberId CHILD = new MemberId(UUID.fromString(CHILD_ID));
     private static final String OTHER_CHILD_ID = "33333333-3333-3333-3333-333333333333";
     private static final MemberId GUARDIAN = new MemberId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+
+    @Autowired
+    private LegalGuardianGroupPort legalGuardianGroupPort;
 
     private LegalGuardianGroup groupOfChild() {
         return LegalGuardianGroup.create(
@@ -89,6 +93,7 @@ class MemberLegalGuardianGroupLinksApiTest extends MemberApiTestBase {
     void addsGuardiansLinkForAdmin() throws Exception {
         LegalGuardianGroup group = groupOfChild();
         givenMember(LocalDate.now().minusYears(9), group);
+        when(legalGuardianGroupPort.mayListGuardians(any(LegalGuardianGroup.class))).thenReturn(true);
 
         getChild().andExpect(jsonPath("$._links.legalGuardians.href")
                 .value(Matchers.endsWith("/api/legal-guardian-groups/" + group.getId().uuid() + "/guardians")));
@@ -99,6 +104,7 @@ class MemberLegalGuardianGroupLinksApiTest extends MemberApiTestBase {
     @WithKlabisMockUser(memberId = CHILD_ID, authorities = {Authority.MEMBERS_READ}, selfGrants = SelfGrants.MINOR_MEMBER)
     void addsGuardiansLinkForTheMinorThemself() throws Exception {
         givenMember(LocalDate.now().minusYears(9), groupOfChild());
+        when(legalGuardianGroupPort.mayListGuardians(any(LegalGuardianGroup.class))).thenReturn(true);
 
         getChild().andExpect(jsonPath("$._links.legalGuardians").exists());
     }

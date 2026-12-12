@@ -1,6 +1,5 @@
 package com.klabis.members.legalguardiangroup.infrastructure.restapi;
 
-import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -8,7 +7,7 @@ import com.klabis.members.domain.Member;
 import com.klabis.members.infrastructure.restapi.LegalGuardianGroupsApi;
 import com.klabis.members.infrastructure.restapi.LegalGuardianOptions;
 import com.klabis.members.infrastructure.restapi.MemberDetailsResponse;
-import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
+import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -22,10 +21,10 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 @MvcComponent
 public class MemberLegalGuardianGroupLinkProcessor extends ModelWithDomainPostprocessor<MemberDetailsResponse, Member> {
 
-    private final AuthorizationEvaluator authorizationEvaluator;
+    private final LegalGuardianGroupPort legalGuardianGroupPort;
 
-    public MemberLegalGuardianGroupLinkProcessor(AuthorizationEvaluator authorizationEvaluator) {
-        this.authorizationEvaluator = authorizationEvaluator;
+    public MemberLegalGuardianGroupLinkProcessor(LegalGuardianGroupPort legalGuardianGroupPort) {
+        this.legalGuardianGroupPort = legalGuardianGroupPort;
     }
 
     @Override
@@ -46,16 +45,12 @@ public class MemberLegalGuardianGroupLinkProcessor extends ModelWithDomainPostpr
                     klabisLinkTo(methodOn(LegalGuardianGroupsApi.class).getLegalGuardianGroup(group.getId().uuid()))
                             .map(link -> link.withRel("legalGuardianGroup"))
                             .ifPresent(dtoModel::add);
-                    if (minor && mayViewGuardians(group)) {
+                    if (minor && legalGuardianGroupPort.mayListGuardians(group)) {
                         klabisLinkTo(methodOn(LegalGuardianGroupsApi.class)
                                 .listLegalGuardianGroupGuardians(group.getId().uuid()))
                                 .map(link -> link.withRel("legalGuardians"))
                                 .ifPresent(dtoModel::add);
                     }
                 });
-    }
-
-    private boolean mayViewGuardians(LegalGuardianGroup group) {
-        return GuardianListAccess.permits(authorizationEvaluator, group);
     }
 }

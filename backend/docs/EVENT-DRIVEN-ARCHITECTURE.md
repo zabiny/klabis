@@ -33,7 +33,7 @@ sequenceDiagram
 | `MemberCreatedEvent` | `members` (on Member save) | `members.MemberCreatedEventHandler` | Send password-setup email |
 | `MemberSuspendedEvent` | `members` | `members` listeners | Audit / downstream cleanup |
 | `MemberResumedEvent` | `members` | `members` listeners | Audit |
-| `BirthNumberAccessedEvent` | `members` (when admin reads sensitive field) | `members.BirthNumberAuditService` | GDPR audit log |
+| `BirthNumberAccessedEvent` | `members` (when admin reads sensitive field) | `members.infrastructure.listeners.BirthNumberAuditListener` → `BirthNumberAuditPort` (`BirthNumberAuditService` in `members.application`) | GDPR audit log |
 | `EventPublishedEvent` | `events` (when Event → ACTIVE) | `calendar.EventPublishedEventHandler` | Create CalendarItem (idempotent: skip if exists) |
 | `EventUpdatedEvent` | `events` (on detail change) | `calendar.EventUpdatedEventHandler` | Update CalendarItem (warn-and-ignore if missing) |
 | `EventCancelledEvent` | `events` (on cancel) | `calendar.EventCancelledEventHandler` | Delete CalendarItem (warn-and-ignore if missing) |

@@ -279,6 +279,38 @@ class LegalGuardianGroupTest {
         }
     }
 
+    @Nested
+    @DisplayName("blocksSuspensionOf()")
+    class BlocksSuspensionOf {
+
+        @Test
+        @DisplayName("is true for the sole guardian of a group with minors")
+        void soleGuardianOfMinors() {
+            assertThat(groupWith(Set.of(NOVAK), MINOR_A).blocksSuspensionOf(NOVAK.userId())).isTrue();
+        }
+
+        @Test
+        @DisplayName("is false when another guardian remains")
+        void anotherGuardianRemains() {
+            assertThat(groupWith(Set.of(NOVAK, SVOBODOVA), MINOR_A).blocksSuspensionOf(NOVAK.userId())).isFalse();
+        }
+
+        @Test
+        @DisplayName("is false for a guardian of a different group")
+        void notAGuardian() {
+            assertThat(groupWith(Set.of(SVOBODOVA), MINOR_A).blocksSuspensionOf(NOVAK.userId())).isFalse();
+        }
+
+        @Test
+        @DisplayName("is false when the group has no minors left")
+        void noMinors() {
+            LegalGuardianGroup group = groupWith(Set.of(NOVAK), MINOR_A);
+            group.removeMinor(MINOR_A.id());
+
+            assertThat(group.blocksSuspensionOf(NOVAK.userId())).isFalse();
+        }
+    }
+
     @Test
     @DisplayName("type discriminator is LEGAL_GUARDIAN")
     void discriminator() {

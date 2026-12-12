@@ -1,8 +1,7 @@
-package com.klabis.members.legalguardiangroup.infrastructure;
+package com.klabis.members.legalguardiangroup.application;
 
 import com.klabis.members.MemberId;
 import com.klabis.members.OwnedGroup;
-import com.klabis.members.legalguardiangroup.application.InMemoryLegalGuardianGroupRepository;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Guardian;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup.Minor;
@@ -15,7 +14,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
-import java.net.URI;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -53,8 +51,7 @@ class LegalGuardianGroupSuspensionBlockersAdapterTest {
         repository.save(group);
 
         assertThat(adapter.findGroupsBlockingSuspension(MEMBER)).containsExactly(
-                new OwnedGroup(group.getId().uuid().toString(), group.getName(), LegalGuardianGroup.TYPE_DISCRIMINATOR,
-                        URI.create("/api/legal-guardian-groups/" + group.getId().uuid())));
+                new OwnedGroup(group.getId().uuid().toString(), group.getName(), LegalGuardianGroup.TYPE_DISCRIMINATOR));
     }
 
     @Test

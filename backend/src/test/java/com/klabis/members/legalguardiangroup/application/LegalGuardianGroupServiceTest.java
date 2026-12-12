@@ -1,6 +1,15 @@
 package com.klabis.members.legalguardiangroup.application;
 
+import com.klabis.common.SecurityContextAuthorizationEvaluator;
+import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.groups.domain.GroupNotFoundException;
+import com.klabis.common.security.JwtParams;
+import com.klabis.common.security.KlabisAuthenticationFactory;
+import com.klabis.common.users.Authority;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.klabis.common.users.UserId;
 import com.klabis.members.legalguardian.application.GuardianContact;
 import com.klabis.members.legalguardian.application.GuardianContactResolver;
@@ -76,7 +85,8 @@ class LegalGuardianGroupServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new LegalGuardianGroupService(groups, guardianContactResolver, memberRepository, legalGuardianPort);
+        service = new LegalGuardianGroupService(groups, guardianContactResolver, memberRepository, legalGuardianPort,
+                SecurityContextAuthorizationEvaluator.create());
         lenient().when(memberRepository.findById(CHILD_A))
                 .thenReturn(Optional.of(aMemberWithId(CHILD_A.uuid()).withDateOfBirth(tenYearsAgo()).build()));
         lenient().when(memberRepository.findById(CHILD_B))
@@ -503,5 +513,103 @@ class LegalGuardianGroupServiceTest {
                     .containsExactly("Dvořák", "Novák", "Svobodová");
         }
 
+    }
+
+    @Nested
+    @DisplayName("access to the guardians of a group")
+    class GuardianListAccess {
+
+        private static final UUID VIEWER = UUID.fromString("99999999-9999-9999-9999-999999999999");
+        private static final String REFUSAL_MESSAGE = "Access to legal guardians requires MEMBERS:MANAGE authority"
+                + " or holding MEMBERS:EDIT_PROFILE or MEMBERS:VIEW_PROFILE over a minor of the group";
+
+        @AfterEach
+        void clearSecurityContext() {
+            SecurityContextHolder.clearContext();
+        }
+
+        private void authenticateAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
+            SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
+                    JwtParams.jwtTokenParams("viewer", new UserId(VIEWER)).withMemberId(new MemberId(VIEWER)),
+                    TestSnapshots.of(overAll, overTargets)));
+        }
+
+        private LegalGuardianGroup groupOfChildA() {
+            return groupOf(Set.of(NOVAK), CHILD_A);
+        }
+
+        @Test
+        @DisplayName("a manager of members lists the guardians")
+        void managerLists() {
+            authenticateAs(Set.of(Authority.MEMBERS_MANAGE), Map.of());
+            LegalGuardianGroup group = groupOfChildA();
+
+            assertThat(service.mayListGuardians(group)).isTrue();
+            assertThat(service.listGuardiansForViewer(group.getId())).extracting(GuardianContact::userId)
+                    .containsExactly(NOVAK.userId());
+        }
+
+        @Test
+        @DisplayName("the minor of the group lists the guardians through profile viewing over themself")
+        void minorLists() {
+            authenticateAs(Set.of(), Map.of(Authority.MEMBERS_VIEW_PROFILE, Set.of(TargetRef.member(CHILD_A.uuid()))));
+            LegalGuardianGroup group = groupOfChildA();
+
+            assertThat(service.mayListGuardians(group)).isTrue();
+            assertThat(service.listGuardiansForViewer(group.getId())).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("a holder of profile editing over a minor of the group lists the guardians")
+        void editorLists() {
+            authenticateAs(Set.of(), Map.of(Authority.MEMBERS_EDIT_PROFILE, Set.of(TargetRef.member(CHILD_A.uuid()))));
+            LegalGuardianGroup group = groupOfChildA();
+
+            assertThat(service.mayListGuardians(group)).isTrue();
+            assertThat(service.listGuardiansForViewer(group.getId())).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("a holder of profile editing over a member who is not a minor of the group is refused")
+        void unrelatedHolderIsRefused() {
+            authenticateAs(Set.of(), Map.of(Authority.MEMBERS_EDIT_PROFILE, Set.of(TargetRef.member(ADULT.uuid()))));
+            LegalGuardianGroup group = groupOfChildA();
+
+            assertThat(service.mayListGuardians(group)).isFalse();
+            assertThatThrownBy(() -> service.listGuardiansForViewer(group.getId()))
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessage(REFUSAL_MESSAGE);
+        }
+
+        @Test
+        @DisplayName("a holder of profile editing over only the second minor of a multi-minor group lists the guardians")
+        void grantOverSecondMinorLists() {
+            authenticateAs(Set.of(), Map.of(Authority.MEMBERS_EDIT_PROFILE, Set.of(TargetRef.member(CHILD_B.uuid()))));
+            LegalGuardianGroup group = groupOf(Set.of(NOVAK), CHILD_A, CHILD_B);
+
+            assertThat(service.mayListGuardians(group)).isTrue();
+            assertThat(service.listGuardiansForViewer(group.getId())).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("a member without any grant over the group is refused before contacts are resolved")
+        void otherMemberIsRefused() {
+            authenticateAs(Set.of(), Map.of());
+            LegalGuardianGroup group = groupOfChildA();
+
+            assertThatThrownBy(() -> service.listGuardiansForViewer(group.getId()))
+                    .isInstanceOf(AccessDeniedException.class)
+                    .hasMessage(REFUSAL_MESSAGE);
+            assertThat(resolveCalls).isZero();
+        }
+
+        @Test
+        @DisplayName("an unknown group is reported as not found")
+        void unknownGroup() {
+            authenticateAs(Set.of(Authority.MEMBERS_MANAGE), Map.of());
+
+            assertThatThrownBy(() -> service.listGuardiansForViewer(new LegalGuardianGroupId(UUID.randomUUID())))
+                    .isInstanceOf(GroupNotFoundException.class);
+        }
     }
 }

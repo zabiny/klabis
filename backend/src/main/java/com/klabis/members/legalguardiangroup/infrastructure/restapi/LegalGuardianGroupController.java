@@ -1,7 +1,6 @@
 package com.klabis.members.legalguardiangroup.infrastructure.restapi;
 
 import org.jspecify.annotations.Nullable;
-import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
@@ -43,13 +42,10 @@ class LegalGuardianGroupController implements LegalGuardianGroupsApi {
 
     private final LegalGuardianGroupPort legalGuardianGroupService;
     private final Members members;
-    private final AuthorizationEvaluator authorizationEvaluator;
 
-    LegalGuardianGroupController(LegalGuardianGroupPort legalGuardianGroupService, Members members,
-                                 AuthorizationEvaluator authorizationEvaluator) {
+    LegalGuardianGroupController(LegalGuardianGroupPort legalGuardianGroupService, Members members) {
         this.legalGuardianGroupService = legalGuardianGroupService;
         this.members = members;
-        this.authorizationEvaluator = authorizationEvaluator;
     }
 
     @Override
@@ -76,10 +72,7 @@ class LegalGuardianGroupController implements LegalGuardianGroupsApi {
     @Override
     public ResponseEntity<List<LegalGuardianGroupGuardianResponse>> listLegalGuardianGroupGuardians(
             UUID id) {
-        LegalGuardianGroup group = legalGuardianGroupService.getGroup(new LegalGuardianGroupId(id));
-        GuardianListAccess.require(authorizationEvaluator, group);
-
-        List<GuardianContact> contacts = legalGuardianGroupService.listGuardians(group);
+        List<GuardianContact> contacts = legalGuardianGroupService.listGuardiansForViewer(new LegalGuardianGroupId(id));
         HalResponseContext.setDomainList(contacts);
         return ResponseEntity.ok(contacts.stream().map(this::toGuardianResponse).toList());
     }
