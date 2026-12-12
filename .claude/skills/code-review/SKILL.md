@@ -18,11 +18,11 @@ user-invocable: false
 
 # Additional criteria for infrastructure code
 
-- No business logic in `..infrastructure..`: access rules, defaults, selection, loops over ports/repositories and transaction scripts belong in an application service or the domain.
-- No time (`Clock`, `ApplicationClock`, `now()`) and no `@Application` class in infrastructure; category C real time is read in an application class.
-- One port call per trigger (request, scheduled run, event); the port takes the viewer and returns a view. Access rules and defaults are resolved in the application.
-- A new infrastructure class or package carries a hexagonal stereotype (`@PrimaryAdapter` / `@SecondaryAdapter`). Implementations of another module's port and data bootstraps live in `application`.
-- Code listed in the frozen ArchUnit store is not a pattern to copy.
+Rules: ADR-017 and `backend-patterns` (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`). Flag:
+- business logic in `..infrastructure..` (access rules, business defaults, selection, loops, saves) or time (`Clock`, `ApplicationClock`, `now()`);
+- a listener or scheduled job doing more than one primary-port call;
+- a new infrastructure class without a hexagonal stereotype, or an `@Application` class there;
+- new code copying a pattern from a class listed in the frozen ArchUnit store.
 
 # Additional criteria for HATEOAS API
 

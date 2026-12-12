@@ -35,9 +35,6 @@ Full rules: ADR-016. `ApplicationClockArchitectureTest` fails the build on a dir
 
 ## Infrastructure layer
 
-Full rules: ADR-017 and the `backend-patterns` skill. Infrastructure holds technology adapters only (HTTP, JDBC, scheduler, listeners, ORIS client); business logic, access rules and defaults live in `application` and the domain.
+Infrastructure holds technology adapters only; business logic, access rules and defaults live in `application` and the domain. Full rules: ADR-017; per layer: `backend-patterns` (`SKILL.md` → package structure). `JMoleculesArchitectureTest` enforces the stereotypes.
 
-- One port call per trigger (request, scheduled run, event). The port takes the viewer and returns a view.
-- Implementations of another module's port, and data bootstraps, live in `application` (`application.sync`, `application.bootstrap`).
-- jMolecules stereotypes classify every infrastructure package (`@PrimaryAdapter` / `@SecondaryAdapter`); ArchUnit enforces it.
 - Transitional: code listed in the frozen ArchUnit violation store (`backend/src/test/resources/archunit_store`) predates these rules — do not copy its pattern. This note goes away when the store is empty.

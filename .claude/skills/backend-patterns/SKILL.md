@@ -76,7 +76,7 @@ com.klabis.<module>/
 └── <Module>Dto.java           # Cross-module read DTO (if needed)
 ```
 
-**Infrastructure = technology adapters only** (HTTP, JDBC, scheduler, Modulith events, ORIS): parse, delegate to one primary port, map. Business rules, defaults, time and orchestration live in `application`/`domain` (ADR-017). Domain repositories are `@SecondaryPort`; every class under `infrastructure` is a `@PrimaryAdapter` or `@SecondaryAdapter` through its package. Per layer: controllers `rest-controller.md`, listeners and triggers `domain-events.md`, persistence `jdbc-adapter.md`, viewer-dependent access `authorization.md`.
+**Infrastructure = technology adapters only** (HTTP, JDBC, scheduler, Modulith events, ORIS): parse, call the primary port(s) of the operation, map. Business rules, defaults, time and orchestration live in `application`/`domain` (ADR-017). Domain repositories are `@SecondaryPort`; every class under `infrastructure` is a `@PrimaryAdapter` or `@SecondaryAdapter` through its package. Per layer: controllers `rest-controller.md`, listeners and triggers `domain-events.md`, persistence `jdbc-adapter.md`, viewer-dependent access `authorization.md`.
 
 **Root vs. domain decision:** Classes referenced by other modules stay in root package (public API). Everything else goes into `domain/`. To check cross-module usage:
 ```bash

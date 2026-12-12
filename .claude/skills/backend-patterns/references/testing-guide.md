@@ -25,7 +25,7 @@ Rules:
 - **Test only public entry points.** A test calls an entry point of its layer: aggregate or value object, primary port (service), repository adapter, controller (REST API), listener. Converters, mappers, mementos and other internal helpers get no dedicated test; they are verified through the entry point that uses them (request/response mapping in the `@<Module>WebMvcTest`, persistence round-trip in the repository test). Tests must survive replacing such a class.
 - **Most tests are unit tests.** Business rules, invariants, validation, edge cases, error branches, security (401/403), response shape and HAL links/affordances all belong at unit level.
 - **Mock only boundaries.** A unit test may mock only:
-  - layer boundaries inside the module: secondary ports (repositories, `@Port`) in application tests and primary ports in REST adapter tests. The real implementation behind the mock (e.g. the repository adapter) gets its own unit test.
+  - layer boundaries inside the module: secondary ports (repositories, `@SecondaryPort`) in application tests and primary ports in REST adapter tests. The real implementation behind the mock (e.g. the repository adapter) gets its own unit test.
   - module boundaries: other modules' primary ports;
   - app boundaries: external clients (ORIS, e-mail).
   Never mock other classes of the module under test (domain objects, domain services, mappers, converters, helpers) or data objects (entities, value objects, DTOs). Use real instances.
