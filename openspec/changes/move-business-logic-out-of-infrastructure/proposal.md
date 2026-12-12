@@ -11,11 +11,11 @@ The consequences:
 - **Rules are untestable below the web layer.** Listeners and schedulers that select data, loop and save can only be tested through Spring wiring.
 - **Time is decided in the wrong place.** `tm-03-time-travel-clock` needs every date-driven job to be triggerable as an application call without a date argument. Today the schedulers compute the date themselves, and listeners and controllers read the clock.
 
-After `tm-01` application time is reachable from every layer. This change makes infrastructure stop reading it; only the example-data bootstraps keep doing so. It also moves the other application logic found in the audit to application services and domain objects.
+After `tm-01` application time is reachable from every layer. This change makes infrastructure stop reading it, without exception. It also moves the other application logic found in the audit to application services and domain objects.
 
 ## What Changes
 
-- **No time in infrastructure.** No adapter in an `..infrastructure..` package reads `Clock`, `ApplicationClock` or `now()`; only the data bootstraps do.
+- **No time in infrastructure.** No class in an `..infrastructure..` package reads `Clock`, `ApplicationClock` or `now()`.
   - Schedulers call port methods without a date.
   - The application layer resolves "today" for controllers, link processors and query filters, so the URLs of HAL links stay identical.
   - Technical real time (the iCal `DTSTAMP`, password setup token expiry) also moves behind the application layer.
@@ -33,10 +33,11 @@ After `tm-01` application time is reachable from every layer. This change makes 
   - rules computed inline, such as `trainers.size() > 1` and the password confirmation.
   `OrisController` stops calling the ORIS client directly.
 - **Synchronisation adapters are split.** The four `SynchronizationAdapter` implementations move to `<module>.application.sync` with their local side and projections. The ORIS side (client calls, DTO mapping) stays in `infrastructure.orissync` as secondary adapters behind new ports. ADR-005's `@Application`-in-infrastructure precedent is withdrawn.
+- **Data bootstraps move to `application.bootstrap`.** The six `BootstrapDataInitializer` implementations seed data through ports and repositories, so they are application code.
 - **Implementations of another module's port move to `application`.** This covers suspension blockers, the guardian cascade, the activation contact verifier and group participants. Their rules become domain predicates.
 - **Enforcement.**
   - The hexagonal classification is completed: domain repositories become `@SecondaryPort`, and infrastructure packages are classified as primary or secondary adapters. The existing jMolecules `ensureHexagonal()` rule then forbids a controller, listener or scheduler to use a repository. New rules derive the classification from `implements` relations, never from names.
-  - A new rule forbids time sources in primary and secondary adapters. Data bootstraps are `@Application`, the only use of that stereotype left in infrastructure. A further rule forbids ORIS client types in the application layer.
+  - A new rule forbids time sources in primary and secondary adapters. Every class in infrastructure is a primary or secondary adapter; no `@Application` is left there. A further rule forbids ORIS client types in the application layer.
   - `backend-code.md`, the `backend-patterns` skill and ADR-016 are updated.
 
 ```mermaid

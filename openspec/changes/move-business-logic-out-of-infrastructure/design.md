@@ -45,7 +45,7 @@ PR #488 adds a `DateTimeProvider` over the application clock, so Spring Data JDB
 
 **Goals:**
 - An infrastructure class adapts one technology and delegates. A listener, scheduler or job makes one primary-port call. A controller maps the request, makes the port call(s) of the operation, maps the response and builds HAL links.
-- No adapter class in `..infrastructure..` obtains the current time, application or real. Data bootstraps (`@Application`) are the only infrastructure classes allowed to read it.
+- No class in `..infrastructure..` obtains the current time, application or real. There is no exception.
 - `SynchronizationAdapter` implementations are split: the local side is application logic, the ORIS side is a technology adapter (D9).
 - Rules that live in infrastructure today get a test at the application or domain level.
 - ArchUnit guards the mechanically checkable parts through the existing jMolecules hexagonal rules (a primary adapter never touches a secondary port such as a repository) plus a time rule. Classification is derived from annotations and `implements` relations, never from names.
@@ -133,7 +133,7 @@ Some classes implement a port declared by another module, yet adapt no technolog
 - `MemberActivationContactVerifier`;
 - `GroupParticipantsAdapter`.
 
-They move from `infrastructure` to `<module>.application`, as application services that implement the foreign port. A class in `infrastructure` that delegates to its own primary port would need `@Application` (D7). Moving them keeps infrastructure limited to technology.
+They move from `infrastructure` to `<module>.application`, as application services that implement the foreign port. In `infrastructure`, a class that delegates to its own primary port would have to be `@Application`, which D7 does not allow there. Moving them keeps infrastructure limited to technology.
 
 While moving:
 - The filters (`isLastTrainer/Owner/Guardian`, `hasMinors`) become domain predicates.
@@ -157,19 +157,19 @@ Today 38 of 53 `*Repository` interfaces have no `@SecondaryPort`, and many trigg
 **The change completes the classification and adds relation-based completeness rules**, in `JMoleculesArchitectureTest`:
 
 1. **Ports from the `implements` relation.** Every interface that a `@SecondaryAdapter` class implements, directly or transitively, must be `@SecondaryPort` (or `@Port`). Domain repositories get `@SecondaryPort`. Spring Data `CrudRepository` interfaces inside `..infrastructure.jdbc..` are part of the adapter and stay unannotated.
-2. **Every infrastructure class is an adapter.** Each class in `..infrastructure..` must be `@PrimaryAdapter`, `@SecondaryAdapter` or `@Application`, on the class or on its package via `package-info.java`. Package-level annotations do most of the work:
+2. **Every infrastructure class is an adapter.** Each class in `..infrastructure..` must be `@PrimaryAdapter` or `@SecondaryAdapter`, on the class or on its package via `package-info.java`. `@Application` is not allowed there. Package-level annotations do most of the work:
    - `restapi`, `listeners`, `scheduler` → `@PrimaryAdapter`;
    - `jdbc` → `@SecondaryAdapter`.
 3. **Who is what.** jMolecules forbids a secondary adapter from accessing a primary port. A class that is both called from outside and calls its own primary port therefore cannot be `@SecondaryAdapter`. ADR-005 used `@Application` for this.
    - `RelationshipSource` implementations use only their own repositories → `@SecondaryAdapter` (matches ADR-010).
    - `SynchronizationAdapter` implementations move to `<module>.application.sync` (D9). The ORIS readers left in `infrastructure.orissync` are `@SecondaryAdapter`.
-   - `BootstrapDataInitializer` implementations (`*DataBootstrap`, `OidcRegisteredClientsBootstrap`) use repositories and primary ports together → `@Application`, the same precedent.
+   - Data bootstraps (`BootstrapDataInitializer` implementations) move to `<module>.application.bootstrap` (D10).
    - Discovery jobs: their bodies move to application services (D4). The remaining `@Scheduled` triggers are `@PrimaryAdapter`.
    - `DefaultOrisClubMembers` wraps the ORIS client and the club key, so it is a pure technology adapter → `@SecondaryAdapter`. Its interface `OrisClubMembers` moves from `infrastructure.orissync` to `members.application` as `@SecondaryPort`; otherwise the discovery service would depend on infrastructure (`LayerArchitectureTest`).
    - Implementations of foreign ports leave infrastructure (D6).
 
-   After the change, `@Application` in `..infrastructure..` means exactly one thing: data bootstraps.
-4. **No time in adapters.** Classes that are `@PrimaryAdapter` or `@SecondaryAdapter` must not depend on `java.time.Clock` or `com.klabis.common.ApplicationClock`, and must not call any `java.time` `now(..)`. No exception list is needed. Data bootstraps are `@Application`, and the rule does not cover them.
+   After the change, `..infrastructure..` holds no `@Application` class.
+4. **No time in adapters.** Classes that are `@PrimaryAdapter` or `@SecondaryAdapter` must not depend on `java.time.Clock` or `com.klabis.common.ApplicationClock`, and must not call any `java.time` `now(..)`. There is no exception list.
 
 With 1–3 in place, `ensureHexagonal()` itself reports every primary adapter that touches a repository. A separate repository rule is not needed.
 
@@ -179,7 +179,7 @@ Orchestration and view assembly cannot be checked mechanically. They are covered
 
 ### D8. Vertical slices per module
 
-Work proceeds module by module: calendar → oris → events → members → ORIS synchronisation split (D9) → groups → finance → membershipfees → notifications → sync/common. Each slice is one or more independently committable steps, and each step runs green:
+Data bootstraps move first, together with the guard rails (D10). Then work proceeds module by module: calendar → oris → events → members → ORIS synchronisation split (D9) → groups → finance → membershipfees → notifications → sync/common. Each slice is one or more independently committable steps, and each step runs green:
 1. Write the test at the new entry point (service or domain). Behaviour is copied, so the test passes against the moved code.
 2. Move the logic.
 3. Thin the adapter.
@@ -213,6 +213,20 @@ The ORIS business choices found in the audit go into the application or domain s
 **ADR-005 is amended.** Synchronisation adapters still live in the module that owns the entity, but in `application.sync`, with the integration technology behind secondary ports. The `@Application`-in-infrastructure precedent is withdrawn.
 
 Rejected alternative: move the whole classes to `application.sync` unchanged. The application layer would then depend on the ORIS client library.
+
+### D10. Data bootstraps move to `application.bootstrap`
+
+The data bootstraps adapt no technology. They seed data through primary ports and repositories, and some read `Clock` for dates relative to today, which is application work:
+- `MembersDataBootstrap`, `EventsDataBootstrap`, `TrainingGroupDataBootstrap`, `MembershipFeeTypesDataBootstrap` (profile `example-data & !oris`);
+- `EventTypeDataBootstrap`, `UsersDataBootstrap` (every profile).
+
+**Decision.** They move from `<module>.infrastructure.bootstrap` to `<module>.application.bootstrap`, unchanged apart from the package. Their `@Profile`, `@Order` and `BootstrapDataLoader` wiring stay as they are.
+- `@NamedInterface("application")` (ADR-001) covers only the `application` package itself, not `application.bootstrap`. The bootstraps therefore do not become part of a module's public API. `ModuleStructureVerificationTest` confirms this.
+- `OidcRegisteredClientsBootstrap` is not affected. It lives in `authorizationserver` and registers clients in Spring Authorization Server's `RegisteredClientRepository`, which is technology configuration.
+
+**Consequence.** No `@Application` class is left in infrastructure, the "every infrastructure class is an adapter" rule needs no third option, and the time rule needs no exception.
+
+**Trade-off.** Demo data code lives in the application layer. It is profile-gated, so it cannot run in production. Infrastructure was not its right place either.
 
 ## Risks / Trade-offs
 

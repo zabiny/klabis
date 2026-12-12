@@ -1,10 +1,12 @@
-## 1. Guard rails (D7)
+## 1. Guard rails (D7, D10)
 
-- [ ] 1.1 Annotate domain repository interfaces `@SecondaryPort`; add `package-info.java` stereotypes (`restapi`, `listeners`, `scheduler` → `@PrimaryAdapter`; `jdbc` → `@SecondaryAdapter`); `RelationshipSource` implementations → `@SecondaryAdapter`; `BootstrapDataInitializer` implementations → `@Application`; `DefaultOrisClubMembers` → `@SecondaryAdapter` with `OrisClubMembers` moved to `members.application` as `@SecondaryPort`
-- [ ] 1.2 Add to `JMoleculesArchitectureTest`: every interface implemented (transitively) by a `@SecondaryAdapter` is a port; every class in `..infrastructure..` is classified as an adapter or `@Application`
-- [ ] 1.3 Add the rule "`..application..` must not depend on `com.dpolach.api.orisclient..`" (frozen like the others)
-- [ ] 1.4 Add the time rule: `@PrimaryAdapter` / `@SecondaryAdapter` classes must not depend on `Clock` / `ApplicationClock` or call `java.time` `now(..)` (no exception list; bootstraps are `@Application`)
-- [ ] 1.5 Wrap `ensureHexagonal()` and the new rules in `FreezingArchRule`; commit the initial violation store (`src/test/resources/archunit_store`) and check that it lists the offenders from design Context; the tests are green
+- [ ] 1.1 Move the six data bootstraps (`MembersDataBootstrap`, `EventsDataBootstrap`, `TrainingGroupDataBootstrap`, `MembershipFeeTypesDataBootstrap`, `EventTypeDataBootstrap`, `UsersDataBootstrap`) from `<module>.infrastructure.bootstrap` to `<module>.application.bootstrap` (package change only); run `ModuleStructureVerificationTest` and the bootstrap tests
+- [ ] 1.2 Annotate domain repository interfaces `@SecondaryPort`; add `package-info.java` stereotypes (`restapi`, `listeners`, `scheduler` → `@PrimaryAdapter`; `jdbc` → `@SecondaryAdapter`); `RelationshipSource` implementations → `@SecondaryAdapter`; `DefaultOrisClubMembers` → `@SecondaryAdapter` with `OrisClubMembers` moved to `members.application` as `@SecondaryPort`
+- [ ] 1.3 Add to `JMoleculesArchitectureTest`: every interface implemented (transitively) by a `@SecondaryAdapter` is a port; every class in `..infrastructure..` is classified as `@PrimaryAdapter` or `@SecondaryAdapter`
+- [ ] 1.4 Add the rule "`..application..` must not depend on `com.dpolach.api.orisclient..`" (frozen like the others)
+- [ ] 1.5 Add the time rule: `@PrimaryAdapter` / `@SecondaryAdapter` classes must not depend on `Clock` / `ApplicationClock` or call `java.time` `now(..)` (no exception list)
+- [ ] 1.6 Wrap `ensureHexagonal()` and the new rules in `FreezingArchRule`; commit the initial violation store (`src/test/resources/archunit_store`) and check that it lists the offenders from design Context; the tests are green
+
 ## 2. Schedulers without a date (D1, first because `tm-03` depends on it)
 
 - [ ] 2.1 events: `EventManagementPort.finishExpiredActiveEvents()` resolves today in the service; `EventCompletionScheduler` makes one call; move the scheduler test to the service with `@FixedApplicationClock`; drop the `completeExpiredEvents(LocalDate)` overload
@@ -109,4 +111,4 @@
 - [ ] 13.2 Update `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `backend-patterns` references (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`)
 - [ ] 13.3 Update the developer manual through the `developer-manual-maintainer` skill where it describes time or listener patterns
 - [ ] 13.4 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
-- [ ] 13.5 Code review of the whole change against design D1–D9
+- [ ] 13.5 Code review of the whole change against design D1–D10
