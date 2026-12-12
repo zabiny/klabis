@@ -1,4 +1,4 @@
-package com.klabis.groups.traininggroup.infrastructure;
+package com.klabis.groups.traininggroup.application;
 
 import com.klabis.common.authorization.DelegatedGrants;
 import com.klabis.common.authorization.RelationshipSource;
@@ -13,8 +13,7 @@ import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.MemberId;
-import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.stereotype.Component;
+import org.jmolecules.ddd.annotation.Service;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -24,8 +23,7 @@ import java.util.stream.Collectors;
  * registrations of their trainees (within the regular registration window; event tags are not consulted).
  * Trainees gain nothing, and the grants follow placement: they disappear when a trainee is moved away.
  */
-@Component
-@SecondaryAdapter
+@Service
 class TrainingGroupRelationshipSource implements RelationshipSource {
 
     private final TrainingGroupRepository groups;

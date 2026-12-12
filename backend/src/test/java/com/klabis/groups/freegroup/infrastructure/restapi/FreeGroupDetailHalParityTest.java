@@ -8,7 +8,8 @@ import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.FreeGroupWebMvcTest;
 import com.klabis.groups.freegroup.FreeGroupId;
-import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
+import com.klabis.groups.freegroup.application.FreeGroupDetail;
+import com.klabis.groups.freegroup.application.FreeGroupViewPort;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.Invitation;
 import com.klabis.groups.freegroup.domain.InvitationId;
@@ -49,7 +50,7 @@ class FreeGroupDetailHalParityTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private FreeGroupManagementPort groupManagement;
+    private FreeGroupViewPort groupViews;
 
     private static MemberId member(String id) {
         return new MemberId(UUID.fromString(id));
@@ -68,7 +69,11 @@ class FreeGroupDetailHalParityTest {
     }
 
     private String getGroupBody(FreeGroup group) throws Exception {
-        when(groupManagement.getGroup(any(FreeGroupId.class))).thenReturn(group);
+        when(groupViews.getGroupDetail(any(FreeGroupId.class), any())).thenAnswer(call -> {
+            MemberId viewer = call.getArgument(1);
+            boolean owner = viewer != null && group.isOwner(viewer);
+            return new FreeGroupDetail(group, owner, owner ? group.getPendingInvitations() : List.of());
+        });
         return mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

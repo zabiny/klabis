@@ -1,6 +1,7 @@
 package com.klabis.groups.freegroup;
 
 import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
+import com.klabis.groups.freegroup.application.FreeGroupViewPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.lang.annotation.Documented;
@@ -17,7 +18,8 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 @Documented
 @MockitoBean(types = {
-        FreeGroupManagementPort.class
+        FreeGroupManagementPort.class,
+        FreeGroupViewPort.class
 })
 public @interface FreeGroupWebMvcMockitoBeans {
 }

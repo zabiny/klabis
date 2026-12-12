@@ -1,4 +1,4 @@
-package com.klabis.groups.freegroup.infrastructure;
+package com.klabis.groups.freegroup.application;
 
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.FreeGroupFilter;

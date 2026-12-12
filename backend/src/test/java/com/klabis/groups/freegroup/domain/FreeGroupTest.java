@@ -1156,6 +1156,29 @@ class FreeGroupTest {
         }
     }
 
+    @Nested
+    @DisplayName("canRemoveOwner()")
+    class CanRemoveOwnerMethod {
+
+        @Test
+        @DisplayName("should be false for the only owner")
+        void falseForSoleOwner() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Group", CREATOR, Set.of()));
+
+            assertThat(group.canRemoveOwner()).isFalse();
+        }
+
+        @Test
+        @DisplayName("should be true when there are several owners")
+        void trueForMultipleOwners() {
+            FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Group", CREATOR, Set.of()));
+            addMemberViaInvitation(group, OTHER_MEMBER);
+            group.addOwner(OTHER_MEMBER, null);
+
+            assertThat(group.canRemoveOwner()).isTrue();
+        }
+    }
+
     private static void addMemberViaInvitation(FreeGroup group, MemberId member) {
         group.invite(CREATOR, Set.of(member));
         InvitationId invitationId = group.getPendingInvitations().stream()

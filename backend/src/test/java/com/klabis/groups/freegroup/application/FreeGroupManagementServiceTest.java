@@ -9,6 +9,7 @@ import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.freegroup.FreeGroupDeletedEvent;
 import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.FreeGroupInvitationEvent;
 import com.klabis.groups.freegroup.domain.*;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,9 +28,12 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -530,6 +534,84 @@ class FreeGroupManagementServiceTest {
             List<PendingInvitationView> result = service.getPendingInvitationsForMember(OTHER_MEMBER);
 
             assertThat(result).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("cancelInvitationsOf()")
+    class CancelInvitationsOfMethod {
+
+        private static final FreeGroupId SECOND_GROUP_ID =
+                new FreeGroupId(UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
+
+        @Test
+        @DisplayName("should cancel all pending invitations of the member on behalf of the system and save the group")
+        void shouldCancelAllPendingInvitationsOfMember() {
+            Invitation pending = Invitation.createPending(CREATOR, OTHER_MEMBER);
+            FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Test Group", Set.of(CREATOR), Set.of(), Set.of(pending), Set.of(), null);
+            when(freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(OTHER_MEMBER)))
+                    .thenReturn(List.of(group));
+            when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            service.cancelInvitationsOf(OTHER_MEMBER);
+
+            assertThat(group.getPendingInvitations()).isEmpty();
+            assertThat(group.getInvitations()).allSatisfy(inv -> {
+                assertThat(inv.getCancelledBy()).isEmpty();
+                assertThat(inv.getCancellationReason()).contains("Member was deactivated");
+            });
+            assertThat(group.getDomainEvents()).singleElement().isInstanceOfSatisfying(
+                    FreeGroupInvitationEvent.Cancelled.class, e -> {
+                        assertThat(e.invitee()).isEqualTo(OTHER_MEMBER);
+                        assertThat(e.actor()).isNull();
+                        assertThat(e.owners()).containsExactly(CREATOR);
+                    });
+            verify(freeGroupRepository).save(group);
+        }
+
+        @Test
+        @DisplayName("should save each of several groups once")
+        void shouldSaveEachGroupOnce() {
+            FreeGroup group1 = FreeGroup.reconstruct(GROUP_ID, "Group One", Set.of(CREATOR), Set.of(),
+                    Set.of(Invitation.createPending(CREATOR, OTHER_MEMBER)), Set.of(), null);
+            FreeGroup group2 = FreeGroup.reconstruct(SECOND_GROUP_ID, "Group Two", Set.of(CREATOR), Set.of(),
+                    Set.of(Invitation.createPending(CREATOR, OTHER_MEMBER)), Set.of(), null);
+            when(freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(OTHER_MEMBER)))
+                    .thenReturn(List.of(group1, group2));
+            when(freeGroupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            service.cancelInvitationsOf(OTHER_MEMBER);
+
+            verify(freeGroupRepository, times(1)).save(group1);
+            verify(freeGroupRepository, times(1)).save(group2);
+        }
+
+        @Test
+        @DisplayName("should do nothing when the member has no pending invitations")
+        void shouldDoNothingWithoutPendingInvitations() {
+            when(freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(OTHER_MEMBER)))
+                    .thenReturn(List.of());
+
+            service.cancelInvitationsOf(OTHER_MEMBER);
+
+            verify(freeGroupRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("should continue with the remaining groups when one save fails")
+        void shouldContinueWhenOneGroupSaveFails() {
+            FreeGroup group1 = FreeGroup.reconstruct(GROUP_ID, "Group One", Set.of(CREATOR), Set.of(),
+                    Set.of(Invitation.createPending(CREATOR, OTHER_MEMBER)), Set.of(), null);
+            FreeGroup group2 = FreeGroup.reconstruct(SECOND_GROUP_ID, "Group Two", Set.of(CREATOR), Set.of(),
+                    Set.of(Invitation.createPending(CREATOR, OTHER_MEMBER)), Set.of(), null);
+            when(freeGroupRepository.findAll(FreeGroupFilter.all().withPendingInvitationFor(OTHER_MEMBER)))
+                    .thenReturn(List.of(group1, group2));
+            doThrow(new RuntimeException("Simulated failure")).when(freeGroupRepository).save(group1);
+            when(freeGroupRepository.save(group2)).thenAnswer(inv -> inv.getArgument(0));
+
+            assertThatCode(() -> service.cancelInvitationsOf(OTHER_MEMBER)).doesNotThrowAnyException();
+
+            verify(freeGroupRepository, times(1)).save(group2);
         }
     }
 }

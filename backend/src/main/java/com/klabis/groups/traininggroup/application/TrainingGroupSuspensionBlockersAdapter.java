@@ -1,4 +1,4 @@
-package com.klabis.groups.traininggroup.infrastructure;
+package com.klabis.groups.traininggroup.application;
 
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
@@ -6,13 +6,11 @@ import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.MemberId;
 import com.klabis.members.OwnedGroup;
 import com.klabis.members.application.MemberOwnedGroupsPort;
-import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.stereotype.Component;
+import org.jmolecules.ddd.annotation.Service;
 
 import java.util.List;
 
-@SecondaryAdapter
-@Component
+@Service
 class TrainingGroupSuspensionBlockersAdapter implements MemberOwnedGroupsPort {
 
     private final TrainingGroupRepository repository;

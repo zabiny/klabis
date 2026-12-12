@@ -75,7 +75,7 @@ class MemberSuspendedEventIntegrationTest {
                     assertThat(cancelled.getInvitedMember()).isEqualTo(INVITEE);
                     assertThat(cancelled.getCancelledBy()).isEmpty();
                     assertThat(cancelled.getCancellationReason())
-                            .contains(MemberSuspendedListener.SYSTEM_CANCEL_REASON);
+                            .contains("Member was deactivated");
                 });
     }
 
@@ -99,7 +99,7 @@ class MemberSuspendedEventIntegrationTest {
                 .andVerify(cancelledInvitation -> {
                     assertThat(cancelledInvitation.getInvitedMember()).isEqualTo(INVITEE);
                     assertThat(cancelledInvitation.getCancellationReason())
-                            .contains(MemberSuspendedListener.SYSTEM_CANCEL_REASON);
+                            .contains("Member was deactivated");
                 });
     }
 }

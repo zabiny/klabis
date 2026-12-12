@@ -1,4 +1,4 @@
-package com.klabis.groups.traininggroup.infrastructure;
+package com.klabis.groups.traininggroup.application;
 
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.tagging.TagId;

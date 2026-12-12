@@ -1,4 +1,4 @@
-package com.klabis.groups.traininggroup.infrastructure;
+package com.klabis.groups.traininggroup.application;
 
 import com.klabis.groups.traininggroup.PlacementKind;
 import com.klabis.common.tagging.domain.TagFilter;

@@ -87,11 +87,11 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [x] 9.1 `TrainingGroupPlacementPort.placeNewMember(...)` and `placeInitialTrainees(groupId)` own today, selection, idempotence and saves; both listeners make one call; module tests of both listeners stay green
 - [x] 9.2 Training group list visibility and the full/limited detail view come from the port with the viewer; age-this-year and outside-age-range are computed in the view with application time; `TrainingGroupController` drops `Clock`
 - [x] 9.3 `moveTargets` becomes a port method; `TrainingGroup.canRemoveTrainer()` replaces `trainers.size() > 1`
-- [ ] 9.4 `FreeGroupManagementPort.cancelInvitationsOf(memberId)` replaces the logic in `MemberSuspendedListener`
-- [ ] 9.5 Free group detail access and pending-invitation visibility move into the port view; `FreeGroup.canRemoveOwner()` replaces `owners.size() > 1`
-- [ ] 9.6 Move the training and free group suspension-blocker adapters to their `application` packages; `isLastTrainer` / `isLastOwner` filters become domain predicates (7.6 already removed their restapi link dependency: `OwnedGroup` carries id and type, `MembersExceptionHandler` builds the link; only the move and the predicates remain)
-- [ ] 9.6a `TrainingGroupRelationshipSource` calls `TaggingPort` (a primary port) from a `@SecondaryAdapter`, frozen by `ensureHexagonal()`; `TrainingGroupTagFollowerSource` (`@SecondaryAdapter` implementing `TagFollowerSource`) calls `TaggingPort` and `LegalGuardians` the same way; resolve both without changing the grants or followers (if it needs a design change for `RelationshipSource` placement, pause and ask)
-- [ ] 9.7 The frozen store loses the groups violations; run groups tests
+- [x] 9.4 `FreeGroupManagementPort.cancelInvitationsOf(memberId)` replaces the logic in `MemberSuspendedListener`
+- [x] 9.5 Free group detail access and pending-invitation visibility move into the port view; `FreeGroup.canRemoveOwner()` replaces `owners.size() > 1`
+- [x] 9.6 Move the training and free group suspension-blocker adapters to their `application` packages; `isLastTrainer` / `isLastOwner` filters become domain predicates (7.6 already removed their restapi link dependency: `OwnedGroup` carries id and type, `MembersExceptionHandler` builds the link; only the move and the predicates remain)
+- [x] 9.6a `TrainingGroupRelationshipSource` calls `TaggingPort` (a primary port) from a `@SecondaryAdapter`, frozen by `ensureHexagonal()`; `TrainingGroupTagFollowerSource` (`@SecondaryAdapter` implementing `TagFollowerSource`) calls `TaggingPort` and `LegalGuardians` the same way; resolve both without changing the grants or followers (if it needs a design change for `RelationshipSource` placement, pause and ask)
+- [x] 9.7 The frozen store loses the groups violations; run groups tests
 
 ## 10. finance and membershipfees (D1, D5)
 

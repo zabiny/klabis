@@ -13,6 +13,8 @@ import com.klabis.groups.freegroup.domain.FreeGroupRepository;
 import com.klabis.groups.freegroup.domain.InvitationId;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -20,6 +22,10 @@ import java.util.Set;
 
 @Service
 class FreeGroupManagementService implements FreeGroupManagementPort {
+
+    private static final Logger log = LoggerFactory.getLogger(FreeGroupManagementService.class);
+
+    private static final String SYSTEM_CANCEL_REASON = "Member was deactivated";
 
     private final FreeGroupRepository freeGroupRepository;
     private final AuthorizationEvaluator authorizationEvaluator;
@@ -148,5 +154,30 @@ class FreeGroupManagementService implements FreeGroupManagementPort {
                         .map(inv -> new PendingInvitationView(group.getId(), group.getName(), inv,
                                 group.delegatedAuthorities(), group.getOwners())))
                 .toList();
+    }
+
+    @Transactional
+    @Override
+    public void cancelInvitationsOf(MemberId memberId) {
+        List<FreeGroup> groupsWithPendingInvitations = freeGroupRepository
+                .findAll(FreeGroupFilter.all().withPendingInvitationFor(memberId));
+
+        if (groupsWithPendingInvitations.isEmpty()) {
+            return;
+        }
+
+        log.info("Auto-cancelling pending free-group invitations for deactivated member {}", memberId);
+
+        groupsWithPendingInvitations.forEach(group -> {
+            try {
+                group.getPendingInvitations().stream()
+                        .filter(inv -> inv.isForMember(memberId))
+                        .forEach(inv -> group.cancelInvitation(inv.getId(), null, SYSTEM_CANCEL_REASON));
+                freeGroupRepository.save(group);
+            } catch (Exception e) {
+                log.error("Failed to auto-cancel invitations in group {} for deactivated member {}: {}",
+                        group.getId(), memberId, e.getMessage(), e);
+            }
+        });
     }
 }

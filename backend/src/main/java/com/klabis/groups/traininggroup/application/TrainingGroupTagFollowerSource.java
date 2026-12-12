@@ -1,4 +1,4 @@
-package com.klabis.groups.traininggroup.infrastructure;
+package com.klabis.groups.traininggroup.application;
 
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.application.TagFollowerSource;
@@ -12,8 +12,7 @@ import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
-import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.stereotype.Component;
+import org.jmolecules.ddd.annotation.Service;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -24,8 +23,7 @@ import java.util.stream.Collectors;
  * A user follows the groups they train or attend and, as a legal guardian, the groups of their wards. A user
  * without a member profile matches no group as a trainer or trainee, so the guardian path alone applies to them.
  */
-@Component
-@SecondaryAdapter
+@Service
 class TrainingGroupTagFollowerSource implements TagFollowerSource {
 
     private final TrainingGroupRepository groups;

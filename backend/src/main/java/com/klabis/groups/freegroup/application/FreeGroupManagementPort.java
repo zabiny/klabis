@@ -42,4 +42,10 @@ public interface FreeGroupManagementPort {
     List<FreeGroup> getGroupsWithPendingInvitations(MemberId memberId);
 
     List<PendingInvitationView> getPendingInvitationsForMember(MemberId memberId);
+
+    /**
+     * Cancels every pending invitation of the member in every group, on behalf of the system. A group that fails
+     * to save is logged and skipped so the remaining groups are still processed.
+     */
+    void cancelInvitationsOf(MemberId memberId);
 }

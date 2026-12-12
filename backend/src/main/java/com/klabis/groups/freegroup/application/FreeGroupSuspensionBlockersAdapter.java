@@ -1,4 +1,4 @@
-package com.klabis.groups.freegroup.infrastructure;
+package com.klabis.groups.freegroup.application;
 
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.FreeGroupFilter;
@@ -6,13 +6,11 @@ import com.klabis.groups.freegroup.domain.FreeGroupRepository;
 import com.klabis.members.MemberId;
 import com.klabis.members.OwnedGroup;
 import com.klabis.members.application.MemberOwnedGroupsPort;
-import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.stereotype.Component;
+import org.jmolecules.ddd.annotation.Service;
 
 import java.util.List;
 
-@SecondaryAdapter
-@Component
+@Service
 class FreeGroupSuspensionBlockersAdapter implements MemberOwnedGroupsPort {
 
     private final FreeGroupRepository repository;

@@ -52,7 +52,7 @@ PR #488 adds a `DateTimeProvider` over the application clock, so Spring Data JDB
 - Behaviour stays identical: payloads, status codes, link URLs, error types, schedules.
 
 **Non-Goals** (allowed in infrastructure, left as they are):
-- `RelationshipSource` implementations. ADR-010 places them in infrastructure querying their own repositories, and ADR-013 makes `SelfRelationshipSource` the visible home of owner grants.
+- `RelationshipSource` implementations that use only their own repositories. ADR-010 places them in infrastructure, and ADR-013 makes `SelfRelationshipSource` the visible home of owner grants. Implementations that call a primary port of another module (`TrainingGroupRelationshipSource`, `AccountOwnerRelationshipSource`) move to `application` as services implementing the foreign port (D6, decided with the user in 9.6a).
 - Read-side enrichment through other modules' query ports (`Members`, `LegalGuardians`) in controllers and mappers. This is the established pattern.
 - The PATCH prefill + overlay pattern (`rest-controller.md`).
 - Parsing and validating HTTP input: enum parse, sort whitelists, `Boolean` null to false for request flags, client IP, cache headers.
@@ -162,7 +162,7 @@ Today 38 of 53 `*Repository` interfaces have no `@SecondaryPort`, and many trigg
    - `restapi`, `listeners`, `scheduler` → `@PrimaryAdapter`;
    - `jdbc` → `@SecondaryAdapter`.
 3. **Who is what.** jMolecules forbids a secondary adapter from accessing a primary port. A class that is both called from outside and calls its own primary port therefore cannot be `@SecondaryAdapter`. ADR-005 used `@Application` for this.
-   - `RelationshipSource` implementations use only their own repositories → `@SecondaryAdapter` (matches ADR-010).
+   - `RelationshipSource` implementations use only their own repositories → `@SecondaryAdapter` (matches ADR-010). Those that call a primary port (`TaggingPort`, `Members`) are application services implementing the foreign port (D6).
    - `SynchronizationAdapter` implementations move to `<module>.application.sync` (D9). The ORIS readers left in `infrastructure.orissync` are `@SecondaryAdapter`.
    - Data bootstraps (`BootstrapDataInitializer` implementations) move to `<module>.application.bootstrap` (D10).
    - Discovery jobs: their bodies move to application services (D4). The remaining `@Scheduled` triggers are `@PrimaryAdapter`.
