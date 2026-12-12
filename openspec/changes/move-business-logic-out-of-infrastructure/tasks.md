@@ -2,8 +2,9 @@
 
 - [ ] 1.1 Annotate domain repository interfaces `@SecondaryPort`; add `package-info.java` stereotypes (`restapi`, `listeners`, `scheduler` → `@PrimaryAdapter`; `jdbc` → `@SecondaryAdapter`); `RelationshipSource` implementations → `@SecondaryAdapter`; `BootstrapDataInitializer` implementations → `@Application`; `DefaultOrisClubMembers` → `@SecondaryAdapter` with `OrisClubMembers` moved to `members.application` as `@SecondaryPort`
 - [ ] 1.2 Add to `JMoleculesArchitectureTest`: every interface implemented (transitively) by a `@SecondaryAdapter` is a port; every class in `..infrastructure..` is classified as an adapter or `@Application`
-- [ ] 1.3 Add the time rule: `@PrimaryAdapter` / `@SecondaryAdapter` classes must not depend on `Clock` / `ApplicationClock` or call `java.time` `now(..)` (no exception list; bootstraps are `@Application`)
-- [ ] 1.4 Wrap `ensureHexagonal()` and the new rules in `FreezingArchRule`; commit the initial violation store (`src/test/resources/archunit_store`) and check that it lists the offenders from design Context; the tests are green
+- [ ] 1.3 Add the rule "`..application..` must not depend on `com.dpolach.api.orisclient..`" (frozen like the others)
+- [ ] 1.4 Add the time rule: `@PrimaryAdapter` / `@SecondaryAdapter` classes must not depend on `Clock` / `ApplicationClock` or call `java.time` `now(..)` (no exception list; bootstraps are `@Application`)
+- [ ] 1.5 Wrap `ensureHexagonal()` and the new rules in `FreezingArchRule`; commit the initial violation store (`src/test/resources/archunit_store`) and check that it lists the offenders from design Context; the tests are green
 ## 2. Schedulers without a date (D1, first because `tm-03` depends on it)
 
 - [ ] 2.1 events: `EventManagementPort.finishExpiredActiveEvents()` resolves today in the service; `EventCompletionScheduler` makes one call; move the scheduler test to the service with `@FixedApplicationClock`; drop the `completeExpiredEvents(LocalDate)` overload
@@ -56,46 +57,56 @@
 - [ ] 7.7 Move `GroupParticipantsAdapter` to `members.application`; it reads through the groups' primary port instead of `common.groups` JDBC
 - [ ] 7.8 The frozen store loses the members violations; run members tests
 
-## 8. groups (D1, D4, D5, D6)
+## 8. ORIS synchronisation split (D9)
 
-- [ ] 8.1 `TrainingGroupPlacementPort.placeNewMember(...)` and `placeInitialTrainees(groupId)` own today, selection, idempotence and saves; both listeners make one call; module tests of both listeners stay green
-- [ ] 8.2 Training group list visibility and the full/limited detail view come from the port with the viewer; age-this-year and outside-age-range are computed in the view with application time; `TrainingGroupController` drops `Clock`
-- [ ] 8.3 `moveTargets` becomes a port method; `TrainingGroup.canRemoveTrainer()` replaces `trainers.size() > 1`
-- [ ] 8.4 `FreeGroupManagementPort.cancelInvitationsOf(memberId)` replaces the logic in `MemberSuspendedListener`
-- [ ] 8.5 Free group detail access and pending-invitation visibility move into the port view; `FreeGroup.canRemoveOwner()` replaces `owners.size() > 1`
-- [ ] 8.6 Move the training and free group suspension-blocker adapters to their `application` packages; `isLastTrainer` / `isLastOwner` filters become domain predicates
-- [ ] 8.7 The frozen store loses the groups violations; run groups tests
+- [ ] 8.1 Disciplines: `DisciplineSynchronization` in `events.application.sync` with the local side and `DisciplineProjection`; `OrisDisciplineSource` port; ORIS reader in `infrastructure.orissync` holding `OrisApiClient`; move `DisciplineSyncAdapter` tests; projection hashes unchanged
+- [ ] 8.2 Events: `EventSynchronization` in `events.application.sync`; `OrisEventSource` implemented by `OrisEventDetailsReader`; base entry fee, organizer fallback and event-type resolution move to the application or domain side; projection hashes unchanged
+- [ ] 8.3 Event registrations: `EventRegistrationSynchronization` in `events.application.sync`; `OrisEventEntrySource` implemented over `OrisEventEntries` (cache stays in infrastructure); no `EventEntry` / `OrisClientProperties` in application; projection hashes unchanged
+- [ ] 8.4 Members: `MemberSynchronization` in `members.application.sync`; `OrisMemberSource` implemented over `DefaultOrisClubMembers`; ORIS DTO mapping (`MemberProjectionMapper` ORIS part, `PhoneNumberNormalizer`) stays in the reader; projection hashes unchanged
+- [ ] 8.5 Discovery services from 6.9 and 7.4 read ORIS only through the new source ports
+- [ ] 8.6 Amend ADR-005 (adapters in `application.sync`, technology behind secondary ports, `@Application` precedent withdrawn); update `backend-patterns` `references/synchronization-adapter.md` and the `sync` paragraph in `backend/CLAUDE.md`
+- [ ] 8.7 The frozen store loses the sync adapter and ORIS-client violations; run events, members and sync tests
 
-## 9. finance and membershipfees (D1, D5)
+## 9. groups (D1, D4, D5, D6)
 
-- [ ] 9.1 Deposit, charge and reverse commands carry a nullable `occurredAt`; the service defaults it to application today; `MemberAccountController` drops `Clock`
-- [ ] 9.2 `ViewableAccounts` switcher rule and ordering move into a finance query port taking the acting user
-- [ ] 9.3 `MemberFeeHistoryPort` resolves the active campaign year itself (same not-found exception)
-- [ ] 9.4 `MembershipFeeType.findRule(...)` (or a port method) replaces the controller stream lookup
-- [ ] 9.5 Payment rule shape validation moves into the domain factory (same exception); CZK currency default, rules-null meaning and `CampaignStatusFilter.ALL` default move into the application
-- [ ] 9.6 The frozen store loses the finance and membershipfees violations; run finance and membershipfees tests
+- [ ] 9.1 `TrainingGroupPlacementPort.placeNewMember(...)` and `placeInitialTrainees(groupId)` own today, selection, idempotence and saves; both listeners make one call; module tests of both listeners stay green
+- [ ] 9.2 Training group list visibility and the full/limited detail view come from the port with the viewer; age-this-year and outside-age-range are computed in the view with application time; `TrainingGroupController` drops `Clock`
+- [ ] 9.3 `moveTargets` becomes a port method; `TrainingGroup.canRemoveTrainer()` replaces `trainers.size() > 1`
+- [ ] 9.4 `FreeGroupManagementPort.cancelInvitationsOf(memberId)` replaces the logic in `MemberSuspendedListener`
+- [ ] 9.5 Free group detail access and pending-invitation visibility move into the port view; `FreeGroup.canRemoveOwner()` replaces `owners.size() > 1`
+- [ ] 9.6 Move the training and free group suspension-blocker adapters to their `application` packages; `isLastTrainer` / `isLastOwner` filters become domain predicates
+- [ ] 9.7 The frozen store loses the groups violations; run groups tests
 
-## 10. notifications (D4, D5)
+## 10. finance and membershipfees (D1, D5)
 
-- [ ] 10.1 Introduce `NotificationDeliveryService.prepare(notificationId, channel)` owning `DeliveryPolicy`, guardian-copy re-check (`GuardianContacts`), recipient address and rendering; service tests per channel and the minor/guardian cases
-- [ ] 10.2 `EmailDeliveryListener` and `PushDeliveryListener` call the service and only send through their transport
-- [ ] 10.3 `RegistrationsByOthersListener` delegates to one application call
-- [ ] 10.4 Notification settings (devices, push availability, managed minors, preference rows) become a query view taking the user; preference change validation (duplicates, unknown types, defaults) moves into the preferences port; the test push message is built by an application method
-- [ ] 10.5 Feed paging rules (size cap, forced newest-first, `unread` default, `hasUnread`) move into the feed port; per-item render skipping stays in the adapter
-- [ ] 10.6 The frozen store loses the notifications violations; run notifications tests
+- [ ] 10.1 Deposit, charge and reverse commands carry a nullable `occurredAt`; the service defaults it to application today; `MemberAccountController` drops `Clock`
+- [ ] 10.2 `ViewableAccounts` switcher rule and ordering move into a finance query port taking the acting user
+- [ ] 10.3 `MemberFeeHistoryPort` resolves the active campaign year itself (same not-found exception)
+- [ ] 10.4 `MembershipFeeType.findRule(...)` (or a port method) replaces the controller stream lookup
+- [ ] 10.5 Payment rule shape validation moves into the domain factory (same exception); CZK currency default, rules-null meaning and `CampaignStatusFilter.ALL` default move into the application
+- [ ] 10.6 The frozen store loses the finance and membershipfees violations; run finance and membershipfees tests
 
-## 11. sync and common (D3, D5)
+## 11. notifications (D4, D5)
 
-- [ ] 11.1 `SynchronizationController.performedBy`: the history view returns the resolved username; the controller no longer calls `UserService`
-- [ ] 11.2 `PasswordSetupTokenRepositoryAdapter` takes `now` from the caller; `PasswordSetupService.cleanupExpiredTokens()` reads real time (move the category C allow-list entry); `TokenCleanupJob` makes one call
-- [ ] 11.3 Password confirmation check moves into `PasswordSetupService.completePasswordSetup` (same exception)
-- [ ] 11.4 `TaggingPort.options(type, assignableOnly)` replaces the Java filter in `TagController`
-- [ ] 11.5 The frozen violation store is empty; remove the `FreezingArchRule` wrapping and the store
+- [ ] 11.1 Introduce `NotificationDeliveryService.prepare(notificationId, channel)` owning `DeliveryPolicy`, guardian-copy re-check (`GuardianContacts`), recipient address and rendering; service tests per channel and the minor/guardian cases
+- [ ] 11.2 `EmailDeliveryListener` and `PushDeliveryListener` call the service and only send through their transport
+- [ ] 11.3 `RegistrationsByOthersListener` delegates to one application call
+- [ ] 11.4 Notification settings (devices, push availability, managed minors, preference rows) become a query view taking the user; preference change validation (duplicates, unknown types, defaults) moves into the preferences port; the test push message is built by an application method
+- [ ] 11.5 Feed paging rules (size cap, forced newest-first, `unread` default, `hasUnread`) move into the feed port; per-item render skipping stays in the adapter
+- [ ] 11.6 The frozen store loses the notifications violations; run notifications tests
 
-## 12. Documentation and verification
+## 12. sync and common (D3, D5)
 
-- [ ] 12.1 ADR-016: add "no time in infrastructure; category C real time is read in the application layer"; record D4/D5 as a new ADR (infrastructure = technology adapters only)
-- [ ] 12.2 Update `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `backend-patterns` references (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`)
-- [ ] 12.3 Update the developer manual through the `developer-manual-maintainer` skill where it describes time or listener patterns
-- [ ] 12.4 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
-- [ ] 12.5 Code review of the whole change against design D1–D8
+- [ ] 12.1 `SynchronizationController.performedBy`: the history view returns the resolved username; the controller no longer calls `UserService`
+- [ ] 12.2 `PasswordSetupTokenRepositoryAdapter` takes `now` from the caller; `PasswordSetupService.cleanupExpiredTokens()` reads real time (move the category C allow-list entry); `TokenCleanupJob` makes one call
+- [ ] 12.3 Password confirmation check moves into `PasswordSetupService.completePasswordSetup` (same exception)
+- [ ] 12.4 `TaggingPort.options(type, assignableOnly)` replaces the Java filter in `TagController`
+- [ ] 12.5 The frozen violation store is empty; remove the `FreezingArchRule` wrapping and the store
+
+## 13. Documentation and verification
+
+- [ ] 13.1 ADR-016: add "no time in infrastructure; category C real time is read in the application layer"; record D4/D5 as a new ADR (infrastructure = technology adapters only)
+- [ ] 13.2 Update `.claude/rules/backend-code.md` (Application time section and a short "infrastructure layer" section) and `backend-patterns` references (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`)
+- [ ] 13.3 Update the developer manual through the `developer-manual-maintainer` skill where it describes time or listener patterns
+- [ ] 13.4 Run the full backend test suite (final verification with `SKIP_OPTIMIZATIONS` + `--rerun-tasks`); every WebMvc test passes without assertion changes
+- [ ] 13.5 Code review of the whole change against design D1–D9

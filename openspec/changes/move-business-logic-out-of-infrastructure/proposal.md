@@ -32,10 +32,11 @@ After `tm-01` application time is reachable from every layer. This change makes 
   - access and visibility rules: training groups, free groups, guardian lists, member list filter, viewable finance accounts, draft events;
   - rules computed inline, such as `trainers.size() > 1` and the password confirmation.
   `OrisController` stops calling the ORIS client directly.
+- **Synchronisation adapters are split.** The four `SynchronizationAdapter` implementations move to `<module>.application.sync` with their local side and projections. The ORIS side (client calls, DTO mapping) stays in `infrastructure.orissync` as secondary adapters behind new ports. ADR-005's `@Application`-in-infrastructure precedent is withdrawn.
 - **Implementations of another module's port move to `application`.** This covers suspension blockers, the guardian cascade, the activation contact verifier and group participants. Their rules become domain predicates.
 - **Enforcement.**
   - The hexagonal classification is completed: domain repositories become `@SecondaryPort`, and infrastructure packages are classified as primary or secondary adapters. The existing jMolecules `ensureHexagonal()` rule then forbids a controller, listener or scheduler to use a repository. New rules derive the classification from `implements` relations, never from names.
-  - A new rule forbids time sources in primary and secondary adapters. Data bootstraps and sync adapters are `@Application`, the only two uses of that stereotype left in infrastructure.
+  - A new rule forbids time sources in primary and secondary adapters. Data bootstraps are `@Application`, the only use of that stereotype left in infrastructure. A further rule forbids ORIS client types in the application layer.
   - `backend-code.md`, the `backend-patterns` skill and ADR-016 are updated.
 
 ```mermaid
@@ -67,7 +68,7 @@ flowchart LR
 - `openspec/specs/members/spec.md`, `legal-guardians/spec.md`: unaffected. Coming of age, the member list status filter, member detail content, guardian list access and activation contact matching are unchanged.
 - `openspec/specs/member-accounts/spec.md`, `membership-fees/spec.md`: unaffected. Default `occurredAt`, closing the fee selection and the yearly charge marker behave the same.
 - `openspec/specs/notifications/spec.md`, `push-notifications/spec.md`: unaffected. Delivery policy, guardian copies, settings, feed and preferences return the same data.
-- `openspec/specs/data-synchronization/spec.md`, `member-synchronization/spec.md`: unaffected. Discovery jobs run on the same schedules with the same selection; the sync adapters themselves are not changed.
+- `openspec/specs/data-synchronization/spec.md`, `member-synchronization/spec.md`: unaffected. Discovery jobs run on the same schedules with the same selection. The split sync adapters read and write the same data, and their projections (and therefore change detection and conflict hashes) stay identical.
 
 **Why no spec update is needed:**
 Every item moves existing logic between layers of the backend. No request or response shape, status code, link URL, authorization outcome or business rule changes. Existing WebMvc, module and cross-module tests are the regression net. A moved rule gets its test at the new entry point (application service or domain) before the old code is removed.
@@ -77,7 +78,7 @@ Every item moves existing logic between layers of the backend. No request or res
 - Backend modules: events, members (incl. legal guardians and guardian groups), groups (training, free), calendar, oris, finance, membershipfees, notifications, sync, common (users, tagging).
 - New or changed primary port methods; scheduler ports lose their date parameter. Tests calling `completeExpiredEvents(LocalDate)` and similar move to the application service with `@FixedApplicationClock`.
 - Hexagonal annotations on repositories and infrastructure packages; new ArchUnit rules in `JMoleculesArchitectureTest`, frozen (`FreezingArchRule`) until the slices are done; `ApplicationClockArchitectureTest` allow-list changes (the iCal and password-token entries move from infrastructure to application classes).
-- Documentation: ADR-016 amendment (no time in infrastructure), `.claude/rules/backend-code.md`, `backend-patterns` skill (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`).
+- Documentation: ADR-016 amendment (no time in infrastructure), ADR-005 amendment (sync adapters in `application.sync`), `.claude/rules/backend-code.md`, `backend-patterns` skill (`rest-controller.md`, `domain-events.md`, `jdbc-adapter.md`).
 - No frontend, API spec or database change.
 - Relation to other changes:
   - `tm-03-time-travel-clock`: its "time advanced" listeners call the date-less ports introduced here.

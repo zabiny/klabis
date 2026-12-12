@@ -46,13 +46,13 @@ PR #488 adds a `DateTimeProvider` over the application clock, so Spring Data JDB
 **Goals:**
 - An infrastructure class adapts one technology and delegates. A listener, scheduler or job makes one primary-port call. A controller maps the request, makes the port call(s) of the operation, maps the response and builds HAL links.
 - No adapter class in `..infrastructure..` obtains the current time, application or real. Data bootstraps (`@Application`) are the only infrastructure classes allowed to read it.
+- `SynchronizationAdapter` implementations are split: the local side is application logic, the ORIS side is a technology adapter (D9).
 - Rules that live in infrastructure today get a test at the application or domain level.
 - ArchUnit guards the mechanically checkable parts through the existing jMolecules hexagonal rules (a primary adapter never touches a secondary port such as a repository) plus a time rule. Classification is derived from annotations and `implements` relations, never from names.
 - Behaviour stays identical: payloads, status codes, link URLs, error types, schedules.
 
 **Non-Goals** (allowed in infrastructure, left as they are):
 - `RelationshipSource` implementations. ADR-010 places them in infrastructure querying their own repositories, and ADR-013 makes `SelfRelationshipSource` the visible home of owner grants.
-- `SynchronizationAdapter` implementations (`@Application`, ADR-005) and their anti-corruption mapping (`OrisEventDetailsReader`, `MemberSyncAdapter`).
 - Read-side enrichment through other modules' query ports (`Members`, `LegalGuardians`) in controllers and mappers. This is the established pattern.
 - The PATCH prefill + overlay pattern (`rest-controller.md`).
 - Parsing and validating HTTP input: enum parse, sort whitelists, `Boolean` null to false for request flags, client IP, cache headers.
@@ -160,16 +160,16 @@ Today 38 of 53 `*Repository` interfaces have no `@SecondaryPort`, and many trigg
 2. **Every infrastructure class is an adapter.** Each class in `..infrastructure..` must be `@PrimaryAdapter`, `@SecondaryAdapter` or `@Application`, on the class or on its package via `package-info.java`. Package-level annotations do most of the work:
    - `restapi`, `listeners`, `scheduler` → `@PrimaryAdapter`;
    - `jdbc` → `@SecondaryAdapter`.
-3. **Who is what.** jMolecules forbids a secondary adapter from accessing a primary port. A class that is both called from outside and calls its own primary port therefore cannot be `@SecondaryAdapter`. ADR-005 settled this for sync adapters with `@Application`.
+3. **Who is what.** jMolecules forbids a secondary adapter from accessing a primary port. A class that is both called from outside and calls its own primary port therefore cannot be `@SecondaryAdapter`. ADR-005 used `@Application` for this.
    - `RelationshipSource` implementations use only their own repositories → `@SecondaryAdapter` (matches ADR-010).
-   - `SynchronizationAdapter` implementations (`MemberSyncAdapter`, `OrisEventSyncAdapter`, `OrisEventRegistrationSyncAdapter`, `DisciplineSyncAdapter`) → stay `@Application` (ADR-005).
+   - `SynchronizationAdapter` implementations move to `<module>.application.sync` (D9). The ORIS readers left in `infrastructure.orissync` are `@SecondaryAdapter`.
    - `BootstrapDataInitializer` implementations (`*DataBootstrap`, `OidcRegisteredClientsBootstrap`) use repositories and primary ports together → `@Application`, the same precedent.
    - Discovery jobs: their bodies move to application services (D4). The remaining `@Scheduled` triggers are `@PrimaryAdapter`.
    - `DefaultOrisClubMembers` wraps the ORIS client and the club key, so it is a pure technology adapter → `@SecondaryAdapter`. Its interface `OrisClubMembers` moves from `infrastructure.orissync` to `members.application` as `@SecondaryPort`; otherwise the discovery service would depend on infrastructure (`LayerArchitectureTest`).
    - Implementations of foreign ports leave infrastructure (D6).
 
-   After the change, `@Application` in `..infrastructure..` means exactly two things: sync adapters and data bootstraps.
-4. **No time in adapters.** Classes that are `@PrimaryAdapter` or `@SecondaryAdapter` must not depend on `java.time.Clock` or `com.klabis.common.ApplicationClock`, and must not call any `java.time` `now(..)`. No exception list is needed. Data bootstraps are `@Application` and the rule does not cover them, while sync adapters get their time from the engine and the domain.
+   After the change, `@Application` in `..infrastructure..` means exactly one thing: data bootstraps.
+4. **No time in adapters.** Classes that are `@PrimaryAdapter` or `@SecondaryAdapter` must not depend on `java.time.Clock` or `com.klabis.common.ApplicationClock`, and must not call any `java.time` `now(..)`. No exception list is needed. Data bootstraps are `@Application`, and the rule does not cover them.
 
 With 1–3 in place, `ensureHexagonal()` itself reports every primary adapter that touches a repository. A separate repository rule is not needed.
 
@@ -179,13 +179,40 @@ Orchestration and view assembly cannot be checked mechanically. They are covered
 
 ### D8. Vertical slices per module
 
-Work proceeds module by module: calendar → oris → events → members → groups → finance → membershipfees → notifications → sync/common. Each slice is one or more independently committable steps, and each step runs green:
+Work proceeds module by module: calendar → oris → events → members → ORIS synchronisation split (D9) → groups → finance → membershipfees → notifications → sync/common. Each slice is one or more independently committable steps, and each step runs green:
 1. Write the test at the new entry point (service or domain). Behaviour is copied, so the test passes against the moved code.
 2. Move the logic.
 3. Thin the adapter.
 4. Let the frozen violation store shrink.
 
 The existing WebMvc, module and cross-module tests stay unchanged as the regression net. Only tests that called removed overloads, or mocked ports whose signature changed, are adapted.
+
+### D9. Split the synchronisation adapters into application and ORIS sides
+
+`SynchronizationAdapter` (the SPI of the `sync` engine) has two halves.
+- **Local side** (`readLocal`, `applyToLocal`, `createLocal`): application logic. It loads the aggregate, maps the projection to domain calls and saves.
+- **External side** (`readExternal`, `externalVersion`, `applyToExternal`): technology, namely the ORIS HTTP client and its DTOs.
+
+The four implementations hold both halves in `infrastructure.orissync` as `@Application` (ADR-005), and some call ORIS directly:
+- `DisciplineSyncAdapter` holds `OrisApiClient`.
+- `MemberSyncAdapter` uses `orisclient.dto.ClubMember`.
+- `OrisEventRegistrationSyncAdapter` uses `EventEntry` and `OrisClientProperties`.
+
+**Decision.** Each implementation moves to `<module>.application.sync`, for example `MemberSynchronization`, `EventSynchronization`, `EventRegistrationSynchronization` and `DisciplineSynchronization`.
+- **Application side.** The class keeps the local side and delegates the external side to a secondary port declared next to it: `OrisMemberSource`, `OrisEventSource`, `OrisEventEntrySource`, `OrisDisciplineSource`. Each port returns the projection or a version token.
+- **Moves to application.** The projection records (`MemberProjection`, `OrisEventProjection`, `OrisEventRegistrationProjection`, `DisciplineProjection`) and the domain ↔ projection mapping move with it, because both sides share the projection as their canonical shape.
+- **Stays in infrastructure.** `infrastructure.orissync` keeps only `@SecondaryAdapter` readers. Each calls the ORIS client and maps ORIS DTOs to the projection, which makes it the anti-corruption layer. Examples:
+  - `OrisEventDetailsReader` (already almost such a reader);
+  - `OrisEventEntries` (with its cache);
+  - `DefaultOrisClubMembers` together with `MemberProjectionMapper` / `PhoneNumberNormalizer` for the ORIS → projection part.
+- **No ORIS types in application.** Application code depends on no `com.dpolach.api.orisclient` type. A new ArchUnit rule checks this: `..application..` must not depend on `com.dpolach.api.orisclient..`.
+- **Sync listeners unchanged.** The sync listeners (`EventsSyncListener`, `EventRegistrationsSyncListener`, `DisciplineSyncListener`) stay in infrastructure as `@PrimaryAdapter`.
+
+The ORIS business choices found in the audit go into the application or domain side, not the reader. These are the maximum class fee as the base entry fee, the `UNKNOWN_ORGANIZER` fallback and the event-type resolution. The reader only translates fields.
+
+**ADR-005 is amended.** Synchronisation adapters still live in the module that owns the entity, but in `application.sync`, with the integration technology behind secondary ports. The `@Application`-in-infrastructure precedent is withdrawn.
+
+Rejected alternative: move the whole classes to `application.sync` unchanged. The application layer would then depend on the ORIS client library.
 
 ## Risks / Trade-offs
 
@@ -194,5 +221,6 @@ The existing WebMvc, module and cross-module tests stay unchanged as the regress
 - **[Large scope conflicts with parallel work (`auta-*`, `tm-03`, `introduce-quartz-scheduler`)]** → Slices are per module and merged one by one. The schedulers are touched early, because `tm-03` depends on the date-less ports.
 - **[More port methods and view records]** → Accepted. Each replaces Java code that already exists in a controller. There are no new abstractions beyond a port method and a record.
 - **[A new class is left unclassified and escapes `ensureHexagonal()` again]** → Rule 2 makes classification mandatory in `..infrastructure..`. Rule 1 derives the port classification from `implements`, so a new repository implemented by a `@SecondaryAdapter` cannot stay unannotated.
-- **[`FreezingArchRule` hides violations]** → The store is committed and reviewed with each slice. Task 11.5 requires it empty before the change is archived.
+- **[`FreezingArchRule` hides violations]** → The store is committed and reviewed with each slice. Task 12.5 requires it empty before the change is archived.
+- **[The sync split touches the engine's most sensitive paths: conflict detection relies on stable projections]** → `SyncProjectionCodec` hashes and serialises only the canonicalised fields, and it deserialises the stored baseline into the type given by `projectionType()`. The class name is never stored, so moving the projection records to another package is safe as long as field names and types stay. The existing sync adapter and engine tests move with the classes and must pass unchanged.
 - **[Notifications delivery is the biggest single slice]** → It is its own slice (e-mail and push together, sharing one service), placed late so earlier slices settle the pattern.
