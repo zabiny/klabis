@@ -1,5 +1,6 @@
 package com.klabis.members.infrastructure.orissync;
 
+import com.klabis.members.application.OrisClubMembers;
 import com.dpolach.api.orisclient.dto.ClubMember;
 import com.dpolach.api.orisclient.dto.ClubMemberBuilder;
 import com.klabis.sync.application.SynchronizationPort;

@@ -1,5 +1,7 @@
 package com.klabis.sync.domain;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
+
 import java.util.Map;
 
 /**
@@ -14,6 +16,7 @@ import java.util.Map;
  * {@code com.klabis.sync.infrastructure.SyncProjectionCodec}, mirroring
  * {@link SyncProjectionHasher}.
  */
+@SecondaryPort
 public interface SyncProjectionFieldReader {
 
     Map<String, Object> fields(SyncProjection projection);

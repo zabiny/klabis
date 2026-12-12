@@ -1,9 +1,9 @@
-package com.klabis.membershipfees.infrastructure.bootstrap;
+package com.klabis.membershipfees.application.bootstrap;
 
 import com.klabis.common.bootstrap.BootstrapDataInitializer;
 import com.klabis.events.application.EventTypeManagementPort;
 import com.klabis.events.domain.EventType;
-import com.klabis.events.infrastructure.bootstrap.EventTypeDataBootstrap;
+import com.klabis.events.application.bootstrap.EventTypeDataBootstrap;
 import com.klabis.finance.domain.Money;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;

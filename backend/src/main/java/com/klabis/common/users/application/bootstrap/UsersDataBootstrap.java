@@ -1,4 +1,4 @@
-package com.klabis.common.users.infrastructure.bootstrap;
+package com.klabis.common.users.application.bootstrap;
 
 import com.klabis.common.bootstrap.BootstrapDataInitializer;
 import com.klabis.common.bootstrap.BootstrapProperties;

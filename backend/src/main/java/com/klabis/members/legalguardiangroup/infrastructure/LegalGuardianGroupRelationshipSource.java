@@ -9,6 +9,7 @@ import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupFilter;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupRepository;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import java.util.Set;
  * checked: a minor turning 18 leaves the group in the daily run, so the guardian's grant ends with it.
  */
 @Component
+@SecondaryAdapter
 class LegalGuardianGroupRelationshipSource implements RelationshipSource {
 
     private final LegalGuardianGroupRepository groups;

@@ -1,11 +1,13 @@
 package com.klabis.events.domain;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import com.klabis.events.DisciplineId;
 import com.klabis.events.EventTypeId;
 
 import java.util.List;
 import java.util.Optional;
 
+@SecondaryPort
 public interface EventTypeRepository {
 
     EventType save(EventType eventType);

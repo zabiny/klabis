@@ -1,10 +1,11 @@
 package com.klabis.members.infrastructure.orissync;
 
+import com.klabis.members.application.OrisClubMembers;
 import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.dto.ClubMember;
 import com.klabis.common.OrisIntegrationComponent;
 import com.klabis.common.settings.OrisClubKeyAccessor;
-import org.jmolecules.architecture.hexagonal.Application;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 
 import java.util.Map;
 
@@ -14,7 +15,7 @@ import java.util.Map;
  * so a caller has no way to obtain it and no way to leak it.
  */
 @OrisIntegrationComponent
-@Application
+@SecondaryAdapter
 class DefaultOrisClubMembers implements OrisClubMembers {
 
     private final OrisApiClient orisApiClient;

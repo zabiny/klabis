@@ -1,5 +1,6 @@
 package com.klabis.members.infrastructure.orissync;
 
+import com.klabis.members.application.OrisClubMembers;
 import com.dpolach.api.orisclient.OrisApiClient;
 import com.klabis.common.settings.OrisClubKeyAccessor;
 import org.junit.jupiter.api.BeforeEach;

@@ -10,6 +10,7 @@ import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.FreeGroupFilter;
 import com.klabis.groups.freegroup.domain.FreeGroupRepository;
 import com.klabis.members.MemberId;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
  * or the owner stepping down.
  */
 @Component
+@SecondaryAdapter
 class FreeGroupRelationshipSource implements RelationshipSource {
 
     private final FreeGroupRepository groups;

@@ -1,4 +1,4 @@
-package com.klabis.groups.traininggroup.infrastructure.bootstrap;
+package com.klabis.groups.traininggroup.application.bootstrap;
 
 import com.klabis.common.bootstrap.BootstrapDataInitializer;
 import com.klabis.groups.traininggroup.domain.AgeRange;

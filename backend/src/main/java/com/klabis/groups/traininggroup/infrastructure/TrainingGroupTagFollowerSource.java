@@ -12,6 +12,7 @@ import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
  * without a member profile matches no group as a trainer or trainee, so the guardian path alone applies to them.
  */
 @Component
+@SecondaryAdapter
 class TrainingGroupTagFollowerSource implements TagFollowerSource {
 
     private final TrainingGroupRepository groups;

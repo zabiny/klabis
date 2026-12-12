@@ -1,0 +1,7 @@
+Class <com.klabis.events.infrastructure.orissync.DisciplineDiscoveryJob> is @Application (class or package) in (DisciplineDiscoveryJob.java:0)
+Class <com.klabis.events.infrastructure.orissync.DisciplineSyncAdapter> is @Application (class or package) in (DisciplineSyncAdapter.java:0)
+Class <com.klabis.events.infrastructure.orissync.OrisEventRegistrationDiscoveryJob> is @Application (class or package) in (OrisEventRegistrationDiscoveryJob.java:0)
+Class <com.klabis.events.infrastructure.orissync.OrisEventRegistrationSyncAdapter> is @Application (class or package) in (OrisEventRegistrationSyncAdapter.java:0)
+Class <com.klabis.events.infrastructure.orissync.OrisEventSyncAdapter> is @Application (class or package) in (OrisEventSyncAdapter.java:0)
+Class <com.klabis.members.infrastructure.orissync.MemberDiscoveryJob> is @Application (class or package) in (MemberDiscoveryJob.java:0)
+Class <com.klabis.members.infrastructure.orissync.MemberSyncAdapter> is @Application (class or package) in (MemberSyncAdapter.java:0)

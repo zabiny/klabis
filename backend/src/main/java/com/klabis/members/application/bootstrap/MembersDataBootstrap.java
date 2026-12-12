@@ -1,4 +1,4 @@
-package com.klabis.members.infrastructure.bootstrap;
+package com.klabis.members.application.bootstrap;
 
 import com.klabis.common.bootstrap.BootstrapDataInitializer;
 import com.klabis.common.users.Authority;

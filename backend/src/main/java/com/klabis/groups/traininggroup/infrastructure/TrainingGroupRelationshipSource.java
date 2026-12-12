@@ -13,6 +13,7 @@ import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
 import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.MemberId;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
  * Trainees gain nothing, and the grants follow placement: they disappear when a trainee is moved away.
  */
 @Component
+@SecondaryAdapter
 class TrainingGroupRelationshipSource implements RelationshipSource {
 
     private final TrainingGroupRepository groups;

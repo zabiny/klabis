@@ -11,12 +11,12 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 1. Guard rails (D7, D10)
 
-- [ ] 1.1 Move the six data bootstraps (`MembersDataBootstrap`, `EventsDataBootstrap`, `TrainingGroupDataBootstrap`, `MembershipFeeTypesDataBootstrap`, `EventTypeDataBootstrap`, `UsersDataBootstrap`) from `<module>.infrastructure.bootstrap` to `<module>.application.bootstrap` (package change only); run `ModuleStructureVerificationTest` and the bootstrap tests
-- [ ] 1.2 Annotate domain repository interfaces `@SecondaryPort`; add `package-info.java` stereotypes (`restapi`, `listeners`, `scheduler` → `@PrimaryAdapter`; `jdbc` → `@SecondaryAdapter`); `RelationshipSource` implementations → `@SecondaryAdapter`; `DefaultOrisClubMembers` → `@SecondaryAdapter` with `OrisClubMembers` moved to `members.application` as `@SecondaryPort`
-- [ ] 1.3 Add to `JMoleculesArchitectureTest`: every interface implemented (transitively) by a `@SecondaryAdapter` is a port; every class in `..infrastructure..` is classified as `@PrimaryAdapter` or `@SecondaryAdapter`
-- [ ] 1.4 Add the rule "`..application..` must not depend on `com.dpolach.api.orisclient..`" (frozen like the others)
-- [ ] 1.5 Add the time rule: `@PrimaryAdapter` / `@SecondaryAdapter` classes must not depend on `Clock` / `ApplicationClock` or call `java.time` `now(..)` (no exception list)
-- [ ] 1.6 Wrap `ensureHexagonal()` and the new rules in `FreezingArchRule`; commit the initial violation store (`src/test/resources/archunit_store`) and check that it lists the offenders from design Context; the tests are green
+- [x] 1.1 Move the six data bootstraps (`MembersDataBootstrap`, `EventsDataBootstrap`, `TrainingGroupDataBootstrap`, `MembershipFeeTypesDataBootstrap`, `EventTypeDataBootstrap`, `UsersDataBootstrap`) from `<module>.infrastructure.bootstrap` to `<module>.application.bootstrap` (package change only); run `ModuleStructureVerificationTest` and the bootstrap tests
+- [x] 1.2 Annotate domain repository interfaces `@SecondaryPort`; add `package-info.java` stereotypes (`restapi`, `listeners`, `scheduler` → `@PrimaryAdapter`; `jdbc` → `@SecondaryAdapter`); `RelationshipSource` implementations → `@SecondaryAdapter`; `DefaultOrisClubMembers` → `@SecondaryAdapter` with `OrisClubMembers` moved to `members.application` as `@SecondaryPort`
+- [x] 1.3 Add to `JMoleculesArchitectureTest`: every interface implemented (transitively) by a `@SecondaryAdapter` is a port; every class in `..infrastructure..` is classified as `@PrimaryAdapter` or `@SecondaryAdapter`
+- [x] 1.4 Add the rule "`..application..` must not depend on `com.dpolach.api.orisclient..`" (frozen like the others)
+- [x] 1.5 Add the time rule: `@PrimaryAdapter` / `@SecondaryAdapter` classes must not depend on `Clock` / `ApplicationClock` or call `java.time` `now(..)` (no exception list)
+- [x] 1.6 Wrap `ensureHexagonal()` and the new rules in `FreezingArchRule`; commit the initial violation store (`src/test/resources/archunit_store`) and check that it lists the offenders from design Context; the tests are green
 
 ## 2. Schedulers without a date (D1, first because `tm-03` depends on it)
 
@@ -67,7 +67,8 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [ ] 7.4 Move the `MemberDiscoveryJob` body into the application service behind `MemberDiscoveryPort`; keep the `@Scheduled` triggers
 - [ ] 7.5 `JdbcLoginNumberSequence` keeps only the sequence call; the `EXT` prefix and 9999 limit move to the domain
 - [ ] 7.6 Guardian groups: move `LegalGuardianCascadeAdapter` and `LegalGuardianGroupSuspensionBlockersAdapter` to the guardian-group `application` package; their filters become domain predicates; `GuardianListAccess` rule moves into the port
-- [ ] 7.7 Move `GroupParticipantsAdapter` to `members.application`; it reads through the groups' primary port instead of `common.groups` JDBC
+- [ ] 7.7 Move `GroupParticipantsAdapter` to `members.application`; it reads through the groups' primary port instead of `common.groups` JDBC; `GroupMemberNameLookup` (implements `common.groups` `MemberNameLookup`, delegates to `Members`) moves to `members.application` too
+- [ ] 7.7a `BirthNumberAuditService` (listener writing `BirthNumberAuditLogJdbcRepository` directly, frozen by `ensureHexagonal()`): the audit write moves behind an application method with a secondary port; the listener makes one call
 - [ ] 7.8 The frozen store loses the members violations; run members tests
 
 ## 8. ORIS synchronisation split (D9)
@@ -78,6 +79,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [ ] 8.4 Members: `MemberSynchronization` in `members.application.sync`; `OrisMemberSource` implemented over `DefaultOrisClubMembers`; ORIS DTO mapping (`MemberProjectionMapper` ORIS part, `PhoneNumberNormalizer`) stays in the reader; projection hashes unchanged
 - [ ] 8.5 Discovery services from 6.9 and 7.4 read ORIS only through the new source ports
 - [ ] 8.6 Align ADR-005, `backend-patterns` `references/synchronization-adapter.md` and `backend/CLAUDE.md` (written in 0.1/0.3) with the class and port names chosen in 8.1–8.4
+- [ ] 8.6a Classify what stays in `*.infrastructure.orissync` (readers, properties, exceptions, sync listeners) so the classification store loses every orissync entry
 - [ ] 8.7 The frozen store loses the sync adapter and ORIS-client violations; run events, members and sync tests
 
 ## 9. groups (D1, D4, D5, D6)
@@ -88,6 +90,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [ ] 9.4 `FreeGroupManagementPort.cancelInvitationsOf(memberId)` replaces the logic in `MemberSuspendedListener`
 - [ ] 9.5 Free group detail access and pending-invitation visibility move into the port view; `FreeGroup.canRemoveOwner()` replaces `owners.size() > 1`
 - [ ] 9.6 Move the training and free group suspension-blocker adapters to their `application` packages; `isLastTrainer` / `isLastOwner` filters become domain predicates
+- [ ] 9.6a `TrainingGroupRelationshipSource` calls `TaggingPort` (a primary port) from a `@SecondaryAdapter`, frozen by `ensureHexagonal()`; `TrainingGroupTagFollowerSource` (`@SecondaryAdapter` implementing `TagFollowerSource`) calls `TaggingPort` and `LegalGuardians` the same way; resolve both without changing the grants or followers (if it needs a design change for `RelationshipSource` placement, pause and ask)
 - [ ] 9.7 The frozen store loses the groups violations; run groups tests
 
 ## 10. finance and membershipfees (D1, D5)
@@ -97,15 +100,17 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [ ] 10.3 `MemberFeeHistoryPort` resolves the active campaign year itself (same not-found exception)
 - [ ] 10.4 `MembershipFeeType.findRule(...)` (or a port method) replaces the controller stream lookup
 - [ ] 10.5 Payment rule shape validation moves into the domain factory (same exception); CZK currency default, rules-null meaning and `CampaignStatusFilter.ALL` default move into the application
+- [ ] 10.5a `CreateAccountOnMemberRegistered` is a `@PrimaryAdapter` in `finance.application` saving through the repository: split into a listener in `finance.infrastructure.listeners` and one application method; `AccountOwnerRelationshipSource` calls `Members` (a primary port) from a `@SecondaryAdapter` — resolve as in 9.6a
 - [ ] 10.6 The frozen store loses the finance and membershipfees violations; run finance and membershipfees tests
 
 ## 11. notifications (D4, D5)
 
-- [ ] 11.1 Introduce `NotificationDeliveryService.prepare(notificationId, channel)` owning `DeliveryPolicy`, guardian-copy re-check (`GuardianContacts`), recipient address and rendering; service tests per channel and the minor/guardian cases
-- [ ] 11.2 `EmailDeliveryListener` and `PushDeliveryListener` call the service and only send through their transport
+- [ ] 11.1 Introduce `NotificationDeliveryService.deliver(notificationId, channel)` owning `DeliveryPolicy`, the guardian-copy re-check (`GuardianContacts`), the recipient address, rendering and sending; rendering goes through a secondary port implemented by `infrastructure.rendering`, sending through `EmailService` and `PushNotifications` as `@SecondaryPort`; the push device loop and forgetting gone endpoints move from `WebPushDelivery` into the service, the push transport sends to one device and reports the result; per-channel `try/catch` stays; service tests per channel and the minor/guardian cases
+- [ ] 11.2 `EmailDeliveryListener` and `PushDeliveryListener` make one call to the service and touch no transport
 - [ ] 11.3 `RegistrationsByOthersListener` delegates to one application call
 - [ ] 11.4 Notification settings (devices, push availability, managed minors, preference rows) become a query view taking the user; preference change validation (duplicates, unknown types, defaults) moves into the preferences port; the test push message is built by an application method
 - [ ] 11.5 Feed paging rules (size cap, forced newest-first, `unread` default, `hasUnread`) move into the feed port; per-item render skipping stays in the adapter
+- [ ] 11.5a Classify `notifications.infrastructure.delivery`, `rendering`, `types` and the push/e-mail transport interfaces so the classification, port and hexagonal stores lose every notifications entry (shape decided in D4)
 - [ ] 11.6 The frozen store loses the notifications violations; run notifications tests
 
 ## 12. sync and common (D3, D5)
@@ -114,6 +119,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [ ] 12.2 `PasswordSetupTokenRepositoryAdapter` takes `now` from the caller; `PasswordSetupService.cleanupExpiredTokens()` reads real time (move the category C allow-list entry); `TokenCleanupJob` makes one call
 - [ ] 12.3 Password confirmation check moves into `PasswordSetupService.completePasswordSetup` (same exception)
 - [ ] 12.4 `TaggingPort.options(type, assignableOnly)` replaces the Java filter in `TagController`
+- [ ] 12.4a `SyncHistoryQueryAdapter` implements `SyncHistoryQuery`, a `@PrimaryPort`: split into a primary port served by an application service and a secondary read port; `OrisClubKeySettings` implements unannotated `OrisClubKeyPort` / `OrisClubKeyAccessor`: classify them; `TokenCleanupJob` is classified `@PrimaryAdapter` in 12.2
 - [ ] 12.5 The frozen violation store is empty; remove the `FreezingArchRule` wrapping, the store and the transitional notes from 0.2
 
 ## 13. Documentation and verification

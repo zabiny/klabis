@@ -1,5 +1,6 @@
 package com.klabis.events.domain;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import com.klabis.events.DisciplineId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -7,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.Optional;
 
+@SecondaryPort
 public interface DisciplineRepository {
 
     Discipline save(Discipline discipline);

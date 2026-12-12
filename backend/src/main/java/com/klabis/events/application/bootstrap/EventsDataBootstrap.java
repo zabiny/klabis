@@ -1,4 +1,4 @@
-package com.klabis.events.infrastructure.bootstrap;
+package com.klabis.events.application.bootstrap;
 
 import com.klabis.common.bootstrap.BootstrapDataInitializer;
 import com.klabis.events.EventCategory;

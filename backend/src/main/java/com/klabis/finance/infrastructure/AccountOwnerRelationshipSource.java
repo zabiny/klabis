@@ -6,6 +6,7 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -16,6 +17,7 @@ import java.util.Set;
  * the bootstrap admin) have no account and get no self-grant.
  */
 @Component
+@SecondaryAdapter
 class AccountOwnerRelationshipSource implements RelationshipSource {
 
     private final Members members;

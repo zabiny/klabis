@@ -1,5 +1,6 @@
 package com.klabis.members.infrastructure.orissync;
 
+import com.klabis.members.application.OrisClubMembers;
 import com.dpolach.api.orisclient.dto.ClubMember;
 import com.klabis.common.OrisIntegrationComponent;
 import com.klabis.members.MemberId;

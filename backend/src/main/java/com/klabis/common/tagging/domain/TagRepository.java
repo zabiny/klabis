@@ -1,5 +1,6 @@
 package com.klabis.common.tagging.domain;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import com.klabis.common.tagging.TagId;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+@SecondaryPort
 public interface TagRepository {
 
     Tag save(Tag tag);

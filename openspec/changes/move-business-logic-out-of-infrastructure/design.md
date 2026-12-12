@@ -99,11 +99,12 @@ Each listener, scheduler and job delegates to one primary-port method. That meth
 | `MemberCreatedListener`, `InitialTraineesPlacementListener` | `TrainingGroupPlacementPort.placeNewMember(memberId, dateOfBirth)`, `placeInitialTrainees(groupId)` |
 | `MemberSuspendedListener` (free groups) | `FreeGroupManagementPort.cancelInvitationsOf(memberId)` |
 | `MemberDiscoveryJob`, `OrisEventRegistrationDiscoveryJob`, `DisciplineDiscoveryJob` | the existing discovery ports; the job bodies move to `application` services, and infrastructure keeps the `@Scheduled` triggers |
-| `EmailDeliveryListener`, `PushDeliveryListener` (+ `DeliveryPolicy`, `GuardianContacts`) | `NotificationDeliveryService.prepare(notificationId, channel)` returns a ready message (recipient, rendered content) or nothing. The listener only sends it through the transport. |
+| `EmailDeliveryListener`, `PushDeliveryListener` (+ `DeliveryPolicy`, `GuardianContacts`, the device loop of `WebPushDelivery`) | `NotificationDeliveryService.deliver(notificationId, channel)` loads the notification, applies the policy, resolves the recipient, renders and sends. Rendering and sending go through secondary ports (`EmailService`, `PushNotifications`, a rendering port implemented in `infrastructure.rendering`). The push transport sends to one device and reports the result; the service loops over the devices and forgets gone endpoints. |
 | `RegistrationsByOthersListener` | an application handler method taking the event |
 | `TokenCleanupJob` | `PasswordSetupService.cleanupExpiredTokens()` |
 
 - **Transactions.** The listener keeps `@ApplicationModuleListener`, so the transaction boundary and the async/outbox semantics do not change. Per-item `try/catch` that isolates failures stays inside the service loop.
+- **Outbound technology is reached from the application.** `ensureHexagonal()` forbids a primary adapter from reaching a secondary port or adapter, so a listener never sends e-mail or push itself; the service sends through secondary ports. Rejected alternatives: the listener sending the prepared message (breaks the rule), marking the transports as unqualified `@Port` (bypasses the rule), an exception list (D7 has none).
 - **Annotations.** Triggers are `@PrimaryAdapter`, mostly via package-level annotation (D7). Today several are plain `@Component`/`@Service`, and `domain-events.md` already asks for `@PrimaryAdapter`.
 
 ### D5. The port takes the viewer and returns a view
