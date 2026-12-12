@@ -14,8 +14,8 @@ import java.lang.annotation.*;
  * Single shared {@code @WebMvcTest} context for all REST adapter tests of the oris module.
  * <p>
  * STANDALONE slicing loads oris and shared {@code common}. The ORIS feature (profile {@code oris}) is not part of
- * this context: {@code OrisController} is profile-gated and injects {@code OrisApiClient} directly, so the test
- * that needs it adds the profile and declares the client locally in a dedicated class.
+ * this context: {@code OrisController} is profile-gated, so the test that needs it adds the
+ * profile.
  * <p>
  * Tests must stub mocks via {@code @Autowired} fields; a {@code @MockitoBean} declared in a test class
  * creates a new context and defeats the sharing.

@@ -42,9 +42,9 @@ Implementation subagents load these rules and skills, so they describe the targe
 
 ## 5. oris (D1, D4)
 
-- [ ] 5.1 New primary port in the oris module (e.g. `OrisEventImportQuery.listImportableEvents(regions)`) owning the region default, the today..+1 year window, dedup, subtraction of imported events and sorting; service test with a stubbed `OrisApiClient`
-- [ ] 5.2 `OrisController` only maps the result; it no longer calls `OrisApiClient` or `Clock`; WebMvc tests unchanged apart from the mocked port
-- [ ] 5.3 The frozen store loses the oris violations; run oris tests
+- [x] 5.1 New primary port in the oris module (e.g. `OrisEventImportQuery.listImportableEvents(regions)`) owning the region default, the today..+1 year window, dedup, subtraction of imported events and sorting; the service reaches ORIS through a `@SecondaryPort` (`OrisEventCatalog`) implemented in `oris.infrastructure.orisapi`, so `application` does not depend on the ORIS client; service test stubs the catalog, a separate adapter test covers the ORIS client mapping
+- [x] 5.2 `OrisController` only maps the result; it no longer calls `OrisApiClient` or `Clock`; WebMvc tests unchanged apart from the mocked port
+- [x] 5.3 The frozen store loses the oris violations; run oris tests
 
 ## 6. events (D1, D4, D5)
 

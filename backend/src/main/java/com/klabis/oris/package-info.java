@@ -1,7 +1,11 @@
 /**
- * ORIS integration: a passthrough onto the external ORIS catalogue, exposed by
- * {@link com.klabis.oris.OrisController} at {@code /api/oris/events} for the UI's
+ * ORIS integration: lists ORIS events the club has not imported yet, exposed by
+ * {@link com.klabis.oris.infrastructure.restapi.OrisController} at {@code /api/oris/events} for the UI's
  * "Import from ORIS" dialog. These are not Klabis resources.
+ * <p>
+ * The controller calls the primary port {@link com.klabis.oris.application.OrisEventImportQuery}; its service
+ * reads the external catalogue through the secondary port {@link com.klabis.oris.application.OrisEventCatalog}
+ * (implemented by the ORIS API adapter in {@code infrastructure.orisapi}) and subtracts already imported events.
  * <p>
  * This module owns {@link com.klabis.oris.application.ImportedOrisEventsPort}, the contract it
  * needs to filter out events already imported; {@code events} implements it, so the dependency
