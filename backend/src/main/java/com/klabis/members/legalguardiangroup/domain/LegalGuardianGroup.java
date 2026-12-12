@@ -112,6 +112,13 @@ public class LegalGuardianGroup extends MemberGroup<LegalGuardianGroup, LegalGua
         return isLastOwner(userId);
     }
 
+    /**
+     * Suspending the guardian would leave the group's minors without any guardian.
+     */
+    public boolean blocksSuspensionOf(UserId guardian) {
+        return hasMinors() && isLastGuardian(guardian);
+    }
+
     public void changeGuardians(Set<Guardian> guardians) {
         requireGuardians(guardians);
         requireNoOverlap(guardians, getMembers().stream().map(GroupMembership::memberId).collect(Collectors.toSet()));

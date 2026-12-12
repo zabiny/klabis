@@ -84,6 +84,11 @@ class FeeYearLifecycleServiceTest {
         testedInstance = newTestedInstance();
     }
 
+    private void today(LocalDate date) {
+        clock = Clock.fixed(date.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+        testedInstance = newTestedInstance();
+    }
+
     private FeeYearLifecycleService newTestedInstance() {
         return new FeeYearLifecycleService(
                 campaignRepository, allMembersPort, groupRepository, eventPublisher, chargePort, markerRepository,
@@ -271,13 +276,18 @@ class FeeYearLifecycleServiceTest {
     @DisplayName("processCampaignEnd — when no unprocessed closed publications exist")
     class WhenNoUnprocessedPublications {
 
+        @BeforeEach
+        void useDayAfterDeadline() {
+            today(DAY_AFTER_DEADLINE);
+        }
+
         @Test
         @DisplayName("should do nothing")
         void shouldDoNothing() {
             when(campaignRepository.findAll())
                     .thenReturn(List.of());
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             verifyNoInteractions(allMembersPort, eventPublisher, chargePort, markerRepository);
         }
@@ -291,6 +301,7 @@ class FeeYearLifecycleServiceTest {
 
         @BeforeEach
         void setUp() {
+            today(DAY_AFTER_DEADLINE);
             groupWithMemberWithChoice = buildYearlyFeeGroup(
                     FEE_YEAR, Money.ofCzk(BigDecimal.valueOf(500)), membershipOf(MEMBER_WITH_CHOICE, FEE_YEAR));
 
@@ -305,7 +316,7 @@ class FeeYearLifecycleServiceTest {
         @Test
         @DisplayName("should publish MemberMissedFeeSelectionEvent only for members without a choice")
         void shouldPublishEventOnlyForMembersWithoutChoice() {
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
             verify(eventPublisher, times(1)).publishEvent(eventCaptor.capture());
@@ -320,7 +331,7 @@ class FeeYearLifecycleServiceTest {
         @Test
         @DisplayName("should not publish event for members who already have a choice")
         void shouldNotPublishEventForMembersWithChoice() {
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
             verify(eventPublisher, atMostOnce()).publishEvent(eventCaptor.capture());
@@ -334,7 +345,7 @@ class FeeYearLifecycleServiceTest {
         @Test
         @DisplayName("should mark publication as processed after handling")
         void shouldMarkPublicationAsProcessed() {
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             ArgumentCaptor<FeeSelectionCampaign> savedCaptor = ArgumentCaptor.forClass(FeeSelectionCampaign.class);
             verify(campaignRepository).save(savedCaptor.capture());
@@ -355,7 +366,7 @@ class FeeYearLifecycleServiceTest {
                         return g;
                     });
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             assertThat(savedGroups).isNotEmpty();
             assertThat(savedGroups.get(0).getStatus()).isEqualTo(PublishedLevelStatus.FROZEN);
@@ -369,7 +380,7 @@ class FeeYearLifecycleServiceTest {
         void shouldChargeYearlyFeeForMembersInGroup() {
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, FEE_YEAR)).thenReturn(false);
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             verify(chargePort, times(1)).chargeMembershipFee(
                     eq(MEMBER_WITH_CHOICE),
@@ -382,7 +393,7 @@ class FeeYearLifecycleServiceTest {
         void shouldSaveMarkerAfterCharge() {
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, FEE_YEAR)).thenReturn(false);
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             verify(markerRepository).markCharged(MEMBER_WITH_CHOICE, FEE_YEAR);
         }
@@ -392,7 +403,7 @@ class FeeYearLifecycleServiceTest {
         void shouldSkipChargeForAlreadyMarkedMember() {
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, FEE_YEAR)).thenReturn(true);
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             verifyNoInteractions(chargePort);
             verify(markerRepository, never()).markCharged(any(), anyInt());
@@ -402,6 +413,11 @@ class FeeYearLifecycleServiceTest {
     @Nested
     @DisplayName("processCampaignEnd — when all members have chosen")
     class WhenAllMembersHaveChosen {
+
+        @BeforeEach
+        void useDayAfterDeadline() {
+            today(DAY_AFTER_DEADLINE);
+        }
 
         @Test
         @DisplayName("should not publish any event")
@@ -415,7 +431,7 @@ class FeeYearLifecycleServiceTest {
             when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, FEE_YEAR)).thenReturn(false);
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             verifyNoInteractions(eventPublisher);
             verify(chargePort, times(1)).chargeMembershipFee(any(), any(), anyInt());
@@ -426,6 +442,11 @@ class FeeYearLifecycleServiceTest {
     @Nested
     @DisplayName("processCampaignEnd — yearly fee charging, member not in any group")
     class MemberNotInAnyGroup {
+
+        @BeforeEach
+        void useDayAfterDeadline() {
+            today(DAY_AFTER_DEADLINE);
+        }
 
         @Test
         @DisplayName("should not charge members not belonging to any group")
@@ -438,7 +459,7 @@ class FeeYearLifecycleServiceTest {
             when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of(emptyGroup));
             when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITHOUT_CHOICE));
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             verifyNoInteractions(chargePort);
         }
@@ -447,6 +468,11 @@ class FeeYearLifecycleServiceTest {
     @Nested
     @DisplayName("processCampaignEnd — yearly fee charging, no overdraft limit enforcement")
     class YearlyFeeChargeUnlimited {
+
+        @BeforeEach
+        void useDayAfterDeadline() {
+            today(DAY_AFTER_DEADLINE);
+        }
 
         @Test
         @DisplayName("should charge yearly fee even when it would push balance below overdraft limit")
@@ -462,7 +488,7 @@ class FeeYearLifecycleServiceTest {
             when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, FEE_YEAR)).thenReturn(false);
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             verify(chargePort).chargeMembershipFee(
                     eq(MEMBER_WITH_CHOICE),
@@ -474,6 +500,11 @@ class FeeYearLifecycleServiceTest {
     @Nested
     @DisplayName("processCampaignEnd — batch failure")
     class BatchFailure {
+
+        @BeforeEach
+        void useDayAfterDeadline() {
+            today(DAY_AFTER_DEADLINE);
+        }
 
         @Test
         @DisplayName("should abort the rest of the batch when processing one campaign fails")
@@ -489,7 +520,7 @@ class FeeYearLifecycleServiceTest {
             doThrow(new IllegalStateException("charge failed"))
                     .when(chargePort).chargeMembershipFee(any(), any(), anyInt());
 
-            assertThatThrownBy(() -> testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE))
+            assertThatThrownBy(() -> testedInstance.processCampaignEnd())
                     .isInstanceOf(IllegalStateException.class);
 
             verify(groupRepository, never()).findByYear(2027);
@@ -940,11 +971,6 @@ class FeeYearLifecycleServiceTest {
             lenient().when(groupRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         }
 
-        private void today(LocalDate date) {
-            clock = Clock.fixed(date.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-            testedInstance = newTestedInstance();
-        }
-
         @Test
         @DisplayName("should let the member choose and withdraw after the original deadline but before the new one")
         void shouldAllowChoiceAndWithdrawalBeforeNewDeadline() {
@@ -976,6 +1002,11 @@ class FeeYearLifecycleServiceTest {
     @DisplayName("processCampaignEnd — campaign selection")
     class ProcessCampaignEndSelection {
 
+        @BeforeEach
+        void useDayAfterDeadline() {
+            today(DAY_AFTER_DEADLINE);
+        }
+
         @Test
         @DisplayName("should process only closed unprocessed campaigns and skip open and processed ones")
         void shouldProcessOnlyClosedCampaigns() {
@@ -988,7 +1019,7 @@ class FeeYearLifecycleServiceTest {
             when(allMembersPort.findAll()).thenReturn(Set.of());
             when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of());
 
-            testedInstance.processCampaignEnd(DAY_AFTER_DEADLINE);
+            testedInstance.processCampaignEnd();
 
             verify(campaignRepository).save(closed);
             verify(campaignRepository, never()).save(open);

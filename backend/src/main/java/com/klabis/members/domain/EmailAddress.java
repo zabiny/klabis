@@ -56,6 +56,10 @@ public record EmailAddress(String value) {
         return new EmailAddress(value);
     }
 
+    public boolean matches(String candidate) {
+        return candidate != null && value.equalsIgnoreCase(candidate.trim());
+    }
+
     @Override
     public String toString() {
         return value;

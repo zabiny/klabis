@@ -2,15 +2,14 @@ package com.klabis.calendar.infrastructure.restapi;
 
 import com.klabis.calendar.CalendarItemId;
 import com.klabis.calendar.CalendarItemTestDataBuilder;
+import com.klabis.calendar.CalendarWebMvcTest;
 import com.klabis.calendar.application.CalendarItemsQuery;
 import com.klabis.calendar.application.CalendarManagementPort;
 import com.klabis.calendar.application.CalendarNotFoundException;
 import com.klabis.calendar.domain.CalendarItem;
 import com.klabis.calendar.domain.CalendarItemEndBeforeStartException;
 import com.klabis.calendar.domain.CalendarItemReadOnlyException;
-import com.klabis.calendar.domain.CalendarSection;
 import com.klabis.common.WithKlabisMockUser;
-import com.klabis.calendar.CalendarWebMvcTest;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -27,15 +25,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -242,12 +235,14 @@ class CalendarControllerTest {
         }
 
         @Test
-        @DisplayName("should query all three sections when no flag is given")
+        @DisplayName("should pass every section flag as true (API default) when no flag is given")
         @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-        void shouldQueryAllSectionsByDefault() throws Exception {
+        void shouldPassAllFlagsTrueByDefault() throws Exception {
             CalendarItemsQuery query = requestedQuery();
 
-            assertThat(query.sections()).containsExactlyInAnyOrder(CalendarSection.values());
+            assertThat(query.mySchedule()).isTrue();
+            assertThat(query.myGroups()).isTrue();
+            assertThat(query.otherItems()).isTrue();
             assertThat(query.startDate()).isEqualTo(LocalDate.of(2026, 3, 1));
             assertThat(query.endDate()).isEqualTo(LocalDate.of(2026, 3, 31));
             assertThat(query.viewer()).isNotNull();
@@ -256,30 +251,14 @@ class CalendarControllerTest {
         }
 
         @Test
-        @DisplayName("should query only the sections whose flag is not false")
+        @DisplayName("should pass the section flags through")
         @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-        void shouldQueryOnlyCheckedSections() throws Exception {
+        void shouldPassFlagsThrough() throws Exception {
             CalendarItemsQuery query = requestedQuery("mySchedule", "false", "myGroups", "true", "otherItems", "false");
 
-            assertThat(query.sections()).containsExactly(CalendarSection.MY_GROUPS);
-        }
-
-        @Test
-        @DisplayName("should keep mySchedule=true from excluding the other sections")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-        void shouldNotNarrowToScheduleWhenMyScheduleTrue() throws Exception {
-            CalendarItemsQuery query = requestedQuery("mySchedule", "true");
-
-            assertThat(query.sections()).containsExactlyInAnyOrder(CalendarSection.values());
-        }
-
-        @Test
-        @DisplayName("should query no section when all flags are false")
-        @WithKlabisMockUser(username = ADMIN_USERNAME)
-        void shouldQueryNoSectionWhenAllFlagsFalse() throws Exception {
-            CalendarItemsQuery query = requestedQuery("mySchedule", "false", "myGroups", "false", "otherItems", "false");
-
-            assertThat(query.sections()).isEmpty();
+            assertThat(query.mySchedule()).isFalse();
+            assertThat(query.myGroups()).isTrue();
+            assertThat(query.otherItems()).isFalse();
         }
 
         @Test
@@ -465,68 +444,6 @@ class CalendarControllerTest {
         }
 
         @Test
-        @DisplayName("should normalize empty description to null on create")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.CALENDAR_MANAGE})
-        void shouldNormalizeEmptyDescriptionToNullOnCreate() throws Exception {
-            CalendarItem createdItem = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("Klubová schůze")
-                    .withDescription(null)
-                    .buildManual();
-
-            when(calendarManagementService.createCalendarItem(any(CalendarItem.CreateCalendarItem.class))).thenAnswer(invocation -> {
-                CalendarItem.CreateCalendarItem cmd = invocation.getArgument(0);
-                assertThat(cmd.description()).isNull();
-                return createdItem;
-            });
-
-            mockMvc.perform(
-                            post("/api/calendar-items")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {
-                                              "name": "Klubová schůze",
-                                              "description": "",
-                                              "startDate": "2026-03-15",
-                                              "endDate": "2026-03-15"
-                                            }
-                                            """)
-                    )
-                    .andExpect(status().isCreated());
-        }
-
-        @Test
-        @DisplayName("should normalize whitespace-only description to null on create")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.CALENDAR_MANAGE})
-        void shouldNormalizeWhitespaceDescriptionToNullOnCreate() throws Exception {
-            CalendarItem createdItem = CalendarItemTestDataBuilder.aCalendarItem()
-                    .withName("Jarní úklid")
-                    .withDescription(null)
-                    .buildManual();
-
-            when(calendarManagementService.createCalendarItem(any(CalendarItem.CreateCalendarItem.class))).thenAnswer(invocation -> {
-                CalendarItem.CreateCalendarItem cmd = invocation.getArgument(0);
-                assertThat(cmd.description()).isNull();
-                return createdItem;
-            });
-
-            mockMvc.perform(
-                            post("/api/calendar-items")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {
-                                              "name": "Jarní úklid",
-                                              "description": "   ",
-                                              "startDate": "2026-03-15",
-                                              "endDate": "2026-03-15"
-                                            }
-                                            """)
-                    )
-                    .andExpect(status().isCreated());
-        }
-
-        @Test
         @DisplayName("should return 403 without CALENDAR:MANAGE authority")
         @WithKlabisMockUser(username = ADMIN_USERNAME)
         void shouldReturn403WithoutCalendarManageAuthority() throws Exception {
@@ -594,64 +511,6 @@ class CalendarControllerTest {
                                             """)
                     )
                     .andExpect(status().isNoContent());
-        }
-
-        @Test
-        @DisplayName("should normalize empty description to null on update")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.CALENDAR_MANAGE})
-        void shouldNormalizeEmptyDescriptionToNullOnUpdate() throws Exception {
-            UUID calendarItemId = UUID.randomUUID();
-
-            org.mockito.ArgumentCaptor<CalendarItem.UpdateCalendarItem> commandCaptor =
-                    org.mockito.ArgumentCaptor.forClass(CalendarItem.UpdateCalendarItem.class);
-
-            mockMvc.perform(
-                            put("/api/calendar-items/{id}", calendarItemId)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {
-                                              "name": "Updated Name",
-                                              "description": "",
-                                              "startDate": "2026-03-20",
-                                              "endDate": "2026-03-20"
-                                            }
-                                            """)
-                    )
-                    .andExpect(status().isNoContent());
-
-            org.mockito.Mockito.verify(calendarManagementService).updateCalendarItem(
-                    eq(new CalendarItemId(calendarItemId)), commandCaptor.capture());
-            assertThat(commandCaptor.getValue().description()).isNull();
-        }
-
-        @Test
-        @DisplayName("should normalize whitespace-only description to null on update")
-        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.CALENDAR_MANAGE})
-        void shouldNormalizeWhitespaceDescriptionToNullOnUpdate() throws Exception {
-            UUID calendarItemId = UUID.randomUUID();
-
-            org.mockito.ArgumentCaptor<CalendarItem.UpdateCalendarItem> commandCaptor =
-                    org.mockito.ArgumentCaptor.forClass(CalendarItem.UpdateCalendarItem.class);
-
-            mockMvc.perform(
-                            put("/api/calendar-items/{id}", calendarItemId)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {
-                                              "name": "Jarní trénink",
-                                              "description": "   ",
-                                              "startDate": "2026-03-20",
-                                              "endDate": "2026-03-20"
-                                            }
-                                            """)
-                    )
-                    .andExpect(status().isNoContent());
-
-            org.mockito.Mockito.verify(calendarManagementService).updateCalendarItem(
-                    eq(new CalendarItemId(calendarItemId)), commandCaptor.capture());
-            assertThat(commandCaptor.getValue().description()).isNull();
         }
 
         @Test

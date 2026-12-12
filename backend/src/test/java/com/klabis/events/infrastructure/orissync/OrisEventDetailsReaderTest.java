@@ -3,22 +3,14 @@ package com.klabis.events.infrastructure.orissync;
 import com.dpolach.api.orisclient.OrisApiClient;
 import com.dpolach.api.orisclient.OrisWebUrls;
 import com.dpolach.api.orisclient.dto.Discipline;
+import com.dpolach.api.orisclient.dto.EventClass;
 import com.dpolach.api.orisclient.dto.EventDetails;
+import com.dpolach.api.orisclient.dto.Level;
 import com.dpolach.api.orisclient.dto.Organizer;
-import com.klabis.events.DisciplineId;
-import com.klabis.events.EventTypeId;
 import com.klabis.events.application.EventNotFoundException;
-import com.klabis.events.domain.EventType;
-import com.klabis.events.domain.EventTypeRepository;
-import com.klabis.sync.application.SynchronizationPort;
-import com.klabis.sync.domain.ExternalReference;
-import com.klabis.sync.domain.ExternalSystem;
-import com.klabis.sync.domain.SyncEntityType;
-import com.klabis.sync.domain.SyncTarget;
-import com.klabis.sync.domain.SyncedEntityReference;
+import com.klabis.events.application.sync.OrisEventData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -26,15 +18,19 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("OrisEventDetailsReader — event type auto-mapping via Discipline ID")
+@DisplayName("OrisEventDetailsReader — translation of ORIS EventDetails")
 class OrisEventDetailsReaderTest {
+
+    private static final int ORIS_ID = 100;
 
     @Mock
     private OrisApiClient orisApiClient;
@@ -42,124 +38,80 @@ class OrisEventDetailsReaderTest {
     @Mock
     private OrisWebUrls orisWebUrls;
 
-    @Mock
-    private EventTypeRepository eventTypeRepository;
-
-    @Mock
-    private SynchronizationPort synchronizationPort;
-
     private OrisEventDetailsReader reader;
 
     @BeforeEach
     void setUp() {
-        reader = new OrisEventDetailsReader(orisApiClient, orisWebUrls, eventTypeRepository, synchronizationPort);
+        reader = new OrisEventDetailsReader(orisApiClient, orisWebUrls);
     }
 
-    @Nested
-    @DisplayName("read() — auto-mapping")
-    class AutoMapping {
+    @Test
+    @DisplayName("translates the ORIS fields one to one, without applying any Klabis decision")
+    void translatesFields() {
+        EventClass m21 = Mockito.mock(EventClass.class);
+        when(m21.id()).thenReturn("100");
+        when(m21.name()).thenReturn("M21");
+        when(m21.fee()).thenReturn("250");
+        EventClass blank = Mockito.mock(EventClass.class);
+        when(blank.id()).thenReturn("101");
+        when(blank.name()).thenReturn("");
+        when(blank.fee()).thenReturn("n/a");
+        Map<String, EventClass> classes = new LinkedHashMap<>();
+        classes.put("100", m21);
+        classes.put("101", blank);
 
-        @Test
-        @DisplayName("should resolve eventTypeId when ORIS discipline is paired to a discipline assigned to an event type")
-        void shouldResolveEventTypeWhenDisciplineIsPairedAndAssigned() {
-            int orisId = 100;
-            Discipline discipline = new Discipline(3, "SP", "Sprint", "Sprint");
-            DisciplineId disciplineId = DisciplineId.generate();
-            EventTypeId eventTypeId = EventTypeId.generate();
+        EventDetails details = Mockito.mock(EventDetails.class);
+        when(details.name()).thenReturn("Sprint závod");
+        when(details.date()).thenReturn(LocalDate.of(2026, 9, 1));
+        when(details.place()).thenReturn("Brno");
+        when(details.org1()).thenReturn(new Organizer(1, "", "Empty"));
+        when(details.org2()).thenReturn(new Organizer(2, "PRG", "Prague"));
+        when(details.entryDate1()).thenReturn(LocalDate.of(2026, 4, 1).atStartOfDay(ZoneId.of("Europe/Prague")));
+        when(details.entryDate2()).thenReturn(null);
+        when(details.entryDate3()).thenReturn(LocalDate.of(2026, 6, 1).atStartOfDay(ZoneId.of("Europe/Prague")));
+        when(details.discipline()).thenReturn(new Discipline(3, "SP", "Sprint", "Sprint"));
+        when(details.level()).thenReturn(new Level(3, "MČR", "Mistrovství ČR", "Czech Championships"));
+        when(details.currency()).thenReturn("EUR");
+        when(details.classes()).thenReturn(classes);
+        when(orisApiClient.getEventDetails(ORIS_ID)).thenReturn(okResponse(details));
+        when(orisWebUrls.eventUrl(ORIS_ID)).thenReturn("https://oris.example.cz/event/" + ORIS_ID);
 
-            EventDetails details = buildDetailsWithDiscipline("Sprint závod", discipline);
+        OrisEventData data = reader.read(ORIS_ID);
 
-            when(orisApiClient.getEventDetails(orisId)).thenReturn(okResponse(details));
-            when(orisWebUrls.eventUrl(orisId)).thenReturn("https://oris.example.cz/event/" + orisId);
-            when(synchronizationPort.findByExternalReferences(
-                    SyncEntityType.DISCIPLINE, ExternalSystem.ORIS, List.of("3")))
-                    .thenReturn(List.of(new SyncedEntityReference(
-                            new SyncTarget(SyncEntityType.DISCIPLINE, disciplineId.value().toString()),
-                            new ExternalReference(ExternalSystem.ORIS, "3"))));
-            when(eventTypeRepository.findByDisciplineId(disciplineId))
-                    .thenReturn(Optional.of(eventTypeWithId(eventTypeId)));
+        assertThat(data.orisId()).isEqualTo(ORIS_ID);
+        assertThat(data.name()).isEqualTo("Sprint závod");
+        assertThat(data.date()).isEqualTo(LocalDate.of(2026, 9, 1));
+        assertThat(data.place()).isEqualTo("Brno");
+        assertThat(data.websiteUrl()).isEqualTo("https://oris.example.cz/event/" + ORIS_ID);
+        assertThat(data.organizer1Abbreviation()).isEmpty();
+        assertThat(data.organizer2Abbreviation()).isEqualTo("PRG");
+        assertThat(data.entryDate1()).isEqualTo(LocalDate.of(2026, 4, 1));
+        assertThat(data.entryDate2()).isNull();
+        assertThat(data.entryDate3()).isEqualTo(LocalDate.of(2026, 6, 1));
+        assertThat(data.disciplineId()).isEqualTo(3);
+        assertThat(data.levelId()).isEqualTo(3);
+        assertThat(data.levelShortName()).isEqualTo("MČR");
+        assertThat(data.levelName()).isEqualTo("Mistrovství ČR");
+        assertThat(data.currency()).isEqualTo("EUR");
+        assertThat(data.classes()).containsExactly(
+                new OrisEventData.EventClass("100", "M21", "250"),
+                new OrisEventData.EventClass("101", "", "n/a"));
+    }
 
-            OrisEventProjection result = reader.read(orisId);
+    @Test
+    @DisplayName("keeps absent ORIS parts absent")
+    void keepsAbsentPartsAbsent() {
+        EventDetails details = Mockito.mock(EventDetails.class);
+        when(orisApiClient.getEventDetails(ORIS_ID)).thenReturn(okResponse(details));
+        when(orisWebUrls.eventUrl(ORIS_ID)).thenReturn("https://oris.example.cz/event/" + ORIS_ID);
 
-            assertThat(result.resolvedEventTypeId()).isEqualTo(eventTypeId);
-        }
+        OrisEventData data = reader.read(ORIS_ID);
 
-        @Test
-        @DisplayName("should resolve no eventTypeId when ORIS discipline has never been paired")
-        void shouldResolveNoEventTypeWhenDisciplineIsNotPaired() {
-            int orisId = 101;
-            Discipline discipline = new Discipline(99, "X", "Neznámá disciplína", "Unknown Discipline");
-
-            EventDetails details = buildDetailsWithDiscipline("Strange Race", discipline);
-
-            when(orisApiClient.getEventDetails(orisId)).thenReturn(okResponse(details));
-            when(orisWebUrls.eventUrl(orisId)).thenReturn("https://oris.example.cz/event/" + orisId);
-            when(synchronizationPort.findByExternalReferences(
-                    SyncEntityType.DISCIPLINE, ExternalSystem.ORIS, List.of("99")))
-                    .thenReturn(List.of());
-
-            OrisEventProjection result = reader.read(orisId);
-
-            assertThat(result.resolvedEventTypeId()).isNull();
-            Mockito.verifyNoInteractions(eventTypeRepository);
-        }
-
-        @Test
-        @DisplayName("should resolve no eventTypeId when paired discipline is not assigned to any event type")
-        void shouldResolveNoEventTypeWhenPairedDisciplineHasNoEventType() {
-            int orisId = 104;
-            Discipline discipline = new Discipline(5, "LP", "Long", "Long");
-            DisciplineId disciplineId = DisciplineId.generate();
-
-            EventDetails details = buildDetailsWithDiscipline("Long závod", discipline);
-
-            when(orisApiClient.getEventDetails(orisId)).thenReturn(okResponse(details));
-            when(orisWebUrls.eventUrl(orisId)).thenReturn("https://oris.example.cz/event/" + orisId);
-            when(synchronizationPort.findByExternalReferences(
-                    SyncEntityType.DISCIPLINE, ExternalSystem.ORIS, List.of("5")))
-                    .thenReturn(List.of(new SyncedEntityReference(
-                            new SyncTarget(SyncEntityType.DISCIPLINE, disciplineId.value().toString()),
-                            new ExternalReference(ExternalSystem.ORIS, "5"))));
-            when(eventTypeRepository.findByDisciplineId(disciplineId)).thenReturn(Optional.empty());
-
-            OrisEventProjection result = reader.read(orisId);
-
-            assertThat(result.resolvedEventTypeId()).isNull();
-        }
-
-        @Test
-        @DisplayName("should resolve no eventTypeId when ORIS discipline is null")
-        void shouldResolveNoEventTypeWhenDisciplineIsNull() {
-            int orisId = 102;
-            EventDetails details = buildDetailsWithDiscipline("No Discipline Race", null);
-
-            when(orisApiClient.getEventDetails(orisId)).thenReturn(okResponse(details));
-            when(orisWebUrls.eventUrl(orisId)).thenReturn("https://oris.example.cz/event/" + orisId);
-
-            OrisEventProjection result = reader.read(orisId);
-
-            assertThat(result.resolvedEventTypeId()).isNull();
-            Mockito.verifyNoInteractions(eventTypeRepository);
-            Mockito.verifyNoInteractions(synchronizationPort);
-        }
-
-        @Test
-        @DisplayName("should resolve no eventTypeId when ORIS discipline ID is 0 (missing/invalid)")
-        void shouldResolveNoEventTypeWhenDisciplineIdIsZero() {
-            int orisId = 103;
-            Discipline discipline = new Discipline(0, "", "", "");
-
-            EventDetails details = buildDetailsWithDiscipline("No Discipline ID Race", discipline);
-
-            when(orisApiClient.getEventDetails(orisId)).thenReturn(okResponse(details));
-            when(orisWebUrls.eventUrl(orisId)).thenReturn("https://oris.example.cz/event/" + orisId);
-
-            OrisEventProjection result = reader.read(orisId);
-
-            assertThat(result.resolvedEventTypeId()).isNull();
-            Mockito.verifyNoInteractions(eventTypeRepository);
-            Mockito.verifyNoInteractions(synchronizationPort);
-        }
+        assertThat(data.organizer1Abbreviation()).isNull();
+        assertThat(data.organizer2Abbreviation()).isNull();
+        assertThat(data.disciplineId()).isNull();
+        assertThat(data.levelId()).isNull();
+        assertThat(data.classes()).isEmpty();
     }
 
     @Test
@@ -170,27 +122,8 @@ class OrisEventDetailsReaderTest {
         when(orisApiClient.getEventDetails(orisId)).thenReturn(
                 new OrisApiClient.OrisResponse<>(null, "JSON", "OK", null, "getEvent"));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> reader.read(orisId))
+        assertThatThrownBy(() -> reader.read(orisId))
                 .isInstanceOf(EventNotFoundException.class);
-    }
-
-    private EventDetails buildDetailsWithDiscipline(String name, Discipline discipline) {
-        EventDetails details = Mockito.mock(EventDetails.class);
-        Mockito.when(details.name()).thenReturn(name);
-        Mockito.when(details.date()).thenReturn(LocalDate.of(2026, 9, 1));
-        Mockito.when(details.place()).thenReturn("Brno");
-        Mockito.when(details.org1()).thenReturn(new Organizer(1, "OOB", "Orel Brno"));
-        Mockito.lenient().when(details.org2()).thenReturn(null);
-        Mockito.lenient().when(details.entryDate1()).thenReturn(null);
-        Mockito.lenient().when(details.entryDate2()).thenReturn(null);
-        Mockito.lenient().when(details.entryDate3()).thenReturn(null);
-        Mockito.lenient().when(details.classes()).thenReturn(null);
-        Mockito.when(details.discipline()).thenReturn(discipline);
-        return details;
-    }
-
-    private EventType eventTypeWithId(EventTypeId eventTypeId) {
-        return EventType.reconstruct(eventTypeId, "Sprint", "#123456", 1, null, java.util.Set.of());
     }
 
     private OrisApiClient.OrisResponse<EventDetails> okResponse(EventDetails details) {

@@ -145,8 +145,12 @@ class TaggingService implements TaggingPort {
 
     @Transactional(readOnly = true)
     @Override
-    public List<TagView> options(TaggableType type) {
-        return tagsOfType(type).stream().map(TaggingService::toView).toList();
+    public List<TagView> options(TaggableType type, boolean assignableOnly) {
+        Set<TagId> assignable = assignableOnly ? assignableTags(type) : null;
+        return tagsOfType(type).stream()
+                .filter(tag -> assignable == null || assignable.contains(tag.getId()))
+                .map(TaggingService::toView)
+                .toList();
     }
 
     @Transactional(readOnly = true)

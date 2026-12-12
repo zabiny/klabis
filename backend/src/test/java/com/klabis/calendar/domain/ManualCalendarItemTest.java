@@ -37,6 +37,17 @@ class ManualCalendarItemTest {
         }
 
         @Test
+        @DisplayName("should normalize blank description to null")
+        void shouldNormalizeBlankDescriptionToNullOnCreate() {
+            for (String blank : new String[]{"", "   "}) {
+                ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                        "Club Training", blank, LocalDate.of(2026, 6, 15), LocalDate.of(2026, 6, 15)));
+
+                assertThat(item.getDescription()).isNull();
+            }
+        }
+
+        @Test
         @DisplayName("should fail when name is null")
         void shouldFailWhenNameIsNull() {
             var command = new CalendarItem.CreateCalendarItem(
@@ -113,6 +124,20 @@ class ManualCalendarItemTest {
             assertThat(item.getDescription()).isEqualTo("new desc");
             assertThat(item.getStartDate()).isEqualTo(LocalDate.of(2026, 7, 1));
             assertThat(item.getEndDate()).isEqualTo(LocalDate.of(2026, 7, 5));
+        }
+
+        @Test
+        @DisplayName("should normalize blank description to null on update")
+        void shouldNormalizeBlankDescriptionToNullOnUpdate() {
+            ManualCalendarItem item = ManualCalendarItem.create(new CalendarItem.CreateCalendarItem(
+                    "Old", "old desc", LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 1)));
+
+            for (String blank : new String[]{"", "   "}) {
+                item.update(new CalendarItem.UpdateCalendarItem(
+                        "New", blank, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 5)));
+
+                assertThat(item.getDescription()).isNull();
+            }
         }
 
         @Test

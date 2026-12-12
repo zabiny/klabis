@@ -4,6 +4,7 @@ import com.klabis.common.users.PasswordSetupTokenId;
 import com.klabis.common.users.UserId;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,9 +37,10 @@ public interface PasswordSetupTokenRepository {
      * Finds all active (unused and not expired) tokens for a user.
      *
      * @param userId the user ID
+     * @param now    the moment against which expiry is evaluated
      * @return list of active tokens for the user
      */
-    List<PasswordSetupToken> findActiveTokensForUser(UserId userId);
+    List<PasswordSetupToken> findActiveTokensForUser(UserId userId, Instant now);
 
     /**
      * Invalidates all tokens for a user by marking them as expired.
@@ -55,9 +57,10 @@ public interface PasswordSetupTokenRepository {
      *
      * <p>This is called by the scheduled cleanup job to remove old tokens.
      *
+     * @param now the moment against which expiry is evaluated
      * @return the number of tokens deleted
      */
-    int deleteExpiredTokens();
+    int deleteExpiredTokens(Instant now);
 
     /**
      * Finds a token by its ID.

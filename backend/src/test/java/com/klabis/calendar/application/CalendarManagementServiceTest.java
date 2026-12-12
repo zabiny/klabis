@@ -1,15 +1,15 @@
 package com.klabis.calendar.application;
 
 import com.klabis.calendar.CalendarItemId;
-import com.klabis.calendar.CalendarItemKind;
 import com.klabis.calendar.CalendarItemTestDataBuilder;
 import com.klabis.calendar.domain.*;
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.common.tagging.TagId;
-import com.klabis.common.users.UserId;
 import com.klabis.common.tagging.TagView;
 import com.klabis.common.tagging.TaggableRef;
 import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
+import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventScheduleQuery;
 import com.klabis.members.MemberId;
@@ -24,21 +24,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CalendarManagementService Unit Tests")
@@ -74,9 +66,51 @@ class CalendarManagementServiceTest {
                     .startDate(startDate)
                     .endDate(endDate)
                     .sort(Sort.unsorted())
-                    .sections(EnumSet.allOf(CalendarSection.class))
                     .viewer(viewer)
                     .viewerMember(viewerMember);
+        }
+
+        private CalendarItemsQueryBuilder onlyGroupsQuery() {
+            return query().mySchedule(false).otherItems(false);
+        }
+
+        @Test
+        @DisplayName("should default missing bounds to the current month")
+        @FixedApplicationClock("2026-02-17T10:00:00Z")
+        void shouldDefaultMissingBoundsToCurrentMonth() {
+            when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
+
+            testedSubject.listCalendarItems(query().startDate(null).endDate(null).build());
+
+            verify(calendarRepository).findByFilter(
+                    eq(CalendarFilter.dateRange(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28))), any());
+        }
+
+        @Test
+        @DisplayName("should query no section when all flags are false")
+        void shouldQueryNoSectionWhenAllFlagsFalse() {
+            when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
+            when(taggingPort.tagsFollowedBy(viewer)).thenReturn(Set.of());
+            when(eventScheduleQuery.findEventIdsForMemberSchedule(viewerMember, startDate, endDate))
+                    .thenReturn(Set.of());
+
+            testedSubject.listCalendarItems(query().mySchedule(false).myGroups(false).otherItems(false).build());
+
+            ArgumentCaptor<CalendarFilter> captor = ArgumentCaptor.forClass(CalendarFilter.class);
+            verify(calendarRepository).findByFilter(captor.capture(), any());
+            assertThat(captor.getValue().sections()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("should not let mySchedule=true narrow the other sections")
+        void shouldNotNarrowWhenMyScheduleTrue() {
+            when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
+
+            testedSubject.listCalendarItems(query().mySchedule(true).build());
+
+            ArgumentCaptor<CalendarFilter> captor = ArgumentCaptor.forClass(CalendarFilter.class);
+            verify(calendarRepository).findByFilter(captor.capture(), any());
+            assertThat(captor.getValue().sections()).containsExactlyInAnyOrder(CalendarSection.values());
         }
 
         @Test
@@ -170,7 +204,7 @@ class CalendarManagementServiceTest {
                     .thenReturn(Set.of(taggedItem.value()));
             when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
 
-            testedSubject.listCalendarItems(query().sections(EnumSet.of(CalendarSection.MY_GROUPS)).build());
+            testedSubject.listCalendarItems(onlyGroupsQuery().build());
 
             CalendarFilter expected = CalendarFilterBuilder.builder()
                     .startDate(startDate).endDate(endDate)
@@ -194,7 +228,7 @@ class CalendarManagementServiceTest {
             when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
 
             testedSubject.listCalendarItems(
-                    query().viewerMember(null).sections(EnumSet.of(CalendarSection.MY_GROUPS)).build());
+                    onlyGroupsQuery().viewerMember(null).build());
 
             verifyNoInteractions(eventScheduleQuery);
             ArgumentCaptor<CalendarFilter> captor = ArgumentCaptor.forClass(CalendarFilter.class);
@@ -211,7 +245,7 @@ class CalendarManagementServiceTest {
                     .thenReturn(Set.of());
             when(calendarRepository.findByFilter(any(), any())).thenReturn(List.of());
 
-            testedSubject.listCalendarItems(query().sections(EnumSet.of(CalendarSection.OTHER)).build());
+            testedSubject.listCalendarItems(query().mySchedule(false).myGroups(false).build());
 
             verify(taggingPort, never()).objectsTaggedWithAny(any(), any());
         }

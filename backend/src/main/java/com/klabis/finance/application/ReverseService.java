@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Service
 class ReverseService implements ReversePort {
@@ -25,8 +26,9 @@ class ReverseService implements ReversePort {
     public Transaction reverse(ReverseCommand command) {
         MemberAccount account = memberAccountRepository.findById(command.memberId())
                 .orElseThrow(() -> new MemberAccountNotFoundException(command.memberId()));
+        LocalDate occurredAt = command.occurredAt() != null ? command.occurredAt() : LocalDate.now(clock);
         Transaction reversal = account.reverse(command.transactionId(), command.note(),
-                command.occurredAt(), Instant.now(clock), command.recordedBy());
+                occurredAt, Instant.now(clock), command.recordedBy());
         memberAccountRepository.save(account);
         return reversal;
     }

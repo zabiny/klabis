@@ -7,14 +7,11 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.Scheduled;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests {@link DisciplinesProperties} defaults/overrides and confirms
- * {@link DisciplineDiscoveryJob#discoverNewDisciplines()} is scheduled off the same
- * property key — independent of
+ * Tests {@link DisciplinesProperties} defaults/overrides, independent of
  * {@code com.klabis.sync.application.SyncProperties}'s own {@code scan-cron}/
  * {@code due-scan-interval}.
  * <p>
@@ -57,22 +54,6 @@ class DisciplinesPropertiesTest {
                     .withPropertyValues("klabis.disciplines.discovery-cron=0 15 4 * * *")
                     .run(context ->
                             assertThat(context.getBean(DisciplinesProperties.class).getDiscoveryCron()).isEqualTo("0 15 4 * * *"));
-        }
-    }
-
-    @Nested
-    @DisplayName("DisciplineDiscoveryJob scheduling wiring")
-    class ScheduleWiring {
-
-        @Test
-        @DisplayName("discoverNewDisciplines is scheduled off klabis.disciplines.discovery-cron, not klabis.sync's cron properties")
-        void scheduledOffOwnCronProperty() throws NoSuchMethodException {
-            Scheduled scheduled = DisciplineDiscoveryJob.class
-                    .getDeclaredMethod("discoverNewDisciplines")
-                    .getAnnotation(Scheduled.class);
-
-            assertThat(scheduled).isNotNull();
-            assertThat(scheduled.cron()).isEqualTo("${klabis.disciplines.discovery-cron}");
         }
     }
 }

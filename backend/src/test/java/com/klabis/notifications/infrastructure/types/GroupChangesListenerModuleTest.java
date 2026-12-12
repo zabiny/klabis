@@ -11,7 +11,7 @@ import com.klabis.groups.freegroup.FreeGroupMembershipChangedEvent;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.notifications.PushNotifications;
+import com.klabis.notifications.application.PushNotifications;
 import com.klabis.notifications.TestNotificationConfiguration;
 import com.klabis.notifications.domain.GroupChangeNotification;
 import com.klabis.notifications.domain.NotificationFilter;

@@ -121,9 +121,7 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
     void shouldReturn409WhenMemberIsLastGroupOwner() throws Exception {
         UUID memberId = UUID.randomUUID();
         List<OwnedGroup> groups = List.of(
-                new OwnedGroup("cccccccc-cccc-cccc-cccc-cccccccccccc", "Trail Runners", "FREE",
-                        URI.create("http://localhost/api/groups/cccccccc-cccc-cccc-cccc-cccccccccccc"))
-        );
+                new OwnedGroup("cccccccc-cccc-cccc-cccc-cccccccccccc", "Trail Runners", "FREE"));
 
         when(managementService.suspendMember(eq(new MemberId(memberId)), any(Member.SuspendMembership.class), any()))
                 .thenThrow(new SuspensionBlockedException(groups, null, List.of()));
@@ -142,6 +140,30 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$.groups.affectedGroups[0].groupLink").value(
                         "http://localhost/api/groups/cccccccc-cccc-cccc-cccc-cccccccccccc"))
                 .andExpect(jsonPath("$.debt").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("should link each affected group to the resource of its group type")
+    @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
+    void shouldLinkAffectedGroupsByGroupType() throws Exception {
+        UUID memberId = UUID.randomUUID();
+        List<OwnedGroup> groups = List.of(
+                new OwnedGroup("dddddddd-dddd-dddd-dddd-dddddddddddd", "Žáci", "TRAINING"),
+                new OwnedGroup("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", "Novákovi", "LEGAL_GUARDIAN"));
+
+        when(managementService.suspendMember(eq(new MemberId(memberId)), any(Member.SuspendMembership.class), any()))
+                .thenThrow(new SuspensionBlockedException(groups, null, List.of()));
+
+        mockMvc.perform(postMemberIdSuspend(memberId).content("""
+                        {
+                            "reason": "ODHLASKA"
+                        }
+                        """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.groups.affectedGroups[0].groupLink").value(
+                        "http://localhost/api/training-groups/dddddddd-dddd-dddd-dddd-dddddddddddd"))
+                .andExpect(jsonPath("$.groups.affectedGroups[1].groupLink").value(
+                        "http://localhost/api/legal-guardian-groups/eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"));
     }
 
     @Test
@@ -218,8 +240,7 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
         UUID minorId = UUID.randomUUID();
         var debt = new MemberFinancialStatePort.MemberFinancialSnapshot(
                 new MemberId(minorId), new MonetaryAmount(new BigDecimal("-100"), "CZK"), true);
-        var freeGroup = new OwnedGroup("cccccccc-cccc-cccc-cccc-cccccccccccc", "Kids", "FREE",
-                URI.create("http://localhost/api/groups/cccccccc-cccc-cccc-cccc-cccccccccccc"));
+        var freeGroup = new OwnedGroup("cccccccc-cccc-cccc-cccc-cccccccccccc", "Kids", "FREE");
         when(managementService.suspendMember(eq(new MemberId(memberId)), any(Member.SuspendMembership.class), any()))
                 .thenThrow(new SuspensionBlockedException(List.of(), null, List.of(
                         new SuspensionBlockedException.DependentBlockers(new MemberId(minorId), "Anna Smith",

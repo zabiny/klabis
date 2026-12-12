@@ -137,4 +137,4 @@ The `## Purpose` section should describe **what the feature does for users**, no
 
 ## Workflow
 
-Create and change specs only through the OpenSpec skills (`openspec-propose`, `openspec-continue-change`, `openspec-sync-specs`, `openspec-archive-change`, …) — never edit `openspec/specs/` by hand.
+Never edit `openspec/specs/` by hand; the OpenSpec skills do it (root `CLAUDE.md` → OpenSpec Workflow).

@@ -1,6 +1,7 @@
 package com.klabis.members.infrastructure.restapi;
 
 import com.klabis.members.application.ManagementPort;
+import com.klabis.members.application.MemberViewPort;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncPairing;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,9 @@ abstract class MemberApiTestBase {
 
     @Autowired
     ManagementPort managementService;
+
+    @Autowired
+    MemberViewPort memberViewPort;
 
     @Autowired
     SyncPairingLookup pairingLookup;

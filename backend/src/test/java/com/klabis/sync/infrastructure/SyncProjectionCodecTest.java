@@ -2,6 +2,7 @@ package com.klabis.sync.infrastructure;
 
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncProjection;
+import com.klabis.sync.domain.SyncTransient;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -17,6 +18,32 @@ class SyncProjectionCodecTest {
         public SyncEntityType entityType() {
             return SyncEntityType.EVENT;
         }
+    }
+
+    private record TransientProjection(String name, @SyncTransient String carried) implements SyncProjection {
+        @Override
+        public SyncEntityType entityType() {
+            return SyncEntityType.EVENT;
+        }
+    }
+
+    @Test
+    void syncTransientComponent_isLeftOutOfCanonicalJsonAndHash() {
+        var withCarried = new TransientProjection("Sprint", "x");
+        var withoutCarried = new TransientProjection("Sprint", null);
+
+        assertThat(SyncProjectionCodec.toCanonicalJson(withCarried)).isEqualTo("{\"name\":\"Sprint\"}");
+        assertThat(SyncProjectionCodec.toFieldMap(withCarried)).containsOnlyKeys("name");
+        assertThat(SyncProjectionCodec.hash(withCarried)).isEqualTo(SyncProjectionCodec.hash(withoutCarried));
+    }
+
+    @Test
+    void syncTransientComponent_isNotReadBackFromJson() {
+        TransientProjection restored = SyncProjectionCodec.fromCanonicalJson(
+                "{\"name\":\"Sprint\",\"carried\":\"x\"}", TransientProjection.class);
+
+        assertThat(restored.name()).isEqualTo("Sprint");
+        assertThat(restored.carried()).isNull();
     }
 
     @Test

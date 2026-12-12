@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.springframework.security.access.AccessDeniedException;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
@@ -23,6 +24,8 @@ import java.util.UUID;
 import static com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -98,5 +101,16 @@ class TransportListServiceTest {
 
         assertThat(service.getTransportList(event.getId()).rows())
                 .containsExactly(new TransportList.Row("Jan", "Adam", null));
+    }
+
+    @Test
+    @DisplayName("is refused when the event does not offer shared transport")
+    void refusedWithoutOffer() {
+        Event event = EventTestDataBuilder.anEvent().withSharedTransportEnabled(false).buildPublished();
+        when(eventManagement.getEvent(event.getId(), false)).thenReturn(event);
+
+        assertThatThrownBy(() -> service.getTransportList(event.getId()))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(members);
     }
 }

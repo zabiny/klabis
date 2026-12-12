@@ -20,6 +20,7 @@ import com.klabis.events.application.EventNotFoundException;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.MemberRegistrationBlockedException;
 import com.klabis.events.application.MemberRegistrationSanctionPort;
+import com.klabis.events.application.RegistrationList;
 import com.klabis.events.domain.*;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
@@ -77,7 +78,10 @@ class EventRegistrationControllerTest {
 
     @org.junit.jupiter.api.BeforeEach
     void stubPairingNoneByDefault() {
+        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagementServiceMock);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
+        com.klabis.events.RegistrationReadStubs.delegateToStubbedEventAndMembers(registrationServiceMock,
+                eventManagementServiceMock, membersMock);
     }
 
     private static final String MEMBER_1_ID = "11111111-1111-1111-1111-111111111111";
@@ -1066,75 +1070,26 @@ class EventRegistrationControllerTest {
     @DisplayName("GET /api/events/{id}/registrations — sort parameter (N10)")
     class RegistrationSortTests {
 
-        private static final String COORDINATOR_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc";
-        private static final String REGULAR_MEMBER_ID = "aaaaaaa1-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-
-        private Event buildEventWithRegistrations(MemberId coordinatorId, List<EventRegistration> registrations) {
-            return buildEventWithRegistrations(coordinatorId, registrations, List.of());
-        }
-
-        private Event buildEventWithRegistrations(MemberId coordinatorId, List<EventRegistration> registrations, List<EventCategory> categories) {
+        @Test
+        @DisplayName("passes the sort parameter to the port and keeps the order it returns")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID)
+        void passesSortToPortAndKeepsItsOrder() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId member1Id = new MemberId(UUID.randomUUID());
+            MemberId member2Id = new MemberId(UUID.randomUUID());
             Event event = EventTestDataBuilder.anEvent()
                     .withDate(LocalDate.now().minusDays(5))
-                    .withCoordinator(coordinatorId)
-                    .withCategories(categories)
-                    .addRegistrations(registrations)
+                    .addRegistrations(List.of(
+                            aRegistration(member1Id, SiCardNumber.of("1234")),
+                            aRegistration(member2Id, SiCardNumber.of("5678"))))
                     .build();
             event.publish();
             event.finish();
-            return event;
-        }
-
-        @Test
-        @DisplayName("no sort parameter → default registrationTime ASC (first registered appears first)")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void defaultSortIsRegistrationTimeAsc() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId member1Id = new MemberId(UUID.randomUUID());
-            MemberId member2Id = new MemberId(UUID.randomUUID());
-            Instant earlier = Instant.now().minus(10, ChronoUnit.MINUTES);
-            Instant later = Instant.now();
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistration(member2Id, SiCardNumber.of("5678"), later),
-                    aRegistration(member1Id, SiCardNumber.of("1234"), earlier)
-            );
-            Event event = buildEventWithRegistrations(new MemberId(UUID.fromString(COORDINATOR_ID)), registrations);
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
-                    member1Id, new MemberDto(member1Id.value(), "Alice", "Zeta", "alice@example.com", null, LocalDateTime.now(), null),
-                    member2Id, new MemberDto(member2Id.value(), "Bob", "Alpha", "bob@example.com", null, LocalDateTime.now(), null)
-            ));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations", eventId)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("Alice"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].firstName").value("Bob"));
-        }
-
-        @Test
-        @DisplayName("sort=firstName → results ordered by first name ascending")
-        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID)
-        void sortByFirstName() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId member1Id = new MemberId(UUID.randomUUID());
-            MemberId member2Id = new MemberId(UUID.randomUUID());
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistration(member1Id, SiCardNumber.of("1234"), Instant.now().minus(5, ChronoUnit.MINUTES)),
-                    aRegistration(member2Id, SiCardNumber.of("5678"))
-            );
-            Event event = buildEventWithRegistrations(new MemberId(UUID.fromString(COORDINATOR_ID)), registrations);
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
+            Map<MemberId, MemberDto> memberIndex = Map.of(
                     member1Id, new MemberDto(member1Id.value(), "Zdeněk", "Smith", "z@example.com", null, LocalDateTime.now(), null),
-                    member2Id, new MemberDto(member2Id.value(), "Adam", "Jones", "a@example.com", null, LocalDateTime.now(), null)
-            ));
+                    member2Id, new MemberDto(member2Id.value(), "Adam", "Jones", "a@example.com", null, LocalDateTime.now(), null));
+            doReturn(new RegistrationList(event, List.of(event.getRegistrations().get(1), event.getRegistrations().get(0)), memberIndex))
+                    .when(registrationServiceMock).listRegistrations(new EventId(eventId), "firstName");
 
             mockMvc.perform(
                             get("/api/events/{eventId}/registrations", eventId)
@@ -1144,165 +1099,6 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("Adam"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[1].firstName").value("Zdeněk"));
-        }
-
-        @Test
-        @DisplayName("sort=lastName → results ordered by last name ascending")
-        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID)
-        void sortByLastName() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId member1Id = new MemberId(UUID.randomUUID());
-            MemberId member2Id = new MemberId(UUID.randomUUID());
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistration(member1Id, SiCardNumber.of("1234"), Instant.now().minus(5, ChronoUnit.MINUTES)),
-                    aRegistration(member2Id, SiCardNumber.of("5678"))
-            );
-            Event event = buildEventWithRegistrations(new MemberId(UUID.fromString(COORDINATOR_ID)), registrations);
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
-                    member1Id, new MemberDto(member1Id.value(), "John", "Žák", "j@example.com", null, LocalDateTime.now(), null),
-                    member2Id, new MemberDto(member2Id.value(), "Jane", "Beneš", "ja@example.com", null, LocalDateTime.now(), null)
-            ));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations", eventId)
-                                    .param("sort", "lastName")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].lastName").value("Beneš"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].lastName").value("Žák"));
-        }
-
-        @Test
-        @DisplayName("sort=category → results ordered by category ascending")
-        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID)
-        void sortByCategory() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId member1Id = new MemberId(UUID.randomUUID());
-            MemberId member2Id = new MemberId(UUID.randomUUID());
-            EventCategory w21 = EventCategory.create("W21");
-            EventCategory m21 = EventCategory.create("M21");
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistration(member1Id, SiCardNumber.of("1234"), w21.id(), Instant.now().minus(5, ChronoUnit.MINUTES)),
-                    aRegistration(member2Id, SiCardNumber.of("5678"), m21.id())
-            );
-            Event event = buildEventWithRegistrations(new MemberId(UUID.fromString(COORDINATOR_ID)), registrations, List.of(w21, m21));
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
-                    member1Id, new MemberDto(member1Id.value(), "Alice", "Smith", "a@example.com", null, LocalDateTime.now(), null),
-                    member2Id, new MemberDto(member2Id.value(), "Bob", "Jones", "b@example.com", null, LocalDateTime.now(), null)
-            ));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations", eventId)
-                                    .param("sort", "category")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].category.name").value("M21"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].category.name").value("W21"));
-        }
-
-        @Test
-        @DisplayName("sort=registrationTime as authorized user (EVENTS:REGISTER_MEMBER) → ordered by registrationTime ascending")
-        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void sortByRegistrationTimeAsAuthorizedUser() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId member1Id = new MemberId(UUID.randomUUID());
-            MemberId member2Id = new MemberId(UUID.randomUUID());
-            Instant earlier = Instant.now().minus(10, ChronoUnit.MINUTES);
-            Instant later = Instant.now();
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistration(member2Id, SiCardNumber.of("5678"), later),
-                    aRegistration(member1Id, SiCardNumber.of("1234"), earlier)
-            );
-            Event event = buildEventWithRegistrations(new MemberId(UUID.fromString(COORDINATOR_ID)), registrations);
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
-                    member1Id, new MemberDto(member1Id.value(), "Alice", "Smith", "a@example.com", null, LocalDateTime.now(), null),
-                    member2Id, new MemberDto(member2Id.value(), "Bob", "Jones", "b@example.com", null, LocalDateTime.now(), null)
-            ));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations", eventId)
-                                    .param("sort", "registrationTime")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("Alice"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].firstName").value("Bob"));
-        }
-
-        @Test
-        @DisplayName("sort=registrationTime as unauthorized member → silently falls back to default sort (registrationTime ASC)")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = REGULAR_MEMBER_ID)
-        void sortByRegistrationTimeAsUnauthorizedMemberFallsBackToDefault() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId member1Id = new MemberId(UUID.randomUUID());
-            MemberId member2Id = new MemberId(UUID.randomUUID());
-            Instant earlier = Instant.now().minus(10, ChronoUnit.MINUTES);
-            Instant later = Instant.now();
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistration(member2Id, SiCardNumber.of("5678"), later),
-                    aRegistration(member1Id, SiCardNumber.of("1234"), earlier)
-            );
-            Event event = buildEventWithRegistrations(new MemberId(UUID.fromString(COORDINATOR_ID)), registrations);
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
-                    member1Id, new MemberDto(member1Id.value(), "Alice", "Smith", "a@example.com", null, LocalDateTime.now(), null),
-                    member2Id, new MemberDto(member2Id.value(), "Bob", "Jones", "b@example.com", null, LocalDateTime.now(), null)
-            ));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations", eventId)
-                                    .param("sort", "registrationTime")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    // falls back to default registrationTime ASC — Alice registered earlier appears first
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("Alice"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].firstName").value("Bob"));
-        }
-
-        @Test
-        @DisplayName("unknown sort field → silently falls back to default sort (registrationTime ASC), no 400/403")
-        @WithKlabisMockUser(memberId = REGULAR_MEMBER_ID)
-        void unknownSortFieldFallsBackToDefault() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId member1Id = new MemberId(UUID.randomUUID());
-            MemberId member2Id = new MemberId(UUID.randomUUID());
-            Instant earlier = Instant.now().minus(10, ChronoUnit.MINUTES);
-            Instant later = Instant.now();
-
-            List<EventRegistration> registrations = List.of(
-                    aRegistration(member2Id, SiCardNumber.of("5678"), later),
-                    aRegistration(member1Id, SiCardNumber.of("1234"), earlier)
-            );
-            Event event = buildEventWithRegistrations(new MemberId(UUID.fromString(COORDINATOR_ID)), registrations);
-
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
-                    member1Id, new MemberDto(member1Id.value(), "Alice", "Smith", "a@example.com", null, LocalDateTime.now(), null),
-                    member2Id, new MemberDto(member2Id.value(), "Bob", "Jones", "b@example.com", null, LocalDateTime.now(), null)
-            ));
-
-            mockMvc.perform(
-                            get("/api/events/{eventId}/registrations", eventId)
-                                    .param("sort", "unknownField")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                    )
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].firstName").value("Alice"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].firstName").value("Bob"));
         }
     }
 
@@ -1464,7 +1260,7 @@ class EventRegistrationControllerTest {
                     .build();
             activeEvent.publish();
 
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), true)).thenReturn(activeEvent);
+            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(activeEvent);
             when(membersMock.findById(targetMemberId)).thenReturn(Optional.of(
                     new MemberDto(targetMemberId.value(), "Jane", "Smith", "jane@example.com", null, LocalDateTime.now(), null)));
 
@@ -1490,7 +1286,7 @@ class EventRegistrationControllerTest {
                     .build();
             activeEvent.publish();
 
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), true)).thenReturn(activeEvent);
+            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(activeEvent);
             when(membersMock.findById(targetMemberId)).thenReturn(Optional.of(
                     new MemberDto(targetMemberId.value(), "Jane", "Smith", "jane@example.com", null, LocalDateTime.now(), null)));
 
@@ -1787,13 +1583,14 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("new=true for different memberId (not the principal) returns 403")
-        @WithKlabisMockUser(memberId = "22222222-2222-2222-2222-222222222222")
-        void shouldReturn403WhenPrincipalDiffersFromMemberId() throws Exception {
-            UUID eventId = UUID.randomUUID();
+        @DisplayName("new=true returns 403 when the application denies the defaults")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = OTHER_MEMBER_ID)
+        void shouldReturn403WhenApplicationDeniesDefaults() throws Exception {
+            doThrow(new org.springframework.security.access.AccessDeniedException("denied"))
+                    .when(registrationServiceMock).registrationDefaults(any(), any());
 
             mockMvc.perform(
-                            get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
+                            get("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
                                     .param("newRegistration", "true")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
@@ -2532,23 +2329,6 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("event coordinator is denied registration defaults of a member: the SI card and name are not theirs to read")
-        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
-        void shouldDenyDefaultsToCoordinator() throws Exception {
-            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
-            MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
-            Event event = EventTestDataBuilder.anEventWithId(new EventId(eventId)).withDate(LocalDate.now().plusDays(30)).build();
-            event.publish();
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            stubMember(memberId, "777888");
-
-            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                            .param("newRegistration", "true")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("a member gets their own registration defaults with the register template")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void shouldGetOwnDefaultsWithRegisterTemplate() throws Exception {
@@ -2567,7 +2347,7 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("a member's own row in the registrations list hides registrationTime and missingInOris and does not change the sort")
+        @DisplayName("a member's own row in the registrations list hides registrationTime and missingInOris")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void shouldHideEventWideFieldsOnOwnRowOfList() throws Exception {
             UUID eventId = UUID.randomUUID();
@@ -2577,14 +2357,15 @@ class EventRegistrationControllerTest {
             EventRegistration ownMissing = EventRegistration.reconstruct(UUID.randomUUID(), Instant.now(),
                     EventRegistrationCreateEventRegistrationBuilder.builder().memberId(ownId)
                             .siCardNumber(SiCardNumber.of("123456")).build(), true);
+            EventRegistration other = aRegistration(otherId, SiCardNumber.of("5678"), earlier);
             Event event = EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30))
-                    .addRegistrations(List.of(ownMissing, aRegistration(otherId, SiCardNumber.of("5678"), earlier)))
+                    .addRegistrations(List.of(ownMissing, other))
                     .build();
             event.publish();
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
-            when(membersMock.findByIds(any())).thenReturn(Map.of(
+            doReturn(new RegistrationList(event, List.of(other, ownMissing), Map.of(
                     ownId, new MemberDto(ownId.value(), "Own", "Member", "o@example.com", null, LocalDateTime.now(), null),
-                    otherId, new MemberDto(otherId.value(), "Other", "Member", "x@example.com", null, LocalDateTime.now(), null)));
+                    otherId, new MemberDto(otherId.value(), "Other", "Member", "x@example.com", null, LocalDateTime.now(), null))))
+                    .when(registrationServiceMock).listRegistrations(new EventId(eventId), "registrationTime");
 
             mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
                             .param("sort", "registrationTime")
@@ -2888,8 +2669,6 @@ class EventRegistrationControllerTest {
         void templateDoesNotRequireReasonFromMember() throws Exception {
             UUID eventId = UUID.randomUUID();
             stubRegistration(eventId, new MemberId(UUID.fromString(MEMBER_1_ID)));
-            when(eventManagementServiceMock.getEvent(new EventId(eventId), true))
-                    .thenReturn(eventWithRegistrationOf(eventId, new MemberId(UUID.fromString(MEMBER_1_ID))));
 
             mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))

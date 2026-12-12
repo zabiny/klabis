@@ -71,8 +71,9 @@ Ignoruj cokoli v těchto package, kromě explicitně uvedených výjimek výše:
 - `members/application/` — RegistrationService, ManagementService (až na zmínku v rámci konvencí)
 - `members/infrastructure/restapi/` — MemberController atd. (slouží jen jako příklad)
 - `members/infrastructure/jdbc/` — MemberMemento (slouží jen jako příklad)
-- `members/infrastructure/listeners/` — BirthNumberAuditService a podobné
-- `members/infrastructure/bootstrap/` — MembersDataBootstrap (až na zmínku jako příklad bootstrapu)
+- `members/infrastructure/listeners/` — tenké listenery (jedno volání portu) a BirthNumberAuditPort/Service/Log s JDBC adaptérem
+- `<module>/application/bootstrap/` — MembersDataBootstrap a další (až na zmínku jako příklad bootstrapu)
+- `<module>/application/sync/` — `*Synchronization`, sekundární porty `Oris*Source` (čtečky v `infrastructure/orissync/`, `@SyncTransient`)
 - `events/`, `calendar/`, `groups/`, `oris/` — celé moduly jsou byznys
 - Jednotlivá business specs v `openspec/specs/`
 

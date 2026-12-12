@@ -189,6 +189,38 @@ class MemberFeeHistoryServiceTest {
     }
 
     @Nested
+    @DisplayName("getFeeSummary()")
+    class GetFeeSummary {
+
+        @Test
+        @DisplayName("should resolve the year of the active campaign and return the member's level in it")
+        void shouldUseActiveCampaignYear() {
+            FeeSelectionCampaign publication = buildOpenPublication(YEAR);
+            org.mockito.Mockito.when(publicationRepository.findAll()).thenReturn(List.of(publication));
+            org.mockito.Mockito.when(publicationRepository.findByYear(YEAR)).thenReturn(Optional.of(publication));
+            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR)).thenReturn(Optional.of(
+                    buildGroupWithMember(GROUP_ID, YEAR, MEMBER_ID, LocalDate.of(YEAR, 1, 15),
+                            AssignmentSource.MEMBER_CHOICE)));
+
+            MemberFeeHistoryPort.FeeSummary summary = service.getFeeSummary(MEMBER_ID);
+
+            assertThat(summary.year()).isEqualTo(YEAR);
+            assertThat(summary.level().groupId()).isEqualTo(GROUP_ID);
+            assertThat(summary.level().votingOpen()).isTrue();
+        }
+
+        @Test
+        @DisplayName("should throw FeeSelectionCampaignNotFoundException when no campaign is active")
+        void shouldThrowWithoutActiveCampaign() {
+            org.mockito.Mockito.when(publicationRepository.findAll())
+                    .thenReturn(List.of(buildClosedPublication(YEAR)));
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getFeeSummary(MEMBER_ID))
+                    .isInstanceOf(FeeSelectionCampaignNotFoundException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("getLevelHistory()")
     class GetLevelHistory {
 

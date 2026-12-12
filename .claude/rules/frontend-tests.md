@@ -7,7 +7,7 @@ paths:
 
 # Frontend unit and page tests (Vitest)
 
-Running them (test-runner agent only) and Vitest configuration: `frontend/CLAUDE.md` → Testing.
+Running them and Vitest configuration: `frontend/CLAUDE.md` → Testing.
 
 **Test levels** (same taxonomy as backend `backend-patterns` → `testing-guide.md`). Each behaviour is tested **once, at the lowest level that can verify it**.
 

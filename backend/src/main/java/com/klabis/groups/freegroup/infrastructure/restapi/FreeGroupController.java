@@ -1,9 +1,6 @@
 package com.klabis.groups.freegroup.infrastructure.restapi;
 
 import org.jspecify.annotations.Nullable;
-import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
-import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.security.KlabisJwtAuthenticationToken;
 import com.klabis.common.users.ActingUser;
@@ -13,7 +10,9 @@ import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
 import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.application.FreeGroupDetail;
 import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
+import com.klabis.groups.freegroup.application.FreeGroupViewPort;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.Invitation;
 import com.klabis.groups.freegroup.domain.InvitationId;
@@ -61,14 +60,14 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 class FreeGroupController implements GroupsApi {
 
     private final FreeGroupManagementPort membersGroupManagementService;
-    private final AuthorizationEvaluator authorizationEvaluator;
+    private final FreeGroupViewPort groupViews;
     private final Members members;
 
     FreeGroupController(FreeGroupManagementPort membersGroupManagementService,
-                        AuthorizationEvaluator authorizationEvaluator,
+                        FreeGroupViewPort groupViews,
                         Members members) {
         this.membersGroupManagementService = membersGroupManagementService;
-        this.authorizationEvaluator = authorizationEvaluator;
+        this.groupViews = groupViews;
         this.members = members;
     }
 
@@ -99,20 +98,13 @@ class FreeGroupController implements GroupsApi {
     @Override
     public ResponseEntity<GroupResponse> getGroup(UUID id, @ActingUser CurrentUserData currentUser) {
 
-        FreeGroupId groupId = new FreeGroupId(id);
-        FreeGroup group = membersGroupManagementService.getGroup(groupId);
-
-        boolean isOwner = authorizationEvaluator.has(Authority.GROUPS_OWNER, TargetRef.group(id));
-        boolean isMember = currentUser.isMemberOf(group::hasMember);
-        if (!isOwner && !isMember && !authorizationEvaluator.has(Authority.MEMBERS_MANAGE)) {
-            throw new InsufficientAuthorityException(
-                    "Free group ownership or membership, or MEMBERS:MANAGE permission required");
-        }
+        FreeGroupDetail detail = groupViews.getGroupDetail(new FreeGroupId(id), currentUser.memberId());
+        FreeGroup group = detail.group();
 
         HalResponseContext.setDomain(group);
         HalResponseContext.setDeferredContext(FreeGroupItemContext.class,
-                () -> new FreeGroupItemContext(group, isOwner));
-        return ResponseEntity.ok(toGroupResponse(group, pendingInvitationsVisibleTo(group, currentUser)));
+                () -> new FreeGroupItemContext(group, detail.viewerIsOwner()));
+        return ResponseEntity.ok(toGroupResponse(group, detail.pendingInvitations()));
     }
 
     @Override
@@ -199,14 +191,6 @@ class FreeGroupController implements GroupsApi {
         membersGroupManagementService.rejectInvitation(groupId, invId, actingMember,
                 request != null ? request.reason() : null);
         return ResponseEntity.noContent().build();
-    }
-
-    private List<Invitation> pendingInvitationsVisibleTo(FreeGroup group, CurrentUserData currentUser) {
-        MemberId viewer = currentUser.memberId();
-        if (viewer == null || !authorizationEvaluator.has(Authority.GROUPS_INVITATIONS, TargetRef.group(group.getId().uuid()))) {
-            return List.of();
-        }
-        return group.pendingInvitationsVisibleTo(viewer);
     }
 
     private GroupResponse toGroupResponse(FreeGroup group, List<Invitation> pendingInvitations) {

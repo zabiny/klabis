@@ -106,7 +106,7 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 - MDC logging (`RequestLoggingFilter`)
 - `PerKeyRateLimiter`
 
-**Zdroj:** `backend/src/main/java/com/klabis/common/bootstrap/`, `common/logging/`, `common/ratelimit/`
+**Zdroj:** `backend/src/main/java/com/klabis/common/bootstrap/` (implementace v `<module>/application/bootstrap/`), `common/logging/`, `common/ratelimit/`
 
 ### `10-testing.html` — Testování
 - Pyramidový přehled (odkaz na docs/testing-pyramid.md)

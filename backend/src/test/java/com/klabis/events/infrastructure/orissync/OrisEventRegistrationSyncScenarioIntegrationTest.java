@@ -10,6 +10,7 @@ import com.klabis.TestApplicationConfiguration;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventRegistrationPort;
+import com.klabis.events.application.OrisEventRegistrationDiscoveryPort;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventCreateEventFromOrisBuilder;
 import com.klabis.events.domain.EventRegistration;
@@ -67,7 +68,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     private static final int MY_CLUB_ID = 205;
 
     @Autowired
-    private OrisEventRegistrationDiscoveryJob discoveryJob;
+    private OrisEventRegistrationDiscoveryPort registrationDiscovery;
     @Autowired
     private SynchronizationPort synchronizationPort;
     @Autowired
@@ -145,7 +146,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     void discoveryBringsEntryIn() {
         stubEntries(entry(clubUserId).build());
 
-        discoveryJob.discover();
+        registrationDiscovery.discoverForAllEvents();
 
         List<EventRegistration> registrations = eventRegistrationPort.listRegistrations(eventId);
         assertThat(registrations).singleElement().satisfies(registration -> {
@@ -165,7 +166,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     @DisplayName("a second pass changes nothing for SI 0, a null RentSI and an over-long note")
     void secondPassIsQuietForUnrepresentableValues() {
         stubEntries(entry(clubUserId).si(0).rentSi(null).note("n".repeat(400)).build());
-        discoveryJob.discover();
+        registrationDiscovery.discoverForAllEvents();
         SyncRecord first = registrationRecord();
         assertThat(first.getStatus()).isEqualTo(SyncStatus.IN_SYNC);
 
@@ -196,7 +197,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
                 .findRegistration(memberId).orElseThrow().registeredAt();
         stubEntries(entry(clubUserId).classId(102).build());
 
-        discoveryJob.discover();
+        registrationDiscovery.discoverForAllEvents();
 
         Event reloaded = eventRepository.findById(eventId).orElseThrow();
         assertThat(reloaded.getRegistrations()).hasSize(1);
@@ -215,7 +216,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     void unknownMemberIsIgnored() {
         stubEntries(entry(clubUserId + 1).build());
 
-        discoveryJob.discover();
+        registrationDiscovery.discoverForAllEvents();
 
         assertThat(eventRegistrationPort.listRegistrations(eventId)).isEmpty();
     }
@@ -224,7 +225,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     @DisplayName("an entry in a category the event does not have yet is not brought in and is retried by the next run")
     void unknownCategoryIsRetriedByNextRun() {
         stubEntries(entry(clubUserId).classId(999).build());
-        discoveryJob.discover();
+        registrationDiscovery.discoverForAllEvents();
         assertThat(eventRegistrationPort.listRegistrations(eventId)).isEmpty();
 
         Event event = eventRepository.findById(eventId).orElseThrow();
@@ -237,7 +238,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         eventRepository.save(event);
         orisEventEntries.evict(orisEventId);
 
-        discoveryJob.discover();
+        registrationDiscovery.discoverForAllEvents();
 
         assertThat(eventRegistrationPort.listRegistrations(eventId)).hasSize(1);
     }
@@ -249,7 +250,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         stubEntries(entry(clubUserId).classId(999).build());
 
         for (int i = 0; i < 4; i++) {
-            discoveryJob.discover();
+            registrationDiscovery.discoverForAllEvents();
         }
 
         assertThat(circuitBreakerRegistry.circuitBreaker("sync-adapter").getState())
@@ -261,7 +262,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     @DisplayName("an ORIS change of a brought-in entry reaches the registration on the next pass")
     void orisChangeIsPulled() {
         stubEntries(entry(clubUserId).build());
-        discoveryJob.discover();
+        registrationDiscovery.discoverForAllEvents();
         SyncRecord record = registrationRecord();
 
         stubEntries(entry(clubUserId).classId(101).si(654321).build());
@@ -299,7 +300,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
 
     private SyncRecord broughtIn() {
         stubEntries(entry(clubUserId).build());
-        discoveryJob.discover();
+        registrationDiscovery.discoverForAllEvents();
         return registrationRecord();
     }
 

@@ -3,8 +3,6 @@ package com.klabis.sync.infrastructure.restapi;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.UserId;
-import com.klabis.common.users.UserService;
-import com.klabis.common.users.domain.User;
 import com.klabis.sync.application.AttemptFilter;
 import com.klabis.sync.application.AttemptView;
 import com.klabis.sync.application.RecordView;
@@ -32,7 +30,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Function;
 
 /**
@@ -49,18 +46,15 @@ public class SynchronizationController implements SyncApi {
     private final SynchronizationPort synchronizationPort;
     private final SyncStateResponseConverter responseConverter;
     private final SyncHistoryQuery historyQuery;
-    private final UserService userService;
     private final SyncEntityDescriptions descriptions;
 
     // SyncStateResponseConverter is deliberately not a Spring bean of its own — see its
     // javadoc — so it is built here from the same two ports it would otherwise be
     // injected with.
     SynchronizationController(SynchronizationPort synchronizationPort, SyncProjectionFieldsPort fieldReader,
-                              SyncHistoryQuery historyQuery, UserService userService,
-                              SyncEntityDescriptions descriptions) {
+                              SyncHistoryQuery historyQuery, SyncEntityDescriptions descriptions) {
         this.synchronizationPort = synchronizationPort;
         this.historyQuery = historyQuery;
-        this.userService = userService;
         this.descriptions = descriptions;
         this.responseConverter = new SyncStateResponseConverter(fieldReader, synchronizationPort);
     }
@@ -193,26 +187,11 @@ public class SynchronizationController implements SyncApi {
                         : null)
                 .outcome(SyncOutcomeParam.valueOf(attempt.getOutcome().name()))
                 .failureReason(attempt.getFailureReason())
-                .performedBy(performedBy(attempt.getActingUser()))
+                .performedBy(view.performedBy())
                 .entityType(SyncEntityTypeResolver.toParam(view.target().entityType()))
                 .entityLabel(described.labelOrElse(view.externalId()))
                 .externalId(view.externalId())
                 .build();
-    }
-
-    private String performedBy(String actingUser) {
-        if (actingUser == null) {
-            return null;
-        }
-        UUID userUuid;
-        try {
-            userUuid = UUID.fromString(actingUser);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-        return userService.findUserById(new UserId(userUuid))
-                .map(User::getUsername)
-                .orElse(null);
     }
 
     private SyncRecord requireRecord(SyncEntityTypeParam entityTypeParam, String id) {

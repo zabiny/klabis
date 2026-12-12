@@ -12,6 +12,7 @@ import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
+import com.klabis.members.MemberViewStubs;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.members.application.*;
 import com.klabis.members.domain.*;
@@ -56,19 +57,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MemberDetailApiTest extends MemberApiTestBase {
 
     @Autowired
-    private MemberCompletenessPort memberCompletenessPort;
-
-    @Autowired
-    private MemberContactPort memberContactPort;
-
-    @Autowired
     private MemberAccountActivationPort accountActivationPort;
 
     @Autowired
     private TrainingGroupManagementPort trainingGroupManagementPort;
-
-    @Autowired
-    private LegalGuardianGroupPort legalGuardianGroupPort;
 
     private static RequestPostProcessor caller(Authority... authorities) {
         return klabisAuthentication(JwtParams.jwtTokenParams(ADMIN_USERNAME, UUID.randomUUID()).withAuthorities(authorities));
@@ -101,7 +93,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withNationality("CZ")
                 .build();
 
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(member.getId()))
                 .andExpect(status().isOk())
@@ -126,7 +118,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
     @WithKlabisMockUser(username = "ZBM0001", authorities = {Authority.MEMBERS_READ})
     void shouldReturn404WhenMemberNotFound() throws Exception {
         UUID nonExistentId = UUID.randomUUID();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
                 .thenThrow(new MemberNotFoundException(new MemberId(nonExistentId)));
 
         mockMvc.perform(getMemberById(nonExistentId))
@@ -143,7 +135,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
                 .withActive(false)
                 .build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         var result = mockMvc.perform(getMemberById(memberId).with(caller(manage ? new Authority[]{Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE} : new Authority[]{Authority.MEMBERS_READ})))
                 .andExpect(status().isOk());
@@ -171,7 +163,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withDrivingLicenseGroup(DrivingLicenseGroup.B)
                 .withDietaryRestrictions("No restrictions")
                 .build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -204,7 +196,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
     void detailOmitsAbsentOptionalFields() throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -225,7 +217,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
                 .withMedicalCourse(new MedicalCourse(LocalDate.of(2024, 6, 15), null))
                 .build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -248,7 +240,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
                 .withActive(active)
                 .build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
         Authority[] authorities = hasPermissions
                 ? new Authority[]{Authority.MEMBERS_READ, Authority.MEMBERS_PERMISSIONS}
                 : new Authority[]{Authority.MEMBERS_READ};
@@ -272,7 +264,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withActive(true)
                 .build();
 
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -294,7 +286,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withActive(true)
                 .build();
 
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -321,7 +313,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withActive(true)
                 .build();
 
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -339,7 +331,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .suspended(DeactivationReason.PRESTUP, "Transfer to Brno")
                 .build();
 
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -363,7 +355,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
     void adminTemplateShouldKeepReservedFieldsEditable() throws Exception {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         Member member = MemberTestDataBuilder.aMemberWithId(memberId).withActive(true).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -387,7 +379,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withDateOfBirth(LocalDate.of(1990, 1, 1))
                 .withDietaryRestrictions("vegan")
                 .build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
 
         var result = mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -417,8 +409,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
         UUID memberId = UUID.randomUUID();
         UUID groupId = UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
         Member member = MemberTestDataBuilder.aMemberWithId(memberId).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(MemberViewStubs.detailOf(member));
         TrainingGroup trainingGroup =
                 TrainingGroup.reconstruct(
                         new TrainingGroupId(groupId), "Juniors",
@@ -426,8 +418,6 @@ class MemberDetailApiTest extends MemberApiTestBase {
                         new AgeRange(10, 18), null);
         when(trainingGroupManagementPort.findTrainingGroupOfMember(any(MemberId.class)))
                 .thenReturn(Optional.of(trainingGroup));
-        when(legalGuardianGroupPort.findGroupOf(any(MemberId.class)))
-                .thenReturn(Optional.empty());
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -442,11 +432,9 @@ class MemberDetailApiTest extends MemberApiTestBase {
     void shouldNotIncludeGroupLinksWhenMemberBelongsToNoGroups() throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(MemberViewStubs.detailOf(member));
         when(trainingGroupManagementPort.findTrainingGroupOfMember(any(MemberId.class)))
-                .thenReturn(Optional.empty());
-        when(legalGuardianGroupPort.findGroupOf(any(MemberId.class)))
                 .thenReturn(Optional.empty());
 
         mockMvc.perform(getMemberById(memberId))
@@ -460,8 +448,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
     void memberDetailShouldNotIncludeIcalTokenLink() throws Exception {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         Member member = MemberTestDataBuilder.aMemberWithId(memberId).withActive(true).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -474,8 +462,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
     void ownDetailShouldIncludeChangePasswordLink() throws Exception {
         UUID memberId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         Member member = MemberTestDataBuilder.aMemberWithId(memberId).withActive(true).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -489,8 +477,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
     void otherDetailShouldNotIncludeChangePasswordLink() throws Exception {
         UUID otherId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(otherId).withActive(true).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(MemberViewStubs.detailOf(member));
 
         mockMvc.perform(getMemberById(otherId))
                 .andExpect(status().isOk())
@@ -508,8 +496,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withDateOfBirth(LocalDate.now().minusYears(10)).build();
         Member adult = MemberTestDataBuilder.aMemberWithId(adultId)
                 .withDateOfBirth(LocalDate.of(1990, 1, 1)).build();
-        when(managementService.getMemberAndRecordView(eq(new MemberId(minorId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(minor);
-        when(managementService.getMemberAndRecordView(eq(new MemberId(adultId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(adult);
+        when(memberViewPort.getMemberDetail(eq(new MemberId(minorId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(minor));
+        when(memberViewPort.getMemberDetail(eq(new MemberId(adultId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(adult));
 
         mockMvc.perform(getMemberById(minorId))
                 .andExpect(status().isOk())
@@ -529,8 +517,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withDateOfBirth(LocalDate.now().minusYears(10)).build();
         Member unavailable = MemberTestDataBuilder.aMemberWithId(unavailableId)
                 .withDateOfBirth(LocalDate.now().minusYears(10)).build();
-        when(managementService.getMemberAndRecordView(eq(new MemberId(availableId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(available);
-        when(managementService.getMemberAndRecordView(eq(new MemberId(unavailableId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(unavailable);
+        when(memberViewPort.getMemberDetail(eq(new MemberId(availableId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(available));
+        when(memberViewPort.getMemberDetail(eq(new MemberId(unavailableId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(unavailable));
         when(accountActivationPort.isAvailableFor(available)).thenReturn(true);
         when(accountActivationPort.isAvailableFor(unavailable)).thenReturn(false);
 
@@ -551,7 +539,7 @@ class MemberDetailApiTest extends MemberApiTestBase {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId)
                 .withDateOfBirth(LocalDate.now().minusYears(10)).build();
-        when(managementService.getMemberAndRecordView(eq(new MemberId(memberId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
+        when(memberViewPort.getMemberDetail(eq(new MemberId(memberId)), any(UserId.class), any(MemberViewAccess.class))).thenReturn(MemberViewStubs.detailOf(member));
         when(accountActivationPort.isAvailableFor(member)).thenReturn(true);
 
         mockMvc.perform(getMemberById(memberId))
@@ -569,8 +557,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withAddress(null)
                 .build();
 
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
-        when(memberCompletenessPort.missingData(eq(member), any())).thenReturn(Set.of(MissingDataItem.ADDRESS));
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(new MemberDetail(member, null, Set.of(MissingDataItem.ADDRESS), EffectiveContact.EMPTY));
 
         mockMvc.perform(getMemberById(memberId))
                 .andExpect(status().isOk())
@@ -584,10 +572,10 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withEmail((EmailAddress) null)
                 .withPhone((PhoneNumber) null)
                 .build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
-        when(memberContactPort.effectiveContactOf(eq(member), any())).thenReturn(new EffectiveContact(
-                new EffectiveContact.Value("jan@example.com", "Jan Novák"),
-                EffectiveContact.Value.EMPTY));
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(new MemberDetail(member, null, Set.of(), new EffectiveContact(
+                        new EffectiveContact.Value("jan@example.com", "Jan Novák"),
+                        EffectiveContact.Value.EMPTY)));
         return member;
     }
 
@@ -642,8 +630,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
                 .withDateOfBirth(LocalDate.of(1990, 1, 1))
                 .withPhone((PhoneNumber) null)
                 .build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class))).thenReturn(member);
-        when(memberCompletenessPort.missingData(eq(member), any())).thenReturn(Set.of(MissingDataItem.PHONE));
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(new MemberDetail(member, null, Set.of(MissingDataItem.PHONE), EffectiveContact.EMPTY));
         JwtParams caller = JwtParams.jwtTokenParams(MEMBER_USERNAME, UUID.randomUUID())
                 .withMemberId(ownProfile ? memberId : UUID.randomUUID())
                 .withAuthorities(Authority.MEMBERS_READ, authority);
@@ -665,8 +653,8 @@ class MemberDetailApiTest extends MemberApiTestBase {
     void syncLinkIsPresentOnlyForOrisLinkedMember(boolean orisLinked) throws Exception {
         UUID memberId = UUID.randomUUID();
         Member member = MemberTestDataBuilder.aMemberWithId(memberId).build();
-        when(managementService.getMemberAndRecordView(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
+        when(memberViewPort.getMemberDetail(any(MemberId.class), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(MemberViewStubs.detailOf(member));
         if (orisLinked) {
             when(pairingLookup.pairingOf(targetFor(new MemberId(memberId)))).thenReturn(SyncPairing.ACTIVE);
         }

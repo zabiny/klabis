@@ -7,6 +7,7 @@ import com.klabis.notifications.domain.NotificationDeviceId;
 import com.klabis.notifications.domain.NotificationDeviceRepository;
 import com.klabis.notifications.domain.PushEndpoint;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -47,7 +48,7 @@ class NotificationDevicesService implements NotificationDevicesPort {
         deviceRepository.delete(device);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Override
     public void forgetEndpoint(PushEndpoint endpoint) {
         deviceRepository.findOne(NotificationDeviceFilter.all().withEndpoint(endpoint))

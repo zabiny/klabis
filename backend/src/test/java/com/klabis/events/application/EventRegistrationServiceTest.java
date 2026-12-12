@@ -15,7 +15,10 @@ import com.klabis.events.MemberRegisteredForEventEvent;
 import com.klabis.events.MemberUnregisteredFromEventEvent;
 import com.klabis.events.domain.*;
 import com.klabis.members.LegalGuardians;
+import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
+import com.klabis.members.Members;
+import org.springframework.security.access.AccessDeniedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -27,7 +30,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -67,6 +73,12 @@ class EventRegistrationServiceTest {
     @Mock
     private LegalGuardians legalGuardians;
 
+    @Mock
+    private EventManagementPort eventManagement;
+
+    @Mock
+    private Members members;
+
     private EventRegistrationPort service;
 
     @BeforeEach
@@ -77,7 +89,7 @@ class EventRegistrationServiceTest {
     private EventRegistrationPort serviceWith(Clock clock) {
         return new EventRegistrationService(eventRepository,
                 new RegistrationEligibility(sanctionPort, authorizationEvaluator, clock),
-                new UnregisterReasonPolicy(legalGuardians), clock);
+                new UnregisterReasonPolicy(legalGuardians), clock, eventManagement, members, authorizationEvaluator);
     }
 
     @Nested
@@ -681,6 +693,253 @@ class EventRegistrationServiceTest {
         }
     }
 
+
+    @Nested
+    @DisplayName("listRegistrations(eventId, sort) method")
+    class ListSortedRegistrationsMethod {
+
+        private final EventId eventId = EventId.generate();
+        private final MemberId member1 = new MemberId(UUID.randomUUID());
+        private final MemberId member2 = new MemberId(UUID.randomUUID());
+        private final Instant earlier = Instant.now().minus(10, ChronoUnit.MINUTES);
+        private final Instant later = Instant.now();
+
+        private void givenEvent(List<EventRegistration> registrations, List<EventCategory> categories) {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().minusDays(5))
+                    .withCategories(categories)
+                    .addRegistrations(registrations)
+                    .build();
+            event.publish();
+            event.finish();
+            when(eventManagement.getEvent(eventId, false)).thenReturn(event);
+        }
+
+        private void givenMembers(String firstName1, String lastName1, String firstName2, String lastName2) {
+            when(members.findByIds(any())).thenReturn(Map.of(
+                    member1, new MemberDto(member1.value(), firstName1, lastName1, "1@example.com", null, LocalDateTime.now(), null),
+                    member2, new MemberDto(member2.value(), firstName2, lastName2, "2@example.com", null, LocalDateTime.now(), null)));
+        }
+
+        private void givenOverviewAccess(boolean allowed) {
+            when(authorizationEvaluator.isAllowed(eq(RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES), any(TargetRef.class)))
+                    .thenReturn(allowed);
+        }
+
+        private List<MemberId> sortedMembers(String sort) {
+            return service.listRegistrations(eventId, sort).registrations().stream()
+                    .map(EventRegistration::memberId)
+                    .toList();
+        }
+
+        private void givenRegisteredLaterAndEarlier(boolean overviewAccess) {
+            givenEvent(List.of(
+                    EventTestDataBuilder.aRegistration(member2, SiCardNumber.of("5678"), later),
+                    EventTestDataBuilder.aRegistration(member1, SiCardNumber.of("1234"), earlier)), List.of());
+            givenMembers("Alice", "Zeta", "Bob", "Alpha");
+            givenOverviewAccess(overviewAccess);
+        }
+
+        @Test
+        @DisplayName("no sort parameter orders by registrationTime ascending")
+        void defaultSortIsRegistrationTimeAsc() {
+            givenRegisteredLaterAndEarlier(true);
+
+            assertThat(sortedMembers(null)).containsExactly(member1, member2);
+        }
+
+        @Test
+        @DisplayName("sort=firstName orders by first name ascending")
+        void sortByFirstName() {
+            givenEvent(List.of(
+                    EventTestDataBuilder.aRegistration(member1, SiCardNumber.of("1234"), earlier),
+                    EventTestDataBuilder.aRegistration(member2, SiCardNumber.of("5678"), later)), List.of());
+            givenMembers("Zdeněk", "Smith", "Adam", "Jones");
+            givenOverviewAccess(false);
+
+            assertThat(sortedMembers("firstName")).containsExactly(member2, member1);
+        }
+
+        @Test
+        @DisplayName("sort=lastName,desc reverses the order")
+        void sortByLastNameDescending() {
+            givenEvent(List.of(
+                    EventTestDataBuilder.aRegistration(member1, SiCardNumber.of("1234"), earlier),
+                    EventTestDataBuilder.aRegistration(member2, SiCardNumber.of("5678"), later)), List.of());
+            givenMembers("John", "Žák", "Jane", "Beneš");
+            givenOverviewAccess(false);
+
+            assertThat(sortedMembers("lastName")).containsExactly(member2, member1);
+            assertThat(sortedMembers("lastName,desc")).containsExactly(member1, member2);
+        }
+
+        @Test
+        @DisplayName("sort=category orders by category name ascending")
+        void sortByCategory() {
+            EventCategory w21 = EventCategory.create("W21");
+            EventCategory m21 = EventCategory.create("M21");
+            givenEvent(List.of(
+                    EventTestDataBuilder.aRegistration(member1, SiCardNumber.of("1234"), w21.id(), earlier),
+                    EventTestDataBuilder.aRegistration(member2, SiCardNumber.of("5678"), m21.id(), later)), List.of(w21, m21));
+            givenMembers("Alice", "Smith", "Bob", "Jones");
+            givenOverviewAccess(false);
+
+            assertThat(sortedMembers("category")).containsExactly(member2, member1);
+        }
+
+        @Test
+        @DisplayName("sort=category,desc reverses the category order")
+        void sortByCategoryDescending() {
+            EventCategory w21 = EventCategory.create("W21");
+            EventCategory m21 = EventCategory.create("M21");
+            givenEvent(List.of(
+                    EventTestDataBuilder.aRegistration(member1, SiCardNumber.of("1234"), w21.id(), earlier),
+                    EventTestDataBuilder.aRegistration(member2, SiCardNumber.of("5678"), m21.id(), later)), List.of(w21, m21));
+            givenMembers("Alice", "Smith", "Bob", "Jones");
+            givenOverviewAccess(false);
+
+            assertThat(sortedMembers("category,desc")).containsExactly(member1, member2);
+        }
+
+        @Test
+        @DisplayName("registration whose member is missing from the member index sorts last by name")
+        void memberMissingFromIndexSortsLast() {
+            givenEvent(List.of(
+                    EventTestDataBuilder.aRegistration(member1, SiCardNumber.of("1234"), earlier),
+                    EventTestDataBuilder.aRegistration(member2, SiCardNumber.of("5678"), later)), List.of());
+            when(members.findByIds(any())).thenReturn(Map.of(
+                    member2, new MemberDto(member2.value(), "Bob", "Alpha", "2@example.com", null, LocalDateTime.now(), null)));
+            givenOverviewAccess(false);
+
+            assertThat(sortedMembers("firstName")).containsExactly(member2, member1);
+            assertThat(sortedMembers("lastName")).containsExactly(member2, member1);
+        }
+
+        @Test
+        @DisplayName("sort=registrationTime by a caller with registrations-overview access orders by registrationTime")
+        void sortByRegistrationTimeAsAuthorizedUser() {
+            givenRegisteredLaterAndEarlier(true);
+
+            assertThat(sortedMembers("registrationTime")).containsExactly(member1, member2);
+            assertThat(sortedMembers("registrationTime,desc")).containsExactly(member2, member1);
+        }
+
+        @Test
+        @DisplayName("sort=registrationTime by a caller without access silently falls back to registrationTime ascending")
+        void sortByRegistrationTimeAsUnauthorizedFallsBackToDefault() {
+            givenRegisteredLaterAndEarlier(false);
+
+            assertThat(sortedMembers("registrationTime,desc")).containsExactly(member1, member2);
+        }
+
+        @Test
+        @DisplayName("unknown sort field silently falls back to registrationTime ascending")
+        void unknownSortFieldFallsBackToDefault() {
+            givenRegisteredLaterAndEarlier(true);
+
+            assertThat(sortedMembers("unknownField")).containsExactly(member1, member2);
+        }
+
+        @Test
+        @DisplayName("returns the event and the member data of the registrations")
+        void returnsEventAndMembers() {
+            givenRegisteredLaterAndEarlier(true);
+
+            RegistrationList list = service.listRegistrations(eventId, null);
+
+            assertThat(list.event().getRegistrations()).hasSize(2);
+            assertThat(list.members()).containsKeys(member1, member2);
+        }
+    }
+
+    @Nested
+    @DisplayName("registrationDefaults() method")
+    class RegistrationDefaultsMethod {
+
+        private final EventId eventId = EventId.generate();
+        private final MemberId memberId = new MemberId(UUID.randomUUID());
+
+        @Test
+        @DisplayName("returns the event and the member profile for a caller with EVENTS:REGISTER_MEMBER over the member")
+        void returnsEventAndMember() {
+            Event event = EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build();
+            event.publish();
+            MemberDto member = new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, "123456");
+            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId.uuid()))).thenReturn(true);
+            when(members.findById(memberId)).thenReturn(Optional.of(member));
+            when(eventManagement.getEvent(eventId, false)).thenReturn(event);
+
+            RegistrationDefaults defaults = service.registrationDefaults(eventId, memberId);
+
+            assertThat(defaults.event()).isSameAs(event);
+            assertThat(defaults.member()).isEqualTo(member);
+        }
+
+        @Test
+        @DisplayName("denies a caller without EVENTS:REGISTER_MEMBER over the member")
+        void deniesCallerWithoutAuthorityOverMember() {
+            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId.uuid()))).thenReturn(false);
+
+            assertThatThrownBy(() -> service.registrationDefaults(eventId, memberId))
+                    .isInstanceOf(AccessDeniedException.class);
+            verifyNoInteractions(members, eventManagement);
+        }
+    }
+
+    @Nested
+    @DisplayName("getRegistration() method")
+    class GetRegistrationMethod {
+
+        private final EventId eventId = EventId.generate();
+        private final MemberId memberId = new MemberId(UUID.randomUUID());
+
+        private Event eventRegistering(MemberId registered) {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .addRegistration(EventTestDataBuilder.aRegistration(registered, SiCardNumber.of("123456")))
+                    .build();
+            event.publish();
+            return event;
+        }
+
+        @Test
+        @DisplayName("returns the registration with the member profile; drafts are hidden from a caller without EVENTS:REGISTER_MEMBER")
+        void returnsRegistrationAndHidesDraftsWithoutAuthority() {
+            Event event = eventRegistering(memberId);
+            MemberDto member = new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null);
+            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(false);
+            when(eventManagement.getEvent(eventId, false)).thenReturn(event);
+            when(members.findById(memberId)).thenReturn(Optional.of(member));
+
+            RegistrationDetail detail = service.getRegistration(eventId, memberId);
+
+            assertThat(detail.event()).isSameAs(event);
+            assertThat(detail.registration().memberId()).isEqualTo(memberId);
+            assertThat(detail.member()).isEqualTo(member);
+        }
+
+        @Test
+        @DisplayName("lets a caller with EVENTS:REGISTER_MEMBER see a draft event")
+        void draftsAreVisibleWithAuthority() {
+            Event event = eventRegistering(memberId);
+            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(true);
+            when(eventManagement.getEvent(eventId, true)).thenReturn(event);
+            when(members.findById(memberId)).thenReturn(Optional.of(
+                    new MemberDto(memberId.value(), "John", "Doe", "j@example.com", null, null, null)));
+
+            assertThat(service.getRegistration(eventId, memberId).event()).isSameAs(event);
+        }
+
+        @Test
+        @DisplayName("throws RegistrationNotFoundException when the member is not registered")
+        void notRegistered() {
+            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(false);
+            when(eventManagement.getEvent(eventId, false)).thenReturn(eventRegistering(new MemberId(UUID.randomUUID())));
+
+            assertThatThrownBy(() -> service.getRegistration(eventId, memberId))
+                    .isInstanceOf(RegistrationNotFoundException.class);
+        }
+    }
 
     @Nested
     @DisplayName("application clock")

@@ -10,4 +10,4 @@ conditions:
     pattern: (docs/openapi/klabis-full\.json|frontend/src/api/(klabisApi\.d\.ts|halTypes\.ts)|/build/generated/)
 ---
 
-Generated file — do not edit. Change the OpenAPI spec in `docs/openapi/spec/` and regenerate: `./gradlew openapiBundle` (backend/) and `npm run openapi` (frontend/).
+Generated file — do not edit. Change the OpenAPI spec in `docs/openapi/spec/` and run `npm run openapi` (frontend/); it regenerates `klabis-full.json` and the frontend types.

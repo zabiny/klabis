@@ -61,27 +61,4 @@ class DisciplineSyncListenerTest {
         verify(synchronizationPort).findByTarget(target);
         verifyNoMoreInteractions(synchronizationPort);
     }
-
-    @Test
-    @DisplayName("reactivating a paired discipline re-enrols it, starting over from ORIS's current values")
-    void reactivatesPairedDiscipline() {
-        ExternalReference externalReference = new ExternalReference(ExternalSystem.ORIS, "100");
-        SyncRecord retired = SyncRecord.enroll(SyncRecordId.newId(), target, externalReference);
-        when(synchronizationPort.findByTarget(target)).thenReturn(Optional.of(retired));
-
-        listener.reactivate(disciplineId, "test-user");
-
-        verify(synchronizationPort).pullAndEnroll(SyncEntityType.DISCIPLINE, externalReference, "test-user");
-    }
-
-    @Test
-    @DisplayName("reactivating a discipline that was never paired is a pure domain-only flag flip — pullAndEnroll is never called")
-    void doesNotReactivateUnpairedDiscipline() {
-        when(synchronizationPort.findByTarget(target)).thenReturn(Optional.empty());
-
-        listener.reactivate(disciplineId, "test-user");
-
-        verify(synchronizationPort).findByTarget(target);
-        verifyNoMoreInteractions(synchronizationPort);
-    }
 }

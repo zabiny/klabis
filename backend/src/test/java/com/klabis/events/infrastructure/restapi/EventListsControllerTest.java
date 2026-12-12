@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
@@ -72,6 +73,7 @@ class EventListsControllerTest {
 
     @BeforeEach
     void stubPairingNone() {
+        com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagement);
         when(pairingLookup.pairingOf(any())).thenReturn(SyncPairing.NONE);
     }
 
@@ -227,12 +229,12 @@ class EventListsControllerTest {
         @DisplayName("is refused when the event does not offer shared transport")
         @WithKlabisMockUser(memberId = MANAGER_ID, authorities = {Authority.EVENTS_READ, Authority.EVENTS_REGISTER_MEMBER})
         void refusedWithoutOffer() throws Exception {
-            stubTransportList(false);
+            when(transportListPort.getTransportList(eventId))
+                    .thenThrow(new AccessDeniedException("Transport list is available only when the event offers shared transport"));
 
             mockMvc.perform(get("/api/events/{eventId}/transport-list", EVENT_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isForbidden());
-            verifyNoInteractions(transportListPort);
         }
 
         @Test

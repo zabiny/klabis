@@ -47,7 +47,7 @@ class OwnerItemPostprocessor implements RepresentationModelProcessor<EntityModel
         klabisLinkTo(methodOn(MembersApi.class).getMember(ownerUuid, null))
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
-        if (context.group().getOwners().size() > 1) {
+        if (context.group().canRemoveOwner()) {
             klabisLinkTo(methodOn(GroupsApi.class).removeGroupOwner(groupUuid, ownerUuid, null))
                     .ifPresent(link -> model.add(link.withSelfRel()
                             .andAffordances(klabisAfford(methodOn(GroupsApi.class)

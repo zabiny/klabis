@@ -146,7 +146,7 @@ class MemberEndpointSecurityApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$.title").value("Forbidden"))
                 .andExpect(jsonPath("$.status").value(403));
 
-        Mockito.verifyNoInteractions(managementService, registrationService, accountActivationPort,
+        Mockito.verifyNoInteractions(managementService, memberViewPort, registrationService, accountActivationPort,
                 groupMemberOptionsPort);
     }
 }

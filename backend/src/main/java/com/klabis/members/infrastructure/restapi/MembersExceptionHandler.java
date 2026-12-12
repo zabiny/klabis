@@ -1,6 +1,8 @@
 package com.klabis.members.infrastructure.restapi;
 
 import com.klabis.common.exceptions.CommonErrorTypes;
+import com.klabis.common.groups.infrastructure.restapi.GroupsApi;
+import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.members.OwnedGroup;
 import com.klabis.members.application.MemberFinancialStatePort;
 import com.klabis.members.application.SuspensionBlockedException;
@@ -16,6 +18,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -63,10 +68,19 @@ class MembersExceptionHandler {
                         .groupId(UUID.fromString(info.groupId()))
                         .groupName(info.groupName())
                         .groupType(AffectedGroupGroupType.fromValue(info.groupType()))
-                        .groupLink(info.groupLink())
+                        .groupLink(groupLink(info))
                         .build())
                 .toList();
         return LastOwnerWarningBuilder.builder().affectedGroups(affectedGroups).build();
+    }
+
+    private static URI groupLink(OwnedGroup group) {
+        UUID id = UUID.fromString(group.groupId());
+        return switch (AffectedGroupGroupType.fromValue(group.groupType())) {
+            case FREE -> linkTo(methodOn(GroupsApi.class).getGroup(id, null)).toUri();
+            case TRAINING -> linkTo(methodOn(TrainingGroupsApi.class).getTrainingGroup(id, null)).toUri();
+            case LEGAL_GUARDIAN -> linkTo(methodOn(LegalGuardianGroupsApi.class).getLegalGuardianGroup(id)).toUri();
+        };
     }
 
     private OutstandingDebtWarning debtWarning(MemberFinancialStatePort.MemberFinancialSnapshot snapshot) {

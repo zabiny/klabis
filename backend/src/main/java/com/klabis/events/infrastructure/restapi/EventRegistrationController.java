@@ -1,18 +1,18 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.users.ActingUser;
-import com.klabis.common.users.Authority;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
-import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.RegistrationAction;
+import com.klabis.events.application.RegistrationDefaults;
+import com.klabis.events.application.RegistrationDetail;
+import com.klabis.events.application.RegistrationList;
 import com.klabis.events.application.RegistrationEligibility;
 import com.klabis.events.application.RollCall;
 import com.klabis.events.application.RollCallPort;
@@ -23,7 +23,6 @@ import com.klabis.events.application.UnregisterReasonPolicy;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ExcuseReason;
-import com.klabis.events.domain.RegistrationNotFoundException;
 import com.klabis.events.domain.RegistrationNote;
 import com.klabis.events.domain.RegistrationSyncId;
 import com.klabis.events.domain.SiCardNumber;
@@ -64,7 +63,6 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 @ExposesResourceFor(EventRegistration.class)
 class EventRegistrationController implements EventRegistrationsApi {
 
-    private final EventManagementPort eventManagementService;
     private final EventRegistrationPort registrationService;
     private final Members members;
     private final RollCallPort rollCallService;
@@ -73,13 +71,12 @@ class EventRegistrationController implements EventRegistrationsApi {
 
     private static final String MEMBERSHIP_FEE_SELECTION_MISSED = "MEMBERSHIP_FEE_SELECTION_MISSED";
 
-    public EventRegistrationController(EventManagementPort eventManagementService, EventRegistrationPort registrationService, Members members,
+    public EventRegistrationController(EventRegistrationPort registrationService, Members members,
                                        RollCallPort rollCallService, AuthorizationEvaluator authorizationEvaluator,
                                        RegistrationManagementQuery registrationManagementQuery) {
         this.rollCallService = rollCallService;
         this.authorizationEvaluator = authorizationEvaluator;
         this.registrationManagementQuery = registrationManagementQuery;
-        this.eventManagementService = eventManagementService;
         this.registrationService = registrationService;
         this.members = members;
     }
@@ -207,18 +204,10 @@ class EventRegistrationController implements EventRegistrationsApi {
             @PathVariable UUID eventId,
             @RequestParam(required = false) String sort) {
 
-        Event event = eventManagementService.getEvent(new EventId(eventId), false);
-        List<EventRegistration> registrations = event.getRegistrations();
-        Map<MemberId, MemberDto> memberIndex = members.findByIds(registrations.stream()
-                .map(EventRegistration::memberId)
-                .toList());
-
-        boolean callerCanSortByRegistrationTime = EventAffordanceSupport.canOverviewRegistrations(authorizationEvaluator, event.getId().value());
-        List<EventRegistration> sorted = RegistrationSortApplier.sort(registrations,
-                memberIndex,
-                event,
-                sort,
-                callerCanSortByRegistrationTime);
+        RegistrationList list = registrationService.listRegistrations(new EventId(eventId), sort);
+        Event event = list.event();
+        Map<MemberId, MemberDto> memberIndex = list.members();
+        List<EventRegistration> sorted = list.registrations();
 
         List<RegistrationSummaryDto> payload = sorted.stream()
                 .map(registration -> RegistrationDtoMapper.toDto(registration, memberIndex, members, event))
@@ -241,15 +230,9 @@ class EventRegistrationController implements EventRegistrationsApi {
         MemberId targetMember = new MemberId(memberId);
 
         if (Boolean.TRUE.equals(newRegistration)) {
-            // Not covered by the operation's authorities: EVENTS_MANAGE_REGISTRATIONS over the event lets a
-            // coordinator read registrations, but the defaults expose the name and SI card of any member,
-            // registered or not, so registering rights over that member are required.
-            if (!authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER, TargetRef.member(memberId))) {
-                throw new AccessDeniedException(
-                        "Not authorized to request registration defaults for member " + memberId);
-            }
-            MemberDto memberDto = members.findById(targetMember)
-                    .orElseThrow(() -> new IllegalStateException("Member not found: " + targetMember));
+            RegistrationDefaults registrationDefaults = registrationService.registrationDefaults(
+                    new EventId(eventId), targetMember);
+            MemberDto memberDto = registrationDefaults.member();
             RegistrationDto defaults = RegistrationDtoBuilder.builder()
                     .firstName(memberDto.firstName())
                     .lastName(memberDto.lastName())
@@ -257,18 +240,13 @@ class EventRegistrationController implements EventRegistrationsApi {
                     .category(null)
                     .registeredAt(null)
                     .build();
-            Event event = eventManagementService.getEvent(new EventId(eventId), false);
-            HalResponseContext.setDomain(new RegistrationView(event, targetMember, true));
+            HalResponseContext.setDomain(new RegistrationView(registrationDefaults.event(), targetMember, true));
             return ResponseEntity.ok(defaults);
         }
 
-        Event event = eventManagementService.getEvent(new EventId(eventId),
-                authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER));
-        EventRegistration registration = event.findRegistration(targetMember)
-                .orElseThrow(() -> new RegistrationNotFoundException(targetMember, new EventId(eventId)));
-
-        RegistrationDto payload = toRegistrationDto(registration, event);
-        HalResponseContext.setDomain(new RegistrationView(event, targetMember, false));
+        RegistrationDetail detail = registrationService.getRegistration(new EventId(eventId), targetMember);
+        RegistrationDto payload = toRegistrationDto(detail.registration(), detail.event(), detail.member());
+        HalResponseContext.setDomain(new RegistrationView(detail.event(), targetMember, false));
         return ResponseEntity.ok(payload);
     }
 
@@ -318,9 +296,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .build();
     }
 
-    private RegistrationDto toRegistrationDto(EventRegistration registration, Event event) {
-        MemberDto member = members.findById(registration.memberId())
-                .orElseThrow(() -> new IllegalStateException("Member not found for registration: " + registration.memberId()));
+    private RegistrationDto toRegistrationDto(EventRegistration registration, Event event, MemberDto member) {
         return RegistrationDtoBuilder.builder()
                 .firstName(member.firstName())
                 .lastName(member.lastName())

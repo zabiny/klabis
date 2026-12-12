@@ -59,6 +59,11 @@ class MemberMemento implements Persistable<UUID> {
 
 ## Repository Adapter
 
+The adapter only translates between port and Spring Data. Rules for what it must not do:
+- **No time.** Adapters never read a clock. Creation and change stamps are audit fields: `@CreatedDate`/`@LastModifiedDate` on the memento, filled by the auditing `DateTimeProvider`. When the ID is preset (natural key), implement `Persistable` with `isNew = true` on insert; otherwise auditing sees an existing row and fills only `@LastModifiedDate`. Stamp-only inserts go through `JdbcAggregateTemplate.insert` of a memento, because auditing runs only through Spring Data.
+- **"Now" for a query comes from the caller** as a port parameter (`findActive(now)`), as does a relative period resolved into an absolute range.
+- **Implement only interfaces that are ports** (`@SecondaryPort`, domain repositories included); the `jdbc` package is `@SecondaryAdapter`. Spring Data interfaces in `jdbc` stay unannotated.
+
 ```java
 @SecondaryAdapter
 @Repository

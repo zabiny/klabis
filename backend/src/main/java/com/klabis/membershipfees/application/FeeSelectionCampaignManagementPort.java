@@ -1,13 +1,12 @@
 package com.klabis.membershipfees.application;
 
-import com.klabis.finance.domain.Money;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
 import com.klabis.membershipfees.domain.MembershipFeeGroup;
-import com.klabis.membershipfees.domain.MembershipPaymentRule;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
 import java.time.LocalDate;
@@ -29,7 +28,10 @@ public interface FeeSelectionCampaignManagementPort {
         }
     }
 
-    record EditGroupSnapshotCommand(Money yearlyFee, List<MembershipPaymentRule> rules) {
+    /**
+     * @param rules {@code null} means no rules
+     */
+    record EditGroupSnapshotCommand(MoneyInput yearlyFee, @Nullable List<PaymentRuleInput> rules) {
         public EditGroupSnapshotCommand {
             Assert.notNull(yearlyFee, "YearlyFee is required");
             if (rules == null) {
@@ -42,7 +44,10 @@ public interface FeeSelectionCampaignManagementPort {
 
     FeeSelectionCampaign getPublication(FeeSelectionCampaignId id);
 
-    List<FeeSelectionCampaign> listPublications(CampaignStatusFilter filter);
+    /**
+     * @param filter {@code null} lists all publications, like {@link CampaignStatusFilter#ALL}
+     */
+    List<FeeSelectionCampaign> listPublications(@Nullable CampaignStatusFilter filter);
 
     List<MembershipFeeGroup> listGroupsForYear(int year);
 

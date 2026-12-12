@@ -7,6 +7,7 @@ import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.domain.MemberRepository;
 import com.klabis.members.domain.PersonalInformation;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -24,6 +25,7 @@ import java.util.Set;
  * grant starts on the 18th birthday without any intervention.
  */
 @Component
+@SecondaryAdapter
 class SelfRelationshipSource implements RelationshipSource {
 
     private final MemberRepository memberRepository;

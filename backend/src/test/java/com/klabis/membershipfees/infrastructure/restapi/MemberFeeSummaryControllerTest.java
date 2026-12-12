@@ -17,6 +17,7 @@ import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
+import com.klabis.membershipfees.application.FeeSelectionCampaignNotFoundException;
 import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.MemberFeeHistoryPort;
 import com.klabis.membershipfees.domain.AssignmentSource;
@@ -59,6 +60,10 @@ class MemberFeeSummaryControllerTest {
                 new FeeSelectionCampaignId(UUID.randomUUID()), year, LocalDate.of(year, 3, 31), null, List.of());
     }
 
+    private static MemberFeeHistoryPort.FeeSummary summaryOf(MemberFeeHistoryPort.CurrentLevelInfo info) {
+        return new MemberFeeHistoryPort.FeeSummary(YEAR, info);
+    }
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -88,8 +93,8 @@ class MemberFeeSummaryControllerTest {
         @DisplayName("should expose the active campaign year in the response")
         @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
         void shouldExposeCampaignYear() throws Exception {
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(
-                    new MemberFeeHistoryPort.CurrentLevelInfo(null, null, null, true, Optional.empty()));
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(
+                    new MemberFeeHistoryPort.CurrentLevelInfo(null, null, null, true, Optional.empty())));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -102,7 +107,8 @@ class MemberFeeSummaryControllerTest {
         @DisplayName("should return 404 when no campaign is active")
         @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
         void shouldReturn404WithoutActiveCampaign() throws Exception {
-            when(feeYearStates.activeCampaign()).thenReturn(Optional.empty());
+            when(memberFeeHistoryPort.getFeeSummary(eq(new MemberId(MEMBER_UUID))))
+                    .thenThrow(new FeeSelectionCampaignNotFoundException());
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -116,7 +122,7 @@ class MemberFeeSummaryControllerTest {
         void shouldReturnCurrentGroupWhenChosen() throws Exception {
             MemberFeeHistoryPort.CurrentLevelInfo info = new MemberFeeHistoryPort.CurrentLevelInfo(
                     new MembershipFeeGroupId(GROUP_UUID), "Základ", FEE, false, Optional.empty());
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(info);
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(info));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -135,7 +141,7 @@ class MemberFeeSummaryControllerTest {
             MemberFeeHistoryPort.CurrentLevelInfo info = new MemberFeeHistoryPort.CurrentLevelInfo(
                     null, null, null, true,
                     Optional.of(new MembershipFeeGroupId(LEVEL_UUID)));
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(info);
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(info));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -152,7 +158,7 @@ class MemberFeeSummaryControllerTest {
         void shouldIncludeChooseLevelAffordanceWhenVotingOpen() throws Exception {
             MemberFeeHistoryPort.CurrentLevelInfo info = new MemberFeeHistoryPort.CurrentLevelInfo(
                     null, null, null, true, Optional.empty());
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(info);
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(info));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -167,7 +173,7 @@ class MemberFeeSummaryControllerTest {
         void shouldExposeGroupOptionsLinkOnChooseFeeTypeAffordance() throws Exception {
             MemberFeeHistoryPort.CurrentLevelInfo info = new MemberFeeHistoryPort.CurrentLevelInfo(
                     null, null, null, true, Optional.empty());
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(info);
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(info));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -187,7 +193,7 @@ class MemberFeeSummaryControllerTest {
         void shouldIncludeRemoveChoiceAffordanceWhenChosenAndVotingOpen() throws Exception {
             MemberFeeHistoryPort.CurrentLevelInfo info = new MemberFeeHistoryPort.CurrentLevelInfo(
                     new MembershipFeeGroupId(GROUP_UUID), "Základ", FEE, true, Optional.empty());
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(info);
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(info));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -204,7 +210,7 @@ class MemberFeeSummaryControllerTest {
         void shouldNotIncludeRemoveChoiceAffordanceWhenVotingClosed() throws Exception {
             MemberFeeHistoryPort.CurrentLevelInfo info = new MemberFeeHistoryPort.CurrentLevelInfo(
                     new MembershipFeeGroupId(GROUP_UUID), "Základ", FEE, false, Optional.empty());
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(info);
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(info));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -219,7 +225,7 @@ class MemberFeeSummaryControllerTest {
         void shouldNotIncludeChooseLevelAffordanceWhenVotingClosed() throws Exception {
             MemberFeeHistoryPort.CurrentLevelInfo info = new MemberFeeHistoryPort.CurrentLevelInfo(
                     new MembershipFeeGroupId(GROUP_UUID), "Základ", FEE, false, Optional.empty());
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(info);
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(info));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -232,8 +238,8 @@ class MemberFeeSummaryControllerTest {
         @DisplayName("should return 403 when member accesses another member's summary")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldReturn403WhenAccessingOtherMember() throws Exception {
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(
-                    new MemberFeeHistoryPort.CurrentLevelInfo(null, null, null, false, Optional.empty()));
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(
+                    new MemberFeeHistoryPort.CurrentLevelInfo(null, null, null, false, Optional.empty())));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
@@ -245,8 +251,8 @@ class MemberFeeSummaryControllerTest {
         @DisplayName("should return another member's summary for MEMBERS:MANAGE holder")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.MEMBERS_MANAGE)
         void shouldReturnSummaryToManagerOfOtherMember() throws Exception {
-            when(memberFeeHistoryPort.getCurrentLevelInfo(any(), eq(YEAR))).thenReturn(
-                    new MemberFeeHistoryPort.CurrentLevelInfo(null, null, null, false, Optional.empty()));
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(
+                    new MemberFeeHistoryPort.CurrentLevelInfo(null, null, null, false, Optional.empty())));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)

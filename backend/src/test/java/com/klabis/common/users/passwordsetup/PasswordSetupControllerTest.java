@@ -6,6 +6,7 @@ import com.klabis.common.users.UserId;
 import com.klabis.common.users.application.PasswordSetupService;
 import com.klabis.common.users.domain.PasswordSetupToken;
 import com.klabis.common.users.domain.PasswordValidationException;
+import com.klabis.common.users.domain.PasswordsDoNotMatchException;
 import com.klabis.common.users.domain.TokenAlreadyUsedException;
 import com.klabis.common.users.domain.TokenExpiredException;
 import com.klabis.common.users.domain.TokenValidationException;
@@ -59,7 +60,8 @@ class PasswordSetupControllerTest {
                     .passwordConfirmation(password)
                     .build();
 
-            when(passwordSetupServiceMock.completePasswordSetup(any(PasswordSetupService.SetupPasswordCommand.class), anyString()))
+            when(passwordSetupServiceMock.completePasswordSetup(
+                    eq(new PasswordSetupService.SetupPasswordCommand(plainToken, password, password)), anyString()))
                     .thenReturn(User.createdUser("ZBM0101", "$2a$10$hash"));
 
             // When/Then
@@ -82,7 +84,12 @@ class PasswordSetupControllerTest {
                     .passwordConfirmation("DifferentPassword123!")
                     .build();
 
-            // When/Then — controller validates password match before calling service
+            when(passwordSetupServiceMock.completePasswordSetup(
+                    eq(new PasswordSetupService.SetupPasswordCommand(plainToken, "Password123!", "DifferentPassword123!")),
+                    anyString()))
+                    .thenThrow(new PasswordsDoNotMatchException());
+
+            // When/Then — the service rejects the mismatch, the controller maps it
             mockMvc.perform(post("/api/auth/password-setup/complete")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(request)))
@@ -421,6 +428,8 @@ class PasswordSetupControllerTest {
                     .password("Password123!")
                     .passwordConfirmation("DifferentPassword123!")
                     .build();
+            when(passwordSetupServiceMock.completePasswordSetup(any(), anyString()))
+                    .thenThrow(new PasswordsDoNotMatchException());
 
             mockMvc.perform(post("/api/auth/password-setup/complete")
                             .header("Accept", SPA_ACCEPT)

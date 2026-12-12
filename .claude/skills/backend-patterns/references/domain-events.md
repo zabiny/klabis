@@ -32,9 +32,11 @@ public class MemberEventsListener {
 
     @ApplicationModuleListener
     public void on(MemberCreatedEvent event) {
-        // React to cross-module domain event
+        placementPort.placeNewMember(event.memberId(), event.dateOfBirth());
     }
 }
 ```
 
-Use `@ApplicationModuleListener` (Spring Modulith) for cross-module event handling. Use `@PrimaryAdapter` on ALL inbound adapters — REST controllers AND event listeners.
+Use `@ApplicationModuleListener` (Spring Modulith) for cross-module event handling; it keeps the transaction and async/outbox semantics. Use `@PrimaryAdapter` on ALL inbound adapters — REST controllers AND event listeners (usually via the `package-info.java` of `infrastructure/listeners`).
+
+**One call per trigger.** A listener, `@Scheduled` job or other trigger makes one primary-port call. The port method owns the selection, the loop, per-item error isolation (`try/catch`, so one failing item does not stop the rest), the saves and the current date (`Clock` in the service). A trigger holds no repository, no loop and no time, and takes no date parameter — the service resolves "today".

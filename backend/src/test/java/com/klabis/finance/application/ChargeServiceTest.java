@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import com.klabis.common.users.UserId;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -93,6 +94,23 @@ class ChargeServiceTest {
 
         assertThat(account.getTransactions().get(0).getOccurredAt()).isEqualTo(LocalDate.of(2031, 3, 1));
         assertThat(account.getTransactions().get(0).getNote()).isEqualTo("Roční členský příspěvek 2026");
+    }
+
+    @Test
+    @DisplayName("charge without occurredAt defaults to today, with occurredAt keeps the given day")
+    void chargeDefaultsOccurredAtToToday() {
+        Clock pinned = Clock.fixed(Instant.parse("2031-03-01T10:00:00Z"), ZoneId.of("Europe/Prague"));
+        ChargeService pinnedService = new ChargeService(memberAccountRepository, pinned);
+        MemberAccount account = MemberAccount.openFor(MEMBER_ID);
+        when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
+        when(memberAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        UserId manager = new UserId(UUID.randomUUID());
+
+        pinnedService.charge(new ChargePort.ChargeCommand(MEMBER_ID, new BigDecimal("10"), null, "n", manager));
+        pinnedService.charge(new ChargePort.ChargeCommand(MEMBER_ID, new BigDecimal("10"), LocalDate.of(2030, 1, 5), "n", manager));
+
+        assertThat(account.getTransactions().get(0).getOccurredAt()).isEqualTo(LocalDate.of(2031, 3, 1));
+        assertThat(account.getTransactions().get(1).getOccurredAt()).isEqualTo(LocalDate.of(2030, 1, 5));
     }
 
     @Test

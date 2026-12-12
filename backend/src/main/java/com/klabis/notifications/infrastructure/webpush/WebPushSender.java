@@ -1,6 +1,8 @@
 package com.klabis.notifications.infrastructure.webpush;
 
-import com.klabis.notifications.PushMessage;
+import com.klabis.notifications.application.PushMessage;
+import com.klabis.notifications.application.PushNotifications;
+import com.klabis.notifications.application.PushResult;
 import com.klabis.notifications.application.VapidProperties;
 import com.klabis.notifications.domain.NotificationDevice;
 import com.zerodeplibs.webpush.PushSubscription;
@@ -26,9 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
-class WebPushSender {
-
-    enum Result {DELIVERED, GONE, FAILED}
+class WebPushSender implements PushNotifications {
 
     private static final Logger log = LoggerFactory.getLogger(WebPushSender.class);
     private static final String DEFAULT_TAG = "klabis";
@@ -49,7 +49,8 @@ class WebPushSender {
                 PublicKeySources.ofUncompressedBytes(Base64.getUrlDecoder().decode(properties.publicKey())));
     }
 
-    Result send(NotificationDevice device, PushMessage message) {
+    @Override
+    public PushResult send(NotificationDevice device, PushMessage message) {
         try {
             PushSubscription subscription = new PushSubscription();
             subscription.setEndpoint(device.getEndpoint().url());
@@ -69,20 +70,20 @@ class WebPushSender {
 
             int status = transport.post(request);
             if (status >= 200 && status < 300) {
-                return Result.DELIVERED;
+                return PushResult.DELIVERED;
             }
             if (status == 404 || status == 410) {
-                return Result.GONE;
+                return PushResult.GONE;
             }
             log.warn("Push service answered {} for device {}", status, device.getId());
-            return Result.FAILED;
+            return PushResult.FAILED;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("Push to device {} interrupted", device.getId());
-            return Result.FAILED;
+            return PushResult.FAILED;
         } catch (Exception e) {
             log.warn("Push to device {} failed: {}", device.getId(), e.toString());
-            return Result.FAILED;
+            return PushResult.FAILED;
         }
     }
 

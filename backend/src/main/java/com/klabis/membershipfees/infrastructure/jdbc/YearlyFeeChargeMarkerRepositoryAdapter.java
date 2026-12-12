@@ -7,9 +7,8 @@ import org.jmolecules.ddd.annotation.Repository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.time.Clock;
 
 @SecondaryAdapter
 @Repository
@@ -18,11 +17,11 @@ class YearlyFeeChargeMarkerRepositoryAdapter implements YearlyFeeChargeMarkerRep
     private static final Logger log = LoggerFactory.getLogger(YearlyFeeChargeMarkerRepositoryAdapter.class);
 
     private final JdbcTemplate jdbcTemplate;
-    private final Clock clock;
+    private final JdbcAggregateTemplate jdbcAggregateTemplate;
 
-    YearlyFeeChargeMarkerRepositoryAdapter(JdbcTemplate jdbcTemplate, Clock clock) {
+    YearlyFeeChargeMarkerRepositoryAdapter(JdbcTemplate jdbcTemplate, JdbcAggregateTemplate jdbcAggregateTemplate) {
         this.jdbcTemplate = jdbcTemplate;
-        this.clock = clock;
+        this.jdbcAggregateTemplate = jdbcAggregateTemplate;
     }
 
     @Override
@@ -36,9 +35,7 @@ class YearlyFeeChargeMarkerRepositoryAdapter implements YearlyFeeChargeMarkerRep
     @Override
     public void markCharged(MemberId memberId, int year) {
         try {
-            jdbcTemplate.update(
-                    "INSERT INTO membershipfees.yearly_fee_charge_marker (member_id, charge_year, charged_at) VALUES (?, ?, ?)",
-                    memberId.value(), year, clock.instant());
+            jdbcAggregateTemplate.insert(new YearlyFeeChargeMarkerMemento(memberId.value(), year));
         } catch (DataIntegrityViolationException e) {
             log.debug("Yearly fee charge marker already exists for member {} year {} — ignoring duplicate", memberId, year);
         }

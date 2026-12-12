@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.Year;
@@ -25,18 +26,22 @@ class MemberAgeOutService implements MemberAgeOutPort {
     private final MemberRepository memberRepository;
     private final MemberCompletenessPort completenessPort;
     private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     MemberAgeOutService(MemberRepository memberRepository,
                         MemberCompletenessPort completenessPort,
-                        ApplicationEventPublisher eventPublisher) {
+                        ApplicationEventPublisher eventPublisher,
+                        Clock clock) {
         this.memberRepository = memberRepository;
         this.completenessPort = completenessPort;
         this.eventPublisher = eventPublisher;
+        this.clock = clock;
     }
 
     @Transactional
     @Override
-    public void processMembersComingOfAge(LocalDate today) {
+    public void processMembersComingOfAge() {
+        LocalDate today = LocalDate.now(clock);
         var members = memberRepository.findAll(
                 MemberFilter.all().withBornOn(birthDatesTurning18On(today)));
 

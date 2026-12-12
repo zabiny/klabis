@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
 import java.util.Set;
@@ -37,7 +38,7 @@ class EventFilterTest {
         @Test
         @DisplayName("explicitly empty statuses stay empty")
         void emptyStaysEmpty() {
-            EventFilter filter = new EventFilter(java.util.Set.of(), null, null, null, null, null, null, null, null, null, null, null, null, null);
+            EventFilter filter = new EventFilter(java.util.Set.of(), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
             assertThat(filter.statuses()).isEmpty();
         }
 
@@ -185,9 +186,36 @@ class EventFilterTest {
         }
 
         @Test
+        @DisplayName("withDeadlineRange rejects a single bound")
+        void rangeRejectsSingleBound() {
+            LocalDate day = LocalDate.of(2026, 12, 12);
+            assertThatThrownBy(() -> EventFilter.all().withDeadlineRange(day, null))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> EventFilter.all().withDeadlineRange(null, day))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
         @DisplayName("none-filter has null deadlineWithin by default")
         void noneFilterHasNullDeadlineWithin() {
             assertThat(EventFilter.all().deadlineWithin()).isNull();
+        }
+
+        @Test
+        @DisplayName("resolves the period against the given day into an absolute range")
+        void resolvesPeriodIntoRange() {
+            LocalDate today = LocalDate.of(2026, 12, 12);
+            EventFilter result = EventFilter.all().withDeadlineWithin(Period.ofDays(7)).resolveDeadlineWithin(today);
+            assertThat(result.deadlineWithin()).isNull();
+            assertThat(result.deadlineFrom()).isEqualTo(today);
+            assertThat(result.deadlineTo()).isEqualTo(today.plusDays(7));
+        }
+
+        @Test
+        @DisplayName("leaves a filter without a period unchanged")
+        void resolveWithoutPeriodIsNoOp() {
+            EventFilter filter = EventFilter.all();
+            assertThat(filter.resolveDeadlineWithin(LocalDate.of(2026, 12, 12))).isEqualTo(filter);
         }
     }
 

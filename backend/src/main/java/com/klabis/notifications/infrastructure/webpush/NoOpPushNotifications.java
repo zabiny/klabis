@@ -1,12 +1,14 @@
 package com.klabis.notifications.infrastructure.webpush;
 
-import com.klabis.common.users.UserId;
-import com.klabis.notifications.PushMessage;
-import com.klabis.notifications.PushNotifications;
+import com.klabis.notifications.application.PushMessage;
+import com.klabis.notifications.application.PushNotifications;
+import com.klabis.notifications.application.PushResult;
+import com.klabis.notifications.domain.NotificationDevice;
 
 class NoOpPushNotifications implements PushNotifications {
 
     @Override
-    public void send(UserId recipient, PushMessage message) {
+    public PushResult send(NotificationDevice device, PushMessage message) {
+        return PushResult.FAILED;
     }
 }

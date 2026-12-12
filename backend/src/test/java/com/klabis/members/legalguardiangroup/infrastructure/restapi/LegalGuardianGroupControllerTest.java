@@ -2,10 +2,8 @@ package com.klabis.members.legalguardiangroup.infrastructure.restapi;
 
 import com.klabis.common.HalShape;
 import com.klabis.members.MembersWebMvcTest;
-import com.klabis.common.TargetGrant;
 import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
-import com.klabis.common.authorization.TargetType;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.groups.domain.GroupNotFoundException;
 import com.klabis.common.users.Authority;
@@ -30,6 +28,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.AccessDeniedException;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
@@ -267,9 +266,7 @@ class LegalGuardianGroupControllerTest {
     class ListGuardians {
 
         private void stubGroupWithContacts() {
-            when(legalGuardianGroupService.getGroup(any(LegalGuardianGroupId.class)))
-                    .thenReturn(groupOfMinor(GROUP_UUID, "Novák", GUARDIAN_ID, MINOR_ID));
-            when(legalGuardianGroupService.listGuardians(any(LegalGuardianGroup.class))).thenReturn(List.of(
+            when(legalGuardianGroupService.listGuardiansForViewer(new LegalGuardianGroupId(GROUP_UUID))).thenReturn(List.of(
                     new GuardianContact(new UserId(UUID.fromString(GUARDIAN_ID)), "Petr", "Novák",
                             "petr@example.com", "+420777111222", GuardianKind.MEMBER),
                     new GuardianContact(new UserId(UUID.fromString(OTHER_GUARDIAN_ID)), "Eva", "Nováková",
@@ -295,52 +292,15 @@ class LegalGuardianGroupControllerTest {
         }
 
         @Test
-        @DisplayName("is visible to a minor of the group without MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = MINOR_ID, authorities = {Authority.MEMBERS_READ}, selfGrants = SelfGrants.MINOR_MEMBER)
-        void listsGuardiansForMinorOfTheGroup() throws Exception {
-            stubGroupWithContacts();
-
-            mockMvc.perform(get("/api/legal-guardian-groups/{id}/guardians", GROUP_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk());
-        }
-
-        @Test
-        @DisplayName("is visible to a holder of profile editing over a minor of the group")
-        @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ},
-                targetGrants = @TargetGrant(authority = Authority.MEMBERS_EDIT_PROFILE, type = TargetType.MEMBER,
-                        ids = MINOR_ID))
-        void listsGuardiansForHolderOfProfileEditingOverMinor() throws Exception {
-            stubGroupWithContacts();
-
-            mockMvc.perform(get("/api/legal-guardian-groups/{id}/guardians", GROUP_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk());
-        }
-
-        @Test
-        @DisplayName("returns 403 to a holder of profile editing over a member who is not a minor of the group")
-        @WithKlabisMockUser(memberId = OTHER_GUARDIAN_ID, authorities = {Authority.MEMBERS_READ},
-                targetGrants = @TargetGrant(authority = Authority.MEMBERS_EDIT_PROFILE, type = TargetType.MEMBER,
-                        ids = "dddddddd-dddd-dddd-dddd-dddddddddddd"))
-        void forbiddenForHolderOverUnrelatedMember() throws Exception {
-            stubGroupWithContacts();
-
-            mockMvc.perform(get("/api/legal-guardian-groups/{id}/guardians", GROUP_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("returns 403 to a member who is not a minor of the group and lacks MEMBERS:MANAGE")
+        @DisplayName("returns 403 when the service refuses the viewer")
         @WithKlabisMockUser(memberId = OTHER_GUARDIAN_ID, authorities = {Authority.MEMBERS_READ}, selfGrants = SelfGrants.MEMBER)
-        void forbiddenForOtherMember() throws Exception {
-            stubGroupWithContacts();
+        void forbiddenWhenServiceRefuses() throws Exception {
+            when(legalGuardianGroupService.listGuardiansForViewer(new LegalGuardianGroupId(GROUP_UUID)))
+                    .thenThrow(new AccessDeniedException("denied"));
 
             mockMvc.perform(get("/api/legal-guardian-groups/{id}/guardians", GROUP_UUID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isForbidden());
-            verify(legalGuardianGroupService, never()).listGuardians(any(LegalGuardianGroup.class));
         }
 
     }

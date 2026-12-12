@@ -13,7 +13,7 @@ import com.klabis.events.application.EventDataProvider;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.notifications.PushNotifications;
+import com.klabis.notifications.application.PushNotifications;
 import com.klabis.notifications.TestNotificationConfiguration;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationRepository;

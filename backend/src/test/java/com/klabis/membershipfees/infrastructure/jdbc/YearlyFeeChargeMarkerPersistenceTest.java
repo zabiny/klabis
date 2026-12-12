@@ -1,6 +1,7 @@
 package com.klabis.membershipfees.infrastructure.jdbc;
 
 import com.klabis.CleanupTestData;
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.membershipfees.domain.YearlyFeeChargeMarkerRepository;
 import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Repository;
@@ -12,8 +13,11 @@ import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +36,27 @@ class YearlyFeeChargeMarkerPersistenceTest {
 
     @Autowired
     private YearlyFeeChargeMarkerRepository markerRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Nested
+    @DisplayName("markCharged() stamp")
+    class MarkChargedStamp {
+
+        @Test
+        @DisplayName("should stamp chargedAt with application time and keep it on duplicate")
+        @FixedApplicationClock("2026-03-05T10:15:30Z")
+        void shouldStampWithApplicationTime() {
+            markerRepository.markCharged(MEMBER_A, 2026);
+            markerRepository.markCharged(MEMBER_A, 2026);
+
+            Timestamp chargedAt = jdbcTemplate.queryForObject(
+                    "SELECT charged_at FROM membershipfees.yearly_fee_charge_marker WHERE member_id = ? AND charge_year = ?",
+                    Timestamp.class, MEMBER_A.value(), 2026);
+            assertThat(chargedAt.toInstant()).isEqualTo(Instant.parse("2026-03-05T10:15:30Z"));
+        }
+    }
 
     @Nested
     @DisplayName("existsByMemberIdAndYear()")

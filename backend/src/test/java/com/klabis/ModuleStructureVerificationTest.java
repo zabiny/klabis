@@ -3,6 +3,7 @@ package com.klabis;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
+import org.springframework.modulith.core.VerificationOptions;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 
@@ -115,8 +116,9 @@ class ModuleStructureVerificationTest {
         // When: Create ApplicationModules and verify structure
         ApplicationModules modules = ApplicationModules.of(KlabisApplication.class);
 
-        // Then: No architectural violations should exist
-        assertThatCode(modules::verify)
+        // Then: No architectural violations should exist. The jMolecules DDD and hexagonal rules that Modulith adds
+        // by default run unfrozen in JMoleculesArchitectureTest, so they are not repeated here.
+        assertThatCode(() -> modules.verify(VerificationOptions.defaults().withoutAdditionalVerifications()))
                 .doesNotThrowAnyException();
     }
 

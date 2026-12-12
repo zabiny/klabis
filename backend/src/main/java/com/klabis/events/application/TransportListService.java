@@ -8,6 +8,7 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.NonNull;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
@@ -31,6 +32,9 @@ class TransportListService implements TransportListPort {
     @Override
     public TransportList getTransportList(@NonNull EventId eventId) {
         Event event = eventManagement.getEvent(eventId, false);
+        if (!event.isSharedTransportEnabled()) {
+            throw new AccessDeniedException("Transport list is available only when the event offers shared transport");
+        }
 
         List<EventRegistration> registrations = event.getRegistrations().stream()
                 .filter(registration -> !registration.isExcused())

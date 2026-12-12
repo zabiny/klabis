@@ -6,10 +6,10 @@ import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.users.Authority;
 import com.klabis.groups.traininggroup.TrainingGroupWebMvcTest;
 import com.klabis.groups.traininggroup.TrainingGroupId;
-import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
+import com.klabis.groups.traininggroup.application.TrainingGroupDetail;
+import com.klabis.groups.traininggroup.application.TrainingGroupViewPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
-import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -42,19 +43,25 @@ class TrainingGroupDetailHalParityTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private TrainingGroupManagementPort trainingGroupManagement;
-
-    @Autowired
-    private LegalGuardians legalGuardians;
+    private TrainingGroupViewPort trainingGroupViewService;
 
     private static MemberId member(String id) {
         return new MemberId(UUID.fromString(id));
     }
 
     private String getGroupBody(Set<MemberId> trainers) throws Exception {
+        return getGroupBody(trainers, true);
+    }
+
+    private String getGroupBody(Set<MemberId> trainers, boolean fullView) throws Exception {
         TrainingGroup group = TrainingGroup.reconstruct(new TrainingGroupId(GROUP_UUID), "Juniors", trainers,
                 Set.of(GroupMembership.of(member(MEMBER_ID))), new AgeRange(10, 18), null);
-        when(trainingGroupManagement.getTrainingGroup(any(TrainingGroupId.class))).thenReturn(group);
+        List<TrainingGroupDetail.Trainee> trainees = fullView
+                ? List.of(new TrainingGroupDetail.Trainee(member(MEMBER_ID), null, null, null, null,
+                Instant.parse("2026-01-01T10:00:00Z")))
+                : List.of();
+        when(trainingGroupViewService.getTrainingGroupDetail(any(TrainingGroupId.class), any(), any()))
+                .thenReturn(new TrainingGroupDetail(group, fullView, fullView, trainees));
         return mockMvc.perform(get("/api/training-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -99,7 +106,7 @@ class TrainingGroupDetailHalParityTest {
     @DisplayName("plain group member gets the limited response: trainers with member links only, no members")
     @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_READ})
     void limitedResponseForGroupMember() throws Exception {
-        String body = getGroupBody(Set.of(member(TRAINER_ID), member(SECOND_TRAINER_ID)));
+        String body = getGroupBody(Set.of(member(TRAINER_ID), member(SECOND_TRAINER_ID)), false);
 
         assertThat(item(body, "trainers", SECOND_TRAINER_ID)).isEqualTo(List.of("link member -> /api/members/" + SECOND_TRAINER_ID));
         assertThat(com.jayway.jsonpath.JsonPath.<java.util.Map<String, Object>>read(body, "$"))
@@ -110,9 +117,7 @@ class TrainingGroupDetailHalParityTest {
     @DisplayName("legal guardian of a trainee gets the trainee's shape: trainer member links, no members, no range, no templates, no collection")
     @WithKlabisMockUser(memberId = GUARDIAN_ID, authorities = {Authority.MEMBERS_READ})
     void limitedResponseForGuardian() throws Exception {
-        when(legalGuardians.wardsOf(any())).thenReturn(Set.of(member(MEMBER_ID)));
-
-        String body = getGroupBody(Set.of(member(TRAINER_ID), member(SECOND_TRAINER_ID)));
+        String body = getGroupBody(Set.of(member(TRAINER_ID), member(SECOND_TRAINER_ID)), false);
 
         assertThat(item(body, "trainers", SECOND_TRAINER_ID)).isEqualTo(List.of("link member -> /api/members/" + SECOND_TRAINER_ID));
         assertThat(com.jayway.jsonpath.JsonPath.<java.util.Map<String, Object>>read(body, "$"))

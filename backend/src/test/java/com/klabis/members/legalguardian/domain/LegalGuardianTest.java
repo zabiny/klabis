@@ -20,6 +20,16 @@ class LegalGuardianTest {
                 USER_ID, "Jan", "Novák", "jan.novak@example.com", "+420 777 123 456"));
     }
 
+    @Test
+    @DisplayName("is activated through its own e-mail only, trimmed and case-insensitively")
+    void isActivationContactMatchesOwnEmail() {
+        LegalGuardian guardian = aGuardian();
+
+        assertThat(guardian.isActivationContact(" Jan.Novak@example.com ")).isTrue();
+        assertThat(guardian.isActivationContact("other@example.com")).isFalse();
+        assertThat(guardian.isActivationContact(null)).isFalse();
+    }
+
     @Nested
     @DisplayName("create")
     class Create {

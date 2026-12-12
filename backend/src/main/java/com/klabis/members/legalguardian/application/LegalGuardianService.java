@@ -8,6 +8,7 @@ import com.klabis.members.domain.MemberRepository;
 import com.klabis.members.domain.PhoneNumber;
 import com.klabis.members.legalguardian.domain.LegalGuardian;
 import com.klabis.members.legalguardian.domain.LegalGuardianEmailAlreadyInUseException;
+import com.klabis.members.legalguardian.domain.LegalGuardianLoginName;
 import com.klabis.members.legalguardian.domain.LegalGuardianRepository;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,7 +42,7 @@ class LegalGuardianService implements LegalGuardianPort {
         String phone = PhoneNumber.of(command.phone()).value();
         requireEmailNotInUse(email, null);
 
-        String loginName = loginNumberSequence.next();
+        String loginName = LegalGuardianLoginName.ofNumber(loginNumberSequence.next());
         UserId userId = userService.createUser(loginName, Authority.getStandardUserAuthorities());
 
         LegalGuardian guardian = legalGuardianRepository.save(LegalGuardian.create(

@@ -5,7 +5,7 @@ import com.klabis.common.settings.OrisClubKeyManagementPort;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.members.application.MemberDiscoveryPort;
-import com.klabis.members.domain.MemberFilter;
+import com.klabis.members.application.MemberListQuery;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,7 @@ class MemberOrisImportDisabledApiTest extends MemberApiTestBase {
     @DisplayName("importFromOris affordance absent even with SYNC:MANAGE and club key held")
     @WithKlabisMockUser(authorities = {Authority.MEMBERS_READ, Authority.SYNC_MANAGE})
     void affordanceAbsent() throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
         when(orisClubKeyManagementPort.isSet()).thenReturn(true);
 

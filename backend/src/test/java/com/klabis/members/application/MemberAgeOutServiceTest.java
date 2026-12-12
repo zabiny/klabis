@@ -1,5 +1,7 @@
 package com.klabis.members.application;
 
+import com.klabis.common.ApplicationClock;
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.MinorAgedOutEvent;
@@ -18,7 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -43,13 +47,14 @@ class MemberAgeOutServiceTest {
     private ApplicationEventPublisher eventPublisher;
 
     private MemberAgeOutService service() {
-        return new MemberAgeOutService(memberRepository, completenessPort, eventPublisher);
+        return new MemberAgeOutService(memberRepository, completenessPort, eventPublisher, ApplicationClock.asClock());
     }
 
     @Test
+    @FixedApplicationClock("2026-09-30T10:00:00Z")
     @DisplayName("should recompute and save completeness and publish event for each member turning 18")
     void shouldRecomputeSaveAndPublish() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = ApplicationClock.today();
         Member member = MemberTestDataBuilder.aMember()
                 .withDateOfBirth(today.minusYears(18))
                 .withDataIncomplete(false)
@@ -57,7 +62,7 @@ class MemberAgeOutServiceTest {
         when(memberRepository.findAll(any(MemberFilter.class))).thenReturn(List.of(member));
         when(completenessPort.missingData(member)).thenReturn(Set.of(MissingDataItem.EMAIL));
 
-        service().processMembersComingOfAge(today);
+        service().processMembersComingOfAge();
 
         ArgumentCaptor<MemberFilter> filter = ArgumentCaptor.forClass(MemberFilter.class);
         verify(memberRepository).findAll(filter.capture());
@@ -69,11 +74,12 @@ class MemberAgeOutServiceTest {
     }
 
     @Test
+    @FixedApplicationClock("2026-09-30T10:00:00Z")
     @DisplayName("should do nothing when nobody turns 18")
     void shouldDoNothingWhenNobodyTurns18() {
         when(memberRepository.findAll(any(MemberFilter.class))).thenReturn(List.of());
 
-        service().processMembersComingOfAge(LocalDate.of(2026, 9, 30));
+        service().processMembersComingOfAge();
 
         verify(memberRepository, never()).save(any());
         verify(eventPublisher, never()).publishEvent(any(Object.class));
@@ -83,7 +89,10 @@ class MemberAgeOutServiceTest {
     @MethodSource("birthDatesPerDay")
     @DisplayName("looks up members born on the date they turn 18 today")
     void looksUpMembersTurning18Today(String description, LocalDate today, List<LocalDate> expectedBirthDates) {
-        service().processMembersComingOfAge(today);
+        // Own Clock.fixed instead of @FixedApplicationClock: the date differs per parameter row
+        Clock clock = Clock.fixed(today.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+
+        new MemberAgeOutService(memberRepository, completenessPort, eventPublisher, clock).processMembersComingOfAge();
 
         ArgumentCaptor<MemberFilter> filter = ArgumentCaptor.forClass(MemberFilter.class);
         verify(memberRepository).findAll(filter.capture());

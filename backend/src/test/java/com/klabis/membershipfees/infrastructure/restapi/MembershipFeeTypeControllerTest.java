@@ -11,6 +11,7 @@ import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.*;
 import com.klabis.membershipfees.domain.FeeSelectionCampaign;
 import com.klabis.membershipfees.domain.MembershipFeeType;
+import com.klabis.membershipfees.application.PaymentRuleInput;
 import com.klabis.membershipfees.domain.MembershipPaymentRule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -167,7 +168,8 @@ class MembershipFeeTypeControllerTest {
             MembershipFeeTypeManagementPort.CreateTypeCommand command = captor.getValue();
 
             assertThat(command.name()).isEqualTo("Závodní");
-            assertThat(command.yearlyFee()).isNotNull();
+            assertThat(command.yearlyFee().amount()).isEqualByComparingTo("1200");
+            assertThat(command.yearlyFee().currencyCode()).isEqualTo("CZK");
         }
     }
 
@@ -481,9 +483,11 @@ class MembershipFeeTypeControllerTest {
             MembershipFeeTypeManagementPort.EditTypeCommand command = captor.getValue();
 
             assertThat(command.rules()).hasSize(1);
-            MembershipPaymentRule rule = command.rules().get(0);
+            PaymentRuleInput rule = command.rules().get(0);
             assertThat(rule.rankingShortName()).isEqualTo("B");
-            assertThat(rule.value()).isInstanceOf(MembershipPaymentRule.RuleValue.FixedAmount.class);
+            assertThat(rule.value().ruleType()).isEqualTo("FIXED_AMOUNT");
+            assertThat(rule.value().fixedAmount().amount()).isEqualByComparingTo("200");
+            assertThat(rule.value().fixedAmount().currencyCode()).isEqualTo("CZK");
         }
     }
 
@@ -849,7 +853,9 @@ class MembershipFeeTypeControllerTest {
             MembershipFeeTypeManagementPort.AddRuleCommand command = captor.getValue();
 
             assertThat(command.rule().rankingShortName()).isEqualTo("B");
-            assertThat(command.rule().value()).isInstanceOf(MembershipPaymentRule.RuleValue.FixedAmount.class);
+            assertThat(command.rule().eventTypeId()).isEqualTo(EVENT_TYPE_UUID);
+            assertThat(command.rule().value().ruleType()).isEqualTo("FIXED_AMOUNT");
+            assertThat(command.rule().value().fixedAmount().amount()).isEqualByComparingTo("300");
         }
     }
 
@@ -916,7 +922,8 @@ class MembershipFeeTypeControllerTest {
 
             assertThat(command.eventTypeId().value()).isEqualTo(EVENT_TYPE_UUID);
             assertThat(command.rankingShortName()).isEqualTo("B");
-            assertThat(command.newValue()).isInstanceOf(MembershipPaymentRule.RuleValue.Percentage.class);
+            assertThat(command.newValue().ruleType()).isEqualTo("PERCENTAGE");
+            assertThat(command.newValue().percentage()).isEqualTo(40);
         }
 
         @Test

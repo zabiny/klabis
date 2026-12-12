@@ -2,6 +2,7 @@ package com.klabis.common.authorization;
 
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.util.Map;
 import java.util.Set;
@@ -13,6 +14,7 @@ import java.util.Set;
  * <p>
  * Grants for authorities that cannot be held over specific targets are discarded by the snapshot.
  */
+@SecondaryPort
 public interface RelationshipSource {
 
     Map<Authority, Set<TargetRef>> grantsOf(UserId userId);

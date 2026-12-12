@@ -6,6 +6,7 @@ import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.members.MemberId;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
  * coordinators hold narrower authorities rather than EVENTS:MANAGE itself.
  */
 @Component
+@SecondaryAdapter
 class EventCoordinatorRelationshipSource implements RelationshipSource {
 
     private final EventRepository eventRepository;

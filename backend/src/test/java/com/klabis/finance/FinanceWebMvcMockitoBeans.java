@@ -4,6 +4,7 @@ import com.klabis.finance.application.DepositPort;
 import com.klabis.finance.application.ChargePort;
 import com.klabis.finance.application.ReversePort;
 import com.klabis.finance.application.TransactionQueryPort;
+import com.klabis.finance.application.ViewableAccountsPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.lang.annotation.Documented;
@@ -24,7 +25,8 @@ import java.lang.annotation.Target;
         DepositPort.class,
         ChargePort.class,
         ReversePort.class,
-        TransactionQueryPort.class
+        TransactionQueryPort.class,
+        ViewableAccountsPort.class
 })
 public @interface FinanceWebMvcMockitoBeans {
 }

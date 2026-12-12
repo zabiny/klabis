@@ -721,7 +721,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
      * <p>
      * Whether an event should be synced from ORIS at all is decided by the {@code sync}
      * module's enrolment (a {@code SyncRecord} pairing) before this method is ever
-     * invoked — see {@code OrisEventSyncAdapter.applyToLocal}.
+     * invoked — see {@code EventSynchronization.applyToLocal}.
      *
      * @param command sync command with all ORIS-sourced fields
      */
@@ -1037,6 +1037,13 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
      */
     public boolean isRollCallOpen(LocalDate today) {
         return presenceWindowViolation(today).isEmpty();
+    }
+
+    /**
+     * Same as {@link #isRollCallOpen(LocalDate)} evaluated on the application's today.
+     */
+    public boolean isRollCallOpen() {
+        return isRollCallOpen(ApplicationClock.today());
     }
 
     private Optional<PresenceNotAllowedException> presenceWindowViolation(LocalDate today) {

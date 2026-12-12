@@ -22,14 +22,8 @@ import java.util.List;
  * CRUD + archive/restore application service for {@link Discipline}, mirroring {@code
  * EventTypeManagementService}.
  * <p>
- * {@link #restore} reactivates the sync pairing itself, via {@link SynchronizationPort}
- * calls inlined here, rather than calling {@code DisciplineSyncListener#reactivate}: that
- * method lives on a {@code @PrimaryAdapter} in {@code events.infrastructure.orissync},
- * and this application service must not depend on an infrastructure adapter class — only
- * on another module's primary port, exactly the same rule that already lets {@code
- * DisciplineSyncListener} itself depend on {@link SynchronizationPort} directly.
- * Keeping the call sequence here means a controller only needs to call {@code restore},
- * with no sync-specific logic of its own.
+ * {@link #restore} reactivates the sync pairing itself via {@link SynchronizationPort},
+ * so a controller only needs to call {@code restore}.
  */
 @Service
 class DisciplineManagementService implements DisciplineManagementPort {

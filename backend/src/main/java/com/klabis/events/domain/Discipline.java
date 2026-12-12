@@ -91,7 +91,7 @@ public class Discipline extends KlabisAggregateRoot<Discipline, DisciplineId> {
 
     /**
      * Overwrites {@code code}/{@code name} from the paired ORIS record
-     * ({@code DisciplineSyncAdapter.applyToLocal}). Both fields are
+     * ({@code DisciplineSynchronization.applyToLocal}). Both fields are
      * ORIS-owned once a discipline is paired, so this is the only way they change
      * after creation — there is no independent manual-edit path for a paired
      * discipline.

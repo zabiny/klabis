@@ -8,8 +8,11 @@ import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.MembersWebMvcTest;
+import com.klabis.members.application.EffectiveContact;
 import com.klabis.members.application.ManagementPort;
+import com.klabis.members.application.MemberDetail;
 import com.klabis.members.application.MemberViewAccess;
+import com.klabis.members.application.MemberViewPort;
 import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
@@ -50,6 +53,9 @@ class GuardianEditsMinorApiTest {
     private ManagementPort managementService;
 
     @Autowired
+    private MemberViewPort memberViewPort;
+
+    @Autowired
     private LegalGuardianGroupPort legalGuardianGroupPort;
 
     private static LegalGuardianGroup groupOf(String childId) {
@@ -66,14 +72,12 @@ class GuardianEditsMinorApiTest {
                 .withDietaryRestrictions("no nuts")
                 .withActive(true)
                 .build();
-        when(managementService.getMemberAndRecordView(eq(new MemberId(UUID.fromString(childId))), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(child);
+        when(memberViewPort.getMemberDetail(eq(new MemberId(UUID.fromString(childId))), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(new MemberDetail(child, groupOf(childId), Set.of(), EffectiveContact.EMPTY));
         when(managementService.prefilledUpdateCommand(new MemberId(UUID.fromString(childId))))
                 .thenReturn(Member.UpdateMember.from(child));
         when(managementService.updateMember(eq(new MemberId(UUID.fromString(childId))), any(Member.UpdateMember.class)))
                 .thenReturn(child);
-        when(legalGuardianGroupPort.findGroupOf(new MemberId(UUID.fromString(childId))))
-                .thenReturn(Optional.of(groupOf(childId)));
         return child;
     }
 
@@ -88,6 +92,7 @@ class GuardianEditsMinorApiTest {
                     ids = CHILD_ID))
     void guardianSeesFullDetailAndEditTemplateOfMinor() throws Exception {
         givenMinor(CHILD_ID);
+        when(legalGuardianGroupPort.mayListGuardians(any(LegalGuardianGroup.class))).thenReturn(true);
 
         getMember(CHILD_ID)
                 .andExpect(status().isOk())

@@ -1,6 +1,6 @@
 # Adding a Notification Type
 
-A notification type is a domain subtype, a domain handler, an adapter mapper, a listener of the producer's event and six templates. Feed, settings page, delivery, persistence and REST pick it up through `NotificationTypeRegistry`: no shared code to touch, no schema change. Design: ADR-014.
+A notification type is a domain subtype, a domain handler, an application mapper, a link builder, a listener of the producer's event and six templates. Feed, settings page, delivery, persistence and REST pick it up through `NotificationTypes` (handlers) and `NotificationTypeRegistry` (mappers): no shared code to touch, no schema change. Design: ADR-014.
 
 The examples use a made-up type `training-cancelled` (a member's training was cancelled).
 
@@ -10,7 +10,8 @@ The examples use a made-up type `training-cancelled` (a member's training was ca
 |---|---|---|
 | `TrainingCancelledNotification extends Notification` | `notifications.domain` | data for texts and link |
 | `TrainingCancelledHandler implements NotificationTypeHandler<…>` | `notifications.domain` | metadata + rule "when is it due" |
-| `TrainingCancelledMapper implements NotificationTypeMapper<…, A>` | `notifications.infrastructure.types` | persistence, template variables, link |
+| `TrainingCancelledMapper implements NotificationTypeMapper<…, A>` | `notifications.application` | persistence, template variables (resolved names) |
+| `TrainingCancelledLinkBuilder implements NotificationLinkBuilder<…>` | `notifications.infrastructure.rendering` | page the notification links to |
 | `TrainingCancelledListener` | `notifications.infrastructure.types` | producer event → handler → `NotificationPort` |
 | six templates | `resources/templates/notifications/training-cancelled/` | channel texts |
 
@@ -18,7 +19,7 @@ The examples use a made-up type `training-cancelled` (a member's training was ca
 
 - `NotificationsConfiguration` (`notifications.application`): a `@Bean` method for the handler.
 - The producing module: publishes its event from its root package (see `domain-events.md`) and knows nothing about notifications.
-- The module the link points to: its `infrastructure.restapi` needs `package-info.java` with `@NamedInterface("<module>.rest")`, otherwise `ModuleStructureVerificationTest` fails.
+- `NotificationLinkPathsTest` (test, `infrastructure.rendering`): pin the link builder's path against the owning module's generated `*Api.PATH_*` constant.
 
 ## Domain subtype
 
@@ -49,19 +50,27 @@ void on(TrainingCancelled event) {
 
 ## Mapper
 
-`@Component`, package-protected. The registry fails the start when a handler lacks a mapper (or the reverse) or a `type()` repeats.
+`@Component`, package-protected, in `notifications.application`. The registry fails the start when a handler lacks a mapper (or the reverse) or a `type()` repeats.
 
-- `attributesClass()` / `attributesOf(n)` / `restore(common, attributes)`: an attributes record of plain types (no domain ids) stored as JSON.
-- `templateVariables(n)`: the subtype's own template variables.
-- `link(n)`: plain Spring HATEOAS `linkTo`, never `klabisLinkTo` — delivery runs without a logged-in user, so `klabisLinkTo` would drop the link. The target page checks access itself.
+- `type()` and `attributesClass()` / `attributesOf(n)` / `restore(common, attributes)`: an attributes record of plain types (no domain ids) stored as JSON.
+- `templateVariables(n)`: the subtype's own template variables, with names resolved through `Members` / `LegalGuardians`.
+- No `link()`: the mapper does not know URLs.
 
-Other code never calls handlers or mappers directly; it asks `NotificationTypeRegistry`.
+## Link builder
+
+`public @Component` implementing `NotificationLinkBuilder<N>` in `notifications.infrastructure.rendering` (`type()` and `Optional<Link> link(n)`). It returns `Link.of("/api/...")` as a plain string: no `*Api`, no `methodOn`, no `linkTo` — a secondary adapter must not reference primary adapters, and delivery runs without a logged-in user. The target page checks access itself.
+
+`NotificationLinkPathsTest` pins each path against the generated `*Api.PATH_*` constants, so a changed API path fails the test instead of silently breaking links. `NotificationMessageFactory` fails the start when a type has no link builder.
+
+## Lookup and rendering
+
+Other code never calls handlers or mappers directly: handlers are looked up through `NotificationTypes`, mappers through `NotificationTypeRegistry`. Rendering goes through the application `NotificationRendering`, which builds the variables and passes them to the `@SecondaryPort` `NotificationTemplateRendering` (adapter `NotificationRenderer`). The e-mail link prefix (`klabis.notifications.base-url`) is applied by `NotificationRenderer`, not by callers or link builders.
 
 ## Templates
 
 Six files rendered by Thymeleaf; no fallback between channels, so duplicate identical texts on purpose:
 `feed-title.txt`, `feed-text.txt`, `push-title.txt`, `push-text.txt`, `email-title.txt`, `email-text.html`.
 
-Text files use `[(${...})]`, the HTML body `th:text` / `th:href`. Variables: `notificationId`, `type`, `createdAt`, `recipient`, `addressee` (both with `.name`), `forGuardian`, `link`, plus the mapper's `templateVariables`.
+Text files use `[(${...})]`, the HTML body `th:text` / `th:href`. Variables: `notificationId`, `type`, `createdAt`, `recipient`, `addressee` (both with `.name`), `forGuardian`, `link`, plus the mapper's `templateVariables`; `link` is the path (absolute with the base URL in e-mail).
 
 **Push text carries no sensitive data** (amounts, health, details): it shows on a locked screen and may reach a guardian's device. Say only that something happened; details belong in the feed and e-mail.

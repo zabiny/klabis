@@ -1,5 +1,7 @@
 package com.klabis.common.settings;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
+
 /**
  * Holds a shared secret setting without ever disclosing it (design.md D9). Deliberately
  * has no getter — the value can only be replaced or discarded, never read back through
@@ -13,6 +15,7 @@ package com.klabis.common.settings;
  * in memory) is not specific to ORIS; other modules can hold their own secrets behind the
  * same contract.
  */
+@SecondaryPort
 public interface OrisClubKeyPort {
 
     void store(String clubKey);

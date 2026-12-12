@@ -10,8 +10,9 @@ import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.MembersWebMvcTest;
-import com.klabis.members.application.ManagementPort;
+import com.klabis.members.MemberViewStubs;
 import com.klabis.members.application.MemberViewAccess;
+import com.klabis.members.application.MemberViewPort;
 import com.klabis.members.domain.Member;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,7 +51,7 @@ class BirthNumberAuditMatchesSerializationApiTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ManagementPort managementService;
+    private MemberViewPort memberViewPort;
 
     private static final LocalDate ADULT = LocalDate.of(1990, 1, 1);
 
@@ -117,8 +118,8 @@ class BirthNumberAuditMatchesSerializationApiTest {
                 .withBirthNumber("900101/1234")
                 .withActive(memberActive)
                 .build();
-        when(managementService.getMemberAndRecordView(eq(memberId), any(UserId.class), any(MemberViewAccess.class)))
-                .thenReturn(member);
+        when(memberViewPort.getMemberDetail(eq(memberId), any(UserId.class), any(MemberViewAccess.class)))
+                .thenReturn(MemberViewStubs.detailOf(member));
 
         String body = mockMvc.perform(get("/api/members/{id}", MEMBER_ID)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
@@ -127,7 +128,7 @@ class BirthNumberAuditMatchesSerializationApiTest {
                 .andReturn().getResponse().getContentAsString();
 
         ArgumentCaptor<MemberViewAccess> access = ArgumentCaptor.forClass(MemberViewAccess.class);
-        verify(managementService).getMemberAndRecordView(eq(memberId), any(UserId.class), access.capture());
+        verify(memberViewPort).getMemberDetail(eq(memberId), any(UserId.class), access.capture());
         Map<?, ?> json = JsonPath.read(body, "$");
         boolean serialized = json.containsKey("birthNumber");
         assertThat(access.getValue()).isEqualTo(expectedAccess);

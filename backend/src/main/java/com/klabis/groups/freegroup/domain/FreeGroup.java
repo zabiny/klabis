@@ -108,6 +108,10 @@ public class FreeGroup extends MemberGroup<FreeGroup, FreeGroupId, MemberId> {
         return isOwner(actor) || invitation.getInvitedBy().equals(actor);
     }
 
+    public boolean canRemoveOwner() {
+        return getOwners().size() > 1;
+    }
+
     public List<Invitation> pendingInvitationsVisibleTo(MemberId viewer) {
         return getPendingInvitations().stream()
                 .filter(invitation -> cancellableBy(invitation, viewer))

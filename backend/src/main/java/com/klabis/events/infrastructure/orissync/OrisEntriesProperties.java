@@ -1,13 +1,15 @@
 package com.klabis.events.infrastructure.orissync;
 
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
 
 /**
  * Operational configuration of the ORIS registration synchronisation: the discovery schedule of
- * {@link OrisEventRegistrationDiscoveryJob} and the read cache of {@link OrisEventEntries}.
+ * {@code OrisEventRegistrationDiscoveryTrigger} and the read cache of {@link OrisEventEntries}.
  */
+@SecondaryAdapter
 @ConfigurationProperties(prefix = "klabis.events")
 class OrisEntriesProperties {
 

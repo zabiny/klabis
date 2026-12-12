@@ -50,11 +50,12 @@ class ApplicationClockArchitectureTest {
             // rule would never flag it. It lives here so the allow-list mirrors D3.
             "com.klabis.common.ApplicationClock",
             "com.klabis.common.users.domain.PasswordSetupToken",
-            "com.klabis.common.users.infrastructure.jdbc.PasswordSetupTokenRepositoryAdapter",
+            // The cleanup cut-off states when expired tokens really are expired; the repository adapter takes it as a parameter.
+            "com.klabis.common.users.application.PasswordSetupServiceImpl",
             "com.klabis.calendar.domain.CalendarFeedToken",
             // DTSTAMP of the iCal feed states when the file was really generated; the schedule window still uses
             // the injected Clock.
-            "com.klabis.calendar.infrastructure.restapi.IcalFeedController",
+            "com.klabis.calendar.application.IcalFeedService",
             "com.klabis.notifications.domain.NotificationDevice",
             "com.klabis.common.observability.CustomMetricsTrackingAspect",
             "com.klabis.members.BirthNumberAccessedEvent");

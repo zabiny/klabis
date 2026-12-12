@@ -1,8 +1,11 @@
 package com.klabis.members.legalguardiangroup.application;
 
+import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.groups.domain.GroupNotFoundException;
-import com.klabis.common.text.CzechCollation;
 import com.klabis.common.groups.domain.GroupMembership;
+import com.klabis.common.text.CzechCollation;
+import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.MemberNotFoundException;
@@ -20,6 +23,7 @@ import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupFilter;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupRepository;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroupWithoutGuardianException;
 import org.jmolecules.ddd.annotation.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -36,19 +40,25 @@ import java.util.stream.Collectors;
 @Service
 class LegalGuardianGroupService implements LegalGuardianGroupPort {
 
+    private static final List<Authority> GUARDIAN_LIST_AUTHORITIES =
+            List.of(Authority.MEMBERS_EDIT_PROFILE, Authority.MEMBERS_VIEW_PROFILE);
+
     private final LegalGuardianGroupRepository groupRepository;
     private final GuardianContactResolver guardianContactResolver;
     private final MemberRepository memberRepository;
     private final LegalGuardianPort legalGuardianPort;
+    private final AuthorizationEvaluator authorizationEvaluator;
 
     LegalGuardianGroupService(LegalGuardianGroupRepository groupRepository,
                               GuardianContactResolver guardianContactResolver,
                               MemberRepository memberRepository,
-                              LegalGuardianPort legalGuardianPort) {
+                              LegalGuardianPort legalGuardianPort,
+                              AuthorizationEvaluator authorizationEvaluator) {
         this.groupRepository = groupRepository;
         this.guardianContactResolver = guardianContactResolver;
         this.memberRepository = memberRepository;
         this.legalGuardianPort = legalGuardianPort;
+        this.authorizationEvaluator = authorizationEvaluator;
     }
 
     @Transactional(readOnly = true)
@@ -125,6 +135,25 @@ class LegalGuardianGroupService implements LegalGuardianGroupPort {
     @Override
     public List<GuardianContact> listGuardians(LegalGuardianGroupId id) {
         return listGuardians(loadGroup(id));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<GuardianContact> listGuardiansForViewer(LegalGuardianGroupId id) {
+        LegalGuardianGroup group = loadGroup(id);
+        if (!mayListGuardians(group)) {
+            throw new AccessDeniedException(
+                    "Access to legal guardians requires MEMBERS:MANAGE authority"
+                    + " or holding MEMBERS:EDIT_PROFILE or MEMBERS:VIEW_PROFILE over a minor of the group");
+        }
+        return listGuardians(group);
+    }
+
+    @Override
+    public boolean mayListGuardians(LegalGuardianGroup group) {
+        return authorizationEvaluator.has(Authority.MEMBERS_MANAGE)
+               || group.getMembers().stream().anyMatch(minor -> authorizationEvaluator.isAllowed(
+                GUARDIAN_LIST_AUTHORITIES, TargetRef.member(minor.memberId().uuid())));
     }
 
     @Transactional(readOnly = true)

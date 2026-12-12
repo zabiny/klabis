@@ -1,9 +1,11 @@
 package com.klabis.calendar.application;
 
+import com.klabis.common.ApplicationClock;
+import com.klabis.common.FixedApplicationClock;
 import com.klabis.events.EventData;
 import com.klabis.events.EventId;
-import com.klabis.events.application.EventScheduleQuery;
 import com.klabis.events.application.EventDataProvider;
+import com.klabis.events.application.EventScheduleQuery;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,9 +15,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -48,7 +50,7 @@ class IcalFeedServiceTest {
         windowProperties = new IcalWindowProperties();
         windowProperties.setPast(Period.ofDays(30));
         windowProperties.setFuture(Period.ofMonths(12));
-        service = new IcalFeedService(eventScheduleQuery, eventDataProvider, windowProperties);
+        service = new IcalFeedService(eventScheduleQuery, eventDataProvider, windowProperties, ApplicationClock.asClock());
     }
 
     private EventData eventWithCoordinator(EventId id, MemberId coordinatorId) {
@@ -58,6 +60,7 @@ class IcalFeedServiceTest {
 
     @Nested
     @DisplayName("getMySchedule()")
+    @FixedApplicationClock("2026-05-21T10:00:00Z")
     class GetMyScheduleTests {
 
         @Test
@@ -66,7 +69,7 @@ class IcalFeedServiceTest {
             when(eventScheduleQuery.findEventIdsForMemberSchedule(eq(MEMBER_ID), any(), any()))
                     .thenReturn(Set.of());
 
-            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID, NOW);
+            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID).entries();
 
             assertThat(result).isEmpty();
             verifyNoInteractions(eventDataProvider);
@@ -82,7 +85,7 @@ class IcalFeedServiceTest {
                     .thenReturn(Set.of(eventId));
             when(eventDataProvider.getEventData(Set.of(eventId))).thenReturn(List.of(event));
 
-            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID, NOW);
+            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID).entries();
 
             assertThat(result).hasSize(1);
             assertThat(result.get(0).event()).isSameAs(event);
@@ -99,7 +102,7 @@ class IcalFeedServiceTest {
                     .thenReturn(Set.of(eventId));
             when(eventDataProvider.getEventData(Set.of(eventId))).thenReturn(List.of(event));
 
-            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID, NOW);
+            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID).entries();
 
             assertThat(result).hasSize(1);
             assertThat(result.get(0).event()).isSameAs(event);
@@ -120,7 +123,7 @@ class IcalFeedServiceTest {
             when(eventDataProvider.getEventData(Set.of(participantEventId, coordinatorEventId)))
                     .thenReturn(List.of(participantEvent, coordinatorEvent));
 
-            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID, NOW);
+            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID).entries();
 
             assertThat(result).hasSize(2);
             assertThat(result).anySatisfy(e -> {
@@ -145,7 +148,7 @@ class IcalFeedServiceTest {
                     .thenReturn(Set.of(existingId, missingId));
             when(eventDataProvider.getEventData(Set.of(existingId, missingId))).thenReturn(List.of(existingEvent));
 
-            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID, NOW);
+            List<IcalFeedPort.EventScheduleEntry> result = service.getMySchedule(MEMBER_ID).entries();
 
             assertThat(result).hasSize(1);
             assertThat(result.get(0).event()).isSameAs(existingEvent);
@@ -160,7 +163,7 @@ class IcalFeedServiceTest {
                     eq(NOW.plus(Period.ofMonths(12)))
             )).thenReturn(Set.of());
 
-            service.getMySchedule(MEMBER_ID, NOW);
+            service.getMySchedule(MEMBER_ID);
 
             // Assertion is implicit: Mockito verifies the exact date arguments via the stubbing above
         }
@@ -168,15 +171,20 @@ class IcalFeedServiceTest {
         @Test
         @DisplayName("should throw IllegalArgumentException when memberId is null")
         void shouldThrowWhenMemberIdIsNull() {
-            assertThatThrownBy(() -> service.getMySchedule(null, NOW))
+            assertThatThrownBy(() -> service.getMySchedule(null))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
-        @DisplayName("should throw IllegalArgumentException when now is null")
-        void shouldThrowWhenNowIsNull() {
-            assertThatThrownBy(() -> service.getMySchedule(MEMBER_ID, null))
-                    .isInstanceOf(IllegalArgumentException.class);
+        @DisplayName("should stamp the feed with the real generation time, not the pinned application time")
+        void shouldStampFeedWithRealTime() {
+            when(eventScheduleQuery.findEventIdsForMemberSchedule(eq(MEMBER_ID), any(), any()))
+                    .thenReturn(Set.of());
+            Instant before = Instant.now();
+
+            Instant generatedAt = service.getMySchedule(MEMBER_ID).generatedAt();
+
+            assertThat(generatedAt).isBetween(before, Instant.now());
         }
     }
 }

@@ -254,7 +254,7 @@ class PasswordSetupTokenJdbcRepositoryTest {
             tokenRepository.save(activeToken);
 
             // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId());
+            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
 
             // Then
             assertThat(activeTokens).hasSize(1);
@@ -279,7 +279,7 @@ class PasswordSetupTokenJdbcRepositoryTest {
             tokenRepository.save(expiredToken);
 
             // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId());
+            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
 
             // Then
             assertThat(activeTokens).isEmpty();
@@ -295,7 +295,7 @@ class PasswordSetupTokenJdbcRepositoryTest {
             tokenRepository.save(token);
 
             // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId());
+            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
 
             // Then
             assertThat(activeTokens).isEmpty();
@@ -308,7 +308,7 @@ class PasswordSetupTokenJdbcRepositoryTest {
             User user = createTestUser("ZBM9010");
 
             // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId());
+            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
 
             // Then
             assertThat(activeTokens).isEmpty();
@@ -340,7 +340,7 @@ class PasswordSetupTokenJdbcRepositoryTest {
             tokenRepository.save(expiredToken);
 
             // When
-            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId());
+            List<PasswordSetupToken> activeTokens = tokenRepository.findActiveTokensForUser(user.getId(), Instant.now());
 
             // Then
             assertThat(activeTokens).hasSize(1);
@@ -404,7 +404,7 @@ class PasswordSetupTokenJdbcRepositoryTest {
             insertExpiredToken(UUID.randomUUID(), user.getId().uuid(), TokenHash.hash("expired-token").getValue(), past, expired);
 
             // When
-            int deletedCount = tokenRepository.deleteExpiredTokens();
+            int deletedCount = tokenRepository.deleteExpiredTokens(Instant.now());
 
             // Then
             assertThat(deletedCount).isEqualTo(1);
@@ -420,7 +420,7 @@ class PasswordSetupTokenJdbcRepositoryTest {
             tokenRepository.save(activeToken);
 
             // When
-            int deletedCount = tokenRepository.deleteExpiredTokens();
+            int deletedCount = tokenRepository.deleteExpiredTokens(Instant.now());
 
             // Then
             assertThat(deletedCount).isZero();
@@ -442,7 +442,7 @@ class PasswordSetupTokenJdbcRepositoryTest {
             tokenRepository.save(activeToken);
 
             // When
-            int deletedCount = tokenRepository.deleteExpiredTokens();
+            int deletedCount = tokenRepository.deleteExpiredTokens(Instant.now());
 
             // Then
             assertThat(deletedCount).isEqualTo(2);

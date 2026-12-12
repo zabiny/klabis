@@ -12,7 +12,7 @@ import java.util.UUID;
  * Internal domain event published when a member's birth number is accessed or modified.
  *
  * <p>Used for GDPR-compliant audit logging. Published by REST controllers and application services.
- * Handled by {@code BirthNumberAuditService} within the members module.
+ * Handled by {@code BirthNumberAuditListener} within the members module.
  *
  * <p>This event is intentionally intra-module — it stays in the members root package
  * for visibility within the module but is not consumed by other modules.

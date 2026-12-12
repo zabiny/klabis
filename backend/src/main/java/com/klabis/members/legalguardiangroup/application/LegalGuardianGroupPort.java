@@ -70,6 +70,19 @@ public interface LegalGuardianGroupPort {
     List<GuardianContact> listGuardians(LegalGuardianGroupId id);
 
     /**
+     * Like {@link #listGuardians(LegalGuardianGroupId)} for the acting user; throws
+     * {@link org.springframework.security.access.AccessDeniedException} unless they may see the guardians of the group
+     * (see {@link #mayListGuardians(LegalGuardianGroup)}).
+     */
+    List<GuardianContact> listGuardiansForViewer(LegalGuardianGroupId id);
+
+    /**
+     * A minor's guardians are part of the data a holder of profile viewing or editing sees; every minor of the group
+     * has the same guardians, so holding it over any one of them is enough, as is {@code MEMBERS:MANAGE}.
+     */
+    boolean mayListGuardians(LegalGuardianGroup group);
+
+    /**
      * Like {@link #listGuardians(LegalGuardianGroupId)} for an already loaded group.
      */
     List<GuardianContact> listGuardians(LegalGuardianGroup group);

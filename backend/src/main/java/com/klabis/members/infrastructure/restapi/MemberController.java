@@ -12,17 +12,17 @@ import com.klabis.common.users.ActingUser;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.MemberAccountActivationPort;
-import com.klabis.members.application.MemberCompletenessPort;
-import com.klabis.members.application.MemberContactPort;
 import com.klabis.members.application.ManagementPort;
+import com.klabis.members.application.MemberDetail;
+import com.klabis.members.application.MemberListItem;
+import com.klabis.members.application.MemberListQuery;
 import com.klabis.members.application.MemberOptionPrompt;
 import com.klabis.members.application.MemberDiscoveryPort;
 import com.klabis.members.application.MemberViewAccess;
+import com.klabis.members.application.MemberViewPort;
 import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberFilter;
 import com.klabis.members.legalguardiangroup.LegalGuardianGroupId;
-import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
-import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
 import com.klabis.members.legalguardiangroup.infrastructure.restapi.MemberLegalGuardianGroup;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncTarget;
@@ -67,37 +67,30 @@ public class MemberController implements MembersApi {
     private final ManagementPort managementService;
     private final ConversionService conversionService;
     private final Optional<MemberDiscoveryPort> memberDiscoveryPort;
-    private final MemberCompletenessPort memberCompletenessPort;
-    private final LegalGuardianGroupPort legalGuardianGroupPort;
     private final AuthorizationEvaluator authorizationEvaluator;
-    private final MemberContactPort memberContactPort;
+    private final MemberViewPort memberViewPort;
 
     public MemberController(
             ManagementPort managementService,
             ConversionService conversionService,
             Optional<MemberDiscoveryPort> memberDiscoveryPort,
-            MemberCompletenessPort memberCompletenessPort,
-            LegalGuardianGroupPort legalGuardianGroupPort,
             AuthorizationEvaluator authorizationEvaluator,
-            MemberContactPort memberContactPort) {
-        this.memberContactPort = memberContactPort;
+            MemberViewPort memberViewPort) {
+        this.memberViewPort = memberViewPort;
         this.authorizationEvaluator = authorizationEvaluator;
-        this.memberCompletenessPort = memberCompletenessPort;
-        this.legalGuardianGroupPort = legalGuardianGroupPort;
         this.managementService = managementService;
         this.conversionService = conversionService;
         this.memberDiscoveryPort = memberDiscoveryPort;
     }
 
     /**
-     * Runs the exact same discovery pass {@link MemberDiscoveryJob}'s own cron runs
+     * Runs the exact same discovery pass the scheduled trigger runs
      * — this only lets a human start it once, deliberately, before the
      * schedule is relied upon. Running it twice brings nobody in twice: already-paired
      * members are skipped identically either way.
      * <p>
-     * The only implementation of {@link MemberDiscoveryPort}, {@code MemberDiscoveryJob},
-     * only exists under the {@code oris} profile ({@code @OrisIntegrationComponent});
-     * without it there is nothing to trigger.
+     * The only implementation of {@link MemberDiscoveryPort} only exists under the
+     * {@code oris} profile ({@code @OrisIntegrationComponent}); without it there is nothing to trigger.
      */
     @Override
     public ResponseEntity<Void> importFromOris() {
@@ -184,41 +177,28 @@ public class MemberController implements MembersApi {
 
         validateSortFields(pageable.getSort());
 
-        MemberFilter filter = buildFilter(q, status, incomplete);
-
-        Page<Member> memberPage = managementService.listMembers(filter, pageable);
-
-        HalResponseContext.setDomainList(memberPage.getContent());
-
         // Resolved only for those who may read the column, so lookups for others would not be wasted.
         boolean showsContact = authorizationEvaluator.canReadField(MemberSummaryResponse.class, "displayContact", null);
-        return ResponseEntity.ok(memberPage.map(member -> {
-            MemberSummaryResponse summary = conversionService.convert(member, MemberSummaryResponse.class);
-            if (!showsContact) {
+        MemberListQuery query = new MemberListQuery(parseStatus(status), q, Boolean.TRUE.equals(incomplete), showsContact);
+
+        Page<MemberListItem> memberPage = memberViewPort.listMembers(query, pageable);
+
+        HalResponseContext.setDomainList(memberPage.map(MemberListItem::member).getContent());
+
+        return ResponseEntity.ok(memberPage.map(item -> {
+            MemberSummaryResponse summary = conversionService.convert(item.member(), MemberSummaryResponse.class);
+            if (item.effectiveContact() == null) {
                 return summary;
             }
             return MemberSummaryResponseBuilder.builder(summary)
-                    .displayContact(conversionService.convert(memberContactPort.effectiveContactOf(member), DisplayContact.class))
+                    .displayContact(conversionService.convert(item.effectiveContact(), DisplayContact.class))
                     .build();
         }));
     }
 
-    private MemberFilter buildFilter(String q, String status, Boolean incomplete) {
-        MemberFilter.StatusFilter resolvedStatus = parseStatus(status);
-        boolean canManage = authorizationEvaluator.has(Authority.MEMBERS_MANAGE);
-
-        MemberFilter filter = new MemberFilter(resolvedStatus, q, canManage && Boolean.TRUE.equals(incomplete));
-
-        if (!canManage) {
-            filter = filter.withStatus(MemberFilter.StatusFilter.ACTIVE);
-        }
-
-        return filter;
-    }
-
     private MemberFilter.StatusFilter parseStatus(String status) {
         if (status == null) {
-            return MemberFilter.StatusFilter.ACTIVE;
+            return null;
         }
         try {
             return MemberFilter.StatusFilter.valueOf(status.toUpperCase());
@@ -254,17 +234,15 @@ public class MemberController implements MembersApi {
             @ActingUser CurrentUserData currentUser) {
 
         MemberId memberId = new MemberId(id);
-        Member member = managementService.getMemberAndRecordView(memberId, currentUser.userId(), viewAccessTo(memberId));
+        MemberDetail detail = memberViewPort.getMemberDetail(memberId, currentUser.userId(), viewAccessTo(memberId));
 
-        Optional<LegalGuardianGroup> guardianGroup = legalGuardianGroupPort.findGroupOf(memberId);
-        HalResponseContext.setContext(new MemberLegalGuardianGroup(guardianGroup.orElse(null)));
+        HalResponseContext.setContext(new MemberLegalGuardianGroup(detail.guardianGroup()));
 
-        HalResponseContext.setDomain(member);
-        MemberDetailsResponse response = conversionService.convert(member, MemberDetailsResponse.class);
+        HalResponseContext.setDomain(detail.member());
+        MemberDetailsResponse response = conversionService.convert(detail.member(), MemberDetailsResponse.class);
         return ResponseEntity.ok(MemberDetailsResponseBuilder.builder(response)
-                .missingData(liveMissingData(member, guardianGroup))
-                .displayContact(conversionService.convert(
-                        memberContactPort.effectiveContactOf(member, guardiansOf(guardianGroup)), DisplayContact.class))
+                .missingData(detail.missingData().stream().map(item -> MissingDataItem.valueOf(item.name())).toList())
+                .displayContact(conversionService.convert(detail.effectiveContact(), DisplayContact.class))
                 .build());
     }
 
@@ -274,18 +252,6 @@ public class MemberController implements MembersApi {
         return new MemberViewAccess(
                 authorizationEvaluator.isAllowed(EDIT_VIEW_AUTHORITIES, member),
                 authorizationEvaluator.canReadField(MemberDetailsResponse.class, "birthNumber", member));
-    }
-
-    private static Set<UserId> guardiansOf(Optional<LegalGuardianGroup> guardianGroup) {
-        return guardianGroup.map(LegalGuardianGroup::getGuardians).orElse(Set.of());
-    }
-
-    // The detail is computed live (the guardians' contacts may have changed since the member was last saved),
-    // unlike the materialized flag the member list reads.
-    private List<MissingDataItem> liveMissingData(Member member, Optional<LegalGuardianGroup> guardianGroup) {
-        return memberCompletenessPort.missingData(member, guardiansOf(guardianGroup)).stream()
-                .map(item -> MissingDataItem.valueOf(item.name()))
-                .toList();
     }
 
 }

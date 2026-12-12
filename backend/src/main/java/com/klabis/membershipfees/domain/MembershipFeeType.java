@@ -63,6 +63,13 @@ public class MembershipFeeType extends KlabisAggregateRoot<MembershipFeeType, Me
         return Collections.unmodifiableList(rules);
     }
 
+    /**
+     * @throws PaymentRuleNotFoundException when the type has no rule for the event type and ranking
+     */
+    public MembershipPaymentRule getRule(EventTypeReference eventTypeId, String rankingShortName) {
+        return rules.get(findRuleIndex(eventTypeId, rankingShortName));
+    }
+
     public void editName(String newName) {
         Assert.hasText(newName, "Name is required");
         this.name = newName;

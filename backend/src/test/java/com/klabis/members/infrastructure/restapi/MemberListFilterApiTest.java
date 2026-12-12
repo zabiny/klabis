@@ -2,12 +2,11 @@ package com.klabis.members.infrastructure.restapi;
 
 import com.jayway.jsonpath.JsonPath;
 import com.klabis.common.WithKlabisMockUser;
-import com.klabis.common.security.JwtParams;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MembersWebMvcTest;
+import com.klabis.members.application.MemberListQuery;
 import com.klabis.members.domain.MemberFilter;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Named;
@@ -16,16 +15,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Mockito;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.MediaTypes;
-import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -35,67 +30,42 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @MembersWebMvcTest
 class MemberListFilterApiTest extends MemberApiTestBase {
 
-    static Stream<Arguments> fulltextQueries() {
-        return Stream.of(arguments("novak"), arguments((String) null));
+    private MemberListQuery queryOf(String queryString) throws Exception {
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/members" + queryString).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<MemberListQuery> query = ArgumentCaptor.forClass(MemberListQuery.class);
+        verify(memberViewPort).listMembers(query.capture(), any(Pageable.class));
+        return query.getValue();
     }
 
-    @ParameterizedTest(name = "q={0} is passed as fulltextQuery in the filter")
+    static Stream<Arguments> fulltextQueries() {
+        return Stream.of(arguments("?q=novak", "novak"), arguments("", null));
+    }
+
+    @ParameterizedTest(name = "{0} is passed as text={1} in the query")
     @MethodSource("fulltextQueries")
     @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void shouldPassQParamAsFulltextQuery(String q) throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of()));
-
-        var request = get("/api/members").accept(MediaTypes.HAL_FORMS_JSON_VALUE);
-        if (q != null) {
-            request.param("q", q);
-        }
-        mockMvc.perform(request).andExpect(status().isOk());
-
-        ArgumentCaptor<MemberFilter> filter = ArgumentCaptor.forClass(MemberFilter.class);
-        verify(managementService).listMembers(filter.capture(), any(Pageable.class));
-        assertThat(filter.getValue().fulltextQuery()).isEqualTo(q);
+    void shouldPassQParamAsText(String queryString, String expected) throws Exception {
+        assertThat(queryOf(queryString).text()).isEqualTo(expected);
     }
 
-    static Stream<Arguments> manageCallerStatuses() {
+    static Stream<Arguments> statuses() {
         return Stream.of(
-                arguments(null, MemberFilter.StatusFilter.ACTIVE),
-                arguments("ACTIVE", MemberFilter.StatusFilter.ACTIVE),
-                arguments("INACTIVE", MemberFilter.StatusFilter.INACTIVE),
-                arguments("ALL", MemberFilter.StatusFilter.ALL));
+                arguments("", null),
+                arguments("?status=ACTIVE", MemberFilter.StatusFilter.ACTIVE),
+                arguments("?status=inactive", MemberFilter.StatusFilter.INACTIVE),
+                arguments("?status=ALL", MemberFilter.StatusFilter.ALL));
     }
 
-    @ParameterizedTest(name = "MANAGE caller sending status={0} gets {1} in the filter")
-    @MethodSource("manageCallerStatuses")
+    @ParameterizedTest(name = "{0} is passed as status={1} in the query")
+    @MethodSource("statuses")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
-    void manageCallerStatusReachesService(String status, MemberFilter.StatusFilter expected) throws Exception {
-        assertStatusReachingService(status, expected);
-    }
-
-    static Stream<Arguments> regularCallerStatuses() {
-        return Stream.of(arguments((String) null), arguments("INACTIVE"), arguments("ALL"));
-    }
-
-    @ParameterizedTest(name = "caller without MANAGE sending status={0} is silently forced to ACTIVE")
-    @MethodSource("regularCallerStatuses")
-    @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
-    void regularCallerIsForcedToActive(String status) throws Exception {
-        assertStatusReachingService(status, MemberFilter.StatusFilter.ACTIVE);
-    }
-
-    private void assertStatusReachingService(String status, MemberFilter.StatusFilter expected) throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of()));
-
-        var request = get("/api/members").accept(MediaTypes.HAL_FORMS_JSON_VALUE);
-        if (status != null) {
-            request.param("status", status);
-        }
-        mockMvc.perform(request).andExpect(status().isOk());
-
-        ArgumentCaptor<MemberFilter> filter = ArgumentCaptor.forClass(MemberFilter.class);
-        verify(managementService).listMembers(filter.capture(), any(Pageable.class));
-        assertThat(filter.getValue().status()).isEqualTo(expected);
+    void requestedStatusReachesService(String queryString, MemberFilter.StatusFilter expected) throws Exception {
+        assertThat(queryOf(queryString).status()).isEqualTo(expected);
     }
 
     static Stream<Arguments> selfLinkQueries() {
@@ -110,7 +80,7 @@ class MemberListFilterApiTest extends MemberApiTestBase {
     @MethodSource("selfLinkQueries")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
     void selfLinkIsConcreteUrlWithAppliedFilterParams(String query, List<String> expectedParams) throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         var response = mockMvc.perform(get("/api/members?" + query).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -131,29 +101,29 @@ class MemberListFilterApiTest extends MemberApiTestBase {
                 .andExpect(status().isBadRequest());
     }
 
-    static Stream<Arguments> incompleteCallers() {
-        return Stream.of(
-                argumentSet("MEMBERS:MANAGE caller gets incompleteOnly", Authority.MEMBERS_MANAGE, true),
-                argumentSet("caller without MEMBERS:MANAGE has it ignored", Authority.MEMBERS_READ, false));
+    static Stream<Arguments> incompleteParams() {
+        return Stream.of(arguments("?incomplete=true", true), arguments("?incomplete=false", false),
+                arguments("", false));
     }
 
-    @ParameterizedTest
-    @MethodSource("incompleteCallers")
-    @DisplayName("7.3 — incomplete=true filters only for MEMBERS:MANAGE callers")
-    void incompleteTrueReachesServiceOnlyForManageCaller(Authority authority, boolean expectedIncompleteOnly) throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of()));
-
-        mockMvc.perform(get("/api/members")
-                        .param("incomplete", "true")
-                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .with(klabisAuthentication(JwtParams.jwtTokenParams(ADMIN_USERNAME, UUID.randomUUID())
-                                .withAuthorities(Authority.MEMBERS_READ, authority))))
-                .andExpect(status().isOk());
-
-        ArgumentCaptor<MemberFilter> filter = ArgumentCaptor.forClass(MemberFilter.class);
-        verify(managementService).listMembers(filter.capture(), any(Pageable.class));
-        assertThat(filter.getValue().incompleteOnly()).isEqualTo(expectedIncompleteOnly);
+    @ParameterizedTest(name = "{0} is passed as incomplete={1} in the query")
+    @MethodSource("incompleteParams")
+    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    void incompleteReachesService(String queryString, boolean expected) throws Exception {
+        assertThat(queryOf(queryString).incomplete()).isEqualTo(expected);
     }
 
+    @Test
+    @DisplayName("effective contact is requested only from callers who may read the column")
+    @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
+    void contactNotRequestedForRegularCaller() throws Exception {
+        assertThat(queryOf("").includeContact()).isFalse();
+    }
+
+    @Test
+    @DisplayName("effective contact is requested for callers who may read the column")
+    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    void contactRequestedForManager() throws Exception {
+        assertThat(queryOf("").includeContact()).isTrue();
+    }
 }

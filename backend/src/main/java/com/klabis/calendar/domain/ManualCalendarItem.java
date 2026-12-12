@@ -31,7 +31,7 @@ public class ManualCalendarItem extends CalendarItem {
         return new ManualCalendarItem(
                 CalendarItemId.generate(),
                 command.name(),
-                command.description(),
+                normalizeDescription(command.description()),
                 command.startDate(),
                 command.endDate());
     }
@@ -56,7 +56,7 @@ public class ManualCalendarItem extends CalendarItem {
         validateDateRange(command.startDate(), command.endDate());
 
         this.name = command.name();
-        this.description = command.description();
+        this.description = normalizeDescription(command.description());
         this.startDate = command.startDate();
         this.endDate = command.endDate();
     }

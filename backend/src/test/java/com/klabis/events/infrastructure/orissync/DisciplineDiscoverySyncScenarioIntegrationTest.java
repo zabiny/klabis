@@ -6,6 +6,7 @@ import com.dpolach.api.orisclient.dto.lov.DisciplineListEntry;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.events.DisciplineId;
+import com.klabis.events.application.DisciplineDiscoveryPort;
 import com.klabis.events.domain.Discipline;
 import com.klabis.events.domain.DisciplineRepository;
 import com.klabis.sync.application.SynchronizationPort;
@@ -47,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DisciplineDiscoverySyncScenarioIntegrationTest {
 
     @Autowired
-    private DisciplineDiscoveryJob disciplineDiscoveryJob;
+    private DisciplineDiscoveryPort disciplineDiscovery;
 
     @Autowired
     private SynchronizationPort synchronizationPort;
@@ -66,7 +67,7 @@ class DisciplineDiscoverySyncScenarioIntegrationTest {
         String orisId = String.valueOf(ORIS_ID_SEQUENCE.incrementAndGet());
         stubOrisDisciplines(orisEntry(orisId, "OB", "Orientační běh"));
 
-        disciplineDiscoveryJob.discoverNewDisciplines();
+        disciplineDiscovery.discoverNewDisciplines();
 
         Discipline discovered = disciplineByOrisId(orisId);
         assertThat(discovered.getCode()).isEqualTo("OB");
@@ -89,7 +90,7 @@ class DisciplineDiscoverySyncScenarioIntegrationTest {
     void disciplineNameChangeInOrisIsPickedUpByLaterSyncPass() {
         String orisId = String.valueOf(ORIS_ID_SEQUENCE.incrementAndGet());
         stubOrisDisciplines(orisEntry(orisId, "SP", "Sprint"));
-        disciplineDiscoveryJob.discoverNewDisciplines();
+        disciplineDiscovery.discoverNewDisciplines();
 
         Discipline discovered = disciplineByOrisId(orisId);
         assertThat(discovered.getName()).isEqualTo("Sprint");

@@ -1,10 +1,12 @@
 package com.klabis.groups.freegroup.domain;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import com.klabis.groups.freegroup.FreeGroupId;
 
 import java.util.List;
 import java.util.Optional;
 
+@SecondaryPort
 public interface FreeGroupRepository {
 
     FreeGroup save(FreeGroup group);

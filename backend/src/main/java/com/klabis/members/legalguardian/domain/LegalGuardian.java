@@ -88,6 +88,10 @@ public class LegalGuardian extends KlabisAggregateRoot<LegalGuardian, UserId> {
         return email;
     }
 
+    public boolean isActivationContact(String candidateEmail) {
+        return email != null && email.matches(candidateEmail);
+    }
+
     public PhoneNumber getPhone() {
         return phone;
     }

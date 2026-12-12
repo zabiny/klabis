@@ -121,7 +121,7 @@ class TagControllerTest {
         @WithKlabisMockUser
         @DisplayName("lists every tag of the object type for any authenticated user")
         void shouldListAllOptions() throws Exception {
-            when(taggingPort.options(TaggableType.EVENT))
+            when(taggingPort.options(TaggableType.EVENT, false))
                     .thenReturn(List.of(new TagView(dorost, "Dorost"), new TagView(zaci, "Žáci")));
 
             mockMvc.perform(get("/api/tags/options").param("objectType", "EVENT")
@@ -137,9 +137,8 @@ class TagControllerTest {
         @WithKlabisMockUser
         @DisplayName("with assignable=true lists only the tags the caller may attach")
         void shouldListOnlyAssignableOptions() throws Exception {
-            when(taggingPort.options(TaggableType.CALENDAR_ITEM))
-                    .thenReturn(List.of(new TagView(dorost, "Dorost"), new TagView(zaci, "Žáci")));
-            when(taggingPort.assignableTags(TaggableType.CALENDAR_ITEM)).thenReturn(Set.of(zaci));
+            when(taggingPort.options(TaggableType.CALENDAR_ITEM, true))
+                    .thenReturn(List.of(new TagView(zaci, "Žáci")));
 
             mockMvc.perform(get("/api/tags/options").param("objectType", "CALENDAR_ITEM")
                             .param("assignable", "true").accept(MediaTypes.HAL_FORMS_JSON))

@@ -30,7 +30,8 @@ class ChargeService implements ChargePort {
         MemberAccount account = memberAccountRepository.findById(command.memberId())
                 .orElseThrow(() -> new MemberAccountNotFoundException(command.memberId()));
         Money amount = Money.ofCzk(command.amount());
-        Transaction tx = account.charge(amount, command.note(), command.occurredAt(),
+        LocalDate occurredAt = command.occurredAt() != null ? command.occurredAt() : LocalDate.now(clock);
+        Transaction tx = account.charge(amount, command.note(), occurredAt,
                 Instant.now(clock), command.recordedBy());
         memberAccountRepository.save(account);
         return tx;

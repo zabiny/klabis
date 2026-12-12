@@ -11,7 +11,9 @@ import com.klabis.groups.freegroup.FreeGroupWebMvcTest;
 import com.klabis.groups.freegroup.WithGroupInviter;
 import com.klabis.groups.freegroup.WithGroupOwner;
 import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.application.FreeGroupDetail;
 import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
+import com.klabis.groups.freegroup.application.FreeGroupViewPort;
 import com.klabis.groups.freegroup.application.PendingInvitationView;
 import com.klabis.groups.freegroup.domain.*;
 import com.klabis.members.MemberDto;
@@ -64,7 +66,27 @@ class FreeGroupControllerTest {
     private FreeGroupManagementPort membersGroupManagementService;
 
     @Autowired
+    private FreeGroupViewPort groupViews;
+
+    @Autowired
     private MemberNameLookup memberNames;
+
+    // The view port decides access and invitation visibility (FreeGroupViewServiceTest); here it only serves the
+    // group as the owner or member the request is made by.
+    private void stubDetail(FreeGroup group) {
+        when(groupViews.getGroupDetail(any(FreeGroupId.class), any())).thenAnswer(call -> {
+            MemberId viewer = call.getArgument(1);
+            boolean owner = viewer != null && group.isOwner(viewer);
+            return new FreeGroupDetail(group, owner, owner ? group.getPendingInvitations() : List.of());
+        });
+    }
+
+    private void stubDetailListingManageableInvitations(FreeGroup group) {
+        when(groupViews.getGroupDetail(any(FreeGroupId.class), any())).thenAnswer(call -> {
+            MemberId viewer = call.getArgument(1);
+            return new FreeGroupDetail(group, group.isOwner(viewer), group.pendingInvitationsVisibleTo(viewer));
+        });
+    }
 
     @Autowired
     private Members members;
@@ -344,7 +366,7 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldReturnGroupDetails() throws Exception {
             FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -364,7 +386,7 @@ class FreeGroupControllerTest {
             MemberId owner = new MemberId(UUID.fromString(MEMBER_ID));
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Sprint Team", Set.of(owner), Set.of(), Set.of(),
                     Set.of(Authority.MEMBERS_EDIT_PROFILE), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -380,7 +402,7 @@ class FreeGroupControllerTest {
             MemberId member = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Sprint Team", Set.of(owner),
                     Set.of(GroupMembership.of(member)), Set.of(), Set.of(Authority.MEMBERS_EDIT_PROFILE), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -392,7 +414,7 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldShowNoDelegatedAuthorities() throws Exception {
             FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -412,7 +434,7 @@ class FreeGroupControllerTest {
                     Set.of(Invitation.reconstruct(INVITATION_ID, invitee, owner, InvitationStatus.PENDING,
                             Instant.now(), null, null, null)),
                     Set.of(), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
             when(members.findByIds(anyCollection())).thenReturn(Map.of(
                     owner, memberDto(owner, "Olga", "Ownerová"),
                     member, memberDto(member, "Martin", "Členský"),
@@ -439,7 +461,7 @@ class FreeGroupControllerTest {
                     Set.of(Invitation.reconstruct(INVITATION_ID, invited, owner, InvitationStatus.PENDING,
                             Instant.now(), null, null, null)),
                     Set.of(Authority.MEMBERS_EDIT_PROFILE), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -452,7 +474,7 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldNotOfferChangingDelegatedAuthorities() throws Exception {
             FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -466,7 +488,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldReturnGroupDetailsForNonOwnerMember() throws Exception {
             FreeGroup group = buildGroupWithMember(GROUP_UUID, "Sprint Team", MEMBER_ID, OTHER_MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -487,7 +509,7 @@ class FreeGroupControllerTest {
             MemberId member = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Sprint Team", Set.of(owner),
                     Set.of(GroupMembership.of(member)), Set.of(), Set.of(), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -506,7 +528,7 @@ class FreeGroupControllerTest {
         void shouldReturnNoMembersForFreshlyCreatedGroup() throws Exception {
             MemberId creator = new MemberId(UUID.fromString(MEMBER_ID));
             FreeGroup group = FreeGroup.create(new FreeGroup.CreateFreeGroup("Sprint Team", creator, Set.of()));
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -522,7 +544,7 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldReturnOwnerAffordancesForGroupOwner() throws Exception {
             FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -540,7 +562,7 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldExposeMemberIdOptionsLinkOnOwnerAndInviteTemplates() throws Exception {
             FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -562,7 +584,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldNotReturnOwnerAffordancesForNonOwnerMember() throws Exception {
             FreeGroup group = buildGroupWithMember(GROUP_UUID, "Sprint Team", MEMBER_ID, OTHER_MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -580,8 +602,7 @@ class FreeGroupControllerTest {
         @DisplayName("should offer inviteMember to a member holding GROUPS_INVITATIONS")
         @WithGroupInviter
         void shouldOfferInviteMemberToMemberHoldingInvitations() throws Exception {
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class)))
-                    .thenReturn(groupWithMember());
+            stubDetail(groupWithMember());
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -594,8 +615,7 @@ class FreeGroupControllerTest {
         @DisplayName("should not offer inviteMember to a member without GROUPS_INVITATIONS")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldNotOfferInviteMemberToMemberWithoutInvitations() throws Exception {
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class)))
-                    .thenReturn(groupWithMember());
+            stubDetail(groupWithMember());
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -619,7 +639,7 @@ class FreeGroupControllerTest {
                             Invitation.reconstruct(InvitationId.newId(), foreignInvitee, owner,
                                     InvitationStatus.PENDING, Instant.now(), null, null, null)),
                     Set.of(Authority.GROUPS_INVITATIONS), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetailListingManageableInvitations(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -634,7 +654,7 @@ class FreeGroupControllerTest {
         void shouldNotShowPendingInvitationsToMemberWithoutInvitations() throws Exception {
             FreeGroup group = groupWithMember();
             group.invite(new MemberId(UUID.fromString(MEMBER_ID)), Set.of(new MemberId(UUID.randomUUID())));
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -653,7 +673,7 @@ class FreeGroupControllerTest {
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldExposeSelfRemoveGroupMemberAffordanceForMember() throws Exception {
             FreeGroup group = buildGroupWithMember(GROUP_UUID, "Sprint Team", MEMBER_ID, OTHER_MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -670,7 +690,7 @@ class FreeGroupControllerTest {
         @WithGroupOwner
         void shouldNotExposeSelfRemoveGroupMemberForOwner() throws Exception {
             FreeGroup group = buildGroupWithMember(GROUP_UUID, "Sprint Team", MEMBER_ID, OTHER_MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -681,11 +701,35 @@ class FreeGroupControllerTest {
         }
 
         @Test
+        @DisplayName("should pass the member id of the caller to the port as the viewer")
+        @WithKlabisMockUser(userId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", memberId = MEMBER_ID)
+        void shouldPassViewerToPort() throws Exception {
+            stubDetail(buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID));
+
+            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk());
+
+            verify(groupViews).getGroupDetail(eq(GROUP_ID), eq(new MemberId(UUID.fromString(MEMBER_ID))));
+        }
+
+        @Test
+        @DisplayName("should pass no viewer to the port for a caller without a member profile")
+        @WithKlabisMockUser(userId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee")
+        void shouldPassNullViewerForCallerWithoutProfile() throws Exception {
+            stubDetail(buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID));
+
+            mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk());
+
+            verify(groupViews).getGroupDetail(eq(GROUP_ID), isNull());
+        }
+
+        @Test
         @DisplayName("should return 403 when user is neither owner nor member of the group")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID)
         void shouldReturn403WhenNotOwnerNorMember() throws Exception {
-            FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            when(groupViews.getGroupDetail(any(FreeGroupId.class), any()))
+                    .thenThrow(new InsufficientAuthorityException("not allowed"));
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -698,8 +742,8 @@ class FreeGroupControllerTest {
         @DisplayName("should return 403 when user has no member profile")
         @WithKlabisMockUser
         void shouldReturn403WhenNoMemberProfile() throws Exception {
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class)))
-                    .thenReturn(buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID));
+            when(groupViews.getGroupDetail(any(FreeGroupId.class), any()))
+                    .thenThrow(new InsufficientAuthorityException("not allowed"));
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -712,7 +756,7 @@ class FreeGroupControllerTest {
         @DisplayName("should return 404 when group not found")
         @WithGroupOwner
         void shouldReturn404WhenGroupNotFound() throws Exception {
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class)))
+            when(groupViews.getGroupDetail(any(FreeGroupId.class), any()))
                     .thenThrow(new GroupNotFoundException("Members", GROUP_ID));
 
             mockMvc.perform(
@@ -742,7 +786,7 @@ class FreeGroupControllerTest {
                     INVITATION_ID, invitee, owner, InvitationStatus.PENDING, Instant.now(), null, null, null);
             FreeGroup group = FreeGroup.reconstruct(
                     GROUP_ID, "Sprint Team", Set.of(owner), Set.of(), Set.of(invitation), Set.of(), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -761,7 +805,7 @@ class FreeGroupControllerTest {
             GroupMembership membership = GroupMembership.of(nonOwner);
             FreeGroup group = FreeGroup.reconstruct(
                     GROUP_ID, "Sprint Team", Set.of(owner), Set.of(membership), Set.of(), Set.of(), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(
                             get("/api/groups/{id}", GROUP_UUID)
@@ -1161,7 +1205,7 @@ class FreeGroupControllerTest {
             MemberId other = new MemberId(UUID.fromString(OTHER_MEMBER_ID));
             FreeGroup group = FreeGroup.reconstruct(GROUP_ID, "Sprint Team", Set.of(caller, other), Set.of(),
                     Set.of(), Set.of(), null);
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
             String rowOwner = row.startsWith("the caller") ? MEMBER_ID : OTHER_MEMBER_ID;
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -1174,8 +1218,7 @@ class FreeGroupControllerTest {
         @DisplayName("should not offer the removeGroupOwner template when the group has a single owner")
         @WithGroupOwner
         void shouldNotOfferTemplateForSoleOwner() throws Exception {
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class)))
-                    .thenReturn(buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID));
+            stubDetail(buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID));
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -1808,7 +1851,7 @@ class FreeGroupControllerTest {
         void shouldReadGroupWithOnlyManagerTemplates() throws Exception {
             FreeGroup group = buildGroup(GROUP_UUID, "Sprint Team", MEMBER_ID);
             group.invite(new MemberId(UUID.fromString(MEMBER_ID)), Set.of(new MemberId(UUID.fromString(OTHER_MEMBER_ID))));
-            when(membersGroupManagementService.getGroup(any(FreeGroupId.class))).thenReturn(group);
+            stubDetail(group);
 
             mockMvc.perform(get("/api/groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())

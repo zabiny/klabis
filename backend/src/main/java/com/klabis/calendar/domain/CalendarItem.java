@@ -100,6 +100,10 @@ public abstract class CalendarItem extends KlabisAggregateRoot<CalendarItem, Cal
         }
     }
 
+    static String normalizeDescription(String description) {
+        return description != null && description.isBlank() ? null : description;
+    }
+
     // ========== Abstract Domain Method ==========
 
     public abstract void assertCanBeDeleted();

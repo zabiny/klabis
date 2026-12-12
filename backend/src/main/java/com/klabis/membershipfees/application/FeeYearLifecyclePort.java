@@ -6,8 +6,6 @@ import com.klabis.membershipfees.MembershipFeeGroupId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.springframework.util.Assert;
 
-import java.time.LocalDate;
-
 @PrimaryPort
 public interface FeeYearLifecyclePort {
 
@@ -28,7 +26,7 @@ public interface FeeYearLifecyclePort {
 
     void closeCampaign(FeeSelectionCampaignId campaignId);
 
-    void processCampaignEnd(LocalDate toDate);
+    void processCampaignEnd();
 
     void assignLevel(AssignFeeLevel command);
 

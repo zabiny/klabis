@@ -1,5 +1,6 @@
 package com.klabis.finance.domain;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import com.klabis.members.MemberId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,6 +10,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 
+@SecondaryPort
 public interface MemberAccountRepository {
 
     MemberAccount save(MemberAccount account);

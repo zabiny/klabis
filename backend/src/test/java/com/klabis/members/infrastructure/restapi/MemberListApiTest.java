@@ -6,7 +6,9 @@ import com.klabis.common.users.Authority;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.MembersWebMvcTest;
 import com.klabis.members.application.EffectiveContact;
-import com.klabis.members.application.MemberContactPort;
+import com.klabis.members.MemberId;
+import com.klabis.members.application.MemberListItem;
+import com.klabis.members.application.MemberListQuery;
 import com.klabis.members.domain.EmailAddress;
 import com.klabis.members.domain.Gender;
 import com.klabis.members.domain.Member;
@@ -17,7 +19,10 @@ import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.domain.SyncTarget;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.hamcrest.Matchers;
@@ -48,8 +53,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @MembersWebMvcTest
 class MemberListApiTest extends MemberApiTestBase {
 
-    @Autowired
-    private MemberContactPort memberContactPort;
     private MockHttpServletRequestBuilder getApiMembers() {
         return get("/api/members")
                 .accept(MediaTypes.HAL_FORMS_JSON_VALUE);
@@ -59,7 +62,7 @@ class MemberListApiTest extends MemberApiTestBase {
     @DisplayName("should return 200 with empty collection when no members exist")
     @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
     void shouldReturnEmptyCollectionWhenNoMembers() throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class))).thenReturn(new PageImpl<>(
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class))).thenReturn(new PageImpl<>(
                 List.of()));
 
         mockMvc.perform(getApiMembers())
@@ -84,15 +87,25 @@ class MemberListApiTest extends MemberApiTestBase {
                 .withEmail((EmailAddress) null)
                 .withPhone((PhoneNumber) null)
                 .build();
-        when(memberContactPort.effectiveContactOf(eq(member))).thenReturn(new EffectiveContact(
+        contactOf.put(member.getId(), new EffectiveContact(
                 new EffectiveContact.Value("jan@example.com", "Jan Novák"),
                 EffectiveContact.Value.EMPTY));
         return member;
     }
 
+    private final Map<MemberId, EffectiveContact> contactOf = new HashMap<>();
+
+    // Like the real port, resolves the contact only when the query asks for it.
     private void listReturns(Member... members) {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(members), PageRequest.of(0, 10), members.length));
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class))).thenAnswer(invocation -> {
+            boolean includeContact = invocation.<MemberListQuery>getArgument(0).includeContact();
+            return new PageImpl<>(
+                    Arrays.stream(members)
+                            .map(member -> new MemberListItem(member,
+                                    includeContact ? contactOf.get(member.getId()) : null))
+                            .toList(),
+                    PageRequest.of(0, 10), members.length);
+        });
     }
 
     private static String item(Member member, String path) {
@@ -142,12 +155,12 @@ class MemberListApiTest extends MemberApiTestBase {
     @DisplayName("should call service with default page 0, size 10 and sort by lastName then firstName ascending")
     @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
     void shouldCallRepositoryWithDefaultPagination() throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(getApiMembers());
 
-        Mockito.verify(managementService).listMembers(any(MemberFilter.class), argThat(pageable ->
+        Mockito.verify(memberViewPort).listMembers(any(MemberListQuery.class), argThat(pageable ->
                 pageable.getPageNumber() == 0 &&
                 pageable.getPageSize() == 10 &&
                 pageable.getSort().getOrderFor("lastName") != null &&
@@ -161,7 +174,7 @@ class MemberListApiTest extends MemberApiTestBase {
     @DisplayName("should pass explicit page, size and whitelisted sort parameters to the service")
     @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
     void shouldCallServiceWithExplicitPageSizeAndSort() throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(getApiMembers()
@@ -171,7 +184,7 @@ class MemberListApiTest extends MemberApiTestBase {
                         .param("sort", "registrationNumber,asc"))
                 .andExpect(status().isOk());
 
-        Mockito.verify(managementService).listMembers(any(MemberFilter.class), argThat(pageable ->
+        Mockito.verify(memberViewPort).listMembers(any(MemberListQuery.class), argThat(pageable ->
                 pageable.getPageNumber() == 2 &&
                 pageable.getPageSize() == 20 &&
                 pageable.getSort().getOrderFor("firstName") != null &&
@@ -198,8 +211,7 @@ class MemberListApiTest extends MemberApiTestBase {
                 .withRegistrationNumber(RegistrationNumber.of("ZBM0002"))
                 .build();
 
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(member1, member2), PageRequest.of(0, 10), 2));
+        listReturns(member1, member2);
 
         mockMvc.perform(getApiMembers())
                 .andExpect(status().isOk())
@@ -224,7 +236,7 @@ class MemberListApiTest extends MemberApiTestBase {
     @DisplayName("HAL+FORMS: user with MEMBERS_MANAGE should see registerMember template with gender and legal guardian options on collection")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
     void adminShouldSeeRegisterMemberTemplateOnCollection() throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(getApiMembers())
@@ -244,7 +256,7 @@ class MemberListApiTest extends MemberApiTestBase {
     @DisplayName("HAL+FORMS: collection updateMember template carries inline gender and drivingLicenseGroup options")
     @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
     void collectionUpdateMemberTemplateCarriesGenderAndDrivingLicenseInlineOptions() throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(getApiMembers())
@@ -259,7 +271,7 @@ class MemberListApiTest extends MemberApiTestBase {
     @DisplayName("HAL+FORMS: user without MEMBERS_MANAGE should not see registerMember template on collection")
     @WithKlabisMockUser(username = MEMBER_USERNAME, authorities = {Authority.MEMBERS_READ})
     void memberShouldNotSeeRegisterMemberTemplateOnCollection() throws Exception {
-        when(managementService.listMembers(any(MemberFilter.class), any(Pageable.class)))
+        when(memberViewPort.listMembers(any(MemberListQuery.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(getApiMembers())

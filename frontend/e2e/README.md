@@ -1,6 +1,6 @@
 # E2E Tests (Playwright + playwright-bdd)
 
-Gherkin scenarios that drive a **running** Klabis instance through the browser and trace back to OpenSpec scenarios. Never part of `npm test` or `refresh-backend-server-resources`. Part of the frontend module, see also [`../CLAUDE.md`](../CLAUDE.md).
+Gherkin scenarios that drive a **running** Klabis instance through the browser and trace back to OpenSpec scenarios. Never part of `npm test` or `publish-frontend-resources`. Part of the frontend module, see also [`../CLAUDE.md`](../CLAUDE.md).
 
 ```bash
 npx playwright install chromium   # once

@@ -31,7 +31,14 @@ public interface MemberFeeHistoryPort {
             AssignmentSource source
     ) {}
 
-    CurrentLevelInfo getCurrentLevelInfo(MemberId memberId, int year);
+    record FeeSummary(int year, CurrentLevelInfo level) {}
+
+    /**
+     * The member's current level in the year of the active campaign.
+     *
+     * @throws FeeSelectionCampaignNotFoundException when no campaign is active
+     */
+    FeeSummary getFeeSummary(MemberId memberId);
 
     List<LevelAssignment> getLevelHistory(MemberId memberId);
 }

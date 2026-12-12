@@ -1,6 +1,7 @@
 package com.klabis.events.infrastructure.orissync;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
@@ -9,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 @Configuration
+@SecondaryAdapter
 @Profile("oris")
 class OrisEventEntriesCacheConfiguration {
 

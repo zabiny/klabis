@@ -3,15 +3,13 @@ package com.klabis.events.infrastructure.restapi;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.security.KlabisJwtAuthenticationToken;
 import com.klabis.common.ui.DashboardModel;
+import com.klabis.events.domain.UpcomingEvents;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.util.UriComponentsBuilder;
-
-import java.time.Clock;
-import java.time.LocalDate;
 
 /**
  * The link points at the pre-built events-list query the frontend follows verbatim to
@@ -21,12 +19,6 @@ import java.time.LocalDate;
  */
 @MvcComponent
 class DashboardUpcomingRegistrationsLinkProcessor implements RepresentationModelProcessor<EntityModel<DashboardModel>> {
-
-    private final Clock clock;
-
-    DashboardUpcomingRegistrationsLinkProcessor(Clock clock) {
-        this.clock = clock;
-    }
 
     @Override
     public EntityModel<DashboardModel> process(EntityModel<DashboardModel> model) {
@@ -38,7 +30,7 @@ class DashboardUpcomingRegistrationsLinkProcessor implements RepresentationModel
         String href = UriComponentsBuilder.fromPath("/api/events")
                 .queryParam("status", "ACTIVE")
                 .queryParam("registeredBy", "me")
-                .queryParam("dateFrom", LocalDate.now(clock))
+                .queryParam("dateFrom", UpcomingEvents.from())
                 .queryParam("sort", "eventDate,ASC")
                 .queryParam("size", 3)
                 .build()
