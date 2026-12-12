@@ -78,7 +78,7 @@ Implementation subagents load these rules and skills, so they describe the targe
 - [x] 8.3 Event registrations: `EventRegistrationSynchronization` in `events.application.sync`; `OrisEventEntrySource` implemented over `OrisEventEntries` (cache stays in infrastructure); no `EventEntry` / `OrisClientProperties` in application; projection hashes unchanged
 - [x] 8.4 Members: `MemberSynchronization` in `members.application.sync`; `OrisMemberSource` implemented over `DefaultOrisClubMembers`; ORIS DTO mapping (`MemberProjectionMapper` ORIS part, `PhoneNumberNormalizer`) stays in the reader; projection hashes unchanged
 - [x] 8.5 Discovery services from 6.9 and 7.4 read ORIS only through the new source ports (7.4 seeded this with `OrisClubMembers.listMemberships()` / `OrisClubMembership`; 8.4 turns it into `OrisMemberSource` while `MemberSyncAdapter` keeps `listClubMembers()` until then; 6.9 seeded `OrisDisciplineSource` / `OrisEventEntrySource` in `events.application`, which 8.1/8.3 extend or move into `application.sync`)
-- [ ] 8.6 Align ADR-005, `backend-patterns` `references/synchronization-adapter.md` and `backend/CLAUDE.md` (written in 0.1/0.3) with the class and port names chosen in 8.1–8.4
+- [x] 8.6 Align ADR-005, `backend-patterns` `references/synchronization-adapter.md` and `backend/CLAUDE.md` (written in 0.1/0.3) with the class and port names chosen in 8.1–8.4
 - [x] 8.6a Classify what stays in `*.infrastructure.orissync` (readers, properties, exceptions, sync listeners) so the classification store loses every orissync entry
 - [x] 8.7 The frozen store loses the sync adapter and ORIS-client violations; run events, members and sync tests
 
