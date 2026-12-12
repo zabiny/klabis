@@ -4,8 +4,8 @@ import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.UserId;
 import com.klabis.notifications.NotificationDeviceTestDataBuilder;
 import com.klabis.notifications.NotificationsWebMvcTest;
-import com.klabis.notifications.PushMessage;
-import com.klabis.notifications.PushNotifications;
+import com.klabis.notifications.application.NotificationDeliveryPort;
+import com.klabis.notifications.application.PushMessage;
 import com.klabis.notifications.application.NotificationDevicesPort;
 import com.klabis.notifications.application.NotificationPreferencesPort;
 import com.klabis.notifications.domain.NotificationPreferences;
@@ -58,7 +58,7 @@ class NotificationControllerTest {
     private NotificationDevicesPort devicesPort;
 
     @Autowired
-    private PushNotifications pushNotifications;
+    private NotificationDeliveryPort deliveryPort;
 
     @Autowired
     private NotificationPreferencesPort preferencesPort;
@@ -258,7 +258,7 @@ class NotificationControllerTest {
         mockMvc.perform(post("/api/notifications/test").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isNoContent());
 
-        verify(pushNotifications).send(currentUser, new PushMessage("Notifikace fungují",
+        verify(deliveryPort).pushToDevicesOf(currentUser, new PushMessage("Notifikace fungují",
                 "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/settings/notifications"));
     }
 
@@ -267,7 +267,7 @@ class NotificationControllerTest {
     void testNotificationRequiresAuthentication() throws Exception {
         mockMvc.perform(post("/api/notifications/test").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isUnauthorized());
-        verify(pushNotifications, never()).send(any(), any());
+        verify(deliveryPort, never()).pushToDevicesOf(any(), any());
     }
 
     @Test

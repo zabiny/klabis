@@ -2,6 +2,8 @@ package com.klabis.notifications.infrastructure.rendering;
 
 import com.klabis.common.templating.Template;
 import com.klabis.common.templating.TemplateRenderer;
+import com.klabis.notifications.application.NotificationRendering;
+import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationType;
@@ -18,7 +20,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-public class NotificationRenderer {
+public class NotificationRenderer implements NotificationRendering {
 
     private static final String TEMPLATES_ROOT = "templates/notifications/";
 
@@ -31,6 +33,7 @@ public class NotificationRenderer {
         this.templateRenderer = templateRenderer;
     }
 
+    @Override
     public RenderedNotification render(Notification notification, NotificationChannel channel, String linkPrefix) {
         Map<String, Object> context = messageFactory.templateContext(notification, linkPrefix);
         NotificationType type = notification.getType();

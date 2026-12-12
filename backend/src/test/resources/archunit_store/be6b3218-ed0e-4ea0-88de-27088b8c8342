@@ -1,6 +1,4 @@
 com.klabis.common.settings.OrisClubKeySettings implements com.klabis.common.settings.OrisClubKeyAccessor which is neither @SecondaryPort nor @Port
 com.klabis.common.settings.OrisClubKeySettings implements com.klabis.common.settings.OrisClubKeyPort which is neither @SecondaryPort nor @Port
 com.klabis.notifications.infrastructure.webpush.JdkPushTransport implements com.klabis.notifications.infrastructure.webpush.PushTransport which is neither @SecondaryPort nor @Port
-com.klabis.notifications.infrastructure.webpush.NoOpPushNotifications implements com.klabis.notifications.PushNotifications which is neither @SecondaryPort nor @Port
-com.klabis.notifications.infrastructure.webpush.WebPushNotifications implements com.klabis.notifications.PushNotifications which is neither @SecondaryPort nor @Port
 com.klabis.sync.infrastructure.jdbc.SyncHistoryQueryAdapter implements com.klabis.sync.application.SyncHistoryQuery which is neither @SecondaryPort nor @Port

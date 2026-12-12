@@ -1,5 +1,6 @@
 package com.klabis.notifications;
 
+import com.klabis.notifications.application.NotificationDeliveryPort;
 import com.klabis.notifications.application.NotificationDevicesPort;
 import com.klabis.notifications.application.NotificationFeedPort;
 import com.klabis.notifications.application.NotificationPreferencesPort;
@@ -24,7 +25,7 @@ import java.lang.annotation.Target;
         NotificationTypeRegistry.class,
         NotificationRenderer.class,
         NotificationMessageFactory.class,
-        PushNotifications.class
+        NotificationDeliveryPort.class
 })
 public @interface NotificationsWebMvcMockitoBeans {
 }

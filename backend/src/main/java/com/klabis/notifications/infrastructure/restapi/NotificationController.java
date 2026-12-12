@@ -13,8 +13,9 @@ import com.klabis.common.users.UserId;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.notifications.PushMessage;
-import com.klabis.notifications.PushNotifications;
+import com.klabis.notifications.application.NotificationDeliveryPort;
+import com.klabis.notifications.application.PushMessage;
+import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.application.NotificationDevicesPort;
 import com.klabis.notifications.application.NotificationDevicesPort.RegisterDeviceCommand;
 import com.klabis.notifications.application.NotificationFeedPort;
@@ -32,7 +33,6 @@ import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.PushEndpoint;
 import com.klabis.notifications.domain.PushKeys;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
-import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
 import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.infrastructure.types.NotificationTypeRegistry;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -81,7 +81,7 @@ class NotificationController implements NotificationsApi {
 
     private final NotificationDevicesPort devicesPort;
     private final VapidProperties vapidProperties;
-    private final PushNotifications pushNotifications;
+    private final NotificationDeliveryPort deliveryPort;
     private final NotificationFeedPort feedPort;
     private final NotificationRenderer renderer;
     private final NotificationPreferencesPort preferencesPort;
@@ -90,12 +90,12 @@ class NotificationController implements NotificationsApi {
     private final Members members;
 
     NotificationController(NotificationDevicesPort devicesPort, VapidProperties vapidProperties,
-                           PushNotifications pushNotifications, NotificationFeedPort feedPort,
+                           NotificationDeliveryPort deliveryPort, NotificationFeedPort feedPort,
                            NotificationRenderer renderer,
                            NotificationPreferencesPort preferencesPort, NotificationTypeRegistry registry,
                            AuthorizationEvaluator authorizationEvaluator, Members members) {
         this.devicesPort = devicesPort;
-        this.pushNotifications = pushNotifications;
+        this.deliveryPort = deliveryPort;
         this.vapidProperties = vapidProperties;
         this.feedPort = feedPort;
         this.renderer = renderer;
@@ -200,7 +200,7 @@ class NotificationController implements NotificationsApi {
 
     @Override
     public ResponseEntity<Void> sendTestNotification(@ActingUser UserId currentUserId) {
-        pushNotifications.send(currentUserId, new PushMessage("Notifikace fungují",
+        deliveryPort.pushToDevicesOf(currentUserId, new PushMessage("Notifikace fungují",
                 "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/settings/notifications"));
         return ResponseEntity.noContent().build();
     }

@@ -1,4 +1,4 @@
-package com.klabis.notifications.infrastructure.delivery;
+package com.klabis.notifications.application;
 
 import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
@@ -11,11 +11,11 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.notifications.PushMessage;
-import com.klabis.notifications.PushNotifications;
 import com.klabis.notifications.TestNotificationConfiguration;
-import com.klabis.notifications.application.NotificationPort;
+import com.klabis.notifications.domain.NotificationDevice;
 import com.klabis.notifications.domain.NotificationFilter;
+import com.klabis.notifications.domain.PushEndpoint;
+import com.klabis.notifications.domain.PushKeys;
 import com.klabis.notifications.domain.NotificationRepository;
 import com.klabis.notifications.domain.TestNotification;
 import org.awaitility.Awaitility;
@@ -73,6 +73,8 @@ class NotificationDeliveryScenarioTest {
     @Autowired
     private NotificationPort notificationPort;
     @Autowired
+    private NotificationDevicesPort devicesPort;
+    @Autowired
     private NotificationRepository notificationRepository;
     @Autowired
     private TransactionTemplate transactionTemplate;
@@ -82,9 +84,13 @@ class NotificationDeliveryScenarioTest {
     @AfterEach
     void removeOwnNotifications() {
         jdbcTemplate.update("DELETE FROM notifications.notification WHERE recipient_id = ?", USER.uuid());
+        jdbcTemplate.update("DELETE FROM notifications.notification_device WHERE user_id = ?", USER.uuid());
     }
 
     private void memberWithEmail() {
+        devicesPort.registerDevice(new NotificationDevicesPort.RegisterDeviceCommand(USER,
+                new PushEndpoint("https://push.example.org/send/scenario"), new PushKeys("BPublicKey", "authSecret"),
+                null));
         MemberDto member = MemberDtoBuilder.builder().memberId(USER.uuid()).firstName("Jan").lastName("Novák")
                 .email("jan@example.org").build();
         when(members.findById(MemberId.fromUserId(USER))).thenReturn(Optional.of(member));
@@ -115,7 +121,7 @@ class NotificationDeliveryScenarioTest {
                 .andWaitForStateChange(this::storedNotifications)
                 .andVerify(stored -> {
                     assertThat(stored).hasSize(1);
-                    verify(pushNotifications, timeout(5000)).send(any(UserId.class), any(PushMessage.class));
+                    verify(pushNotifications, timeout(5000)).send(any(NotificationDevice.class), any(PushMessage.class));
                     verify(emailService, timeout(5000)).send(any(EmailMessage.class));
                 });
     }
@@ -130,7 +136,7 @@ class NotificationDeliveryScenarioTest {
                 .andWaitForStateChange(this::storedNotifications)
                 .andVerify(stored -> {
                     assertThat(stored).hasSize(1);
-                    verify(pushNotifications, timeout(5000)).send(any(UserId.class), any(PushMessage.class));
+                    verify(pushNotifications, timeout(5000)).send(any(NotificationDevice.class), any(PushMessage.class));
                     verify(emailService, timeout(5000)).send(any(EmailMessage.class));
                     Awaitility.await().atMost(Duration.ofSeconds(5))
                             .untilAsserted(() -> assertThat(incompletePublications()).isZero());

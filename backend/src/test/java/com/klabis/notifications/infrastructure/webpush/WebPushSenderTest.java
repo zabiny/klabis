@@ -1,7 +1,8 @@
 package com.klabis.notifications.infrastructure.webpush;
 
 import com.klabis.notifications.NotificationDeviceTestDataBuilder;
-import com.klabis.notifications.PushMessage;
+import com.klabis.notifications.application.PushMessage;
+import com.klabis.notifications.application.PushResult;
 import com.klabis.notifications.application.VapidProperties;
 import com.klabis.notifications.domain.NotificationDevice;
 import com.klabis.notifications.domain.PushKeys;
@@ -61,7 +62,7 @@ class WebPushSenderTest {
     void postsEncryptedSignedRequest() {
         var result = sender.send(device, new PushMessage("Notifikace fungují", "Tělo", "/notifications"));
 
-        assertThat(result).isEqualTo(WebPushSender.Result.DELIVERED);
+        assertThat(result).isEqualTo(PushResult.DELIVERED);
         assertThat(requests).hasSize(1);
         HttpRequest request = requests.getFirst();
         assertThat(request.uri().toString()).isEqualTo("https://push.example.org/send/abc");
@@ -118,7 +119,7 @@ class WebPushSenderTest {
     void reportsGone(int status) {
         responseStatus = status;
 
-        assertThat(sender.send(device, new PushMessage("t", "b", null))).isEqualTo(WebPushSender.Result.GONE);
+        assertThat(sender.send(device, new PushMessage("t", "b", null))).isEqualTo(PushResult.GONE);
     }
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -127,7 +128,7 @@ class WebPushSenderTest {
     void reportsFailure(int status) {
         responseStatus = status;
 
-        assertThat(sender.send(device, new PushMessage("t", "b", null))).isEqualTo(WebPushSender.Result.FAILED);
+        assertThat(sender.send(device, new PushMessage("t", "b", null))).isEqualTo(PushResult.FAILED);
     }
 
     @Test
@@ -139,7 +140,7 @@ class WebPushSenderTest {
                     throw new java.io.IOException("down");
                 }, objectMapper);
 
-        assertThat(failing.send(device, new PushMessage("t", "b", null))).isEqualTo(WebPushSender.Result.FAILED);
+        assertThat(failing.send(device, new PushMessage("t", "b", null))).isEqualTo(PushResult.FAILED);
     }
 
     private static byte[] bodyBytes(HttpRequest request) {

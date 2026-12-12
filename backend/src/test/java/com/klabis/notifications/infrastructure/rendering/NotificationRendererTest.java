@@ -7,6 +7,7 @@ import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.TestNotificationConfiguration;
+import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.TestNotification;

@@ -11,7 +11,7 @@ import com.klabis.notifications.domain.TrainingGroupPlacementHandler;
 import com.klabis.notifications.domain.TrainingGroupPlacementNotification;
 import com.klabis.notifications.infrastructure.rendering.NotificationMessageFactory;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
-import com.klabis.notifications.infrastructure.rendering.RenderedNotification;
+import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

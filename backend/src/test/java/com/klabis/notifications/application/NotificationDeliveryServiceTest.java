@@ -1,0 +1,487 @@
+package com.klabis.notifications.application;
+
+import com.klabis.common.email.EmailMessage;
+import com.klabis.common.email.EmailService;
+import com.klabis.common.users.UserId;
+import com.klabis.members.LegalGuardianContactDto;
+import com.klabis.members.LegalGuardians;
+import com.klabis.members.MemberDto;
+import com.klabis.members.MemberDtoBuilder;
+import com.klabis.members.MemberId;
+import com.klabis.members.Members;
+import com.klabis.notifications.NotificationDeviceTestDataBuilder;
+import com.klabis.notifications.domain.ChannelDefaults;
+import com.klabis.notifications.domain.NotificationChannel;
+import com.klabis.notifications.domain.NotificationDevice;
+import com.klabis.notifications.domain.NotificationFilter;
+import com.klabis.notifications.domain.NotificationPreferences;
+import com.klabis.notifications.domain.NotificationPreferencesRepository;
+import com.klabis.notifications.domain.NotificationRepository;
+import com.klabis.notifications.domain.TestNotification;
+import com.klabis.notifications.domain.TestNotificationHandler;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("NotificationDeliveryService")
+class NotificationDeliveryServiceTest {
+
+    private static final UserId USER = new UserId(UUID.randomUUID());
+    private static final String BASE_URL = "https://klabis.example.org";
+    private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
+    private static final RenderedNotification RENDERED_EMAIL = new RenderedNotification("Predmet", "<p>Telo</p>", null);
+    private static final RenderedNotification RENDERED_PUSH = new RenderedNotification("Titulek", "Text", "/test-targets/1");
+
+    @Mock
+    private NotificationRepository notificationRepository;
+    @Mock
+    private NotificationPreferencesRepository preferencesRepository;
+    @Mock
+    private NotificationRendering rendering;
+    @Mock
+    private Members members;
+    @Mock
+    private LegalGuardians legalGuardians;
+    @Mock
+    private EmailService emailService;
+    @Mock
+    private PushNotifications pushNotifications;
+    @Mock
+    private NotificationDevicesPort devicesPort;
+
+    private TestNotification notification;
+    private NotificationDeliveryService service;
+
+    @BeforeEach
+    void setUp() {
+        notification = TestNotification.forSelf(USER, NOW);
+        lenient().when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(notification));
+        lenient().when(preferencesRepository.findByUser(any())).thenReturn(Optional.empty());
+        service = serviceWith(List.of(new TestNotificationHandler()));
+    }
+
+    private NotificationDeliveryService serviceWith(List<com.klabis.notifications.domain.NotificationTypeHandler<?>> handlers) {
+        return new NotificationDeliveryService(notificationRepository, preferencesRepository, handlers, members,
+                legalGuardians, rendering, emailService, pushNotifications, devicesPort,
+                new NotificationProperties(BASE_URL + "/", Duration.ofDays(90)));
+    }
+
+    private void switchOff(UserId owner, boolean pushOff, boolean emailOff) {
+        NotificationPreferences preferences = NotificationPreferences.forUser(owner);
+        preferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true), !pushOff, !emailOff);
+        lenient().when(preferencesRepository.findByUser(owner)).thenReturn(Optional.of(preferences));
+    }
+
+    private void memberWithEmail(String email) {
+        MemberDto member = MemberDtoBuilder.builder().memberId(USER.uuid()).email(email).build();
+        when(members.findById(MemberId.fromUserId(USER))).thenReturn(Optional.of(member));
+    }
+
+    @Test
+    @DisplayName("rejects the feed channel, which is not delivered")
+    void rejectsFeed() {
+        assertThatThrownBy(() -> service.deliver(notification.getId(), NotificationChannel.FEED))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("feed");
+
+        verifyNoInteractions(notificationRepository, emailService, pushNotifications);
+    }
+
+    @Nested
+    @DisplayName("e-mail")
+    class Email {
+
+        @Test
+        @DisplayName("sends the rendered HTML e-mail, with the link prefixed by the base URL, to the recipient's address")
+        void sendsToRecipient() {
+            memberWithEmail("jan@example.org");
+            when(rendering.render(notification, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            verify(emailService).send(EmailMessage.html("jan@example.org", "Predmet", "<p>Telo</p>"));
+        }
+
+        @Test
+        @DisplayName("a minor addressee with an own e-mail address receives the e-mail")
+        void minorWithOwnEmail() {
+            lenient().when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
+            memberWithEmail("kuba@example.org");
+            when(rendering.render(notification, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            verify(emailService).send(EmailMessage.html("kuba@example.org", "Predmet", "<p>Telo</p>"));
+        }
+
+        @Test
+        @DisplayName("sends nothing when the addressee switched e-mail off")
+        void emailOff() {
+            switchOff(USER, false, true);
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            verifyNoInteractions(emailService, rendering);
+        }
+
+        @Test
+        @DisplayName("skips a recipient without an e-mail address")
+        void noEmailAddress() {
+            memberWithEmail(null);
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            verify(emailService, never()).send(any());
+        }
+
+        @Test
+        @DisplayName("skips a recipient that is not a member")
+        void notAMember() {
+            when(members.findById(MemberId.fromUserId(USER))).thenReturn(Optional.empty());
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            verify(emailService, never()).send(any());
+        }
+
+        @Test
+        @DisplayName("skips a notification whose type has no registered handler")
+        void unknownType() {
+            serviceWith(List.of()).deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            verifyNoInteractions(emailService, rendering);
+        }
+
+        @Test
+        @DisplayName("skips a notification that no longer exists")
+        void missingNotification() {
+            when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.empty());
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            verifyNoInteractions(emailService, rendering);
+        }
+
+        @Test
+        @DisplayName("a failing renderer does not propagate")
+        void failingRenderer() {
+            memberWithEmail("jan@example.org");
+            when(rendering.render(notification, NotificationChannel.EMAIL, BASE_URL)).thenThrow(new IllegalStateException("boom"));
+
+            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("a failing e-mail service does not propagate")
+        void failingEmailService() {
+            memberWithEmail("jan@example.org");
+            when(rendering.render(notification, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+            doThrow(new IllegalStateException("smtp down")).when(emailService).send(any());
+
+            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("a failing notification lookup does not propagate")
+        void failingLookup() {
+            when(notificationRepository.findOne(any(NotificationFilter.class))).thenThrow(new IllegalStateException("db down"));
+
+            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
+                    .doesNotThrowAnyException();
+        }
+
+        @Nested
+        @DisplayName("guardian copy of a minor's notification")
+        class GuardianCopy {
+
+            private final UserId guardian = new UserId(UUID.randomUUID());
+            private TestNotification copy;
+
+            @BeforeEach
+            void setUpCopy() {
+                copy = (TestNotification) notification.copyFor(guardian);
+                when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(copy));
+                lenient().when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
+            }
+
+            @Test
+            @DisplayName("goes to the guardian's address resolved through the minor's guardians, also for a non-member")
+            void sentToGuardianAddress() {
+                when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
+                        new LegalGuardianContactDto(new UserId(UUID.randomUUID()), "Jiný", "Rodič", "other@example.org"),
+                        new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
+                when(rendering.render(copy, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+
+                service.deliver(copy.getId(), NotificationChannel.EMAIL);
+
+                verify(emailService).send(EmailMessage.html("eva@example.org", "Predmet", "<p>Telo</p>"));
+            }
+
+            @Test
+            @DisplayName("is sent although the guardian's own settings switched e-mail off, when the minor's allow it")
+            void guardianOwnSettingsIgnored() {
+                switchOff(guardian, false, true);
+                when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
+                        new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
+                when(rendering.render(copy, NotificationChannel.EMAIL, BASE_URL)).thenReturn(RENDERED_EMAIL);
+
+                service.deliver(copy.getId(), NotificationChannel.EMAIL);
+
+                verify(emailService).send(any());
+            }
+
+            @Test
+            @DisplayName("is not sent when the minor switched e-mail off")
+            void minorSettingsOff() {
+                switchOff(USER, false, true);
+                lenient().when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
+                        new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
+
+                service.deliver(copy.getId(), NotificationChannel.EMAIL);
+
+                verifyNoInteractions(emailService, rendering);
+            }
+
+            @Test
+            @DisplayName("is skipped when the recipient is no longer a guardian of the addressee")
+            void formerGuardian() {
+                when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of());
+
+                service.deliver(copy.getId(), NotificationChannel.EMAIL);
+
+                verify(emailService, never()).send(any());
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("push")
+    class Push {
+
+        private final NotificationDevice first = NotificationDeviceTestDataBuilder.aDevice().withOwner(USER).build();
+        private final NotificationDevice second = NotificationDeviceTestDataBuilder.aDevice().withOwner(USER).build();
+        private final PushMessage message = new PushMessage("Titulek", "Text", "/test-targets/1");
+
+        private void devicesOf(UserId owner, NotificationDevice... devices) {
+            lenient().when(devicesPort.listDevices(owner)).thenReturn(List.of(devices));
+            lenient().when(pushNotifications.send(any(), any())).thenReturn(PushResult.DELIVERED);
+        }
+
+        @Test
+        @DisplayName("sends the rendered push with the page path as target to every device of the recipient")
+        void sendsToAllDevices() {
+            devicesOf(USER, first, second);
+            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+
+            service.deliver(notification.getId(), NotificationChannel.PUSH);
+
+            verify(pushNotifications).send(first, message);
+            verify(pushNotifications).send(second, message);
+            verify(devicesPort, never()).forgetEndpoint(any());
+        }
+
+        @Test
+        @DisplayName("forgets the endpoint of a device the push service no longer knows")
+        void forgetsGoneDevice() {
+            devicesOf(USER, first, second);
+            when(pushNotifications.send(first, message)).thenReturn(PushResult.GONE);
+            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+
+            service.deliver(notification.getId(), NotificationChannel.PUSH);
+
+            verify(devicesPort).forgetEndpoint(first.getEndpoint());
+            verify(devicesPort, never()).forgetEndpoint(second.getEndpoint());
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = PushResult.class, names = "GONE", mode = EnumSource.Mode.EXCLUDE)
+        @DisplayName("keeps the device for any other outcome")
+        void keepsDevice(PushResult result) {
+            devicesOf(USER, first);
+            when(pushNotifications.send(first, message)).thenReturn(result);
+            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+
+            service.deliver(notification.getId(), NotificationChannel.PUSH);
+
+            verify(devicesPort, never()).forgetEndpoint(any());
+        }
+
+        @Test
+        @DisplayName("sends nothing when the addressee switched push off")
+        void pushOff() {
+            switchOff(USER, true, false);
+
+            service.deliver(notification.getId(), NotificationChannel.PUSH);
+
+            verifyNoInteractions(pushNotifications, rendering, devicesPort);
+        }
+
+        @Test
+        @DisplayName("sends nothing to a minor addressee's own devices, even with push on")
+        void minorGetsNoPush() {
+            when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
+
+            service.deliver(notification.getId(), NotificationChannel.PUSH);
+
+            verifyNoInteractions(pushNotifications, rendering, devicesPort);
+        }
+
+        @Test
+        @DisplayName("adult addressee: push follows the type default when there are no stored settings")
+        void defaultsApply() {
+            devicesOf(USER, first);
+            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+
+            service.deliver(notification.getId(), NotificationChannel.PUSH);
+
+            verify(pushNotifications).send(first, message);
+        }
+
+        @Test
+        @DisplayName("skips a notification whose type has no registered handler")
+        void unknownType() {
+            serviceWith(List.of()).deliver(notification.getId(), NotificationChannel.PUSH);
+
+            verifyNoInteractions(pushNotifications, rendering, devicesPort);
+        }
+
+        @Test
+        @DisplayName("skips a notification that no longer exists")
+        void missingNotification() {
+            when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.empty());
+
+            service.deliver(notification.getId(), NotificationChannel.PUSH);
+
+            verifyNoInteractions(pushNotifications, devicesPort);
+        }
+
+        @Test
+        @DisplayName("a failing renderer does not propagate")
+        void failingRenderer() {
+            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenThrow(new IllegalStateException("boom"));
+
+            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("a failing push sender does not propagate")
+        void failingSender() {
+            devicesOf(USER, first);
+            when(pushNotifications.send(any(), any())).thenThrow(new IllegalStateException("boom"));
+            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+
+            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("a failing device lookup does not propagate")
+        void failingDeviceLookup() {
+            when(devicesPort.listDevices(USER)).thenThrow(new IllegalStateException("db down"));
+            when(rendering.render(notification, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+
+            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("a failing notification lookup does not propagate")
+        void failingLookup() {
+            when(notificationRepository.findOne(any(NotificationFilter.class))).thenThrow(new IllegalStateException("db down"));
+
+            assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.PUSH))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("pushToDevicesOf sends the message to every device of the user and forgets gone ones")
+        void pushToDevicesOf() {
+            devicesOf(USER, first, second);
+            when(pushNotifications.send(second, message)).thenReturn(PushResult.GONE);
+
+            service.pushToDevicesOf(USER, message);
+
+            verify(pushNotifications).send(first, message);
+            verify(devicesPort).forgetEndpoint(second.getEndpoint());
+            verify(devicesPort, never()).forgetEndpoint(first.getEndpoint());
+        }
+
+        @Nested
+        @DisplayName("guardian copy of a minor's notification")
+        class GuardianCopy {
+
+            private final UserId guardian = new UserId(UUID.randomUUID());
+            private TestNotification copy;
+
+            @BeforeEach
+            void setUpCopy() {
+                copy = (TestNotification) notification.copyFor(guardian);
+                when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(copy));
+                lenient().when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
+            }
+
+            @Test
+            @DisplayName("goes to the guardian's devices per the minor's settings, ignoring the guardian's own")
+            void pushedPerMinorsSettings() {
+                switchOff(guardian, true, false);
+                NotificationDevice guardianDevice = NotificationDeviceTestDataBuilder.aDevice().withOwner(guardian).build();
+                devicesOf(guardian, guardianDevice);
+                when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
+                        new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
+                when(rendering.render(copy, NotificationChannel.PUSH, "")).thenReturn(RENDERED_PUSH);
+
+                service.deliver(copy.getId(), NotificationChannel.PUSH);
+
+                verify(pushNotifications).send(guardianDevice, message);
+            }
+
+            @Test
+            @DisplayName("is not sent when the minor switched push off")
+            void minorSettingsOff() {
+                switchOff(USER, true, false);
+                lenient().when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
+                        new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
+
+                service.deliver(copy.getId(), NotificationChannel.PUSH);
+
+                verifyNoInteractions(pushNotifications, rendering, devicesPort);
+            }
+
+            @Test
+            @DisplayName("goes to nobody when the recipient is no longer a guardian of the addressee")
+            void formerGuardianGetsNoPush() {
+                when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of());
+
+                service.deliver(copy.getId(), NotificationChannel.PUSH);
+
+                verifyNoInteractions(pushNotifications, rendering, devicesPort);
+            }
+        }
+    }
+}

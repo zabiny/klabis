@@ -1,4 +1,4 @@
-package com.klabis.notifications.infrastructure.rendering;
+package com.klabis.notifications.application;
 
 import org.jspecify.annotations.Nullable;
 
