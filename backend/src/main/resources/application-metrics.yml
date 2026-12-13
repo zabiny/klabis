@@ -3,6 +3,11 @@
 # Bean activation is Java-based via @Profile("metrics") in CustomMetricsConfiguration and CustomMetricsTrackingAspect.
 
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        # Required for latency panels in the Klabis RED dashboard.
+        http.server.requests: true
   tracing:
     export:
       enabled: true

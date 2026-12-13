@@ -4,12 +4,15 @@ services:
     image: prom/prometheus:latest
     container_name: klabis-prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./tools/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.retention.time=7d"
+      - "--storage.tsdb.retention.time=30d"
+      # Receives span metrics remote-written by Tempo's metrics generator.
+      - "--web.enable-remote-write-receiver"
     networks:
       - klabis-network
     extra_hosts:
@@ -83,3 +86,6 @@ networks:
       config:
         # Pinned because a ufw rule allows this subnet to reach the app on host:8443 (Prometheus scrape).
         - subnet: 192.168.48.0/20
+
+volumes:
+  prometheus-data:
