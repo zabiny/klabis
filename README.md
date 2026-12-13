@@ -37,12 +37,12 @@ PR vyžaduje approve od [@dapolach](https://github.com/dapolach)
 
 ### Lokalni prostredi
 
-Podpurne nastroje (Prometheus/Grafana/Zipkin, apod) je mozne pustit pomoci [docker-compose](./docker-compose.yml). Pak
+Podpurne nastroje (Prometheus/Grafana/Tempo, apod) je mozne pustit pomoci [docker-compose](./docker-compose.yml). Pak
 jsou dostupne tyto sluzby:
 
 - [Prometheus](http://localhost:9090)
 - [Grafana](http://localhost:9030) (default user `admin`:`admin`)
-- [Zipkin](http://localhost:9411)
+- [Tempo](http://localhost:3200) — traces (API); UI v Grafaně → Explore → Traces Drilldown, OTLP receiver na `localhost:4318`
 - [MailPit](http://localhost:8025) — zachytává odeslané emaily (spustit viz níže)
 
 #### MailPit — první spuštění

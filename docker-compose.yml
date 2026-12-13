@@ -1,17 +1,5 @@
 version: '3.9'
 services:
-  zipkin:
-    image: openzipkin/zipkin:latest
-    container_name: klabis-zipkin
-    ports:
-      - "9411:9411"
-    environment:
-      - STORAGE_TYPE=mem
-    networks:
-      - klabis-network
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
   prometheus:
     image: prom/prometheus:latest
     container_name: klabis-prometheus
@@ -25,6 +13,19 @@ services:
       - klabis-network
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  tempo:
+    image: grafana/tempo:latest
+    container_name: klabis-tempo
+    command: [ "-config.file=/etc/tempo.yaml" ]
+    ports:
+      - "127.0.0.1:3200:3200"   # Tempo HTTP API (Grafana)
+      - "127.0.0.1:4318:4318"   # OTLP HTTP receiver
+      - "127.0.0.1:4317:4317"   # OTLP gRPC receiver
+    volumes:
+      - ./tools/tempo/tempo.yaml:/etc/tempo.yaml:ro
+    networks:
+      - klabis-network
 
   grafana:
     image: grafana/grafana:latest
@@ -66,3 +67,7 @@ services:
 networks:
   klabis-network:
     driver: bridge
+    ipam:
+      config:
+        # Pinned because a ufw rule allows this subnet to reach the app on host:8443 (Prometheus scrape).
+        - subnet: 192.168.48.0/20

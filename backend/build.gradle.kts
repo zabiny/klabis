@@ -145,6 +145,12 @@ dependencies {
     implementation("org.jmolecules.integrations:jmolecules-spring")
     compileOnly("org.jmolecules.integrations:jmolecules-bytebuddy-nodep")
 
+    // Observability
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
+    implementation("org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry")
+    implementation("io.micrometer:micrometer-tracing-bridge-otel")
+    runtimeOnly("io.opentelemetry:opentelemetry-exporter-otlp")
+
     // Development tools (excluded from production JAR automatically)
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     // While we are in development phase, let's have it also on production. After migrate to postgres, make this as developmentOnly again
