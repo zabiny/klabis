@@ -1,5 +1,5 @@
 # Metrics profile — enables custom Klabis metrics (Modulith event counters, listener latency),
-# Prometheus metrics and OTLP trace export to Tempo.
+# Prometheus metrics, OTLP trace export to Tempo and OTLP log export to Loki.
 # Bean activation is Java-based via @Profile("metrics") in CustomMetricsConfiguration and CustomMetricsTrackingAspect.
 
 management:
@@ -10,8 +10,16 @@ management:
         enabled: true
     sampling:
       probability: ${KLABIS_TRACING_SAMPLING_PROBABILITY:1.0}
+  logging:
+    export:
+      otlp:
+        enabled: true
   opentelemetry:
     tracing:
       export:
         otlp:
           endpoint: ${KLABIS_OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+    logging:
+      export:
+        otlp:
+          endpoint: ${KLABIS_OTLP_LOGGING_ENDPOINT:http://localhost:3100/otlp/v1/logs}

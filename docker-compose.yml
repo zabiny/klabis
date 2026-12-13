@@ -27,6 +27,17 @@ services:
     networks:
       - klabis-network
 
+  loki:
+    image: grafana/loki:latest
+    container_name: klabis-loki
+    command: [ "-config.file=/etc/loki/loki.yaml" ]
+    ports:
+      - "127.0.0.1:3100:3100"   # Loki HTTP API + OTLP receiver (/otlp/v1/logs)
+    volumes:
+      - ./tools/loki/loki.yaml:/etc/loki/loki.yaml:ro
+    networks:
+      - klabis-network
+
   grafana:
     image: grafana/grafana:latest
     container_name: klabis-grafana

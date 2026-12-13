@@ -14,6 +14,13 @@
         </encoder>
     </appender>
 
+    <!-- OTLP log export; attached only with the metrics profile, where OpenTelemetryAppender.install() runs -->
+    <springProfile name="metrics">
+        <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
+            <captureMdcAttributes>correlationId,userId</captureMdcAttributes>
+        </appender>
+    </springProfile>
+
     <!-- File appender for production profile (no colors) -->
     <springProfile name="prod">
         <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
@@ -32,9 +39,15 @@
     <springProfile name="!prod">
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
+            <springProfile name="metrics">
+                <appender-ref ref="OTEL"/>
+            </springProfile>
         </root>
         <logger name="com.klabis" level="DEBUG" additivity="false">
             <appender-ref ref="CONSOLE"/>
+            <springProfile name="metrics">
+                <appender-ref ref="OTEL"/>
+            </springProfile>
         </logger>
     </springProfile>
 
@@ -43,10 +56,16 @@
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
+            <springProfile name="metrics">
+                <appender-ref ref="OTEL"/>
+            </springProfile>
         </root>
         <logger name="com.klabis" level="INFO" additivity="false">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
+            <springProfile name="metrics">
+                <appender-ref ref="OTEL"/>
+            </springProfile>
         </logger>
     </springProfile>
 

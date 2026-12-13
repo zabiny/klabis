@@ -12,3 +12,9 @@ spring:
 
   flyway:
     clean-disabled: false
+
+management:
+  logging:
+    export:
+      otlp:
+        enabled: false

@@ -10,3 +10,6 @@ scrape_configs:
       - targets: [ 'host.docker.internal:8443' ]
     tls_config:
       insecure_skip_verify: true
+  - job_name: 'loki'
+    static_configs:
+      - targets: [ 'loki:3100' ]

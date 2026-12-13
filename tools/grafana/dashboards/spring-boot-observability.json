@@ -1009,13 +1009,13 @@
             "uid": "${DS_LOKI}"
           },
           "editorMode": "code",
-          "expr": "sum by(type) (rate({compose_service=~\"app-.*\"} | pattern `<date> <time> <_>=<trace_id> <_>=<span_id> <_>=<trace_flags> <type> <_> --- <msg>` | type != \"\" |= \"$log_keyword\" [1m]))",
-          "legendFormat": "{{type}}",
+          "expr": "sum(rate({service_name=\"klabis-backend\"} |= \"$log_keyword\" [1m]))",
+          "legendFormat": "logs",
           "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Log Type Rate",
+      "title": "Log Rate",
       "type": "timeseries"
     },
     {
@@ -1048,13 +1048,13 @@
             "uid": "${DS_LOKI}"
           },
           "editorMode": "code",
-          "expr": "{compose_service=~\"app-.*\"} | pattern `<date> <time> <_>=<trace_id> <_>=<span_id> <_>=<trace_flags> <type> <_> --- <msg>` | line_format \"{{.compose_service}}\\t{{.type}}\\ttrace_id={{.trace_id}}\\t{{.msg}}\" |= \"$log_keyword\"",
+          "expr": "{service_name=\"klabis-backend\"} |= \"$log_keyword\"",
           "hide": false,
           "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Log of All Spring Boot Apps",
+      "title": "Klabis Backend Logs",
       "type": "logs"
     }
   ],
@@ -1107,6 +1107,23 @@
         "query": "",
         "skipUrlSync": false,
         "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "Loki",
+          "value": "loki"
+        },
+        "hide": 0,
+        "label": "Loki",
+        "multi": false,
+        "name": "DS_LOKI",
+        "options": [],
+        "query": "loki",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "type": "datasource"
       }
     ]
   },

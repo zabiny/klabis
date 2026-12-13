@@ -149,6 +149,8 @@ dependencies {
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     implementation("org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry")
     implementation("io.micrometer:micrometer-tracing-bridge-otel")
+    // Not managed by the Spring Boot BOM; the 2.28.x line matches the OTel API 1.62.0 that Boot 4.1.1 manages.
+    implementation("io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.28.1-alpha")
     runtimeOnly("io.opentelemetry:opentelemetry-exporter-otlp")
 
     // Development tools (excluded from production JAR automatically)
