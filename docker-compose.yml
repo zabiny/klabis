@@ -9,6 +9,7 @@ services:
       - ./tools/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
     networks:
       - klabis-network
     extra_hosts:

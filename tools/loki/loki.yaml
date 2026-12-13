@@ -26,3 +26,8 @@ schema_config:
 
 limits_config:
   allow_structured_metadata: true
+  retention_period: 24h
+
+compactor:
+  retention_enabled: true
+  delete_request_store: filesystem

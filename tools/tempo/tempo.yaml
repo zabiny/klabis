@@ -17,3 +17,7 @@ storage:
       path: /var/tempo/blocks
     wal:
       path: /var/tempo/wal
+
+backend_worker:
+  compaction:
+    block_retention: 24h
