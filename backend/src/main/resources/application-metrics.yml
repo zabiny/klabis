@@ -3,9 +3,6 @@
 # Bean activation is Java-based via @Profile("metrics") in CustomMetricsConfiguration and CustomMetricsTrackingAspect.
 
 management:
-  observations:
-    annotations:
-      enabled: true
   metrics:
     distribution:
       percentiles-histogram:

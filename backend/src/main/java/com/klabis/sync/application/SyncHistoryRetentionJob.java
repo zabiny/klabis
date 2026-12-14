@@ -1,7 +1,6 @@
 package com.klabis.sync.application;
 
 import com.klabis.sync.domain.SyncAttemptRepository;
-import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -33,7 +32,6 @@ class SyncHistoryRetentionJob {
         this.clock = clock;
     }
 
-    @Observed(name = "klabis.job", contextualName = "SyncHistoryRetentionJob.cleanupExpiredAttempts")
     @Scheduled(cron = "0 0 3 * * *")
     @Transactional
     int cleanupExpiredAttempts() {

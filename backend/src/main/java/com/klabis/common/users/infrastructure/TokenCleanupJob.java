@@ -1,7 +1,6 @@
 package com.klabis.common.users.infrastructure;
 
 import com.klabis.common.users.application.PasswordSetupService;
-import io.micrometer.observation.annotation.Observed;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -27,7 +26,6 @@ public class TokenCleanupJob {
      *
      * @return the number of deleted tokens
      */
-    @Observed(name = "klabis.job", contextualName = "TokenCleanupJob.cleanupExpiredTokens")
     @Scheduled(cron = "0 0 0 * * *")
     public int cleanupExpiredTokens() {
         return passwordSetupService.cleanupExpiredTokens();

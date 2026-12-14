@@ -2,7 +2,6 @@ package com.klabis.membershipfees.infrastructure.scheduler;
 
 import com.klabis.common.timetravel.ApplicationTimeAdvanced;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
-import io.micrometer.observation.annotation.Observed;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,7 +15,6 @@ class FeeSelectionDeadlineScheduler {
         this.feeYearLifecyclePort = feeYearLifecyclePort;
     }
 
-    @Observed(name = "klabis.job", contextualName = "FeeSelectionDeadlineScheduler.processMissedSelections")
     @Scheduled(cron = "0 0 3 * * *")
     void processMissedSelections() {
         feeYearLifecyclePort.processCampaignEnd();

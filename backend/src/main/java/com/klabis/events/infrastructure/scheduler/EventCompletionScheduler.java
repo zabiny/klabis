@@ -2,7 +2,6 @@ package com.klabis.events.infrastructure.scheduler;
 
 import com.klabis.common.timetravel.ApplicationTimeAdvanced;
 import com.klabis.events.application.EventManagementPort;
-import io.micrometer.observation.annotation.Observed;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -22,7 +21,6 @@ class EventCompletionScheduler {
         this.eventManagementPort = eventManagementPort;
     }
 
-    @Observed(name = "klabis.job", contextualName = "EventCompletionScheduler.completeExpiredEvents")
     @Scheduled(cron = "0 0 2 * * *")
     void completeExpiredEvents() {
         eventManagementPort.finishExpiredActiveEvents();

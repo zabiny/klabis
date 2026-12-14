@@ -2,7 +2,6 @@ package com.klabis.members.infrastructure.scheduler;
 
 import com.klabis.common.timetravel.ApplicationTimeAdvanced;
 import com.klabis.members.application.MemberAgeOutPort;
-import io.micrometer.observation.annotation.Observed;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,7 +15,6 @@ class MinorAgeOutJob {
         this.memberAgeOutPort = memberAgeOutPort;
     }
 
-    @Observed(name = "klabis.job", contextualName = "MinorAgeOutJob.processMembersComingOfAge")
     @Scheduled(cron = "0 5 0 * * *")
     void processMembersComingOfAge() {
         memberAgeOutPort.processMembersComingOfAge();

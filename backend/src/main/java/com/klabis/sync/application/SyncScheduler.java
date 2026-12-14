@@ -2,7 +2,6 @@ package com.klabis.sync.application;
 
 import com.klabis.sync.domain.SyncRecord;
 import com.klabis.sync.domain.SyncRecordRepository;
-import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -52,14 +51,12 @@ class SyncScheduler {
         this.clock = clock;
     }
 
-    @Observed(name = "klabis.job", contextualName = "SyncScheduler.runFullPass")
     @Scheduled(cron = "${klabis.sync.scan-cron}")
     void runFullPass() {
         log.info("Starting sync full pass");
         runScanOver(syncRecordRepository.findAllActive());
     }
 
-    @Observed(name = "klabis.job", contextualName = "SyncScheduler.runDueScan")
     @Scheduled(fixedRateString = "${klabis.sync.due-scan-interval}")
     void runDueScan() {
         log.info("Starting sync due scan");
