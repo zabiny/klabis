@@ -9,14 +9,10 @@
  *   <li>Common utilities</li>
  * </ul>
  *
- * <p><b>NOTE:</b> This is NOT a Spring Modulith module. It's a regular package that contains
- * shared infrastructure code. Since Spring Modulith uses {@code detection-strategy: explicitly-annotated},
- * only packages with {@code @ApplicationModule} are detected as modules.
- *
- * <p>This approach allows common types (EmailService, Auditable, etc.) to be used across
- * all modules without "non-exposed type" violations.
+ * <p><b>NOTE:</b> This is intentionally NOT a Spring Modulith module — it carries no
+ * {@code @ApplicationModule} annotation, so with {@code detection-strategy: explicitly-annotated}
+ * it is not detected as a module at runtime. This allows common types (EmailService, Auditable,
+ * servlet filters, etc.) to be used across all modules without "non-exposed type" violations
+ * and without being proxied by module-level instrumentation.
  */
-@ApplicationModule(type = ApplicationModule.Type.OPEN)
 package com.klabis.common;
-
-import org.springframework.modulith.ApplicationModule;

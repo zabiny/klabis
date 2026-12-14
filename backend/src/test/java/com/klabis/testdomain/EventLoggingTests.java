@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>Events are logged when persisted to the outbox table</li>
  *   <li>Events are logged when published to listeners</li>
  *   <li>Events are logged when marked complete</li>
- *   <li>Logs contain structured data (MDC values like correlationId)</li>
+ *   <li>Logs contain structured data (MDC values like traceId)</li>
  * </ul>
  *
  * <p><b>Business value:</b>
@@ -326,15 +326,15 @@ class EventLoggingTests {
                     .andVerify(count -> {
                         assertThat(count).isGreaterThan(0);
 
-                        // Then: Log should contain MDC markers (correlationId)
-                        // The logback pattern includes: [corr=%X{correlationId}]
+                        // Then: Log should contain MDC markers (trace id)
+                        // The logback pattern includes: [trace=%X{traceId:-}]
                         String logOutput = output.toString();
 
                         // Verify structured logging elements are present
-                        // The correlationId MDC value is part of the log pattern
+                        // The trace id MDC value is part of the log pattern
                         assertThat(logOutput)
-                                .as("Log should contain correlation ID marker for traceability")
-                                .contains("[corr=");
+                                .as("Log should contain trace marker for traceability")
+                                .contains("[trace=");
                     });
         }
 
@@ -360,7 +360,7 @@ class EventLoggingTests {
                         assertThat(count).isGreaterThan(0);
 
                         // Then: Log should follow consistent format pattern
-                        // Pattern: timestamp thread [corr=...] [user=...] level logger - message
+                        // Pattern: timestamp thread [trace=...] [user=...] level logger - message
                         String logOutput = output.toString();
                         String[] logLines = logOutput.split("\n");
 
@@ -370,7 +370,7 @@ class EventLoggingTests {
                             if (line.contains("OrderCreatedEvent") || line.contains("Processing")) {
                                 // Check for log pattern elements
                                 // Format should include: timestamp, thread, MDC values, level, logger, message
-                                if (line.matches(".*\\d{4}-\\d{2}-\\d{2}.*\\[.*\\].*\\[corr=.*")) {
+                                if (line.matches(".*\\d{4}-\\d{2}-\\d{2}.*\\[.*\\].*\\[trace=.*")) {
                                     hasConsistentFormat = true;
                                     break;
                                 }

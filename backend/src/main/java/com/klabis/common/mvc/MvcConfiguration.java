@@ -2,6 +2,7 @@ package com.klabis.common.mvc;
 
 
 import com.klabis.common.logging.RequestLoggingFilter;
+import io.micrometer.tracing.Tracer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -39,8 +40,8 @@ class MvcConfiguration implements WebMvcConfigurer {
 
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
-    public RequestLoggingFilter requestLoggingFilter() {
-        return new RequestLoggingFilter();
+    public RequestLoggingFilter requestLoggingFilter(ObjectProvider<Tracer> tracer) {
+        return new RequestLoggingFilter(tracer.getIfAvailable());
     }
 
     private final ObjectProvider<ObjectMapper> objectMapper;

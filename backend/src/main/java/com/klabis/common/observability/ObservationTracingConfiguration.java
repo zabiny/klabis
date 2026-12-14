@@ -14,6 +14,10 @@ import java.util.List;
  * fallback page and actuator scrape would produce its own server span. Excluded paths also lose
  * their {@code http.server.requests} metrics — Micrometer gates spans and metrics through the same
  * observation.
+ *
+ * <p>{@link TracedRequestFilter} sets the same decision before any observation starts, so
+ * non-HTTP observations (Spring Security filter chain, JDBC) are suppressed for excluded paths as
+ * well — otherwise they would still open a trace and log correlation ids for actuator scrapes.
  */
 @Configuration
 @Profile("metrics")
@@ -25,11 +29,12 @@ public class ObservationTracingConfiguration {
     @Bean
     ObservationRegistryCustomizer<ObservationRegistry> traceOnlyApiAndOAuth2Endpoints() {
         return registry -> registry.observationConfig().observationPredicate((name, context) ->
-                !(context instanceof ServerRequestObservationContext serverContext)
-                        || isTracedPath(serverContext.getCarrier().getServletPath()));
+                TracedRequestScope.isTraced()
+                        && (!(context instanceof ServerRequestObservationContext serverContext)
+                        || isTracedPath(serverContext.getCarrier().getServletPath())));
     }
 
-    private static boolean isTracedPath(String servletPath) {
+    static boolean isTracedPath(String servletPath) {
         return TRACED_PATHS.stream()
                 .anyMatch(prefix -> servletPath.equals(prefix) || servletPath.startsWith(prefix + "/"));
     }

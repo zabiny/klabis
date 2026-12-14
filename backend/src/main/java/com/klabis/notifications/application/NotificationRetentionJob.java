@@ -1,6 +1,7 @@
 package com.klabis.notifications.application;
 
 import com.klabis.notifications.domain.NotificationRepository;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -27,6 +28,7 @@ class NotificationRetentionJob {
         this.retention = properties.retention();
     }
 
+    @Observed(name = "klabis.job", contextualName = "NotificationRetentionJob.deleteExpiredNotifications")
     @Scheduled(cron = "0 15 3 * * *")
     @Transactional
     int deleteExpiredNotifications() {

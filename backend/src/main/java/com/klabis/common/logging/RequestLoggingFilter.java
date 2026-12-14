@@ -4,6 +4,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
@@ -20,7 +22,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Filter that adds HTTP request context to MDC for all API requests.
@@ -29,14 +30,11 @@ import java.util.UUID;
  * <ul>
  *   <li>requestContext: HTTP method and path (e.g., "GET /members/123")</li>
  *   <li>userId: Authenticated user ID (if present)</li>
- *   <li>correlationId: Request correlation ID for distributed tracing</li>
+ *   <li>traceId and spanId: Current OpenTelemetry trace identity (if a span is active)</li>
  * </ul>
  *
  * <p>Only processes requests to {@code /api/**} endpoints. Non-API requests bypass
  * this filter without MDC modification.
- *
- * <p>Supports distributed tracing via {@code X-Correlation-ID} or {@code X-Request-ID}
- * headers. If not provided, a new UUID is generated.
  *
  * <p>The {@code /api} prefix is stripped from the path for cleaner logs.
  * For example, {@code /api/members/123} becomes {@code GET /members/123}.
@@ -48,8 +46,15 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
 
     private static final String REQUEST_CONTEXT = "requestContext";
     private static final String USER_ID = "userId";
-    private static final String CORRELATION_ID = "correlationId";
+    private static final String TRACE_ID = "traceId";
+    private static final String SPAN_ID = "spanId";
     private static final String API_PREFIX = "/api";
+
+    private final Tracer tracer;
+
+    public RequestLoggingFilter(Tracer tracer) {
+        this.tracer = tracer;
+    }
 
     @Override
     protected void doFilterInternal(
@@ -74,9 +79,12 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             String requestContext = method + " " + cleanPath;
             MDC.put(REQUEST_CONTEXT, requestContext);
 
-            // Get or generate correlation ID
-            String correlationId = getOrGenerateCorrelationId(request);
-            MDC.put(CORRELATION_ID, correlationId);
+            // Expose the active trace identity to logs
+            Span span = tracer != null ? tracer.currentSpan() : null;
+            if (span != null) {
+                MDC.put(TRACE_ID, span.context().traceId());
+                MDC.put(SPAN_ID, span.context().spanId());
+            }
 
             extractUserId(SecurityContextHolder.getContext().getAuthentication())
                     .ifPresent(id -> MDC.put(USER_ID, id));
@@ -87,27 +95,6 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             // CRITICAL: Clean up MDC to prevent memory leaks
             MDC.clear();
         }
-    }
-
-    /**
-     * Gets or generates a correlation ID for the request.
-     *
-     * <p>Checks for {@code X-Correlation-ID} and {@code X-Request-ID} headers.
-     * If neither is present, generates a new UUID.
-     *
-     * @param request the HTTP request
-     * @return the correlation ID
-     */
-    private String getOrGenerateCorrelationId(HttpServletRequest request) {
-        // Check for existing correlation ID in header
-        String correlationId = request.getHeader("X-Correlation-ID");
-        if (correlationId == null || correlationId.isEmpty()) {
-            correlationId = request.getHeader("X-Request-ID");
-        }
-        if (correlationId == null || correlationId.isEmpty()) {
-            correlationId = UUID.randomUUID().toString();
-        }
-        return correlationId;
     }
 
     /**

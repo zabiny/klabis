@@ -85,6 +85,7 @@ dependencies {
     implementation("org.springframework.modulith:spring-modulith-starter-jdbc:$springModulithVersion")
     implementation("org.springframework.modulith:spring-modulith-events-api:$springModulithVersion")
     runtimeOnly("org.springframework.modulith:spring-modulith-actuator:$springModulithVersion")
+    runtimeOnly("org.springframework.modulith:spring-modulith-starter-insight:$springModulithVersion")
 
     // Database
     runtimeOnly("org.postgresql:postgresql")
@@ -149,6 +150,8 @@ dependencies {
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     implementation("org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry")
     implementation("io.micrometer:micrometer-tracing-bridge-otel")
+    // Not managed by the Spring Boot BOM; 2.3.x targets Spring Boot 4 and Micrometer Tracing 1.7.
+    implementation("net.ttddyy.observation:datasource-micrometer-spring-boot:2.3.1")
     // Not managed by the Spring Boot BOM; the 2.28.x line matches the OTel API 1.62.0 that Boot 4.1.1 manages.
     implementation("io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.28.1-alpha")
     runtimeOnly("io.opentelemetry:opentelemetry-exporter-otlp")

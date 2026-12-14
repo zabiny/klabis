@@ -1,6 +1,9 @@
 package com.klabis.common.logging;
 
 import jakarta.servlet.FilterChain;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.TraceContext;
+import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,11 +21,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DisplayName("RequestLoggingFilter MDC lifecycle")
 class RequestLoggingFilterTest {
 
-    private final RequestLoggingFilter filter = new RequestLoggingFilter();
+    private final Tracer tracer = mock(Tracer.class);
+    private final RequestLoggingFilter filter = new RequestLoggingFilter(tracer);
 
     @AfterEach
     void clearContexts() {
@@ -31,12 +37,12 @@ class RequestLoggingFilterTest {
     }
 
     @Test
-    @DisplayName("populates request context, correlation id and user id for an authenticated API request, then clears MDC")
+    @DisplayName("populates request context, trace id and user id for an authenticated API request, then clears MDC")
     void populatesMdcForApiRequests() throws Exception {
         SecurityContextHolder.getContext().setAuthentication(
                 new TestingAuthenticationToken("admin", "n/a", "ROLE_USER"));
+        stubCurrentSpan("4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7");
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/members/123");
-        request.addHeader("X-Correlation-ID", "corr-42");
         Map<String, String> mdcDuringRequest = new HashMap<>();
         FilterChain chain = (req, res) -> mdcDuringRequest.putAll(MDC.getCopyOfContextMap());
 
@@ -44,9 +50,25 @@ class RequestLoggingFilterTest {
 
         assertThat(mdcDuringRequest)
                 .containsEntry("requestContext", "GET /members/123")
-                .containsEntry("correlationId", "corr-42")
-                .containsEntry("userId", "admin");
+                .containsEntry("traceId", "4bf92f3577b34da6a3ce929d0e0e4736")
+                .containsEntry("spanId", "00f067aa0ba902b7")
+                .containsEntry("userId", "admin")
+                .doesNotContainKey("correlationId");
         assertThat(MDC.getCopyOfContextMap()).isNull();
+    }
+
+    @Test
+    @DisplayName("leaves trace id out of MDC when no span is active")
+    void omitsTraceIdWithoutActiveSpan() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/members");
+        Map<String, String> mdcDuringRequest = new HashMap<>();
+        FilterChain chain = (req, res) -> mdcDuringRequest.putAll(MDC.getCopyOfContextMap());
+
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+
+        assertThat(mdcDuringRequest)
+                .containsEntry("requestContext", "GET /members")
+                .doesNotContainKeys("traceId", "spanId");
     }
 
     @Test
@@ -92,5 +114,14 @@ class RequestLoggingFilterTest {
         assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), chain))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(MDC.getCopyOfContextMap()).isNull();
+    }
+
+    private void stubCurrentSpan(String traceId, String spanId) {
+        Span span = mock(Span.class);
+        TraceContext traceContext = mock(TraceContext.class);
+        when(tracer.currentSpan()).thenReturn(span);
+        when(span.context()).thenReturn(traceContext);
+        when(traceContext.traceId()).thenReturn(traceId);
+        when(traceContext.spanId()).thenReturn(spanId);
     }
 }

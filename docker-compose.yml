@@ -42,6 +42,20 @@ services:
     networks:
       - klabis-network
 
+  alloy:
+    image: grafana/alloy:latest
+    container_name: klabis-alloy
+    command:
+      - "run"
+      - "/etc/alloy/config.alloy"
+      - "--server.http.listen-addr=0.0.0.0:12345"
+    ports:
+      - "127.0.0.1:12347:12347"   # Faro receiver (browser telemetry → Tempo/Loki)
+    volumes:
+      - ./tools/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    networks:
+      - klabis-network
+
   grafana:
     image: grafana/grafana:latest
     container_name: klabis-grafana

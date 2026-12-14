@@ -2,22 +2,22 @@
 <configuration>
     <!-- Register custom converters -->
     <conversionRule conversionWord="threadOrRequest"
-                    converterClass="com.klabis.common.logging.ThreadOrRequestConverter"/>
-    <conversionRule conversionWord="highlightLevel" converterClass="com.klabis.common.logging.HighlightLevelConverter"/>
+                    class="com.klabis.common.logging.ThreadOrRequestConverter"/>
+    <conversionRule conversionWord="highlightLevel" class="com.klabis.common.logging.HighlightLevelConverter"/>
 
     <springProperty scope="context" name="appName" source="spring.application.name"/>
 
     <!-- Console appender with colors and new format -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %threadOrRequest [corr=%X{correlationId}] [user=%replace(%X{userId}){'^$', '-'}] %-5highlightLevel %cyan(%logger{36}) - %msg%n</pattern>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %threadOrRequest [trace=%X{traceId:-}] [user=%replace(%X{userId}){'^$', '-'}] %-5highlightLevel %cyan(%logger{36}) - %msg%n</pattern>
         </encoder>
     </appender>
 
     <!-- OTLP log export; attached only with the metrics profile, where OpenTelemetryAppender.install() runs -->
     <springProfile name="metrics">
         <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
-            <captureMdcAttributes>correlationId,userId</captureMdcAttributes>
+            <captureMdcAttributes>userId</captureMdcAttributes>
         </appender>
     </springProfile>
 
@@ -30,7 +30,7 @@
                 <maxHistory>30</maxHistory>
             </rollingPolicy>
             <encoder>
-                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %threadOrRequest [corr=%X{correlationId}] [user=%replace(%X{userId}){'^$', '-'}] %-5level %logger{36} - %msg%n</pattern>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %threadOrRequest [trace=%X{traceId:-}] [user=%replace(%X{userId}){'^$', '-'}] %-5level %logger{36} - %msg%n</pattern>
             </encoder>
         </appender>
     </springProfile>
@@ -39,15 +39,9 @@
     <springProfile name="!prod">
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
-            <springProfile name="metrics">
-                <appender-ref ref="OTEL"/>
-            </springProfile>
         </root>
         <logger name="com.klabis" level="DEBUG" additivity="false">
             <appender-ref ref="CONSOLE"/>
-            <springProfile name="metrics">
-                <appender-ref ref="OTEL"/>
-            </springProfile>
         </logger>
     </springProfile>
 
@@ -56,16 +50,20 @@
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
-            <springProfile name="metrics">
-                <appender-ref ref="OTEL"/>
-            </springProfile>
         </root>
         <logger name="com.klabis" level="INFO" additivity="false">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
-            <springProfile name="metrics">
-                <appender-ref ref="OTEL"/>
-            </springProfile>
+        </logger>
+    </springProfile>
+
+    <!-- Attach the OTLP appender defined above; must be a top-level block (Boot 4.1 forbids nested springProfile) -->
+    <springProfile name="metrics">
+        <root>
+            <appender-ref ref="OTEL"/>
+        </root>
+        <logger name="com.klabis">
+            <appender-ref ref="OTEL"/>
         </logger>
     </springProfile>
 
