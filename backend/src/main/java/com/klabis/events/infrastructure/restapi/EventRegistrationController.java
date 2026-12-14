@@ -30,8 +30,8 @@ import org.springframework.util.StringUtils;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
+import com.klabis.members.MemberLinks;
 import com.klabis.members.Members;
-import com.klabis.members.infrastructure.restapi.MembersApi;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncTarget;
 import com.klabis.sync.infrastructure.restapi.SyncLinks;
@@ -483,6 +483,12 @@ class RegistrationManagementPostprocessor
 @MvcComponent
 class RegistrationManagementRowPostprocessor implements RepresentationModelProcessor<EntityModel<RegistrationManagementRowDto>> {
 
+    private final MemberLinks memberLinks;
+
+    RegistrationManagementRowPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public EntityModel<RegistrationManagementRowDto> process(EntityModel<RegistrationManagementRowDto> model) {
         RegistrationManagement management = HalResponseContext.findContext(RegistrationManagement.class).orElse(null);
@@ -506,7 +512,7 @@ class RegistrationManagementRowPostprocessor implements RepresentationModelProce
                 model.add(link.withRel("registration"));
             }
         });
-        klabisLinkTo(methodOn(MembersApi.class).getMember(memberId, null))
+        memberLinks.memberItem(memberId)
                 .ifPresent(link -> model.add(link.withRel("member")));
         if (row.trainingGroup() != null) {
             klabisLinkTo(methodOn(TrainingGroupsApi.class).getTrainingGroup(row.trainingGroup().id().value(), null))

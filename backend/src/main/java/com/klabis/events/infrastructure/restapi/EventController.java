@@ -20,6 +20,7 @@ import com.klabis.events.domain.EventRegistration;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
+import com.klabis.members.MemberLinks;
 import com.klabis.members.Members;
 import com.klabis.members.infrastructure.restapi.MembersApi;
 import com.klabis.sync.application.SyncPairingLookup;
@@ -563,9 +564,9 @@ class EventAffordanceSupport {
         };
     }
 
-    static void addCoordinatorAndEventTypeLinks(RepresentationModel<?> dtoModel, Event event) {
+    static void addCoordinatorAndEventTypeLinks(RepresentationModel<?> dtoModel, Event event, MemberLinks memberLinks) {
         event.getCoordinators().forEach(coordinatorId ->
-                klabisLinkTo(methodOn(MembersApi.class).getMember(coordinatorId.value(), null))
+                memberLinks.memberItem(coordinatorId.value())
                         .ifPresent(link -> dtoModel.add(link.withRel("coordinator"))));
 
         event.getEventTypeId().ifPresent(eventTypeId ->
@@ -600,13 +601,15 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
     private final SyncLinks syncLinks;
     private final TaggingPort taggingPort;
     private final boolean orisRegistrationDiscoveryAvailable;
+    private final MemberLinks memberLinks;
 
     EventDetailsPostprocessor(RegistrationEligibility registrationEligibility,
                               RegistrationManagementQuery registrationManagementQuery, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
                               TaggingPort taggingPort,
                               AuthorizationEvaluator authorizationEvaluator,
-                              Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort) {
+                              Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort,
+                              MemberLinks memberLinks) {
         this.registrationEligibility = registrationEligibility;
         this.registrationManagementQuery = registrationManagementQuery;
         this.authorizationEvaluator = authorizationEvaluator;
@@ -614,6 +617,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         this.syncLinks = syncLinks;
         this.taggingPort = taggingPort;
         this.orisRegistrationDiscoveryAvailable = orisRegistrationDiscoveryPort.isPresent();
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -664,7 +668,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         klabisLinkTo(methodOn(CategoryPresetsApi.class).listPresets())
                 .ifPresent(link -> dtoModel.add(link.withRel("categoryPresets")));
 
-        EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event);
+        EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event, memberLinks);
 
         boolean canOverviewRegistrations = EventAffordanceSupport.canOverviewRegistrations(
                 authorizationEvaluator, event.getId().value());
@@ -712,9 +716,13 @@ class EventSummaryPostprocessor extends ModelWithDomainPostprocessor<EventSummar
 
     private final SyncLinks syncLinks;
 
-    EventSummaryPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks) {
+    private final MemberLinks memberLinks;
+
+    EventSummaryPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks,
+                              MemberLinks memberLinks) {
         this.registrationEligibility = registrationEligibility;
         this.syncLinks = syncLinks;
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -733,7 +741,7 @@ class EventSummaryPostprocessor extends ModelWithDomainPostprocessor<EventSummar
             dtoModel.add(selfLink);
         });
 
-        EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event);
+        EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event, memberLinks);
 
         if (event.getStatus() == com.klabis.events.domain.EventStatus.DRAFT
                 || event.getStatus() == com.klabis.events.domain.EventStatus.ACTIVE) {
