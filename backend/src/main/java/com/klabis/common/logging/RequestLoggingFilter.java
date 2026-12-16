@@ -4,8 +4,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import io.micrometer.tracing.Span;
-import io.micrometer.tracing.Tracer;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
@@ -30,7 +28,6 @@ import java.util.Optional;
  * <ul>
  *   <li>requestContext: HTTP method and path (e.g., "GET /members/123")</li>
  *   <li>userId: Authenticated user ID (if present)</li>
- *   <li>traceId and spanId: Current OpenTelemetry trace identity (if a span is active)</li>
  * </ul>
  *
  * <p>Only processes requests to {@code /api/**} endpoints. Non-API requests bypass
@@ -46,15 +43,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
 
     private static final String REQUEST_CONTEXT = "requestContext";
     private static final String USER_ID = "userId";
-    private static final String TRACE_ID = "traceId";
-    private static final String SPAN_ID = "spanId";
     private static final String API_PREFIX = "/api";
-
-    private final Tracer tracer;
-
-    public RequestLoggingFilter(Tracer tracer) {
-        this.tracer = tracer;
-    }
 
     @Override
     protected void doFilterInternal(
@@ -79,21 +68,14 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             String requestContext = method + " " + cleanPath;
             MDC.put(REQUEST_CONTEXT, requestContext);
 
-            // Expose the active trace identity to logs
-            Span span = tracer != null ? tracer.currentSpan() : null;
-            if (span != null) {
-                MDC.put(TRACE_ID, span.context().traceId());
-                MDC.put(SPAN_ID, span.context().spanId());
-            }
-
             extractUserId(SecurityContextHolder.getContext().getAuthentication())
                     .ifPresent(id -> MDC.put(USER_ID, id));
 
             filterChain.doFilter(request, response);
 
         } finally {
-            // CRITICAL: Clean up MDC to prevent memory leaks
-            MDC.clear();
+            MDC.remove(REQUEST_CONTEXT);
+            MDC.remove(USER_ID);
         }
     }
 

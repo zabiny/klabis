@@ -50,10 +50,10 @@
 
 ## 8. Observability cleanup (D7)
 
-- [ ] 8.1 Remove the `Tracer` dependency and the MDC trace writes from `RequestLoggingFilter` and `MvcConfiguration`. Adjust `RequestLoggingFilterTest`: trace id coverage moves to an integration test that asserts `traceId` in MDC/log output during a traced API request.
-- [ ] 8.2 Replace `TracedRequestFilter` / `TracedRequestScope` with the single `ObservationPredicate` from D7 (traced path prefixes for server requests, no root observations except scheduled tasks). Delete both classes.
+- [x] 8.1 Remove the `Tracer` dependency and the MDC trace writes from `RequestLoggingFilter` and `MvcConfiguration`. Adjust `RequestLoggingFilterTest`: trace id coverage moves to an integration test that asserts `traceId` in MDC/log output during a traced API request.
+- [x] 8.2 Replace `TracedRequestFilter` / `TracedRequestScope` with the single `ObservationPredicate` from D7 (traced path prefixes for server requests, no root observations except scheduled tasks). Delete both classes.
 - [ ] 8.3 Verify with the `metrics` profile locally: an actuator scrape produces no trace and no JDBC/security spans; an API request produces a server span with security and JDBC children and Insight module spans; a scheduled job produces its own trace. Check in Tempo via Grafana.
-- [ ] 8.4 Check the remaining manual instrumentation (for example `CustomMetricsTrackingAspect`, `@Observed` usages) against Boot/Modulith defaults, and remove any duplicates.
+- [x] 8.4 Check the remaining manual instrumentation (for example `CustomMetricsTrackingAspect`, `@Observed` usages) against Boot/Modulith defaults, and remove any duplicates.
 
 ## 9. Documentation and final verification
 
