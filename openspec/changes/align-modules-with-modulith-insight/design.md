@@ -33,6 +33,8 @@ See `proposal.md` for the motivation. The current state of the branch:
 
 `HasAuthorityAspectTest.HasAuthorityInterceptorTestConfiguration` becomes a `@TestConfiguration` and its test imports it explicitly. Boot's test filter then keeps it out of full-context scans, so `defaultAdvisorAutoProxyCreator` no longer appears next to `internalAutoProxyCreator`. The other two tests that define an advisor auto-proxy creator get the same treatment if they turn out to be scanned.
 
+*Implementation note:* the outer test class carries only `@Nested` classes, so Boot's test type filter does not recognise it as a test and scans its nested configuration. `@TestConfiguration` cannot be used, because `@SpringBootTest(classes = …)` with only test configurations adds the whole application. The nested class is therefore `@Configuration` + `@TestComponent`, which keeps it out of scans and keeps it the test's only configuration.
+
 *Alternative rejected:* overriding Insight's post-processor or excluding `ModuleObservabilityAutoConfiguration` in tests. Either would hide a real misconfiguration, and tests would then run without the proxies used in production.
 
 ### D2. Group API interfaces generated next to their implementor, models stay in `common`
@@ -97,6 +99,10 @@ The finance (account), membershipfees (fee history) and traininggroup (training 
   - `@ModuleSlicing(module = "common", ...)` in `CommonWebMvcTest` / `CommonInfrastructureWebMvcSetup`,
   - `@KlabisModuleTest` on test classes in `common.*` packages.
 - `ModuleSlicing` / `@KlabisModuleTest` for real modules stay unchanged.
+
+*Implementation notes:*
+- `@TypeExcludeFilters` is single-valued and `@WebMvcTest` already carries one, so `@CommonSliceTest` registers `ModuleTypesExcludeFilter` through a `ContextCustomizerFactory` (`META-INF/spring.factories`) instead. The same customizer removes module bean definitions picked up by `MvcConfiguration`'s `@MvcComponent` scan, which does not apply `TypeExcludeFilter`.
+- `@ConfigurationPropertiesScan` applies `TypeExcludeFilter`, so `CommonComponentsTestConfiguration` lists the `common` `@ConfigurationProperties` classes in `@EnableConfigurationProperties` explicitly.
 
 *Alternative rejected:* restoring `common` as an OPEN shared module and excluding it from Insight with a subclassed post-processor. That contradicts goal 1, and Modulith would keep treating `common` as a module.
 

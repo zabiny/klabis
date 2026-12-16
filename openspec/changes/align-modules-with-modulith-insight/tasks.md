@@ -2,18 +2,18 @@
 
 ## 1. Test infrastructure — auto-proxy creator leak (D1)
 
-- [ ] 1.1 Change `HasAuthorityAspectTest.HasAuthorityInterceptorTestConfiguration` to `@TestConfiguration` and import it explicitly in its test. Check `SnapshotAuthoritiesInMethodSecurityTest` and `HasAuthorityMethodInterceptorTargetTest` for the same leak and fix them the same way if needed.
-- [ ] 1.2 Verify that no full-context test fails with `NoUniqueBeanDefinitionException … AbstractAutoProxyCreator` (for example `LocalDevRefreshTokenFlowTest`, `OidcLogoutTest`, `AccountOwnerAccessIntegrationTest`).
+- [x] 1.1 Change `HasAuthorityAspectTest.HasAuthorityInterceptorTestConfiguration` to `@TestConfiguration` and import it explicitly in its test. Check `SnapshotAuthoritiesInMethodSecurityTest` and `HasAuthorityMethodInterceptorTargetTest` for the same leak and fix them the same way if needed.
+- [x] 1.2 Verify that no full-context test fails with `NoUniqueBeanDefinitionException … AbstractAutoProxyCreator` (for example `LocalDevRefreshTokenFlowTest`, `OidcLogoutTest`, `AccountOwnerAccessIntegrationTest`).
 
 ## 2. Test infrastructure — `common` without a module (D6)
 
-- [ ] 2.1 Add `CommonComponentsTestConfiguration`: a component scan of `com.klabis.common` with an exclude filter mirroring Boot's `TestTypeExcludeFilter`, without `TypeExcludeFilter`. Meta-import it from `@KlabisModuleTest`.
-- [ ] 2.2 Add a test asserting that a `@KlabisModuleTest` context contains a `common` bean (for example `TaggingPort`) and does not contain a known nested test configuration from a `common` test.
-- [ ] 2.3 Verify that module tests with missing `Clock`, `TaggingPort`, `GroupJdbcRepository` or `TemplateRenderer` start again (sync, members, calendar, groups, notifications tests). This includes the `@TestBean Clock` overrides in `SyncSchedulerTest` and `SyncHistoryRetentionJobTest`.
-- [ ] 2.4 Add `ModuleTypesExcludeFilter` (excludes types belonging to any `ApplicationModule`) and the `@CommonSliceTest` annotation that registers it via `@TypeExcludeFilters`.
-- [ ] 2.5 Replace `@ModuleSlicing(module = "common")` in `CommonWebMvcTest` and `CommonInfrastructureWebMvcSetup` with `@CommonSliceTest`.
-- [ ] 2.6 Replace `@KlabisModuleTest(module = "common")` (`EventLoggingTests`, `ModularEventsTest`) and `@KlabisModuleTest` on classes in `common.*` packages (`MdcFilterIntegrationTest`, `CustomMetricsIntegrationTest`, `HalFormsExpectationsTest`, `HalFormsSupportOptionsDefTest`, `EnumOptionsAutoConfigurationTest`, `OidcUserInfoEndpointTest`, `PasswordSetupRequestSecurityIntegrationTest`) with `@SpringBootTest` + `@CommonSliceTest`, or with the existing common setup annotations.
-- [ ] 2.7 Verify that no test fails with "Unable to find module common" or "is not part of any module". Assertions stay unchanged.
+- [x] 2.1 Add `CommonComponentsTestConfiguration`: a component scan of `com.klabis.common` with an exclude filter mirroring Boot's `TestTypeExcludeFilter`, without `TypeExcludeFilter`. Meta-import it from `@KlabisModuleTest`.
+- [x] 2.2 Add a test asserting that a `@KlabisModuleTest` context contains a `common` bean (for example `TaggingPort`) and does not contain a known nested test configuration from a `common` test.
+- [x] 2.3 Verify that module tests with missing `Clock`, `TaggingPort`, `GroupJdbcRepository` or `TemplateRenderer` start again (sync, members, calendar, groups, notifications tests). This includes the `@TestBean Clock` overrides in `SyncSchedulerTest` and `SyncHistoryRetentionJobTest`.
+- [x] 2.4 Add `ModuleTypesExcludeFilter` (excludes types belonging to any `ApplicationModule`) and the `@CommonSliceTest` annotation that registers it via `@TypeExcludeFilters`.
+- [x] 2.5 Replace `@ModuleSlicing(module = "common")` in `CommonWebMvcTest` and `CommonInfrastructureWebMvcSetup` with `@CommonSliceTest`.
+- [x] 2.6 Replace `@KlabisModuleTest(module = "common")` (`EventLoggingTests`, `ModularEventsTest`) and `@KlabisModuleTest` on classes in `common.*` packages (`MdcFilterIntegrationTest`, `CustomMetricsIntegrationTest`, `HalFormsExpectationsTest`, `HalFormsSupportOptionsDefTest`, `EnumOptionsAutoConfigurationTest`, `OidcUserInfoEndpointTest`, `PasswordSetupRequestSecurityIntegrationTest`) with `@SpringBootTest` + `@CommonSliceTest`, or with the existing common setup annotations.
+- [x] 2.7 Verify that no test fails with "Unable to find module common" or "is not part of any module". Assertions stay unchanged.
 
 ## 3. Group API placement (D2)
 

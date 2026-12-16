@@ -1,7 +1,9 @@
 package com.klabis.common.logging;
 
-import com.klabis.KlabisModuleTest;
+import com.klabis.CommonSliceTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import com.klabis.TestApplicationConfiguration;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
@@ -27,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p><b>NOTE:</b> Tests infrastructure behavior (MDC lifecycle), not business logic.
  */
-@KlabisModuleTest
+@SpringBootTest
+@CommonSliceTest
 @AutoConfigureMockMvc
 @DisplayName("Framework: MDC Filter Lifecycle")
 @Import(TestApplicationConfiguration.class)
@@ -41,6 +44,11 @@ class MdcFilterIntegrationTest {
 
     static UserDetailsService userDetailsService() {
         return new InMemoryUserDetailsManager();
+    }
+
+    @BeforeEach
+    void clearMdcLeftByContextStartup() {
+        MDC.clear();
     }
 
     /**
@@ -62,6 +70,6 @@ class MdcFilterIntegrationTest {
                         .status().isUnauthorized());
 
         // Then: MDC should be empty after request (no leak)
-        assertThat(MDC.getCopyOfContextMap()).isNull();
+        assertThat(MDC.getCopyOfContextMap()).isNullOrEmpty();
     }
 }

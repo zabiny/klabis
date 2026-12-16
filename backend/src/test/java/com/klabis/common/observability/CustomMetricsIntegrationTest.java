@@ -1,6 +1,7 @@
 package com.klabis.common.observability;
 
-import com.klabis.KlabisModuleTest;
+import com.klabis.CommonSliceTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.Gauge;
@@ -43,7 +44,8 @@ import static org.awaitility.Awaitility.await;
  * @see MeterRegistry
  */
 @DisplayName("Framework: Spring Modulith Custom Metrics")
-@KlabisModuleTest
+@SpringBootTest
+@CommonSliceTest
 @ActiveProfiles({"metrics", "test"})
 class CustomMetricsIntegrationTest {
 

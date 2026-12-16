@@ -1,6 +1,7 @@
 package com.klabis.testdomain;
 
-import com.klabis.KlabisModuleTest;
+import com.klabis.CommonSliceTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.*;
@@ -41,7 +42,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @see ApplicationModuleTest
  */
 @Slf4j
-@KlabisModuleTest(module = "common")
+@SpringBootTest
+@CommonSliceTest
 @ComponentScan(basePackageClasses = OrderCreatedEventHandler.class)
 @MockitoBean(types = UserDetailsService.class)
 @DisplayName("Framework: Spring Modulith Event Processing")

@@ -2,8 +2,7 @@ package com.klabis.common;
 
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.modulith.test.ApplicationModuleTest;
-import org.springframework.modulith.test.ModuleSlicing;
+import com.klabis.CommonSliceTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.lang.annotation.*;
@@ -23,7 +22,7 @@ import java.lang.annotation.*;
 @Target(ElementType.TYPE)
 @Documented
 @WebMvcTest
-@ModuleSlicing(module = "common", mode = ApplicationModuleTest.BootstrapMode.STANDALONE, verifyAutomatically = false)
+@CommonSliceTest
 @ActiveProfiles("test")
 @Import(KlabisWebMvcSliceConfiguration.class)
 @CommonWebMvcMockitoBeans
