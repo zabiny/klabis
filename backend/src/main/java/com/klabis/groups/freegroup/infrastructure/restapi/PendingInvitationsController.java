@@ -9,6 +9,7 @@ import com.klabis.common.groups.infrastructure.restapi.PendingInvitationResponse
 import com.klabis.common.groups.infrastructure.restapi.PendingInvitationResponseBuilder;
 import com.klabis.members.ActingMember;
 import com.klabis.members.MemberDto;
+import com.klabis.members.MemberLinks;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -74,8 +75,14 @@ class PendingInvitationsController implements InvitationsApi {
 class PendingInvitationPostprocessor
         extends ModelWithDomainPostprocessor<PendingInvitationResponse, PendingInvitationView> {
 
+    private final MemberLinks memberLinks;
+
+    PendingInvitationPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public void process(EntityModel<PendingInvitationResponse> dtoModel, PendingInvitationView view) {
-        InvitationLinks.addRecipientLinks(dtoModel, view.groupId().uuid(), view.invitation());
+        InvitationLinks.addRecipientLinks(dtoModel, view.groupId().uuid(), view.invitation(), memberLinks);
     }
 }

@@ -7,7 +7,7 @@ import com.klabis.groups.freegroup.domain.Invitation;
 import com.klabis.common.groups.infrastructure.restapi.FreeGroupMembershipResponse;
 import com.klabis.common.groups.infrastructure.restapi.OwnerResponse;
 import com.klabis.common.groups.infrastructure.restapi.GroupPendingInvitationResponse;
-import com.klabis.members.infrastructure.restapi.MembersApi;
+import com.klabis.members.MemberLinks;
 import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
@@ -34,6 +34,12 @@ record FreeGroupItemContext(FreeGroup group, boolean requestingUserIsOwner) {
 @MvcComponent
 class OwnerItemPostprocessor implements RepresentationModelProcessor<EntityModel<OwnerResponse>> {
 
+    private final MemberLinks memberLinks;
+
+    OwnerItemPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public EntityModel<OwnerResponse> process(EntityModel<OwnerResponse> model) {
         FreeGroupItemContext context = FreeGroupItemContext.current();
@@ -43,7 +49,7 @@ class OwnerItemPostprocessor implements RepresentationModelProcessor<EntityModel
         UUID groupUuid = context.group().getId().uuid();
         UUID ownerUuid = model.getContent().memberId();
 
-        klabisLinkTo(methodOn(MembersApi.class).getMember(ownerUuid, null))
+        memberLinks.memberItem(ownerUuid)
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
         if (context.group().canRemoveOwner()) {
@@ -59,6 +65,12 @@ class OwnerItemPostprocessor implements RepresentationModelProcessor<EntityModel
 @MvcComponent
 class FreeGroupMembershipItemPostprocessor implements RepresentationModelProcessor<EntityModel<FreeGroupMembershipResponse>> {
 
+    private final MemberLinks memberLinks;
+
+    FreeGroupMembershipItemPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public EntityModel<FreeGroupMembershipResponse> process(EntityModel<FreeGroupMembershipResponse> model) {
         FreeGroupItemContext context = FreeGroupItemContext.current();
@@ -68,7 +80,7 @@ class FreeGroupMembershipItemPostprocessor implements RepresentationModelProcess
         UUID groupUuid = context.group().getId().uuid();
         UUID memberUuid = model.getContent().memberId();
 
-        klabisLinkTo(methodOn(MembersApi.class).getMember(memberUuid, null))
+        memberLinks.memberItem(memberUuid)
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
         if (context.requestingUserIsOwner()) {
@@ -84,6 +96,12 @@ class FreeGroupMembershipItemPostprocessor implements RepresentationModelProcess
 @MvcComponent
 class GroupDetailPendingInvitationPostprocessor implements RepresentationModelProcessor<EntityModel<GroupPendingInvitationResponse>> {
 
+    private final MemberLinks memberLinks;
+
+    GroupDetailPendingInvitationPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public EntityModel<GroupPendingInvitationResponse> process(EntityModel<GroupPendingInvitationResponse> model) {
         FreeGroupItemContext context = FreeGroupItemContext.current();
@@ -98,7 +116,7 @@ class GroupDetailPendingInvitationPostprocessor implements RepresentationModelPr
                 .orElseThrow(() -> new IllegalStateException(
                         "Invitation " + invitationUuid + " is not pending in group " + groupUuid));
 
-        InvitationLinks.addRecipientLinks(model, groupUuid, invitation);
+        InvitationLinks.addRecipientLinks(model, groupUuid, invitation, memberLinks);
         klabisLinkTo(methodOn(GroupsApi.class).cancelInvitation(groupUuid, invitationUuid, null, null))
                 .ifPresent(link -> model.add(link.withSelfRel()
                         .andAffordances(klabisAfford(methodOn(GroupsApi.class)
@@ -115,9 +133,10 @@ final class InvitationLinks {
     // TODO: "accept" and "reject" rels point to POST endpoints and should be pure affordances
     //   per backend-patterns skill. Kept as links because the frontend (GroupsPage.tsx) reads
     //   _links.accept / _links.reject directly to render action buttons.
-    static void addRecipientLinks(EntityModel<?> model, UUID groupUuid, Invitation invitation) {
+    static void addRecipientLinks(EntityModel<?> model, UUID groupUuid, Invitation invitation,
+                                  MemberLinks memberLinks) {
         UUID invitationUuid = invitation.getId().value();
-        klabisLinkTo(methodOn(MembersApi.class).getMember(invitation.getInvitedMember().uuid(), null))
+        memberLinks.memberItem(invitation.getInvitedMember().uuid())
                 .map(link -> link.withRel("invitedMember"))
                 .ifPresent(model::add);
         klabisLinkTo(methodOn(GroupsApi.class).acceptInvitation(groupUuid, invitationUuid, null))

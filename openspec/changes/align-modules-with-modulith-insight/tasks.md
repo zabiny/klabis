@@ -25,11 +25,11 @@
 
 ## 4. Ports for cross-module links and options (D3)
 
-- [ ] 4.1 Extend `members.MemberLinks` with `memberOptions()` and group-member options (resolve the open question: `MemberLinks` vs. a separate port). Implement it in `MemberLinksAdapter`.
-- [ ] 4.2 Replace `methodOn(MembersApi…)` / `methodOn(GroupMemberOptionsApi…)` / `GroupRole` usages in events, finance, groups (freegroup, traininggroup) and membershipfees with `MemberLinks`.
-- [ ] 4.3 Add the `events.EventLinks` port and its adapter, and switch `CalendarController` to it.
-- [ ] 4.4 Add the `groups.traininggroup.TrainingGroupLinks` port and its adapter, and switch `EventRegistrationController` to it.
-- [ ] 4.5 Verify that the WebMvc and integration tests of the affected controllers pass with unchanged link and options assertions.
+- [x] 4.1 Extend `members.MemberLinks` with `memberOptions()` and group-member options (resolve the open question: `MemberLinks` vs. a separate port). Implement it in `MemberLinksAdapter`.
+- [x] 4.2 Replace `methodOn(MembersApi…)` / `methodOn(GroupMemberOptionsApi…)` / `GroupRole` usages in events, finance, groups (freegroup, traininggroup) and membershipfees with `MemberLinks`.
+- [x] 4.3 Add the `events.EventLinks` port and its adapter, and switch `CalendarController` to it.
+- [x] 4.4 Add the `groups.traininggroup.TrainingGroupLinks` port and its adapter, and switch `EventRegistrationController` to it.
+- [x] 4.5 Verify that the WebMvc and integration tests of the affected controllers pass with unchanged link and options assertions.
 
 ## 5. Member link contributors (D4)
 

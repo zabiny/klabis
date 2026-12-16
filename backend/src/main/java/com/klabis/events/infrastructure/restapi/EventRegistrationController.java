@@ -1,7 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.groups.traininggroup.infrastructure.restapi.TrainingGroupsApi;
+import com.klabis.groups.traininggroup.TrainingGroupLinks;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -484,9 +484,11 @@ class RegistrationManagementPostprocessor
 class RegistrationManagementRowPostprocessor implements RepresentationModelProcessor<EntityModel<RegistrationManagementRowDto>> {
 
     private final MemberLinks memberLinks;
+    private final TrainingGroupLinks trainingGroupLinks;
 
-    RegistrationManagementRowPostprocessor(MemberLinks memberLinks) {
+    RegistrationManagementRowPostprocessor(MemberLinks memberLinks, TrainingGroupLinks trainingGroupLinks) {
         this.memberLinks = memberLinks;
+        this.trainingGroupLinks = trainingGroupLinks;
     }
 
     @Override
@@ -515,7 +517,7 @@ class RegistrationManagementRowPostprocessor implements RepresentationModelProce
         memberLinks.memberItem(memberId)
                 .ifPresent(link -> model.add(link.withRel("member")));
         if (row.trainingGroup() != null) {
-            klabisLinkTo(methodOn(TrainingGroupsApi.class).getTrainingGroup(row.trainingGroup().id().value(), null))
+            trainingGroupLinks.trainingGroupItem(row.trainingGroup().id().value())
                     .ifPresent(link -> model.add(link.withRel("trainingGroup")));
         }
         return model;

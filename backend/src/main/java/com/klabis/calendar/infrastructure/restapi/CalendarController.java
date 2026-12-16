@@ -18,7 +18,7 @@ import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
 import com.klabis.common.users.ActingUser;
 import com.klabis.events.EventId;
-import com.klabis.events.infrastructure.restapi.EventsApi;
+import com.klabis.events.EventLinks;
 import com.klabis.members.CurrentUserData;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.data.domain.Sort;
@@ -188,9 +188,11 @@ class CalendarController implements CalendarApi {
 class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarItemDto, CalendarItem> {
 
     private final TaggingPort taggingPort;
+    private final EventLinks eventLinks;
 
-    CalendarItemPostprocessor(TaggingPort taggingPort) {
+    CalendarItemPostprocessor(TaggingPort taggingPort, EventLinks eventLinks) {
         this.taggingPort = taggingPort;
+        this.eventLinks = eventLinks;
     }
 
     @Override
@@ -201,7 +203,7 @@ class CalendarItemPostprocessor extends ModelWithDomainPostprocessor<CalendarIte
             if (calendarItem instanceof EventCalendarItem eventItem) {
                 dtoModel.add(selfLinkBuilder.withSelfRel());
                 EventId eventId = eventItem.getEventId();
-                klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId.value(), null))
+                eventLinks.eventItem(eventId.value())
                         .ifPresent(link -> dtoModel.add(link.withRel("event")));
             } else {
                 var selfLink = selfLinkBuilder.withSelfRel()

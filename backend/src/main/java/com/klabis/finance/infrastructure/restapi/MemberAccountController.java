@@ -16,7 +16,7 @@ import com.klabis.finance.domain.TransactionType;
 import com.klabis.common.users.ActingUser;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;
-import com.klabis.members.infrastructure.restapi.MembersApi;
+import com.klabis.members.MemberLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.data.domain.Page;
@@ -155,9 +155,11 @@ record AccountTransaction(MemberId memberId, TransactionWithReversal transaction
 class MemberAccountPostprocessor extends ModelWithDomainPostprocessor<MemberAccountResource, MemberId> {
 
     private final ViewableAccountsPort viewableAccounts;
+    private final MemberLinks memberLinks;
 
-    MemberAccountPostprocessor(ViewableAccountsPort viewableAccounts) {
+    MemberAccountPostprocessor(ViewableAccountsPort viewableAccounts, MemberLinks memberLinks) {
         this.viewableAccounts = viewableAccounts;
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -174,7 +176,7 @@ class MemberAccountPostprocessor extends ModelWithDomainPostprocessor<MemberAcco
                 memberId.uuid(), null, null, null, Pageable.unpaged(), null))
                 .ifPresent(link -> model.add(link.withRel("transactions")));
 
-        klabisLinkTo(methodOn(MembersApi.class).getMember(memberId.uuid(), null))
+        memberLinks.memberItem(memberId.uuid())
                 .ifPresent(link -> model.add(link.withRel("accountOwner")));
 
         addViewableAccountLinks(model, memberId);
@@ -189,6 +191,12 @@ class MemberAccountPostprocessor extends ModelWithDomainPostprocessor<MemberAcco
 
 @MvcComponent
 class TransactionPostprocessor extends ModelWithDomainPostprocessor<TransactionResource, AccountTransaction> {
+
+    private final MemberLinks memberLinks;
+
+    TransactionPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
 
     @Override
     public void process(EntityModel<TransactionResource> model, AccountTransaction accountTransaction) {
@@ -219,7 +227,7 @@ class TransactionPostprocessor extends ModelWithDomainPostprocessor<TransactionR
                     .ifPresent(link -> model.add(link.withRel("reverses")));
         }
 
-        klabisLinkTo(methodOn(MembersApi.class).getMember(tx.getRecordedBy().uuid(), null))
+        memberLinks.memberItem(tx.getRecordedBy().uuid())
                 .ifPresent(link -> model.add(link.withRel("recordedBy")));
 
         FinanceLinks.accountLink(memberId).ifPresent(model::add);

@@ -2,6 +2,8 @@ package com.klabis.members;
 
 import com.klabis.calendar.CalendarWebMvcMockitoBeans;
 import com.klabis.common.CommonWebMvcMockitoBeans;
+import com.klabis.events.EventsWebMvcMockitoBeans;
+import com.klabis.finance.FinanceWebMvcMockitoBeans;
 import com.klabis.groups.freegroup.FreeGroupWebMvcMockitoBeans;
 import com.klabis.groups.traininggroup.TrainingGroupWebMvcMockitoBeans;
 import com.klabis.sync.SyncWebMvcMockitoBeans;
@@ -17,7 +19,7 @@ import java.lang.annotation.*;
 /**
  * Single shared {@code @WebMvcTest} context for all REST adapter tests of the members module.
  * <p>
- * STANDALONE slicing loads only members and shared {@code common}; {@code groups.freegroup}, {@code groups.traininggroup}, {@code calendar} and {@code sync} are
+ * STANDALONE slicing loads only members and shared {@code common}; {@code groups.freegroup}, {@code groups.traininggroup}, {@code calendar}, {@code events}, {@code finance} and {@code sync} are
  * added via {@code extraIncludes} because their processors add links to member responses. Every other
  * collaborator is a primary port mocked through the per-module {@code *WebMvcMockitoBeans}.
  * <p>
@@ -33,7 +35,7 @@ import java.lang.annotation.*;
 @Target(ElementType.TYPE)
 @Documented
 @WebMvcTest
-@ModuleSlicing(module = "members", extraIncludes = {"groups.freegroup", "groups.traininggroup", "calendar", "sync"}, mode = ApplicationModuleTest.BootstrapMode.STANDALONE, verifyAutomatically = false)
+@ModuleSlicing(module = "members", extraIncludes = {"groups.freegroup", "groups.traininggroup", "calendar", "events", "finance", "sync"}, mode = ApplicationModuleTest.BootstrapMode.STANDALONE, verifyAutomatically = false)
 @ActiveProfiles("test")
 @Import(KlabisWebMvcSliceConfiguration.class)
 @MembersWebMvcMockitoBeans
@@ -41,6 +43,8 @@ import java.lang.annotation.*;
 @FreeGroupWebMvcMockitoBeans
 @TrainingGroupWebMvcMockitoBeans
 @CalendarWebMvcMockitoBeans
+@EventsWebMvcMockitoBeans
+@FinanceWebMvcMockitoBeans
 @SyncWebMvcMockitoBeans
 public @interface MembersWebMvcTest {
 }
