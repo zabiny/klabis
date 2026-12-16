@@ -49,9 +49,11 @@ Test conventions and `@WebMvcTest` security gotchas → `.claude/rules/backend-t
 
 ## Modules
 
-Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `calendar`, `finance`, `oris` (ORIS integration), `authorizationserver`, `common` (shared kernel), and:
+Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `calendar`, `finance`, `oris` (ORIS integration), `authorizationserver`, and:
 
 - **`sync`** — generic bidirectional synchronisation engine (`com.klabis.sync`). Owns change detection, conflict handling, retry and audit for any entity paired against any external system; entirely unaware of ORIS or any other integration. Synchronisation adapters (`MemberSynchronization`, `EventSynchronization`, `EventRegistrationSynchronization`, `DisciplineSynchronization`) live in `<module>.application.sync` of the module that owns the entity, not in `com.klabis.oris`; they hold the local side and reach ORIS through `@SecondaryPort`s (`Oris*Source`) implemented by `@SecondaryAdapter` readers in `infrastructure.orissync`. Application code depends on no `orisclient` type (ArchUnit). See `docs/design-decisions.md` ADR-005 (as amended by ADR-017) for why and the `backend-patterns` skill (`references/synchronization-adapter.md`) for how to add another one.
+
+`com.klabis.common` is NOT a module: a plain shared package that depends on no module (ADR-018). `*.infrastructure.restapi` packages are module-private.
 
 ## Documentation Index
 

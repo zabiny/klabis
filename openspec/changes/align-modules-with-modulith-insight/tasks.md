@@ -57,7 +57,7 @@
 
 ## 9. Documentation and final verification
 
-- [ ] 9.1 Add an ADR to `docs/design-decisions.md`: `common` is not a module and depends on no module; `restapi` is private; cross-module links go through ports and member link contributors; group APIs are generated next to their implementor.
-- [ ] 9.2 Update the `backend-patterns` skill rules on cross-module HAL links and processors on foreign DTOs.
+- [x] 9.1 Add an ADR to `docs/design-decisions.md`: `common` is not a module and depends on no module; `restapi` is private; cross-module links go through ports and member link contributors; group APIs are generated next to their implementor.
+- [x] 9.2 Update the `backend-patterns` skill rules on cross-module HAL links and processors on foreign DTOs.
 - [ ] 9.3 Run the full backend test suite (final run with Modulith test optimizations disabled) and confirm 0 failures.
 - [ ] 9.4 Run the frontend lint and build to confirm that the generated `klabis-full.json` and the frontend types are unchanged.

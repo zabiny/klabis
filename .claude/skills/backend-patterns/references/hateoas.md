@@ -104,6 +104,18 @@ needs a non-default option set — `klabisAffordWithOptions()`; never the standa
 - POST/PUT/PATCH/DELETE return 204 No Content or 201 Created with Location header — no response body
 - `klabisAfford` handles authorization internally — do not duplicate authorization checks
 
+## Links across modules
+
+`*.infrastructure.restapi` is module-private (ADR-018): never import a foreign module's controller, generated `*Api`, response DTO or a `methodOn(...)` on one. Three ways to cross the boundary:
+
+| Need | Use |
+|---|---|
+| Link to a foreign resource, or its remote HAL-FORMS options, from your response | The target module's `@PrimaryPort` link port in its root package: `MemberLinks` (`memberItem`, `memberOptions`, `groupMemberOptions`), `EventLinks`, `TrainingGroupLinks`, `SyncLinks.addTo(model, target)`. The adapter (`*LinksAdapter`, `@MvcComponent` in the target's `restapi`) builds it with `klabisLinkTo(methodOn(...))`, so links stay authorization-aware |
+| Add your link to a member detail/list row | Implement `members.MemberLinkContributor` (`detailLinks` / `summaryLinks`) in your `restapi`; keep the authorization condition inside. `members.infrastructure.restapi` applies all contributors. Examples: `AccountMemberLinkContributor`, `MemberFeeHistoryLinkContributor`, `MemberTrainingGroupLinkContributor` |
+| Link to a group from a members problem response | `members.application.OwnedGroupLinkPort`, implemented by the group adapters |
+
+A new foreign link means a method on the target's link port (or a contributor), never a processor on the foreign DTO. `ModuleStructureVerificationTest` fails on a cross-module `restapi` reference.
+
 ## HAL-FORMS options
 
 Enum-typed request properties get their options **automatically** — never hand-write them.
@@ -164,6 +176,6 @@ Same HATEOAS rules apply — no affordances to POST endpoints.
 | Controller loads an aggregate and returns its detail/summary | `ModelWithDomainPostprocessor<Dto, Aggregate>` — controller calls `HalResponseContext.setDomain(aggregate)` before returning the plain DTO |
 | Collection-level affordances to other endpoints | Plain `RepresentationModelProcessor<PagedModel<EntityModel<Dto>>>` — the self link itself is built by `HalResponseBodyAdvice`; this processor only adds affordances |
 | Root navigation (`RootModel`) | Plain `RepresentationModelProcessor<EntityModel<RootModel>>` — no domain involved |
-| Cross-module link enrichment where consuming module knows only the DTO's marker interface and the publishing controller does not expose the aggregate | Plain `RepresentationModelProcessor<EntityModel<MarkerInterface>>` |
+| Adding a link to another module's resource | Never a processor on the foreign DTO — see "Links across modules" |
 
 Do not gate a `RepresentationModelProcessor<CollectionModel<EntityModel<X>>>` on a request attribute for fear of cross-contamination: `RepresentationModelProcessorInvoker` resolves the full generic signature, so a processor typed on `EntityModel<X>` never runs for another endpoint's `CollectionModel<EntityModel<Y>>`. Gate only when the processor needs data the model cannot carry — `EventRegistrationController.RegistrationListPostprocessor` reads `eventId` from a request attribute because an *empty* list has no item to recover it from.

@@ -83,6 +83,10 @@ com.klabis.<module>/
 grep -rh "import com.klabis.<module>" src/main/java/com/klabis/<other-modules>/ --include="*.java" | sort -u
 ```
 
+### `common` and `restapi` are not cross-module API
+
+`com.klabis.common` is not a Modulith module and depends on no module (`commonDependsOnNoModule` ArchUnit rule); module-specific behaviour reaches it through ports. `*.infrastructure.restapi` is module-private and carries no `@NamedInterface`, so another module's controller, generated `*Api` or response DTO is never referenced — links to foreign resources go through link ports and `MemberLinkContributor` (`references/hateoas.md`, ADR-018). The generated group `*Api` interfaces live next to their implementors (`groups.freegroup` / `groups.traininggroup` `restapi`), their models stay in `common`.
+
 ### Cross-Module Ports Live in `<module>.application`
 
 Ports consumed across module boundaries (jMolecules `@PrimaryPort` / `@SecondaryPort` used by another Modulith module) live in the `<module>.application` package, exposed via `@NamedInterface("application")` declared in that package's `package-info.java` — **not** in the module root package.

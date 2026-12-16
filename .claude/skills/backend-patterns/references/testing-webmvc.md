@@ -14,7 +14,7 @@ REST adapter tests: one shared Spring context per module. Test levels and genera
 
 Each controller has **one primary test, a `@WebMvcTest`**, and all controllers of a module share **one Spring context**. Everything about the controller's HTTP contract goes there: request mapping, status codes, security (401/403 through the real filter chain with `@WithKlabisMockUser`), and links/affordances rendered by postprocessors. Assert links on the controller's response in a `@Nested` class. Do not write separate postprocessor unit tests or `@KlabisModuleTest` security tests. Cross-module scenarios go in `@CrossModuleTest` classes in the module root package, not in `restapi`.
 
-Reference: `com.klabis.members.MembersWebMvcTest`, plus `MemberDetailApiTest`, `MemberEndpointSecurityApiTest` (401/403 matrix) and `MemberLegalGuardianGroupLinksApiTest` (postprocessor links). Only the `common` infrastructure tests are exempt: they use their own test controller (`@WebMvcTest(controllers = ...)` + `CommonInfrastructureWebMvcSetup`).
+Reference: `com.klabis.members.MembersWebMvcTest`, plus `MemberDetailApiTest`, `MemberEndpointSecurityApiTest` (401/403 matrix) and `MemberLegalGuardianGroupLinksApiTest` (postprocessor links). Only the `common` infrastructure tests are exempt: `common` is not a module, so they use `@CommonSliceTest` with their own test controller (`@WebMvcTest(controllers = ...)` + `CommonInfrastructureWebMvcSetup`).
 
 ## Per-module meta-annotation
 
@@ -33,7 +33,7 @@ Reference: `com.klabis.members.MembersWebMvcTest`, plus `MemberDetailApiTest`, `
 public @interface MembersWebMvcTest {}
 ```
 
-- `@ModuleSlicing` loads the module's real beans (controllers, postprocessors, converters) plus shared `common`. The meta-annotation lives in `com.klabis.<module>` and names `module` explicitly.
+- `@ModuleSlicing` loads the module's real beans (controllers, postprocessors, converters) plus the `common` beans (`common` is not a module; they are imported explicitly). The meta-annotation lives in `com.klabis.<module>` and names `module` explicitly.
 - `KlabisWebMvcSliceConfiguration` provides the clock, encryption, `HalFormsSupport`, `AuthorizationEvaluator` and `AuthorizationSnapshotProvider`. A new slice imports this one class instead of listing those beans.
 - List a module in `extraIncludes` only if its postprocessors add links that the tests assert (members: `groups.traininggroup` → `trainingGroup`, `calendar` → `ical-token`, `sync` → sync link). The same applies to a module whose port another module's controller injects, such as `sync`'s `SynchronizationPort`. Add that module and compose its `*WebMvcMockitoBeans`; do not mock the port directly. An included module loads **all** its web beans, so each one needs its `*WebMvcMockitoBeans`. A `@KlabisModuleTest` whose controllers need a foreign port likewise needs `extraIncludes = "sync"`.
 

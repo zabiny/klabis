@@ -9,7 +9,7 @@ members  → users   (reads User for password setup)
 events   → users   (UserId reference)
 calendar → events  (consumes domain events)
 config   ← all     (configuration)
-common   ← all     (shared kernel — value objects, security, utilities)
+common   ← all     (plain shared package, not a module; depends on no module — value objects, security, utilities)
 ```
 
 Cross-module communication uses **domain events only** — no direct calls across module boundaries. Value-object references (e.g., `EventId`, `UserId`) are allowed and do not create runtime dependencies. Spring Modulith tests verify the rules on every build.
