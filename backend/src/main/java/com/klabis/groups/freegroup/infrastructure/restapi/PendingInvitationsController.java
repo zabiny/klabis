@@ -5,7 +5,6 @@ import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
 import com.klabis.groups.freegroup.application.PendingInvitationView;
-import com.klabis.common.groups.infrastructure.restapi.InvitationsApi;
 import com.klabis.common.groups.infrastructure.restapi.PendingInvitationResponse;
 import com.klabis.common.groups.infrastructure.restapi.PendingInvitationResponseBuilder;
 import com.klabis.members.ActingMember;

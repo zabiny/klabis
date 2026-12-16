@@ -5,7 +5,6 @@ import com.klabis.common.ui.HalResponseContext;
 import com.klabis.groups.freegroup.domain.FreeGroup;
 import com.klabis.groups.freegroup.domain.Invitation;
 import com.klabis.common.groups.infrastructure.restapi.FreeGroupMembershipResponse;
-import com.klabis.common.groups.infrastructure.restapi.GroupsApi;
 import com.klabis.common.groups.infrastructure.restapi.OwnerResponse;
 import com.klabis.common.groups.infrastructure.restapi.GroupPendingInvitationResponse;
 import com.klabis.members.infrastructure.restapi.MembersApi;

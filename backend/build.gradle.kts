@@ -338,6 +338,8 @@ openApiModule(
     mappings = emptyMap()
 )
 
+// groups.yaml is split three ways: models stay in common (shared by both group modules), while the
+// *Api interfaces are generated next to their implementors so common does not depend on members.
 openApiModule(
     module = "groups",
     pkg = "com.klabis.common.groups.infrastructure.restapi",
@@ -346,7 +348,26 @@ openApiModule(
     // carry their own _links (parents/members/owners/pendingInvitations/trainers). Those arrays are
     // marked x-hal-entity-items: true in groups.yaml; KlabisSpringCodegen.fromProperty reads the
     // marker and resolves them to List<EntityModel<X>>, so no per-schema schemaMappings are needed.
-    mappings = emptyMap()
+    mappings = emptyMap(),
+    modelsOnly = true
+)
+
+openApiModule(
+    module = "freegroupApi",
+    pkg = "com.klabis.common.groups.infrastructure.restapi",
+    apiPackage = "com.klabis.groups.freegroup.infrastructure.restapi",
+    specFile = "groups.yaml",
+    mappings = emptyMap(),
+    apis = listOf("Groups", "Invitations")
+)
+
+openApiModule(
+    module = "traininggroupApi",
+    pkg = "com.klabis.common.groups.infrastructure.restapi",
+    apiPackage = "com.klabis.groups.traininggroup.infrastructure.restapi",
+    specFile = "groups.yaml",
+    mappings = emptyMap(),
+    apis = listOf("TrainingGroups")
 )
 
 openApiModule(

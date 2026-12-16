@@ -51,6 +51,8 @@ The spec and the frontend bundle stay untouched. The reference to `members` type
 
 The group-specific `case FREE` / `case TRAINING` branches of `MembersExceptionHandler`, which build `methodOn(GroupsApi/TrainingGroupsApi)` URIs, move into `FreeGroupExceptionHandler` / `TrainingGroupExceptionHandler`. Otherwise `members → groups.*` would close a cycle with `groups.* → members`.
 
+*Implementation note:* the group links belong to the `SuspensionBlockedException` problem response, which only the members advice handles, so group-scoped exception handlers would never see it. Instead `members.application.OwnedGroupLinkPort` (`groupType()`, `groupLink(UUID)`) is implemented by `FreeGroupLinkAdapter` / `TrainingGroupLinkAdapter` in the groups `restapi` packages, and `MembersExceptionHandler` looks them up by group type.
+
 *Alternative rejected:* splitting `groups.yaml` into `freegroups.yaml` and `traininggroups.yaml` with shared schemas mapped via `title`. It is cleaner in principle but touches the bundle, the frontend types and the spec layout, all for a purely Java-side packaging problem.
 
 *Fallback:* if the generator's `apis` filter cannot select by tag with `useTags=true`, split the spec after all (the rejected alternative) and record that in tasks.

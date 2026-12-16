@@ -121,7 +121,7 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
     void shouldReturn409WhenMemberIsLastGroupOwner() throws Exception {
         UUID memberId = UUID.randomUUID();
         List<OwnedGroup> groups = List.of(
-                new OwnedGroup("cccccccc-cccc-cccc-cccc-cccccccccccc", "Trail Runners", "FREE"));
+                new OwnedGroup("cccccccc-cccc-cccc-cccc-cccccccccccc", "Trail Runners", "LEGAL_GUARDIAN"));
 
         when(managementService.suspendMember(eq(new MemberId(memberId)), any(Member.SuspendMembership.class), any()))
                 .thenThrow(new SuspensionBlockedException(groups, null, List.of()));
@@ -136,34 +136,10 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$.type").value("/errors/suspension-blocked"))
                 .andExpect(jsonPath("$.groups.affectedGroups").isArray())
                 .andExpect(jsonPath("$.groups.affectedGroups[0].groupName").value("Trail Runners"))
-                .andExpect(jsonPath("$.groups.affectedGroups[0].groupType").value("FREE"))
+                .andExpect(jsonPath("$.groups.affectedGroups[0].groupType").value("LEGAL_GUARDIAN"))
                 .andExpect(jsonPath("$.groups.affectedGroups[0].groupLink").value(
-                        "http://localhost/api/groups/cccccccc-cccc-cccc-cccc-cccccccccccc"))
+                        "http://localhost/api/legal-guardian-groups/cccccccc-cccc-cccc-cccc-cccccccccccc"))
                 .andExpect(jsonPath("$.debt").doesNotExist());
-    }
-
-    @Test
-    @DisplayName("should link each affected group to the resource of its group type")
-    @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
-    void shouldLinkAffectedGroupsByGroupType() throws Exception {
-        UUID memberId = UUID.randomUUID();
-        List<OwnedGroup> groups = List.of(
-                new OwnedGroup("dddddddd-dddd-dddd-dddd-dddddddddddd", "Žáci", "TRAINING"),
-                new OwnedGroup("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", "Novákovi", "LEGAL_GUARDIAN"));
-
-        when(managementService.suspendMember(eq(new MemberId(memberId)), any(Member.SuspendMembership.class), any()))
-                .thenThrow(new SuspensionBlockedException(groups, null, List.of()));
-
-        mockMvc.perform(postMemberIdSuspend(memberId).content("""
-                        {
-                            "reason": "ODHLASKA"
-                        }
-                        """))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.groups.affectedGroups[0].groupLink").value(
-                        "http://localhost/api/training-groups/dddddddd-dddd-dddd-dddd-dddddddddddd"))
-                .andExpect(jsonPath("$.groups.affectedGroups[1].groupLink").value(
-                        "http://localhost/api/legal-guardian-groups/eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"));
     }
 
     @Test

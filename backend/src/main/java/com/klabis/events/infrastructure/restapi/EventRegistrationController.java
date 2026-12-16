@@ -1,7 +1,7 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
+import com.klabis.groups.traininggroup.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;

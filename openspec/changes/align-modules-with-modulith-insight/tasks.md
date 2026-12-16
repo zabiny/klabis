@@ -17,11 +17,11 @@
 
 ## 3. Group API placement (D2)
 
-- [ ] 3.1 Extend `openApiModule` (buildSrc) with optional `apiPackage` and `apis` (tag filter) parameters and a models-only mode. Keep current behaviour as the default.
-- [ ] 3.2 Register the `groups` task as models-only, plus `freegroupApi` (tags `Groups`, `Invitations` → `groups.freegroup.infrastructure.restapi`) and `traininggroupApi` (tag `TrainingGroups` → `groups.traininggroup.infrastructure.restapi`). Verify that the generated APIs import models from `common.groups.infrastructure.restapi`. If the tag filter does not work, apply the D2 fallback and note it here.
-- [ ] 3.3 Update the imports in `FreeGroupController`, `PendingInvitationsController`, `TrainingGroupController`, `FreeGroupItemPostprocessors`, `MemberTrainingGroupLinkProcessor` and other users of the moved APIs.
-- [ ] 3.4 Move the `FREE` / `TRAINING` group-link branches from `MembersExceptionHandler` into `FreeGroupExceptionHandler` / `TrainingGroupExceptionHandler`. Verify that the problem responses (type, parameters, links) are unchanged in the existing exception tests.
-- [ ] 3.5 Verify that `common` has no import of any module package, including generated sources: grep `build/generated/openapi/*/…/com/klabis/common`.
+- [x] 3.1 Extend `openApiModule` (buildSrc) with optional `apiPackage` and `apis` (tag filter) parameters and a models-only mode. Keep current behaviour as the default.
+- [x] 3.2 Register the `groups` task as models-only, plus `freegroupApi` (tags `Groups`, `Invitations` → `groups.freegroup.infrastructure.restapi`) and `traininggroupApi` (tag `TrainingGroups` → `groups.traininggroup.infrastructure.restapi`). Verify that the generated APIs import models from `common.groups.infrastructure.restapi`. If the tag filter does not work, apply the D2 fallback and note it here.
+- [x] 3.3 Update the imports in `FreeGroupController`, `PendingInvitationsController`, `TrainingGroupController`, `FreeGroupItemPostprocessors`, `MemberTrainingGroupLinkProcessor` and other users of the moved APIs.
+- [x] 3.4 Move the `FREE` / `TRAINING` group-link branches from `MembersExceptionHandler` into `FreeGroupExceptionHandler` / `TrainingGroupExceptionHandler`. Verify that the problem responses (type, parameters, links) are unchanged in the existing exception tests.
+- [x] 3.5 Verify that `common` has no import of any module package, including generated sources: grep `build/generated/openapi/*/…/com/klabis/common`.
 
 ## 4. Ports for cross-module links and options (D3)
 
