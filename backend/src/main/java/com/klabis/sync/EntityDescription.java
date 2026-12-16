@@ -1,4 +1,4 @@
-package com.klabis.sync.infrastructure.restapi;
+package com.klabis.sync;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.Link;

@@ -34,7 +34,7 @@ import com.klabis.members.MemberLinks;
 import com.klabis.members.Members;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncTarget;
-import com.klabis.sync.infrastructure.restapi.SyncLinks;
+import com.klabis.sync.SyncLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;

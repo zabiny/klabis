@@ -1,10 +1,13 @@
 package com.klabis;
 
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 import org.springframework.modulith.core.VerificationOptions;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
@@ -24,13 +27,17 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  *   <li>Module structure follows Spring Modulith conventions</li>
  * </ul>
  *
- * <p><b>Module Structure:</b>
+ * <p><b>Rules:</b>
  * <ul>
- *   <li><b>members</b> - Member domain (aggregate root, registration, personal information)</li>
- *   <li><b>users</b> - User management (authentication, authorization, password setup)</li>
- *   <li><b>events</b> - Event management and registration (club events, member registration)</li>
- *   <li><b>common</b> - Shared utilities and framework code</li>
- *   <li><b>config</b> - Shared configuration and infrastructure</li>
+ *   <li>{@code com.klabis.common} is not a module and depends on no module. Modules may use it freely;
+ *       it must never reference a module type.</li>
+ *   <li>{@code *.infrastructure.restapi} packages are module-private. No module references another module's
+ *       controllers, generated {@code *Api} interfaces or response DTOs.</li>
+ *   <li>Cross-module HAL links and HAL-FORMS options go through ports in the target module's root package
+ *       ({@code MemberLinks}, {@code EventLinks}, {@code TrainingGroupLinks}, {@code SyncLinks}), implemented by an
+ *       adapter in the target module's {@code restapi}.</li>
+ *   <li>Links on member resources owned by other modules are added through {@code MemberLinkContributor}
+ *       implementations instead of processors on the members response DTOs.</li>
  * </ul>
  *
  * <p><b>References:</b>
@@ -120,6 +127,22 @@ class ModuleStructureVerificationTest {
         // by default run unfrozen in JMoleculesArchitectureTest, so they are not repeated here.
         assertThatCode(() -> modules.verify(VerificationOptions.defaults().withoutAdditionalVerifications()))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("common depends on no module")
+    void commonDependsOnNoModule() {
+        String[] modulePackages = ApplicationModules.of(KlabisApplication.class).stream()
+                .map(module -> module.getBasePackage().getName() + "..")
+                .toArray(String[]::new);
+
+        noClasses()
+                .that().resideInAPackage("com.klabis.common..")
+                .should().dependOnClassesThat().resideInAnyPackage(modulePackages)
+                .because("common is not a Modulith module, so Modulith does not verify its dependencies")
+                .check(new ClassFileImporter()
+                        .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                        .importPackages("com.klabis.common"));
     }
 
     /**

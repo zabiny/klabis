@@ -13,7 +13,7 @@ import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncTarget;
-import com.klabis.sync.infrastructure.restapi.SyncLinks;
+import com.klabis.sync.SyncLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.convert.ConversionService;

@@ -33,20 +33,20 @@
 
 ## 5. Member link contributors (D4)
 
-- [ ] 5.1 Add `members.MemberLinkContributor`, and in `members.infrastructure.restapi` add processors for `MemberDetailsResponse` / `MemberSummaryResponse` that apply all contributors.
-- [ ] 5.2 Convert `AccountMemberDetailLinkProcessor` / `AccountMemberSummaryLinkProcessor` (finance), `MemberFeeHistoryLinkProcessor` (membershipfees) and `MemberTrainingGroupLinkProcessor` (traininggroup) into contributors. Keep the rels and the authorization conditions.
-- [ ] 5.3 Verify that member detail and list responses contain the same `account` / `feeHistory` / `trainingGroup` links for the same users, using the existing access integration tests (`AccountOwnerAccessIntegrationTest`, `MemberFeeHistoryAccessIntegrationTest`, `GuardianTrainingGroupDetailIntegrationTest`, …).
+- [x] 5.1 Add `members.MemberLinkContributor`, and in `members.infrastructure.restapi` add processors for `MemberDetailsResponse` / `MemberSummaryResponse` that apply all contributors.
+- [x] 5.2 Convert `AccountMemberDetailLinkProcessor` / `AccountMemberSummaryLinkProcessor` (finance), `MemberFeeHistoryLinkProcessor` (membershipfees) and `MemberTrainingGroupLinkProcessor` (traininggroup) into contributors. Keep the rels and the authorization conditions.
+- [x] 5.3 Verify that member detail and list responses contain the same `account` / `feeHistory` / `trainingGroup` links for the same users, using the existing access integration tests (`AccountOwnerAccessIntegrationTest`, `MemberFeeHistoryAccessIntegrationTest`, `GuardianTrainingGroupDetailIntegrationTest`, …).
 
 ## 6. Sync REST SPI (D5)
 
-- [ ] 6.1 Move `SyncEntityDescriber` and `EntityDescription` to `com.klabis.sync`, and update the implementations in events and members.
-- [ ] 6.2 Extract the `com.klabis.sync.SyncLinks` port (`@PrimaryPort`), turn the current class into its adapter in `sync.infrastructure.restapi`, and update callers in events and members.
-- [ ] 6.3 Verify that the sync and events/members sync link tests pass unchanged.
+- [x] 6.1 Move `SyncEntityDescriber` and `EntityDescription` to `com.klabis.sync`, and update the implementations in events and members.
+- [x] 6.2 Extract the `com.klabis.sync.SyncLinks` port (`@PrimaryPort`), turn the current class into its adapter in `sync.infrastructure.restapi`, and update callers in events and members.
+- [x] 6.3 Verify that the sync and events/members sync link tests pass unchanged.
 
 ## 7. Module structure gate
 
-- [ ] 7.1 Run `ModuleStructureVerificationTest` and `FinanceModuleStructureTest`. Fix any remaining cross-module `restapi` reference using the patterns from sections 4–6, without adding allowed dependencies or named interfaces for `restapi`.
-- [ ] 7.2 Update the Javadoc of `ModuleStructureVerificationTest` and `common/package-info.java` to describe the new rules.
+- [x] 7.1 Run `ModuleStructureVerificationTest` and `FinanceModuleStructureTest`. Fix any remaining cross-module `restapi` reference using the patterns from sections 4–6, without adding allowed dependencies or named interfaces for `restapi`.
+- [x] 7.2 Update the Javadoc of `ModuleStructureVerificationTest` and `common/package-info.java` to describe the new rules.
 
 ## 8. Observability cleanup (D7)
 
