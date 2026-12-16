@@ -1,6 +1,6 @@
 package com.klabis.members;
 
-import org.jmolecules.architecture.hexagonal.SecondaryPort;
+import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.springframework.hateoas.Link;
 
 import java.util.List;
@@ -10,7 +10,7 @@ import java.util.List;
  * Implemented by the module that owns the linked resource and decides, based on the current user, whether the
  * link is offered. Contributors are applied to every member detail and member list row.
  */
-@SecondaryPort
+@PrimaryPort
 public interface MemberLinkContributor {
 
     default List<Link> detailLinks(MemberId memberId) {
