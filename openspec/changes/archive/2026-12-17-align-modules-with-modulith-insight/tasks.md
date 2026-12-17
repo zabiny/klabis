@@ -52,12 +52,12 @@
 
 - [x] 8.1 Remove the `Tracer` dependency and the MDC trace writes from `RequestLoggingFilter` and `MvcConfiguration`. Adjust `RequestLoggingFilterTest`: trace id coverage moves to an integration test that asserts `traceId` in MDC/log output during a traced API request.
 - [x] 8.2 Replace `TracedRequestFilter` / `TracedRequestScope` with the single `ObservationPredicate` from D7 (traced path prefixes for server requests, no root observations except scheduled tasks). Delete both classes.
-- [ ] 8.3 Verify with the `metrics` profile locally: an actuator scrape produces no trace and no JDBC/security spans; an API request produces a server span with security and JDBC children and Insight module spans; a scheduled job produces its own trace. Check in Tempo via Grafana.
+- [x] 8.3 Verify with the `metrics` profile locally: an actuator scrape produces no trace and no JDBC/security spans; an API request produces a server span with security and JDBC children and Insight module spans; a scheduled job produces its own trace. Check in Tempo via Grafana.
 - [x] 8.4 Check the remaining manual instrumentation (for example `CustomMetricsTrackingAspect`, `@Observed` usages) against Boot/Modulith defaults, and remove any duplicates.
 
 ## 9. Documentation and final verification
 
 - [x] 9.1 Add an ADR to `docs/design-decisions.md`: `common` is not a module and depends on no module; `restapi` is private; cross-module links go through ports and member link contributors; group APIs are generated next to their implementor.
 - [x] 9.2 Update the `backend-patterns` skill rules on cross-module HAL links and processors on foreign DTOs.
-- [ ] 9.3 Run the full backend test suite (final run with Modulith test optimizations disabled) and confirm 0 failures.
+- [x] 9.3 Run the full backend test suite (final run with Modulith test optimizations disabled) and confirm 0 failures.
 - [x] 9.4 Run the frontend lint and build to confirm that the generated `klabis-full.json` and the frontend types are unchanged.
