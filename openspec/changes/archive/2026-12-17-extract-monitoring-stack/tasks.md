@@ -27,5 +27,5 @@
 
 - [x] 4.1 Backend s profilem `metrics` proti stacku ze stack_monitoring: traces, logy a metriky doputují (Faro přes backend proxy také)
 - [x] 4.2 Backend testy beze změn kódu (`FaroProxy*`, `observability` balíček) projdou
-- [ ] 4.3 Aktualizovat popis PR #492 (stack už není součástí repozitáře)
+- [x] 4.3 Aktualizovat popis PR #492 (stack už není součástí repozitáře)
 - [x] 4.4 Aktualizovat memory poznámku o observability stacku a upozornit na ruční smazání ufw pravidla
