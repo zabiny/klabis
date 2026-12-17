@@ -73,6 +73,11 @@ export default defineConfig({
                 changeOrigin: true,
                 // DON'T rewrite - backend expects /api prefix
             },
+            '/faro': {              // proxy browser telemetry to backend
+                target: 'https://localhost:8443',
+                secure: false,
+                changeOrigin: true,
+            },
             '/.well-known': {       // rewrite OAuth2 authorization. Only this is needed - all other URIs (token, etc) returned there are going directly to 8443
                 target: 'https://localhost:8443',
                 secure: false,

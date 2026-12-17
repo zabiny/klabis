@@ -181,6 +181,22 @@ public class WebSecurityCommonConfiguration implements WebMvcConfigurer {
         return http.build();
     }
 
+    /**
+     * Telemetry ingestion from the SPA ({@code /faro/**}): anonymous, no CSRF token (the browser SDK sends none),
+     * no session. Registered even when the Faro proxy controller is absent, so an unrouted request is a 404
+     * instead of an authentication challenge.
+     */
+    @Bean
+    @Order(3)
+    public SecurityFilterChain faroFilterChain(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher("/faro/**")
+                .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable());
+        return http.build();
+    }
+
     @Bean
     @Order(4)
     public SecurityFilterChain spaFilterChain(HttpSecurity http) throws Exception {

@@ -28,3 +28,9 @@ management:
       export:
         otlp:
           endpoint: ${KLABIS_OTLP_LOGGING_ENDPOINT:http://localhost:3100/otlp/v1/logs}
+
+klabis:
+  observability:
+    faro-proxy:
+      # Empty disables the Spring proxy; the reverse proxy then has to route /faro/collect to Alloy.
+      target-url: ${KLABIS_FARO_PROXY_TARGET_URL:http://localhost:12347/collect}

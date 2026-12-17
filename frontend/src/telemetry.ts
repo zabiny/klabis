@@ -1,15 +1,11 @@
 import {getWebInstrumentations, initializeFaro} from '@grafana/faro-web-sdk';
 import {TracingInstrumentation} from '@grafana/faro-web-tracing';
 
-const faroUrl = import.meta.env.VITE_FARO_URL
-    ?? (import.meta.env.DEV ? 'http://localhost:12347/collect' : undefined);
+const FARO_COLLECT_URL = '/faro/collect';
 
 export function initTelemetry(): void {
-    if (!faroUrl) {
-        return;
-    }
     initializeFaro({
-        url: faroUrl,
+        url: FARO_COLLECT_URL,
         app: {
             name: 'klabis-web',
             version: '1.0.0',

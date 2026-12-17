@@ -96,7 +96,7 @@ Feature-based profiles (composable independently):
 - **ssl** — HTTPS on port 8443
 - **debug** — verbose logging
 - **email** — real email sending (without it emails are only logged)
-- **metrics** — custom Klabis metrics
+- **metrics** — custom Klabis metrics, trace/log export, and the Faro proxy for browser telemetry. The SPA always posts Faro telemetry to same-origin `/faro/collect`; `klabis.observability.faro-proxy.target-url` (env `KLABIS_FARO_PROXY_TARGET_URL`, default `http://localhost:12347/collect` = local Alloy) makes Spring forward it there. Set it empty to drop the Spring proxy and route `/faro/collect` in nginx/apache instead — to Alloy, or to a static `204` in an environment without telemetry (an unrouted `404` makes Faro log a console error per batch).
 - **oris** — ORIS integration; demo data from `example-data` stands down while it is active
 - **test** — integration tests: isolated H2 database, minimal bootstrap data
 - **test-bootstrap** — tests that also need the demo data

@@ -98,7 +98,7 @@ Technical endpoint, outside the HAL API and the OpenAPI spec.
 
 ## Risks / Trade-offs
 
-- **[Neither the Spring proxy nor a reverse-proxy route is configured]** → Browser POSTs to `/faro/collect` get `404`. The application keeps working, but each batch is a failed request. Mitigation: an environment without telemetry routes `/faro/collect` to a static `204` in its reverse proxy. Implementation checks whether Faro prints console errors in this case.
+- **[Neither the Spring proxy nor a reverse-proxy route is configured]** → Browser POSTs to `/faro/collect` get `404`. The application keeps working, but each batch is a failed request. Mitigation: an environment without telemetry routes `/faro/collect` to a static `204` in its reverse proxy. Verified during implementation: Faro then logs a console error (`Permanent delivery failure`) for every batch, so the `204` route is required for environments without telemetry, not just advisable.
 - **[An open endpoint forwards anonymous traffic to Alloy]** → Anyone can post junk telemetry. With the club's load and a fixed upstream this is accepted. The body limit prevents large payloads, and the fixed `target-url` prevents SSRF.
 - **[Faro SDK in the production bundle]** → The bundle grows by roughly the Faro SDK size. Accepted as the cost of telemetry in every environment.
 - **[Proxied traffic on the backend]** → One extra outbound request per Faro batch. This is negligible for 10–20 concurrent users.
@@ -111,4 +111,4 @@ Technical endpoint, outside the HAL API and the OpenAPI spec.
 
 ## Open Questions
 
-- Does Faro's fetch transport print browser console errors on repeated `404`/`502`? If it is noisy, the "no telemetry" setup should prefer the `204` reverse-proxy route.
+- ~~Does Faro's fetch transport print browser console errors on repeated `404`/`502`?~~ Resolved: yes, one `Permanent delivery failure` console error per batch. An environment without telemetry routes `/faro/collect` to a static `204`.
