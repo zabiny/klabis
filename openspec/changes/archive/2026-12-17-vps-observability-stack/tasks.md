@@ -68,7 +68,7 @@
   - Claude Code `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_EXPORTER_OTLP_HEADERS`;
   - tunnel and remote Grafana usage;
   - rollback.
-- [ ] 7.2 Point the local Claude Code telemetry settings at Alloy `http://localhost:4318`; this is the developer's own settings, not the repo. Check that the Claude Code dashboard still shows data.
+- [x] 7.2 Point the local Claude Code telemetry settings at Alloy `http://localhost:4318`; this is the developer's own settings, not the repo. Check that the Claude Code dashboard still shows data.
 
 ## 8. Final verification
 
