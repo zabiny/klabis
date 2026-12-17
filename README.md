@@ -37,12 +37,8 @@ PR vyžaduje approve od [@dapolach](https://github.com/dapolach)
 
 ### Lokalni prostredi
 
-Podpurne nastroje (Prometheus/Grafana/Tempo, apod) je mozne pustit pomoci [docker-compose](./docker-compose.yml). Pak
-jsou dostupne tyto sluzby:
+Podpurny nastroj MailPit (zachytava odeslane emaily) se pousti pomoci [docker-compose](./docker-compose.yml). Je dostupny na:
 
-- [Prometheus](http://localhost:9090)
-- [Grafana](http://localhost:9030) (default user `admin`:`admin`)
-- [Tempo](http://localhost:3200) — traces (API); UI v Grafaně → Explore → Traces Drilldown
 - [MailPit](http://localhost:8025) — zachytává odeslané emaily (spustit viz níže)
 
 #### MailPit — první spuštění
@@ -60,7 +56,7 @@ openssl req -x509 -newkey rsa:4096 \
 Pak spusť kontejner:
 
 ```bash
-docker compose -f docker-compose.mailpit.yml up -d
+docker compose up -d
 ```
 
 ## Analýza

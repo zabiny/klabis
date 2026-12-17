@@ -1,3 +1,0 @@
-# All metrics arrive over OTLP (Alloy) or remote write (Tempo); scraping anything would only cost disk.
-global:
-  evaluation_interval: 60s

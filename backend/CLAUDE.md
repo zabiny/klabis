@@ -96,7 +96,7 @@ Feature-based profiles (composable independently):
 - **ssl** — HTTPS on port 8443
 - **debug** — verbose logging
 - **email** — real email sending (without it emails are only logged)
-- **metrics** — custom Klabis metrics, export of traces and logs to the observability stack, and the proxy for browser telemetry (Faro)
+- **metrics** — custom Klabis metrics, export of traces and logs over OTLP, and the proxy for browser telemetry (Faro)
 - **oris** — ORIS integration; demo data from `example-data` stands down while it is active
 - **test** — integration tests: isolated H2 database, minimal bootstrap data
 - **test-bootstrap** — tests that also need the demo data
@@ -113,7 +113,7 @@ Clean database (ORIS sync scenario): `SPRING_PROFILES_ACTIVE=h2,ssl,debug,metric
 Production example: `SPRING_PROFILES_ACTIVE=postgresql,ssl,email,metrics` (do NOT include `example-data` in deployed environments)
 
 **Email testing with MailPit:**
-1. Start the container: `docker compose -f docker-compose.mailpit.yml up -d`
+1. Start the container: `docker compose up -d mailpit`
 2. Use run configuration "Klabis Backend" (profile `email` is active, MailPit SMTP settings are in run config env vars)
 3. View captured emails: http://localhost:8025
 
