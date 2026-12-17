@@ -20,10 +20,12 @@ storage:
 
 backend_worker:
   compaction:
-    block_retention: 24h
+    block_retention: ${TEMPO_RETENTION:-24h}
 
 metrics_generator:
   registry:
+    # 60s instead of the 15s default keeps span-metric samples within the VPS disk budget.
+    collection_interval: 60s
     external_labels:
       source: tempo
   storage:

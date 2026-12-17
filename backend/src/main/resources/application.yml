@@ -34,6 +34,10 @@ spring:
       enabled: false
 
 management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
   tracing:
     export:
       enabled: false
@@ -46,7 +50,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,modulith,prometheus,metrics
+        include: health,info,modulith,metrics
       base-path: /actuator
   endpoint:
     modulith:

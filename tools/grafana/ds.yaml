@@ -5,17 +5,20 @@ datasources:
     access: proxy
     uid: prometheus
     orgId: 1
-    url: http://prometheus:9090
+    url: ${PROMETHEUS_URL}
     basicAuth: false
     isDefault: true
     version: 1
     editable: false
+    jsonData:
+      # Metrics are pushed over OTLP once a minute; $__rate_interval must cover several samples.
+      timeInterval: 60s
   - name: Tempo
     type: tempo
     access: proxy
     uid: tempo
     orgId: 1
-    url: http://tempo:3200
+    url: ${TEMPO_URL}
     basicAuth: false
     isDefault: false
     version: 1
@@ -28,7 +31,7 @@ datasources:
     access: proxy
     uid: loki
     orgId: 1
-    url: http://loki:3100
+    url: ${LOKI_URL}
     basicAuth: false
     isDefault: false
     version: 1

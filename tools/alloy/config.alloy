@@ -1,3 +1,16 @@
+// Single ingest gateway: OTLP from the backend and Claude Code, Faro from the browser (via the backend's proxy).
+otelcol.receiver.otlp "default" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces  = [otelcol.exporter.otlphttp.tempo.input]
+    logs    = [otelcol.exporter.otlphttp.loki.input]
+    metrics = [otelcol.exporter.otlphttp.prometheus.input]
+  }
+}
+
 faro.receiver "default" {
   server {
     listen_address       = "0.0.0.0"
@@ -22,5 +35,17 @@ loki.write "default" {
 otelcol.exporter.otlphttp "tempo" {
   client {
     endpoint = "http://tempo:4318"
+  }
+}
+
+otelcol.exporter.otlphttp "loki" {
+  client {
+    endpoint = "http://loki:3100/otlp"
+  }
+}
+
+otelcol.exporter.otlphttp "prometheus" {
+  client {
+    endpoint = "http://prometheus:9090/api/v1/otlp"
   }
 }

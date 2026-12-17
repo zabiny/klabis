@@ -1,13 +1,24 @@
-# Metrics profile — enables custom Klabis metrics (Modulith event counters, listener latency),
-# Prometheus metrics, OTLP trace export to Tempo and OTLP log export to Loki.
+# Metrics profile — enables custom Klabis metrics (Modulith event counters, listener latency)
+# and OTLP export of metrics, traces and logs to the Alloy ingest gateway.
 # Bean activation is Java-based via @Profile("metrics") in CustomMetricsConfiguration and CustomMetricsTrackingAspect.
 
 management:
   metrics:
+    tags:
+      # The Spring Boot community dashboards filter by this tag.
+      application: ${spring.application.name}
     distribution:
-      percentiles-histogram:
-        # Required for latency panels in the Klabis RED dashboard.
-        http.server.requests: true
+      slo:
+        # Latency panels of the Klabis RED dashboard; few buckets keep the VPS disk small.
+        http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2500ms,5s
+  otlp:
+    metrics:
+      export:
+        enabled: true
+        url: ${KLABIS_OTLP_METRICS_ENDPOINT:http://localhost:4318/v1/metrics}
+        base-time-unit: seconds
+        headers:
+          Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
   tracing:
     export:
       enabled: true
@@ -20,17 +31,25 @@ management:
       otlp:
         enabled: true
   opentelemetry:
+    resource-attributes:
+      # Becomes the Prometheus `instance` and a Loki label; tells environments sharing one VPS stack apart.
+      service.instance.id: ${KLABIS_INSTANCE_ID:local}
     tracing:
       export:
         otlp:
           endpoint: ${KLABIS_OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+          headers:
+            Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
     logging:
       export:
         otlp:
-          endpoint: ${KLABIS_OTLP_LOGGING_ENDPOINT:http://localhost:3100/otlp/v1/logs}
+          endpoint: ${KLABIS_OTLP_LOGGING_ENDPOINT:http://localhost:4318/v1/logs}
+          headers:
+            Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
 
 klabis:
   observability:
     faro-proxy:
       # Empty disables the Spring proxy; the reverse proxy then has to route /faro/collect to Alloy.
       target-url: ${KLABIS_FARO_PROXY_TARGET_URL:http://localhost:12347/collect}
+      authorization: ${KLABIS_OTLP_AUTHORIZATION:}

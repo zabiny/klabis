@@ -34,6 +34,7 @@ class FaroProxyController {
 
     private final RestClient restClient;
     private final String targetUrl;
+    private final String authorization;
 
     FaroProxyController(RestClient.Builder restClientBuilder,
                         @Qualifier(FaroProxyConfiguration.REQUEST_FACTORY_BEAN)
@@ -42,6 +43,7 @@ class FaroProxyController {
         upstreamRequestFactory.ifAvailable(restClientBuilder::requestFactory);
         this.restClient = restClientBuilder.build();
         this.targetUrl = properties.targetUrl().toString();
+        this.authorization = properties.authorization();
     }
 
     @PostMapping("/faro/collect")
@@ -63,9 +65,12 @@ class FaroProxyController {
         }
     }
 
-    private static void forwardHeaders(HttpServletRequest request, HttpHeaders headers) {
+    private void forwardHeaders(HttpServletRequest request, HttpHeaders headers) {
         copy(request, headers, HttpHeaders.CONTENT_TYPE);
         copy(request, headers, SESSION_ID_HEADER);
+        if (authorization != null && !authorization.isBlank()) {
+            headers.set(HttpHeaders.AUTHORIZATION, authorization);
+        }
     }
 
     private static void copy(HttpServletRequest request, HttpHeaders headers, String name) {

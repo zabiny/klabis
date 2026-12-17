@@ -60,6 +60,13 @@ Alternatives considered:
 - `base-time-unit: seconds`, so Prometheus derives `*_seconds_*` names that match the existing dashboards.
 - Export enabled only in the `metrics` profile, matching traces and logs.
 
+Labels and names that scrape used to supply come from the OTLP resource instead:
+- `job` is the `service.name` (`klabis-backend`).
+- `instance` is `service.instance.id`, set from `KLABIS_INSTANCE_ID` (default `local`). It also becomes a Loki label, so environments sharing the VPS stack stay apart.
+- A common tag `application` keeps the Spring Boot community dashboards' filter working.
+- OTLP units in braces (`{threads}`, `{classes}`) produce no name suffix, so those dashboards use the unsuffixed names.
+- The Prometheus datasource declares `timeInterval: 60s`, so `$__rate_interval` covers several one-minute pushes.
+
 `prometheus` is removed from the actuator exposure list. The Prometheus scrape job for the backend is removed. Without it, the pinned compose subnet and its ufw rule have no purpose and are removed too.
 
 Alternatives considered:
@@ -113,7 +120,7 @@ Browsers never call this endpoint. Faro traffic comes from the Klabis backend or
 
 `tools/observability-vps/grafana-remote.compose.yaml` runs one Grafana service:
 - **Network:** `network_mode: host`, `GF_SERVER_HTTP_PORT=9031`. It does not collide with the local stack's Grafana on `9030`, and it reaches the tunnel on host `127.0.0.1` without the ufw issue that a container→host connection has.
-- **Datasources:** a provisioning file `ds-vps.yaml` keeps the same datasource uids (`prometheus`, `tempo`, `loki`), so the shared dashboards from `tools/grafana/dashboards` work unchanged. They point at `127.0.0.1:19090`, `13100` and `13200`.
+- **Datasources:** both Grafanas provision the same `tools/grafana/ds.yaml`, whose URLs come from env vars `PROMETHEUS_URL`, `TEMPO_URL` and `LOKI_URL`. The local stack sets the compose service names; the remote Grafana sets `127.0.0.1:19090`, `13100` and `13200`. Datasource uids and dashboards stay shared, so nothing can drift apart.
 - **Tunnel:** `tools/observability-vps/tunnel.sh <ssh-target>` runs `ssh -N -L 19090:127.0.0.1:9090 -L 13100:127.0.0.1:3100 -L 13200:127.0.0.1:3200`. The offset ports let the tunnel and the local stack run at the same time.
 - **State:** a named volume keeps Grafana's own state (users, starred dashboards).
 
@@ -146,7 +153,7 @@ Measured locally:
 Assumed production traffic is 20–30 users × ~100 API requests a day, plus scheduled jobs and browser spans. That is ~50,000 spans and ~20,000 log lines a day (Klabis plus Claude Code).
 
 Without changes, Prometheus alone would take ~15 MB a day, ~450 MB over 30 days. So:
-- `management.metrics.distribution.slo.http.server.requests` replaces `percentiles-histogram`, with buckets `25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s`.
+- `management.metrics.distribution.slo.http.server.requests` replaces `percentiles-histogram`, with buckets `25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2500ms, 5s`.
   - The RED dashboard's `histogram_quantile` keeps working, with coarser p50 and p95.
   - Bucket series drop roughly 8×.
 - Tempo's `metrics_generator` gets `collection_interval: 60s` (shared config), which cuts span-metric samples 4×.

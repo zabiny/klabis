@@ -13,19 +13,17 @@ services:
       - "--storage.tsdb.retention.time=30d"
       # Receives span metrics remote-written by Tempo's metrics generator.
       - "--web.enable-remote-write-receiver"
+      # Receives OTLP metrics forwarded by Alloy.
+      - "--web.enable-otlp-receiver"
     networks:
       - klabis-network
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   tempo:
     image: grafana/tempo:latest
     container_name: klabis-tempo
-    command: [ "-config.file=/etc/tempo.yaml" ]
+    command: [ "-config.file=/etc/tempo.yaml", "-config.expand-env=true" ]
     ports:
       - "127.0.0.1:3200:3200"   # Tempo HTTP API (Grafana)
-      - "127.0.0.1:4318:4318"   # OTLP HTTP receiver
-      - "127.0.0.1:4317:4317"   # OTLP gRPC receiver
     volumes:
       - ./tools/tempo/tempo.yaml:/etc/tempo.yaml:ro
     networks:
@@ -34,9 +32,9 @@ services:
   loki:
     image: grafana/loki:latest
     container_name: klabis-loki
-    command: [ "-config.file=/etc/loki/loki.yaml" ]
+    command: [ "-config.file=/etc/loki/loki.yaml", "-config.expand-env=true" ]
     ports:
-      - "127.0.0.1:3100:3100"   # Loki HTTP API + OTLP receiver (/otlp/v1/logs)
+      - "127.0.0.1:3100:3100"   # Loki HTTP API (Grafana)
     volumes:
       - ./tools/loki/loki.yaml:/etc/loki/loki.yaml:ro
     networks:
@@ -50,6 +48,7 @@ services:
       - "/etc/alloy/config.alloy"
       - "--server.http.listen-addr=0.0.0.0:12345"
     ports:
+      - "127.0.0.1:4318:4318"     # OTLP HTTP ingest (traces, logs, metrics → Tempo/Loki/Prometheus)
       - "127.0.0.1:12347:12347"   # Faro receiver (browser telemetry → Tempo/Loki)
     volumes:
       - ./tools/alloy/config.alloy:/etc/alloy/config.alloy:ro
@@ -67,6 +66,10 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
       - DS_PROMETHEUS=Prometheus
+      # Datasource URLs are shared with tools/observability-vps/grafana-remote.compose.yaml.
+      - PROMETHEUS_URL=http://prometheus:9090
+      - TEMPO_URL=http://tempo:3200
+      - LOKI_URL=http://loki:3100
     volumes:
       - ./tools/grafana/ds.yaml:/etc/grafana/provisioning/datasources/ds.yaml
       - ./tools/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml
@@ -96,10 +99,6 @@ services:
 networks:
   klabis-network:
     driver: bridge
-    ipam:
-      config:
-        # Pinned because a ufw rule allows this subnet to reach the app on host:8443 (Prometheus scrape).
-        - subnet: 192.168.48.0/20
 
 volumes:
   prometheus-data:

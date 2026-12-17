@@ -147,7 +147,7 @@ dependencies {
     compileOnly("org.jmolecules.integrations:jmolecules-bytebuddy-nodep")
 
     // Observability
-    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
+    runtimeOnly("io.micrometer:micrometer-registry-otlp")
     implementation("org.springframework.boot:spring-boot-micrometer-tracing-opentelemetry")
     implementation("io.micrometer:micrometer-tracing-bridge-otel")
     // Not managed by the Spring Boot BOM; 2.3.x targets Spring Boot 4 and Micrometer Tracing 1.7.

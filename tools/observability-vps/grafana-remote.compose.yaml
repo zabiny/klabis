@@ -1,0 +1,26 @@
+# Local Grafana for the VPS stack, reached through tools/observability-vps/tunnel.sh.
+# Host network: the tunnel listens on the host's 127.0.0.1, which a bridged container cannot reach.
+name: klabis-grafana-remote
+
+services:
+  grafana:
+    image: grafana/grafana:latest
+    network_mode: host
+    environment:
+      - GF_SERVER_HTTP_ADDR=127.0.0.1
+      - GF_SERVER_HTTP_PORT=9031
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - DS_PROMETHEUS=Prometheus
+      - PROMETHEUS_URL=http://127.0.0.1:19090
+      - TEMPO_URL=http://127.0.0.1:13200
+      - LOKI_URL=http://127.0.0.1:13100
+    volumes:
+      - ../grafana/ds.yaml:/etc/grafana/provisioning/datasources/ds.yaml:ro
+      - ../grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ../grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  grafana-data:

@@ -42,7 +42,7 @@ jsou dostupne tyto sluzby:
 
 - [Prometheus](http://localhost:9090)
 - [Grafana](http://localhost:9030) (default user `admin`:`admin`)
-- [Tempo](http://localhost:3200) — traces (API); UI v Grafaně → Explore → Traces Drilldown, OTLP receiver na `localhost:4318`
+- [Tempo](http://localhost:3200) — traces (API); UI v Grafaně → Explore → Traces Drilldown
 - [MailPit](http://localhost:8025) — zachytává odeslané emaily (spustit viz níže)
 
 #### MailPit — první spuštění
