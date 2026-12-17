@@ -11,6 +11,7 @@
 - [x] 1.4 Add `target-url` (`KLABIS_FARO_PROXY_TARGET_URL`, default `http://localhost:12347/collect`) to `application-metrics.yml`.
 - [x] 1.5 Frontend: `telemetry.ts` always sends to `/faro/collect`. Remove `VITE_FARO_URL`, its default and the `.env.development.local.example` comment. Add the `/faro` dev proxy to `vite.config.ts`.
 - [x] 1.6 Remove the no-longer-needed `cors_allowed_origins` from `tools/alloy/config.alloy`.
+- [x] 1.7 Label Faro logs in Loki with `service_name=klabis-web` (`extra_log_labels` in `tools/alloy/config.alloy`), and check in Loki that they no longer appear as `unknown_service`.
 
 ## 2. Verification
 

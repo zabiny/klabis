@@ -4,6 +4,9 @@ faro.receiver "default" {
     listen_port          = 12347
   }
 
+  // Loki derives service_name only from labels, and Faro logs carry the app name in the line only
+  extra_log_labels = { service_name = "klabis-web" }
+
   output {
     logs   = [loki.write.default.receiver]
     traces = [otelcol.exporter.otlphttp.tempo.input]

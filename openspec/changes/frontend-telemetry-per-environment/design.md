@@ -78,6 +78,7 @@ flowchart LR
 ### D4: Local tooling
 
 - The docker-compose Alloy keeps listening on `127.0.0.1:12347`. Only the backend talks to it now, so its `cors_allowed_origins` setting can be removed.
+- Faro logs reach Loki through the Loki push API, which carries no labels, so Loki shows them as `unknown_service`. `faro.receiver` sets `extra_log_labels = { service_name = "klabis-web" }`, so they appear under the same service name as the frontend traces.
 - `backend/CLAUDE.md` (Application Profiles → metrics) documents the `target-url` property and the nginx alternative.
 
 ## API
