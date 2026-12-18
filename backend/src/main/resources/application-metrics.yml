@@ -15,7 +15,7 @@ management:
     metrics:
       export:
         enabled: true
-        url: ${KLABIS_OTLP_METRICS_ENDPOINT:http://localhost:4318/v1/metrics}
+        url: ${KLABIS_OTLP_METRICS_ENDPOINT:https://otel.polach.cloud/v1/metrics}
         base-time-unit: seconds
         headers:
           Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
@@ -37,13 +37,13 @@ management:
     tracing:
       export:
         otlp:
-          endpoint: ${KLABIS_OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+          endpoint: ${KLABIS_OTLP_TRACING_ENDPOINT:https://otel.polach.cloud/v1/traces}
           headers:
             Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
     logging:
       export:
         otlp:
-          endpoint: ${KLABIS_OTLP_LOGGING_ENDPOINT:http://localhost:4318/v1/logs}
+          endpoint: ${KLABIS_OTLP_LOGGING_ENDPOINT:https://otel.polach.cloud/v1/logs}
           headers:
             Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
 
@@ -51,5 +51,5 @@ klabis:
   observability:
     faro-proxy:
       # Empty disables the Spring proxy; the reverse proxy then has to route /faro/collect to Alloy.
-      target-url: ${KLABIS_FARO_PROXY_TARGET_URL:http://localhost:12347/collect}
+      target-url: ${KLABIS_FARO_PROXY_TARGET_URL:https://otel.polach.cloud/faro/collect}
       authorization: ${KLABIS_OTLP_AUTHORIZATION:}
