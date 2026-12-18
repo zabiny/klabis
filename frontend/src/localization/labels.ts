@@ -511,6 +511,7 @@ export const labels = {
 
     templates: {
         advanceTime: '+1 den',
+        resetTime: 'Reset',
         cancelEvent: 'Zrušit akci',
         unregisterFromEvent: 'Odhlásit se z akce',
         discoverOrisRegistrations: 'Načíst přihlášky z ORIS',
@@ -1385,6 +1386,12 @@ export const labels = {
         historySource: 'Způsob přiřazení',
         noHistory: 'Zatím nemáte žádnou historii členských příspěvků.',
         backToMember: '← Zpět na detail člena',
+    },
+
+    timeTravel: {
+        resetTitle: 'Reset času',
+        resetConfirm: 'Vše, co bylo od začátku cestování v čase vytvořeno, změněno nebo smazáno, bude ztraceno. Aplikace se vrátí do reálného času a k původním datům.',
+        resetConfirmButton: 'Resetovat',
     },
 
     calendarFeed: {
