@@ -629,3 +629,31 @@ Spring Modulith Insight (added with the OpenTelemetry integration) proxies every
 - Split `groups.yaml` into `freegroups.yaml` and `traininggroups.yaml`: cleaner in principle, but it touches the bundle, the frontend types and the spec layout for a Java-side packaging problem.
 
 **References:** OpenSpec change `align-modules-with-modulith-insight` (`design.md` D1–D6), ADR-001, ADR-005, ADR-014, ADR-015, ADR-017.
+
+## ADR-019: Time travel reset restores an H2 script snapshot and keeps sign-ins
+
+**Status:** Accepted
+
+**Context:**
+
+The `time-travel` profile (tm-03) moves application time forward; tm-04 adds a return to real time with the data as before the first "+1 den". The only deployed database is H2 in-memory; PostgreSQL is not used anywhere. Restoring the whole database would also drop OAuth2 authorizations issued while travelling, including the administrator's who clicked "Reset", whose OIDC logout (`id_token_hint`) would then fail with 400.
+
+**Decision:**
+
+1. **Snapshot is an H2 `SCRIPT TO` file in `java.io.tmpdir`**, taken in transaction isolation `SNAPSHOT` when the offset goes from 0 to 1. Reset runs `DROP ALL OBJECTS` and `RUNSCRIPT FROM` the file in the same database; at most one snapshot exists. A failed snapshot aborts "+1 den" before any state changes; a failed restore keeps the files and is repeatable.
+2. **Sign-ins survive the reset.** Before the restore, `oauth2_authorization` and `oauth2_authorization_consent` are dumped with `SCRIPT DROP` and replayed after the snapshot, replacing the snapshot's versions. `oauth2_registered_client` comes from the snapshot.
+3. H2 only; the feature cannot run together with the `oris` profile (startup guard), because ORIS side effects cannot be undone.
+
+**Consequences:**
+
+- Boot's DataSource wiring is untouched; the feature exists only with the `time-travel` profile.
+- Introducing PostgreSQL requires a new snapshot adapter.
+- Users created while travelling can sign in until the reset removes them.
+
+**Alternatives considered:**
+
+- Switchable (routing) DataSource over a cloned in-memory database: instant reset, but replaces DataSource wiring and needs a second pool.
+- Copying tables into snapshot schemas and back: manual FK ordering and sequence reset that the H2 script already handles.
+- PostgreSQL `CREATE DATABASE ... TEMPLATE` / `pg_dump`: PostgreSQL is not in use.
+
+**References:** OpenSpec change `tm-04-time-travel-reset` (`design.md` D1, D2), ADR-016.

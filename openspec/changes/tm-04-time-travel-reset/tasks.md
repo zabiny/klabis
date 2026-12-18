@@ -20,7 +20,7 @@ Prerequisite: `tm-03-time-travel-clock` (archived). Read `design.md` (D1–D5, A
 ## 3. Clock visibility and highlight (frontend)
 
 - [x] 3.1 Write failing tests for `TimeTravelIndicator`: hidden for a user without `advanceTime` when `active` is false, shown when `active` is true; time highlighted (amber, bold) when `active`, default top-bar text colour otherwise; then implement it; verify `npm run test`, `npm run lint` and `npm run build` pass
-- [ ] 3.2 Update `backend/CLAUDE.md` (time-travel profile: reset via H2 script snapshot, H2 only, cannot be combined with `oris`) and add an ADR to `docs/design-decisions.md` for the script-file snapshot and carrying sign-ins over the reset (D1, D2); verify the documents reference the change
+- [x] 3.2 Update `backend/CLAUDE.md` (time-travel profile: reset via H2 script snapshot, H2 only, cannot be combined with `oris`) and add an ADR to `docs/design-decisions.md` for the script-file snapshot and carrying sign-ins over the reset (D1, D2); verify the documents reference the change
 
 ## 4. Integration check
 

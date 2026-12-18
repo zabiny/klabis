@@ -102,7 +102,7 @@ Feature-based profiles (composable independently):
 - **test-bootstrap** — tests that also need the demo data
 - **local-dev** — local machines only: confidential OAuth2 client for silent token renewal from `http://localhost:3000`. **Never in a deployed environment.**
 - **example-data** — seeds demo data (members incl. ZBM9000/ZBM9500, training groups, events, fee types)
-- **time-travel** — test environments only: a system administrator can move the application time forward by a day. **Never in production.**
+- **time-travel** — test environments only: a system administrator can move the application time forward by a day. **Never in production.** The first "+1 den" dumps the database to an H2 script file; "Reset" restores it (sign-ins are kept) and returns to real time. H2 only, and it cannot be combined with `oris` (startup guard). See ADR-019 and OpenSpec change `tm-04-time-travel-reset`.
 
 Default active profiles: `h2,ssl,debug,metrics,oris,example-data` (zero-config local dev, HTTPS on 8443, H2 database). Because `oris` is active here, **this default profile set yields an empty database** — no demo members, training groups, events or fee types. `runLocalEnvironment.sh` sets its own profiles, `h2,ssl,debug,metrics,local-dev,example-data` (no `oris`), so it does give demo data.
 
