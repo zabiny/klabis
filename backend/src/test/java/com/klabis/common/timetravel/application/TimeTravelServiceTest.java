@@ -21,8 +21,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
@@ -35,13 +40,16 @@ class TimeTravelServiceTest {
     @Mock
     ApplicationEventPublisher publisher;
 
+    @Mock
+    DatabaseSnapshot databaseSnapshot;
+
     @AfterEach
     void resetClock() {
         ApplicationClock.reset();
     }
 
     private TimeTravelService service() {
-        return new TimeTravelService(settings, ApplicationClock.asClock(), publisher);
+        return new TimeTravelService(settings, ApplicationClock.asClock(), publisher, databaseSnapshot);
     }
 
     @Test
@@ -125,5 +133,45 @@ class TimeTravelServiceTest {
 
         assertThat(maxConcurrent).hasValue(1);
         assertThat(service.currentState().offset()).isEqualTo(new TimeOffset(threads));
+    }
+
+    @Test
+    void firstAdvanceTakesSnapshotBeforeStoringOffset() {
+        when(settings.find(TimeTravelService.TIME_OFFSET)).thenReturn(Optional.empty());
+        TimeTravelService service = service();
+        service.afterSingletonsInstantiated();
+
+        service.advanceOneDay();
+
+        InOrder order = inOrder(databaseSnapshot, settings);
+        order.verify(databaseSnapshot).createSnapshot();
+        order.verify(settings).put(TimeTravelService.TIME_OFFSET, 1);
+    }
+
+    @Test
+    void laterAdvanceDoesNotTakeSnapshot() {
+        when(settings.find(TimeTravelService.TIME_OFFSET)).thenReturn(Optional.of(1));
+        TimeTravelService service = service();
+        service.afterSingletonsInstantiated();
+
+        service.advanceOneDay();
+
+        verifyNoInteractions(databaseSnapshot);
+    }
+
+    @Test
+    void failedSnapshotLeavesOffsetAndClockUntouched() {
+        when(settings.find(TimeTravelService.TIME_OFFSET)).thenReturn(Optional.empty());
+        TimeTravelService service = service();
+        service.afterSingletonsInstantiated();
+        IllegalStateException failure = new IllegalStateException("disk full");
+        doThrow(failure).when(databaseSnapshot).createSnapshot();
+
+        assertThatThrownBy(service::advanceOneDay).isSameAs(failure);
+
+        verify(settings, never()).put(any(), any());
+        verify(publisher, never()).publishEvent(any(Object.class));
+        assertThat(service.currentState().offset()).isEqualTo(TimeOffset.none());
+        assertThat(ApplicationClock.today()).isEqualTo(LocalDate.now());
     }
 }

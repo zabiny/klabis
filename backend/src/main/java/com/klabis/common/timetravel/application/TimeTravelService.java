@@ -22,13 +22,16 @@ class TimeTravelService implements TimeTravel, SmartInitializingSingleton {
     private final SystemSettings settings;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final DatabaseSnapshot databaseSnapshot;
 
     private volatile TimeOffset offset = TimeOffset.none();
 
-    TimeTravelService(SystemSettings settings, Clock clock, ApplicationEventPublisher eventPublisher) {
+    TimeTravelService(SystemSettings settings, Clock clock, ApplicationEventPublisher eventPublisher,
+                      DatabaseSnapshot databaseSnapshot) {
         this.settings = settings;
         this.clock = clock;
         this.eventPublisher = eventPublisher;
+        this.databaseSnapshot = databaseSnapshot;
     }
 
     // Runs once all singletons exist and before the web server starts accepting requests.
@@ -46,6 +49,9 @@ class TimeTravelService implements TimeTravel, SmartInitializingSingleton {
     // Deliberately not transactional: listeners run synchronously and each port call has its own transaction.
     @Override
     public synchronized TimeTravelState advanceOneDay() {
+        if (!offset.isActive()) {
+            databaseSnapshot.createSnapshot();
+        }
         TimeOffset next = offset.advancedByOneDay();
         settings.put(TIME_OFFSET, next.days());
         ApplicationClock.useDayOffset(next.days());
