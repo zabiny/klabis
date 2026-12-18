@@ -24,8 +24,10 @@ Prerequisite: `tm-03-time-travel-clock` (archived). Read `design.md` (D1–D5, A
 
 ## 4. Integration check
 
-- [ ] 4.1 Browser QA on `http://localhost:3000` with `runLocalEnvironment.sh`, the backend running with `SPRING_PROFILES_ACTIVE='h2,ssl,debug,metrics,local-dev,example-data,time-travel'` (add `time-travel` to the profile list in `runLocalEnvironment.sh` locally, do not commit; check the clock is shown for `ZBM9000`): as `ZBM9500` no clock on real time; as `ZBM9000` advance 2 days, register a member, reset with confirmation → member gone, real date shown, still signed in; as `ZBM9500` clock visible and highlighted while travelling; record the result in this file
-- [ ] 4.2 Run the full backend and frontend test suites and E2E tests; verify all pass
+- [x] 4.1 Browser QA on `http://localhost:3000` with `runLocalEnvironment.sh`, the backend running with `SPRING_PROFILES_ACTIVE='h2,ssl,debug,metrics,local-dev,example-data,time-travel'` (add `time-travel` to the profile list in `runLocalEnvironment.sh` locally, do not commit; check the clock is shown for `ZBM9000`): as `ZBM9500` no clock on real time; as `ZBM9000` advance 2 days, register a member, reset with confirmation → member gone, real date shown, still signed in; as `ZBM9500` clock visible and highlighted while travelling; record the result in this file
+  - QA 2026-12-19 (Playwright MCP, localhost:3000): ZBM9500 on real time sees no clock; ZBM9000 sees clock with +1 den, advanced 2 days (19. 12. -> 21. 12.), registered a member (23 -> 24), Reset with confirmation dialog -> 23 members, real date 19. 12. 2026, still signed in; ZBM9500 while travelling sees the clock (20. 12. 2026) highlighted in amber. Only console noise: Faro 502 on /faro/collect (no collector locally), unrelated.
+- [x] 4.2 Run the full backend and frontend test suites and E2E tests; verify all pass
+  - Frontend unit 3216 and backend 5904 passed; E2E 136 passed, 1 failed first run (notification-feed 'User loads older notifications': 30 s timeout while creating 41 notifications via API, unrelated to time travel); passes alone on rerun (22 s).
 
 ## Workflow follow-up
 
