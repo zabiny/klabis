@@ -9,8 +9,10 @@ import App from './App';
 import {HalRouteProvider} from './contexts/HalRouteContext';
 import {registerServiceWorker} from './pwa/registerServiceWorker';
 import {installStaleBundleReload} from './pwa/staleBundleReload';
+import {initTelemetry} from './telemetry';
 import './index.css';
 
+initTelemetry();
 registerServiceWorker();
 if (import.meta.env.PROD) {
     installStaleBundleReload();

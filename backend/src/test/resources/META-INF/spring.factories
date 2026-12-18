@@ -4,3 +4,6 @@ com.klabis.TestApplicationConfiguration
 
 org.springframework.test.context.TestExecutionListener=\
 com.klabis.common.ui.HalFormsSupportInstanceTestExecutionListener
+
+org.springframework.test.context.ContextCustomizerFactory=\
+com.klabis.CommonSliceContextCustomizerFactory

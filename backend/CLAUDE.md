@@ -49,9 +49,11 @@ Test conventions and `@WebMvcTest` security gotchas → `.claude/rules/backend-t
 
 ## Modules
 
-Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `calendar`, `finance`, `oris` (ORIS integration), `authorizationserver`, `common` (shared kernel), and:
+Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `calendar`, `finance`, `oris` (ORIS integration), `authorizationserver`, and:
 
 - **`sync`** — generic bidirectional synchronisation engine (`com.klabis.sync`). Owns change detection, conflict handling, retry and audit for any entity paired against any external system; entirely unaware of ORIS or any other integration. Synchronisation adapters (`MemberSynchronization`, `EventSynchronization`, `EventRegistrationSynchronization`, `DisciplineSynchronization`) live in `<module>.application.sync` of the module that owns the entity, not in `com.klabis.oris`; they hold the local side and reach ORIS through `@SecondaryPort`s (`Oris*Source`) implemented by `@SecondaryAdapter` readers in `infrastructure.orissync`. Application code depends on no `orisclient` type (ArchUnit). See `docs/design-decisions.md` ADR-005 (as amended by ADR-017) for why and the `backend-patterns` skill (`references/synchronization-adapter.md`) for how to add another one.
+
+`com.klabis.common` is NOT a module: a plain shared package that depends on no module (ADR-018). `*.infrastructure.restapi` packages are module-private.
 
 ## Documentation Index
 
@@ -94,7 +96,7 @@ Feature-based profiles (composable independently):
 - **ssl** — HTTPS on port 8443
 - **debug** — verbose logging
 - **email** — real email sending (without it emails are only logged)
-- **metrics** — custom Klabis metrics
+- **metrics** — custom Klabis metrics, export of traces and logs over OTLP, and the proxy for browser telemetry (Faro)
 - **oris** — ORIS integration; demo data from `example-data` stands down while it is active
 - **test** — integration tests: isolated H2 database, minimal bootstrap data
 - **test-bootstrap** — tests that also need the demo data
@@ -111,7 +113,7 @@ Clean database (ORIS sync scenario): `SPRING_PROFILES_ACTIVE=h2,ssl,debug,metric
 Production example: `SPRING_PROFILES_ACTIVE=postgresql,ssl,email,metrics` (do NOT include `example-data` in deployed environments)
 
 **Email testing with MailPit:**
-1. Start the container: `docker compose -f docker-compose.mailpit.yml up -d`
+1. Start the container: `docker compose up -d mailpit`
 2. Use run configuration "Klabis Backend" (profile `email` is active, MailPit SMTP settings are in run config env vars)
 3. View captured emails: http://localhost:8025
 

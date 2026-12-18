@@ -184,4 +184,4 @@ A controller/postprocessor/converter depends only on primary ports (`@PrimaryPor
 
 **Consequences for production code:**
 - `@MvcComponent` is the correct annotation for presentation-layer beans in `infrastructure/restapi/` — postprocessors (`ModelWithDomainPostprocessor`, plain `RepresentationModelProcessor`), Jackson modules, HAL helpers. Controllers keep `@RestController`.
-- Cross-module postprocessors (e.g. a `groups.traininggroup` postprocessor enriching a `Member` response) live in the consuming module and still just need `@MvcComponent`; the central scan finds them regardless of package.
+- A postprocessor never targets a foreign module's response DTO (`restapi` is module-private). To add links to another module's resource use its link port or `MemberLinkContributor` (`hateoas.md`, "Links across modules").

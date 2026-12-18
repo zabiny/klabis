@@ -20,13 +20,13 @@ import com.klabis.events.domain.EventRegistration;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
+import com.klabis.members.MemberLinks;
 import com.klabis.members.Members;
-import com.klabis.members.infrastructure.restapi.MembersApi;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncPairing;
 import com.klabis.sync.domain.SyncTarget;
-import com.klabis.sync.infrastructure.restapi.SyncLinks;
+import com.klabis.sync.SyncLinks;
 import jakarta.annotation.Nullable;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springdoc.core.annotations.ParameterObject;
@@ -487,11 +487,11 @@ class EventAffordanceSupport {
         return authorizationEvaluator.isAllowed(RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES, TargetRef.event(eventId));
     }
 
-    static Link addManagementAffordances(Link selfLink, Event event) {
+    static Link addManagementAffordances(Link selfLink, Event event, MemberLinks memberLinks) {
         UUID eventId = event.getId().value();
 
         Map<String, HalFormsOptionsDef> coordinatorsOptions = Map.of("coordinators",
-                HalFormsOptionsDef.remote(methodOn(MembersApi.class).listMemberOptions()));
+                memberLinks.memberOptions());
 
         switch (event.getStatus()) {
             case DRAFT:
@@ -563,9 +563,9 @@ class EventAffordanceSupport {
         };
     }
 
-    static void addCoordinatorAndEventTypeLinks(RepresentationModel<?> dtoModel, Event event) {
+    static void addCoordinatorAndEventTypeLinks(RepresentationModel<?> dtoModel, Event event, MemberLinks memberLinks) {
         event.getCoordinators().forEach(coordinatorId ->
-                klabisLinkTo(methodOn(MembersApi.class).getMember(coordinatorId.value(), null))
+                memberLinks.memberItem(coordinatorId.value())
                         .ifPresent(link -> dtoModel.add(link.withRel("coordinator"))));
 
         event.getEventTypeId().ifPresent(eventTypeId ->
@@ -600,13 +600,15 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
     private final SyncLinks syncLinks;
     private final TaggingPort taggingPort;
     private final boolean orisRegistrationDiscoveryAvailable;
+    private final MemberLinks memberLinks;
 
     EventDetailsPostprocessor(RegistrationEligibility registrationEligibility,
                               RegistrationManagementQuery registrationManagementQuery, SyncPairingLookup pairingLookup,
                               SyncLinks syncLinks,
                               TaggingPort taggingPort,
                               AuthorizationEvaluator authorizationEvaluator,
-                              Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort) {
+                              Optional<OrisEventRegistrationDiscoveryPort> orisRegistrationDiscoveryPort,
+                              MemberLinks memberLinks) {
         this.registrationEligibility = registrationEligibility;
         this.registrationManagementQuery = registrationManagementQuery;
         this.authorizationEvaluator = authorizationEvaluator;
@@ -614,6 +616,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         this.syncLinks = syncLinks;
         this.taggingPort = taggingPort;
         this.orisRegistrationDiscoveryAvailable = orisRegistrationDiscoveryPort.isPresent();
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -626,7 +629,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         SyncTarget syncTarget = new SyncTarget(SyncEntityType.EVENT, eventId.toString());
 
         klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null)).ifPresent(selfLinkBuilder -> {
-            var selfLink = EventAffordanceSupport.addManagementAffordances(selfLinkBuilder.withSelfRel(), event);
+            var selfLink = EventAffordanceSupport.addManagementAffordances(selfLinkBuilder.withSelfRel(), event, memberLinks);
 
             selfLink = EventAffordanceSupport.addMemberRegistrationAffordances(selfLink, dtoModel, event,
                     currentMemberId, registrationEligibility);
@@ -664,7 +667,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         klabisLinkTo(methodOn(CategoryPresetsApi.class).listPresets())
                 .ifPresent(link -> dtoModel.add(link.withRel("categoryPresets")));
 
-        EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event);
+        EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event, memberLinks);
 
         boolean canOverviewRegistrations = EventAffordanceSupport.canOverviewRegistrations(
                 authorizationEvaluator, event.getId().value());
@@ -712,9 +715,13 @@ class EventSummaryPostprocessor extends ModelWithDomainPostprocessor<EventSummar
 
     private final SyncLinks syncLinks;
 
-    EventSummaryPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks) {
+    private final MemberLinks memberLinks;
+
+    EventSummaryPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks,
+                              MemberLinks memberLinks) {
         this.registrationEligibility = registrationEligibility;
         this.syncLinks = syncLinks;
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -725,7 +732,7 @@ class EventSummaryPostprocessor extends ModelWithDomainPostprocessor<EventSummar
         MemberId currentMemberId = EventAffordanceSupport.resolveMemberId(auth);
 
         klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null)).ifPresent(selfLinkBuilder -> {
-            var selfLink = EventAffordanceSupport.addManagementAffordances(selfLinkBuilder.withSelfRel(), event);
+            var selfLink = EventAffordanceSupport.addManagementAffordances(selfLinkBuilder.withSelfRel(), event, memberLinks);
 
             selfLink = EventAffordanceSupport.addMemberRegistrationAffordances(selfLink, dtoModel, event,
                     currentMemberId, registrationEligibility);
@@ -733,7 +740,7 @@ class EventSummaryPostprocessor extends ModelWithDomainPostprocessor<EventSummar
             dtoModel.add(selfLink);
         });
 
-        EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event);
+        EventAffordanceSupport.addCoordinatorAndEventTypeLinks(dtoModel, event, memberLinks);
 
         if (event.getStatus() == com.klabis.events.domain.EventStatus.DRAFT
                 || event.getStatus() == com.klabis.events.domain.EventStatus.ACTIVE) {
@@ -752,10 +759,13 @@ class EventListPostprocessor implements RepresentationModelProcessor<PagedModel<
 
     private final boolean orisIntegrationActive;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final MemberLinks memberLinks;
 
-    EventListPostprocessor(Optional<OrisEventImportPort> orisEventImportPort, AuthorizationEvaluator authorizationEvaluator) {
+    EventListPostprocessor(Optional<OrisEventImportPort> orisEventImportPort, AuthorizationEvaluator authorizationEvaluator,
+                           MemberLinks memberLinks) {
         this.orisIntegrationActive = orisEventImportPort.isPresent();
         this.authorizationEvaluator = authorizationEvaluator;
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -765,7 +775,7 @@ class EventListPostprocessor implements RepresentationModelProcessor<PagedModel<
         model.mapLink(IanaLinkRelations.SELF, selfLink -> {
             Link link = (Link) selfLink.andAffordances(klabisAffordWithOptions(
                     methodOn(EventsApi.class).createEvent(null),
-                    Map.of("coordinators", HalFormsOptionsDef.remote(methodOn(MembersApi.class).listMemberOptions()))));
+                    Map.of("coordinators", memberLinks.memberOptions())));
             if (orisIntegrationActive && hasManageAuthority) {
                 link = link.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).importEvent(null)));
                 link = link.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).importEventsBatch(null)));
@@ -775,7 +785,7 @@ class EventListPostprocessor implements RepresentationModelProcessor<PagedModel<
         });
         klabisLinkTo(methodOn(CategoryPresetsApi.class).listPresets())
                 .ifPresent(link -> model.add(link.withRel("categoryPresets")));
-        klabisLinkTo(methodOn(MembersApi.class).listMemberOptions())
+        memberLinks.memberOptionsLink()
                 .ifPresent(link -> model.add(link.withRel("coordinatorOptions")));
         klabisLinkTo(methodOn(TagsApi.class).listTagOptions(TaggableObjectTypeParam.EVENT, null))
                 .ifPresent(link -> model.add(link.withRel("tagOptions")));

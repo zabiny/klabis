@@ -1,8 +1,8 @@
 package com.klabis.sync;
 
 import com.klabis.sync.domain.SyncEntityType;
-import com.klabis.sync.infrastructure.restapi.EntityDescription;
-import com.klabis.sync.infrastructure.restapi.SyncEntityDescriber;
+import com.klabis.sync.EntityDescription;
+import com.klabis.sync.SyncEntityDescriber;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.hateoas.Link;

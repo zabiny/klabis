@@ -10,6 +10,7 @@ import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberSuspendedEvent;
 import com.klabis.members.LegalGuardians;
+import com.klabis.members.MemberLinks;
 import com.klabis.members.Members;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,10 @@ class MemberSuspendedEventIntegrationTest {
 
     private static final MemberId OWNER = new MemberId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
     private static final MemberId INVITEE = new MemberId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
+
+    @MockitoBean
+    @SuppressWarnings("unused")
+    private MemberLinks memberLinks;
 
     @MockitoBean
     @SuppressWarnings("unused")

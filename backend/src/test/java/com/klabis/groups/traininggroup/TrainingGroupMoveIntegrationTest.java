@@ -11,6 +11,7 @@ import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberId;
+import com.klabis.members.MemberLinks;
 import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +34,10 @@ class TrainingGroupMoveIntegrationTest {
     private static final MemberId TRAINER = newMemberId();
     private static final MemberId OTHER_TRAINER = newMemberId();
     private static final MemberId TRAINEE = newMemberId();
+
+    @MockitoBean
+    @SuppressWarnings("unused")
+    private MemberLinks memberLinks;
 
     @MockitoBean
     @SuppressWarnings("unused")

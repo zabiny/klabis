@@ -1,51 +1,4 @@
-version: '3.9'
 services:
-  zipkin:
-    image: openzipkin/zipkin:latest
-    container_name: klabis-zipkin
-    ports:
-      - "9411:9411"
-    environment:
-      - STORAGE_TYPE=mem
-    networks:
-      - klabis-network
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: klabis-prometheus
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./tools/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-    command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-    networks:
-      - klabis-network
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  grafana:
-    image: grafana/grafana:latest
-    container_name: klabis-grafana
-    ports:
-      - "9030:3000"
-    environment:
-      #- GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
-      - GF_AUTH_ANONYMOUS_ENABLED=true
-      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
-      - DS_PROMETHEUS=Prometheus
-    volumes:
-      - ./tools/grafana/ds.yaml:/etc/grafana/provisioning/datasources/ds.yaml
-      - ./tools/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml
-      - ./tools/grafana/dashboards:/etc/grafana/dashboards
-    depends_on:
-      - prometheus
-    networks:
-      - klabis-network
-
   mailpit:
     image: axllent/mailpit:latest
     container_name: klabis-mailpit
@@ -60,9 +13,3 @@ services:
     volumes:
       - ./tools/mailpit/certs:/certs:ro
     restart: unless-stopped
-    networks:
-      - klabis-network
-
-networks:
-  klabis-network:
-    driver: bridge

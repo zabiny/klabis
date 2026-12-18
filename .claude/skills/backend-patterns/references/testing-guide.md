@@ -67,7 +67,7 @@ Rules:
 
 ## Single-module Spring Tests (`@KlabisModuleTest`)
 
-Use `@KlabisModuleTest` (`com.klabis`), never `@ApplicationModuleTest` directly. The wrapper sets `verifyAutomatically = false` (module structure is verified once by `ModuleStructureVerificationTest`) and `@ActiveProfiles("test")`, and exposes `mode`, `module` and `extraIncludes`.
+Use `@KlabisModuleTest` (`com.klabis`), never `@ApplicationModuleTest` directly. It imports the `common` beans through `CommonComponentsTestConfiguration`. `common` is not a module, so a test of `common` classes uses `@SpringBootTest` + `@CommonSliceTest` (all module types excluded), never `module = "common"`. The wrapper sets `verifyAutomatically = false` (module structure is verified once by `ModuleStructureVerificationTest`) and `@ActiveProfiles("test")`, and exposes `mode`, `module` and `extraIncludes`.
 
 ```java
 @KlabisModuleTest(mode = ApplicationModuleTest.BootstrapMode.ALL_DEPENDENCIES)

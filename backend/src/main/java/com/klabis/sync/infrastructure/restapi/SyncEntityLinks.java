@@ -1,5 +1,6 @@
 package com.klabis.sync.infrastructure.restapi;
 
+import com.klabis.sync.EntityDescription;
 import com.klabis.sync.domain.SyncTarget;
 import org.springframework.hateoas.EntityModel;
 

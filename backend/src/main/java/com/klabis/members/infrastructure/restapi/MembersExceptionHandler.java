@@ -1,10 +1,9 @@
 package com.klabis.members.infrastructure.restapi;
 
 import com.klabis.common.exceptions.CommonErrorTypes;
-import com.klabis.common.groups.infrastructure.restapi.GroupsApi;
-import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.members.OwnedGroup;
 import com.klabis.members.application.MemberFinancialStatePort;
+import com.klabis.members.application.OwnedGroupLinkPort;
 import com.klabis.members.application.SuspensionBlockedException;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.core.Ordered;
@@ -17,7 +16,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -27,9 +29,12 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 class MembersExceptionHandler {
 
     private final ConversionService conversionService;
+    private final Map<String, OwnedGroupLinkPort> groupLinks;
 
-    MembersExceptionHandler(ConversionService conversionService) {
+    MembersExceptionHandler(ConversionService conversionService, List<OwnedGroupLinkPort> groupLinkPorts) {
         this.conversionService = conversionService;
+        this.groupLinks = groupLinkPorts.stream()
+                .collect(Collectors.toMap(OwnedGroupLinkPort::groupType, Function.identity()));
     }
 
     @ExceptionHandler(SuspensionBlockedException.class)
@@ -59,7 +64,7 @@ class MembersExceptionHandler {
         return response.build();
     }
 
-    private static LastOwnerWarning lastOwnerWarning(List<OwnedGroup> blockingGroups) {
+    private LastOwnerWarning lastOwnerWarning(List<OwnedGroup> blockingGroups) {
         if (blockingGroups.isEmpty()) {
             return null;
         }
@@ -74,12 +79,17 @@ class MembersExceptionHandler {
         return LastOwnerWarningBuilder.builder().affectedGroups(affectedGroups).build();
     }
 
-    private static URI groupLink(OwnedGroup group) {
+    private URI groupLink(OwnedGroup group) {
         UUID id = UUID.fromString(group.groupId());
         return switch (AffectedGroupGroupType.fromValue(group.groupType())) {
-            case FREE -> linkTo(methodOn(GroupsApi.class).getGroup(id, null)).toUri();
-            case TRAINING -> linkTo(methodOn(TrainingGroupsApi.class).getTrainingGroup(id, null)).toUri();
             case LEGAL_GUARDIAN -> linkTo(methodOn(LegalGuardianGroupsApi.class).getLegalGuardianGroup(id)).toUri();
+            case FREE, TRAINING -> {
+                OwnedGroupLinkPort port = groupLinks.get(group.groupType());
+                if (port == null) {
+                    throw new IllegalStateException("No OwnedGroupLinkPort for group type " + group.groupType());
+                }
+                yield port.groupLink(id);
+            }
         };
     }
 

@@ -5,7 +5,7 @@ import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.members.MemberId;
-import com.klabis.members.infrastructure.restapi.MembersApi;
+import com.klabis.members.MemberLinks;
 import com.klabis.membershipfees.application.FeeYearStates;
 import com.klabis.membershipfees.application.FeeSelectionCampaignNotFoundException;
 import com.klabis.membershipfees.application.MemberFeeHistoryPort;
@@ -64,9 +64,11 @@ class MemberFeeSummaryController implements MemberFeeSummaryApi {
 class MemberFeeHistoryDetailsPostprocessor extends ModelWithDomainPostprocessor<MemberFeeHistoryResponse, UUID> {
 
     private final FeeYearStates feeYearStates;
+    private final MemberLinks memberLinks;
 
-    MemberFeeHistoryDetailsPostprocessor(FeeYearStates feeYearStates) {
+    MemberFeeHistoryDetailsPostprocessor(FeeYearStates feeYearStates, MemberLinks memberLinks) {
         this.feeYearStates = feeYearStates;
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -74,7 +76,7 @@ class MemberFeeHistoryDetailsPostprocessor extends ModelWithDomainPostprocessor<
         klabisLinkTo(methodOn(MemberFeeSummaryApi.class).getFeeHistory(memberId))
                 .ifPresent(link -> dtoModel.add(link.withSelfRel()));
 
-        klabisLinkTo(methodOn(MembersApi.class).getMember(memberId, null))
+        memberLinks.memberItem(memberId)
                 .ifPresent(link -> dtoModel.add(link.withRel("member")));
 
         feeYearStates.activeCampaign().ifPresent(campaign -> {

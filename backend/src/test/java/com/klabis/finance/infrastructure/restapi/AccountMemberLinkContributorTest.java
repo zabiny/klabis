@@ -7,12 +7,9 @@ import com.klabis.common.security.JwtParams;
 import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
 import com.klabis.members.MemberId;
-import com.klabis.members.infrastructure.restapi.MemberDetailsResponse;
-import com.klabis.members.infrastructure.restapi.MemberDetailsResponseBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.hateoas.EntityModel;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Map;
@@ -21,8 +18,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("AccountMemberDetailLinkProcessor")
-class AccountMemberDetailLinkProcessorTest {
+@DisplayName("AccountMemberLinkContributor")
+class AccountMemberLinkContributorTest {
 
     private static final UUID SELF = UUID.randomUUID();
     private static final UUID OTHER = UUID.randomUUID();
@@ -40,9 +37,8 @@ class AccountMemberDetailLinkProcessorTest {
     }
 
     private boolean hasAccountLinkOn(UUID memberId) {
-        EntityModel<MemberDetailsResponse> model = EntityModel.of(MemberDetailsResponseBuilder.builder().id(memberId).build());
-        return new AccountMemberDetailLinkProcessor(SecurityContextAuthorizationEvaluator.create())
-                .process(model).getLink("account").isPresent();
+        return new AccountMemberLinkContributor(SecurityContextAuthorizationEvaluator.create())
+                .detailLinks(new MemberId(memberId)).stream().anyMatch(link -> link.hasRel("account"));
     }
 
     @Test

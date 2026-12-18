@@ -14,8 +14,9 @@ import org.springframework.aop.framework.autoproxy.DefaultAdvisorAutoProxyCreato
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
@@ -274,7 +275,9 @@ class HasAuthorityAspectTest {
         }
     }
 
+    // @TestComponent keeps it out of component scans; @TestConfiguration would make @SpringBootTest add the whole application
     @Configuration
+    @TestComponent
     @EnableMethodSecurity
     static class HasAuthorityInterceptorTestConfiguration {
 

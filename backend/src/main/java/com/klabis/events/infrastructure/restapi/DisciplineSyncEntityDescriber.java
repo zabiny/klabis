@@ -5,8 +5,8 @@ import com.klabis.events.DisciplineId;
 import com.klabis.events.application.DisciplineManagementPort;
 import com.klabis.events.domain.DisciplineNotFoundException;
 import com.klabis.sync.domain.SyncEntityType;
-import com.klabis.sync.infrastructure.restapi.EntityDescription;
-import com.klabis.sync.infrastructure.restapi.SyncEntityDescriber;
+import com.klabis.sync.EntityDescription;
+import com.klabis.sync.SyncEntityDescriber;
 import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
 
 import java.util.Optional;

@@ -31,12 +31,22 @@ class RequestLoggingFilterTest {
     }
 
     @Test
-    @DisplayName("populates request context, correlation id and user id for an authenticated API request, then clears MDC")
+    @DisplayName("keeps MDC keys it does not own, such as the trace id maintained by tracing")
+    void keepsForeignMdcKeys() throws Exception {
+        MDC.put("traceId", "4bf92f3577b34da6a3ce929d0e0e4736");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/members/123");
+
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> { });
+
+        assertThat(MDC.getCopyOfContextMap()).containsExactly(Map.entry("traceId", "4bf92f3577b34da6a3ce929d0e0e4736"));
+    }
+
+    @Test
+    @DisplayName("populates request context and user id for an authenticated API request, then clears MDC")
     void populatesMdcForApiRequests() throws Exception {
         SecurityContextHolder.getContext().setAuthentication(
                 new TestingAuthenticationToken("admin", "n/a", "ROLE_USER"));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/members/123");
-        request.addHeader("X-Correlation-ID", "corr-42");
         Map<String, String> mdcDuringRequest = new HashMap<>();
         FilterChain chain = (req, res) -> mdcDuringRequest.putAll(MDC.getCopyOfContextMap());
 
@@ -44,9 +54,9 @@ class RequestLoggingFilterTest {
 
         assertThat(mdcDuringRequest)
                 .containsEntry("requestContext", "GET /members/123")
-                .containsEntry("correlationId", "corr-42")
-                .containsEntry("userId", "admin");
-        assertThat(MDC.getCopyOfContextMap()).isNull();
+                .containsEntry("userId", "admin")
+                .doesNotContainKey("correlationId");
+        assertThat(MDC.getCopyOfContextMap()).isNullOrEmpty();
     }
 
     @Test
@@ -61,7 +71,7 @@ class RequestLoggingFilterTest {
         filter.doFilter(request, new MockHttpServletResponse(), chain);
 
         assertThat(mdcWasEmpty).isTrue();
-        assertThat(MDC.getCopyOfContextMap()).isNull();
+        assertThat(MDC.getCopyOfContextMap()).isNullOrEmpty();
     }
 
     @Test
@@ -76,7 +86,7 @@ class RequestLoggingFilterTest {
         filter.doFilter(request, new MockHttpServletResponse(), chain);
 
         assertThat(mdcDuringRequest).doesNotContainKey("userId");
-        assertThat(MDC.getCopyOfContextMap()).isNull();
+        assertThat(MDC.getCopyOfContextMap()).isNullOrEmpty();
     }
 
     @Test
@@ -91,6 +101,6 @@ class RequestLoggingFilterTest {
 
         assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), chain))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(MDC.getCopyOfContextMap()).isNull();
+        assertThat(MDC.getCopyOfContextMap()).isNullOrEmpty();
     }
 }

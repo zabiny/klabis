@@ -36,14 +36,23 @@ import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
  *                 `EntityModelDashboardModel`) that have no `application/json` payload to derive
  *                 from and are mapped straight onto their plain `RootModel` / `DashboardModel`
  *                 records.
+ * @param apiPackage target package for the APIs when it differs from [pkg] (models then stay in
+ *                 [pkg] and the generated APIs import them from there)
+ * @param apis     tag names (useTags=true) restricting which `*Api` interfaces are generated; null
+ *                 generates all. When set, no models are generated — only APIs.
+ * @param modelsOnly generate models only, no `*Api` interfaces
  */
 fun Project.openApiModule(
     module: String,
     pkg: String,
     specFile: String,
     mappings: Map<String, String>,
-    extraImportMappings: Map<String, String> = emptyMap()
+    extraImportMappings: Map<String, String> = emptyMap(),
+    apiPackage: String = pkg,
+    apis: List<String>? = null,
+    modelsOnly: Boolean = false
 ) {
+    require(!(modelsOnly && apis != null)) { "modelsOnly and apis are mutually exclusive" }
     val openapiBundle = tasks.named("openapiBundle")
     val outputDir = layout.buildDirectory.dir("generated/openapi/$module")
 
@@ -73,16 +82,20 @@ fun Project.openApiModule(
         this.outputDir.set(outputDir.map { it.asFile.absolutePath })
         templateDir.set(layout.projectDirectory.dir("src/main/openapi-templates").asFile.absolutePath)
         modelPackage.set(pkg)
-        apiPackage.set(pkg)
+        this.apiPackage.set(apiPackage)
         skipValidateSpec.set(true)
 
+        // Empty string, NOT an omitted key: the generator's "models"/"apis" GlobalSettings
+        // properties mean "generate all" only when present-but-empty. An omitted key skips that
+        // kind of generation when the other one is present — which is how models-only and
+        // apis-only (tag filter, comma-separated tag names) modes are selected.
+        val generationScope = when {
+            modelsOnly -> mapOf("models" to "")
+            apis != null -> mapOf("apis" to apis.joinToString(","))
+            else -> mapOf("models" to "", "apis" to "")
+        }
         globalProperties.set(
-            mapOf(
-                // Empty string, NOT an omitted key: the generator's "models"/"apis" GlobalSettings
-                // properties mean "generate all" only when present-but-empty. An omitted key skips
-                // generation entirely (verified via --info: "Skipping generation of models/APIs.").
-                "models" to "",
-                "apis" to "",
+            generationScope + mapOf(
                 "supportingFiles" to "false",
                 "modelDocs" to "false",
                 "modelTests" to "false",

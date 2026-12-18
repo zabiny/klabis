@@ -40,8 +40,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * using the transactional outbox pattern for guaranteed delivery.
  */
 @Modulithic(
-        systemName = "Klabis Membership Management",
-        sharedModules = {"common"}  // Always included in module tests; KlabisUserDetailsService is in the authorizationserver module (not shared)
+        systemName = "Klabis Membership Management"
 )
 @SpringBootApplication
 @ConfigurationPropertiesScan

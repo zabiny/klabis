@@ -1,5 +1,6 @@
 package com.klabis;
 
+import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.AliasFor;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.ApplicationModuleTest.BootstrapMode;
@@ -24,6 +25,7 @@ import java.lang.annotation.Target;
 @Inherited
 @ApplicationModuleTest(verifyAutomatically = false)
 @ActiveProfiles("test")
+@Import(CommonComponentsTestConfiguration.class)
 public @interface KlabisModuleTest {
 
     @AliasFor(annotation = ApplicationModuleTest.class, attribute = "mode")

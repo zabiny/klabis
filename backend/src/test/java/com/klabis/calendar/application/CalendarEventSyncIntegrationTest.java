@@ -5,6 +5,7 @@ import static com.klabis.calendar.EventDataFixture.eventData;
 import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.calendar.CalendarItemId;
+import com.klabis.events.EventLinks;
 import com.klabis.calendar.CalendarItemKind;
 import com.klabis.calendar.domain.CalendarRepository;
 import com.klabis.calendar.domain.EventCalendarItem;
@@ -62,6 +63,10 @@ class CalendarEventSyncIntegrationTest {
 
     @MockitoBean
     private EventScheduleQuery eventScheduleQuery;
+
+    @MockitoBean
+    @SuppressWarnings("unused")
+    private EventLinks eventLinks;
 
     @Test
     @DisplayName("should create calendar item when EventPublishedEvent arrives")

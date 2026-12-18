@@ -4,7 +4,7 @@ This file records non-obvious architectural choices for the Klabis backend as Ar
 
 ## ADR-001: Cross-module ports live in `<module>.application`, consume primary ports only
 
-**Status:** Accepted
+**Status:** Accepted (amended by ADR-018: REST adapters are not cross-module API; `common` is not a module)
 
 **Context:**
 
@@ -157,7 +157,7 @@ Two hand-written envelopes remain, both in `common.yaml`: `EntityModelRootModel`
 
 ## ADR-005: A generic `sync` module with integration-owned adapters and a record-held identity mapping
 
-**Status:** Accepted — amended by ADR-017: adapters live in `<module>.application.sync` with the ORIS side behind secondary ports; the `@Application`-in-infrastructure precedent is withdrawn
+**Status:** Accepted — amended by ADR-018: `SyncEntityDescriber`, `EntityDescription` and the `SyncLinks` port live in the `com.klabis.sync` root package, its adapter stays in `sync.infrastructure.restapi`; amended by ADR-017: adapters live in `<module>.application.sync` with the ORIS side behind secondary ports; the `@Application`-in-infrastructure precedent is withdrawn
 
 **Context:**
 
@@ -482,7 +482,7 @@ Several modules will want to tell users something (a balance drops below zero, l
 **Consequences:**
 
 - A new type touches no shared code and no schema; `NotificationTemplatesTest` fails when a registered type lacks a template.
-- The notifications module depends on the producers' events and on the owning module's generated `*Api` (for links), so that module's `infrastructure.restapi` needs a `@NamedInterface` (`finance.rest`).
+- The notifications module depends on the producers' events and on the owning module's generated `*Api` (for links), so that module's `infrastructure.restapi` needs a `@NamedInterface` (`finance.rest`). *Superseded by the 2026-12-12 amendment below and ADR-018: `restapi` packages carry no `@NamedInterface`.*
 - A user who gains a role later does not see older notifications; with 200 to 300 users the storage volume is negligible.
 - Listeners run after the producer commits, so a failing or slow handler or SMTP server never holds the producer's transaction.
 
@@ -596,3 +596,36 @@ An audit of `..infrastructure..` found about 40 classes with application logic: 
 - Pass stamps and the current time through ports from callers: every caller would have to remember them; audit fields and application-resolved time fill them automatically.
 
 **References:** OpenSpec change `move-business-logic-out-of-infrastructure` (`design.md` D1–D10), ADR-001, ADR-005, ADR-010, ADR-014, ADR-016.
+
+## ADR-018: `common` is not a module, `restapi` is module-private, cross-module links go through ports
+
+**Status:** Accepted (amends ADR-001: REST adapters are not cross-module API and `common` is not a module; amends ADR-005: the `sync` REST SPI moves to the `sync` root package; supersedes the `@NamedInterface` on `infrastructure.restapi` in ADR-014)
+
+**Context:**
+
+Spring Modulith Insight (added with the OpenTelemetry integration) proxies every bean a module exposes, to record spans at module boundaries. Proxying servlet filters, HAL support and REST adapter beans broke the application, so `common` stopped being a Modulith module and the `*.infrastructure.restapi` packages lost their `@NamedInterface`. The code base had relied on both: modules called `methodOn(MembersApi/EventsApi/…)` and processed foreign response DTOs across `restapi` packages, and the generated group `*Api` interfaces in `common` referenced `members` types. With `common` outside Modulith, nobody verified its dependencies, and Modulith dependency detection failed on those references.
+
+**Decision:**
+
+1. **`common` is a plain package, not a module, and depends on no module.** It carries no `@ApplicationModule` and `@Modulithic` has no `sharedModules`. Because Modulith does not verify it, the ArchUnit rule `commonDependsOnNoModule` in `ModuleStructureVerificationTest` forbids any `common..` class to reference a module package. Module-specific behaviour is plugged in through ports owned by the module.
+2. **`*.infrastructure.restapi` is module-private.** No `@NamedInterface` on it; other modules never import controllers, generated `*Api` interfaces or response DTOs of a foreign module.
+3. **Cross-module HAL links and options go through `@PrimaryPort` link ports** in the target module's root package: `members.MemberLinks`, `events.EventLinks`, `groups.traininggroup.TrainingGroupLinks`, `sync.SyncLinks`. The adapter is an `@MvcComponent` in the target module's `restapi` and builds the link with `klabisLinkTo(methodOn(...))`, so links stay authorization-aware. `MemberLinks.memberOptions()` / `groupMemberOptions(...)` return `HalFormsOptionsDef.Remote` (from `common`), so callers need no `methodOn` on a foreign API.
+4. **Links other modules add to a member resource go through `members.MemberLinkContributor`.** `members.infrastructure.restapi` keeps one processor each for the member detail and summary responses and applies all contributors. The owner of the linked resource implements the contributor and keeps the authorization condition (`AccountMemberLinkContributor` in finance, `MemberFeeHistoryLinkContributor` in membershipfees, `MemberTrainingGroupLinkContributor` in traininggroup). Group links in members' problem responses use `members.application.OwnedGroupLinkPort`, implemented by the group adapters. Like the link ports, both are `@PrimaryPort`: their callers and implementors are REST (primary) adapters.
+5. **Group APIs from `groups.yaml` are generated next to their implementors; models stay in `common`.** `openApiModule(modelsOnly = true)` generates the shared models into `common`; `apiPackage` and `apis` generate `Groups`/`Invitations` into `groups.freegroup.infrastructure.restapi` and `TrainingGroups` into `groups.traininggroup.infrastructure.restapi`. The `*Api` interfaces reference `members` types, so they must not live in `common`.
+6. **Tests.** `@KlabisModuleTest` imports `common` beans through `CommonComponentsTestConfiguration`; `@CommonSliceTest` (with `@SpringBootTest` or `@WebMvcTest`) restricts a test to `common` by excluding all module types. `@KlabisModuleTest(module = "common")` and `@ModuleSlicing(module = "common")` no longer exist.
+
+**Consequences:**
+
+- Insight proxies only the intended module APIs; link building in `restapi` produces no boundary spans.
+- A module reaches another module's REST layer only through a port or contributor, so renaming a controller or generated API does not break foreign modules.
+- A new cross-module link means a method on the target's link port or a `MemberLinkContributor`, not a `methodOn` import.
+- A `common` class that needs module data defines a port in `common` (or the module's root package) and gets an implementation from the module.
+- Notifications still build links as plain paths pinned by `NotificationLinkPathsTest` (ADR-014 amendment).
+
+**Alternatives considered:**
+
+- Keep `common` as an OPEN shared module and exclude it from Insight with a subclassed post-processor: Modulith would keep treating `common` as a module, contradicting decision 1.
+- Expose generated `members` DTOs through a type-level `@NamedInterface` so other modules keep their processors: contradicts "`restapi` is private" and couples three modules to a generated class.
+- Split `groups.yaml` into `freegroups.yaml` and `traininggroups.yaml`: cleaner in principle, but it touches the bundle, the frontend types and the spec layout for a Java-side packaging problem.
+
+**References:** OpenSpec change `align-modules-with-modulith-insight` (`design.md` D1–D6), ADR-001, ADR-005, ADR-014, ADR-015, ADR-017.

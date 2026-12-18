@@ -1,14 +1,13 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
-import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.members.ActingMember;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.members.infrastructure.restapi.MembersApi;
+import com.klabis.members.MemberLinks;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
@@ -118,6 +117,12 @@ class MembershipFeeGroupController implements MembershipFeeGroupsApi {
 class MembershipFeeGroupDetailsPostprocessor
         extends ModelWithDomainPostprocessor<MembershipFeeGroupResponse, MembershipFeeGroup> {
 
+    private final MemberLinks memberLinks;
+
+    MembershipFeeGroupDetailsPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public void process(EntityModel<MembershipFeeGroupResponse> dtoModel, MembershipFeeGroup group) {
         UUID id = group.getId().value();
@@ -126,7 +131,7 @@ class MembershipFeeGroupDetailsPostprocessor
                     var self = link.withSelfRel()
                             .andAffordances(klabisAffordWithOptions(
                                     methodOn(MembershipFeeGroupsApi.class).assignMember(id, null, null),
-                                    Map.of("memberId", HalFormsOptionsDef.remote(methodOn(MembersApi.class).listMemberOptions()))));
+                                    Map.of("memberId", memberLinks.memberOptions())));
                     if (group.getStatus() == PublishedLevelStatus.EDITABLE) {
                         self = self.andAffordances(klabisAfford(
                                 methodOn(MembershipFeeGroupsApi.class).editSnapshot(id, null)));

@@ -23,9 +23,8 @@ import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.members.infrastructure.restapi.GroupMemberOptionsApi;
-import com.klabis.members.infrastructure.restapi.GroupRole;
-import com.klabis.members.infrastructure.restapi.MembersApi;
+import com.klabis.members.MemberLinks;
+import com.klabis.members.application.GroupParticipantRole;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.Affordance;
 import org.springframework.hateoas.CollectionModel;
@@ -251,6 +250,12 @@ class FreeGroupController implements GroupsApi {
 @MvcComponent
 class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupResponse, FreeGroup> {
 
+    private final MemberLinks memberLinks;
+
+    FreeGroupDetailsPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public void process(EntityModel<GroupResponse> dtoModel, FreeGroup group) {
         UUID id = group.getId().uuid();
@@ -263,9 +268,9 @@ class FreeGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<GroupRe
     private List<Affordance> selfLinkAffordances(FreeGroup group) {
         UUID id = group.getId().uuid();
         Map<String, HalFormsOptionsDef> memberIdOptions = Map.of("memberIds",
-                HalFormsOptionsDef.remote(methodOn(MembersApi.class).listMemberOptions()));
+                memberLinks.memberOptions());
         Map<String, HalFormsOptionsDef> currentMemberOptions = Map.of("memberId",
-                HalFormsOptionsDef.remote(methodOn(GroupMemberOptionsApi.class).listGroupMemberOptions(id, GroupRole.MEMBER)));
+                memberLinks.groupMemberOptions(id, GroupParticipantRole.MEMBER));
         // Owner templates are filtered by the authorization of each operation: owners get all of them, a
         // MEMBERS:MANAGE holder only addGroupOwner and deleteGroup.
         List<Affordance> ownerAffordances = Stream.<List<Affordance>>of(

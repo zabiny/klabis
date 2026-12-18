@@ -1,5 +1,6 @@
 package com.klabis.sync.infrastructure.restapi;
 
+import com.klabis.sync.EntityDescription;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.users.ActingUser;
 import com.klabis.common.users.UserId;

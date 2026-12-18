@@ -1,6 +1,7 @@
 package com.klabis.common.ui;
 
-import com.klabis.KlabisModuleTest;
+import com.klabis.CommonSliceTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import com.klabis.common.WithKlabisMockUser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * frontend localises), an Inline-wrapped option as value/prompt pairs, and a Remote-wrapped
  * option as a HAL-FORMS options.link pointing at the given href.
  */
-@KlabisModuleTest
+@SpringBootTest
+@CommonSliceTest
 @AutoConfigureMockMvc
 @Import(CommonUiExampleControllers.class)
 class HalFormsSupportOptionsDefTest {

@@ -1,6 +1,11 @@
 package com.klabis.common.users.infrastructure.restapi;
 
-import com.klabis.CrossModuleTest;
+import com.klabis.CleanupTestData;
+import com.klabis.CommonSliceTest;
+import com.klabis.TestApplicationConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import com.klabis.common.security.JwtParams;
 import com.klabis.common.users.UserId;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +25,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@CrossModuleTest
+@SpringBootTest
+@CommonSliceTest
+@AutoConfigureMockMvc
+@CleanupTestData
+@Import(TestApplicationConfiguration.class)
 @DisplayName("PasswordChangeController integration tests")
 class PasswordChangeControllerTest {
 

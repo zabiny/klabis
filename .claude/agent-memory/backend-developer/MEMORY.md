@@ -58,3 +58,4 @@
 - [Field security via evaluator](project_rebac2_field_security_evaluator.md) — serializer/advice/HAL-FORMS share evaluator; HalFormsSupport comes from KlabisWebMvcSliceConfiguration
 - [Authority list in templates](project_authority_list_mustache.md) — codegen renders full @HasAuthority text into x-klabis-authority-annotation; templates print verbatim
 - [HalFormsSupport static instance](project_halformssupport_static_instance.md) — fail-fast; listener for Spring tests, extension for plain tests
+- [Common slice test infra](project_common_slice_test_infra.md) — @CommonSliceTest via ContextCustomizerFactory; common scan in @KlabisModuleTest; MvcConfiguration scan pitfall

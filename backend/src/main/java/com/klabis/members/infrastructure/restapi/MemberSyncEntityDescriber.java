@@ -4,8 +4,8 @@ import com.klabis.common.mvc.MvcComponent;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.sync.domain.SyncEntityType;
-import com.klabis.sync.infrastructure.restapi.EntityDescription;
-import com.klabis.sync.infrastructure.restapi.SyncEntityDescriber;
+import com.klabis.sync.EntityDescription;
+import com.klabis.sync.SyncEntityDescriber;
 import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
 
 import java.util.Optional;

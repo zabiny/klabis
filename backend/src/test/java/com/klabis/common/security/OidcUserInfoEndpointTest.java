@@ -1,7 +1,8 @@
 package com.klabis.common.security;
 
 import com.klabis.CleanupTestData;
-import com.klabis.KlabisModuleTest;
+import com.klabis.CommonSliceTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.bootstrap.BootstrapDataLoader;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,7 +44,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *   <li>Tokens without openid scope are rejected</li>
  * </ul>
  */
-@KlabisModuleTest(extraIncludes = {"members", "sync"})   // Need members module to load member details for user info endpoint
+@SpringBootTest
+@CommonSliceTest
 @AutoConfigureMockMvc
 @Import(TestApplicationConfiguration.class)
 @TestPropertySource(properties = {

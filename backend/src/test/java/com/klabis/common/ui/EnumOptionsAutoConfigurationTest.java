@@ -1,6 +1,7 @@
 package com.klabis.common.ui;
 
-import com.klabis.KlabisModuleTest;
+import com.klabis.CommonSliceTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import com.klabis.common.WithKlabisMockUser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * only scans record types in packages ending with {@code .infrastructure.restapi}, matching where
  * real request DTOs live.
  */
-@KlabisModuleTest
+@SpringBootTest
+@CommonSliceTest
 @AutoConfigureMockMvc
 @Import(CommonUiExampleControllers.class)
 class EnumOptionsAutoConfigurationTest {

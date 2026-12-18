@@ -12,7 +12,7 @@ import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberId;
-import com.klabis.members.infrastructure.restapi.MembersApi;
+import com.klabis.members.MemberLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.*;
@@ -226,6 +226,12 @@ record TrainingGroupItemContext(TrainingGroup group, boolean hasTrainingAuthorit
 @MvcComponent
 class TrainerItemPostprocessor implements RepresentationModelProcessor<EntityModel<TrainerResponse>> {
 
+    private final MemberLinks memberLinks;
+
+    TrainerItemPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public EntityModel<TrainerResponse> process(EntityModel<TrainerResponse> model) {
         TrainingGroupItemContext context = TrainingGroupItemContext.current();
@@ -235,7 +241,7 @@ class TrainerItemPostprocessor implements RepresentationModelProcessor<EntityMod
         UUID groupUuid = context.group().getId().uuid();
         UUID trainerUuid = model.getContent().memberId();
 
-        klabisLinkTo(methodOn(MembersApi.class).getMember(trainerUuid, null))
+        memberLinks.memberItem(trainerUuid)
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
         if (context.hasTrainingAuthority() && context.group().canRemoveTrainer()) {
@@ -251,6 +257,12 @@ class TrainerItemPostprocessor implements RepresentationModelProcessor<EntityMod
 @MvcComponent
 class TrainingGroupMembershipItemPostprocessor implements RepresentationModelProcessor<EntityModel<GroupMembershipResponse>> {
 
+    private final MemberLinks memberLinks;
+
+    TrainingGroupMembershipItemPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public EntityModel<GroupMembershipResponse> process(EntityModel<GroupMembershipResponse> model) {
         TrainingGroupItemContext context = TrainingGroupItemContext.current();
@@ -260,7 +272,7 @@ class TrainingGroupMembershipItemPostprocessor implements RepresentationModelPro
         UUID groupUuid = context.group().getId().uuid();
         UUID memberUuid = model.getContent().memberId();
 
-        klabisLinkTo(methodOn(MembersApi.class).getMember(memberUuid, null))
+        memberLinks.memberItem(memberUuid)
                 .map(link -> link.withRel("member"))
                 .ifPresent(model::add);
         // Plain Link from the URI: linkTo(methodOn(remove..)).withSelfRel() would also attach the remove affordance to trainers.
@@ -282,15 +294,17 @@ class TrainingGroupMembershipItemPostprocessor implements RepresentationModelPro
 class TrainingGroupDetailsPostprocessor extends ModelWithDomainPostprocessor<TrainingGroupResponse, TrainingGroup> {
 
     private final TrainingGroupViewPort viewPort;
+    private final MemberLinks memberLinks;
 
-    TrainingGroupDetailsPostprocessor(TrainingGroupViewPort viewPort) {
+    TrainingGroupDetailsPostprocessor(TrainingGroupViewPort viewPort, MemberLinks memberLinks) {
         this.viewPort = viewPort;
+        this.memberLinks = memberLinks;
     }
 
     @Override
     public void process(EntityModel<TrainingGroupResponse> dtoModel, TrainingGroup group) {
         UUID id = group.getId().uuid();
-        HalFormsOptionsDef.Remote memberOptions = HalFormsOptionsDef.remote(methodOn(MembersApi.class).listMemberOptions());
+        HalFormsOptionsDef.Remote memberOptions = memberLinks.memberOptions();
         klabisLinkTo(methodOn(TrainingGroupsApi.class).getTrainingGroup(id, null))
                 .map(link -> link.withSelfRel()
                         .andAffordances(klabisAffordWithOptions(
@@ -346,13 +360,19 @@ class TrainingGroupSummaryPostprocessor extends ModelWithDomainPostprocessor<Tra
 class TrainingGroupListPostprocessor
         implements RepresentationModelProcessor<CollectionModel<EntityModel<TrainingGroupSummaryResponse>>> {
 
+    private final MemberLinks memberLinks;
+
+    TrainingGroupListPostprocessor(MemberLinks memberLinks) {
+        this.memberLinks = memberLinks;
+    }
+
     @Override
     public CollectionModel<EntityModel<TrainingGroupSummaryResponse>> process(
             CollectionModel<EntityModel<TrainingGroupSummaryResponse>> model) {
         model.mapLink(org.springframework.hateoas.IanaLinkRelations.SELF, selfLink -> (org.springframework.hateoas.Link) selfLink
                 .andAffordances(klabisAffordWithOptions(
                         methodOn(TrainingGroupsApi.class).createTrainingGroup(null),
-                        Map.of("trainerId", HalFormsOptionsDef.remote(methodOn(MembersApi.class).listMemberOptions())))));
+                        Map.of("trainerId", memberLinks.memberOptions()))));
         return model;
     }
 }

@@ -1,5 +1,7 @@
 package com.klabis.sync.infrastructure.restapi;
 
+import com.klabis.sync.EntityDescription;
+import com.klabis.sync.SyncEntityDescriber;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncTarget;

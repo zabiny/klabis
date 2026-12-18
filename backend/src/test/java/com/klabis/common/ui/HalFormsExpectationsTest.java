@@ -1,6 +1,7 @@
 package com.klabis.common.ui;
 
-import com.klabis.KlabisModuleTest;
+import com.klabis.CommonSliceTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@KlabisModuleTest
+@SpringBootTest
+@CommonSliceTest
 @AutoConfigureMockMvc
 @Import(CommonUiExampleControllers.class)
 class HalFormsExpectationsTest {

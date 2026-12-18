@@ -12,6 +12,7 @@ import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.LegalGuardians;
 import com.klabis.members.MemberCreatedEvent;
 import com.klabis.members.MemberId;
+import com.klabis.members.MemberLinks;
 import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +39,10 @@ class TrainingGroupPlacementIntegrationTest {
 
     private static final MemberId TRAINER = newMemberId();
     private static final MemberId UNPLACED = newMemberId();
+
+    @MockitoBean
+    @SuppressWarnings("unused")
+    private MemberLinks memberLinks;
 
     @MockitoBean
     @SuppressWarnings("unused")

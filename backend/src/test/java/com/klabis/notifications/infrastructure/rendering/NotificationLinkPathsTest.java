@@ -1,7 +1,7 @@
 package com.klabis.notifications.infrastructure.rendering;
 
-import com.klabis.common.groups.infrastructure.restapi.GroupsApi;
-import com.klabis.common.groups.infrastructure.restapi.TrainingGroupsApi;
+import com.klabis.groups.freegroup.infrastructure.restapi.GroupsApi;
+import com.klabis.groups.traininggroup.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.events.infrastructure.restapi.EventsApi;
 import com.klabis.finance.infrastructure.restapi.FinanceApi;
 import com.klabis.members.MemberId;

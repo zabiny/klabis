@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * End-to-end coverage of design.md D1: a foreign e-mail must get exactly the same response
  * as a matching one, and must trigger no e-mail (task 1.4).
  */
-@KlabisModuleTest(extraIncludes = {"members", "sync"})
+@KlabisModuleTest(module = "members", extraIncludes = "sync")
 @AutoConfigureMockMvc
 @Import(TestApplicationConfiguration.class)
 @CleanupTestData

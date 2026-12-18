@@ -1,2 +1,55 @@
-# Metrics profile — enables custom Klabis metrics (Modulith event counters, listener latency).
+# Metrics profile — enables custom Klabis metrics (Modulith event counters, listener latency)
+# and OTLP export of metrics, traces and logs to the Alloy ingest gateway.
 # Bean activation is Java-based via @Profile("metrics") in CustomMetricsConfiguration and CustomMetricsTrackingAspect.
+
+management:
+  metrics:
+    tags:
+      # The Spring Boot community dashboards filter by this tag.
+      application: ${spring.application.name}
+    distribution:
+      slo:
+        # Latency panels of the Klabis RED dashboard; few buckets keep the VPS disk small.
+        http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2500ms,5s
+  otlp:
+    metrics:
+      export:
+        enabled: true
+        url: ${KLABIS_OTLP_METRICS_ENDPOINT:https://otel.polach.cloud/v1/metrics}
+        base-time-unit: seconds
+        headers:
+          Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
+  tracing:
+    export:
+      enabled: true
+      otlp:
+        enabled: true
+    sampling:
+      probability: ${KLABIS_TRACING_SAMPLING_PROBABILITY:1.0}
+  logging:
+    export:
+      otlp:
+        enabled: true
+  opentelemetry:
+    resource-attributes:
+      # Becomes the Prometheus `instance` and a Loki label; tells environments sharing one VPS stack apart.
+      service.instance.id: ${KLABIS_INSTANCE_ID:local}
+    tracing:
+      export:
+        otlp:
+          endpoint: ${KLABIS_OTLP_TRACING_ENDPOINT:https://otel.polach.cloud/v1/traces}
+          headers:
+            Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
+    logging:
+      export:
+        otlp:
+          endpoint: ${KLABIS_OTLP_LOGGING_ENDPOINT:https://otel.polach.cloud/v1/logs}
+          headers:
+            Authorization: ${KLABIS_OTLP_AUTHORIZATION:}
+
+klabis:
+  observability:
+    faro-proxy:
+      # Empty disables the Spring proxy; the reverse proxy then has to route /faro/collect to Alloy.
+      target-url: ${KLABIS_FARO_PROXY_TARGET_URL:https://otel.polach.cloud/faro/collect}
+      authorization: ${KLABIS_OTLP_AUTHORIZATION:}

@@ -20,7 +20,7 @@ import java.util.List;
  *
  * <h2>Purpose</h2>
  * Exposes custom Micrometer metrics for monitoring Spring Modulith event processing.
- * These metrics integrate with Spring Boot Actuator and Prometheus for operations dashboards.
+ * These metrics integrate with Spring Boot Actuator and OTLP metrics export for operations dashboards.
  *
  * <h2>Metrics Exposed</h2>
  * <ul>
@@ -98,7 +98,7 @@ public class CustomMetricsConfiguration {
     @PostConstruct
     public void logConfigurationStatus() {
         log.info("Custom Spring Modulith metrics enabled. " +
-                 "Metrics will be available at /actuator/prometheus and /actuator/metrics");
+                 "Metrics will be available at /actuator/metrics and exported over OTLP");
     }
 
 }

@@ -28,9 +28,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@DisplayName("MemberFeeHistoryLinkProcessor")
+@DisplayName("MemberFeeHistoryLinkContributor")
 @MembershipFeesWebMvcTest
-class MemberFeeHistoryLinkProcessorTest {
+class MemberFeeHistoryLinkContributorTest {
 
     private static final String MEMBER_ID_STR = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private static final UUID MEMBER_UUID = UUID.fromString(MEMBER_ID_STR);
