@@ -193,7 +193,7 @@ public class WebSecurityCommonConfiguration implements WebMvcConfigurer {
                 .securityMatcher("/faro/**")
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .csrf(csrf -> csrf.disable());
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/faro/**"));
         return http.build();
     }
 
