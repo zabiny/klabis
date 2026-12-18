@@ -1,7 +1,7 @@
 # Time-travel module — the API surface of the test-environment clock (com.klabis.common.timetravel).
 #
 # Lives in its own spec file because common.yaml generates into com.klabis.common.users.infrastructure.restapi.
-# Both operations exist only while the Spring profile "time-travel" is active.
+# All operations exist only while the Spring profile "time-travel" is active.
 
 # Standalone OpenAPI document: this file renders on its own in Swagger UI / Redoc, served
 # from this directory so its ./_shared/*.yaml refs resolve. info is duplicated from
@@ -31,7 +31,8 @@ paths:
       description: |
         The date and time the application considers "now" and how far it runs ahead of real time.
         Exists only while the profile "time-travel" is active. Readable by every authenticated user;
-        only a system administrator is offered the advanceTime action.
+        only a system administrator is offered the advanceTime action, and the resetTime action while
+        time travel is active.
       security:
         - KlabisAuth: [openid]
       responses:
@@ -48,6 +49,9 @@ paths:
             advanceTime:
               operation: advanceTime
               description: Present only for callers with SYSTEM:ADMINISTRATOR
+            resetTime:
+              operation: resetTime
+              description: Present only for callers with SYSTEM:ADMINISTRATOR and only while time travel is active
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
 
@@ -58,7 +62,7 @@ paths:
       description: |
         Moves the application time forward by one calendar day, keeping the time of day, and stores
         the new offset. Date-driven jobs (event completion, membership fee campaign end, coming of age)
-        run for the new day before the response is returned. There is no way back. Exists only while
+        run for the new day before the response is returned. The first shift stores a snapshot of the database for resetTime. Exists only while
         the profile "time-travel" is active.
       security:
         - KlabisAuth: [openid]
@@ -77,10 +81,46 @@ paths:
             advanceTime:
               operation: advanceTime
               description: Present only for callers with SYSTEM:ADMINISTRATOR
+            resetTime:
+              operation: resetTime
+              description: Present only for callers with SYSTEM:ADMINISTRATOR
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+  /api/time-travel/reset:
+    post:
+      operationId: resetTime
+      tags: [TimeTravel]
+      summary: Return to real time and to the data from before time travel started
+      description: |
+        Restores the database snapshot taken by the first advanceTime, returns the application time to
+        real time and clears all caches. Sign-ins (OAuth2 authorizations) are kept. Answers 409 when time
+        travel is not active. Exists only while the profile "time-travel" is active.
+      security:
+        - KlabisAuth: [openid]
+      x-klabis-authority: SYSTEM_ADMINISTRATOR
+      responses:
+        '200':
+          description: Application time and data restored; the new state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeTravelResponse'
+          x-hal-links:
+            self:
+              description: This resource
+          x-hal-templates:
+            advanceTime:
+              operation: advanceTime
+              description: Present only for callers with SYSTEM:ADMINISTRATOR
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
 components:
   securitySchemes:
@@ -102,7 +142,7 @@ components:
     TimeTravelResponse:
       type: object
       description: The application's current time and how far it runs ahead of real time.
-      required: [applicationTime, offset]
+      required: [applicationTime, offset, active]
       properties:
         applicationTime:
           type: string
@@ -112,3 +152,6 @@ components:
           type: string
           description: ISO-8601 period (whole days, e.g. P3D) by which the application time runs ahead of real time.
           examples: [P3D]
+        active:
+          type: boolean
+          description: True while the application time runs ahead of real time.

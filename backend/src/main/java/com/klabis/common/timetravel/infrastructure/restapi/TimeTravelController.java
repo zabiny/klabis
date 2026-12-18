@@ -8,6 +8,7 @@ import com.klabis.common.ui.RootModel;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.context.annotation.Profile;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
 import org.springframework.http.ResponseEntity;
@@ -42,10 +43,16 @@ class TimeTravelController implements TimeTravelApi {
         return respond(timeTravel.advanceOneDay());
     }
 
+    @Override
+    public ResponseEntity<TimeTravelResponse> resetTime() {
+        return respond(timeTravel.reset());
+    }
+
     private static ResponseEntity<TimeTravelResponse> respond(TimeTravelState state) {
         TimeTravelResponse response = TimeTravelResponseBuilder.builder()
                 .applicationTime(state.applicationTime())
                 .offset(Period.ofDays(state.offset().days()).toString())
+                .active(state.offset().isActive())
                 .build();
         HalResponseContext.setDomain(response);
         return ResponseEntity.ok(response);
@@ -53,8 +60,8 @@ class TimeTravelController implements TimeTravelApi {
 }
 
 /**
- * The self link carries the advanceTime affordance; {@code klabisAfford} withholds it from anyone but the
- * system administrator.
+ * The self link carries the advanceTime affordance and, while time travels, resetTime; {@code klabisAfford}
+ * withholds them from anyone but the system administrator.
  */
 @MvcComponent
 @Profile("time-travel")
@@ -63,8 +70,12 @@ class TimeTravelResponsePostprocessor implements RepresentationModelProcessor<En
     @Override
     public EntityModel<TimeTravelResponse> process(EntityModel<TimeTravelResponse> model) {
         klabisLinkTo(methodOn(TimeTravelApi.class).getTimeTravel())
-                .map(link -> link.withSelfRel()
-                        .andAffordances(klabisAfford(methodOn(TimeTravelApi.class).advanceTime())))
+                .map(link -> {
+                    Link self = link.withSelfRel().andAffordances(klabisAfford(methodOn(TimeTravelApi.class).advanceTime()));
+                    return model.getContent().active()
+                            ? self.andAffordances(klabisAfford(methodOn(TimeTravelApi.class).resetTime()))
+                            : self;
+                })
                 .ifPresent(model::add);
         return model;
     }

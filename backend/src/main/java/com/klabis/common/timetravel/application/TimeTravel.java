@@ -8,4 +8,6 @@ public interface TimeTravel {
     TimeTravelState currentState();
 
     TimeTravelState advanceOneDay();
+
+    TimeTravelState reset();
 }
