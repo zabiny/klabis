@@ -207,6 +207,19 @@ class TimeTravelServiceTest {
     }
 
     @Test
+    void resetSkipsCacheNamesWhichResolveToNoCache() {
+        CacheManager vanishing = org.mockito.Mockito.mock(CacheManager.class);
+        when(vanishing.getCacheNames()).thenReturn(java.util.List.of("gone"));
+        when(vanishing.getCache("gone")).thenReturn(null);
+        when(databaseSnapshot.restoreSnapshot()).thenReturn(true);
+        TimeTravelService service = new TimeTravelService(settings, ApplicationClock.asClock(), publisher, databaseSnapshot, vanishing);
+        service.afterSingletonsInstantiated();
+        service.advanceOneDay();
+
+        assertThat(service.reset().offset()).isEqualTo(TimeOffset.none());
+    }
+
+    @Test
     void resetWithoutSnapshotStoresZeroOffsetInCurrentData() {
         TimeTravelService service = travellingService(2);
         when(databaseSnapshot.restoreSnapshot()).thenReturn(false);

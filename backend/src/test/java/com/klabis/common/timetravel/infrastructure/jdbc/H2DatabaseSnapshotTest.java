@@ -140,6 +140,27 @@ class H2DatabaseSnapshotTest {
     }
 
     @Test
+    void restoreFailsBeforeDroppingDataWhenSnapshotFileIsMissing() throws Exception {
+        snapshot.createSnapshot();
+        Files.delete(onlySnapshotFile());
+
+        assertThatThrownBy(snapshot::restoreSnapshot).isInstanceOf(RuntimeException.class);
+
+        assertThat(scalar("SELECT COUNT(*) FROM common.users")).isEqualTo(2L);
+    }
+
+    @Test
+    void snapshotFileIsReadableOnlyByOwner() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix"));
+        snapshot.createSnapshot();
+
+        assertThat(Files.getPosixFilePermissions(onlySnapshotFile()))
+                .containsExactlyInAnyOrder(java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+                        java.nio.file.attribute.PosixFilePermission.OWNER_WRITE);
+    }
+
+    @Test
     void secondRestoreWithoutNewSnapshotReturnsFalse() throws Exception {
         snapshot.createSnapshot();
         snapshot.restoreSnapshot();

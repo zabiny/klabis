@@ -9,6 +9,7 @@ import org.jmolecules.ddd.annotation.Service;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
@@ -79,7 +80,12 @@ class TimeTravelService implements TimeTravel, SmartInitializingSingleton {
         TimeOffset none = TimeOffset.none();
         ApplicationClock.useDayOffset(none.days());
         offset = none;
-        cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
+        cacheManager.getCacheNames().forEach(name -> {
+            Cache cache = cacheManager.getCache(name);
+            if (cache != null) {
+                cache.clear();
+            }
+        });
         return new TimeTravelState(clock.instant(), none);
     }
 }

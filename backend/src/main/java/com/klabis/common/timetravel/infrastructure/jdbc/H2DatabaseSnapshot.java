@@ -9,8 +9,10 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.io.IOException;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -49,8 +51,9 @@ class H2DatabaseSnapshot implements DatabaseSnapshot {
             } finally {
                 connection.rollback();
             }
+            restrictToOwner(file);
             snapshotFile = file;
-        } catch (SQLException | RuntimeException e) {
+        } catch (SQLException | IOException | RuntimeException e) {
             deleteQuietly(file);
             log.error("Creating the time travel database snapshot failed", e);
             throw new IllegalStateException("Creating the time travel database snapshot failed", e);
@@ -67,12 +70,16 @@ class H2DatabaseSnapshot implements DatabaseSnapshot {
                 Path file = directory.resolve("klabis-time-travel-signin-" + UUID.randomUUID() + ".sql");
                 statement.execute("SCRIPT DROP TO " + quote(file)
                         + " TABLE oauth2_authorization, oauth2_authorization_consent");
+                restrictToOwner(file);
                 signInFile = file;
+            }
+            if (!Files.exists(snapshotFile)) {
+                throw new IllegalStateException("Time travel database snapshot file is missing: " + snapshotFile);
             }
             statement.execute("DROP ALL OBJECTS");
             statement.execute("RUNSCRIPT FROM " + quote(snapshotFile));
             statement.execute("RUNSCRIPT FROM " + quote(signInFile));
-        } catch (SQLException | RuntimeException e) {
+        } catch (SQLException | IOException | RuntimeException e) {
             log.error("Restoring the time travel database snapshot failed", e);
             throw new IllegalStateException("Restoring the time travel database snapshot failed", e);
         }
@@ -81,6 +88,13 @@ class H2DatabaseSnapshot implements DatabaseSnapshot {
         snapshotFile = null;
         signInFile = null;
         return true;
+    }
+
+    private static void restrictToOwner(Path file) throws IOException {
+        file.toFile().deleteOnExit();
+        if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+        }
     }
 
     private static String quote(Path file) {
