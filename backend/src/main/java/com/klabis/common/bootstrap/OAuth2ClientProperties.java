@@ -10,7 +10,6 @@ public class OAuth2ClientProperties {
     private String uuid;
     private String redirectUris = "http://localhost:3000/auth/callback,https://localhost:8443/mock/auth/callback.html,https://localhost:8443/auth/callback,http://localhost:3000/silent-renew.html,https://localhost:8443/silent-renew.html";
     private String postLogoutRedirectUris = "http://localhost:3000,https://localhost:8443";
-    private String scopes;
 
     private String localId = "klabis-web-local";
     private String localSecret = "local-dev-secret-please-change-nothing";
@@ -57,14 +56,6 @@ public class OAuth2ClientProperties {
 
     public void setPostLogoutRedirectUris(String postLogoutRedirectUris) {
         this.postLogoutRedirectUris = postLogoutRedirectUris;
-    }
-
-    public String getScopes() {
-        return scopes;
-    }
-
-    public void setScopes(String scopes) {
-        this.scopes = scopes;
     }
 
     public String getLocalId() {

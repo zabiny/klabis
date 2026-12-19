@@ -79,7 +79,7 @@ export const authConfig: AuthConfig = {
     redirect_uri: '/auth/callback', // must match OIDC config
     post_logout_redirect_uri: window.location.origin,
     response_type: 'code',
-    scope: import.meta.env.VITE_OAUTH_SCOPE ?? 'openid profile MEMBERS EVENTS'
+    scope: import.meta.env.VITE_OAUTH_SCOPE ?? 'openid profile FE'
 };
 
 export const createUserManager = (config: AuthConfig): UserManager => {

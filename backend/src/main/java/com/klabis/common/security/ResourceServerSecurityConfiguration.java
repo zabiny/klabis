@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import tools.jackson.databind.ObjectMapper;
@@ -52,12 +53,16 @@ public class ResourceServerSecurityConfiguration {
 
     @Bean
     public AuthenticationEntryPoint customAuthenticationEntryPoint(ObjectMapper objectMapper) {
-        return (request, response, authException) -> writeProblemDetail(
-                response, objectMapper,
-                HttpStatus.UNAUTHORIZED,
-                CommonErrorTypes.UNAUTHORIZED,
-                "Unauthorized",
-                authException.getMessage() != null ? authException.getMessage() : "Authentication required");
+        BearerTokenAuthenticationEntryPoint bearerChallenge = new BearerTokenAuthenticationEntryPoint();
+        return (request, response, authException) -> {
+            bearerChallenge.commence(request, response, authException);
+            writeProblemDetail(
+                    response, objectMapper,
+                    HttpStatus.UNAUTHORIZED,
+                    CommonErrorTypes.UNAUTHORIZED,
+                    "Unauthorized",
+                    authException.getMessage() != null ? authException.getMessage() : "Authentication required");
+        };
     }
 
     @Bean

@@ -8,6 +8,7 @@ import com.klabis.common.authorization.TargetType;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
@@ -55,7 +56,9 @@ public enum Authority {
     public static final String MEMBERS_SCOPE = "MEMBERS";
     public static final String EVENTS_SCOPE = "EVENTS";
     public static final String GROUPS_SCOPE = "GROUPS";
+    public static final String TAGS_SCOPE = "TAGS";
     public static final String FINANCE_SCOPE = "FINANCE";
+    public static final String NOTIFICATIONS_SCOPE = "NOTIFICATIONS";
     public static final String SYNC_SCOPE = "SYNC";
     public static final String SYSTEM_SCOPE = "SYSTEM";
 
@@ -106,6 +109,21 @@ public enum Authority {
             }
         }
         throw new IllegalArgumentException("Unknown authority: " + value);
+    }
+
+    /**
+     * The OAuth2 scope of this permission's area: the part of the value before the colon (e.g. "MEMBERS").
+     */
+    public String scope() {
+        return value.substring(0, value.indexOf(':'));
+    }
+
+    public static Set<String> knownScopes() {
+        Set<String> scopes = new LinkedHashSet<>();
+        for (Authority authority : values()) {
+            scopes.add(authority.scope());
+        }
+        return Collections.unmodifiableSet(scopes);
     }
 
     @Override

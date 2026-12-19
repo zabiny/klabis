@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -27,6 +28,8 @@ import java.util.stream.Collectors;
 @Component
 class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
     static final String GRAFANA_CLIENT_ID = "grafana";
+    static final String MACHINE_TEST_CLIENT_ID = "test";
+    private static final String MACHINE_TEST_CLIENT_SECRET = "heslo";
 
     private final RegisteredClientRepository registeredClientRepository;
     private final OAuth2ClientProperties clientProperties;
@@ -54,7 +57,7 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
         if (isGrafanaClientConfigured() && registeredClientRepository.findByClientId(GRAFANA_CLIENT_ID) == null) {
             return true;
         }
-        return false;
+        return isMachineTestClientEnabled() && registeredClientRepository.findByClientId(MACHINE_TEST_CLIENT_ID) == null;
     }
 
     @Override
@@ -85,6 +88,15 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
         if (isGrafanaClientConfigured() && registeredClientRepository.findByClientId(GRAFANA_CLIENT_ID) == null) {
             createGrafanaClient();
         }
+
+        if (isMachineTestClientEnabled() && registeredClientRepository.findByClientId(MACHINE_TEST_CLIENT_ID) == null) {
+            warnIfNotLocalhost();
+            createMachineTestClient();
+        }
+    }
+
+    private boolean isMachineTestClientEnabled() {
+        return environment.acceptsProfiles(Profiles.of("local-dev", "test"));
     }
 
     // Registered only where a secret is configured, so environments without the monitoring Grafana get no extra client.
@@ -99,8 +111,8 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
     private void warnIfNotLocalhost() {
         String issuer = environment.getProperty("spring.security.oauth2.authorizationserver.issuer");
         if (StringUtils.isNotBlank(issuer) && !issuer.contains("localhost")) {
-            LOG.warn("local-dev profile is active but the authorization server issuer '{}' is not localhost-based. " +
-                    "The klabis-web-local confidential client is intended for local development only.", issuer);
+            LOG.warn("local-dev or test profile is active but the authorization server issuer '{}' is not localhost-based. " +
+                    "The klabis-web-local and test clients are intended for local development only.", issuer);
         }
     }
 
@@ -110,19 +122,14 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
             .reuseRefreshTokens(false)
             .build();
 
-    private List<String> resolveScopes() {
-        String defaultScopes = String.join(",",
-                "openid",
-                "profile",
-                "email",
-                Authority.MEMBERS_SCOPE,
-                Authority.EVENTS_SCOPE,
-                Authority.SYNC_SCOPE
-        );
-        String scopes = StringUtils.isNotBlank(clientProperties.getScopes()) ? clientProperties.getScopes() : defaultScopes;
-        return Arrays.stream(scopes.split(","))
-                .map(String::trim)
-                .collect(Collectors.toList());
+    private static Set<String> frontendScopes() {
+        return Set.of("openid", "profile", "email", AuthorizationServerScopes.FRONTEND_SCOPE);
+    }
+
+    private static Set<String> apispecScopes() {
+        Set<String> scopes = new LinkedHashSet<>(Set.of("openid", "profile", "email"));
+        scopes.addAll(Authority.knownScopes());
+        return scopes;
     }
 
     private void createPublicWebClient(String clientUuid, String clientId, Set<String> redirectUris, Set<String> postLogoutRedirectUris) {
@@ -136,7 +143,7 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
                 })
                 .redirectUris(items -> items.addAll(redirectUris))
                 .postLogoutRedirectUris(items -> items.addAll(postLogoutRedirectUris))
-                .scopes(items -> items.addAll(resolveScopes()))
+                .scopes(items -> items.addAll(frontendScopes()))
                 .clientSettings(ClientSettings.builder()
                         .requireProofKey(true)
                         .build())
@@ -167,12 +174,11 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
                 })
                 .authorizationGrantTypes(items -> {
                     items.add(AuthorizationGrantType.AUTHORIZATION_CODE);
-                    items.add(AuthorizationGrantType.CLIENT_CREDENTIALS);
                     items.add(AuthorizationGrantType.REFRESH_TOKEN);
                 })
                 .redirectUris(items -> items.addAll(redirectUris))
                 .postLogoutRedirectUris(items -> items.addAll(postLogoutRedirectUris))
-                .scopes(items -> items.addAll(resolveScopes()))
+                .scopes(items -> items.addAll(apispecScopes()))
                 .clientSettings(ClientSettings.builder()
                         .requireProofKey(false)
                         .build())
@@ -204,7 +210,7 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
                 })
                 .redirectUris(items -> items.addAll(redirectUris))
                 .postLogoutRedirectUris(items -> items.add("http://localhost:3000"))
-                .scopes(items -> items.addAll(resolveScopes()))
+                .scopes(items -> items.addAll(frontendScopes()))
                 .clientSettings(ClientSettings.builder()
                         .requireProofKey(true)
                         .build())
@@ -214,6 +220,25 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
         registeredClientRepository.save(c);
 
         LOG.info("Created local-dev confidential OAuth2 client with PKCE and refresh token: {}", clientId);
+    }
+
+    private void createMachineTestClient() {
+        Set<String> scopes = new LinkedHashSet<>(Authority.knownScopes());
+        scopes.add(AuthorizationServerScopes.FRONTEND_SCOPE);
+
+        RegisteredClient c = RegisteredClient.withId(MACHINE_TEST_CLIENT_ID + "-id")
+                .clientId(MACHINE_TEST_CLIENT_ID)
+                .clientSecret(passwordEncoder.encode(MACHINE_TEST_CLIENT_SECRET))
+                .clientName("Machine client for local development and tests")
+                .clientAuthenticationMethods(items -> items.add(ClientAuthenticationMethod.CLIENT_SECRET_BASIC))
+                .authorizationGrantTypes(items -> items.add(AuthorizationGrantType.CLIENT_CREDENTIALS))
+                .scopes(items -> items.addAll(scopes))
+                .tokenSettings(DEFAULT_TOKEN_SETTINGS)
+                .build();
+
+        registeredClientRepository.save(c);
+
+        LOG.info("Created local-only machine OAuth2 client: {}", MACHINE_TEST_CLIENT_ID);
     }
 
     private void createGrafanaClient() {

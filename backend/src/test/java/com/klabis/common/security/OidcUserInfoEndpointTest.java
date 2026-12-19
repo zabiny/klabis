@@ -279,7 +279,7 @@ class OidcUserInfoEndpointTest {
                         post("/oauth2/token")
                                 .param("grant_type", "client_credentials")
                                 .param("scope", "MEMBERS")
-                                .with(httpBasic(CLIENT_ID, CLIENT_SECRET))
+                                .with(httpBasic("test", "heslo"))
                 )
                 .andExpect(status().isOk())
                 .andReturn();

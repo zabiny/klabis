@@ -8,6 +8,12 @@ import com.nimbusds.jose.proc.SecurityContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -18,6 +24,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -59,15 +66,30 @@ public class JwtKeysConfiguration {
         return new ImmutableJWKSet<>(jwkSet);
     }
 
+    /**
+     * Issuer-only decoder, default for the authorization-server chain (UserInfo accepts tokens of any client).
+     * It is deliberately without audience check: the API filter chain must inject {@code apiJwtDecoder} explicitly.
+     */
     @Bean
+    @Primary
     public JwtDecoder jwtDecoder(KeyPair keyPair) {
-        RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
-        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder
-                .withPublicKey(publicKey)
-                .build();
+        return decoder(keyPair, JwtValidators.createDefaultWithIssuer(issuer));
+    }
 
-        jwtDecoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
+    /**
+     * Decoder for the API chain: additionally requires {@link KlabisApiAudience#API_AUDIENCE} in {@code aud}.
+     */
+    @Bean
+    public JwtDecoder apiJwtDecoder(KeyPair keyPair) {
+        return decoder(keyPair, new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(issuer),
+                new JwtClaimValidator<List<String>>(JwtClaimNames.AUD,
+                        aud -> aud != null && aud.contains(KlabisApiAudience.API_AUDIENCE))));
+    }
 
+    private static JwtDecoder decoder(KeyPair keyPair, OAuth2TokenValidator<Jwt> validator) {
+        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withPublicKey((RSAPublicKey) keyPair.getPublic()).build();
+        jwtDecoder.setJwtValidator(validator);
         return jwtDecoder;
     }
 

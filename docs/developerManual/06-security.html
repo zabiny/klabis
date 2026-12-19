@@ -115,7 +115,19 @@
     z databáze pro každý request (viz <a href="#snapshot">Snapshot oprávnění</a>), takže udělení
     i odebrání oprávnění platí od dalšího requestu bez nového přihlášení. Výjimkou jsou
     <code>client_credentials</code> tokeny (bez <code>user_id</code>): ty dál nesou
-    <code>authorities</code> odvozené ze scopes (<code>AuthorizationServerConfiguration.SCOPE_TO_AUTHORITIES</code>).
+    <code>authorities</code>: každý scope se rozvine na všechna globální oprávnění
+    (<code>Authority.grantableOverAll()</code>) daného scope; oprávnění platná jen nad cílem nepřicházejí v úvahu.
+</p>
+
+<p>
+    Scope je prefix oprávnění (<code>Authority.scope()</code>, seznam <code>Authority.knownScopes()</code>).
+    Scope <code>FE</code> se v claimu <code>scope</code> access tokenu rozvine na všechny známé scopes
+    (odpověď token endpointu a uložená autorizace ho dál uvádějí jako <code>FE</code>). Token s alespoň jedním
+    Klabis scope má v <code>aud</code> navíc <code>klabis-api</code>.
+    API filter chain používá <code>apiJwtDecoder</code> (issuer + <code>aud</code>), authorization-server chain
+    a UserInfo issuer-only <code>@Primary jwtDecoder</code> (UserInfo přijímá tokeny libovolného klienta).
+    Klient <code>test</code> (<code>client_credentials</code>, jakýkoli Klabis scope) existuje jen s profilem
+    <code>local-dev</code> nebo <code>test</code>.
 </p>
 
 <p>

@@ -20,6 +20,8 @@ import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.server.authorization.*;
 import org.springframework.security.oauth2.server.authorization.client.JdbcRegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import com.klabis.common.security.KlabisApiAudience;
 import org.springframework.security.oauth2.server.authorization.oidc.authentication.OidcUserInfoAuthenticationContext;
 import org.springframework.security.oauth2.server.authorization.oidc.authentication.OidcUserInfoAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
@@ -35,8 +37,12 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.util.EnumSet;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -96,23 +102,43 @@ public class AuthorizationServerConfiguration {
                 .build();
     }
 
-    private static final Map<String, Set<Authority>> SCOPE_TO_AUTHORITIES = Map.of(
-            Authority.MEMBERS_SCOPE, EnumSet.of(Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE, Authority.MEMBERS_PERMISSIONS),
-            Authority.EVENTS_SCOPE, EnumSet.of(Authority.EVENTS_READ, Authority.EVENTS_MANAGE),
-            Authority.CALENDAR_SCOPE, EnumSet.of(Authority.CALENDAR_MANAGE)
-    );
+    private static Set<String> effectiveScopes(Set<String> authorizedScopes) {
+        Set<String> effective = new LinkedHashSet<>(authorizedScopes);
+        if (effective.remove(AuthorizationServerScopes.FRONTEND_SCOPE)) {
+            effective.addAll(Authority.knownScopes());
+        }
+        return effective;
+    }
+
+    private static Set<String> withApiAudience(Object currentAudience) {
+        Set<String> audience = new LinkedHashSet<>();
+        if (currentAudience instanceof Collection<?> values) {
+            values.forEach(value -> audience.add(String.valueOf(value)));
+        }
+        audience.add(KlabisApiAudience.API_AUDIENCE);
+        return audience;
+    }
+
+    private static final Map<String, Set<String>> GLOBAL_AUTHORITIES_BY_SCOPE = Authority.grantableOverAll().stream()
+            .collect(Collectors.groupingBy(Authority::scope,
+                    Collectors.mapping(Authority::getValue, Collectors.toUnmodifiableSet())));
 
     @Bean
     public OAuth2TokenCustomizer<JwtEncodingContext> jwtCustomizer() {
         return context -> {
             if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
+                Set<String> effectiveScopes = effectiveScopes(context.getAuthorizedScopes());
+                if (!effectiveScopes.isEmpty()) {
+                    context.getClaims().claim(OAuth2ParameterNames.SCOPE, effectiveScopes);
+                }
+                if (!Collections.disjoint(effectiveScopes, Authority.knownScopes())) {
+                    context.getClaims().claims(claims -> claims.put(JwtClaimNames.AUD, withApiAudience(claims.get(JwtClaimNames.AUD))));
+                }
                 // For client_credentials grant, expand scopes to fine-grained authorities
                 // so that API endpoints using @PreAuthorize("hasAuthority('MEMBERS:READ')") work correctly
                 if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(context.getAuthorizationGrantType())) {
-                    var authorizedScopes = context.getAuthorizedScopes();
-                    var authorities = authorizedScopes.stream()
-                            .flatMap(scope -> SCOPE_TO_AUTHORITIES.getOrDefault(scope, Set.of()).stream())
-                            .map(Authority::getValue)
+                    var authorities = effectiveScopes.stream()
+                            .flatMap(scope -> GLOBAL_AUTHORITIES_BY_SCOPE.getOrDefault(scope, Set.of()).stream())
                             .collect(Collectors.toCollection(HashSet::new));
                     context.getClaims().claim(KlabisOAuth2ClaimNames.CLAIM_AUTHORITIES, authorities);
                 }

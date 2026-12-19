@@ -8,7 +8,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -181,5 +186,33 @@ class AuthorityTest {
     void shouldAllowRegisterMemberInBothGrantForms() {
         assertThat(Authority.assignableAuthorities()).contains(Authority.EVENTS_REGISTER_MEMBER);
         assertThat(Authority.holdableOverTargets()).contains(Authority.EVENTS_REGISTER_MEMBER);
+    }
+
+    @Test
+    @DisplayName("every authority has a scope equal to its prefix")
+    void shouldDeriveScopeFromPrefix() {
+        for (Authority authority : Authority.values()) {
+            assertThat(authority.scope()).isEqualTo(authority.getValue().substring(0, authority.getValue().indexOf(':')));
+        }
+    }
+
+    @Test
+    @DisplayName("known scopes are exactly the *_SCOPE constants")
+    void shouldKnowScopesMatchingScopeConstants() {
+        Set<String> constants = Arrays.stream(Authority.class.getFields())
+                .filter(f -> Modifier.isStatic(f.getModifiers()) && f.getName().endsWith("_SCOPE"))
+                .map(AuthorityTest::constantValue)
+                .collect(Collectors.toSet());
+
+        assertThat(Authority.knownScopes()).isEqualTo(constants);
+        assertThat(Authority.knownScopes()).contains("TAGS", "NOTIFICATIONS");
+    }
+
+    private static String constantValue(Field field) {
+        try {
+            return (String) field.get(null);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

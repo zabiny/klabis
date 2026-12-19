@@ -1,3 +1,5 @@
+# PostgreSQL configuration
+# Currently not used - only H2 DB is available at this moment. This profile is prepared for future migration to PostgreSQL.
 spring:
   datasource:
     url: ${KLABIS_DB_URL:jdbc:postgresql://localhost:5432/klabis}

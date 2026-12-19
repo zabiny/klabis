@@ -140,13 +140,11 @@ class LocalDevRefreshTokenFlowTest {
     }
 
     @Test
-    @DisplayName("should register klabis-web-local with SYNC scope allowed (sync endpoints must be reachable from the SPA on localhost)")
-    void shouldRegisterLocalDevClientWithSyncScope() {
+    @DisplayName("should register klabis-web-local with OIDC scopes and the frontend scope only")
+    void shouldRegisterLocalDevClientWithFrontendScope() {
         RegisteredClient client = registeredClientRepository.findByClientId(LOCAL_CLIENT_ID);
 
         assertThat(client).isNotNull();
-        assertThat(client.getScopes())
-                .as("klabis-web-local client must allow the SYNC scope so the SPA on localhost:3000 can call /api/.../sync endpoints")
-                .contains("SYNC");
+        assertThat(client.getScopes()).containsExactlyInAnyOrder("openid", "profile", "email", "FE");
     }
 }

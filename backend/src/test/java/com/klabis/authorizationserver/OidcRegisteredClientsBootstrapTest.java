@@ -1,5 +1,7 @@
 package com.klabis.authorizationserver;
 
+import com.klabis.common.users.Authority;
+import java.util.stream.Stream;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.bootstrap.BootstrapDataLoader;
@@ -69,14 +71,25 @@ class OidcRegisteredClientsBootstrapTest {
     }
 
     @Test
-    @DisplayName("should register klabis-web with SYNC scope allowed (sync endpoints must be reachable from the SPA)")
-    void shouldRegisterKlabisWebWithSyncScope() {
+    @DisplayName("should register klabis-web with OIDC scopes and the frontend scope only")
+    void shouldRegisterKlabisWebWithFrontendScope() {
         RegisteredClient client = registeredClientRepository.findByClientId(CLIENT_ID);
 
-        assertThat(client).as("OAuth2 client '%s' should be registered", CLIENT_ID).isNotNull();
-        assertThat(client.getScopes())
-                .as("klabis-web client must allow the SYNC scope so the SPA can call /api/.../sync endpoints")
-                .contains("SYNC");
+        assertThat(client).isNotNull();
+        assertThat(client.getScopes()).containsExactlyInAnyOrder("openid", "profile", "email", "FE");
+    }
+
+    @Test
+    @DisplayName("should register apispec with OIDC and all known scopes, without client_credentials grant")
+    void shouldRegisterApispecWithoutClientCredentials() {
+        RegisteredClient client = registeredClientRepository.findByClientId("apispec");
+
+        assertThat(client).isNotNull();
+        assertThat(client.getScopes()).containsExactlyInAnyOrderElementsOf(
+                Stream.concat(Stream.of("openid", "profile", "email"),
+                        Authority.knownScopes().stream()).toList());
+        assertThat(client.getAuthorizationGrantTypes())
+                .containsExactlyInAnyOrder(AuthorizationGrantType.AUTHORIZATION_CODE, AuthorizationGrantType.REFRESH_TOKEN);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.klabis.common.authorization;
 
+import com.klabis.common.security.KlabisApiAudience;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.security.JwtKeysConfiguration;
@@ -67,6 +68,7 @@ class PermissionChangesTakeEffectIntegrationTest {
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(issuer)
                 .subject(username)
+                .audience(List.of(KlabisApiAudience.API_AUDIENCE))
                 .claim("user_id", userId.toString())
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(3600));
