@@ -42,7 +42,7 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 7. Integration checks
 
-- [ ] 7.1 E2E scenario (e2e-tester): manager sets capacity 1 with 1 substitute, three members request transport, the registrations list shows seat, substitute and no capacity, the first member unticks and the substitute gets a seat; verify `npm run test:e2e` for the new feature passes against `./runLocalEnvironment.sh`
+- [x] 7.1 E2E scenario (e2e-tester): manager sets capacity 1 with 1 substitute, three members request transport, the registrations list shows seat, substitute and no capacity, the first member unticks and the substitute gets a seat; verify `npm run test:e2e` for the new feature passes against `./runLocalEnvironment.sh`
 - [ ] 7.2 Full backend suite (final verification with skipped-module optimisation off) and frontend `npm run lint` + `npm run build` pass
 - [ ] 7.3 `openspec validate auta-01-transport-modes-bus --strict` passes and the implementation is checked against the specs (`openspec-verify-change`)
 
