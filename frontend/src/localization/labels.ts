@@ -1287,6 +1287,11 @@ export const labels = {
             siChipInvalidFormat: 'Zadejte 4–8 číslic',
             category: 'Kategorie',
             categoryRequired: 'Vyberte kategorii',
+            transportHint: {
+                PLACE: (freePlaces: number) => `${czechPlural(freePlaces, 'Volné místo', 'Volná místa', 'Volných míst')}: ${freePlaces}`,
+                SUBSTITUTE: 'Kapacita je naplněna, budete náhradník',
+                NONE: 'již není kapacita pro dopravu',
+            },
             savedWithTemplate: (what: string) => `${what} — úspěšně uloženo`,
             selectCategoryPlaceholder: 'Vyberte možnost',
             deadlinePrefix: (date: string) => `Přihlášky do ${date}`,

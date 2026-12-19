@@ -1,6 +1,7 @@
 package com.klabis.events.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
 import java.time.Instant;
@@ -38,11 +39,13 @@ final class CapacityAllocation {
             .thenComparing(Entry::registeredAt)
             .thenComparing(Entry::registrationId);
 
-    private static final CapacityAllocation EMPTY = new CapacityAllocation(new LinkedHashMap<>());
+    private static final CapacityAllocation EMPTY = new CapacityAllocation(null, new LinkedHashMap<>());
 
+    private final @Nullable Capacity capacity;
     private final Map<UUID, AllocationStatus> statuses;
 
-    private CapacityAllocation(Map<UUID, AllocationStatus> statuses) {
+    private CapacityAllocation(@Nullable Capacity capacity, Map<UUID, AllocationStatus> statuses) {
+        this.capacity = capacity;
         this.statuses = statuses;
     }
 
@@ -57,7 +60,7 @@ final class CapacityAllocation {
         for (int position = 0; position < ordered.size(); position++) {
             statuses.put(ordered.get(position).registrationId(), statusAt(capacity, position));
         }
-        return new CapacityAllocation(statuses);
+        return new CapacityAllocation(capacity, statuses);
     }
 
     private static AllocationStatus statusAt(Capacity capacity, int position) {
@@ -80,6 +83,18 @@ final class CapacityAllocation {
 
     Optional<AllocationStatus> statusOf(UUID registrationId) {
         return Optional.ofNullable(statuses.get(registrationId));
+    }
+
+    /**
+     * What a member would get by asking now, as if the request were appended at the end of the order.
+     * Empty when there is nothing to tell: an empty allocation or an unlimited capacity.
+     */
+    Optional<ServiceHint> prospectiveHint() {
+        if (!(capacity instanceof Capacity.Limited limited)) {
+            return Optional.empty();
+        }
+        int freePlaces = Math.max(0, limited.places() - placesTaken());
+        return Optional.of(new ServiceHint(freePlaces, statusAt(limited, statuses.size())));
     }
 
     /**

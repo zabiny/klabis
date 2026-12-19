@@ -59,6 +59,22 @@ class RegistrationDtoMapper {
                 .orElse(null);
     }
 
+    /**
+     * Present for a not excused registration that has no transport request yet (a not-yet-existing registration
+     * counts as such) while the bus has a limited capacity.
+     */
+    static ServiceHintDto transportHint(EventRegistration registration, TransportSeating seating) {
+        if (registration != null && (registration.isExcused() || registration.transportRequest().isPresent())) {
+            return null;
+        }
+        return seating.prospectiveHint()
+                .map(hint -> ServiceHintDtoBuilder.builder()
+                        .freePlaces(hint.freePlaces())
+                        .status(AllocationStatus.valueOf(hint.status().name()))
+                        .build())
+                .orElse(null);
+    }
+
     static Boolean wantsSharedAccommodation(EventRegistration registration, Event event) {
         return event.isSharedAccommodationEnabled() ? registration.wantsSharedAccommodation() : null;
     }

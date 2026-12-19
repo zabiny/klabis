@@ -31,6 +31,14 @@ public final class TransportSeating {
         return bus.statusOf(registrationId);
     }
 
+    /**
+     * What a member without a transport request would get by asking now. Empty without a bus or without a
+     * limited capacity.
+     */
+    public Optional<ServiceHint> prospectiveHint() {
+        return bus.prospectiveHint();
+    }
+
     public int placesTaken() {
         return bus.placesTaken();
     }

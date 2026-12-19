@@ -27,8 +27,8 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 4. Prospective seat status in the registration form
 
-- [ ] 4.1 Backend: new-registration representation and an existing registration without a transport request carry `transportHint` (`ServiceHintDto`: `freePlaces`, prospective `status`) (request appended at the end of the order); verify with `EventRegistrationControllerTest` for free places, substitute and no-capacity cases
-- [ ] 4.2 Frontend: registration and edit dialog show the remaining seats or "budete náhradník" / "již není kapacita pro dopravu" under the transport tick box, which stays enabled; verify with Vitest tests of `EventRegistrationDialog`
+- [x] 4.1 Backend: new-registration representation and an existing registration without a transport request carry `transportHint` (`ServiceHintDto`: `freePlaces`, prospective `status`) (request appended at the end of the order); verify with `EventRegistrationControllerTest` for free places, substitute and no-capacity cases
+- [x] 4.2 Frontend: registration and edit dialog show the remaining seats or "budete náhradník" / "již není kapacita pro dopravu" under the transport tick box, which stays enabled; verify with Vitest tests of `EventRegistrationDialog`
 
 ## 5. Count summary with capacity
 

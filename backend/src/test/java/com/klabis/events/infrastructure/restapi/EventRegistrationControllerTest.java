@@ -2785,6 +2785,86 @@ class EventRegistrationControllerTest {
                     .andExpect(jsonPath("$.transportStatus").doesNotExist());
         }
 
+        private org.springframework.test.web.servlet.ResultActions newRegistrationOf(Event event, MemberId member) throws Exception {
+            UUID eventId = UUID.randomUUID();
+            stubMembers(event, eventId);
+            return mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, member.uuid())
+                    .param("newRegistration", "true")
+                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
+        }
+
+        @Test
+        @DisplayName("new registration shows the free places")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void newRegistrationHintsFreePlaces() throws Exception {
+            newRegistrationOf(eventWith(Capacity.limited(6, Substitutes.limited(1))), new MemberId(UUID.randomUUID()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint.freePlaces").value(2))
+                    .andExpect(jsonPath("$.transportHint.status").value("PLACE"));
+        }
+
+        @Test
+        @DisplayName("new registration announces a substitute position when the places are used up")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void newRegistrationHintsSubstitute() throws Exception {
+            newRegistrationOf(eventWith(Capacity.limited(2, Substitutes.limited(3))), new MemberId(UUID.randomUUID()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint.freePlaces").value(0))
+                    .andExpect(jsonPath("$.transportHint.status").value("SUBSTITUTE"));
+        }
+
+        @Test
+        @DisplayName("new registration announces no capacity when places and substitutes are used up")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void newRegistrationHintsNone() throws Exception {
+            newRegistrationOf(eventWith(Capacity.limited(2, Substitutes.limited(1))), new MemberId(UUID.randomUUID()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint.freePlaces").value(0))
+                    .andExpect(jsonPath("$.transportHint.status").value("NONE"));
+        }
+
+        @Test
+        @DisplayName("new registration has no hint without a capacity")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void newRegistrationHasNoHintWithoutCapacity() throws Exception {
+            newRegistrationOf(eventWith(Capacity.unlimited()), new MemberId(UUID.randomUUID()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("registration without a transport request shows the prospective status")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void detailWithoutRequestHintsProspectiveStatus() throws Exception {
+            detailOf(eventWith(Capacity.limited(6, Substitutes.limited(1))), withoutRequest)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint.freePlaces").value(2))
+                    .andExpect(jsonPath("$.transportHint.status").value("PLACE"));
+            detailOf(eventWith(Capacity.limited(2, Substitutes.limited(3))), withoutRequest)
+                    .andExpect(jsonPath("$.transportHint.status").value("SUBSTITUTE"));
+        }
+
+        @Test
+        @DisplayName("registration without a transport request has no hint without a capacity")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void detailWithoutRequestHasNoHintWithoutCapacity() throws Exception {
+            detailOf(eventWith(Capacity.unlimited()), withoutRequest)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("registration with a transport request or an excused one has no hint")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void detailWithRequestOrExcusedHasNoHint() throws Exception {
+            Event event = eventWith(Capacity.limited(6, Substitutes.limited(1)));
+
+            detailOf(event, first).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint").doesNotExist());
+            detailOf(event, excused).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint").doesNotExist());
+        }
+
         @Test
         @DisplayName("registrations list shows the status of every member in the transport order")
         @WithKlabisMockUser(memberId = MEMBER_1_ID)

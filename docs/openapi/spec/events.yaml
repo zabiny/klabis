@@ -2439,6 +2439,23 @@ components:
         requests against the capacity: PLACE (has a place), SUBSTITUTE (waits within the substitutes) or NONE
         (no capacity left).
 
+    ServiceHintDto:
+      type: object
+      description: |
+        What a member would get by asking for a shared service (transport, later accommodation) now, as if the
+        request were appended at the end of the order. Present only while the service has a limited capacity.
+      properties:
+        freePlaces:
+          type: integer
+          description: Places still free; 0 when the capacity is used up.
+          x-klabis-halforms-access: READ_ONLY
+        status:
+          allOf:
+            - $ref: '#/components/schemas/AllocationStatus'
+          description: Status the request would get.
+          x-klabis-halforms-access: READ_ONLY
+      required: [freePlaces, status]
+
     EventSummaryDto:
       type: object
       description: |
@@ -3347,6 +3364,14 @@ components:
           description: |
             Seat status of the member's transport request. Present only when the event has a bus with a
             limited capacity and the registration has a transport request that is not excused.
+        transportHint:
+          allOf:
+            - $ref: '#/components/schemas/ServiceHintDto'
+          description: |
+            What asking for transport now would give the member (free places and prospective status), as if
+            the request were appended at the end of the order. Present for a new registration and for an
+            existing, not excused registration without a transport request, only when the event has a bus with
+            a limited capacity.
         wantsSharedAccommodation:
           type: boolean
           description: |

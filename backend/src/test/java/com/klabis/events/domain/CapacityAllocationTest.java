@@ -132,4 +132,48 @@ class CapacityAllocationTest {
         assertThatThrownBy(() -> new CapacityAllocation.Entry(LOW_ID, null, () -> T0)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new CapacityAllocation.Entry(LOW_ID, T0, null)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("hints the free places and a place while the capacity is not used up")
+    void hintsFreePlaces() {
+        CapacityAllocation allocation = CapacityAllocation.of(
+                Capacity.limited(3, Substitutes.limited(1)), List.of(entryAt(UUID.randomUUID(), 1)));
+
+        assertThat(allocation.prospectiveHint()).contains(new ServiceHint(2, AllocationStatus.PLACE));
+    }
+
+    @Test
+    @DisplayName("hints a substitute position when the places are used up and substitutes remain")
+    void hintsSubstitute() {
+        CapacityAllocation allocation = CapacityAllocation.of(
+                Capacity.limited(1, Substitutes.limited(2)), List.of(entryAt(UUID.randomUUID(), 1), entryAt(UUID.randomUUID(), 2)));
+
+        assertThat(allocation.prospectiveHint()).contains(new ServiceHint(0, AllocationStatus.SUBSTITUTE));
+    }
+
+    @Test
+    @DisplayName("hints no capacity when places and substitutes are used up")
+    void hintsNone() {
+        CapacityAllocation allocation = CapacityAllocation.of(
+                Capacity.limited(1, Substitutes.limited(1)), List.of(entryAt(UUID.randomUUID(), 1), entryAt(UUID.randomUUID(), 2)));
+
+        assertThat(allocation.prospectiveHint()).contains(new ServiceHint(0, AllocationStatus.NONE));
+    }
+
+    @Test
+    @DisplayName("hints a substitute position forever with unlimited substitutes")
+    void hintsSubstituteWithUnlimitedSubstitutes() {
+        CapacityAllocation allocation = CapacityAllocation.of(
+                Capacity.limited(1, Substitutes.unlimited()),
+                List.of(entryAt(UUID.randomUUID(), 1), entryAt(UUID.randomUUID(), 2), entryAt(UUID.randomUUID(), 3)));
+
+        assertThat(allocation.prospectiveHint()).contains(new ServiceHint(0, AllocationStatus.SUBSTITUTE));
+    }
+
+    @Test
+    @DisplayName("has no hint without a capacity limit or without an allocation")
+    void hintsNothingWithoutLimit() {
+        assertThat(CapacityAllocation.of(Capacity.unlimited(), List.of(entryAt(UUID.randomUUID(), 1))).prospectiveHint()).isEmpty();
+        assertThat(CapacityAllocation.empty().prospectiveHint()).isEmpty();
+    }
 }

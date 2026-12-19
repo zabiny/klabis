@@ -57,6 +57,7 @@ export const EventRegistrationDialog = ({
     const categoryProp = template?.properties.find(prop => prop.name === 'categoryId');
     const {options: categoryOptions, isLoading: categoryOptionsLoading} = useHalFormOptions(categoryProp?.options);
     const showCategoryField = categoryProp !== undefined && (categoryOptionsLoading || categoryOptions.length > 0);
+    const transportHint = prefillData?.transportHint;
     const showTransportCheckbox = transportProp !== undefined && transportModeHasBus(eventContext?.transportMode);
     const showAccommodationCheckbox = accommodationProp !== undefined && eventContext?.sharedAccommodationEnabled === true;
 
@@ -190,7 +191,12 @@ export const EventRegistrationDialog = ({
             {showCategoryField && helpers.renderField('categoryId')}
             {(showTransportCheckbox || showAccommodationCheckbox) && (
                 <div className="flex flex-col gap-3">
-                    {showTransportCheckbox && helpers.renderField('transportChoice')}
+                    {showTransportCheckbox && (
+                        <div>
+                            {helpers.renderField('transportChoice')}
+                            {transportHint && <TransportHint hint={transportHint}/>}
+                        </div>
+                    )}
                     {showAccommodationCheckbox && helpers.renderField('wantsSharedAccommodation')}
                 </div>
             )}
@@ -349,6 +355,13 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
             </div>
         </div>
     );
+}
+
+function TransportHint({hint}: {hint: NonNullable<RegistrationDialogData['prefillData']>['transportHint']}) {
+    if (!hint) return null;
+    const hints = labels.events.registrationModal.transportHint;
+    const text = hint.status === 'PLACE' ? hints.PLACE(hint.freePlaces) : hints[hint.status];
+    return <p data-testid="transport-hint" className="mt-1 text-sm text-text-secondary">{text}</p>;
 }
 
 function MissingInOrisNotice() {

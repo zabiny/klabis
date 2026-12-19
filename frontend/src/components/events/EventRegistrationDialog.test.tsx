@@ -285,6 +285,40 @@ describe('EventRegistrationDialog', () => {
         expect(screen.queryByRole('checkbox', {name: labels.fields.wantsSharedAccommodation})).not.toBeInTheDocument();
     });
 
+    describe('transport seat hint', () => {
+        it.each([
+            [{freePlaces: 3, status: 'PLACE'}, 'Volná místa: 3'],
+            [{freePlaces: 1, status: 'PLACE'}, 'Volné místo: 1'],
+            [{freePlaces: 0, status: 'SUBSTITUTE'}, 'Kapacita je naplněna, budete náhradník'],
+            [{freePlaces: 0, status: 'NONE'}, 'již není kapacita pro dopravu'],
+        ])('shows %j under the tick box and keeps it enabled', async (transportHint, text) => {
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData({transportHint})) : jsonOk(eventData()));
+            renderDialog();
+
+            await screen.findByLabelText(/SI čip/);
+            expect(screen.getByTestId('transport-hint')).toHaveTextContent(text);
+            expect(screen.getByRole('checkbox', {name: labels.fields.transportChoice})).toBeEnabled();
+        });
+
+        it('shows the hint in the edit dialog', async () => {
+            mockRoutes((url) => url === EDIT_URL
+                ? jsonOk(editInitialData({transportChoice: 'NONE', transportHint: {freePlaces: 2, status: 'PLACE'}}))
+                : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await screen.findByLabelText(/SI čip/);
+            expect(screen.getByTestId('transport-hint')).toHaveTextContent('Volná místa: 2');
+        });
+
+        it('shows no hint when transportHint is absent', async () => {
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData()));
+            renderDialog();
+
+            await screen.findByLabelText(/SI čip/);
+            expect(screen.queryByTestId('transport-hint')).not.toBeInTheDocument();
+        });
+    });
+
     it('hides only the shared-service checkbox whose offer is disabled', async () => {
         mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData({
             sharedAccommodationEnabled: false,

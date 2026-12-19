@@ -241,6 +241,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                     .siCardNumber(memberDto.chipNumber())
                     .category(null)
                     .registeredAt(null)
+                    .transportHint(RegistrationDtoMapper.transportHint(null, registrationDefaults.event().transportSeating()))
                     .build();
             HalResponseContext.setDomain(new RegistrationView(registrationDefaults.event(), targetMember, true));
             return ResponseEntity.ok(defaults);
@@ -301,6 +302,7 @@ class EventRegistrationController implements EventRegistrationsApi {
     }
 
     private RegistrationDto toRegistrationDto(EventRegistration registration, Event event, MemberDto member) {
+        TransportSeating seating = event.transportSeating();
         return RegistrationDtoBuilder.builder()
                 .firstName(member.firstName())
                 .lastName(member.lastName())
@@ -313,7 +315,8 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .excuseReason(RegistrationDtoMapper.excuseReasonOrNull(registration))
                 .eventId(event.getId().value())
                 .transportChoice(RegistrationDtoMapper.transportChoice(registration, event))
-                .transportStatus(RegistrationDtoMapper.transportStatus(registration, event, event.transportSeating()))
+                .transportStatus(RegistrationDtoMapper.transportStatus(registration, event, seating))
+                .transportHint(RegistrationDtoMapper.transportHint(registration, seating))
                 .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
