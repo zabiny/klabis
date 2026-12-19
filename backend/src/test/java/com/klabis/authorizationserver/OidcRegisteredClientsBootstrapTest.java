@@ -11,6 +11,8 @@ import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.test.context.ActiveProfiles;
@@ -25,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = {
         "klabis.bootstrap.admin.username=admin",
         "klabis.bootstrap.admin.password=admin123",
-        "klabis.oauth2.client.secret=test-secret-123"
+        "klabis.oauth2.client.secret=test-secret-123",
+        "klabis.oauth2.client.grafana-secret=grafana-secret-123"
 })
 @DisplayName("OIDC Registered Clients Bootstrap")
 @CleanupTestData
@@ -74,5 +77,20 @@ class OidcRegisteredClientsBootstrapTest {
         assertThat(client.getScopes())
                 .as("klabis-web client must allow the SYNC scope so the SPA can call /api/.../sync endpoints")
                 .contains("SYNC");
+    }
+
+    @Test
+    @DisplayName("should register confidential grafana client limited to OIDC scopes when its secret is configured")
+    void shouldRegisterGrafanaClient() {
+        RegisteredClient client = registeredClientRepository.findByClientId("grafana");
+
+        assertThat(client).as("grafana client should be registered when its secret is set").isNotNull();
+        assertThat(client.getClientAuthenticationMethods()).containsExactly(ClientAuthenticationMethod.CLIENT_SECRET_BASIC);
+        assertThat(client.getAuthorizationGrantTypes())
+                .containsExactlyInAnyOrder(AuthorizationGrantType.AUTHORIZATION_CODE, AuthorizationGrantType.REFRESH_TOKEN);
+        assertThat(client.getScopes()).containsExactlyInAnyOrder("openid", "profile", "email");
+        assertThat(client.getRedirectUris()).containsExactlyInAnyOrder(
+                "http://localhost:9030/login/generic_oauth",
+                "http://localhost:9031/login/generic_oauth");
     }
 }

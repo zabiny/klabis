@@ -26,6 +26,8 @@ import java.util.stream.Collectors;
 
 @Component
 class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
+    static final String GRAFANA_CLIENT_ID = "grafana";
+
     private final RegisteredClientRepository registeredClientRepository;
     private final OAuth2ClientProperties clientProperties;
     private static final Logger LOG = LoggerFactory.getLogger(OidcRegisteredClientsBootstrap.class);
@@ -47,6 +49,9 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
             return true;
         }
         if (isLocalDevProfileActive() && registeredClientRepository.findByClientId(clientProperties.getLocalId()) == null) {
+            return true;
+        }
+        if (isGrafanaClientConfigured() && registeredClientRepository.findByClientId(GRAFANA_CLIENT_ID) == null) {
             return true;
         }
         return false;
@@ -76,6 +81,15 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
             warnIfNotLocalhost();
             createLocalDevConfidentialClient();
         }
+
+        if (isGrafanaClientConfigured() && registeredClientRepository.findByClientId(GRAFANA_CLIENT_ID) == null) {
+            createGrafanaClient();
+        }
+    }
+
+    // Registered only where a secret is configured, so environments without the monitoring Grafana get no extra client.
+    private boolean isGrafanaClientConfigured() {
+        return StringUtils.isNotBlank(clientProperties.getGrafanaSecret());
     }
 
     private boolean isLocalDevProfileActive() {
@@ -200,6 +214,34 @@ class OidcRegisteredClientsBootstrap implements BootstrapDataInitializer {
         registeredClientRepository.save(c);
 
         LOG.info("Created local-dev confidential OAuth2 client with PKCE and refresh token: {}", clientId);
+    }
+
+    private void createGrafanaClient() {
+        Set<String> redirectUris = Arrays.stream(clientProperties.getGrafanaRedirectUris().split(","))
+                .map(String::trim)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toSet());
+
+        RegisteredClient c = RegisteredClient.withId(GRAFANA_CLIENT_ID + "-id")
+                .clientId(GRAFANA_CLIENT_ID)
+                .clientSecret(passwordEncoder.encode(clientProperties.getGrafanaSecret()))
+                .clientName("Grafana (monitoring)")
+                .clientAuthenticationMethods(items -> items.add(ClientAuthenticationMethod.CLIENT_SECRET_BASIC))
+                .authorizationGrantTypes(items -> {
+                    items.add(AuthorizationGrantType.AUTHORIZATION_CODE);
+                    items.add(AuthorizationGrantType.REFRESH_TOKEN);
+                })
+                .redirectUris(items -> items.addAll(redirectUris))
+                .scopes(items -> items.addAll(List.of("openid", "profile", "email")))
+                .clientSettings(ClientSettings.builder()
+                        .requireProofKey(true)
+                        .build())
+                .tokenSettings(DEFAULT_TOKEN_SETTINGS)
+                .build();
+
+        registeredClientRepository.save(c);
+
+        LOG.info("Created Grafana OAuth2 client: {}", GRAFANA_CLIENT_ID);
     }
 
 }
