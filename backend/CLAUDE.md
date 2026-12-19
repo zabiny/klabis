@@ -98,9 +98,9 @@ Feature-based profiles (composable independently):
 - **email** — real email sending (without it emails are only logged)
 - **metrics** — custom Klabis metrics, export of traces and logs over OTLP, and the proxy for browser telemetry (Faro)
 - **oris** — ORIS integration; demo data from `example-data` stands down while it is active
-- **test** — integration tests: isolated H2 database, minimal bootstrap data and OAuth2 client `test` with `client_credentials` flow)
+- **test** — integration tests: isolated H2 database, minimal bootstrap data and OAuth2 client `test` with `client_credentials` flow
 - **test-bootstrap** — tests that also need the demo data
-- **local-dev** — local machines only: confidential OAuth2 client for silent token renewal from `http://localhost:3000` **Never in a deployed environment.**
+- **local-dev** — local machines only: confidential OAuth2 client for silent token renewal from `http://localhost:3000` and machine client `test` (secret `heslo`, `client_credentials`, any Klabis scope). **Never in a deployed environment.**
 - **example-data** — seeds demo data (members incl. ZBM9000/ZBM9500, training groups, events, fee types)
 - **time-travel** — test environments only: a system administrator can move the application time forward by a day. **Never in production.** The first "+1 den" dumps the database to an H2 script file; "Reset" restores it (sign-ins are kept) and returns to real time. H2 only, and it cannot be combined with `oris` (startup guard). See ADR-019 and OpenSpec change `tm-04-time-travel-reset`.
 

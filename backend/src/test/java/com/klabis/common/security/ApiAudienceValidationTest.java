@@ -63,6 +63,15 @@ class ApiAudienceValidationTest {
     }
 
     @Test
+    @DisplayName("token without any audience is rejected with 401 Unauthorized")
+    void rejectsTokenWithoutAudience() throws Exception {
+        mockMvc.perform(get(ENDPOINT)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenWithAudience())
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("token with klabis-api audience is accepted")
     void acceptsTokenForApiAudience() throws Exception {
         mockMvc.perform(get(ENDPOINT)
@@ -76,15 +85,16 @@ class ApiAudienceValidationTest {
         String username = "ZBM" + UUID.randomUUID().toString().substring(0, 4);
         UUID id = userService.createActiveUser(username, "{noop}unused", Set.of(Authority.GROUPS_TRAINING)).uuid();
         Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
                 .issuer(issuer)
                 .subject(username)
-                .audience(List.of(audience))
                 .claim("user_id", id.toString())
                 .issuedAt(now)
-                .expiresAt(now.plusSeconds(3600))
-                .build();
+                .expiresAt(now.plusSeconds(3600));
+        if (audience.length > 0) {
+            builder.audience(List.of(audience));
+        }
         return jwtEncoder.encode(JwtEncoderParameters.from(
-                JwsHeader.with(SignatureAlgorithm.RS256).build(), claims)).getTokenValue();
+                JwsHeader.with(SignatureAlgorithm.RS256).build(), builder.build())).getTokenValue();
     }
 }

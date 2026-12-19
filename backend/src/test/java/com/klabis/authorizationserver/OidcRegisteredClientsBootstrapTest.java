@@ -1,5 +1,7 @@
 package com.klabis.authorizationserver;
 
+import com.klabis.common.users.Authority;
+import java.util.stream.Stream;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.bootstrap.BootstrapDataLoader;
@@ -84,8 +86,8 @@ class OidcRegisteredClientsBootstrapTest {
 
         assertThat(client).isNotNull();
         assertThat(client.getScopes()).containsExactlyInAnyOrderElementsOf(
-                java.util.stream.Stream.concat(java.util.stream.Stream.of("openid", "profile", "email"),
-                        com.klabis.common.users.Authority.knownScopes().stream()).toList());
+                Stream.concat(Stream.of("openid", "profile", "email"),
+                        Authority.knownScopes().stream()).toList());
         assertThat(client.getAuthorizationGrantTypes())
                 .containsExactlyInAnyOrder(AuthorizationGrantType.AUTHORIZATION_CODE, AuthorizationGrantType.REFRESH_TOKEN);
     }

@@ -68,6 +68,7 @@ public class JwtKeysConfiguration {
 
     /**
      * Issuer-only decoder, default for the authorization-server chain (UserInfo accepts tokens of any client).
+     * It is deliberately without audience check: the API filter chain must inject {@code apiJwtDecoder} explicitly.
      */
     @Bean
     @Primary

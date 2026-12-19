@@ -81,6 +81,7 @@ class AccessTokenAudienceFlowTest {
         Map<String, Object> tokens = authorizationCodeFlow("klabis-web-local", LOCAL_SECRET, WEB_REDIRECT_URI, "openid profile FE");
 
         assertExpandedFrontendToken(jwtDecoder.decode((String) tokens.get("access_token")));
+        assertThat(((String) tokens.get("scope")).split(" ")).contains("FE").doesNotContain(Authority.knownScopes().toArray(String[]::new));
 
         String refreshed = mockMvc.perform(post("/oauth2/token")
                         .param("grant_type", "refresh_token")

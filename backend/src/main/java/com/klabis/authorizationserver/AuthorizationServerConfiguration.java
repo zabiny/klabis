@@ -43,6 +43,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -109,19 +110,18 @@ public class AuthorizationServerConfiguration {
         return effective;
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<String> withApiAudience(Object currentAudience) {
-        List<String> audience = new ArrayList<>();
+    private static Set<String> withApiAudience(Object currentAudience) {
+        Set<String> audience = new LinkedHashSet<>();
         if (currentAudience instanceof Collection<?> values) {
-            audience.addAll((Collection<String>) values);
-        } else if (currentAudience instanceof String value) {
-            audience.add(value);
+            values.forEach(value -> audience.add(String.valueOf(value)));
         }
-        if (!audience.contains(KlabisApiAudience.API_AUDIENCE)) {
-            audience.add(KlabisApiAudience.API_AUDIENCE);
-        }
+        audience.add(KlabisApiAudience.API_AUDIENCE);
         return audience;
     }
+
+    private static final Map<String, Set<String>> GLOBAL_AUTHORITIES_BY_SCOPE = Authority.grantableOverAll().stream()
+            .collect(Collectors.groupingBy(Authority::scope,
+                    Collectors.mapping(Authority::getValue, Collectors.toUnmodifiableSet())));
 
     @Bean
     public OAuth2TokenCustomizer<JwtEncodingContext> jwtCustomizer() {
@@ -138,8 +138,7 @@ public class AuthorizationServerConfiguration {
                 // so that API endpoints using @PreAuthorize("hasAuthority('MEMBERS:READ')") work correctly
                 if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(context.getAuthorizationGrantType())) {
                     var authorities = effectiveScopes.stream()
-                            .flatMap(scope -> Authority.grantableOverAll().stream().filter(a -> a.scope().equals(scope)))
-                            .map(Authority::getValue)
+                            .flatMap(scope -> GLOBAL_AUTHORITIES_BY_SCOPE.getOrDefault(scope, Set.of()).stream())
                             .collect(Collectors.toCollection(HashSet::new));
                     context.getClaims().claim(KlabisOAuth2ClaimNames.CLAIM_AUTHORITIES, authorities);
                 }

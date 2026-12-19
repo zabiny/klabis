@@ -50,8 +50,13 @@ the request reads the same instance — one permission set per request, no reque
 
 - Access tokens of users carry **no** `authorities` claim. `KlabisJwtAuthenticationToken.getAuthorities()`
   returns the snapshot's `overAll`, so a grant or revocation applies on the next request.
-- `client_credentials` tokens (no `user_id`) keep their scope-derived authorities; the provider turns
-  them into a snapshot with no targeted grants (`AuthorizationSnapshot.ofGrantedAuthorities`).
+- `client_credentials` tokens (no `user_id`) carry `authorities` = all `Authority.grantableOverAll()` of the granted
+  scopes (scope = permission prefix, `Authority.scope()`/`knownScopes()`); the provider turns them into a
+  snapshot with no targeted grants (`AuthorizationSnapshot.ofGrantedAuthorities`). Client `test` (any Klabis
+  scope) exists only under `local-dev`/`test`.
+- The `FE` scope is expanded to `knownScopes()` in the access-token `scope` claim; tokens with a Klabis scope get
+  `aud` = `klabis-api`. The API chain uses `apiJwtDecoder` (issuer + `aud`); the authorization-server chain and
+  UserInfo use the issuer-only `@Primary jwtDecoder`.
 - Without an authenticated user (event listeners, scheduled jobs) the snapshot is empty: the evaluator
   denies. Do not authorize in listeners.
 

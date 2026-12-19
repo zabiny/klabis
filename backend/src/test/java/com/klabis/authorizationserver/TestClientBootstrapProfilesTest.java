@@ -1,5 +1,8 @@
 package com.klabis.authorizationserver;
 
+import com.klabis.common.users.Authority;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import com.klabis.common.bootstrap.OAuth2ClientProperties;
 import com.klabis.common.bootstrap.PasswordGenerator;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +24,7 @@ class TestClientBootstrapProfilesTest {
     private RegisteredClientRepository bootstrapWithProfiles(String... profiles) {
         RegisteredClientRepository repository = new InMemoryRegisteredClientRepository(
                 RegisteredClient.withId("seed").clientId("seed").clientSecret("x")
-                        .authorizationGrantType(org.springframework.security.oauth2.core.AuthorizationGrantType.CLIENT_CREDENTIALS)
+                        .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
                         .build());
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles(profiles);
@@ -43,10 +46,10 @@ class TestClientBootstrapProfilesTest {
 
         assertThat(client).isNotNull();
         assertThat(client.getAuthorizationGrantTypes())
-                .containsExactly(org.springframework.security.oauth2.core.AuthorizationGrantType.CLIENT_CREDENTIALS);
+                .containsExactly(AuthorizationGrantType.CLIENT_CREDENTIALS);
         assertThat(client.getClientAuthenticationMethods())
-                .containsExactly(org.springframework.security.oauth2.core.ClientAuthenticationMethod.CLIENT_SECRET_BASIC);
-        assertThat(client.getScopes()).containsAll(com.klabis.common.users.Authority.knownScopes())
+                .containsExactly(ClientAuthenticationMethod.CLIENT_SECRET_BASIC);
+        assertThat(client.getScopes()).containsAll(Authority.knownScopes())
                 .contains(AuthorizationServerScopes.FRONTEND_SCOPE);
         assertThat(client.getScopes()).doesNotContain("openid");
     }
