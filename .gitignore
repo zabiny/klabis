@@ -63,3 +63,4 @@ backend/.factorypath
 /docs/githubissues/build_report.py
 /docs/githubissues/issues.json
 /docs/githubissues/klabis-issues-report.html
+/tools/grafana/dashboards/claude-code.json
