@@ -17,7 +17,7 @@ Shared accommodation has a limited number of beds, but the offer is a plain yes/
 - **Accommodation capacity and substitutes.** The shared accommodation offer gets an optional capacity and an optional number of substitutes, editable while the event is DRAFT or ACTIVE. An empty value means no limit.
 - **Bed status of each member who wants accommodation.** Same rules as the bus in `auta-01-transport-modes-bus`: ordered by the time accommodation was asked for; within capacity a bed, then "náhradník", then "již není kapacita pro ubytování". Shown in the registration form before submitting, on the registration detail and in the registrations list. Never blocks a registration. Recalculated on every change; excused members are not counted.
 - **Accommodation list and count summary** take the capacity and bed status into account.
-- **Notification to the coordinator.** When the bus capacity or the accommodation capacity is reached, the event's coordinators receive a notification ("byl dosažen limit ubytování" / "byl dosažen limit dopravy"). Only coordinators are notified.
+- **Notification to the coordinator.** When the bus capacity or the accommodation capacity is reached, the event's coordinators receive a notification ("byl dosažen limit ubytování" / "byl dosažen limit dopravy"). Only coordinators are notified. See Decisions for what "reached" means per mode.
 
 ## Capabilities
 
@@ -37,9 +37,11 @@ _None._
 - **API:** `docs/openapi/spec/events.yaml` — event forms and representations, registration representations. Regenerate bundle and frontend types.
 - **Frontend:** event form, registration dialog, registrations list, accommodation list, count summary.
 
-## Open Questions
+## Decisions
 
-- Which channels the notification uses (#330 says e-mail; the notification system also offers feed and push).
-- Whether the notification fires again when the capacity drops and is reached again.
-- In "Kombinovaná" transport mode (`auta-02-carpooling`): whether "limit dopravy reached" means the bus capacity only, or the bus and all car seats.
-- Whether the accommodation list lists substitutes, and how.
+- **Notification channels:** a new notification type "Naplněná kapacita akce", push and e-mail on by default; it always appears in the feed and coordinators can switch channels off per type.
+- **When it is sent:** every time a limit becomes reached again, not only the first time.
+  - Accommodation: the last bed is taken (substitutes do not count).
+  - Transport in the "Společná" mode: the last bus seat is taken.
+  - Transport in the "Sdílená" and "Kombinovaná" modes: more members want transport than all seats offered (bus capacity plus car seats). With an unlimited bus it is never sent.
+- **Accommodation list** works like the transport list: members with a bed, then a section "Náhradníci" in order; members beyond the substitutes are not listed; the CSV marks substitutes.
