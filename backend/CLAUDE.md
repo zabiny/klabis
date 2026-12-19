@@ -39,7 +39,8 @@ See root `CLAUDE.md` Quick Start section (`./runLocalEnvironment.sh`). Additiona
 **CRITICAL — never run Gradle / test-runner in parallel tool calls.** Gradle uses a single daemon and a shared `build/` directory; concurrent invocations deadlock on cache locks (`fileHashes.lock`) and require manual cleanup. Always run tests sequentially — even when running multiple test classes, batch them into one invocation or run them one after another.
 
 - `spring.modulith.test.file-modification-detector=default` is configured as system property in `build.gradle.kts` — no
-  need to pass it manually
+  need to pass it manually. It skips tests in modules it considers unaffected; trust that selection and do not force
+  a full run locally. The GitHub pipeline runs the whole suite after push.
 
 Test conventions and `@WebMvcTest` security gotchas → `.claude/rules/backend-tests.md`.
 
@@ -60,31 +61,6 @@ Spring Modulith application modules under `com.klabis.*`: `members`, `events`, `
 - **Event flows & module dependencies** → [docs/EVENT-DRIVEN-ARCHITECTURE.md](docs/EVENT-DRIVEN-ARCHITECTURE.md)
 - **External resources** (Spring Boot/Modulith/HATEOAS/Security reference, RFCs, DDD/outbox patterns) → [docs/README.md](docs/README.md)
 - **Getting started** → [README.md](README.md)
-
-## Security Extension Points
-
-These are the Klabis-specific hooks on top of Spring Security / Spring Authorization Server. The mainline filter-chain / JWT theory lives in the Spring docs (see [docs/README.md](docs/README.md)).
-
-- **`KlabisAuthorizationServerCustomizer`** (`com.klabis.authorizationserver`) — Spring AS customizer that wires Klabis-specific behaviour into the authorization server chain (registered clients, token customizers).
-- **JWT custom claims** — user access tokens carry `registrationNumber`, `memberIdUuid` and `user_id`, but no `authorities`: `KlabisJwtAuthenticationToken.getAuthorities()` reads them per request from the `AuthorizationSnapshot`, so permission changes apply without re-login. `client_credentials` tokens keep scope-derived `authorities`. `Authority.isKnownAuthority()` filters out the `FACTOR_PASSWORD` authority that `DaoAuthenticationProvider` auto-adds for the MFA framework.
-- **`MemberIdToUuidConverter` + `CurrentUserArgumentResolver`** (`members.infrastructure.mvc`) — resolve `@CurrentUser Member` parameters in controllers from the JWT subject (`memberIdUuid` claim).
-- **`AuthorizationEvaluator`** (`common.authorization`), **`@HasAuthority` / `@TargetId` / `@ReadAuthority`**, field-level authorization, **`Authority`** (`common.users`) — authorization rules and how to grant each authority: `backend-patterns` skill (`references/authorization.md`, `field-security.md`), ADR-010, ADR-013.
-- **`KlabisUserDetailsService`** (`com.klabis.authorizationserver`) — bridges `users` aggregate + `Authority` enum into Spring Security `UserDetails`.
-- **Custom `AuthenticationEntryPoint`** — validates the OAuth2 `redirect_uri` against `RegisteredClientRepository` before redirecting (prevents open-redirector).
-
-### Synchronisation Engine Configuration (`sync` module)
-
-`SyncProperties` (`com.klabis.sync.application`, `@ConfigurationProperties(prefix = "klabis.sync")`) — operational limits, all with coded defaults per `docs/design-decisions.md` ADR-005 / D19:
-
-- `max-attempts` (default `5`), `claim-lease` (`5m`), `history-retention` (`30d`), `retry-delay.initial`/`multiplier`/`max` (`15m` / `2` / `24h`) — configurable but not wired to env vars in `application.yml`; override via `klabis.sync.*` properties directly if needed.
-- `scan-cron` (nightly full pass, default `0 0 2 * * *`) and `due-scan-interval` (frequent due scan, default `15m`) — externalized via `KLABIS_SYNC_SCAN_CRON` / `KLABIS_SYNC_DUE_SCAN_INTERVAL` env vars in `application.yml`.
-
-### ORIS Event Registration Sync Configuration (`events` module)
-
-Both under `klabis.events.*` in `application.yml`:
-
-- `oris-entries-discovery-cron` (env `KLABIS_EVENTS_ORIS_ENTRIES_DISCOVERY_CRON`, default `0 30 * * * *` = hourly at :30) — schedule of the ORIS entries discovery, which pulls in ORIS entries of paired club members for every ACTIVE ORIS-synced event (also runs once 30 s after startup). Already-paired registrations are kept in step by the engine's own scans, not by this job.
-- `oris-entries-cache-ttl` (env `KLABIS_EVENTS_ORIS_ENTRIES_CACHE_TTL`, default `5m`) — TTL of the per-event ORIS entries cache (`OrisEventEntries`) shared by the discovery job and the adapter, so one ORIS read serves a whole pass and on-demand registration loads.
 
 ## Application Profiles
 
@@ -116,11 +92,3 @@ Production example: `SPRING_PROFILES_ACTIVE=postgresql,ssl,email,metrics` (do NO
 1. Start the container: `docker compose up -d mailpit`
 2. Use run configuration "Klabis Backend" (profile `email` is active, MailPit SMTP settings are in run config env vars)
 3. View captured emails: http://localhost:8025
-
-## Web Push (VAPID) operations
-
-Web push in the `notifications` module is active only when both `KLABIS_VAPID_PUBLIC_KEY` and `KLABIS_VAPID_PRIVATE_KEY` are set; `KLABIS_VAPID_SUBJECT` (default `mailto:admin@example.org`) should be a real contact `mailto:`/`https:` URL.
-
-- Generate a key pair once: `npx web-push generate-vapid-keys --json` (public key = base64url uncompressed P-256 point, private key = base64url 32 bytes). Store both as secrets.
-- `runLocalEnvironment.sh` sets a fixed dev pair; never reuse it in a deployed environment.
-- **Rotation invalidates every existing push subscription** (they are bound to the public key) - users must re-enable notifications on each device. Rotate only when the private key leaked.

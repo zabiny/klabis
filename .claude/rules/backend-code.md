@@ -8,11 +8,6 @@ paths:
 - Load the `backend-patterns` skill before changing backend code (the `backend-developer` agent has it preloaded). It is the single source of truth for backend conventions — read the reference for the layer you change.
 - A new or changed endpoint starts in the OpenAPI spec (`docs/openapi/spec/`, `klabis-api-spec` skill), never in the controller.
 
-## Spring Security 7
-
-- The authorization server uses the `http.oauth2AuthorizationServer(...)` DSL, not `new OAuth2AuthorizationServerConfigurer()`.
-- The auth server chain (`securityMatcher(getEndpointsMatcher())`) cannot include `/login` — login needs its own filter chain.
-
 ## Authorization
 
 Rules and gotchas: `backend-patterns` skill (`authorization.md`, `field-security.md`), ADR-010/ADR-013. Every decision goes through `AuthorizationEvaluator`; `AuthorizationArchitectureTest` fails the build otherwise.

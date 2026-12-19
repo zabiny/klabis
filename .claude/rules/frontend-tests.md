@@ -7,7 +7,7 @@ paths:
 
 # Frontend unit and page tests (Vitest)
 
-Running them and Vitest configuration: `frontend/CLAUDE.md` → Testing.
+Running them: `frontend/CLAUDE.md` → Testing. Vitest: files `src/**/*.{test,spec}.{ts,tsx}`, setup `src/setupTests.ts`, jsdom environment, v8 coverage.
 
 **Test levels** (same taxonomy as backend `backend-patterns` → `testing-guide.md`). Each behaviour is tested **once, at the lowest level that can verify it**.
 

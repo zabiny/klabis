@@ -234,7 +234,7 @@ truth; run `./gradlew openapiBundle` to generate the bundled `klabis-full.json`)
 - **[docs/README.md](docs/README.md)** - Documentation index + curated external references
 - **[docs/EVENT-DRIVEN-ARCHITECTURE.md](docs/EVENT-DRIVEN-ARCHITECTURE.md)** - Spring Modulith event flows and outbox pattern
 - **[../docs/openapi/spec/](../docs/openapi/spec/)** - OpenAPI specification (source; `klabis-full.json` is the generated bundle)
-- **[CLAUDE.md](CLAUDE.md)** - Build, test, run, security extension points, profiles
+- **[CLAUDE.md](CLAUDE.md)** - Build, test, run, profiles (security extension points: `.claude/rules/backend-security.md`)
 - Day-to-day backend conventions (aggregates, controllers, HATEOAS, JDBC mementos, field-level auth, testing) live in the `backend-patterns` skill, not in this repo
 
 ## Troubleshooting
