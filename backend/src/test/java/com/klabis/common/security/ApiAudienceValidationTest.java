@@ -26,7 +26,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -59,7 +63,8 @@ class ApiAudienceValidationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenWithAudience("grafana"))
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.title").value("Unauthorized"));
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("error=\"invalid_token\"")));
     }
 
     @Test
@@ -68,7 +73,29 @@ class ApiAudienceValidationTest {
         mockMvc.perform(get(ENDPOINT)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenWithAudience())
                         .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("error=\"invalid_token\"")));
+    }
+
+    @Test
+    @DisplayName("malformed bearer token is rejected with 401 and invalid_token challenge")
+    void rejectsGarbageToken() throws Exception {
+        mockMvc.perform(get(ENDPOINT)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("error=\"invalid_token\"")));
+    }
+
+    @Test
+    @DisplayName("request without credentials is rejected with 401 and bare Bearer challenge")
+    void rejectsMissingCredentials() throws Exception {
+        mockMvc.perform(get(ENDPOINT).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, not(containsString("error="))));
     }
 
     @Test
