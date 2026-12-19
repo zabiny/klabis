@@ -399,7 +399,7 @@ CREATE TABLE events.events
     base_entry_fee_currency CHAR(3)        NULL,
 
     -- Opt-in shared-service offers (off by default; editable while the event is DRAFT or ACTIVE)
-    shared_transport_enabled     BOOLEAN NOT NULL DEFAULT FALSE,
+    transport_mode               VARCHAR(20) NOT NULL DEFAULT 'NONE',
     shared_accommodation_enabled BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- SI card policy: how the event uses SI cards and whether the organiser rents them out
@@ -432,7 +432,7 @@ COMMENT ON COLUMN events.events.registration_deadline IS 'First (earliest) regis
 COMMENT ON COLUMN events.events.registration_deadline_2 IS 'Second registration deadline; requires registration_deadline to be set';
 COMMENT ON COLUMN events.events.registration_deadline_3 IS 'Third (latest) registration deadline; requires registration_deadline_2 to be set';
 COMMENT ON COLUMN events.events.status IS 'Event status (e.g., DRAFT, PUBLISHED, CANCELLED, COMPLETED)';
-COMMENT ON COLUMN events.events.shared_transport_enabled IS 'Whether the event offers shared transport for members to opt into; off by default';
+COMMENT ON COLUMN events.events.transport_mode IS 'How the event offers transport (NONE, CLUB_BUS); NONE by default';
 COMMENT ON COLUMN events.events.shared_accommodation_enabled IS 'Whether the event offers shared accommodation for members to opt into; off by default';
 COMMENT ON COLUMN events.events.si_usage IS 'How the event uses SI cards: NOT_USED, OPTIONAL or REQUIRED';
 COMMENT ON COLUMN events.events.si_rental_allowed IS 'Whether participants may rent an SI card from the organiser; always false when si_usage is NOT_USED';
@@ -458,7 +458,7 @@ CREATE TABLE events.event_registrations
 
     -- Member's opt-in choices for the event's shared-service offers (off by default; only meaningful
     -- while the matching offer is enabled on the event, retained but ignored when it is turned off)
-    wants_shared_transport     BOOLEAN NOT NULL DEFAULT FALSE,
+    transport_requested_at     TIMESTAMP,
     wants_shared_accommodation BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- Member asked to borrow an SI card from the organiser; may stand in for a missing si_card_number
@@ -492,7 +492,7 @@ COMMENT ON COLUMN events.event_registrations.member_id IS 'Reference to the regi
 COMMENT ON COLUMN events.event_registrations.si_card_number IS 'SI (SportIdent) card number used for the event (nullable: SI may be unused or optional for the event, or the member rents a card)';
 COMMENT ON COLUMN events.event_registrations.category_id IS 'Reference to events.event_categories.id (nullable: null when event has no categories, or orphaned when the category was later removed from the event — no FK constraint so the row is preserved either way)';
 COMMENT ON COLUMN events.event_registrations.registered_at IS 'Timestamp when member registered for the event';
-COMMENT ON COLUMN events.event_registrations.wants_shared_transport IS 'Member asked to use the event''s shared transport offer; retained but not shown when the offer is off';
+COMMENT ON COLUMN events.event_registrations.transport_requested_at IS 'When the member asked to use the event''s transport; absent when the member did not ask; retained but not shown when the offer is off';
 COMMENT ON COLUMN events.event_registrations.wants_shared_accommodation IS 'Member asked to use the event''s shared accommodation offer; retained but not shown when the offer is off';
 COMMENT ON COLUMN events.event_registrations.wants_to_rent_si IS 'Member asked to rent an SI card for the event; retained but not shown when the event does not allow rental';
 COMMENT ON COLUMN events.event_registrations.internal_note IS 'Free-text remark for the club only (nullable)';

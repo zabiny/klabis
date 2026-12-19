@@ -680,7 +680,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         if (canOverviewRegistrations) {
             klabisLinkTo(methodOn(EventsApi.class).getRegisteredList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("registeredList")));
-            if (event.isSharedTransportEnabled()) {
+            if (event.getTransportOffer().hasBus()) {
                 klabisLinkTo(methodOn(EventsApi.class).getTransportList(eventId))
                         .ifPresent(link -> dtoModel.add(link.withRel("transportList")));
             }

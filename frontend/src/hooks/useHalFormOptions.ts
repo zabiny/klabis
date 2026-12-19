@@ -19,6 +19,8 @@ const ENUM_GROUP_BY_TYPE: Record<string, string> = {
     DeactivationReason: 'deactivationReason',
     SyncResolution: 'resolution',
     SiUsage: 'siUsage',
+    TransportMode: 'transportMode',
+    TransportChoice: 'transportChoice',
     Authority: AUTHORITY_GROUP,
     CoParticipationRuleType: 'coParticipationRuleType',
 };

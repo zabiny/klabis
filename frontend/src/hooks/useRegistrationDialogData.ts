@@ -1,6 +1,7 @@
 import {asLinkArray} from '../api/hateoas';
 import type {GetEventResource, GetRegistrationResource, HalFormsTemplate, Link} from '../api';
 import {useAuthorizedQuery} from './useAuthorizedFetch';
+import type {TransportMode} from '../utils/transportMode';
 
 export type RegistrationDialogMode = 'new' | 'edit' | 'view';
 
@@ -9,7 +10,7 @@ export interface RegistrationDialogEventContext {
     eventDate?: string;
     location?: string | null;
     deadlines?: string[];
-    sharedTransportEnabled?: boolean;
+    transportMode?: TransportMode;
     sharedAccommodationEnabled?: boolean;
     siUsage?: 'NOT_USED' | 'OPTIONAL' | 'REQUIRED';
     siRentalAllowed?: boolean;
@@ -59,7 +60,7 @@ export const useRegistrationDialogData = (registration: Link | null): Registrati
             eventDate: event.eventDate,
             location: event.location,
             deadlines: event.deadlines,
-            sharedTransportEnabled: event.sharedTransportEnabled,
+            transportMode: event.transportMode,
             sharedAccommodationEnabled: event.sharedAccommodationEnabled,
             siUsage: event.siUsage,
             siRentalAllowed: event.siRentalAllowed,

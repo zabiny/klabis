@@ -32,6 +32,7 @@ import {useEventTypes} from '../../hooks/useEventTypes.ts';
 import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, Users, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
+import {transportModeHasBus, wantsTransport} from '../../utils/transportMode.ts';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
 import {FinanceTransactionDialog} from '../../components/finance/FinanceTransactionDialog.tsx';
 
@@ -192,11 +193,11 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                         }}
                     >{labels.fields.categories}</TableCell>
                 )}
-                {event.sharedTransportEnabled && (
+                {transportModeHasBus(event.transportMode) && (
                     <TableCell
-                        column="wantsSharedTransport"
-                        dataRender={({value}) => renderYesNo(value)}
-                    >{labels.fields.sharedTransportEnabled}</TableCell>
+                        column="transportChoice"
+                        dataRender={({value}) => renderYesNo(wantsTransport(value as string | undefined))}
+                    >{labels.fields.transportMode}</TableCell>
                 )}
                 {event.sharedAccommodationEnabled && (
                     <TableCell
@@ -418,9 +419,9 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 {ri('deadlines')}
                             </DetailRow>
                         )}
-                        {isEditing && enrichedFieldNames.has('sharedTransportEnabled') && (
-                            <DetailRow label={labels.fields.sharedTransportEnabled}>
-                                {ri('sharedTransportEnabled')}
+                        {isEditing && enrichedFieldNames.has('transportMode') && (
+                            <DetailRow label={labels.fields.transportMode}>
+                                {ri('transportMode')}
                             </DetailRow>
                         )}
                         {isEditing && enrichedFieldNames.has('sharedAccommodationEnabled') && (
@@ -428,9 +429,9 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 {ri('sharedAccommodationEnabled')}
                             </DetailRow>
                         )}
-                        {!isEditing && event.sharedTransportEnabled != null && (
-                            <DetailRow label={labels.fields.sharedTransportEnabled}>
-                                {renderYesNo(event.sharedTransportEnabled)}
+                        {!isEditing && event.transportMode != null && (
+                            <DetailRow label={labels.fields.transportMode}>
+                                {labels.enums.transportMode[event.transportMode]}
                             </DetailRow>
                         )}
                         {!isEditing && event.sharedAccommodationEnabled != null && (

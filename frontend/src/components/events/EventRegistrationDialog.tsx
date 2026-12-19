@@ -14,6 +14,7 @@ import type {FormRenderHelpers, RenderFormCallback} from '../HalNavigator2/halfo
 import * as Yup from 'yup';
 import {SyncStatusIndicator} from '../sync/SyncStatusIndicator.tsx';
 import {useHalFormOptions} from '../../hooks/useHalFormOptions';
+import {transportModeHasBus, wantsTransport} from '../../utils/transportMode';
 import {createRegistrationFieldsFactory, type SiRequirement} from './registrationFieldsFactory.tsx';
 
 export interface EventRegistrationDialogProps {
@@ -48,14 +49,14 @@ export const EventRegistrationDialog = ({
         setExcuseAction(null);
     }, [registration?.href]);
 
-    const transportProp = template?.properties.find(prop => prop.name === 'wantsSharedTransport');
+    const transportProp = template?.properties.find(prop => prop.name === 'transportChoice');
     const accommodationProp = template?.properties.find(prop => prop.name === 'wantsSharedAccommodation');
     const hasInternalNote = template?.properties.some(prop => prop.name === 'internalNote');
     const hasOrisNote = template?.properties.some(prop => prop.name === 'orisNote');
     const categoryProp = template?.properties.find(prop => prop.name === 'categoryId');
     const {options: categoryOptions, isLoading: categoryOptionsLoading} = useHalFormOptions(categoryProp?.options);
     const showCategoryField = categoryProp !== undefined && (categoryOptionsLoading || categoryOptions.length > 0);
-    const showTransportCheckbox = transportProp !== undefined && eventContext?.sharedTransportEnabled === true;
+    const showTransportCheckbox = transportProp !== undefined && transportModeHasBus(eventContext?.transportMode);
     const showAccommodationCheckbox = accommodationProp !== undefined && eventContext?.sharedAccommodationEnabled === true;
 
     const siUsage = eventContext?.siUsage ?? 'OPTIONAL';
@@ -153,7 +154,7 @@ export const EventRegistrationDialog = ({
 
     const stripHiddenSharedServices = (payload: Record<string, unknown>): Record<string, unknown> => {
         const next = {...payload};
-        if (!showTransportCheckbox) delete next.wantsSharedTransport;
+        if (!showTransportCheckbox) delete next.transportChoice;
         if (!showAccommodationCheckbox) delete next.wantsSharedAccommodation;
         if (!showSiField) delete next.siCardNumber;
         if (!showRentCheckbox) delete next.wantsToRentSi;
@@ -188,7 +189,7 @@ export const EventRegistrationDialog = ({
             {showCategoryField && helpers.renderField('categoryId')}
             {(showTransportCheckbox || showAccommodationCheckbox) && (
                 <div className="flex flex-col gap-3">
-                    {showTransportCheckbox && helpers.renderField('wantsSharedTransport')}
+                    {showTransportCheckbox && helpers.renderField('transportChoice')}
                     {showAccommodationCheckbox && helpers.renderField('wantsSharedAccommodation')}
                 </div>
             )}
@@ -328,8 +329,8 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                 {registeredAt && (
                     <DetailRow label={labels.tables.registeredAt}>{formatDateTime(registeredAt)}</DetailRow>
                 )}
-                {eventContext?.sharedTransportEnabled && registration.wantsSharedTransport != null && (
-                    <DetailRow label={getFieldLabel('wantsSharedTransport')}>{renderYesNo(registration.wantsSharedTransport)}</DetailRow>
+                {transportModeHasBus(eventContext?.transportMode) && registration.transportChoice != null && (
+                    <DetailRow label={getFieldLabel('transportChoice')}>{renderYesNo(wantsTransport(registration.transportChoice as string))}</DetailRow>
                 )}
                 {eventContext?.sharedAccommodationEnabled && registration.wantsSharedAccommodation != null && (
                     <DetailRow label={getFieldLabel('wantsSharedAccommodation')}>{renderYesNo(registration.wantsSharedAccommodation)}</DetailRow>

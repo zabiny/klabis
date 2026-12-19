@@ -37,7 +37,7 @@ const newRegistrationTemplate = () => mockHalFormsTemplate({
     properties: [
         {name: 'siCardNumber', prompt: 'SI čip', type: 'text', required: true, regex: '\\d{4,8}'},
         {name: 'categoryId', prompt: 'Kategorie', type: 'text', required: true, options: CATEGORY_OPTIONS},
-        {name: 'wantsSharedTransport', prompt: 'Společná doprava', type: 'Boolean'},
+        {name: 'transportChoice', prompt: 'Společná doprava', type: 'Boolean'},
         {name: 'wantsSharedAccommodation', prompt: 'Společné ubytování', type: 'Boolean'},
     ],
 });
@@ -56,7 +56,7 @@ const prefillRegistration = {
     siCardNumber: '1234567',
     firstName: 'Jana',
     lastName: 'Nováková',
-    wantsSharedTransport: false,
+    transportChoice: 'NONE',
     wantsSharedAccommodation: false,
     _links: {
         self: mockLink(PREFILL_URL),
@@ -70,7 +70,7 @@ const editRegistration = {
     firstName: 'Jana',
     lastName: 'Nováková',
     category: {id: 'cat-2', name: 'D21'},
-    wantsSharedTransport: true,
+    transportChoice: 'WANTS_TRANSPORT',
     _links: {
         self: mockLink(EDIT_URL),
         event: mockLink(EVENT_URL),
@@ -83,7 +83,7 @@ const eventData = {
     eventDate: '2026-04-15',
     location: 'Brno - Bystrc',
     deadlines: ['2026-01-15', '2026-03-15'],
-    sharedTransportEnabled: true,
+    transportMode: 'CLUB_BUS',
     sharedAccommodationEnabled: false,
     _links: {self: mockLink(EVENT_URL)},
 };
@@ -136,7 +136,7 @@ describe('useRegistrationDialogData', () => {
         expect(result.current.memberName).toBe('Jana Nováková');
         expect(result.current.prefillData?.siCardNumber).toBe('1234567');
         expect((result.current.prefillData as {category?: unknown})?.category).toBeUndefined();
-        expect(result.current.prefillData?.wantsSharedTransport).toBe(false);
+        expect(result.current.prefillData?.transportChoice).toBe('NONE');
         expect(result.current.prefillData?.wantsSharedAccommodation).toBe(false);
     });
 
@@ -153,7 +153,7 @@ describe('useRegistrationDialogData', () => {
         expect(result.current.memberName).toBe('Jana Nováková');
         expect(result.current.prefillData?.siCardNumber).toBe('7654321');
         expect((result.current.prefillData as {category?: {id?: string}})?.category?.id).toBe('cat-2');
-        expect(result.current.prefillData?.wantsSharedTransport).toBe(true);
+        expect(result.current.prefillData?.transportChoice).toBe('WANTS_TRANSPORT');
     });
 
     it('builds event context from the event representation', async () => {
@@ -170,7 +170,7 @@ describe('useRegistrationDialogData', () => {
             eventDate: '2026-04-15',
             location: 'Brno - Bystrc',
             deadlines: ['2026-01-15', '2026-03-15'],
-            sharedTransportEnabled: true,
+            transportMode: 'CLUB_BUS',
             sharedAccommodationEnabled: false,
         });
     });

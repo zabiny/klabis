@@ -32,7 +32,7 @@ class TransportListService implements TransportListPort {
     @Override
     public TransportList getTransportList(@NonNull EventId eventId) {
         Event event = eventManagement.getEvent(eventId, false);
-        if (!event.isSharedTransportEnabled()) {
+        if (!event.getTransportOffer().hasBus()) {
             throw new AccessDeniedException("Transport list is available only when the event offers shared transport");
         }
 

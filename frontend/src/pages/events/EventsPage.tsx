@@ -89,7 +89,7 @@ const CoordinatorName = ({onNavigate}: { onNavigate: () => void }): ReactElement
 const CREATE_FORM_BASIC_FIELDS = ['name', 'eventDate', 'location', 'organizer', 'websiteUrl'];
 const CREATE_FORM_COORDINATION_FIELDS = ['coordinators', 'eventTypeId'];
 const CREATE_FORM_SI_POLICY_FIELDS = ['siUsage', 'siRentalAllowed'];
-const CREATE_FORM_SHARED_SERVICE_FIELDS = ['sharedTransportEnabled', 'sharedAccommodationEnabled'];
+const CREATE_FORM_SHARED_SERVICE_FIELDS = ['transportMode', 'sharedAccommodationEnabled'];
 
 const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
     const today = useTodayIso();
@@ -230,9 +230,9 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                                     )}
                                     {hasFields(CREATE_FORM_SHARED_SERVICE_FIELDS) && (
                                         <Section title={labels.sections.sharedServices}>
-                                            {hasField('sharedTransportEnabled') && (
-                                                <DetailRow label={labels.fields.sharedTransportEnabled}>
-                                                    {renderInput('sharedTransportEnabled')}
+                                            {hasField('transportMode') && (
+                                                <DetailRow label={labels.fields.transportMode}>
+                                                    {renderInput('transportMode')}
                                                 </DetailRow>
                                             )}
                                             {hasField('sharedAccommodationEnabled') && (

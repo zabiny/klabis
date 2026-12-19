@@ -25,7 +25,7 @@ class RegistrationDtoMapper {
                 .missingInOris(registration.missingInOris())
                 .excused(registration.isExcused())
                 .excuseReason(excuseReasonOrNull(registration))
-                .wantsSharedTransport(wantsSharedTransport(registration, event))
+                .transportChoice(transportChoice(registration, event))
                 .wantsSharedAccommodation(wantsSharedAccommodation(registration, event))
                 .eventId(event.getId().value())
                 .registeredMemberId(registration.memberId().uuid())
@@ -36,8 +36,11 @@ class RegistrationDtoMapper {
         return registration.isExcused() ? registration.excuse().reason().value() : null;
     }
 
-    static Boolean wantsSharedTransport(EventRegistration registration, Event event) {
-        return event.isSharedTransportEnabled() ? registration.wantsSharedTransport() : null;
+    static TransportChoice transportChoice(EventRegistration registration, Event event) {
+        if (!event.getTransportOffer().hasBus()) {
+            return null;
+        }
+        return registration.wantsSharedTransport() ? TransportChoice.WANTS_TRANSPORT : TransportChoice.NONE;
     }
 
     static Boolean wantsSharedAccommodation(EventRegistration registration, Event event) {

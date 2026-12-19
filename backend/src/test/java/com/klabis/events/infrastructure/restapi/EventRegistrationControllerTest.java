@@ -281,12 +281,12 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("passes wantsSharedTransport / wantsSharedAccommodation from the request into the command")
+        @DisplayName("passes transportChoice / wantsSharedAccommodation from the request into the command")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void passesSharedServiceChoicesIntoCommand() throws Exception {
             UUID eventId = UUID.randomUUID();
             String body = """
-                    {"siCardNumber":"123456","categoryId":null,"wantsSharedTransport":true,"wantsSharedAccommodation":true}
+                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"WANTS_TRANSPORT","wantsSharedAccommodation":true}
                     """;
 
             mockMvc.perform(
@@ -941,12 +941,12 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("passes wantsSharedTransport / wantsSharedAccommodation from the request into the command")
+        @DisplayName("passes transportChoice / wantsSharedAccommodation from the request into the command")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void passesSharedServiceChoicesIntoEditCommand() throws Exception {
             UUID eventId = UUID.randomUUID();
             String body = """
-                    {"siCardNumber":"123456","categoryId":null,"wantsSharedTransport":true,"wantsSharedAccommodation":false}
+                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"WANTS_TRANSPORT","wantsSharedAccommodation":false}
                     """;
 
             mockMvc.perform(
@@ -1458,7 +1458,7 @@ class EventRegistrationControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.wantsSharedTransport").value(true))
+                    .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
                     .andExpect(jsonPath("$.wantsSharedAccommodation").value(false));
         }
 
@@ -1487,7 +1487,7 @@ class EventRegistrationControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.wantsSharedTransport").value(true))
+                    .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
                     .andExpect(jsonPath("$.wantsSharedAccommodation").doesNotExist());
         }
 

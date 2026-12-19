@@ -37,6 +37,7 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
     // Assembled by EventController.getEvent after conversion — it carries the auth/status gating
     // that decides whether the summary is shown at all.
     @Mapping(target = "sharedServicesSummary", ignore = true)
+    @Mapping(target = "transportMode", source = "transportOffer.mode")
     @Mapping(target = "siUsage", source = "siPolicy.usage")
     @Mapping(target = "siRentalAllowed", source = "siPolicy.rentalAllowed")
     EventDto convert(Event event);
@@ -58,6 +59,8 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
     }
 
     EventStatus toApiStatus(com.klabis.events.domain.EventStatus status);
+
+    TransportMode toApiTransportMode(com.klabis.events.domain.TransportMode mode);
 
     @Mapping(target = "id", source = "id.value")
     @Mapping(target = "fee", source = "feeOverride")

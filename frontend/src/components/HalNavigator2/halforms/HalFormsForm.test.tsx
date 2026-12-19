@@ -287,7 +287,7 @@ describe('HalFormsForm — conditional boolean checkboxes (event-shared-transpor
     it('renders a checkbox for a Boolean property present in the template', () => {
         const template = createTemplate([
             createProperty({name: 'siCardNumber', type: 'text'}),
-            createProperty({name: 'wantsSharedTransport', type: 'Boolean', prompt: undefined}),
+            createProperty({name: 'wantsToRentSi', type: 'Boolean', prompt: undefined}),
         ]);
         renderForm(template);
         expect(screen.getByRole('checkbox')).toBeInTheDocument();
@@ -309,7 +309,7 @@ describe('HalFormsForm — conditional boolean checkboxes (event-shared-transpor
 
     it('leaves the checkbox unchecked by default when data omits the value', () => {
         const template = createTemplate([
-            createProperty({name: 'wantsSharedTransport', type: 'Boolean', prompt: undefined}),
+            createProperty({name: 'wantsToRentSi', type: 'Boolean', prompt: undefined}),
         ]);
         renderForm(template);
         expect(screen.getByRole('checkbox')).not.toBeChecked();

@@ -228,11 +228,6 @@ describe('eventFormFieldsFactory', () => {
             </Formik>
         );
 
-        it('renders a checkbox for sharedTransportEnabled', () => {
-            renderField('sharedTransportEnabled');
-            expect(screen.getByRole('checkbox')).toBeInTheDocument();
-        });
-
         it('renders a checkbox for sharedAccommodationEnabled', () => {
             renderField('sharedAccommodationEnabled');
             expect(screen.getByRole('checkbox')).toBeInTheDocument();

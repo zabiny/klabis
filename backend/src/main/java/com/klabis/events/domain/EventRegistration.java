@@ -7,8 +7,11 @@ import io.soabase.recordbuilder.core.RecordBuilder;
 import org.jmolecules.ddd.annotation.Association;
 import org.jmolecules.ddd.annotation.ValueObject;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -44,7 +47,8 @@ public class EventRegistration {
     private final SiCardNumber siCardNumber;
     private final EventCategoryId categoryId;
     private final Instant registeredAt;
-    private final boolean wantsSharedTransport;
+    @Nullable
+    private final TransportRequest transportRequest;
     private final boolean wantsSharedAccommodation;
     private final RegistrationNote internalNote;
     private final RegistrationNote orisNote;
@@ -64,7 +68,7 @@ public class EventRegistration {
      * @param registeredAt timestamp when registration was created
      */
     private EventRegistration(UUID id, MemberId memberId, SiCardNumber siCardNumber, EventCategoryId categoryId,
-                              Instant registeredAt, boolean wantsSharedTransport, boolean wantsSharedAccommodation,
+                              Instant registeredAt, @Nullable TransportRequest transportRequest, boolean wantsSharedAccommodation,
                               RegistrationNote internalNote, RegistrationNote orisNote,
                               boolean wantsToRentSi, boolean missingInOris, Excuse excuse, boolean present) {
         this.id = id;
@@ -72,7 +76,7 @@ public class EventRegistration {
         this.siCardNumber = siCardNumber;
         this.categoryId = categoryId;
         this.registeredAt = registeredAt;
-        this.wantsSharedTransport = wantsSharedTransport;
+        this.transportRequest = transportRequest;
         this.wantsSharedAccommodation = wantsSharedAccommodation;
         this.internalNote = internalNote;
         this.orisNote = orisNote;
@@ -103,13 +107,14 @@ public class EventRegistration {
             throw new IllegalArgumentException("memberId is required");
         }
 
+        Instant registrationTime = registeredAt != null ? registeredAt : ApplicationClock.instant();
         return new EventRegistration(
                 UUID.randomUUID(),
                 command.memberId(),
                 command.siCardNumber(),
                 command.categoryId(),
-                registeredAt != null ? registeredAt : ApplicationClock.instant(),
-                command.wantsSharedTransport(),
+                registrationTime,
+                command.wantsSharedTransport() ? new TransportRequest(registrationTime) : null,
                 command.wantsSharedAccommodation(),
                 command.internalNote(),
                 command.orisNote(),
@@ -124,6 +129,7 @@ public class EventRegistration {
      * Factory method for reconstructing EventRegistration from persistence layer.
      * <p>
      * This bypasses validation since the data was already validated when originally stored.
+     * A transport choice in {@code data} counts as requested at the registration time.
      */
     public static EventRegistration reconstruct(UUID id, Instant registeredAt, CreateEventRegistration data,
                                                 boolean missingInOris) {
@@ -132,15 +138,34 @@ public class EventRegistration {
 
     public static EventRegistration reconstruct(UUID id, Instant registeredAt, CreateEventRegistration data,
                                                 boolean missingInOris, Excuse excuse, boolean present) {
+        return reconstruct(id, registeredAt, data,
+                data.wantsSharedTransport() ? new TransportRequest(registeredAt) : null,
+                missingInOris, excuse, present);
+    }
+
+    public static EventRegistration reconstruct(UUID id, Instant registeredAt, CreateEventRegistration data,
+                                                @Nullable TransportRequest transportRequest, boolean missingInOris,
+                                                Excuse excuse, boolean present) {
         return new EventRegistration(id, data.memberId(), data.siCardNumber(), data.categoryId(), registeredAt,
-                data.wantsSharedTransport(), data.wantsSharedAccommodation(), data.internalNote(), data.orisNote(),
+                transportRequest, data.wantsSharedAccommodation(), data.internalNote(), data.orisNote(),
                 data.wantsToRentSi(), missingInOris, excuse, present);
     }
 
+    /**
+     * The transport request keeps its time while the saved choice does not change; choosing transport starts a new
+     * request now, so re-requesting goes to the end of the order.
+     */
     public EventRegistration withChanges(Event.EditRegistrationCommand changes) {
-        return copy(changes.siCardNumber(), changes.categoryId(), changes.wantsSharedTransport(),
+        return copy(changes.siCardNumber(), changes.categoryId(), transportRequestAfter(changes.wantsSharedTransport()),
                 changes.wantsSharedAccommodation(), changes.internalNote(), changes.orisNote(),
                 changes.wantsToRentSi(), this.missingInOris);
+    }
+
+    private @Nullable TransportRequest transportRequestAfter(boolean wantsSharedTransport) {
+        if (!wantsSharedTransport) {
+            return null;
+        }
+        return transportRequest != null ? transportRequest : TransportRequest.now();
     }
 
     /**
@@ -155,7 +180,7 @@ public class EventRegistration {
     }
 
     private EventRegistration withMissingInOris(boolean missingInOris) {
-        return copy(siCardNumber, categoryId, wantsSharedTransport, wantsSharedAccommodation, internalNote, orisNote,
+        return copy(siCardNumber, categoryId, transportRequest, wantsSharedAccommodation, internalNote, orisNote,
                 wantsToRentSi, missingInOris);
     }
 
@@ -163,24 +188,30 @@ public class EventRegistration {
      * An excused registration is never present, so the presence mark is dropped.
      */
     EventRegistration excused(Excuse excuse) {
-        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, wantsSharedTransport,
+        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, transportRequest,
                 wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, excuse, false);
     }
 
+    /**
+     * A transport request starts over at the moment the excuse is withdrawn, so the member goes to the end of the
+     * order.
+     */
     EventRegistration withoutExcuse() {
-        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, wantsSharedTransport,
+        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt,
+                transportRequest != null ? TransportRequest.now() : null,
                 wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, null, present);
     }
 
     EventRegistration withPresence(boolean present) {
-        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, wantsSharedTransport,
+        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, transportRequest,
                 wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, excuse, present);
     }
 
-    private EventRegistration copy(SiCardNumber siCardNumber, EventCategoryId categoryId, boolean wantsSharedTransport,
+    private EventRegistration copy(SiCardNumber siCardNumber, EventCategoryId categoryId,
+                                   @Nullable TransportRequest transportRequest,
                                    boolean wantsSharedAccommodation, RegistrationNote internalNote,
                                    RegistrationNote orisNote, boolean wantsToRentSi, boolean missingInOris) {
-        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, wantsSharedTransport,
+        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, transportRequest,
                 wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, excuse, present);
     }
 
@@ -206,8 +237,12 @@ public class EventRegistration {
         return registeredAt;
     }
 
+    public Optional<TransportRequest> transportRequest() {
+        return Optional.ofNullable(transportRequest);
+    }
+
     public boolean wantsSharedTransport() {
-        return wantsSharedTransport;
+        return transportRequest != null;
     }
 
     public boolean wantsSharedAccommodation() {
@@ -265,7 +300,7 @@ public class EventRegistration {
                ", siCardNumber=" + siCardNumber +
                ", categoryId=" + categoryId +
                ", registeredAt=" + registeredAt +
-               ", wantsSharedTransport=" + wantsSharedTransport +
+               ", transportRequest=" + transportRequest +
                ", wantsSharedAccommodation=" + wantsSharedAccommodation +
                ", wantsToRentSi=" + wantsToRentSi +
                '}';

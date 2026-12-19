@@ -28,7 +28,7 @@ const eventData = (overrides: Record<string, unknown> = {}) => ({
     eventDate: '2026-04-15',
     location: 'Brno - Bystrc',
     deadlines: ['2026-01-15', '2026-03-15'],
-    sharedTransportEnabled: true,
+    transportMode: 'CLUB_BUS',
     sharedAccommodationEnabled: true,
     siUsage: 'REQUIRED',
     siRentalAllowed: false,
@@ -44,7 +44,7 @@ const newRegistrationTemplate = (): HalFormsTemplate => mockHalFormsTemplate({
         {name: 'siCardNumber', prompt: 'SI čip', type: 'text', regex: '\\d{6,7}'},
         {name: 'wantsToRentSi', prompt: 'Chci si půjčit čip', type: 'Boolean'},
         {name: 'categoryId', prompt: 'Kategorie', type: 'text', required: true, options: CATEGORY_OPTIONS},
-        {name: 'wantsSharedTransport', prompt: 'Společná doprava', type: 'Boolean'},
+        {name: 'transportChoice', prompt: 'Společná doprava', type: 'Boolean'},
         {name: 'wantsSharedAccommodation', prompt: 'Společné ubytování', type: 'Boolean'},
     ],
 });
@@ -57,7 +57,7 @@ const editRegistrationTemplate = (): HalFormsTemplate => mockHalFormsTemplate({
         {name: 'siCardNumber', prompt: 'SI čip', type: 'text', regex: '\\d{6,7}'},
         {name: 'wantsToRentSi', prompt: 'Chci si půjčit čip', type: 'Boolean'},
         {name: 'categoryId', prompt: 'Kategorie', type: 'text', options: CATEGORY_OPTIONS},
-        {name: 'wantsSharedTransport', prompt: 'Společná doprava', type: 'Boolean'},
+        {name: 'transportChoice', prompt: 'Společná doprava', type: 'Boolean'},
         {name: 'wantsSharedAccommodation', prompt: 'Společné ubytování', type: 'Boolean'},
     ],
 });
@@ -66,7 +66,7 @@ const prefillData = (overrides: Record<string, unknown> = {}) => ({
     siCardNumber: '1234567',
     firstName: 'Jana',
     lastName: 'Nováková',
-    wantsSharedTransport: false,
+    transportChoice: 'NONE',
     wantsSharedAccommodation: false,
     _links: {self: {href: PREFILL_URL}, event: {href: EVENT_URL}},
     _templates: {registerForEvent: newRegistrationTemplate()},
@@ -78,7 +78,7 @@ const editInitialData = (overrides: Record<string, unknown> = {}) => ({
     firstName: 'Jana',
     lastName: 'Nováková',
     category: {id: 'cat-2', name: 'D21'},
-    wantsSharedTransport: true,
+    transportChoice: 'WANTS_TRANSPORT',
     wantsSharedAccommodation: false,
     _links: {self: {href: EDIT_URL}, event: {href: EVENT_URL}},
     _templates: {editRegistration: editRegistrationTemplate()},
@@ -269,19 +269,19 @@ describe('EventRegistrationDialog', () => {
 
         await screen.findByLabelText(/SI čip/);
         expect(screen.queryByLabelText(/Kategorie/)).not.toBeInTheDocument();
-        expect(screen.queryByRole('checkbox', {name: labels.fields.wantsSharedTransport})).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', {name: labels.fields.transportChoice})).not.toBeInTheDocument();
         expect(screen.queryByRole('checkbox', {name: labels.fields.wantsSharedAccommodation})).not.toBeInTheDocument();
     });
 
     it('hides shared-service checkboxes the event does not offer even when the template has the properties', async () => {
         mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData({
-            sharedTransportEnabled: false,
+            transportMode: 'NONE',
             sharedAccommodationEnabled: false,
         })));
         renderDialog();
 
         await screen.findByLabelText(/SI čip/);
-        expect(screen.queryByRole('checkbox', {name: labels.fields.wantsSharedTransport})).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', {name: labels.fields.transportChoice})).not.toBeInTheDocument();
         expect(screen.queryByRole('checkbox', {name: labels.fields.wantsSharedAccommodation})).not.toBeInTheDocument();
     });
 
@@ -292,7 +292,7 @@ describe('EventRegistrationDialog', () => {
         renderDialog();
 
         await screen.findByLabelText(/SI čip/);
-        expect(screen.getByRole('checkbox', {name: labels.fields.wantsSharedTransport})).toBeInTheDocument();
+        expect(screen.getByRole('checkbox', {name: labels.fields.transportChoice})).toBeInTheDocument();
         expect(screen.queryByRole('checkbox', {name: labels.fields.wantsSharedAccommodation})).not.toBeInTheDocument();
     });
 
@@ -300,7 +300,7 @@ describe('EventRegistrationDialog', () => {
         const user = userEvent.setup();
         mockRoutes((url, options) => {
             if (options?.method) return writeOk();
-            if (url === EVENT_URL) return jsonOk(eventData({sharedTransportEnabled: false, sharedAccommodationEnabled: false}));
+            if (url === EVENT_URL) return jsonOk(eventData({transportMode: 'NONE', sharedAccommodationEnabled: false}));
             if (url === PREFILL_URL) return jsonOk(prefillData());
             return jsonOk({});
         });
@@ -326,7 +326,7 @@ describe('EventRegistrationDialog', () => {
         mockRoutes((url, options) => {
             if (options?.method) return writeOk();
             if (url === EDIT_URL) return jsonOk(editInitialData());
-            if (url === EVENT_URL) return jsonOk(eventData({sharedTransportEnabled: false, sharedAccommodationEnabled: false}));
+            if (url === EVENT_URL) return jsonOk(eventData({transportMode: 'NONE', sharedAccommodationEnabled: false}));
             return jsonOk({});
         });
         renderDialog({registration: {href: EDIT_URL}});
@@ -392,7 +392,7 @@ describe('EventRegistrationDialog', () => {
         await user.clear(siInput);
         await user.type(siInput, '1234567');
         await user.selectOptions(screen.getByLabelText(/Kategorie/), 'cat-1');
-        await user.click(screen.getByRole('checkbox', {name: labels.fields.wantsSharedTransport}));
+        await user.click(screen.getByRole('checkbox', {name: labels.fields.transportChoice}));
         await user.click(screen.getByRole('checkbox', {name: labels.fields.wantsSharedAccommodation}));
         await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
 
@@ -407,7 +407,7 @@ describe('EventRegistrationDialog', () => {
         expect(JSON.parse((postCall?.[1] as RequestInit).body as string)).toEqual({
             siCardNumber: '1234567',
             categoryId: 'cat-1',
-            wantsSharedTransport: true,
+            transportChoice: 'WANTS_TRANSPORT',
             wantsSharedAccommodation: true,
         });
     });
@@ -764,7 +764,7 @@ describe('EventRegistrationDialog', () => {
             if (url === SHARED_EDIT_URL) {
                 return jsonOk(editInitialData({
                     wantsToRentSi: true,
-                    wantsSharedTransport: true,
+                    transportChoice: 'WANTS_TRANSPORT',
                     wantsSharedAccommodation: true,
                     internalNote: 'interní',
                     orisNote: 'oris',
@@ -779,7 +779,7 @@ describe('EventRegistrationDialog', () => {
         expect(screen.getByLabelText(labels.fields.orisNote)).toHaveValue('oris');
         expect(screen.getByLabelText(/Kategorie/)).toHaveValue('cat-2');
         expect(screen.getByLabelText(/Chci si půjčit čip/)).toBeChecked();
-        expect(screen.getByRole('checkbox', {name: labels.fields.wantsSharedTransport})).toBeChecked();
+        expect(screen.getByRole('checkbox', {name: labels.fields.transportChoice})).toBeChecked();
         expect(screen.getByRole('checkbox', {name: labels.fields.wantsSharedAccommodation})).toBeChecked();
     });
 
@@ -809,9 +809,30 @@ describe('EventRegistrationDialog', () => {
         expect(JSON.parse((putCall?.[1] as RequestInit).body as string)).toEqual({
             siCardNumber: '7654321',
             categoryId: 'cat-2',
-            wantsSharedTransport: true,
+            transportChoice: 'WANTS_TRANSPORT',
             wantsSharedAccommodation: true,
         });
+    });
+
+    it('edit mode submits transportChoice NONE after the transport tick box is unticked', async () => {
+        const user = userEvent.setup();
+        const onClose = vi.fn();
+        mockRoutes((url, options) => {
+            if (options?.method) return writeOk();
+            if (url === EVENT_URL) return jsonOk(eventData());
+            if (url === EDIT_URL) return jsonOk(editInitialData());
+            return jsonOk({});
+        });
+        renderDialog({registration: {href: EDIT_URL}, onClose});
+
+        await screen.findByLabelText(/SI čip/);
+        await user.click(screen.getByRole('checkbox', {name: labels.fields.transportChoice}));
+        await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
+
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        const putCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+            (options as RequestInit | undefined)?.method === 'PUT');
+        expect(JSON.parse((putCall?.[1] as RequestInit).body as string)).toMatchObject({transportChoice: 'NONE'});
     });
 
     it('maps server-side field validation error onto the SI chip field', async () => {
@@ -931,7 +952,7 @@ describe('EventRegistrationDialog', () => {
                 if (url === PREFILL_URL) {
                     return jsonOk(prefillData({_templates: {registerForEvent: templateWithCategory(categoryProp)}}));
                 }
-                return jsonOk(eventData({sharedTransportEnabled: false, sharedAccommodationEnabled: false}));
+                return jsonOk(eventData({transportMode: 'NONE', sharedAccommodationEnabled: false}));
             });
             renderDialog();
         };
@@ -978,7 +999,7 @@ describe('EventRegistrationDialog', () => {
                         _templates: {registerForEvent: templateWithCategory({required: true, options: {link: {href: optionsUrl}}})},
                     }));
                 }
-                return jsonOk(eventData({sharedTransportEnabled: false, sharedAccommodationEnabled: false}));
+                return jsonOk(eventData({transportMode: 'NONE', sharedAccommodationEnabled: false}));
             });
             renderDialog();
 

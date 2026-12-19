@@ -1,5 +1,8 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.events.domain.TransportOffer;
+import com.klabis.events.domain.TransportMode;
+
 import com.klabis.CrossModuleTest;
 import com.klabis.common.SecurityTestBase;
 import com.klabis.common.WithKlabisMockUser;
@@ -74,6 +77,10 @@ class EventManagementCrossModuleTest extends SecurityTestBase {
     private String createRequestJson(Event.CreateEvent command) {
         var node = (tools.jackson.databind.node.ObjectNode) objectMapper.valueToTree(command);
         node.remove("siPolicy");
+        node.remove("transportOffer");
+        if (command.transportOffer() != null) {
+            node.put("transportMode", command.transportOffer().mode().name());
+        }
         node.put("siUsage", command.siPolicy() != null ? command.siPolicy().usage().name() : "REQUIRED");
         node.put("siRentalAllowed", command.siPolicy() != null && command.siPolicy().rentalAllowed());
         return node.toString();
@@ -704,7 +711,7 @@ class EventManagementCrossModuleTest extends SecurityTestBase {
                 .eventDate(LocalDate.of(2026, 10, 15))
                 .location("Forest")
                 .organizer("OOB")
-                .sharedTransportEnabled(true)
+                .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
                 .sharedAccommodationEnabled(false)
                 .build();
 
@@ -730,7 +737,7 @@ class EventManagementCrossModuleTest extends SecurityTestBase {
                 )
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.eventSummaryDtoList[?(@.id == '%s')].sharedTransportEnabled", eventId).value(true))
+                .andExpect(jsonPath("$._embedded.eventSummaryDtoList[?(@.id == '%s')].transportMode", eventId).value("CLUB_BUS"))
                 .andExpect(jsonPath("$._embedded.eventSummaryDtoList[?(@.id == '%s')].sharedAccommodationEnabled", eventId).value(false));
     }
 

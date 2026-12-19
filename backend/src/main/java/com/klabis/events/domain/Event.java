@@ -72,7 +72,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     private List<EventCategory> categories = new ArrayList<>();
     private EventRanking ranking;
     private Money baseEntryFee;
-    private boolean sharedTransportEnabled;
+    private final EventTransport transport;
     private boolean sharedAccommodationEnabled;
     private SiPolicy siPolicy;
     private String memberInfo;
@@ -105,7 +105,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             EventTypeId eventTypeId,
             RegistrationDeadlines registrationDeadlines,
             List<EventCategory> categories,
-            Boolean sharedTransportEnabled,
+            @Nullable TransportOffer transportOffer,
             Boolean sharedAccommodationEnabled,
             SiPolicy siPolicy,
 
@@ -116,7 +116,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                            LinkedHashSet<MemberId> coordinators, EventTypeId eventTypeId,
                            RegistrationDeadlines registrationDeadlines, List<EventCategory> categories) {
             this(name, eventDate, location, organizer, websiteUrl, coordinators, eventTypeId, registrationDeadlines,
-                    categories, false, false, null, null);
+                    categories, null, false, null, null);
         }
     }
 
@@ -146,7 +146,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             List<EventCategoryUpdate> categoryChanges,
             EventRanking ranking,
             Money baseEntryFee,
-            Boolean sharedTransportEnabled,
+            @Nullable TransportOffer transportOffer,
             Boolean sharedAccommodationEnabled,
             SiPolicy siPolicy,
 
@@ -168,7 +168,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                             .toList(),
                     event.ranking,
                     event.baseEntryFee,
-                    event.sharedTransportEnabled,
+                    event.transport.offer(),
                     event.sharedAccommodationEnabled,
                     event.siPolicy,
                     event.memberInfo
@@ -296,7 +296,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             List<EventCategory> categories,
             EventRanking ranking,
             Money baseEntryFee,
-            boolean sharedTransportEnabled,
+            TransportOffer transportOffer,
             boolean sharedAccommodationEnabled,
             SiPolicy siPolicy,
             String memberInfo,
@@ -316,7 +316,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         this.categories = categories != null ? new ArrayList<>(categories) : new ArrayList<>();
         this.ranking = ranking;
         this.baseEntryFee = baseEntryFee;
-        this.sharedTransportEnabled = sharedTransportEnabled;
+        this.transport = new EventTransport(id, transportOffer);
         this.sharedAccommodationEnabled = sharedAccommodationEnabled;
         this.siPolicy = siPolicy;
         this.memberInfo = StringUtils.hasText(memberInfo) ? memberInfo : null;
@@ -355,7 +355,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             List<EventCategory> categories,
             EventRanking ranking,
             Money baseEntryFee,
-            boolean sharedTransportEnabled,
+            TransportOffer transportOffer,
             boolean sharedAccommodationEnabled,
             SiPolicy siPolicy,
             String memberInfo,
@@ -377,7 +377,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 categories,
                 ranking,
                 baseEntryFee,
-                sharedTransportEnabled,
+                transportOffer,
                 sharedAccommodationEnabled,
                 siPolicy,
                 memberInfo,
@@ -421,7 +421,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 command.categories(),
                 null,
                 null,
-                Boolean.TRUE.equals(command.sharedTransportEnabled()),
+                orNone(command.transportOffer()),
                 Boolean.TRUE.equals(command.sharedAccommodationEnabled()),
                 command.siPolicy() != null ? command.siPolicy() : SiPolicy.defaultPolicy(),
                 command.memberInfo(),
@@ -463,7 +463,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 command.categories(),
                 command.ranking(),
                 command.baseEntryFee(),
-                false,
+                TransportOffer.none(),
                 false,
                 SiPolicy.defaultPolicy(),
                 null,
@@ -474,6 +474,10 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     }
 
     // ========== Validation Methods ==========
+
+    private static TransportOffer orNone(@Nullable TransportOffer offer) {
+        return offer != null ? offer : TransportOffer.none();
+    }
 
     private static void validateName(String name) {
         if (name == null || name.trim().isBlank()) {
@@ -591,8 +595,8 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         return siPolicy;
     }
 
-    public boolean isSharedTransportEnabled() {
-        return sharedTransportEnabled;
+    public TransportOffer getTransportOffer() {
+        return transport.offer();
     }
 
     public boolean isSharedAccommodationEnabled() {
@@ -697,7 +701,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         this.categories = resolvedCategories;
         this.ranking = command.ranking();
         this.baseEntryFee = command.baseEntryFee();
-        this.sharedTransportEnabled = Boolean.TRUE.equals(command.sharedTransportEnabled());
+        this.transport.changeOffer(orNone(command.transportOffer()));
         this.sharedAccommodationEnabled = Boolean.TRUE.equals(command.sharedAccommodationEnabled());
         // An absent policy means "unchanged", like the PATCH null semantics of siUsage.
         if (command.siPolicy() != null) {
@@ -974,7 +978,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
 
         EventCategoryId resolvedCategoryId = resolveCategoryId(command.categoryId());
-        boolean wantsSharedTransport = sharedTransportEnabled ? command.wantsSharedTransport()
+        boolean wantsSharedTransport = transport.offer().hasBus() ? command.wantsSharedTransport()
                 : current.wantsSharedTransport();
         boolean wantsSharedAccommodation = sharedAccommodationEnabled ? command.wantsSharedAccommodation()
                 : current.wantsSharedAccommodation();
@@ -1145,7 +1149,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
 
     /**
      * Number of registered members who asked to use shared transport. A plain tally over the
-     * registrations — it does not consult {@link #isSharedTransportEnabled()}; callers that only
+     * registrations — it does not consult {@link #getTransportOffer()}; callers that only
      * want the count for an enabled offer gate on that flag themselves.
      */
     public long sharedTransportCount() {

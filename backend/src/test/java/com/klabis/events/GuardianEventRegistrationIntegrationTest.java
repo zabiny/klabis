@@ -1,5 +1,7 @@
 package com.klabis.events;
 
+import com.klabis.events.domain.TransportOffer;
+
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.CleanupTestData;
 import com.klabis.common.security.JwtParams;
@@ -89,7 +91,7 @@ class GuardianEventRegistrationIntegrationTest {
                 .registrationDeadlines(RegistrationDeadlines.none())
                 .categories(List.of())
                 .sharedAccommodationEnabled(true)
-                .sharedTransportEnabled(false)
+                .transportOffer(TransportOffer.none())
                 .build());
         eventManagement.publishEvent(event.getId());
         eventRegistration.registerMember(event.getId(), unrelatedMinor.getId(),

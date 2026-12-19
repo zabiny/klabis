@@ -498,20 +498,20 @@ class EventRegistrationCrossModuleTest {
     @DisplayName("5.6 Editing registration with shared offers disabled retains earlier choices")
     void shouldRetainSharedChoicesWhenOffersDisabled() throws Exception {
         String eventId = createPublishedEvent("Shared choice retention test", LocalDate.now().plusDays(10),
-                List.of(), Map.of("sharedTransportEnabled", true, "sharedAccommodationEnabled", true));
+                List.of(), Map.of("transportMode", "CLUB_BUS", "sharedAccommodationEnabled", true));
 
         mockMvc.perform(
                 post("/api/events/{id}/registrations/{memberId}", eventId, TEST_MEMBER_ID)
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(Map.of("siCardNumber", "123456",
-                                "wantsSharedTransport", true, "wantsSharedAccommodation", true)))
+                                "transportChoice", "WANTS_TRANSPORT", "wantsSharedAccommodation", true)))
                         .with(klabisMemberWithSelfGrants(TEST_MEMBER_ID))
         ).andExpect(status().isCreated());
 
         mockMvc.perform(
                         patch("/api/events/{id}", eventId)
                                 .contentType("application/json")
-                                .content("{\"sharedTransportEnabled\":false,\"sharedAccommodationEnabled\":false}")
+                                .content("{\"transportMode\":\"NONE\",\"sharedAccommodationEnabled\":false}")
                                 .with(eventsManageUserAuthentication())
                 )
                 .andExpect(status().isNoContent());
@@ -527,7 +527,7 @@ class EventRegistrationCrossModuleTest {
         mockMvc.perform(
                         patch("/api/events/{id}", eventId)
                                 .contentType("application/json")
-                                .content("{\"sharedTransportEnabled\":true,\"sharedAccommodationEnabled\":true}")
+                                .content("{\"transportMode\":\"CLUB_BUS\",\"sharedAccommodationEnabled\":true}")
                                 .with(eventsManageUserAuthentication())
                 )
                 .andExpect(status().isNoContent());
@@ -539,7 +539,7 @@ class EventRegistrationCrossModuleTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.siCardNumber").value("999999"))
-                .andExpect(jsonPath("$.wantsSharedTransport").value(true))
+                .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
                 .andExpect(jsonPath("$.wantsSharedAccommodation").value(true));
     }
 

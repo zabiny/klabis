@@ -1,0 +1,358 @@
+package com.klabis.events.domain;
+
+import com.klabis.common.ApplicationClock;
+import com.klabis.common.FixedApplicationClock;
+import com.klabis.common.exceptions.BusinessRuleViolationException;
+import com.klabis.events.EventTestDataBuilder;
+import com.klabis.members.MemberId;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@DisplayName("Event transport")
+@FixedApplicationClock(EventTransportTest.REGISTERED)
+class EventTransportTest {
+
+    static final String REGISTERED = "2026-06-01T10:00:00Z";
+    private static final Instant LATER = Instant.parse("2026-06-02T10:00:00Z");
+    private static final Instant EVEN_LATER = Instant.parse("2026-06-03T10:00:00Z");
+    private static final LocalDate EVENT_DATE = LocalDate.of(2026, 7, 1);
+    private static final LocalDate DEADLINE = LocalDate.of(2026, 6, 5);
+    private static final LocalDate AFTER_DEADLINE = LocalDate.of(2026, 6, 10);
+
+    private final MemberId memberId = new MemberId(UUID.randomUUID());
+
+    private static void setNow(Instant now) {
+        ApplicationClock.useSource(Clock.fixed(now, ZoneOffset.UTC));
+    }
+
+    private static Event.CreateEvent createCommand(TransportOffer offer) {
+        return EventCreateEventBuilder.builder()
+                .name("Race").eventDate(EVENT_DATE).location("Forest").organizer("Club")
+                .registrationDeadlines(RegistrationDeadlines.single(DEADLINE))
+                .transportOffer(offer)
+                .build();
+    }
+
+    private static Event activeEvent() {
+        Event event = Event.create(createCommand(TransportOffer.of(TransportMode.CLUB_BUS)));
+        event.publish();
+        return event;
+    }
+
+    private void register(Event event, boolean wantsTransport) {
+        event.registerMember(memberId, EventRegisterCommandBuilder.builder()
+                .siCardNumber("123456").wantsSharedTransport(wantsTransport).build());
+    }
+
+    private void edit(Event event, boolean wantsTransport, String orisNote) {
+        event.editRegistration(memberId, EventEditRegistrationCommandBuilder.builder()
+                .siCardNumber(SiCardNumber.of("123456"))
+                .wantsSharedTransport(wantsTransport)
+                .orisNote(RegistrationNote.ofNullable(orisNote))
+                .build());
+    }
+
+    private EventRegistration registration(Event event) {
+        return event.findRegistration(memberId).orElseThrow();
+    }
+
+    private Instant requestedAt(Event event) {
+        return registration(event).transportRequest().orElseThrow().requestedAt();
+    }
+
+    @Nested
+    @FixedApplicationClock(REGISTERED)
+    @DisplayName("transport mode")
+    class Mode {
+
+        @Test
+        @DisplayName("is NONE when the event is created without a transport offer")
+        void defaultsToNone() {
+            Event event = Event.create(createCommand(null));
+
+            assertThat(event.getTransportOffer()).isEqualTo(TransportOffer.none());
+            assertThat(event.getTransportOffer().hasBus()).isFalse();
+            assertThat(event.getTransportOffer().allowsCars()).isFalse();
+        }
+
+        @Test
+        @DisplayName("can be chosen as CLUB_BUS when the event is created")
+        void chosenOnCreate() {
+            Event event = Event.create(createCommand(TransportOffer.of(TransportMode.CLUB_BUS)));
+
+            assertThat(event.getTransportOffer().mode()).isEqualTo(TransportMode.CLUB_BUS);
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
+            assertThat(event.getTransportOffer().allowsCars()).isFalse();
+        }
+
+        @Test
+        @DisplayName("is NONE for an event created from ORIS")
+        void noneForOrisEvent() {
+            Event event = Event.createFromOris(EventCreateEventFromOrisBuilder.builder()
+                    .name("Race").eventDate(EVENT_DATE).organizer("Club").build());
+
+            assertThat(event.getTransportOffer()).isEqualTo(TransportOffer.none());
+        }
+
+        @Test
+        @DisplayName("can be changed on a DRAFT event")
+        void changedOnDraft() {
+            Event event = Event.create(createCommand(null));
+
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS)).build());
+
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
+        }
+
+        @Test
+        @DisplayName("can be changed on an ACTIVE event, also back to NONE")
+        void changedOnActive() {
+            Event event = activeEvent();
+
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.none()).build());
+
+            assertThat(event.getTransportOffer().hasBus()).isFalse();
+        }
+
+        @Test
+        @DisplayName("is kept by an update that does not touch it")
+        void keptByUntouchedUpdate() {
+            Event event = activeEvent();
+
+            event.update(Event.UpdateEvent.from(event));
+
+            assertThat(event.getTransportOffer().mode()).isEqualTo(TransportMode.CLUB_BUS);
+        }
+
+        @Test
+        @DisplayName("falls back to NONE when an update carries no offer")
+        void updateWithoutOfferMeansNone() {
+            Event event = activeEvent();
+
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(null).build());
+
+            assertThat(event.getTransportOffer()).isEqualTo(TransportOffer.none());
+        }
+
+        @Test
+        @DisplayName("cannot be changed on a FINISHED event")
+        void refusedOnFinished() {
+            Event event = activeEvent();
+            event.finish();
+
+            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.none()).build()))
+                    .isInstanceOf(BusinessRuleViolationException.class);
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
+        }
+
+        @Test
+        @DisplayName("cannot be changed on a CANCELLED event")
+        void refusedOnCancelled() {
+            Event event = activeEvent();
+            event.cancel();
+
+            assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.none()).build()))
+                    .isInstanceOf(BusinessRuleViolationException.class);
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
+        }
+
+        @Test
+        @DisplayName("is required by the offer and the request")
+        void requiredValues() {
+            assertThatThrownBy(() -> TransportOffer.of(null)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new TransportRequest(null)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @FixedApplicationClock(REGISTERED)
+    @DisplayName("transport request time")
+    class RequestTime {
+
+        @Test
+        @DisplayName("is the registration time when the member registers with transport")
+        void registrationTimeOnRegister() {
+            Event event = activeEvent();
+
+            register(event, true);
+
+            assertThat(registration(event).wantsSharedTransport()).isTrue();
+            assertThat(requestedAt(event)).isEqualTo(registration(event).registeredAt());
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is absent when the member registers without transport")
+        void absentWithoutTransport() {
+            Event event = activeEvent();
+
+            register(event, false);
+
+            assertThat(registration(event).wantsSharedTransport()).isFalse();
+            assertThat(registration(event).transportRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is the time of the edit when transport becomes chosen")
+        void nowWhenChosenInEdit() {
+            Event event = activeEvent();
+            register(event, false);
+
+            setNow(LATER);
+            edit(event, true, null);
+
+            assertThat(requestedAt(event)).isEqualTo(LATER);
+            assertThat(registration(event).registeredAt()).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is removed when transport is no longer chosen")
+        void removedWhenUnchosen() {
+            Event event = activeEvent();
+            register(event, true);
+
+            edit(event, false, null);
+
+            assertThat(registration(event).transportRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is new when transport is unchosen and chosen again, so the member goes to the end")
+        void newWhenChosenAgain() {
+            Event event = activeEvent();
+            register(event, true);
+            setNow(LATER);
+            edit(event, false, null);
+            setNow(EVEN_LATER);
+            edit(event, true, null);
+
+            assertThat(requestedAt(event)).isEqualTo(EVEN_LATER);
+        }
+
+        @Test
+        @DisplayName("keeps its time when an edit leaves the saved choice unchanged")
+        void keptByUntouchedEdit() {
+            Event event = activeEvent();
+            register(event, true);
+
+            setNow(LATER);
+            edit(event, true, "changed note");
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+            assertThat(RegistrationNote.textOrNull(registration(event).orisNote())).isEqualTo("changed note");
+        }
+
+        @Test
+        @DisplayName("is kept when the event stopped offering transport and an edit carries no choice")
+        void keptWhileOfferIsOff() {
+            Event event = activeEvent();
+            register(event, true);
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.none()).build());
+
+            setNow(LATER);
+            edit(event, false, null);
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("keeps its time when the mode is switched to NONE and back")
+        void keptAcrossModeSwitch() {
+            Event event = activeEvent();
+            register(event, true);
+
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.none()).build());
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS)).build());
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is kept while the registration is excused")
+        void keptWhileExcused() {
+            Event event = activeEvent();
+            register(event, true);
+
+            event.excuseRegistration(memberId, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is the time the excuse is withdrawn, so the member goes to the end")
+        void nowWhenExcuseWithdrawn() {
+            Event event = activeEvent();
+            register(event, true);
+            event.excuseRegistration(memberId, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            setNow(LATER);
+            event.withdrawExcuse(memberId, AFTER_DEADLINE);
+
+            assertThat(requestedAt(event)).isEqualTo(LATER);
+        }
+
+        @Test
+        @DisplayName("stays absent when an excuse is withdrawn from a registration without transport")
+        void absentAfterExcuseWithdrawnWithoutTransport() {
+            Event event = activeEvent();
+            register(event, false);
+            event.excuseRegistration(memberId, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            event.withdrawExcuse(memberId, AFTER_DEADLINE);
+
+            assertThat(registration(event).transportRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is kept by ORIS synchronisation of an existing registration")
+        void keptByOrisSync() {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(EVENT_DATE)
+                    .withTransportMode(TransportMode.CLUB_BUS)
+                    .withCategories(java.util.List.of(com.klabis.events.EventCategory.createFromOris("101", "M21")))
+                    .buildPublished();
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").categoryId(event.getCategories().get(0).id())
+                    .wantsSharedTransport(true).build());
+
+            setNow(LATER);
+            event.syncRegistrationFromOris(memberId, EventSyncRegistrationFromOrisBuilder.builder()
+                    .categoryOrisId("101").siCardNumber(SiCardNumber.of("654321")).build());
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is absent for a registration taken over from ORIS")
+        void absentForOrisCreatedRegistration() {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(EVENT_DATE)
+                    .withTransportMode(TransportMode.CLUB_BUS)
+                    .withCategories(java.util.List.of(com.klabis.events.EventCategory.createFromOris("101", "M21")))
+                    .buildPublished();
+
+            event.syncRegistrationFromOris(memberId, EventSyncRegistrationFromOrisBuilder.builder()
+                    .categoryOrisId("101").build());
+
+            assertThat(registration(event).transportRequest()).isEmpty();
+        }
+    }
+}

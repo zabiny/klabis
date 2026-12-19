@@ -43,7 +43,8 @@ class UpdateEventRequestMapper {
         overlay(request.ranking(), v -> b.ranking(toRanking(v)));
         overlay(request.baseEntryFee(), v -> b.baseEntryFee(EventRequestConversions.toMoney(v)));
 
-        overlay(request.sharedTransportEnabled(), b::sharedTransportEnabled);
+        overlayNonNull(request.transportMode(),
+                v -> b.transportOffer(EventRequestConversions.toTransportOffer(v.name())));
         overlay(request.sharedAccommodationEnabled(), b::sharedAccommodationEnabled);
 
         overlaySiPolicy(request, prefilled.siPolicy(), b);

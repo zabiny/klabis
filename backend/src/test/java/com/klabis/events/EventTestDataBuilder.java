@@ -11,6 +11,8 @@ import com.klabis.events.EventCategoryId;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.events.domain.SiPolicy;
+import com.klabis.events.domain.TransportMode;
+import com.klabis.events.domain.TransportOffer;
 import com.klabis.events.domain.EventStatus;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.EventTypeId;
@@ -38,7 +40,7 @@ public class EventTestDataBuilder {
     private AuditMetadata auditMetadata = null;
     private EventRanking ranking = null;
     private Money baseEntryFee = null;
-    private boolean sharedTransportEnabled = false;
+    private TransportOffer transportOffer = TransportOffer.none();
     private boolean sharedAccommodationEnabled = false;
     private SiPolicy siPolicy = SiPolicy.defaultPolicy();
     private String memberInfo = null;
@@ -147,7 +149,11 @@ public class EventTestDataBuilder {
     }
 
     public EventTestDataBuilder withSharedTransportEnabled(boolean enabled) {
-        this.sharedTransportEnabled = enabled;
+        return withTransportMode(enabled ? TransportMode.CLUB_BUS : TransportMode.NONE);
+    }
+
+    public EventTestDataBuilder withTransportMode(TransportMode mode) {
+        this.transportOffer = TransportOffer.of(mode);
         return this;
     }
 
@@ -222,7 +228,7 @@ public class EventTestDataBuilder {
             AuditMetadata auditMetadata) {
         return Event.reconstruct(id, name, eventDate, location, organizer, websiteUrl, coordinators, eventTypeId,
                 registrationDeadlines, status, cancellationReason, categories, ranking, baseEntryFee,
-                false, false, SiPolicy.defaultPolicy(), null, registrations, auditMetadata);
+                TransportOffer.none(), false, SiPolicy.defaultPolicy(), null, registrations, auditMetadata);
     }
 
     public Event build() {
@@ -240,7 +246,7 @@ public class EventTestDataBuilder {
                 categories,
                 ranking,
                 baseEntryFee,
-                sharedTransportEnabled,
+                transportOffer,
                 sharedAccommodationEnabled,
                 siPolicy,
                 memberInfo,

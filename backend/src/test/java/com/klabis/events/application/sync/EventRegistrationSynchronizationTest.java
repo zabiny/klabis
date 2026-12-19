@@ -274,6 +274,7 @@ class EventRegistrationSynchronizationTest {
             assertThat(after.registeredAt()).isEqualTo(before.registeredAt());
             assertThat(RegistrationNote.textOrNull(after.internalNote())).isEqualTo("internal");
             assertThat(after.wantsSharedTransport()).isTrue();
+            assertThat(after.transportRequest()).isEqualTo(before.transportRequest());
             verify(eventRepository).save(event);
         }
 

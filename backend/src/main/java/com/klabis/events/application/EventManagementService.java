@@ -158,7 +158,7 @@ public class EventManagementService implements EventManagementPort {
     }
 
     private EventDetail.SharedServicesSummary sharedServicesSummary(Event event) {
-        boolean anyOfferEnabled = event.isSharedTransportEnabled() || event.isSharedAccommodationEnabled();
+        boolean anyOfferEnabled = event.getTransportOffer().hasBus() || event.isSharedAccommodationEnabled();
         if (event.getStatus() != EventStatus.ACTIVE
                 || !anyOfferEnabled
                 || !authorizationEvaluator.isAllowed(
@@ -167,7 +167,7 @@ public class EventManagementService implements EventManagementPort {
             return null;
         }
         return new EventDetail.SharedServicesSummary(
-                event.isSharedTransportEnabled() ? (int) event.sharedTransportCount() : null,
+                event.getTransportOffer().hasBus() ? (int) event.sharedTransportCount() : null,
                 event.isSharedAccommodationEnabled() ? (int) event.sharedAccommodationCount() : null);
     }
 

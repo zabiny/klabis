@@ -281,7 +281,7 @@ describe('RegistrationManagementPage', () => {
         });
 
         it('shows only offered service columns', async () => {
-            const transport = [{name: 'wantsSharedTransport', prompt: 'Doprava', type: 'checkbox'}];
+            const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
             renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, transport)]));
 
             expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
@@ -293,7 +293,7 @@ describe('RegistrationManagementPage', () => {
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
 
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
-            expect(requestsOf()[0].body).toMatchObject({wantsSharedTransport: true});
+            expect(requestsOf()[0].body).toMatchObject({transportChoice: 'WANTS_TRANSPORT'});
         });
     });
 

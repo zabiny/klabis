@@ -28,7 +28,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Currency;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -2037,14 +2039,14 @@ class EventJdbcRepositoryTest {
                     .name("Shared Services Event")
                     .eventDate(LocalDate.now().plusDays(60))
                     .organizer("OOB")
-                    .sharedTransportEnabled(true)
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
                     .sharedAccommodationEnabled(true)
                     .build());
 
             Event saved = eventRepository.save(event);
             Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
 
-            assertThat(reloaded.isSharedTransportEnabled()).isTrue();
+            assertThat(reloaded.getTransportOffer()).isEqualTo(TransportOffer.of(TransportMode.CLUB_BUS));
             assertThat(reloaded.isSharedAccommodationEnabled()).isTrue();
         }
 
@@ -2060,7 +2062,7 @@ class EventJdbcRepositoryTest {
             Event saved = eventRepository.save(event);
             Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
 
-            assertThat(reloaded.isSharedTransportEnabled()).isFalse();
+            assertThat(reloaded.getTransportOffer()).isEqualTo(TransportOffer.none());
             assertThat(reloaded.isSharedAccommodationEnabled()).isFalse();
         }
 
@@ -2081,8 +2083,47 @@ class EventJdbcRepositoryTest {
             Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
 
             EventRegistration registration = reloaded.findRegistration(memberId).orElseThrow();
-            assertThat(registration.wantsSharedTransport()).isFalse();
+            assertThat(registration.transportRequest()).isEmpty();
             assertThat(registration.wantsSharedAccommodation()).isTrue();
+        }
+
+        @Test
+        @DisplayName("should persist and reload the time a member asked for transport")
+        void shouldPersistAndReloadTransportRequestTime() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Event With Bus")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
+                    .build());
+            event.publish();
+            MemberId memberId = new MemberId(TEST_MEMBER_1_ID);
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedTransport(true).build());
+            Instant requestedAt = event.findRegistration(memberId).orElseThrow().transportRequest().orElseThrow().requestedAt();
+
+            Event saved = eventRepository.save(event);
+            Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+            TransportRequest reloadedRequest = reloaded.findRegistration(memberId).orElseThrow().transportRequest().orElseThrow();
+            assertThat(reloadedRequest.requestedAt().truncatedTo(ChronoUnit.MILLIS))
+                    .isEqualTo(requestedAt.truncatedTo(ChronoUnit.MILLIS));
+        }
+
+        @Test
+        @DisplayName("should reload the changed transport mode of an existing event")
+        void shouldReloadChangedTransportMode() {
+            Event saved = eventRepository.save(Event.create(EventCreateEventBuilder.builder()
+                    .name("Event Changing Mode")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .build()));
+            saved.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(saved))
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS)).build());
+            eventRepository.save(saved);
+
+            Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+            assertThat(reloaded.getTransportOffer().mode()).isEqualTo(TransportMode.CLUB_BUS);
         }
     }
 

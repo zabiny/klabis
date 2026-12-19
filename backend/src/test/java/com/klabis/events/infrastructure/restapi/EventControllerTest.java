@@ -232,13 +232,32 @@ class EventControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
-                                             + "\"sharedTransportEnabled\":true,\"sharedAccommodationEnabled\":true}")
+                                             + "\"transportMode\":\"CLUB_BUS\",\"sharedAccommodationEnabled\":true}")
                     )
                     .andExpect(status().isCreated());
 
             verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
-                    Boolean.TRUE.equals(cmd.sharedTransportEnabled())
+                    cmd.transportOffer().hasBus()
                     && Boolean.TRUE.equals(cmd.sharedAccommodationEnabled())));
+        }
+
+        @Test
+        @DisplayName("should create the event without transport when the request omits the transport mode")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldDefaultTransportModeToNoneOnCreate() throws Exception {
+            Event createdEvent = EventTestDataBuilder.anEvent().withName("Spring Cup 2026").build();
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class))).thenReturn(createdEvent);
+
+            mockMvc.perform(
+                            post("/api/events")
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\"}")
+                    )
+                    .andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    TransportOffer.none().equals(cmd.transportOffer())));
         }
 
         @Test
@@ -542,7 +561,32 @@ class EventControllerTest {
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
                     Boolean.TRUE.equals(cmd.sharedAccommodationEnabled())
-                    && Boolean.TRUE.equals(cmd.sharedTransportEnabled())));
+                    && cmd.transportOffer().hasBus()));
+        }
+
+        @Test
+        @DisplayName("should pass a present transport mode to the service")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldApplyTransportModeOnUpdate() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            defaultExistingEvent = EventTestDataBuilder.anEvent()
+                    .withName("Existing Event")
+                    .withDate(LocalDate.of(2026, 5, 1))
+                    .withOrganizer("OOB")
+                    .withSharedTransportEnabled(false)
+                    .build();
+            when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
+
+            mockMvc.perform(
+                            patch("/api/events/{id}", eventId)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"transportMode\":\"CLUB_BUS\"}")
+                    )
+                    .andExpect(status().isNoContent());
+
+            verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
+                    cmd.transportOffer().hasBus()));
         }
 
         @Test
@@ -1332,7 +1376,7 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedTransportEnabled").value(true))
+                    .andExpect(jsonPath("$.transportMode").value("CLUB_BUS"))
                     .andExpect(jsonPath("$.sharedAccommodationEnabled").value(false));
         }
 
@@ -2262,9 +2306,9 @@ class EventControllerTest {
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedTransport").value(true))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("WANTS_TRANSPORT"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedAccommodation").value(false))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].wantsSharedTransport").value(false))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].transportChoice").value("NONE"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[1].wantsSharedAccommodation").value(true));
         }
 
@@ -2284,7 +2328,7 @@ class EventControllerTest {
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedTransport").value(false))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("NONE"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedAccommodation").doesNotExist());
         }
 
@@ -2305,7 +2349,7 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedAccommodation").value(true))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedTransport").doesNotExist());
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist());
         }
 
         @Test
@@ -2324,7 +2368,7 @@ class EventControllerTest {
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedTransport").doesNotExist())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedAccommodation").doesNotExist());
         }
     }

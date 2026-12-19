@@ -47,7 +47,7 @@ const {dialogFixtures, resolveDialogQueryData} = vi.hoisted(() => {
             eventDate: '2025-04-15',
             location: 'Brno - Bystrc',
             deadlines: ['2025-01-15'],
-            sharedTransportEnabled: true,
+            transportMode: 'CLUB_BUS',
             sharedAccommodationEnabled: true,
             _links: {self: {href: 'http://localhost:8443/api/events/1'}},
         },
@@ -56,7 +56,7 @@ const {dialogFixtures, resolveDialogQueryData} = vi.hoisted(() => {
             firstName: 'Jana',
             lastName: 'Nováková',
             category: {id: 'cat-2', name: 'D21'},
-            wantsSharedTransport: true,
+            transportChoice: 'WANTS_TRANSPORT',
             wantsSharedAccommodation: false,
             _links: {
                 self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
@@ -70,7 +70,7 @@ const {dialogFixtures, resolveDialogQueryData} = vi.hoisted(() => {
             siCardNumber: '1234567',
             firstName: 'Jana',
             lastName: 'Nováková',
-            wantsSharedTransport: false,
+            transportChoice: 'NONE',
             wantsSharedAccommodation: false,
             _links: {
                 self: {href: 'http://localhost:8443/api/events/1/registrations/M001?newRegistration=true'},
@@ -860,7 +860,7 @@ describe('EventDetailPage', () => {
 
         describe('shared service choice columns (show-shared-services-in-registrations)', () => {
             const rowWithChoices = (memberId: string, lastName: string, wantsTransport: boolean, wantsAccommodation: boolean) =>
-                buildRegistrationRow(memberId, {lastName, wantsSharedTransport: wantsTransport, wantsSharedAccommodation: wantsAccommodation});
+                buildRegistrationRow(memberId, {lastName, transportChoice: wantsTransport ? 'WANTS_TRANSPORT' : 'NONE', wantsSharedAccommodation: wantsAccommodation});
 
             it('shows both columns with Ano/Ne per registration when both offers are enabled', () => {
                 renderPageWithRegistrationRows(
@@ -868,10 +868,10 @@ describe('EventDetailPage', () => {
                         rowWithChoices('member-1', 'Nováková', true, false),
                         rowWithChoices('member-2', 'Dvořák', false, true),
                     ],
-                    {sharedTransportEnabled: true, sharedAccommodationEnabled: true},
+                    {transportMode: 'CLUB_BUS', sharedAccommodationEnabled: true},
                 );
 
-                expect(screen.getByRole('columnheader', {name: 'Nabídnout společnou dopravu'})).toBeInTheDocument();
+                expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
                 expect(screen.getByRole('columnheader', {name: 'Nabídnout společné ubytování'})).toBeInTheDocument();
                 const rowFor = (lastName: string) =>
                     screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
@@ -884,30 +884,30 @@ describe('EventDetailPage', () => {
             it('shows shared transport column only when only transport is enabled', () => {
                 renderPageWithRegistrationRows(
                     [rowWithChoices('member-1', 'Nováková', true, false)],
-                    {sharedTransportEnabled: true, sharedAccommodationEnabled: false},
+                    {transportMode: 'CLUB_BUS', sharedAccommodationEnabled: false},
                 );
 
-                expect(screen.getByRole('columnheader', {name: 'Nabídnout společnou dopravu'})).toBeInTheDocument();
+                expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
                 expect(screen.queryByRole('columnheader', {name: 'Nabídnout společné ubytování'})).not.toBeInTheDocument();
             });
 
             it('shows shared accommodation column only when only accommodation is enabled', () => {
                 renderPageWithRegistrationRows(
                     [rowWithChoices('member-1', 'Nováková', false, true)],
-                    {sharedTransportEnabled: false, sharedAccommodationEnabled: true},
+                    {transportMode: 'NONE', sharedAccommodationEnabled: true},
                 );
 
                 expect(screen.getByRole('columnheader', {name: 'Nabídnout společné ubytování'})).toBeInTheDocument();
-                expect(screen.queryByRole('columnheader', {name: 'Nabídnout společnou dopravu'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('columnheader', {name: 'Doprava'})).not.toBeInTheDocument();
             });
 
             it('shows no shared service columns when neither offer is enabled', () => {
                 renderPageWithRegistrationRows(
                     [rowWithChoices('member-1', 'Nováková', true, true)],
-                    {sharedTransportEnabled: false, sharedAccommodationEnabled: false},
+                    {transportMode: 'NONE', sharedAccommodationEnabled: false},
                 );
 
-                expect(screen.queryByRole('columnheader', {name: 'Nabídnout společnou dopravu'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('columnheader', {name: 'Doprava'})).not.toBeInTheDocument();
                 expect(screen.queryByRole('columnheader', {name: 'Nabídnout společné ubytování'})).not.toBeInTheDocument();
             });
         });
@@ -1276,7 +1276,7 @@ describe('EventDetailPage', () => {
             properties: [
                 {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
                 {name: 'eventDate', prompt: 'Datum konání', type: 'date', required: true, value: '2025-04-15'},
-                {name: 'sharedTransportEnabled', type: 'Boolean'},
+                {name: 'transportMode', type: 'TransportMode', options: {inline: ['NONE', 'CLUB_BUS']}},
                 {name: 'sharedAccommodationEnabled', type: 'Boolean'},
             ],
         });
@@ -1289,9 +1289,9 @@ describe('EventDetailPage', () => {
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
-            expect(screen.getByText('Nabídnout společnou dopravu')).toBeInTheDocument();
+            expect(screen.getByText('Doprava')).toBeInTheDocument();
             expect(screen.getByText('Nabídnout společné ubytování')).toBeInTheDocument();
-            expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+            expect(screen.getAllByRole('checkbox')).toHaveLength(1);
         });
 
         it('does not render the shared-service checkboxes when the template omits the properties', () => {
@@ -1311,7 +1311,7 @@ describe('EventDetailPage', () => {
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
-            expect(screen.queryByText('Nabídnout společnou dopravu')).not.toBeInTheDocument();
+            expect(screen.queryByText('Doprava')).not.toBeInTheDocument();
             expect(screen.queryByText('Nabídnout společné ubytování')).not.toBeInTheDocument();
         });
     });

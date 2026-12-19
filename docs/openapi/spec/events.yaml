@@ -825,7 +825,7 @@ paths:
             transportList:
               operation: getTransportList
               description: |
-                Present only when the event offers shared transport, for the registrations manager
+                Present only when the event's transport mode includes the club bus, for the registrations manager
                 and the event coordinator
             newRegistration:
               operation: getRegistration
@@ -848,7 +848,7 @@ paths:
               operation: updateEvent
               description: |
                 Present for the event coordinator or callers with EVENTS:MANAGE. Includes the
-                sharedTransportEnabled / sharedAccommodationEnabled properties.
+                transportMode / sharedAccommodationEnabled properties.
             publishEvent:
               operation: publishEvent
               description: Present for DRAFT events and callers with EVENTS:MANAGE or the event coordinator
@@ -859,13 +859,13 @@ paths:
               operation: registerForEvent
               description: |
                 Present when registrations are open and the caller is not yet registered. The
-                wantsSharedTransport / wantsSharedAccommodation properties are included only for
+                transportChoice / wantsSharedAccommodation properties are included only for
                 the offers the event has enabled.
             editRegistration:
               operation: editRegistration
               description: |
                 Present when registrations are open and the caller is registered. The
-                wantsSharedTransport / wantsSharedAccommodation properties are included only for
+                transportChoice / wantsSharedAccommodation properties are included only for
                 the offers the event has enabled.
             unregisterFromEvent:
               operation: unregisterFromEvent
@@ -1724,14 +1724,14 @@ paths:
               operation: registerForEvent
               description: |
                 Present only on the newRegistration=true prefill response, when registrations are
-                open and the member is not blocked from registering. The wantsSharedTransport /
+                open and the member is not blocked from registering. The transportChoice /
                 wantsSharedAccommodation properties are included only for the offers the event
                 has enabled.
             editRegistration:
               operation: editRegistration
               description: |
                 Present only on the existing-registration (newRegistration=false) response, when
-                registrations are open. The wantsSharedTransport / wantsSharedAccommodation
+                registrations are open. The transportChoice / wantsSharedAccommodation
                 properties are included only for the offers the event has enabled.
             unregisterFromEvent:
               operation: unregisterFromEvent
@@ -2419,6 +2419,18 @@ components:
       type: string
       enum: [DRAFT, ACTIVE, FINISHED, CANCELLED]
 
+    TransportMode:
+      type: string
+      enum: [NONE, CLUB_BUS]
+      description: |
+        How the event offers transport: NONE (no transport) or CLUB_BUS (the club bus, "Společná").
+
+    TransportChoice:
+      type: string
+      enum: [NONE, WANTS_TRANSPORT]
+      description: |
+        A member's transport choice: NONE (does not ask for transport) or WANTS_TRANSPORT (asks for it).
+
     EventSummaryDto:
       type: object
       description: |
@@ -2464,9 +2476,10 @@ components:
             type: string
             format: date
           x-klabis-halforms-access: READ_ONLY
-        sharedTransportEnabled:
-          type: boolean
-          description: Whether the event offers shared transport members can opt into at registration.
+        transportMode:
+          allOf:
+            - $ref: '#/components/schemas/TransportMode'
+          description: How the event offers transport members can opt into at registration.
         sharedAccommodationEnabled:
           type: boolean
           description: Whether the event offers shared accommodation members can opt into at registration.
@@ -2540,9 +2553,10 @@ components:
           $ref: '#/components/schemas/RankingDto'
         baseEntryFee:
           $ref: '#/components/schemas/EntryFeeDto'
-        sharedTransportEnabled:
-          type: boolean
-          description: Whether the event offers shared transport members can opt into at registration.
+        transportMode:
+          allOf:
+            - $ref: '#/components/schemas/TransportMode'
+          description: How the event offers transport members can opt into at registration.
         sharedAccommodationEnabled:
           type: boolean
           description: Whether the event offers shared accommodation members can opt into at registration.
@@ -2646,10 +2660,12 @@ components:
           # The generated element type (CreateEventCategoryRequest) has no frontend factory
           # record; "CategoryRequest" is the key the event form's category-row renderer switches on.
           x-hal-input-type: CategoryRequest
-        sharedTransportEnabled:
-          type: boolean
-          default: false
-          description: Offer shared transport for this event. Defaults to false when omitted.
+        transportMode:
+          type: string
+          enum: [NONE, CLUB_BUS]
+          default: NONE
+          description: How the event offers transport. Defaults to NONE when omitted.
+          x-hal-input-type: TransportMode
         sharedAccommodationEnabled:
           type: boolean
           default: false
@@ -2759,11 +2775,13 @@ components:
         baseEntryFee:
           $ref: '#/components/schemas/EntryFeeRequest'
           x-klabis-nullable: true
-        sharedTransportEnabled:
-          type: [boolean, 'null']
+        transportMode:
+          type: [string, 'null']
+          enum: [NONE, CLUB_BUS, null]
           description: |
-            Offer shared transport. Absent leaves the current setting; a value replaces it.
-            Turning it off is always allowed and retains any member choices already made.
+            How the event offers transport. Absent leaves the current setting; a value replaces it.
+            Switching to NONE is always allowed and retains any member choices already made.
+          x-hal-input-type: TransportMode
         sharedAccommodationEnabled:
           type: [boolean, 'null']
           description: |
@@ -2946,12 +2964,14 @@ components:
         categoryId:
           type: string
           format: uuid
-        wantsSharedTransport:
-          type: boolean
-          default: false
+        transportChoice:
+          type: string
+          enum: [NONE, WANTS_TRANSPORT]
+          default: NONE
           description: |
-            Member opts into the event's shared transport. Always part of the template; the
-            registration dialog hides it when the event does not offer it. Defaults to false.
+            Member's transport choice. Always part of the template; the registration dialog hides it
+            when the event does not offer transport. Defaults to NONE.
+          x-hal-input-type: TransportChoice
         wantsSharedAccommodation:
           type: boolean
           default: false
@@ -3008,12 +3028,14 @@ components:
         categoryId:
           type: string
           format: uuid
-        wantsSharedTransport:
-          type: boolean
-          default: false
+        transportChoice:
+          type: string
+          enum: [NONE, WANTS_TRANSPORT]
+          default: NONE
           description: |
-            Member's shared-transport choice. Always part of the template; the edit dialog hides it
-            when the event does not offer it, and the recorded choice is then kept. Defaults to false.
+            Member's transport choice. Always part of the template; the edit dialog hides it
+            when the event does not offer transport, and the recorded choice is then kept. Defaults to NONE.
+          x-hal-input-type: TransportChoice
         wantsSharedAccommodation:
           type: boolean
           default: false
@@ -3117,7 +3139,7 @@ components:
     RegistrationManagementRegistrationDto:
       type: object
       description: |
-        The member's current registration. wantsSharedTransport and wantsSharedAccommodation are present
+        The member's current registration. transportChoice and wantsSharedAccommodation are present
         only when the event offers them.
       properties:
         siCardNumber:
@@ -3127,8 +3149,8 @@ components:
           format: uuid
         wantsToRentSi:
           type: boolean
-        wantsSharedTransport:
-          type: boolean
+        transportChoice:
+          $ref: '#/components/schemas/TransportChoice'
         wantsSharedAccommodation:
           type: boolean
         internalNote:
@@ -3178,10 +3200,11 @@ components:
             Reason of the excuse. Visible to callers with EVENTS:REGISTER_MEMBER or
             EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Absent when not excused.
           x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
-        wantsSharedTransport:
-          type: boolean
+        transportChoice:
+          allOf:
+            - $ref: '#/components/schemas/TransportChoice'
           description: |
-            Member's shared-transport choice. Present only when the event offers shared transport.
+            Member's transport choice. Present only when the event offers transport.
         wantsSharedAccommodation:
           type: boolean
           description: |
@@ -3253,10 +3276,11 @@ components:
           format: uuid
           x-klabis-target-id: EVENT
           x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
-        wantsSharedTransport:
-          type: boolean
+        transportChoice:
+          allOf:
+            - $ref: '#/components/schemas/TransportChoice'
           description: |
-            Member's shared-transport choice. Present only when the event offers shared transport.
+            Member's transport choice. Present only when the event offers transport.
         wantsSharedAccommodation:
           type: boolean
           description: |

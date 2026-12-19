@@ -91,7 +91,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         Event.RegisterCommand command = new Event.RegisterCommand(
                 request.siCardNumber(),
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
-                Boolean.TRUE.equals(request.wantsSharedTransport()),
+                request.transportChoice() == RegisterEventRequestTransportChoice.WANTS_TRANSPORT,
                 Boolean.TRUE.equals(request.wantsSharedAccommodation()),
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
@@ -127,7 +127,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         Event.EditRegistrationCommand command = new Event.EditRegistrationCommand(
                 StringUtils.hasText(request.siCardNumber()) ? SiCardNumber.of(request.siCardNumber()) : null,
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
-                Boolean.TRUE.equals(request.wantsSharedTransport()),
+                request.transportChoice() == EditRegistrationRequestTransportChoice.WANTS_TRANSPORT,
                 Boolean.TRUE.equals(request.wantsSharedAccommodation()),
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
@@ -288,7 +288,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .siCardNumber(registration.siCardNumber() != null ? registration.siCardNumber().value() : null)
                 .categoryId(registration.categoryId() != null ? registration.categoryId().value() : null)
                 .wantsToRentSi(registration.wantsToRentSi())
-                .wantsSharedTransport(RegistrationDtoMapper.wantsSharedTransport(registration, event))
+                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event))
                 .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
@@ -308,7 +308,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .excused(registration.isExcused())
                 .excuseReason(RegistrationDtoMapper.excuseReasonOrNull(registration))
                 .eventId(event.getId().value())
-                .wantsSharedTransport(RegistrationDtoMapper.wantsSharedTransport(registration, event))
+                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event))
                 .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))

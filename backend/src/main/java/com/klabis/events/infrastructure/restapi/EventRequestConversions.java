@@ -3,6 +3,8 @@ package com.klabis.events.infrastructure.restapi;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
+import com.klabis.events.domain.TransportMode;
+import com.klabis.events.domain.TransportOffer;
 import com.klabis.members.MemberId;
 
 import java.time.LocalDate;
@@ -34,6 +36,10 @@ final class EventRequestConversions {
         }
         return coordinators.stream().map(MemberId::new)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    static TransportOffer toTransportOffer(String modeName) {
+        return modeName == null ? TransportOffer.none() : TransportOffer.of(TransportMode.valueOf(modeName));
     }
 
     static EventTypeId toEventTypeId(UUID eventTypeId) {
