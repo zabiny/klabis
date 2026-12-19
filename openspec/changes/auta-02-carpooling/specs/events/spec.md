@@ -4,7 +4,7 @@
 
 ### Requirement: Bus Capacity In The "Kombinovaná" Mode
 
-The optional bus capacity and number of substitutes SHALL be available in the "Kombinovaná" transport mode under the same rules as in the "Společná" mode. The "Sdílená" mode has no bus, so it offers no capacity fields.
+The "Kombinovaná" transport mode SHALL include the club bus, so the optional bus capacity and number of substitutes are available in it under the same rules as in the "Společná" mode. The "Sdílená" mode has no bus and hides the capacity fields; a capacity set earlier is kept and applies again when a mode with the bus is chosen.
 
 #### Scenario: Manager sets bus capacity in the "Kombinovaná" mode
 
@@ -15,6 +15,12 @@ The optional bus capacity and number of substitutes SHALL be available in the "K
 
 - **WHEN** a manager edits an event whose transport mode is "Sdílená"
 - **THEN** the form shows no capacity and no substitutes field
+
+#### Scenario: Capacity is kept when switching through the "Sdílená" mode
+
+- **GIVEN** an event in the "Kombinovaná" mode with capacity 15 and 3 substitutes
+- **WHEN** a manager changes the mode to "Sdílená" and later to "Kombinovaná"
+- **THEN** the event again has capacity 15 and 3 substitutes
 
 ## MODIFIED Requirements
 
@@ -94,28 +100,26 @@ Switching to "Bez dopravy" or turning the accommodation offer off is always allo
 
 ### Requirement: Shared Transport And Accommodation Count Summary On The Event Detail Page
 
-On the detail page of an ACTIVE event, for each offer that is turned on (any transport mode except "Bez dopravy", shared accommodation), the event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL see how many registered members have asked to use that offer. The summary shows a separate line per turned-on offer and is shown even when the count is zero. Members without the EVENTS:REGISTER_MEMBER authority who are not the coordinator do not see the summary. The summary is not shown for DRAFT, FINISHED, or CANCELLED events, nor for an offer that is turned off.
-
-When the event has a limited number of seats, the transport line shows how many seats are taken out of all seats and, if some members are waiting as bus substitutes, how many substitutes there are. All seats are the bus capacity plus the free seats offered in cars; taken seats are the members with a bus seat plus the passengers seated in cars. In the "Sdílená" mode the seats are only those in cars; in the "Kombinovaná" mode without a bus capacity everybody has a seat and the line shows the number of members.
+On the detail page of an ACTIVE event, for each offer that is turned on (any transport mode except "Bez dopravy", shared accommodation), the event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL see how many members use that offer: the number of members who asked for it, or, when the number of places is limited, the places taken out of all places and the substitutes waiting. For transport, all places are the bus capacity plus the seats offered in cars, and places taken are the members with a bus seat plus the passengers seated in cars; an unlimited bus makes the line show the number of members. The summary shows a separate line per turned-on offer and is shown even when the count is zero. Members without the EVENTS:REGISTER_MEMBER authority who are not the coordinator do not see the summary. The summary is not shown for DRAFT, FINISHED, or CANCELLED events, nor for an offer that is turned off.
 
 #### Scenario: Coordinator sees the count summary for both offers
 
 - **GIVEN** an ACTIVE event in the "Společná" mode without capacity and with the shared accommodation offer turned on
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows a line "Společná doprava: N členů" with the number of registered members who asked for shared transport
+- **THEN** the page shows a line "Doprava: N členů" with the number of registered members who asked for shared transport
 - **AND** a line "Společné ubytování: M členů" with the number of registered members who asked for shared accommodation
 
 #### Scenario: Transport line shows capacity
 
 - **GIVEN** an ACTIVE event in the "Společná" mode with capacity 15 where 12 members have a seat
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows the line "Společná doprava: 12 z 15 míst"
+- **THEN** the page shows the line "Doprava: 12 z 15 míst"
 
 #### Scenario: Transport line shows substitutes
 
 - **GIVEN** an ACTIVE event in the "Společná" mode with capacity 15, 15 members with a seat and 2 members waiting as substitutes
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows the line "Společná doprava: 15 z 15 míst, 2 náhradníci"
+- **THEN** the page shows the line "Doprava: 15 z 15 míst, 2 náhradníci"
 
 #### Scenario: Excused members are not counted in the transport line
 
@@ -133,7 +137,7 @@ When the event has a limited number of seats, the transport line shows how many 
 
 - **GIVEN** an ACTIVE event in the "Společná" mode without capacity where no member has asked to use the transport
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows "Společná doprava: 0 členů"
+- **THEN** the page shows "Doprava: 0 členů"
 
 #### Scenario: Only turned-on offers appear in the summary
 
@@ -158,10 +162,16 @@ When the event has a limited number of seats, the transport line shows how many 
 
 - **GIVEN** an ACTIVE event in the "Sdílená" mode with two cars offering 3 and 2 seats, 4 passengers seated in them and 2 more members who want transport but sit in no car
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows the line "Společná doprava: 4 z 5 míst"
+- **THEN** the page shows the line "Doprava: 4 z 5 míst"
 
 #### Scenario: Transport line counts bus and car seats in the "Kombinovaná" mode
 
 - **GIVEN** an ACTIVE event in the "Kombinovaná" mode with a bus capacity of 10, all bus seats taken, 2 bus substitutes waiting and one car offering 3 seats with 3 passengers
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows the line "Společná doprava: 13 z 13 míst, 2 náhradníci"
+- **THEN** the page shows the line "Doprava: 13 z 13 míst, 2 náhradníci"
+
+#### Scenario: Transport line in the "Kombinovaná" mode with an unlimited bus
+
+- **GIVEN** an ACTIVE event in the "Kombinovaná" mode without a bus capacity where 8 members want transport and 3 of them sit in cars
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Doprava: 8 členů"

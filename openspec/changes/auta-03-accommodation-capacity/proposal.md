@@ -17,7 +17,7 @@ Shared accommodation has a limited number of beds, but the offer is a plain yes/
 - **Accommodation capacity and substitutes.** The shared accommodation offer gets an optional capacity and an optional number of substitutes, editable while the event is DRAFT or ACTIVE. An empty value means no limit.
 - **Bed status of each member who wants accommodation.** Same rules as the bus in `auta-01-transport-modes-bus`: ordered by the time accommodation was asked for; within capacity a bed, then "náhradník", then "již není kapacita pro ubytování". Shown in the registration form before submitting, on the registration detail and in the registrations list. Never blocks a registration. Recalculated on every change; excused members are not counted.
 - **Accommodation list and count summary** take the capacity and bed status into account.
-- **Notification to the coordinator.** When the bus capacity or the accommodation capacity is reached, the event's coordinators receive a notification ("byl dosažen limit ubytování" / "byl dosažen limit dopravy"). Only coordinators are notified. See Decisions for what "reached" means per mode.
+- **Notification to the coordinator.** When the transport or the accommodation limit is reached, the event's coordinators receive a notification ("byl dosažen limit ubytování" / "byl dosažen limit dopravy"). Only coordinators are notified (a minor coordinator's guardians as for any notification). See Decisions for what "reached" means per mode.
 
 ## Capabilities
 
@@ -43,5 +43,6 @@ _None._
 - **When it is sent:** every time a limit becomes reached again, not only the first time.
   - Accommodation: the last bed is taken (substitutes do not count).
   - Transport in the "Společná" mode: the last bus seat is taken.
-  - Transport in the "Sdílená" and "Kombinovaná" modes: more members want transport than all seats offered (bus capacity plus car seats). With an unlimited bus it is never sent.
+  - Transport in the "Sdílená" and "Kombinovaná" modes: more members want transport than all seats offered (bus capacity plus car seats). With an unlimited bus it is never sent. The threshold differs from "Společná" on purpose: car seats are offered and seated by the members themselves, so all seats taken is the normal state; only a member left without any seat needs the coordinator.
+  - Only for ACTIVE events, and only while the offer is shown; showing a hidden offer that is already full counts as reaching it.
 - **Accommodation list** works like the transport list: members with a bed, then a section "Náhradníci" in order; members beyond the substitutes are not listed; the CSV marks substitutes.

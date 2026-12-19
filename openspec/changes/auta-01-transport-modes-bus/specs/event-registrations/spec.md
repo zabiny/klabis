@@ -4,7 +4,7 @@
 
 ### Requirement: Seat Status Of Members Who Want Shared Transport
 
-In the "Společná" transport mode with a capacity, every registered, not excused member who asked for transport SHALL have exactly one seat status, derived from the order in which members asked for transport (earliest first): within the capacity the member "má místo"; beyond it, within the number of substitutes, the member is "náhradník"; beyond both the member sees "již není kapacita pro dopravu". The status is informative and SHALL NOT block registering or ticking the transport choice.
+With a limited bus capacity, every registered, not excused member who asked for transport SHALL have exactly one seat status, derived from the order in which members asked for transport (earliest first): within the capacity the member "má místo"; beyond it, within the number of substitutes, the member is "náhradník"; beyond both the member sees "již není kapacita pro dopravu". The status is informative and SHALL NOT block registering or ticking the transport choice.
 
 #### Scenario: Members get seats in the order they asked for transport
 
@@ -42,6 +42,12 @@ The seat status SHALL be recalculated whenever it can change: a member ticks or 
 - **THEN** C has a seat
 - **AND** A is not counted in the order
 
+#### Scenario: Withdrawn excuse returns the member to their original place
+
+- **GIVEN** members A, B and C asked for transport in this order, capacity is 2, A is excused, so B and C have a seat
+- **WHEN** A's excuse is withdrawn
+- **THEN** A and B have a seat and C is "náhradník"
+
 #### Scenario: Members move up when capacity grows
 
 - **GIVEN** capacity 2 with 1 substitute, members A and B with a seat, C "náhradník" and D without capacity
@@ -63,10 +69,11 @@ In the "Společná" transport mode without a capacity, every registered, not exc
 - **GIVEN** an event in the "Společná" mode without capacity
 - **WHEN** members ask for transport
 - **THEN** every member has a seat and nobody is "náhradník"
+- **AND** no seat status is shown anywhere
 
 ### Requirement: Seat Status Is Shown Wherever The Transport Choice Is Shown
 
-The seat status SHALL be shown, in the "Společná" mode with a capacity, to everyone who sees a member's transport choice: in the registration form before submitting, on the registration detail and in the registrations list, including the "Správa přihlášek" table. In the registration form the member sees what the status would be if they ask for transport now.
+Whenever the event has a seat status to show (in this change: a limited bus capacity), the status SHALL be shown to everyone who sees a member's transport choice: in the registration form before submitting, on the registration detail and in the registrations list, including the "Správa přihlášek" table. In the registration form the member sees what the status would be if they ask for transport now.
 
 #### Scenario: Registration form shows free seats
 
@@ -114,7 +121,7 @@ The system SHALL display the list of members registered for an event. Each regis
 
 The registration timestamp SHALL be visible only to the event coordinator (the member assigned as the event's coordinator) and to users with the EVENTS:REGISTER_MEMBER authority. Other members do not see the registration timestamp column.
 
-When the event has the transport mode "Společná", each registration additionally shows whether the member asked to use shared transport (with the seat status when the event has a capacity). When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
+When the event has the transport mode "Společná", each registration additionally shows whether the member asked to use shared transport. When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
 
 The list SHALL be sorted by registration time ascending by default (first-come-first-served order). Users SHALL be able to sort the list by first name, last name, and category by clicking the corresponding column headers. The event coordinator and users with EVENTS:REGISTER_MEMBER authority SHALL additionally be able to sort by registration time.
 
@@ -205,7 +212,6 @@ When registering for an event, a member SHALL be able to say whether they want t
 - **GIVEN** an ACTIVE event in the "Společná" transport mode
 - **WHEN** the member ticks "Chci využít společnou dopravu" and submits the registration
 - **THEN** the registration is created recording that the member wants shared transport
-- **AND** the member sees the seat status of the registration when the event has a capacity
 
 #### Scenario: Registration form hides a choice when the event does not offer it
 

@@ -4,7 +4,7 @@
 
 ### Requirement: Accommodation Capacity And Substitutes On An Event
 
-For an event with the shared accommodation offer on, a manager or event coordinator SHALL be able to set an optional accommodation capacity (number of beds, at least 1) and an optional number of substitutes (at least 0). An empty value means no limit. Both can be changed while the event is DRAFT or ACTIVE, even when members already asked for accommodation, and not once it is FINISHED or CANCELLED.
+For an event with the shared accommodation offer on, a manager or event coordinator SHALL be able to set an optional accommodation capacity (number of beds) and an optional number of substitutes under the same rules as the bus capacity: whole numbers, capacity at least 1, substitutes at least 0 and only with a capacity, empty means no limit, changeable while DRAFT or ACTIVE, and kept, only hidden, while the offer is off.
 
 #### Scenario: Manager sets accommodation capacity and substitutes
 
@@ -16,27 +16,32 @@ For an event with the shared accommodation offer on, a manager or event coordina
 - **WHEN** a manager turns on the accommodation offer and leaves capacity and substitutes empty
 - **THEN** the event has no limit on the number of members who can use the shared accommodation
 
-#### Scenario: Capacity fields are shown only with the accommodation offer
+#### Scenario: Capacity fields are hidden without the accommodation offer
 
 - **WHEN** a manager or coordinator edits an event with the shared accommodation offer off
 - **THEN** the form shows no accommodation capacity and no substitutes field
 
-#### Scenario: Coordinator changes accommodation capacity of an active event
+#### Scenario: Capacity is kept while the offer is off
 
-- **GIVEN** an ACTIVE event with accommodation capacity 20 where members already asked for accommodation
-- **WHEN** the event coordinator changes the capacity to 25
-- **THEN** the event is updated
-- **AND** the bed status of every member who asked for accommodation is recalculated
+- **GIVEN** an event with the accommodation offer on, capacity 20 and 3 substitutes
+- **WHEN** a manager turns the offer off and later on again
+- **THEN** the event again has capacity 20 and 3 substitutes
+
+#### Scenario: Coordinator lowers accommodation capacity of an active event
+
+- **GIVEN** an ACTIVE event with accommodation capacity 12 and 3 substitutes where 12 members have a bed
+- **WHEN** the event coordinator lowers the capacity to 10
+- **THEN** the 10 members who asked first keep their bed and the other 2 are "náhradník"
 
 #### Scenario: Invalid accommodation capacity is rejected
 
 - **WHEN** a manager enters accommodation capacity 0, a negative number or a fractional number
 - **THEN** the form shows an error that capacity must be a whole number of at least 1
 
-#### Scenario: Invalid number of accommodation substitutes is rejected
+#### Scenario: Accommodation substitutes without a capacity are rejected
 
-- **WHEN** a manager enters a negative number or a fractional number of accommodation substitutes
-- **THEN** the form shows an error that the number of substitutes must be a whole number of at least 0
+- **WHEN** a manager enters 3 accommodation substitutes and leaves the capacity empty
+- **THEN** the form shows an error that substitutes can only be set together with a capacity
 
 #### Scenario: Accommodation capacity cannot be changed on a finished or cancelled event
 
@@ -47,28 +52,26 @@ For an event with the shared accommodation offer on, a manager or event coordina
 
 ### Requirement: Shared Transport And Accommodation Count Summary On The Event Detail Page
 
-On the detail page of an ACTIVE event, for each offer that is turned on (any transport mode except "Bez dopravy", shared accommodation), the event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL see how many registered members have asked to use that offer. The summary shows a separate line per turned-on offer and is shown even when the count is zero. Members without the EVENTS:REGISTER_MEMBER authority who are not the coordinator do not see the summary. The summary is not shown for DRAFT, FINISHED, or CANCELLED events, nor for an offer that is turned off.
-
-When the event has a limited number of seats, the transport line shows how many seats are taken out of all seats and, if some members are waiting as bus substitutes, how many substitutes there are. All seats are the bus capacity plus the free seats offered in cars; taken seats are the members with a bus seat plus the passengers seated in cars. In the "Sdílená" mode the seats are only those in cars; in the "Kombinovaná" mode without a bus capacity everybody has a seat and the line shows the number of members. The accommodation line follows the same rules with the accommodation capacity: beds taken out of the capacity and the accommodation substitutes waiting, or the number of members without a capacity.
+On the detail page of an ACTIVE event, for each offer that is turned on (any transport mode except "Bez dopravy", shared accommodation), the event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL see how many members use that offer: the number of members who asked for it, or, when the number of places is limited, the places taken out of all places and the substitutes waiting. For transport, all places are the bus capacity plus the seats offered in cars, and places taken are the members with a bus seat plus the passengers seated in cars; an unlimited bus makes the line show the number of members. The summary shows a separate line per turned-on offer and is shown even when the count is zero. Members without the EVENTS:REGISTER_MEMBER authority who are not the coordinator do not see the summary. The summary is not shown for DRAFT, FINISHED, or CANCELLED events, nor for an offer that is turned off.
 
 #### Scenario: Coordinator sees the count summary for both offers
 
 - **GIVEN** an ACTIVE event in the "Společná" mode without capacity and with the shared accommodation offer turned on
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows a line "Společná doprava: N členů" with the number of registered members who asked for shared transport
+- **THEN** the page shows a line "Doprava: N členů" with the number of registered members who asked for shared transport
 - **AND** a line "Společné ubytování: M členů" with the number of registered members who asked for shared accommodation
 
 #### Scenario: Transport line shows capacity
 
 - **GIVEN** an ACTIVE event in the "Společná" mode with capacity 15 where 12 members have a seat
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows the line "Společná doprava: 12 z 15 míst"
+- **THEN** the page shows the line "Doprava: 12 z 15 míst"
 
 #### Scenario: Transport line shows substitutes
 
 - **GIVEN** an ACTIVE event in the "Společná" mode with capacity 15, 15 members with a seat and 2 members waiting as substitutes
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows the line "Společná doprava: 15 z 15 míst, 2 náhradníci"
+- **THEN** the page shows the line "Doprava: 15 z 15 míst, 2 náhradníci"
 
 #### Scenario: Excused members are not counted in the transport line
 
@@ -86,7 +89,7 @@ When the event has a limited number of seats, the transport line shows how many 
 
 - **GIVEN** an ACTIVE event in the "Společná" mode without capacity where no member has asked to use the transport
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows "Společná doprava: 0 členů"
+- **THEN** the page shows "Doprava: 0 členů"
 
 #### Scenario: Only turned-on offers appear in the summary
 
@@ -111,13 +114,19 @@ When the event has a limited number of seats, the transport line shows how many 
 
 - **GIVEN** an ACTIVE event in the "Sdílená" mode with two cars offering 3 and 2 seats, 4 passengers seated in them and 2 more members who want transport but sit in no car
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows the line "Společná doprava: 4 z 5 míst"
+- **THEN** the page shows the line "Doprava: 4 z 5 míst"
 
 #### Scenario: Transport line counts bus and car seats in the "Kombinovaná" mode
 
 - **GIVEN** an ACTIVE event in the "Kombinovaná" mode with a bus capacity of 10, all bus seats taken, 2 bus substitutes waiting and one car offering 3 seats with 3 passengers
 - **WHEN** the event coordinator opens the event detail page
-- **THEN** the page shows the line "Společná doprava: 13 z 13 míst, 2 náhradníci"
+- **THEN** the page shows the line "Doprava: 13 z 13 míst, 2 náhradníci"
+
+#### Scenario: Transport line in the "Kombinovaná" mode with an unlimited bus
+
+- **GIVEN** an ACTIVE event in the "Kombinovaná" mode without a bus capacity where 8 members want transport and 3 of them sit in cars
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Doprava: 8 členů"
 
 #### Scenario: Accommodation line shows capacity and substitutes
 

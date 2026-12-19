@@ -49,7 +49,7 @@ _None._
 - **Frontend:** event create/edit form and inline edit, registration dialog, registrations list, "Správa přihlášek" table (transport column per mode), transport list page, count summary.
 - **ORIS synchronisation:** unaffected, transport is Klabis-only data.
 
-## Open Questions
+## Decisions
 
-- How the count summary and the transport list show capacity and substitutes (e.g. "12 / 15 míst, 2 náhradníci").
-- Whether the time transport was asked for resets when a member unticks and ticks transport again (affects ordering).
+- The count summary shows "Doprava: N z K míst[, S náhradníci]" with a capacity and "N členů" without; the transport list shows the members with a seat, then a section "Náhradníci" (details in the specs).
+- A member who withdraws the transport request and asks again goes to the end of the order.

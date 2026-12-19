@@ -16,20 +16,19 @@ Members often travel to events in private cars. Who drives, how many seats are f
 ## What Changes
 
 - **Two more transport modes.** "Sdílená" (cars only) and "Kombinovaná" (club bus and cars) join "Bez dopravy" and "Společná".
-- **Car as a separate concept.** A car belongs to the event, not to a registration. It has a driver, a number of free seats (driver not included) and an optional note (e.g. "odjezd 7:00 Hlinky"). The driver is any user with a Klabis account, including a non-member legal guardian; the driver does not have to be registered for the event.
-- **Offering a car.** A member offers seats in the registration form ("Nabízím místa v autě: N"), which creates a car for them. Independently, "Nabídnout auto" on the event detail lets any user with an account create a car later.
+- **Car as a separate concept.** A car belongs to the event, not to a registration. It has a driver, a number of seats offered (driver not included) and an optional note (e.g. "odjezd 7:00 Hlinky"). The driver is any user with a Klabis account, including a non-member legal guardian; the driver does not have to be registered for the event.
+- **Offering a car.** A member offers seats in their own registration form ("Nabízím volná místa v autě: N"), which creates a car for them. Independently, "Nabídnout auto" on the event's "Doprava" tab lets any user with an account create a car later, also after the registration deadline.
 - **Seating.** A passenger must be registered, not excused and want transport; a member sits in at most one car and a driver is never a passenger. Who may seat whom:
 
   | Who | Seat | Unseat |
   |---|---|---|
-  | Passenger | themself | themself |
-  | Whoever manages the member's registrations (legal guardian, trainer, leader of a delegating free group) | that member | that member |
+  | Whoever manages the member's registrations (the member themself, legal guardian, trainer, leader of a delegating free group) | that member | that member |
   | Driver | any eligible member into their car | anyone from their car |
   | Coordinator, registrations manager | anyone | anyone |
 
-- **Time window.** Cars and seating can be changed until the event starts, independently of the registration deadline.
-- **Driver rules.** The driver changes the number of seats (never below the passengers already seated) and the note, or cancels the car. A car of a driver registered for the event disappears when the driver unregisters or is excused.
-- **Passenger rules.** An excused passenger, a passenger who unregisters or who unticks transport leaves the car.
+- **Time window.** Cars and seating can be changed up to and including the day before the event date, independently of the registration deadline.
+- **Driver rules.** The driver changes the number of seats (never below the passengers already seated) and the note, or cancels the car. A car of a driver registered for the event disappears when the driver unregisters or is excused; withdrawing the excuse does not restore it.
+- **Passenger rules.** An excused passenger, a passenger who unregisters or who stops wanting transport leaves the car; withdrawing the excuse does not seat them again.
 - **Bus in "Kombinovaná" mode.** Everyone who wants transport and is not in a car rides the bus, ordered per `auta-01-transport-modes-bus`. Sitting in a car frees a bus seat and the next substitute moves up.
 
   ```mermaid
@@ -43,8 +42,8 @@ Members often travel to events in private cars. Who drives, how many seats are f
     M -- Sdílená --> N[Without seat]
   ```
 
-- **Transport overview ("Rozpis dopravy").** Visible to everyone who sees the event: every car with driver, note, passengers and free seats, the bus passengers in "Kombinovaná" mode, the total of free seats and of missing seats (members who want transport minus total capacity, at least 0).
-- **Mode change keeps cars.** Switching away from a mode with cars hides the cars, switching back shows them again.
+- **Transport overview ("Rozpis dopravy").** Visible to everyone who sees the event's registrations: every car with driver, note, passengers and free seats, the bus passengers in "Kombinovaná" mode, the seats offered, the free seats and the missing seats (members who want transport minus all seats, at least 0).
+- **Mode change keeps cars.** Switching away from a mode with cars hides the cars, switching back shows them again; while hidden, passengers are treated like any member who wants transport.
 - **Out of scope:** return trip (one direction only), notifications about seating, cars without a driver account (club van entered by the coordinator).
 
 ## Capabilities
@@ -55,14 +54,15 @@ Members often travel to events in private cars. Who drives, how many seats are f
 
 ### Modified Capabilities
 
-- `events`: transport modes "Sdílená" and "Kombinovaná", "Nabídnout auto" on the event detail, cars hidden and restored on mode change.
-- `event-registrations`: "Nabízím místa v autě" in the registration form, unregistration and excuse remove the member from cars and cancel their car, unticking transport unseats, "Transport List" shows the car or bus of each member.
+- `events`: transport modes "Sdílená" and "Kombinovaná", bus capacity in "Kombinovaná", count summary including car seats.
+- `event-registrations`: "Nabízím volná místa v autě" in the registration form and its prefill, transport status in the registrations list, "Správa přihlášek" in modes with cars, "Transport List" grouped by car and bus.
 
 ## Impact
 
-- **Backend (events module):** new car concept within the events module (whether inside the `Event` aggregate or separate is a design decision), seating rules and permissions (driver, whoever manages the member's registrations, coordinator), reactions to unregistration, excuse and unticked transport, members port for drivers who are non-member guardians, persistence and DB migration.
+- **Backend (events module):** cars inside the `Event` aggregate (design D1), seating rules and permissions, reactions to unregistration, excuse and a withdrawn transport request, persistence.
+- **Backend (members module):** `GuardianContactResolver` generalised into a contact port for any user (names and phones of drivers, design D5).
 - **API:** `docs/openapi/spec/events.yaml` — car resource and affordances (offer, change, cancel, seat, unseat), transport overview, registration form field. Regenerate bundle and frontend types.
-- **Frontend:** "Rozpis dopravy" page or section, "Nabídnout auto" dialog, seat/unseat actions, registration form field, transport list.
+- **Frontend:** "Doprava" tab of the event page, "Nabídnout auto" dialog, seat/unseat actions, registration form field, transport list.
 
 ## Decisions
 

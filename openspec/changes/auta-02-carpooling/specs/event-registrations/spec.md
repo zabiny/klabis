@@ -8,7 +8,7 @@ The system SHALL display the list of members registered for an event. Each regis
 
 The registration timestamp SHALL be visible only to the event coordinator (the member assigned as the event's coordinator) and to users with the EVENTS:REGISTER_MEMBER authority. Other members do not see the registration timestamp column.
 
-When the event offers transport (any mode except "Bez dopravy"), each registration additionally shows the member's transport choice: in the "Společná" mode whether the member asked for transport (with the seat status when the event has a capacity), in the "Sdílená" and "Kombinovaná" modes the transport status or "nabízí auto" for a driver. When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
+When the event offers transport (any mode except "Bez dopravy"), each registration additionally shows the member's transport choice; in the "Sdílená" and "Kombinovaná" modes it shows the transport status instead (see "Transport Status In Modes With Cars"), or "nabízí auto" for a driver. When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
 
 The list SHALL be sorted by registration time ascending by default (first-come-first-served order). Users SHALL be able to sort the list by first name, last name, and category by clicking the corresponding column headers. The event coordinator and users with EVENTS:REGISTER_MEMBER authority SHALL additionally be able to sort by registration time.
 
@@ -77,15 +77,9 @@ The list SHALL be sorted by registration time ascending by default (first-come-f
 - **WHEN** an authenticated club member without EVENTS:REGISTER_MEMBER authority who is not the coordinator views the registration list
 - **THEN** the member sees for every registration whether that member asked for shared accommodation
 
-#### Scenario: Registration list shows the transport status in a mode with cars
-
-- **GIVEN** an event in the "Kombinovaná" mode where member A has a bus seat, member B sits in the car of driver Petr Novák, member C drives a car and member D does not want transport
-- **WHEN** an authenticated club member views the registration list
-- **THEN** A's row shows "autobus", B's row "auto: Petr Novák", C's row "nabízí auto" and D's row "Ne"
-
 ### Requirement: Member Chooses Shared Transport And Shared Accommodation When Registering
 
-When registering for an event, a member SHALL be able to say whether they want to use the event's shared transport and whether they want to use the event's shared accommodation. The transport choice is offered whenever the event offers transport: in the "Společná" mode as a tick box, in the "Sdílená" and "Kombinovaná" modes as one choice of "Nechci využít", "Chci využít společnou dopravu" and "Nabízím volná místa v autě" with a field for the number of free seats (at least 1). The car offer is available only in one's own registration. The accommodation choice is offered only when the event has the shared accommodation offer turned on. When a service is not offered, the corresponding field is absent from the registration form. Both choices default to "no".
+When registering for an event, a member SHALL be able to say whether they want to use the event's shared transport and whether they want to use the event's shared accommodation. The transport choice is offered whenever the event offers transport: in the "Společná" mode as a tick box, in the "Sdílená" and "Kombinovaná" modes as one choice of "Nechci využít", "Chci využít společnou dopravu" and "Nabízím volná místa v autě" with a field for the number of seats offered (at least 1). The car offer is available only in one's own registration; the accommodation choice only when the event has the shared accommodation offer turned on. When a service is not offered, the corresponding field is absent from the registration form. Both choices default to "no".
 
 #### Scenario: Registration form offers both choices when the event has both offers on
 
@@ -105,7 +99,6 @@ When registering for an event, a member SHALL be able to say whether they want t
 - **GIVEN** an ACTIVE event in the "Společná" transport mode
 - **WHEN** the member ticks "Chci využít společnou dopravu" and submits the registration
 - **THEN** the registration is created recording that the member wants shared transport
-- **AND** the member sees the seat status of the registration when the event has a capacity
 
 #### Scenario: Registration form hides a choice when the event does not offer it
 
@@ -143,7 +136,7 @@ When registering for an event, a member SHALL be able to say whether they want t
 #### Scenario: Seat field appears only for the car offer
 
 - **WHEN** a member chooses "Chci využít společnou dopravu" in a mode with cars
-- **THEN** no field for the number of free seats is shown
+- **THEN** no field for the number of seats offered is shown
 
 #### Scenario: Car offer requires at least one seat
 
@@ -158,7 +151,7 @@ When registering for an event, a member SHALL be able to say whether they want t
 
 ### Requirement: Member Edits Their Shared Transport And Shared Accommodation Choices
 
-A member SHALL be able to change their shared transport and shared accommodation choices for an event they are registered for, under the same conditions that allow editing the registration (before the registration deadline and before the event date, for an ACTIVE event). The transport choice is editable whenever the event offers transport, in the same form as when registering; the accommodation choice only when the event has the shared accommodation offer turned on. Changing the number of free seats of one's car cannot go below the passengers already seated; switching away from the car offer cancels the car. A user with the EVENTS:REGISTER_MEMBER authority SHALL be able to change these choices on another member's registration under the same conditions.
+A member SHALL be able to change their shared transport and shared accommodation choices for an event they are registered for, under the same conditions that allow editing the registration (before the registration deadline and before the event date, for an ACTIVE event). The transport choice is editable whenever the event offers transport, in the same form as when registering; changing the number of seats offered cannot go below the passengers already seated, and switching away from the car offer cancels the car; the accommodation choice only when the event has the shared accommodation offer turned on. A user with the EVENTS:REGISTER_MEMBER authority SHALL be able to change these choices on another member's registration under the same conditions.
 
 #### Scenario: Member turns on shared accommodation after registering
 
@@ -242,3 +235,82 @@ For an event that offers transport (any mode except "Bez dopravy"), the event's 
 - **GIVEN** an event in the "Kombinovaná" mode with the car of driver Petr Novák carrying member A, member B on the bus and member C not seated
 - **WHEN** the coordinator opens "Seznam na dopravu"
 - **THEN** the list shows the car of Petr Novák with Petr Novák and A, then the bus with B, then "Zatím neusazeni" with C
+
+### Requirement: Edit Registration Form Is Prefilled With Existing Values
+
+The registration edit form SHALL open with every value of the existing registration filled in — category, SI card number, rental request, internal and ORIS notes, shared transport and accommodation choices where the event offers them, and the number of seats offered when the member offers a car — regardless of which place the form was opened from. Values MUST come from the existing registration, never from the member's profile.
+
+#### Scenario: Edit form shows the existing registration values
+
+- **GIVEN** a member registered with category "W35", SI card number "123456", an internal note and shared transport ticked
+- **WHEN** the member opens the registration edit dialog from the dashboard, the events list or the event detail page
+- **THEN** the category field shows "W35"
+- **AND** the SI card number, notes and shared transport choice show the registered values
+
+#### Scenario: Edit form SI card number differs from the profile
+
+- **GIVEN** a member registered with an SI card number different from the one in their profile
+- **WHEN** the member opens the registration edit dialog
+- **THEN** the SI card number field shows the registered number, not the profile number
+
+#### Scenario: Saving without changes keeps the registration unchanged
+
+- **WHEN** the member opens the registration edit dialog and saves without changing any value
+- **THEN** the registration keeps its category, SI card number, notes and shared service choices
+
+#### Scenario: Edit form shows the car offer
+
+- **GIVEN** member D registered for an event in the "Sdílená" mode offering 3 seats in their car
+- **WHEN** D opens the registration edit dialog
+- **THEN** "Nabízím volná místa v autě" is selected and the number of seats shows 3
+
+### Requirement: Registration Management Table Registers, Edits And Unregisters
+
+Each row of the "Správa přihlášek" table SHALL show the member's first and last name and editable fields for SI card number (prefilled from the profile for an unregistered member), category (never prefilled), internal note and ORIS note, plus shared transport, shared accommodation and SI card rental when the event offers them. The transport field offers only "Nechci využít" and "Chci využít společnou dopravu"; a member who offers a car shows "nabízí auto", which cannot be changed in the table. Registered members' rows show their registration values. "Odhlásit" on a row only marks the row; one "Uložit" applies all new registrations, edits and unregistrations.
+
+#### Scenario: Registering several members at once
+
+- **GIVEN** an active event with categories and an open registration window
+- **WHEN** a trainer selects three trainees, picks a category for each and clicks "Uložit"
+- **THEN** all three are registered with the chosen categories and SI card numbers
+- **AND** their rows now show them as registered
+
+#### Scenario: SI card number is prefilled and can be overwritten
+
+- **GIVEN** member M has SI card number "123456" in the profile and is not registered
+- **WHEN** the user selects M on "Správa přihlášek", changes the SI card number to "654321" and clicks "Uložit"
+- **THEN** M is registered with "654321"
+- **AND** M's profile still shows "123456"
+
+#### Scenario: Editing a registered member's row
+
+- **GIVEN** member M is registered with category "H12"
+- **WHEN** the user changes M's category to "H14" on "Správa přihlášek" and clicks "Uložit"
+- **THEN** M's registration shows category "H14"
+- **AND** M keeps the original registration time
+
+#### Scenario: Unregistering takes effect only after saving
+
+- **GIVEN** member M is registered for the event
+- **WHEN** the user chooses "Odhlásit" on M's row and fills in the confirmation
+- **THEN** M's row is marked for unregistering and M is still registered
+- **AND** after the user clicks "Uložit", M is no longer registered
+
+#### Scenario: One failing row does not stop the others
+
+- **GIVEN** the user selected two members, one of them without a category on an event that requires one
+- **WHEN** the user clicks "Uložit"
+- **THEN** the member with a category is registered
+- **AND** the other row shows that a category is required and stays unsaved
+
+#### Scenario: Services the event does not offer are not shown
+
+- **GIVEN** an event without the shared accommodation offer
+- **WHEN** the user opens "Správa přihlášek"
+- **THEN** the table has no shared accommodation column
+
+#### Scenario: Driver's row in a mode with cars
+
+- **GIVEN** member D is registered for an event in the "Sdílená" mode and offers a car
+- **WHEN** the coordinator opens "Správa přihlášek"
+- **THEN** D's transport field shows "nabízí auto" and cannot be changed
