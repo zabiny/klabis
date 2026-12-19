@@ -48,12 +48,12 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
 
     @Named("busPlaces")
     default Integer busPlaces(Capacity capacity) {
-        return EventRequestConversions.placesOf(capacity);
+        return capacity.placesOrNull();
     }
 
     @Named("busSubstitutes")
     default Integer busSubstitutes(Capacity capacity) {
-        return EventRequestConversions.substitutesOf(capacity);
+        return capacity.substitutesOrNull();
     }
 
     default UUID toUuid(MemberId memberId) {

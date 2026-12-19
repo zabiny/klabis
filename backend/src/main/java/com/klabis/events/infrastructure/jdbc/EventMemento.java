@@ -14,7 +14,6 @@ import com.klabis.events.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;
-import com.klabis.events.domain.Substitutes;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
 import org.springframework.data.annotation.*;
@@ -239,13 +238,8 @@ class EventMemento implements Persistable<UUID> {
         }
 
         memento.transportMode = event.getTransportOffer().mode().name();
-        if (event.getTransportOffer().busCapacity() instanceof Capacity.Limited limited) {
-            memento.busCapacity = limited.places();
-            memento.busSubstitutes = limited.substitutes() instanceof Substitutes.Limited s ? s.count() : null;
-        } else {
-            memento.busCapacity = null;
-            memento.busSubstitutes = null;
-        }
+        memento.busCapacity = event.getTransportOffer().busCapacity().placesOrNull();
+        memento.busSubstitutes = event.getTransportOffer().busCapacity().substitutesOrNull();
         memento.sharedAccommodationEnabled = event.isSharedAccommodationEnabled();
         memento.siUsage = event.getSiPolicy().usage().name();
         memento.siRentalAllowed = event.getSiPolicy().rentalAllowed();

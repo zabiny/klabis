@@ -60,6 +60,20 @@ class CapacityTest {
     }
 
     @Test
+    @DisplayName("boundary accessors are the inverse of ofNullable")
+    void boundaryAccessors() {
+        assertThat(Capacity.unlimited().isLimited()).isFalse();
+        assertThat(Capacity.unlimited().placesOrNull()).isNull();
+        assertThat(Capacity.unlimited().substitutesOrNull()).isNull();
+
+        assertThat(Capacity.ofNullable(15, null).isLimited()).isTrue();
+        assertThat(Capacity.ofNullable(15, null).placesOrNull()).isEqualTo(15);
+        assertThat(Capacity.ofNullable(15, null).substitutesOrNull()).isNull();
+        assertThat(Capacity.ofNullable(15, 0).substitutesOrNull()).isZero();
+        assertThat(Capacity.ofNullable(15, 3).substitutesOrNull()).isEqualTo(3);
+    }
+
+    @Test
     @DisplayName("substitutes without places are refused")
     void substitutesWithoutPlacesRefused() {
         assertThatThrownBy(() -> Capacity.ofNullable(null, 3))

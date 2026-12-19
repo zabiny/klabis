@@ -81,6 +81,10 @@ final class CapacityAllocation {
         };
     }
 
+    Capacity capacity() {
+        return capacity == null ? Capacity.unlimited() : capacity;
+    }
+
     Optional<AllocationStatus> statusOf(UUID registrationId) {
         return Optional.ofNullable(statuses.get(registrationId));
     }

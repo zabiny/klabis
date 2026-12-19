@@ -4,7 +4,6 @@ import com.klabis.events.EventTypeId;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
-import com.klabis.events.domain.Substitutes;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
 import com.klabis.members.MemberId;
@@ -45,17 +44,6 @@ final class EventRequestConversions {
                                            @Nullable Integer busSubstitutes) {
         TransportMode mode = modeName == null ? TransportMode.NONE : TransportMode.valueOf(modeName);
         return TransportOffer.of(mode, Capacity.ofNullable(busCapacity, busSubstitutes));
-    }
-
-    static @Nullable Integer placesOf(Capacity capacity) {
-        return capacity instanceof Capacity.Limited limited ? limited.places() : null;
-    }
-
-    static @Nullable Integer substitutesOf(Capacity capacity) {
-        if (capacity instanceof Capacity.Limited limited && limited.substitutes() instanceof Substitutes.Limited s) {
-            return s.count();
-        }
-        return null;
     }
 
     static EventTypeId toEventTypeId(UUID eventTypeId) {

@@ -9,7 +9,6 @@ import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.Authority;
 import com.klabis.events.EventId;
-import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRepository;
@@ -175,10 +174,8 @@ public class EventManagementService implements EventManagementPort {
 
     private static EventDetail.ServiceSummary transportSummary(Event event) {
         TransportSeating seating = event.transportSeating();
-        Integer capacity = event.getTransportOffer().busCapacity() instanceof Capacity.Limited limited
-                ? limited.places()
-                : null;
-        return new EventDetail.ServiceSummary(seating.placesTaken(), capacity, seating.substitutesWaiting());
+        return new EventDetail.ServiceSummary(seating.placesTaken(), seating.capacity().placesOrNull(),
+                seating.substitutesWaiting());
     }
 
     @Override

@@ -336,7 +336,7 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                 {registeredAt && (
                     <DetailRow label={labels.tables.registeredAt}>{formatDateTime(registeredAt)}</DetailRow>
                 )}
-                {transportModeHasBus(eventContext?.transportMode) && registration.transportChoice != null && (
+                {registration.transportChoice != null && (
                     <DetailRow label={getFieldLabel('transportChoice')}><TransportChoiceValue choice={registration.transportChoice as string} status={registration.transportStatus as string | undefined}/></DetailRow>
                 )}
                 {eventContext?.sharedAccommodationEnabled && registration.wantsSharedAccommodation != null && (

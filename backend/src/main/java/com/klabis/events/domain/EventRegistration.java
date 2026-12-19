@@ -129,7 +129,8 @@ public class EventRegistration {
      * Factory method for reconstructing EventRegistration from persistence layer.
      * <p>
      * This bypasses validation since the data was already validated when originally stored.
-     * A transport choice in {@code data} counts as requested at the registration time.
+     * The transport request is not derived from {@code data}: the overloads without one reconstruct a registration
+     * that did not ask for transport.
      */
     public static EventRegistration reconstruct(UUID id, Instant registeredAt, CreateEventRegistration data,
                                                 boolean missingInOris) {
@@ -138,9 +139,7 @@ public class EventRegistration {
 
     public static EventRegistration reconstruct(UUID id, Instant registeredAt, CreateEventRegistration data,
                                                 boolean missingInOris, Excuse excuse, boolean present) {
-        return reconstruct(id, registeredAt, data,
-                data.wantsSharedTransport() ? new TransportRequest(registeredAt) : null,
-                missingInOris, excuse, present);
+        return reconstruct(id, registeredAt, data, null, missingInOris, excuse, present);
     }
 
     public static EventRegistration reconstruct(UUID id, Instant registeredAt, CreateEventRegistration data,

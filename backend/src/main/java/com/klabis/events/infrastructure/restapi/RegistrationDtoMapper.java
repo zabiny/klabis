@@ -1,12 +1,13 @@
 package com.klabis.events.infrastructure.restapi;
 
-import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -29,7 +30,7 @@ class RegistrationDtoMapper {
                 .excused(registration.isExcused())
                 .excuseReason(excuseReasonOrNull(registration))
                 .transportChoice(transportChoice(registration, event))
-                .transportStatus(transportStatus(registration, event, seating))
+                .transportStatus(transportStatus(registration, seating))
                 .wantsSharedAccommodation(wantsSharedAccommodation(registration, event))
                 .eventId(event.getId().value())
                 .registeredMemberId(registration.memberId().uuid())
@@ -47,27 +48,14 @@ class RegistrationDtoMapper {
         return registration.wantsSharedTransport() ? TransportChoice.WANTS_TRANSPORT : TransportChoice.NONE;
     }
 
-    /**
-     * Present only when the bus has a limited capacity and the registration is in the transport order.
-     */
-    static AllocationStatus transportStatus(EventRegistration registration, Event event, TransportSeating seating) {
-        if (!(event.getTransportOffer().busCapacity() instanceof Capacity.Limited)) {
-            return null;
-        }
-        return seating.statusOf(registration.id())
+    static AllocationStatus transportStatus(EventRegistration registration, TransportSeating seating) {
+        return seating.reportedStatusOf(registration.id())
                 .map(status -> AllocationStatus.valueOf(status.name()))
                 .orElse(null);
     }
 
-    /**
-     * Present for a not excused registration that has no transport request yet (a not-yet-existing registration
-     * counts as such) while the bus has a limited capacity.
-     */
-    static ServiceHintDto transportHint(EventRegistration registration, TransportSeating seating) {
-        if (registration != null && (registration.isExcused() || registration.transportRequest().isPresent())) {
-            return null;
-        }
-        return seating.prospectiveHint()
+    static ServiceHintDto transportHint(@Nullable EventRegistration registration, TransportSeating seating) {
+        return seating.hintFor(registration)
                 .map(hint -> ServiceHintDtoBuilder.builder()
                         .freePlaces(hint.freePlaces())
                         .status(AllocationStatus.valueOf(hint.status().name()))

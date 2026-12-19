@@ -35,6 +35,28 @@ public sealed interface Capacity {
         return limited(places, substitutes == null ? Substitutes.unlimited() : Substitutes.limited(substitutes));
     }
 
+    default boolean isLimited() {
+        return this instanceof Limited;
+    }
+
+    /**
+     * Inverse of {@link #ofNullable} for storage and wire values: null places mean unlimited capacity.
+     */
+    default @Nullable Integer placesOrNull() {
+        return this instanceof Limited limited ? limited.places() : null;
+    }
+
+    /**
+     * Inverse of {@link #ofNullable} for storage and wire values: null substitutes mean unlimited substitutes
+     * of a limited capacity, and are also what an unlimited capacity reports.
+     */
+    default @Nullable Integer substitutesOrNull() {
+        if (this instanceof Limited limited && limited.substitutes() instanceof Substitutes.Limited s) {
+            return s.count();
+        }
+        return null;
+    }
+
     record Limited(int places, Substitutes substitutes) implements Capacity {
         public Limited {
             Assert.isTrue(places >= 1, "Capacity must be at least 1 place");

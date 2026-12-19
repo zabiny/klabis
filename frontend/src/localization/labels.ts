@@ -991,8 +991,8 @@ export const labels = {
         deadlineOrdinalShort: (n: number) => `${n}. termín`,
         notProvided: 'neuvedeno',
         unlimited: 'bez omezení',
-        busCapacitySummary: (capacity: number) => `${capacity} ${capacity === 1 ? 'místo' : capacity < 5 ? 'místa' : 'míst'}`,
-        busSubstitutesSummary: (count: number) => `${count} ${count === 1 ? 'náhradník' : count >= 2 && count < 5 ? 'náhradníci' : 'náhradníků'}`,
+        busCapacitySummary: (capacity: number) => `${capacity} ${czechPlural(capacity, 'místo', 'místa', 'míst')}`,
+        busSubstitutesSummary: (count: number) => `${count} ${czechPlural(count, 'náhradník', 'náhradníci', 'náhradníků')}`,
         yes: 'Ano',
         no: 'Ne',
         sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) => {

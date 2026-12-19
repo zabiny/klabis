@@ -195,12 +195,10 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                         }}
                     >{labels.fields.categories}</TableCell>
                 )}
-                {transportModeHasBus(event.transportMode) && (
-                    <TableCell
-                        column="transportChoice"
-                        dataRender={({value, item}) => <TransportChoiceValue choice={value as string | undefined} status={item.transportStatus as string | undefined}/>}
-                    >{labels.fields.transportMode}</TableCell>
-                )}
+                <TableCell
+                    column="transportChoice"
+                    dataRender={({value, item}) => <TransportChoiceValue choice={value as string | undefined} status={item.transportStatus as string | undefined}/>}
+                >{labels.fields.transportMode}</TableCell>
                 {event.sharedAccommodationEnabled && (
                     <TableCell
                         column="wantsSharedAccommodation"

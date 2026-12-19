@@ -204,7 +204,9 @@ public class EventTestDataBuilder {
                         .siCardNumber(siCardNumber)
                         .wantsSharedTransport(wantsSharedTransport)
                         .wantsSharedAccommodation(wantsSharedAccommodation)
-                        .build(), false);
+                        .build(),
+                wantsSharedTransport ? new com.klabis.events.domain.TransportRequest(Instant.now()) : null,
+                false, null, false);
     }
 
     public static EventRegistration aRegistrationRequestingTransport(MemberId memberId, Instant requestedAt) {

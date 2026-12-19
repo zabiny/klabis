@@ -859,8 +859,8 @@ describe('EventDetailPage', () => {
         });
 
         describe('shared service choice columns (show-shared-services-in-registrations)', () => {
-            const rowWithChoices = (memberId: string, lastName: string, wantsTransport: boolean, wantsAccommodation: boolean) =>
-                buildRegistrationRow(memberId, {lastName, transportChoice: wantsTransport ? 'WANTS_TRANSPORT' : 'NONE', wantsSharedAccommodation: wantsAccommodation});
+            const rowWithChoices = (memberId: string, lastName: string, wantsTransport: boolean | undefined, wantsAccommodation: boolean) =>
+                buildRegistrationRow(memberId, {lastName, transportChoice: wantsTransport === undefined ? undefined : wantsTransport ? 'WANTS_TRANSPORT' : 'NONE', wantsSharedAccommodation: wantsAccommodation});
 
             it('shows both columns with Ano/Ne per registration when both offers are enabled', () => {
                 renderPageWithRegistrationRows(
@@ -908,7 +908,7 @@ describe('EventDetailPage', () => {
 
             it('shows shared accommodation column only when only accommodation is enabled', () => {
                 renderPageWithRegistrationRows(
-                    [rowWithChoices('member-1', 'Nováková', false, true)],
+                    [rowWithChoices('member-1', 'Nováková', undefined, true)],
                     {transportMode: 'NONE', sharedAccommodationEnabled: true},
                 );
 
@@ -918,7 +918,7 @@ describe('EventDetailPage', () => {
 
             it('shows no shared service columns when neither offer is enabled', () => {
                 renderPageWithRegistrationRows(
-                    [rowWithChoices('member-1', 'Nováková', true, true)],
+                    [rowWithChoices('member-1', 'Nováková', undefined, true)],
                     {transportMode: 'NONE', sharedAccommodationEnabled: false},
                 );
 

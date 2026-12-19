@@ -68,10 +68,10 @@ class UpdateEventRequestMapper {
         TransportMode mode = request.transportMode().isPresent() && request.transportMode().get() != null
                 ? TransportMode.valueOf(request.transportMode().get().name()) : baseline.mode();
         Integer places = request.busCapacity().isPresent()
-                ? request.busCapacity().get() : EventRequestConversions.placesOf(baseline.busCapacity());
+                ? request.busCapacity().get() : baseline.busCapacity().placesOrNull();
         Integer substitutes = request.busSubstitutes().isPresent()
                 ? request.busSubstitutes().get()
-                : (places == null ? null : EventRequestConversions.substitutesOf(baseline.busCapacity()));
+                : (places == null ? null : baseline.busCapacity().substitutesOrNull());
         return TransportOffer.of(mode, Capacity.ofNullable(places, substitutes));
     }
 
