@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-cmd=$(jq -r '.tool_input.command // empty')
+input=$(cat)
+cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
 echo "$cmd" | grep -qE '(^|[;&|[:space:]])git[[:space:]]+(-[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+)*push([[:space:]]|$)' || exit 0
 
-cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+# Check the checkout the push runs in (a worktree pushes its own branch), not the project root.
+dir=$(jq -r '.cwd // empty' <<<"$input")
+dir=${dir:-${CLAUDE_PROJECT_DIR:-.}}
+c=$(echo "$cmd" | grep -oE 'git[[:space:]]+-C[[:space:]]+[^[:space:];&|]+' | head -1 | awk '{print $3}')
+[ -n "$c" ] && { [[ $c = /* ]] && dir=$c || dir=$dir/$c; }
+cd "$dir" || exit 0
 base=$(git rev-parse --verify -q '@{u}' || git rev-parse --verify -q origin/main) || exit 0
 range="$base..HEAD"
 static=backend/src/main/resources/static
