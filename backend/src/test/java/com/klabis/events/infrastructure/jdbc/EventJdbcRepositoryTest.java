@@ -2127,6 +2127,24 @@ class EventJdbcRepositoryTest {
         }
 
         @Test
+        @DisplayName("should reload the CARPOOL and COMBINED transport modes")
+        void shouldReloadCarpoolAndCombinedModes() {
+            for (TransportMode mode : new TransportMode[]{TransportMode.CARPOOL, TransportMode.COMBINED}) {
+                Event saved = eventRepository.save(Event.create(EventCreateEventBuilder.builder()
+                        .name("Event " + mode)
+                        .eventDate(LocalDate.now().plusDays(60))
+                        .organizer("OOB")
+                        .transportOffer(TransportOffer.of(mode, Capacity.limited(15, Substitutes.none())))
+                        .build()));
+
+                Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+                assertThat(reloaded.getTransportOffer())
+                        .isEqualTo(TransportOffer.of(mode, Capacity.limited(15, Substitutes.none())));
+            }
+        }
+
+        @Test
         @DisplayName("should reload bus capacity with limited substitutes")
         void shouldReloadLimitedCapacity() {
             assertBusCapacityRoundTrip(Capacity.limited(15, Substitutes.limited(3)));

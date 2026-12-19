@@ -182,6 +182,109 @@ class EventTransportTest {
 
     @Nested
     @FixedApplicationClock(REGISTERED)
+    @DisplayName("modes with cars")
+    class ModesWithCars {
+
+        private final Capacity capacity15 = Capacity.limited(15, Substitutes.limited(3));
+
+        private Event eventIn(TransportMode mode, Capacity capacity) {
+            Event event = Event.create(createCommand(TransportOffer.of(mode, capacity)));
+            event.publish();
+            return event;
+        }
+
+        private void updateOffer(Event event, java.util.function.UnaryOperator<TransportOffer> change) {
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(change.apply(event.getTransportOffer())).build());
+        }
+
+        @Test
+        @DisplayName("COMBINED can be chosen on creation with bus capacity")
+        void combinedChosenOnCreate() {
+            Event event = Event.create(createCommand(TransportOffer.of(TransportMode.COMBINED, capacity15)));
+
+            assertThat(event.getTransportOffer().mode()).isEqualTo(TransportMode.COMBINED);
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+        }
+
+        @Test
+        @DisplayName("CARPOOL can be chosen on creation")
+        void carpoolChosenOnCreate() {
+            Event event = Event.create(createCommand(TransportOffer.of(TransportMode.CARPOOL)));
+
+            assertThat(event.getTransportOffer().mode()).isEqualTo(TransportMode.CARPOOL);
+        }
+
+        @Test
+        @DisplayName("mode can be changed to CARPOOL and COMBINED on an ACTIVE event")
+        void changedOnActive() {
+            Event event = eventIn(TransportMode.NONE, Capacity.unlimited());
+
+            updateOffer(event, offer -> offer.withMode(TransportMode.CARPOOL));
+            assertThat(event.getTransportOffer().mode()).isEqualTo(TransportMode.CARPOOL);
+
+            updateOffer(event, offer -> offer.withMode(TransportMode.COMBINED));
+            assertThat(event.getTransportOffer().mode()).isEqualTo(TransportMode.COMBINED);
+        }
+
+        @Test
+        @DisplayName("bus capacity is kept when switching through CARPOOL and applies again in COMBINED")
+        void capacityKeptThroughCarpool() {
+            Event event = eventIn(TransportMode.COMBINED, capacity15);
+
+            updateOffer(event, offer -> offer.withMode(TransportMode.CARPOOL));
+            assertThat(event.getTransportOffer().hasBus()).isFalse();
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+
+            updateOffer(event, offer -> offer.withMode(TransportMode.COMBINED));
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+        }
+
+        @Test
+        @DisplayName("bus order in COMBINED behaves as in CLUB_BUS: seat, substitute, no place")
+        void busOrderInCombined() {
+            Event event = eventIn(TransportMode.COMBINED, Capacity.limited(1, Substitutes.limited(1)));
+            MemberId second = new MemberId(UUID.randomUUID());
+            MemberId third = new MemberId(UUID.randomUUID());
+            register(event, true);
+            setNow(LATER);
+            event.registerMember(second, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").wantsSharedTransport(true).build());
+            setNow(EVEN_LATER);
+            event.registerMember(third, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").wantsSharedTransport(true).build());
+
+            TransportSeating seating = event.transportSeating();
+
+            assertThat(seating.statusOf(registration(event).id())).contains(AllocationStatus.PLACE);
+            assertThat(seating.statusOf(event.findRegistration(second).orElseThrow().id()))
+                    .contains(AllocationStatus.SUBSTITUTE);
+            assertThat(seating.statusOf(event.findRegistration(third).orElseThrow().id()))
+                    .contains(AllocationStatus.NONE);
+        }
+
+        @Test
+        @DisplayName("CARPOOL has no bus, so seating is empty")
+        void noBusInCarpool() {
+            Event event = eventIn(TransportMode.CARPOOL, capacity15);
+            register(event, true);
+
+            assertThat(event.transportSeating().order()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("COMBINED takes the transport choice of a registration")
+        void combinedRecordsTransportRequest() {
+            Event event = eventIn(TransportMode.COMBINED, Capacity.unlimited());
+            register(event, true);
+
+            assertThat(registration(event).wantsSharedTransport()).isTrue();
+        }
+    }
+
+    @Nested
+    @FixedApplicationClock(REGISTERED)
     @DisplayName("bus capacity")
     class BusCapacity {
 

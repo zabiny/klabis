@@ -4,9 +4,9 @@ Builds on `auta-01-transport-modes-bus` (must be implemented first). Each group 
 
 ## 1. Transport modes "Sdílená" and "Kombinovaná"
 
-- [ ] 1.1 Domain: `TransportMode` gains `CARPOOL` (`allowsCars`) and `COMBINED` (`hasBus`, `allowsCars`); the bus capacity applies while `hasBus()` and is kept in `CARPOOL`; in `COMBINED` without cars the bus order behaves as in `CLUB_BUS`; verify with `EventTest` for choosing each mode and every scenario of "Bus Capacity In The \"Kombinovaná\" Mode"
-- [ ] 1.2 API spec and persistence: `transportMode` enum values in event DTOs and requests, `V001` accepts them; verify with `EventControllerTest` create/update for both modes
-- [ ] 1.3 Frontend: "Sdílená" and "Kombinovaná" in the "Doprava" select of the event form and inline edit; capacity fields shown for "Společná" and "Kombinovaná" only; verify with Vitest tests of the event form
+- [x] 1.1 Domain: `TransportMode` gains `CARPOOL` (`allowsCars`) and `COMBINED` (`hasBus`, `allowsCars`); the bus capacity applies while `hasBus()` and is kept in `CARPOOL`; in `COMBINED` without cars the bus order behaves as in `CLUB_BUS`; verify with `EventTest` for choosing each mode and every scenario of "Bus Capacity In The \"Kombinovaná\" Mode"
+- [x] 1.2 API spec and persistence: `transportMode` enum values in event DTOs and requests, `V001` accepts them; verify with `EventControllerTest` create/update for both modes
+- [x] 1.3 Frontend: "Sdílená" and "Kombinovaná" in the "Doprava" select of the event form and inline edit; capacity fields shown for "Společná" and "Kombinovaná" only; verify with Vitest tests of the event form
 
 ## 2. "Doprava" tab with the transport status of members
 

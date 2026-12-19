@@ -2421,9 +2421,10 @@ components:
 
     TransportMode:
       type: string
-      enum: [NONE, CLUB_BUS]
+      enum: [NONE, CLUB_BUS, CARPOOL, COMBINED]
       description: |
-        How the event offers transport: NONE (no transport) or CLUB_BUS (the club bus, "Společná").
+        How the event offers transport: NONE (no transport), CLUB_BUS (the club bus, "Společná"),
+        CARPOOL (private cars, "Sdílená") or COMBINED (club bus and private cars, "Kombinovaná").
 
     TransportChoice:
       type: string
@@ -2723,7 +2724,7 @@ components:
           x-hal-input-type: CategoryRequest
         transportMode:
           type: string
-          enum: [NONE, CLUB_BUS]
+          enum: [NONE, CLUB_BUS, CARPOOL, COMBINED]
           default: NONE
           description: How the event offers transport. Defaults to NONE when omitted.
           x-hal-input-type: TransportMode
@@ -2850,7 +2851,7 @@ components:
           x-klabis-nullable: true
         transportMode:
           type: [string, 'null']
-          enum: [NONE, CLUB_BUS, null]
+          enum: [NONE, CLUB_BUS, CARPOOL, COMBINED, null]
           description: |
             How the event offers transport. Absent leaves the current setting; a value replaces it.
             Switching to NONE is always allowed and retains any member choices already made.

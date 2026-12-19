@@ -434,7 +434,7 @@ COMMENT ON COLUMN events.events.registration_deadline IS 'First (earliest) regis
 COMMENT ON COLUMN events.events.registration_deadline_2 IS 'Second registration deadline; requires registration_deadline to be set';
 COMMENT ON COLUMN events.events.registration_deadline_3 IS 'Third (latest) registration deadline; requires registration_deadline_2 to be set';
 COMMENT ON COLUMN events.events.status IS 'Event status (e.g., DRAFT, PUBLISHED, CANCELLED, COMPLETED)';
-COMMENT ON COLUMN events.events.transport_mode IS 'How the event offers transport (NONE, CLUB_BUS); NONE by default';
+COMMENT ON COLUMN events.events.transport_mode IS 'How the event offers transport (NONE, CLUB_BUS, CARPOOL, COMBINED); NONE by default';
 COMMENT ON COLUMN events.events.bus_capacity IS 'Number of club bus seats; null means unlimited. Kept when the transport mode has no bus';
 COMMENT ON COLUMN events.events.bus_substitutes IS 'Number of club bus substitutes (0 = none); null means unlimited substitutes and is the only value stored when bus_capacity is null';
 COMMENT ON COLUMN events.events.shared_accommodation_enabled IS 'Whether the event offers shared accommodation for members to opt into; off by default';

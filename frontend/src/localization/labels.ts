@@ -890,6 +890,8 @@ export const labels = {
         transportMode: {
             NONE: 'Bez dopravy',
             CLUB_BUS: 'Společná',
+            CARPOOL: 'Sdílená',
+            COMBINED: 'Kombinovaná',
         },
         transportChoice: {
             NONE: 'Bez dopravy',

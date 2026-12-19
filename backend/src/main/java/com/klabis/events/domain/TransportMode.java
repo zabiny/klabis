@@ -5,13 +5,15 @@ package com.klabis.events.domain;
  */
 public enum TransportMode {
     NONE,
-    CLUB_BUS;
+    CLUB_BUS,
+    CARPOOL,
+    COMBINED;
 
     public boolean hasBus() {
-        return this == CLUB_BUS;
+        return this == CLUB_BUS || this == COMBINED;
     }
 
     public boolean allowsCars() {
-        return false;
+        return this == CARPOOL || this == COMBINED;
     }
 }
