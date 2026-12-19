@@ -207,6 +207,20 @@ public class EventTestDataBuilder {
                         .build(), false);
     }
 
+    public static EventRegistration aRegistrationRequestingTransport(MemberId memberId, Instant requestedAt) {
+        return aRegistrationRequestingTransport(memberId, requestedAt, null);
+    }
+
+    public static EventRegistration aRegistrationRequestingTransport(MemberId memberId, Instant requestedAt,
+                                                                     com.klabis.events.domain.Excuse excuse) {
+        return EventRegistration.reconstruct(UUID.randomUUID(), requestedAt,
+                EventRegistrationCreateEventRegistrationBuilder.builder()
+                        .memberId(memberId)
+                        .siCardNumber(SiCardNumber.of("123456"))
+                        .build(),
+                new com.klabis.events.domain.TransportRequest(requestedAt), false, excuse, false);
+    }
+
     public static void register(Event event, MemberId memberId, SiCardNumber siCardNumber, EventCategoryId categoryId) {
         event.registerMember(memberId, EventRegisterCommandBuilder.builder()
                 .siCardNumber(siCardNumber.toString())

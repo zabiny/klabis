@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -475,6 +476,220 @@ class EventTransportTest {
                     .categoryOrisId("101").build());
 
             assertThat(registration(event).transportRequest()).isEmpty();
+        }
+    }
+
+    @Nested
+    @FixedApplicationClock(REGISTERED)
+    @DisplayName("seating")
+    class Seating {
+
+        private final MemberId a = new MemberId(UUID.randomUUID());
+        private final MemberId b = new MemberId(UUID.randomUUID());
+        private final MemberId c = new MemberId(UUID.randomUUID());
+        private final MemberId d = new MemberId(UUID.randomUUID());
+
+        private Event busEvent(Capacity capacity) {
+            Event event = Event.create(createCommand(TransportOffer.of(TransportMode.CLUB_BUS, capacity)));
+            event.publish();
+            return event;
+        }
+
+        private void registerAt(Event event, MemberId member, Instant at, boolean wantsTransport) {
+            setNow(at);
+            event.registerMember(member, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").wantsSharedTransport(wantsTransport).build());
+        }
+
+        private void registerInOrder(Event event, MemberId... members) {
+            Instant at = Instant.parse(REGISTERED);
+            for (MemberId member : members) {
+                registerAt(event, member, at, true);
+                at = at.plusSeconds(60);
+            }
+        }
+
+        private Optional<AllocationStatus> status(Event event, MemberId member) {
+            return event.transportSeating().statusOf(event.findRegistration(member).orElseThrow().id());
+        }
+
+        private void assertStatuses(Event event, AllocationStatus forA, AllocationStatus forB,
+                                    AllocationStatus forC, AllocationStatus forD) {
+            assertThat(status(event, a)).contains(forA);
+            assertThat(status(event, b)).contains(forB);
+            assertThat(status(event, c)).contains(forC);
+            assertThat(status(event, d)).contains(forD);
+        }
+
+        private void updateCapacity(Event event, Capacity capacity) {
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(event.getTransportOffer().withBusCapacity(capacity)).build());
+        }
+
+        private final Capacity two = Capacity.limited(2, Substitutes.limited(1));
+
+        @Test
+        @DisplayName("gives seats in the order members asked for transport")
+        void seatsInOrderOfRequests() {
+            Event event = busEvent(two);
+
+            registerInOrder(event, a, b, c, d);
+
+            assertStatuses(event, AllocationStatus.PLACE, AllocationStatus.PLACE,
+                    AllocationStatus.SUBSTITUTE, AllocationStatus.NONE);
+            assertThat(event.transportSeating().placesTaken()).isEqualTo(2);
+            assertThat(event.transportSeating().substitutesWaiting()).isEqualTo(1);
+            assertThat(event.sharedTransportCount()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("does not block registering with transport when capacity is used up")
+        void registrationNotBlocked() {
+            Event event = busEvent(Capacity.limited(1, Substitutes.none()));
+            registerInOrder(event, a);
+
+            registerAt(event, b, Instant.parse(REGISTERED).plusSeconds(60), true);
+
+            assertThat(event.findRegistration(b)).isPresent();
+            assertThat(status(event, b)).contains(AllocationStatus.NONE);
+        }
+
+        @Test
+        @DisplayName("skips members who did not ask for transport")
+        void withoutRequestSkipped() {
+            Event event = busEvent(two);
+            registerAt(event, a, Instant.parse(REGISTERED), false);
+            registerAt(event, b, Instant.parse(REGISTERED).plusSeconds(60), true);
+
+            assertThat(status(event, a)).isEmpty();
+            assertThat(status(event, b)).contains(AllocationStatus.PLACE);
+        }
+
+        @Test
+        @DisplayName("moves a substitute up when a member with a seat unticks transport")
+        void substituteMovesUpOnUntick() {
+            Event event = busEvent(two);
+            registerInOrder(event, a, b, c);
+
+            setNow(LATER);
+            event.editRegistration(a, EventEditRegistrationCommandBuilder.builder()
+                    .siCardNumber(SiCardNumber.of("123456")).wantsSharedTransport(false).build());
+
+            assertThat(status(event, a)).isEmpty();
+            assertThat(status(event, c)).contains(AllocationStatus.PLACE);
+        }
+
+        @Test
+        @DisplayName("moves a substitute up when a member with a seat unregisters")
+        void substituteMovesUpOnUnregister() {
+            Event event = busEvent(two);
+            registerInOrder(event, a, b, c);
+
+            event.unregisterMember(new Event.UnregisterMember(a));
+
+            assertThat(status(event, c)).contains(AllocationStatus.PLACE);
+        }
+
+        @Test
+        @DisplayName("moves a substitute up when a member with a seat is excused, and does not count the excused")
+        void substituteMovesUpOnExcuse() {
+            Event event = busEvent(two);
+            registerInOrder(event, a, b, c);
+
+            event.excuseRegistration(a, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            assertThat(status(event, c)).contains(AllocationStatus.PLACE);
+            assertThat(status(event, a)).isEmpty();
+            assertThat(event.transportSeating().placesTaken()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("puts a member whose excuse is withdrawn at the end")
+        void withdrawnExcuseGoesToEnd() {
+            Event event = busEvent(two);
+            registerInOrder(event, a, b, c);
+            event.excuseRegistration(a, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+            assertThat(status(event, b)).contains(AllocationStatus.PLACE);
+            assertThat(status(event, c)).contains(AllocationStatus.PLACE);
+
+            setNow(EVEN_LATER);
+            event.withdrawExcuse(a, AFTER_DEADLINE);
+
+            assertThat(status(event, b)).contains(AllocationStatus.PLACE);
+            assertThat(status(event, c)).contains(AllocationStatus.PLACE);
+            assertThat(status(event, a)).contains(AllocationStatus.SUBSTITUTE);
+        }
+
+        @Test
+        @DisplayName("moves members up when the capacity grows")
+        void capacityGrows() {
+            Event event = busEvent(two);
+            registerInOrder(event, a, b, c, d);
+
+            updateCapacity(event, Capacity.limited(3, Substitutes.limited(1)));
+
+            assertStatuses(event, AllocationStatus.PLACE, AllocationStatus.PLACE,
+                    AllocationStatus.PLACE, AllocationStatus.SUBSTITUTE);
+        }
+
+        @Test
+        @DisplayName("moves members down when the capacity shrinks")
+        void capacityShrinks() {
+            Event event = busEvent(two);
+            registerInOrder(event, a, b, c);
+
+            updateCapacity(event, Capacity.limited(1, Substitutes.none()));
+
+            assertThat(status(event, b)).contains(AllocationStatus.NONE);
+            assertThat(status(event, c)).contains(AllocationStatus.NONE);
+        }
+
+        @Test
+        @DisplayName("puts a member who unticks and ticks transport again at the end")
+        void reTickGoesToEnd() {
+            Event event = busEvent(two);
+            registerInOrder(event, a, b, c);
+            EventEditRegistrationCommandBuilder editA = EventEditRegistrationCommandBuilder.builder()
+                    .siCardNumber(SiCardNumber.of("123456"));
+
+            setNow(LATER);
+            event.editRegistration(a, editA.wantsSharedTransport(false).build());
+            setNow(EVEN_LATER);
+            event.editRegistration(a, editA.wantsSharedTransport(true).build());
+
+            assertThat(status(event, b)).contains(AllocationStatus.PLACE);
+            assertThat(status(event, c)).contains(AllocationStatus.PLACE);
+            assertThat(status(event, a)).contains(AllocationStatus.SUBSTITUTE);
+        }
+
+        @Test
+        @DisplayName("gives everybody a seat and nobody a substitute position when the bus has no capacity limit")
+        void unlimitedCapacity() {
+            Event event = busEvent(Capacity.unlimited());
+
+            registerInOrder(event, a, b, c, d);
+
+            assertStatuses(event, AllocationStatus.PLACE, AllocationStatus.PLACE,
+                    AllocationStatus.PLACE, AllocationStatus.PLACE);
+            assertThat(event.transportSeating().placesTaken()).isEqualTo(4);
+            assertThat(event.sharedTransportCount()).isEqualTo(4);
+            assertThat(event.transportSeating().substitutesWaiting()).isZero();
+        }
+
+        @Test
+        @DisplayName("is empty while the event has no bus and is restored when the bus comes back")
+        void emptyWithoutBus() {
+            Event event = busEvent(two);
+            registerInOrder(event, a, b, c);
+
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(event.getTransportOffer().withMode(TransportMode.NONE)).build());
+            assertThat(status(event, a)).isEmpty();
+            assertThat(event.transportSeating().placesTaken()).isZero();
+
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(event.getTransportOffer().withMode(TransportMode.CLUB_BUS)).build());
+            assertThat(status(event, c)).contains(AllocationStatus.SUBSTITUTE);
         }
     }
 }

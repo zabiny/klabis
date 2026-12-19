@@ -55,6 +55,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static com.klabis.events.EventTestDataBuilder.aRegistration;
+import static com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport;
 import static com.klabis.events.EventTestDataBuilder.aRegistrationWithSharedServices;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -2677,5 +2678,149 @@ class EventRegistrationControllerTest {
                     .andExpect(jsonPath("$._templates.unregisterFromEvent.properties[?(@.name=='reason')].required").isEmpty());
         }
 
+    }
+
+    @Nested
+    @DisplayName("transport seat status")
+    class TransportSeatStatusTests {
+
+        private final MemberId first = new MemberId(UUID.fromString(MEMBER_1_ID));
+        private final MemberId second = new MemberId(UUID.randomUUID());
+        private final MemberId third = new MemberId(UUID.randomUUID());
+        private final MemberId fourth = new MemberId(UUID.randomUUID());
+        private final MemberId excused = new MemberId(UUID.randomUUID());
+        private final MemberId withoutRequest = new MemberId(UUID.randomUUID());
+        private final Instant start = Instant.parse("2026-06-01T10:00:00Z");
+
+        private Event eventWith(Capacity capacity) {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportOffer(TransportOffer.of(com.klabis.events.domain.TransportMode.CLUB_BUS, capacity))
+                    .addRegistration(aRegistrationRequestingTransport(first, start))
+                    .addRegistration(aRegistrationRequestingTransport(second, start.plusSeconds(60)))
+                    .addRegistration(aRegistrationRequestingTransport(third, start.plusSeconds(120)))
+                    .addRegistration(aRegistrationRequestingTransport(fourth, start.plusSeconds(180)))
+                    .addRegistration(aRegistrationRequestingTransport(excused, start.plusSeconds(30),
+                            new com.klabis.events.domain.Excuse(ExcuseReason.of("Nemoc"), start)))
+                    .addRegistration(aRegistration(withoutRequest, SiCardNumber.of("123456")))
+                    .build();
+            event.publish();
+            return event;
+        }
+
+        private MemberDto memberNamed(MemberId id) {
+            String name = id.equals(first) ? "First" : id.equals(second) ? "Second" : id.equals(third) ? "Third"
+                    : id.equals(fourth) ? "Fourth" : id.equals(excused) ? "Excused" : "Plain";
+            return new MemberDto(id.value(), name, "Doe", "john@example.com", null, LocalDateTime.now(), null);
+        }
+
+        private void stubMembers(Event event, UUID eventId) {
+            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
+            when(membersMock.findById(any())).thenAnswer(invocation -> {
+                MemberId id = invocation.getArgument(0);
+                return id == null ? Optional.empty() : Optional.of(memberNamed(id));
+            });
+            when(membersMock.findByIds(any())).thenAnswer(invocation -> {
+                java.util.Collection<MemberId> ids = invocation.getArgument(0);
+                if (ids == null) {
+                    return Map.of();
+                }
+                return ids.stream().collect(java.util.stream.Collectors.toMap(id -> id, this::memberNamed));
+            });
+        }
+
+        private org.springframework.test.web.servlet.ResultActions detailOf(Event event, MemberId member) throws Exception {
+            UUID eventId = UUID.randomUUID();
+            stubMembers(event, eventId);
+            return mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, member.uuid())
+                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
+        }
+
+        @Test
+        @DisplayName("registration detail shows PLACE for a member within the capacity")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void detailShowsPlace() throws Exception {
+            detailOf(eventWith(Capacity.limited(2, Substitutes.limited(1))), second)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportStatus").value("PLACE"));
+        }
+
+        @Test
+        @DisplayName("registration detail shows SUBSTITUTE for a member within the substitutes")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void detailShowsSubstitute() throws Exception {
+            detailOf(eventWith(Capacity.limited(2, Substitutes.limited(1))), third)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportStatus").value("SUBSTITUTE"));
+        }
+
+        @Test
+        @DisplayName("registration detail shows NONE for a member beyond capacity and substitutes")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void detailShowsNone() throws Exception {
+            detailOf(eventWith(Capacity.limited(2, Substitutes.limited(1))), fourth)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportStatus").value("NONE"));
+        }
+
+        @Test
+        @DisplayName("registration detail has no status without a capacity")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void detailHasNoStatusWithoutCapacity() throws Exception {
+            detailOf(eventWith(Capacity.unlimited()), third)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
+                    .andExpect(jsonPath("$.transportStatus").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("registration detail has no status for a member without a transport request or an excused one")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void detailHasNoStatusWithoutRequestOrWhenExcused() throws Exception {
+            Event event = eventWith(Capacity.limited(2, Substitutes.limited(1)));
+
+            detailOf(event, withoutRequest).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportStatus").doesNotExist());
+            detailOf(event, excused).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportStatus").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("registrations list shows the status of every member in the transport order")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID)
+        void listShowsStatuses() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            stubMembers(eventWith(Capacity.limited(2, Substitutes.limited(1))), eventId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='First')].transportStatus")
+                            .value("PLACE"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Second')].transportStatus")
+                            .value("PLACE"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Third')].transportStatus")
+                            .value("SUBSTITUTE"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Fourth')].transportStatus")
+                            .value("NONE"))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Excused')].transportStatus")
+                            .isEmpty())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Plain')].transportStatus")
+                            .isEmpty());
+        }
+
+        @Test
+        @DisplayName("registrations list has no status without a capacity")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID)
+        void listHasNoStatusWithoutCapacity() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            stubMembers(eventWith(Capacity.unlimited()), eventId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[*].transportChoice").isNotEmpty())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[*].transportStatus").isEmpty());
+        }
     }
 }

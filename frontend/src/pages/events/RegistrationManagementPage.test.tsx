@@ -297,6 +297,30 @@ describe('RegistrationManagementPage', () => {
         });
     });
 
+    describe('transport seat status', () => {
+        const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
+
+        it.each([
+            ['PLACE', 'má místo'],
+            ['SUBSTITUTE', 'náhradník'],
+            ['NONE', 'již není kapacita pro dopravu'],
+        ])('shows %s next to the transport checkbox', (status, label) => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', transportChoice: 'WANTS_TRANSPORT', transportStatus: status},
+            }, transport)]));
+
+            expect(within(rowOf('Novák')).getByTestId('transport-seat-status')).toHaveTextContent(label);
+        });
+
+        it('shows no status when the registration has none', () => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', transportChoice: 'WANTS_TRANSPORT'},
+            }, transport)]));
+
+            expect(within(rowOf('Novák')).queryByTestId('transport-seat-status')).not.toBeInTheDocument();
+        });
+    });
+
     describe('blocked rows', () => {
         it('greys out the row, shows the reason and cannot be selected', () => {
             renderPage(buildPage([

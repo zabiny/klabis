@@ -2431,6 +2431,14 @@ components:
       description: |
         A member's transport choice: NONE (does not ask for transport) or WANTS_TRANSPORT (asks for it).
 
+    AllocationStatus:
+      type: string
+      enum: [PLACE, SUBSTITUTE, NONE]
+      description: |
+        Position of a member's request for a shared service (transport, later accommodation) in the order of
+        requests against the capacity: PLACE (has a place), SUBSTITUTE (waits within the substitutes) or NONE
+        (no capacity left).
+
     EventSummaryDto:
       type: object
       description: |
@@ -3191,6 +3199,12 @@ components:
           type: boolean
         transportChoice:
           $ref: '#/components/schemas/TransportChoice'
+        transportStatus:
+          allOf:
+            - $ref: '#/components/schemas/AllocationStatus'
+          description: |
+            Seat status of the member's transport request. Present only when the event has a bus with a
+            limited capacity and the registration has a transport request that is not excused.
         wantsSharedAccommodation:
           type: boolean
         internalNote:
@@ -3245,6 +3259,12 @@ components:
             - $ref: '#/components/schemas/TransportChoice'
           description: |
             Member's transport choice. Present only when the event offers transport.
+        transportStatus:
+          allOf:
+            - $ref: '#/components/schemas/AllocationStatus'
+          description: |
+            Seat status of the member's transport request. Present only when the event has a bus with a
+            limited capacity and the registration has a transport request that is not excused.
         wantsSharedAccommodation:
           type: boolean
           description: |
@@ -3321,6 +3341,12 @@ components:
             - $ref: '#/components/schemas/TransportChoice'
           description: |
             Member's transport choice. Present only when the event offers transport.
+        transportStatus:
+          allOf:
+            - $ref: '#/components/schemas/AllocationStatus'
+          description: |
+            Seat status of the member's transport request. Present only when the event has a bus with a
+            limited capacity and the registration has a transport request that is not excused.
         wantsSharedAccommodation:
           type: boolean
           description: |

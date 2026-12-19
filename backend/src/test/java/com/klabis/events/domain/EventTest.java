@@ -1477,7 +1477,7 @@ class EventTest {
         }
 
         @Test
-        @DisplayName("count is a plain tally and ignores whether the offer is currently enabled")
+        @DisplayName("accommodation count ignores whether the offer is currently enabled; transport count is zero without a bus")
         void countIgnoresOfferFlag() {
             Event event = activeEvent();
             register(event, true, true);
@@ -1487,7 +1487,7 @@ class EventTest {
                     .sharedAccommodationEnabled(false)
                     .build());
 
-            assertThat(event.sharedTransportCount()).isEqualTo(1);
+            assertThat(event.sharedTransportCount()).isEqualTo(0);
             assertThat(event.sharedAccommodationCount()).isEqualTo(1);
         }
     }

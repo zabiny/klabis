@@ -2,6 +2,7 @@ import {type ReactElement, useCallback, useEffect, useMemo, useState} from 'reac
 import {type LucideIcon, Calendar, Check, FileText, Hourglass, MapPin, Pencil, UserPlus} from 'lucide-react';
 import {describeError, getDialogTitleLabel, getFieldLabel, labels} from '../../localization';
 import {renderYesNo} from '../../utils/formatters';
+import {TransportChoiceValue} from './TransportChoiceValue';
 import {Alert, Badge, Button, DetailRow, Modal, Skeleton} from '../UI';
 import {type RegistrationDialogData, type RegistrationDialogMode, useRegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import {ApiError} from '../../api/apiError';
@@ -14,7 +15,7 @@ import type {FormRenderHelpers, RenderFormCallback} from '../HalNavigator2/halfo
 import * as Yup from 'yup';
 import {SyncStatusIndicator} from '../sync/SyncStatusIndicator.tsx';
 import {useHalFormOptions} from '../../hooks/useHalFormOptions';
-import {transportModeHasBus, wantsTransport} from '../../utils/transportMode';
+import {transportModeHasBus} from '../../utils/transportMode';
 import {createRegistrationFieldsFactory, type SiRequirement} from './registrationFieldsFactory.tsx';
 
 export interface EventRegistrationDialogProps {
@@ -330,7 +331,7 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                     <DetailRow label={labels.tables.registeredAt}>{formatDateTime(registeredAt)}</DetailRow>
                 )}
                 {transportModeHasBus(eventContext?.transportMode) && registration.transportChoice != null && (
-                    <DetailRow label={getFieldLabel('transportChoice')}>{renderYesNo(wantsTransport(registration.transportChoice as string))}</DetailRow>
+                    <DetailRow label={getFieldLabel('transportChoice')}><TransportChoiceValue choice={registration.transportChoice as string} status={registration.transportStatus as string | undefined}/></DetailRow>
                 )}
                 {eventContext?.sharedAccommodationEnabled && registration.wantsSharedAccommodation != null && (
                     <DetailRow label={getFieldLabel('wantsSharedAccommodation')}>{renderYesNo(registration.wantsSharedAccommodation)}</DetailRow>

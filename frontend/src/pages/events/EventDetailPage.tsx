@@ -21,6 +21,7 @@ import {asLinkArray, toHref} from '../../api/hateoas.ts';
 import {halResource} from '../../api/halResource.ts';
 import {toRoutePath} from '../../api/apiPath';
 import {renderYesNo} from '../../utils/formatters.ts';
+import {TransportChoiceValue} from '../../components/events/TransportChoiceValue.tsx';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
@@ -33,7 +34,7 @@ import {useEventTypes} from '../../hooks/useEventTypes.ts';
 import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, Users, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
-import {transportModeHasBus, wantsTransport} from '../../utils/transportMode.ts';
+import {transportModeHasBus} from '../../utils/transportMode.ts';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
 import {FinanceTransactionDialog} from '../../components/finance/FinanceTransactionDialog.tsx';
 
@@ -197,7 +198,7 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                 {transportModeHasBus(event.transportMode) && (
                     <TableCell
                         column="transportChoice"
-                        dataRender={({value}) => renderYesNo(wantsTransport(value as string | undefined))}
+                        dataRender={({value, item}) => <TransportChoiceValue choice={value as string | undefined} status={item.transportStatus as string | undefined}/>}
                     >{labels.fields.transportMode}</TableCell>
                 )}
                 {event.sharedAccommodationEnabled && (

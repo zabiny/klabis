@@ -1,0 +1,103 @@
+package com.klabis.events.domain;
+
+import org.jmolecules.ddd.annotation.ValueObject;
+import org.springframework.util.Assert;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Generic rule that distributes places of a {@link Capacity} among {@link ServiceRequest}s: requests are
+ * ordered by the time of the request, ties by the registration time, then by the registration id (a stable
+ * order); the first ones get a place, the following ones substitute positions, the rest none. An unlimited
+ * capacity gives everybody a place.
+ */
+@ValueObject
+final class CapacityAllocation {
+
+    /**
+     * One request to allocate. The registration id and time are needed to order requests made at the same time.
+     */
+    record Entry(UUID registrationId, Instant registeredAt, ServiceRequest request) {
+
+        Entry {
+            Assert.notNull(registrationId, "registrationId is required");
+            Assert.notNull(registeredAt, "registeredAt is required");
+            Assert.notNull(request, "request is required");
+        }
+    }
+
+    private static final Comparator<Entry> ORDER = Comparator
+            .<Entry, Instant>comparing(entry -> entry.request().requestedAt())
+            .thenComparing(Entry::registeredAt)
+            .thenComparing(Entry::registrationId);
+
+    private static final CapacityAllocation EMPTY = new CapacityAllocation(new LinkedHashMap<>());
+
+    private final Map<UUID, AllocationStatus> statuses;
+
+    private CapacityAllocation(Map<UUID, AllocationStatus> statuses) {
+        this.statuses = statuses;
+    }
+
+    static CapacityAllocation empty() {
+        return EMPTY;
+    }
+
+    static CapacityAllocation of(Capacity capacity, Collection<Entry> entries) {
+        Assert.notNull(capacity, "capacity is required");
+        List<Entry> ordered = entries.stream().sorted(ORDER).toList();
+        Map<UUID, AllocationStatus> statuses = new LinkedHashMap<>();
+        for (int position = 0; position < ordered.size(); position++) {
+            statuses.put(ordered.get(position).registrationId(), statusAt(capacity, position));
+        }
+        return new CapacityAllocation(statuses);
+    }
+
+    private static AllocationStatus statusAt(Capacity capacity, int position) {
+        return switch (capacity) {
+            case Capacity.Unlimited ignored -> AllocationStatus.PLACE;
+            case Capacity.Limited limited -> statusAt(limited, position);
+        };
+    }
+
+    private static AllocationStatus statusAt(Capacity.Limited capacity, int position) {
+        if (position < capacity.places()) {
+            return AllocationStatus.PLACE;
+        }
+        return switch (capacity.substitutes()) {
+            case Substitutes.Unlimited ignored -> AllocationStatus.SUBSTITUTE;
+            case Substitutes.Limited substitutes ->
+                    position < capacity.places() + substitutes.count() ? AllocationStatus.SUBSTITUTE : AllocationStatus.NONE;
+        };
+    }
+
+    Optional<AllocationStatus> statusOf(UUID registrationId) {
+        return Optional.ofNullable(statuses.get(registrationId));
+    }
+
+    /**
+     * Registration ids in the order of allocation.
+     */
+    List<UUID> order() {
+        return List.copyOf(statuses.keySet());
+    }
+
+    int placesTaken() {
+        return count(AllocationStatus.PLACE);
+    }
+
+    int substitutesWaiting() {
+        return count(AllocationStatus.SUBSTITUTE);
+    }
+
+    private int count(AllocationStatus status) {
+        return (int) statuses.values().stream().filter(status::equals).count();
+    }
+}

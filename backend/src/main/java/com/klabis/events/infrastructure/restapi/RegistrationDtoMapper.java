@@ -1,7 +1,9 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
@@ -11,7 +13,8 @@ import java.util.Map;
 
 class RegistrationDtoMapper {
 
-    static RegistrationSummaryDto toDto(EventRegistration registration, Map<MemberId, MemberDto> memberIndex, Members members, Event event) {
+    static RegistrationSummaryDto toDto(EventRegistration registration, Map<MemberId, MemberDto> memberIndex, Members members, Event event,
+                                           TransportSeating seating) {
         MemberDto member = memberIndex.get(registration.memberId());
         if (member == null) {
             member = members.findById(registration.memberId())
@@ -26,6 +29,7 @@ class RegistrationDtoMapper {
                 .excused(registration.isExcused())
                 .excuseReason(excuseReasonOrNull(registration))
                 .transportChoice(transportChoice(registration, event))
+                .transportStatus(transportStatus(registration, event, seating))
                 .wantsSharedAccommodation(wantsSharedAccommodation(registration, event))
                 .eventId(event.getId().value())
                 .registeredMemberId(registration.memberId().uuid())
@@ -41,6 +45,18 @@ class RegistrationDtoMapper {
             return null;
         }
         return registration.wantsSharedTransport() ? TransportChoice.WANTS_TRANSPORT : TransportChoice.NONE;
+    }
+
+    /**
+     * Present only when the bus has a limited capacity and the registration is in the transport order.
+     */
+    static AllocationStatus transportStatus(EventRegistration registration, Event event, TransportSeating seating) {
+        if (!(event.getTransportOffer().busCapacity() instanceof Capacity.Limited)) {
+            return null;
+        }
+        return seating.statusOf(registration.id())
+                .map(status -> AllocationStatus.valueOf(status.name()))
+                .orElse(null);
     }
 
     static Boolean wantsSharedAccommodation(EventRegistration registration, Event event) {
@@ -60,8 +76,9 @@ class RegistrationDtoMapper {
     static List<RegistrationSummaryDto> toDtoList(List<EventRegistration> registrations, Members members, Event event) {
         List<MemberId> memberIds = registrations.stream().map(EventRegistration::memberId).toList();
         Map<MemberId, MemberDto> memberIndex = members.findByIds(memberIds);
+        TransportSeating seating = event.transportSeating();
         return registrations.stream()
-                .map(r -> toDto(r, memberIndex, members, event))
+                .map(r -> toDto(r, memberIndex, members, event, seating))
                 .toList();
     }
 }

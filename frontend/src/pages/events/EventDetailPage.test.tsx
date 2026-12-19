@@ -881,6 +881,21 @@ describe('EventDetailPage', () => {
                 expect(rowFor('Dvořák')?.textContent).toContain('Ano');
             });
 
+            it('shows seat status next to Ano in the transport column and none when absent', () => {
+                renderPageWithRegistrationRows(
+                    [
+                        buildRegistrationRow('member-1', {lastName: 'Nováková', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'SUBSTITUTE'}),
+                        buildRegistrationRow('member-2', {lastName: 'Dvořák', transportChoice: 'WANTS_TRANSPORT'}),
+                    ],
+                    {transportMode: 'CLUB_BUS', sharedAccommodationEnabled: false},
+                );
+
+                const rowFor = (lastName: string) =>
+                    screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
+                expect(rowFor('Nováková')?.textContent).toContain('náhradník');
+                expect(rowFor('Dvořák')?.textContent).not.toContain('náhradník');
+            });
+
             it('shows shared transport column only when only transport is enabled', () => {
                 renderPageWithRegistrationRows(
                     [rowWithChoices('member-1', 'Nováková', true, false)],

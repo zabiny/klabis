@@ -14,7 +14,7 @@ import type {GetRegistrationManagementResource, GetRegistrationManagementRowsIte
 import {Alert, Button, FilterSelect} from '../../components/UI';
 import {CheckboxField, SelectField, TextField} from '../../components/UI/forms';
 import {describeError, getFieldLabel, labels} from '../../localization';
-import {WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
+import {transportStatusLabel, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
 
 type Row = GetRegistrationManagementRowsItemResource;
 
@@ -319,14 +319,21 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                                 )}
                                 {showTransport && (
                                     <td className="px-3 py-2">
-                                        {hasProperty(action, 'transportChoice') && (
-                                            <CheckboxField
-                                                aria-label={t.sharedTransport}
-                                                checked={wantsTransport(draft.transportChoice)}
-                                                disabled={!editable}
-                                                onChange={(checked) => update(row, {transportChoice: checked ? WANTS_TRANSPORT : 'NONE'})}
-                                            />
-                                        )}
+                                        <span className="inline-flex items-center gap-2">
+                                            {hasProperty(action, 'transportChoice') && (
+                                                <CheckboxField
+                                                    aria-label={t.sharedTransport}
+                                                    checked={wantsTransport(draft.transportChoice)}
+                                                    disabled={!editable}
+                                                    onChange={(checked) => update(row, {transportChoice: checked ? WANTS_TRANSPORT : 'NONE'})}
+                                                />
+                                            )}
+                                            {wantsTransport(draft.transportChoice) && transportStatusLabel(row.registration?.transportStatus) && (
+                                                <span data-testid="transport-seat-status" className="text-sm text-text-secondary">
+                                                    {transportStatusLabel(row.registration?.transportStatus)}
+                                                </span>
+                                            )}
+                                        </span>
                                     </td>
                                 )}
                                 {showAccommodation && (

@@ -1148,12 +1148,18 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     }
 
     /**
-     * Number of registered members who asked to use shared transport. A plain tally over the
-     * registrations — it does not consult {@link #getTransportOffer()}; callers that only
-     * want the count for an enabled offer gate on that flag themselves.
+     * Seat status of every member who asked for transport, derived from the registrations and the bus capacity.
+     */
+    public TransportSeating transportSeating() {
+        return transport.seating(registrations);
+    }
+
+    /**
+     * Number of members who have a seat on the bus: all registered, not excused members who asked for transport
+     * when the capacity is unlimited, the places taken otherwise. Zero while the event has no bus.
      */
     public long sharedTransportCount() {
-        return registrations.stream().filter(EventRegistration::wantsSharedTransport).count();
+        return transportSeating().placesTaken();
     }
 
     /**

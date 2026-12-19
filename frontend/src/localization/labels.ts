@@ -895,6 +895,11 @@ export const labels = {
             NONE: 'Bez dopravy',
             WANTS_TRANSPORT: 'Chci využít společnou dopravu',
         },
+        transportAllocationStatus: {
+            PLACE: 'má místo',
+            SUBSTITUTE: 'náhradník',
+            NONE: 'již není kapacita pro dopravu',
+        },
         siUsage: {
             NOT_USED: 'Nepoužívá se',
             OPTIONAL: 'Volitelný',

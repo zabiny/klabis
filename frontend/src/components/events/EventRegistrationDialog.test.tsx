@@ -1236,6 +1236,26 @@ describe('EventRegistrationDialog', () => {
             expect(screen.getByText('Jana Nováková')).toBeInTheDocument();
         });
 
+        it.each([
+            ['PLACE', 'má místo'],
+            ['SUBSTITUTE', 'náhradník'],
+            ['NONE', 'již není kapacita pro dopravu'],
+        ])('shows seat status %s next to the transport choice', async (status, label) => {
+            mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData({transportStatus: status})) : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await expectReadOnlyDetail();
+            expect(screen.getByTestId('transport-seat-status')).toHaveTextContent(label);
+        });
+
+        it('shows no seat status when the registration carries none', async () => {
+            mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData()) : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await expectReadOnlyDetail();
+            expect(screen.queryByTestId('transport-seat-status')).not.toBeInTheDocument();
+        });
+
         it('shows the "V ORISu nenalezena" mark in the read-only detail', async () => {
             mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData({missingInOris: true})) : jsonOk(eventData()));
             renderDialog({registration: {href: EDIT_URL}});
