@@ -44,12 +44,12 @@ For an event whose transport mode includes the club bus (currently "Společná")
 #### Scenario: Invalid capacity is rejected
 
 - **WHEN** a manager enters capacity 0, a negative number or a fractional number
-- **THEN** the form shows an error that capacity must be a whole number of at least 1
+- **THEN** the event is not saved and the form shows a validation error
 
 #### Scenario: Invalid number of substitutes is rejected
 
 - **WHEN** a manager enters a negative number or a fractional number of substitutes
-- **THEN** the form shows an error that the number of substitutes must be a whole number of at least 0
+- **THEN** the event is not saved and the form shows a validation error
 
 #### Scenario: Substitutes without a capacity are rejected
 
