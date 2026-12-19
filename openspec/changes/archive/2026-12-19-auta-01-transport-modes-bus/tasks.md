@@ -48,7 +48,7 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## Workflow follow-up
 
-- [ ] Code review before committing code changes.
-- [ ] Add label `BackendCompleted` to issue #330
-- [ ] Archive the change 
+- [x] Code review before committing code changes.
+- [x] Add label `BackendCompleted` to issue #330
+- [x] Archive the change 
 - [ ] Open the PR
