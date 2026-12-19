@@ -160,8 +160,12 @@ public class EventController implements EventsApi {
             return null;
         }
         return SharedServicesSummaryDtoBuilder.builder()
-                .sharedTransport(summary.sharedTransportCount() != null
-                        ? new SharedServiceCountDto(summary.sharedTransportCount())
+                .sharedTransport(summary.sharedTransport() != null
+                        ? SharedServiceSummaryDtoBuilder.builder()
+                        .count(summary.sharedTransport().count())
+                        .capacity(summary.sharedTransport().capacity())
+                        .substitutesWaiting(summary.sharedTransport().substitutesWaiting())
+                        .build()
                         : null)
                 .sharedAccommodation(summary.sharedAccommodationCount() != null
                         ? new SharedServiceCountDto(summary.sharedAccommodationCount())
@@ -436,6 +440,7 @@ public class EventController implements EventsApi {
                                 .firstName(row.firstName())
                                 .lastName(row.lastName())
                                 .telephone(row.telephone())
+                                .substitute(row.substitute())
                                 .build())
                         .toList())
                 .build();
@@ -680,7 +685,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         if (canOverviewRegistrations) {
             klabisLinkTo(methodOn(EventsApi.class).getRegisteredList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("registeredList")));
-            if (event.isSharedTransportEnabled()) {
+            if (event.getTransportOffer().hasBus()) {
                 klabisLinkTo(methodOn(EventsApi.class).getTransportList(eventId))
                         .ifPresent(link -> dtoModel.add(link.withRel("transportList")));
             }

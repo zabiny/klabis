@@ -11,6 +11,8 @@ import com.klabis.events.EventCategoryId;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.events.domain.SiPolicy;
+import com.klabis.events.domain.TransportMode;
+import com.klabis.events.domain.TransportOffer;
 import com.klabis.events.domain.EventStatus;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.EventTypeId;
@@ -38,7 +40,7 @@ public class EventTestDataBuilder {
     private AuditMetadata auditMetadata = null;
     private EventRanking ranking = null;
     private Money baseEntryFee = null;
-    private boolean sharedTransportEnabled = false;
+    private TransportOffer transportOffer = TransportOffer.none();
     private boolean sharedAccommodationEnabled = false;
     private SiPolicy siPolicy = SiPolicy.defaultPolicy();
     private String memberInfo = null;
@@ -147,7 +149,16 @@ public class EventTestDataBuilder {
     }
 
     public EventTestDataBuilder withSharedTransportEnabled(boolean enabled) {
-        this.sharedTransportEnabled = enabled;
+        return withTransportMode(enabled ? TransportMode.CLUB_BUS : TransportMode.NONE);
+    }
+
+    public EventTestDataBuilder withTransportOffer(TransportOffer offer) {
+        this.transportOffer = offer;
+        return this;
+    }
+
+    public EventTestDataBuilder withTransportMode(TransportMode mode) {
+        this.transportOffer = TransportOffer.of(mode);
         return this;
     }
 
@@ -193,7 +204,23 @@ public class EventTestDataBuilder {
                         .siCardNumber(siCardNumber)
                         .wantsSharedTransport(wantsSharedTransport)
                         .wantsSharedAccommodation(wantsSharedAccommodation)
-                        .build(), false);
+                        .build(),
+                wantsSharedTransport ? new com.klabis.events.domain.TransportRequest(Instant.now()) : null,
+                false, null, false);
+    }
+
+    public static EventRegistration aRegistrationRequestingTransport(MemberId memberId, Instant requestedAt) {
+        return aRegistrationRequestingTransport(memberId, requestedAt, null);
+    }
+
+    public static EventRegistration aRegistrationRequestingTransport(MemberId memberId, Instant requestedAt,
+                                                                     com.klabis.events.domain.Excuse excuse) {
+        return EventRegistration.reconstruct(UUID.randomUUID(), requestedAt,
+                EventRegistrationCreateEventRegistrationBuilder.builder()
+                        .memberId(memberId)
+                        .siCardNumber(SiCardNumber.of("123456"))
+                        .build(),
+                new com.klabis.events.domain.TransportRequest(requestedAt), false, excuse, false);
     }
 
     public static void register(Event event, MemberId memberId, SiCardNumber siCardNumber, EventCategoryId categoryId) {
@@ -222,7 +249,7 @@ public class EventTestDataBuilder {
             AuditMetadata auditMetadata) {
         return Event.reconstruct(id, name, eventDate, location, organizer, websiteUrl, coordinators, eventTypeId,
                 registrationDeadlines, status, cancellationReason, categories, ranking, baseEntryFee,
-                false, false, SiPolicy.defaultPolicy(), null, registrations, auditMetadata);
+                TransportOffer.none(), false, SiPolicy.defaultPolicy(), null, registrations, auditMetadata);
     }
 
     public Event build() {
@@ -240,7 +267,7 @@ public class EventTestDataBuilder {
                 categories,
                 ranking,
                 baseEntryFee,
-                sharedTransportEnabled,
+                transportOffer,
                 sharedAccommodationEnabled,
                 siPolicy,
                 memberInfo,

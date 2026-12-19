@@ -58,7 +58,7 @@ Pros: smallest diff. Cons: two parallel fields on the registration that must sta
 - `Capacity` is generic with explicit "unlimited": `Capacity.unlimited()` or `Capacity.limited(places, Substitutes)`, and `Substitutes.none() / limited(n) / unlimited()`. No `null` means "unlimited" in the domain; the API and the database keep `null` = unlimited.
 - `EventRegistration`: `boolean wantsSharedTransport` is replaced by an optional `TransportRequest(requestedAt)`. "Wants transport" = request present. `TransportRequest` implements the generic `ServiceRequest` (the time of the request); `auta-02` extends it with the car the member sits in and `auta-03` adds `AccommodationRequest`.
 - `CapacityAllocation` value object: the generic rule "order `ServiceRequest`s by request time → `AllocationStatus` `PLACE`, `SUBSTITUTE` or `NONE` against a `Capacity`", with places taken and substitutes waiting. It has no branch for "no capacity": an unlimited capacity gives everybody a place.
-- `TransportSeating` value object, derived by `EventTransport.seating(registrations)` (exposed as `Event.transportSeating()`): the transport order with an `AllocationStatus` per registration and the totals. It delegates the bus order to `CapacityAllocation`. Every reader uses it; `sharedTransportCount()` is removed.
+- `TransportSeating` value object, derived by `EventTransport.seating(registrations)` (exposed as `Event.transportSeating()`): the transport order with an `AllocationStatus` per registration and the totals. It delegates the bus order to `CapacityAllocation`. Every reader uses it; `sharedTransportCount()` stays as a convenience derived from it.
 
 ```mermaid
 classDiagram
@@ -130,7 +130,8 @@ classDiagram
 | `TransportOffer` | added | Mode + bus capacity (kept across mode changes). Replaces `Event.sharedTransportEnabled`. |
 | `TransportRequest` | added | Time the member asked for transport; implements `ServiceRequest`. Replaces `EventRegistration.wantsSharedTransport`. |
 | `TransportSeating` | added | Derived transport order, statuses and totals; never persisted. |
-| `Event.sharedTransportEnabled`, `Event.sharedTransportCount()` | removed | Replaced by `EventTransport`. |
+| `Event.sharedTransportEnabled` | removed | Replaced by `EventTransport`. |
+| `Event.sharedTransportCount()` | changed | Derived from `TransportSeating`. |
 | `EventRegistration.wantsSharedTransport` | removed | Replaced by presence of `transportRequest` (accessor `wantsSharedTransport()` can stay as a convenience). |
 
 Pros: transport is one cohesive part of the aggregate that `auta-02`/`auta-03` extend; invalid combinations cannot be represented; one owner of the ordering rule. Cons: larger diff — commands, mementos, tests and builders using `wantsSharedTransport`/`sharedTransportEnabled` change.

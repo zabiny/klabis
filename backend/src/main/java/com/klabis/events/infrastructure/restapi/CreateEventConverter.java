@@ -9,6 +9,7 @@ import com.klabis.events.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;
+import com.klabis.events.domain.TransportOffer;
 import com.klabis.members.MemberId;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -35,6 +36,7 @@ interface CreateEventConverter extends Converter<CreateEventRequest, Event.Creat
     @Override
     @Mapping(target = "registrationDeadlines", source = "deadlines")
     @Mapping(target = "siPolicy", source = ".")
+    @Mapping(target = "transportOffer", source = ".")
     Event.CreateEvent convert(CreateEventRequest request);
 
     default MemberId toMemberId(UUID id) {
@@ -47,6 +49,12 @@ interface CreateEventConverter extends Converter<CreateEventRequest, Event.Creat
 
     default RegistrationDeadlines toRegistrationDeadlines(List<LocalDate> deadlines) {
         return EventRequestConversions.toRegistrationDeadlines(deadlines);
+    }
+
+    default TransportOffer toTransportOffer(CreateEventRequest request) {
+        return EventRequestConversions.toTransportOffer(
+                request.transportMode() == null ? null : request.transportMode().name(),
+                request.busCapacity(), request.busSubstitutes());
     }
 
     SiUsage toSiUsage(CreateEventRequestSiUsage usage);

@@ -4,12 +4,14 @@ import com.klabis.common.mapping.MapstructSpringMapperConfig;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.WebsiteUrl;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRanking;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.members.MemberId;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import org.springframework.core.convert.converter.Converter;
 
 import java.time.LocalDate;
@@ -37,9 +39,22 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
     // Assembled by EventController.getEvent after conversion — it carries the auth/status gating
     // that decides whether the summary is shown at all.
     @Mapping(target = "sharedServicesSummary", ignore = true)
+    @Mapping(target = "transportMode", source = "transportOffer.mode")
+    @Mapping(target = "busCapacity", source = "transportOffer.busCapacity", qualifiedByName = "busPlaces")
+    @Mapping(target = "busSubstitutes", source = "transportOffer.busCapacity", qualifiedByName = "busSubstitutes")
     @Mapping(target = "siUsage", source = "siPolicy.usage")
     @Mapping(target = "siRentalAllowed", source = "siPolicy.rentalAllowed")
     EventDto convert(Event event);
+
+    @Named("busPlaces")
+    default Integer busPlaces(Capacity capacity) {
+        return capacity.placesOrNull();
+    }
+
+    @Named("busSubstitutes")
+    default Integer busSubstitutes(Capacity capacity) {
+        return capacity.substitutesOrNull();
+    }
 
     default UUID toUuid(MemberId memberId) {
         return memberId == null ? null : memberId.value();
@@ -58,6 +73,8 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
     }
 
     EventStatus toApiStatus(com.klabis.events.domain.EventStatus status);
+
+    TransportMode toApiTransportMode(com.klabis.events.domain.TransportMode mode);
 
     @Mapping(target = "id", source = "id.value")
     @Mapping(target = "fee", source = "feeOverride")

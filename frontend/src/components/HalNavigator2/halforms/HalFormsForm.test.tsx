@@ -192,6 +192,28 @@ describe('createValidationSchema — required field validation', () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
+    it('rejects a number below the min from the template', async () => {
+        const onSubmit = vi.fn().mockResolvedValue(undefined);
+        const template = createTemplate([createProperty({name: 'count', type: 'number', min: 1})]);
+
+        render(<HalFormsForm data={{}} template={template} onSubmit={onSubmit} />);
+        await userEvent.type(screen.getByRole('spinbutton'), '0');
+        await userEvent.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        expect(await screen.findByText(labels.validation.minValue(1))).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('submits an empty optional number as null', async () => {
+        const onSubmit = vi.fn().mockResolvedValue(undefined);
+        const template = createTemplate([createProperty({name: 'count', type: 'number', min: 1})]);
+
+        render(<HalFormsForm data={{}} template={template} onSubmit={onSubmit} />);
+        await userEvent.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        expect(onSubmit).toHaveBeenCalledWith({count: null});
+    });
+
     it('does not require optional text field', async () => {
         const onSubmit = vi.fn().mockResolvedValue(undefined);
         const prop = createProperty({name: 'nickname', type: 'text', required: false});
@@ -287,7 +309,7 @@ describe('HalFormsForm — conditional boolean checkboxes (event-shared-transpor
     it('renders a checkbox for a Boolean property present in the template', () => {
         const template = createTemplate([
             createProperty({name: 'siCardNumber', type: 'text'}),
-            createProperty({name: 'wantsSharedTransport', type: 'Boolean', prompt: undefined}),
+            createProperty({name: 'wantsToRentSi', type: 'Boolean', prompt: undefined}),
         ]);
         renderForm(template);
         expect(screen.getByRole('checkbox')).toBeInTheDocument();
@@ -309,7 +331,7 @@ describe('HalFormsForm — conditional boolean checkboxes (event-shared-transpor
 
     it('leaves the checkbox unchecked by default when data omits the value', () => {
         const template = createTemplate([
-            createProperty({name: 'wantsSharedTransport', type: 'Boolean', prompt: undefined}),
+            createProperty({name: 'wantsToRentSi', type: 'Boolean', prompt: undefined}),
         ]);
         renderForm(template);
         expect(screen.getByRole('checkbox')).not.toBeChecked();

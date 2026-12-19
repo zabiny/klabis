@@ -8,11 +8,11 @@ import java.util.List;
 @MvcComponent
 class TransportListCsvRenderer {
 
-    private static final CSVFormat CSV_FORMAT = CsvDocument.format("Jméno", "Příjmení", "Telefon");
+    private static final CSVFormat CSV_FORMAT = CsvDocument.format("Jméno", "Příjmení", "Telefon", "Náhradník");
 
     byte[] renderToBytes(List<TransportListRowDto> rows) {
         return CsvDocument.render(CSV_FORMAT, rows, (row, sink) -> {
-            sink.row(row.firstName(), row.lastName(), row.telephone());
+            sink.row(row.firstName(), row.lastName(), row.telephone(), row.substitute() ? "Ano" : "Ne");
         });
     }
 }

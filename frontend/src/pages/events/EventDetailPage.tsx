@@ -21,9 +21,11 @@ import {asLinkArray, toHref} from '../../api/hateoas.ts';
 import {halResource} from '../../api/halResource.ts';
 import {toRoutePath} from '../../api/apiPath';
 import {renderYesNo} from '../../utils/formatters.ts';
+import {TransportChoiceValue} from '../../components/events/TransportChoiceValue.tsx';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
+import {EventBusCapacityFields} from '../../components/events/EventBusCapacityFields.tsx';
 import {EventSiPolicyFields} from '../../components/events/EventSiPolicyFields.tsx';
 import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
@@ -32,6 +34,7 @@ import {useEventTypes} from '../../hooks/useEventTypes.ts';
 import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, Users, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
+import {transportModeHasBus} from '../../utils/transportMode.ts';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
 import {FinanceTransactionDialog} from '../../components/finance/FinanceTransactionDialog.tsx';
 
@@ -192,12 +195,10 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                         }}
                     >{labels.fields.categories}</TableCell>
                 )}
-                {event.sharedTransportEnabled && (
-                    <TableCell
-                        column="wantsSharedTransport"
-                        dataRender={({value}) => renderYesNo(value)}
-                    >{labels.fields.sharedTransportEnabled}</TableCell>
-                )}
+                <TableCell
+                    column="transportChoice"
+                    dataRender={({value, item}) => <TransportChoiceValue choice={value as string | undefined} status={item.transportStatus as string | undefined}/>}
+                >{labels.fields.transportMode}</TableCell>
                 {event.sharedAccommodationEnabled && (
                     <TableCell
                         column="wantsSharedAccommodation"
@@ -418,19 +419,39 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 {ri('deadlines')}
                             </DetailRow>
                         )}
-                        {isEditing && enrichedFieldNames.has('sharedTransportEnabled') && (
-                            <DetailRow label={labels.fields.sharedTransportEnabled}>
-                                {ri('sharedTransportEnabled')}
+                        {isEditing && enrichedFieldNames.has('transportMode') && (
+                            <DetailRow label={labels.fields.transportMode}>
+                                {ri('transportMode')}
                             </DetailRow>
+                        )}
+                        {isEditing && helpers && (
+                            <EventBusCapacityFields
+                                renderInput={helpers.renderInput}
+                                hasField={(name) => enrichedFieldNames.has(name)}
+                            />
                         )}
                         {isEditing && enrichedFieldNames.has('sharedAccommodationEnabled') && (
                             <DetailRow label={labels.fields.sharedAccommodationEnabled}>
                                 {ri('sharedAccommodationEnabled')}
                             </DetailRow>
                         )}
-                        {!isEditing && event.sharedTransportEnabled != null && (
-                            <DetailRow label={labels.fields.sharedTransportEnabled}>
-                                {renderYesNo(event.sharedTransportEnabled)}
+                        {!isEditing && event.transportMode != null && (
+                            <DetailRow label={labels.fields.transportMode}>
+                                {labels.enums.transportMode[event.transportMode]}
+                            </DetailRow>
+                        )}
+                        {!isEditing && transportModeHasBus(event.transportMode) && (
+                            <DetailRow label={labels.fields.busCapacity}>
+                                {event.busCapacity != null
+                                    ? labels.ui.busCapacitySummary(event.busCapacity)
+                                    : labels.ui.unlimited}
+                            </DetailRow>
+                        )}
+                        {!isEditing && transportModeHasBus(event.transportMode) && event.busCapacity != null && (
+                            <DetailRow label={labels.fields.busSubstitutes}>
+                                {event.busSubstitutes != null
+                                    ? labels.ui.busSubstitutesSummary(event.busSubstitutes)
+                                    : labels.ui.unlimited}
                             </DetailRow>
                         )}
                         {!isEditing && event.sharedAccommodationEnabled != null && (
@@ -537,7 +558,10 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         <ul className="space-y-1">
                             {event.sharedServicesSummary.sharedTransport && (
                                 <li className="text-text-primary">
-                                    {labels.ui.sharedTransportCount(event.sharedServicesSummary.sharedTransport.count ?? 0)}
+                                    {labels.ui.sharedTransportCount(
+                                        event.sharedServicesSummary.sharedTransport.count ?? 0,
+                                        event.sharedServicesSummary.sharedTransport.capacity,
+                                        event.sharedServicesSummary.sharedTransport.substitutesWaiting)}
                                 </li>
                             )}
                             {event.sharedServicesSummary.sharedAccommodation && (

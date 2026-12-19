@@ -281,7 +281,7 @@ describe('RegistrationManagementPage', () => {
         });
 
         it('shows only offered service columns', async () => {
-            const transport = [{name: 'wantsSharedTransport', prompt: 'Doprava', type: 'checkbox'}];
+            const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
             renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, transport)]));
 
             expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
@@ -293,7 +293,31 @@ describe('RegistrationManagementPage', () => {
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
 
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
-            expect(requestsOf()[0].body).toMatchObject({wantsSharedTransport: true});
+            expect(requestsOf()[0].body).toMatchObject({transportChoice: 'WANTS_TRANSPORT'});
+        });
+    });
+
+    describe('transport seat status', () => {
+        const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
+
+        it.each([
+            ['PLACE', 'má místo'],
+            ['SUBSTITUTE', 'náhradník'],
+            ['NONE', 'již není kapacita pro dopravu'],
+        ])('shows %s next to the transport checkbox', (status, label) => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', transportChoice: 'WANTS_TRANSPORT', transportStatus: status},
+            }, transport)]));
+
+            expect(within(rowOf('Novák')).getByTestId('transport-seat-status')).toHaveTextContent(label);
+        });
+
+        it('shows no status when the registration has none', () => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', transportChoice: 'WANTS_TRANSPORT'},
+            }, transport)]));
+
+            expect(within(rowOf('Novák')).queryByTestId('transport-seat-status')).not.toBeInTheDocument();
         });
     });
 

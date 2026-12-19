@@ -46,6 +46,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EventsWebMvcTest
 class EventControllerTest {
 
+    private static final com.klabis.events.domain.TransportMode DOMAIN_CLUB_BUS = com.klabis.events.domain.TransportMode.CLUB_BUS;
+    private static final com.klabis.events.domain.TransportMode DOMAIN_NO_TRANSPORT = com.klabis.events.domain.TransportMode.NONE;
+
+
     private static final String ADMIN_USERNAME = "admin";
     private static final String COORDINATED_EVENT_ID = AsEventCoordinator.EVENT_ID;
 
@@ -232,13 +236,118 @@ class EventControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
-                                             + "\"sharedTransportEnabled\":true,\"sharedAccommodationEnabled\":true}")
+                                             + "\"transportMode\":\"CLUB_BUS\",\"sharedAccommodationEnabled\":true}")
                     )
                     .andExpect(status().isCreated());
 
             verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
-                    Boolean.TRUE.equals(cmd.sharedTransportEnabled())
+                    cmd.transportOffer().hasBus()
                     && Boolean.TRUE.equals(cmd.sharedAccommodationEnabled())));
+        }
+
+        private String createBody(String busFields) {
+            return "{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
+                   + "\"transportMode\":\"CLUB_BUS\"" + busFields + "}";
+        }
+
+        private org.springframework.test.web.servlet.ResultActions postCreate(String busFields) throws Exception {
+            return mockMvc.perform(post("/api/events")
+                    .contentType("application/json")
+                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                    .content(createBody(busFields)));
+        }
+
+        @Test
+        @DisplayName("should pass bus capacity and substitutes to the service on create")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldPassBusCapacityOnCreate() throws Exception {
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
+                    .thenReturn(EventTestDataBuilder.anEvent().build());
+
+            postCreate(",\"busCapacity\":15,\"busSubstitutes\":3").andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    Capacity.limited(15, Substitutes.limited(3)).equals(cmd.transportOffer().busCapacity())));
+        }
+
+        @Test
+        @DisplayName("should create the event without a limit when capacity and substitutes are empty")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldCreateWithoutBusCapacity() throws Exception {
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
+                    .thenReturn(EventTestDataBuilder.anEvent().build());
+
+            postCreate("").andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    Capacity.unlimited().equals(cmd.transportOffer().busCapacity())));
+        }
+
+        @Test
+        @DisplayName("should treat empty substitutes of a limited capacity as unlimited substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldTreatEmptySubstitutesAsUnlimited() throws Exception {
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
+                    .thenReturn(EventTestDataBuilder.anEvent().build());
+
+            postCreate(",\"busCapacity\":15").andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    Capacity.limited(15, Substitutes.unlimited()).equals(cmd.transportOffer().busCapacity())));
+        }
+
+        @Test
+        @DisplayName("should reject capacity lower than 1")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectCapacityBelowOne() throws Exception {
+            postCreate(",\"busCapacity\":0").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.busCapacity").exists());
+            postCreate(",\"busCapacity\":-3").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.busCapacity").exists());
+        }
+
+        @Test
+        @DisplayName("should reject a fractional capacity")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectFractionalCapacity() throws Exception {
+            postCreate(",\"busCapacity\":2.5").andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("should reject negative or fractional substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectInvalidSubstitutes() throws Exception {
+            postCreate(",\"busCapacity\":15,\"busSubstitutes\":-1").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.busSubstitutes").exists());
+            postCreate(",\"busCapacity\":15,\"busSubstitutes\":1.5").andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("should reject substitutes without a capacity")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectSubstitutesWithoutCapacity() throws Exception {
+            postCreate(",\"busSubstitutes\":3").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/substitutes-without-capacity"))
+                    .andExpect(jsonPath("$.field").value("busSubstitutes"));
+        }
+
+        @Test
+        @DisplayName("should create the event without transport when the request omits the transport mode")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldDefaultTransportModeToNoneOnCreate() throws Exception {
+            Event createdEvent = EventTestDataBuilder.anEvent().withName("Spring Cup 2026").build();
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class))).thenReturn(createdEvent);
+
+            mockMvc.perform(
+                            post("/api/events")
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\"}")
+                    )
+                    .andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    TransportOffer.none().equals(cmd.transportOffer())));
         }
 
         @Test
@@ -542,7 +651,156 @@ class EventControllerTest {
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
                     Boolean.TRUE.equals(cmd.sharedAccommodationEnabled())
-                    && Boolean.TRUE.equals(cmd.sharedTransportEnabled())));
+                    && cmd.transportOffer().hasBus()));
+        }
+
+        @Test
+        @DisplayName("should pass a present transport mode to the service")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldApplyTransportModeOnUpdate() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            defaultExistingEvent = EventTestDataBuilder.anEvent()
+                    .withName("Existing Event")
+                    .withDate(LocalDate.of(2026, 5, 1))
+                    .withOrganizer("OOB")
+                    .withSharedTransportEnabled(false)
+                    .build();
+            when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
+
+            mockMvc.perform(
+                            patch("/api/events/{id}", eventId)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"transportMode\":\"CLUB_BUS\"}")
+                    )
+                    .andExpect(status().isNoContent());
+
+            verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
+                    cmd.transportOffer().hasBus()));
+        }
+
+        private org.springframework.test.web.servlet.ResultActions patchBus(String body) throws Exception {
+            return mockMvc.perform(patch("/api/events/{id}", UUID.randomUUID())
+                    .contentType("application/json")
+                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                    .content(body));
+        }
+
+        private void givenEventWithBus(TransportOffer offer) {
+            defaultExistingEvent = EventTestDataBuilder.anEvent()
+                    .withName("Existing Event")
+                    .withDate(LocalDate.of(2026, 5, 1))
+                    .withOrganizer("OOB")
+                    .withTransportOffer(offer)
+                    .build();
+            when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
+        }
+
+        private void verifyUpdatedOffer(TransportOffer expected) {
+            verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
+                    expected.equals(cmd.transportOffer())));
+        }
+
+        @Test
+        @DisplayName("should set bus capacity and substitutes on update")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldSetBusCapacityOnUpdate() throws Exception {
+            givenEventWithBus(TransportOffer.of(DOMAIN_CLUB_BUS));
+
+            patchBus("{\"busCapacity\":15,\"busSubstitutes\":3}").andExpect(status().isNoContent());
+
+            verifyUpdatedOffer(TransportOffer.of(DOMAIN_CLUB_BUS, Capacity.limited(15, Substitutes.limited(3))));
+        }
+
+        @Test
+        @DisplayName("should keep capacity and substitutes when the request does not mention them")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldKeepBusCapacityWhenAbsent() throws Exception {
+            TransportOffer offer = TransportOffer.of(DOMAIN_CLUB_BUS, Capacity.limited(15, Substitutes.limited(3)));
+            givenEventWithBus(offer);
+
+            patchBus("{\"name\":\"Renamed\"}").andExpect(status().isNoContent());
+
+            verifyUpdatedOffer(offer);
+        }
+
+        @Test
+        @DisplayName("should change only the capacity and keep the substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldChangeOnlyCapacity() throws Exception {
+            givenEventWithBus(TransportOffer.of(DOMAIN_CLUB_BUS, Capacity.limited(15, Substitutes.limited(3))));
+
+            patchBus("{\"busCapacity\":10}").andExpect(status().isNoContent());
+
+            verifyUpdatedOffer(TransportOffer.of(DOMAIN_CLUB_BUS, Capacity.limited(10, Substitutes.limited(3))));
+        }
+
+        @Test
+        @DisplayName("should clear capacity and its substitutes when capacity is null")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldClearBusCapacity() throws Exception {
+            givenEventWithBus(TransportOffer.of(DOMAIN_CLUB_BUS, Capacity.limited(15, Substitutes.limited(3))));
+
+            patchBus("{\"busCapacity\":null}").andExpect(status().isNoContent());
+
+            verifyUpdatedOffer(TransportOffer.of(DOMAIN_CLUB_BUS));
+        }
+
+        @Test
+        @DisplayName("should make substitutes unlimited when substitutes are null")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldClearSubstitutes() throws Exception {
+            givenEventWithBus(TransportOffer.of(DOMAIN_CLUB_BUS, Capacity.limited(15, Substitutes.limited(3))));
+
+            patchBus("{\"busSubstitutes\":null}").andExpect(status().isNoContent());
+
+            verifyUpdatedOffer(TransportOffer.of(DOMAIN_CLUB_BUS, Capacity.limited(15, Substitutes.unlimited())));
+        }
+
+        @Test
+        @DisplayName("should set capacity on an event that had none, with unlimited substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldSetCapacityOnUnlimitedEvent() throws Exception {
+            givenEventWithBus(TransportOffer.of(DOMAIN_CLUB_BUS));
+
+            patchBus("{\"busCapacity\":5}").andExpect(status().isNoContent());
+
+            verifyUpdatedOffer(TransportOffer.of(DOMAIN_CLUB_BUS, Capacity.limited(5, Substitutes.unlimited())));
+        }
+
+        @Test
+        @DisplayName("should keep capacity when only the transport mode changes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldKeepCapacityWhenModeChanges() throws Exception {
+            Capacity capacity = Capacity.limited(15, Substitutes.limited(3));
+            givenEventWithBus(TransportOffer.of(DOMAIN_CLUB_BUS, capacity));
+
+            patchBus("{\"transportMode\":\"NONE\"}").andExpect(status().isNoContent());
+
+            verifyUpdatedOffer(TransportOffer.of(DOMAIN_NO_TRANSPORT, capacity));
+        }
+
+        @Test
+        @DisplayName("should reject invalid capacity and substitutes on update")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectInvalidBusValuesOnUpdate() throws Exception {
+            patchBus("{\"busCapacity\":0}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.busCapacity").exists());
+            patchBus("{\"busCapacity\":1.5}").andExpect(status().isBadRequest());
+            patchBus("{\"busSubstitutes\":-1}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.busSubstitutes").exists());
+        }
+
+        @Test
+        @DisplayName("should reject substitutes sent without any resulting capacity")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectSubstitutesWithoutCapacityOnUpdate() throws Exception {
+            givenEventWithBus(TransportOffer.of(DOMAIN_CLUB_BUS));
+
+            patchBus("{\"busSubstitutes\":3}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/substitutes-without-capacity"));
+            patchBus("{\"busCapacity\":null,\"busSubstitutes\":3}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/substitutes-without-capacity"));
         }
 
         @Test
@@ -1332,8 +1590,52 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedTransportEnabled").value(true))
+                    .andExpect(jsonPath("$.transportMode").value("CLUB_BUS"))
                     .andExpect(jsonPath("$.sharedAccommodationEnabled").value(false));
+        }
+
+        @Test
+        @DisplayName("event detail echoes bus capacity and substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldEchoBusCapacityOnEventDetail() throws Exception {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withTransportOffer(TransportOffer.of(DOMAIN_CLUB_BUS,
+                            Capacity.limited(15, Substitutes.limited(3))))
+                    .build();
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.busCapacity").value(15))
+                    .andExpect(jsonPath("$.busSubstitutes").value(3));
+        }
+
+        @Test
+        @DisplayName("event detail omits bus capacity and substitutes when the capacity is unlimited")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldOmitBusCapacityWhenUnlimited() throws Exception {
+            Event event = EventTestDataBuilder.anEvent().withSharedTransportEnabled(true).build();
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.busCapacity").doesNotExist())
+                    .andExpect(jsonPath("$.busSubstitutes").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event detail omits substitutes when the capacity has unlimited substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldOmitUnlimitedSubstitutes() throws Exception {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withTransportOffer(TransportOffer.of(DOMAIN_CLUB_BUS,
+                            Capacity.limited(15, Substitutes.unlimited())))
+                    .build();
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(jsonPath("$.busCapacity").value(15))
+                    .andExpect(jsonPath("$.busSubstitutes").doesNotExist());
         }
 
         @Test
@@ -2195,7 +2497,7 @@ class EventControllerTest {
         @DisplayName("summary of the view is rendered with a count for each enabled offer")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersBothCounts() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(2, 0));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), 0));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
@@ -2207,12 +2509,59 @@ class EventControllerTest {
         @DisplayName("an offer without a count has no sub-object")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void omitsOfferWithoutCount() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(2, null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(2))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("limited capacity renders count, capacity and substitutes waiting")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersCapacityAndSubstitutes() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(15, 15, 2), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(15))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").value(15))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(2));
+        }
+
+        @Test
+        @DisplayName("places left render count below capacity without substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersPlacesLeft() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(12, 15, 0), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(12))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").value(15))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(0));
+        }
+
+        @Test
+        @DisplayName("unlimited capacity renders no capacity")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void omitsCapacityWhenUnlimited() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(4, null, 0), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(4))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").doesNotExist())
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(0));
+        }
+
+        @Test
+        @DisplayName("zero count is rendered")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersZero() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, null, 0), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0));
         }
 
         @Test
@@ -2262,9 +2611,9 @@ class EventControllerTest {
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedTransport").value(true))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("WANTS_TRANSPORT"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedAccommodation").value(false))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].wantsSharedTransport").value(false))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[1].transportChoice").value("NONE"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[1].wantsSharedAccommodation").value(true));
         }
 
@@ -2284,7 +2633,7 @@ class EventControllerTest {
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedTransport").value(false))
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").value("NONE"))
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedAccommodation").doesNotExist());
         }
 
@@ -2305,7 +2654,7 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedAccommodation").value(true))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedTransport").doesNotExist());
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist());
         }
 
         @Test
@@ -2324,7 +2673,7 @@ class EventControllerTest {
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedTransport").doesNotExist())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].wantsSharedAccommodation").doesNotExist());
         }
     }

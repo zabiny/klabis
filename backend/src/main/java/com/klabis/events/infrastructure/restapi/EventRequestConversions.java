@@ -1,9 +1,13 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.events.EventTypeId;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
+import com.klabis.events.domain.TransportMode;
+import com.klabis.events.domain.TransportOffer;
 import com.klabis.members.MemberId;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -34,6 +38,12 @@ final class EventRequestConversions {
         }
         return coordinators.stream().map(MemberId::new)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    static TransportOffer toTransportOffer(@Nullable String modeName, @Nullable Integer busCapacity,
+                                           @Nullable Integer busSubstitutes) {
+        TransportMode mode = modeName == null ? TransportMode.NONE : TransportMode.valueOf(modeName);
+        return TransportOffer.of(mode, Capacity.ofNullable(busCapacity, busSubstitutes));
     }
 
     static EventTypeId toEventTypeId(UUID eventTypeId) {

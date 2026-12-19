@@ -58,3 +58,27 @@ Feature: Event registrations
       And Jan has assigned Tomáš to type "Basic"
       When Eva registers Tomáš for event "Late sprint" in category "M21" through the registration management
       Then Tomáš is registered for event "Late sprint" in category "M21"
+
+  Rule: Members who asked for shared transport get seats in the order of asking, then wait as substitutes
+
+    Scenario: Members get seats in the order they asked for transport
+      Given event "Bus trip" is open for registration with shared transport of 1 seat and 1 substitute
+      And Eva has asked for shared transport to event "Bus trip"
+      And Tomáš has asked for shared transport to event "Bus trip"
+      And Jan has asked for shared transport to event "Bus trip"
+      Then Eva sees these shared transport statuses in the registrations of event "Bus trip":
+        | member | transport                     |
+        | Eva    | má místo                      |
+        | Tomáš  | náhradník                     |
+        | Jan    | již není kapacita pro dopravu |
+
+    Scenario: Substitute moves up when a member with a seat gives up transport
+      Given event "Bus swap" is open for registration with shared transport of 1 seat and 1 substitute
+      And Eva has asked for shared transport to event "Bus swap"
+      And Tomáš has asked for shared transport to event "Bus swap"
+      And Jan has asked for shared transport to event "Bus swap"
+      When Eva gives up shared transport in her registration for event "Bus swap"
+      Then Tomáš sees these shared transport statuses in the registrations of event "Bus swap":
+        | member | transport                     |
+        | Tomáš  | má místo                      |
+        | Jan    | náhradník                     |

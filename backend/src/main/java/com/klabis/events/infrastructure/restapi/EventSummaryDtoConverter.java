@@ -30,6 +30,7 @@ interface EventSummaryDtoConverter extends Converter<Event, EventSummaryDto>, En
     @Mapping(target = "id", source = "id.value")
     @Mapping(target = "eventTypeId", source = "eventTypeId")
     @Mapping(target = "deadlines", source = "registrationDeadlines")
+    @Mapping(target = "transportMode", source = "transportOffer.mode")
     EventSummaryDto convert(Event event);
 
     default UUID toUuid(MemberId memberId) {
@@ -49,6 +50,8 @@ interface EventSummaryDtoConverter extends Converter<Event, EventSummaryDto>, En
     }
 
     EventStatus toApiStatus(com.klabis.events.domain.EventStatus status);
+
+    TransportMode toApiTransportMode(com.klabis.events.domain.TransportMode mode);
 
     @Mapping(target = "id", source = "id.value")
     @Mapping(target = "fee", source = "feeOverride")

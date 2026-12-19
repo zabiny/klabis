@@ -441,4 +441,51 @@ class EventRegistrationManagementControllerTest {
                     .andExpect(jsonPath("$._links.registrationManagement").doesNotExist());
         }
     }
+
+    @Nested
+    @DisplayName("transport seat status")
+    class TransportSeatStatus {
+
+        private void stubBusEvent(com.klabis.events.domain.Capacity capacity) {
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(UUID.fromString(EVENT_ID)))
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withRegistrationDeadline(LocalDate.now().plusDays(10))
+                    .withTransportOffer(com.klabis.events.domain.TransportOffer.of(
+                            com.klabis.events.domain.TransportMode.CLUB_BUS, capacity))
+                    .addRegistration(EventTestDataBuilder.aRegistrationRequestingTransport(
+                            id(ADAMEC_ID), java.time.Instant.parse("2026-06-01T10:00:00Z")))
+                    .addRegistration(EventTestDataBuilder.aRegistrationRequestingTransport(
+                            id(NOVAK_ID), java.time.Instant.parse("2026-06-01T11:00:00Z")))
+                    .build();
+            event.publish();
+            when(eventManagementMock.getEvent(any(), anyBoolean())).thenReturn(event);
+            stubAllActiveMembers();
+        }
+
+        @Test
+        @DisplayName("registered rows carry the seat status when the bus capacity is limited")
+        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void rowsCarryStatus() throws Exception {
+            stubBusEvent(com.klabis.events.domain.Capacity.limited(1, com.klabis.events.domain.Substitutes.none()));
+
+            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rows[0].registration.transportChoice").value("WANTS_TRANSPORT"))
+                    .andExpect(jsonPath("$.rows[0].registration.transportStatus").value("PLACE"))
+                    .andExpect(jsonPath("$.rows[2].registration.transportStatus").value("NONE"))
+                    .andExpect(jsonPath("$.rows[1].registration").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("registered rows carry no seat status without a capacity")
+        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void rowsCarryNoStatusWithoutCapacity() throws Exception {
+            stubBusEvent(com.klabis.events.domain.Capacity.unlimited());
+
+            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rows[0].registration.transportChoice").value("WANTS_TRANSPORT"))
+                    .andExpect(jsonPath("$.rows[0].registration.transportStatus").doesNotExist());
+        }
+    }
 }

@@ -292,7 +292,7 @@ describe('EventsPage', () => {
             eventDate: '2025-06-15',
             location: 'Brno',
             deadlines: ['2025-05-15'],
-            sharedTransportEnabled: false,
+            transportMode: 'NONE',
             sharedAccommodationEnabled: false,
             _links: {self: {href: '/api/events/evt-1'}},
         };

@@ -31,4 +31,11 @@ describe('HalFormsInput', () => {
         renderInput({name: 'location', type: 'text'});
         expect(screen.getByLabelText(getFieldLabel('location'))).not.toHaveAttribute('aria-label');
     });
+
+    it('passes min and max from the template to a number input', () => {
+        renderInput({name: 'count', type: 'number', min: 1, max: 9}, 'input');
+        const input = screen.getByRole('spinbutton');
+        expect(input).toHaveAttribute('min', '1');
+        expect(input).toHaveAttribute('max', '9');
+    });
 });

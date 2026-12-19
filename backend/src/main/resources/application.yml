@@ -12,6 +12,11 @@ spring:
     problemdetails:
       enabled: true
 
+  jackson:
+    deserialization:
+      # A fractional number sent for a whole-number field (2.5 for a capacity) is an error, not a silent 2
+      accept-float-as-int: false
+
   modulith:
     detection-strategy: explicitly-annotated
     events:

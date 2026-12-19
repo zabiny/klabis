@@ -752,11 +752,11 @@ class EventTest {
         void createPersistsBothFlagsWhenSet() {
             Event event = Event.create(EventCreateEventBuilder.builder()
                     .name("Race").eventDate(DEFAULT_DATE).location("Forest").organizer("Club")
-                    .sharedTransportEnabled(true)
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
                     .sharedAccommodationEnabled(true)
                     .build());
 
-            assertThat(event.isSharedTransportEnabled()).isTrue();
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
             assertThat(event.isSharedAccommodationEnabled()).isTrue();
         }
 
@@ -765,7 +765,7 @@ class EventTest {
         void createDefaultsBothFlagsToFalseWhenOmitted() {
             Event event = Event.create(defaultCreateEvent());
 
-            assertThat(event.isSharedTransportEnabled()).isFalse();
+            assertThat(event.getTransportOffer().hasBus()).isFalse();
             assertThat(event.isSharedAccommodationEnabled()).isFalse();
         }
 
@@ -774,10 +774,10 @@ class EventTest {
         void createSetsOnlyTheTickedFlag() {
             Event event = Event.create(EventCreateEventBuilder.builder()
                     .name("Race").eventDate(DEFAULT_DATE).location("Forest").organizer("Club")
-                    .sharedTransportEnabled(true)
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
                     .build());
 
-            assertThat(event.isSharedTransportEnabled()).isTrue();
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
             assertThat(event.isSharedAccommodationEnabled()).isFalse();
         }
 
@@ -792,7 +792,7 @@ class EventTest {
                     .build());
 
             assertThat(event.isSharedAccommodationEnabled()).isTrue();
-            assertThat(event.isSharedTransportEnabled()).isFalse();
+            assertThat(event.getTransportOffer().hasBus()).isFalse();
         }
 
         @Test
@@ -803,10 +803,10 @@ class EventTest {
             EventAssert.assertThat(event).hasStatus(EventStatus.ACTIVE);
 
             event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .sharedTransportEnabled(true)
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
                     .build());
 
-            assertThat(event.isSharedTransportEnabled()).isTrue();
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
         }
 
         @Test
@@ -832,7 +832,7 @@ class EventTest {
             event.finish();
 
             assertThatThrownBy(() -> event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .sharedTransportEnabled(true)
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
                     .build()))
                     .isInstanceOf(BusinessRuleViolationException.class)
                     .hasMessageContaining("Cannot update event in FINISHED status");
@@ -1198,7 +1198,7 @@ class EventTest {
         private Event activeEvent() {
             Event event = Event.create(EventCreateEventBuilder.builder()
                     .name("Race").eventDate(LocalDate.now().plusDays(30)).location("Forest").organizer("Club")
-                    .sharedTransportEnabled(true)
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
                     .sharedAccommodationEnabled(true)
                     .build());
             event.publish();
@@ -1433,7 +1433,7 @@ class EventTest {
         private Event activeEvent() {
             Event event = Event.create(EventCreateEventBuilder.builder()
                     .name("Race").eventDate(LocalDate.now().plusDays(30)).location("Forest").organizer("Club")
-                    .sharedTransportEnabled(true)
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS))
                     .sharedAccommodationEnabled(true)
                     .build());
             event.publish();
@@ -1477,17 +1477,17 @@ class EventTest {
         }
 
         @Test
-        @DisplayName("count is a plain tally and ignores whether the offer is currently enabled")
+        @DisplayName("accommodation count ignores whether the offer is currently enabled; transport count is zero without a bus")
         void countIgnoresOfferFlag() {
             Event event = activeEvent();
             register(event, true, true);
 
             event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
-                    .sharedTransportEnabled(false)
+                    .transportOffer(TransportOffer.none())
                     .sharedAccommodationEnabled(false)
                     .build());
 
-            assertThat(event.sharedTransportCount()).isEqualTo(1);
+            assertThat(event.sharedTransportCount()).isEqualTo(0);
             assertThat(event.sharedAccommodationCount()).isEqualTo(1);
         }
     }

@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- module exports a field-factory function alongside its private field components, mirroring eventFormFieldsFactory.tsx */
 import {type ReactElement} from 'react';
+import {WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
 import {useField, useFormikContext} from 'formik';
 import {BedDouble, Bus, Check, ChevronDown, CreditCard} from 'lucide-react';
 import type {HalFormFieldFactory, HalFormsInputProps} from '../HalNavigator2/halforms';
@@ -150,14 +151,17 @@ const RentSiCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): ReactElemen
 };
 
 const SHARED_SERVICE_META: Record<string, {label: string; icon: ReactElement}> = {
-    wantsSharedTransport: {label: labels.fields.wantsSharedTransport, icon: <Bus className="h-[18px] w-[18px]"/>},
+    transportChoice: {label: labels.fields.transportChoice, icon: <Bus className="h-[18px] w-[18px]"/>},
     wantsSharedAccommodation: {label: labels.fields.wantsSharedAccommodation, icon: <BedDouble className="h-[18px] w-[18px]"/>},
 };
 
 const SharedServiceCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): ReactElement => {
     const [field, , helpers] = useField({name: prop.name});
     const meta = SHARED_SERVICE_META[prop.name];
-    const checked = Boolean(field.value);
+    const isTransportChoice = prop.name === 'transportChoice';
+    const checked = isTransportChoice ? wantsTransport(field.value) : Boolean(field.value);
+    const toValue = (isChecked: boolean) =>
+        isTransportChoice ? ((isChecked ? WANTS_TRANSPORT : 'NONE') satisfies TransportChoice) : isChecked;
 
     return (
         <label htmlFor={`event-registration-${prop.name}`} className="flex cursor-pointer items-center gap-2.5">
@@ -167,7 +171,7 @@ const SharedServiceCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): Reac
                 className="peer sr-only"
                 name={field.name}
                 checked={checked}
-                onChange={event => helpers.setValue(event.target.checked)}
+                onChange={event => helpers.setValue(toValue(event.target.checked))}
                 onBlur={field.onBlur}
                 aria-label={meta.label}
             />
@@ -201,7 +205,7 @@ export const createRegistrationFieldsFactory = (
             return <CategoryField prop={conf.prop} serverError={serverFieldErrors[conf.prop.name]}/>;
         case 'wantsToRentSi':
             return <RentSiCheckbox prop={conf.prop}/>;
-        case 'wantsSharedTransport':
+        case 'transportChoice':
         case 'wantsSharedAccommodation':
             return <SharedServiceCheckbox prop={conf.prop}/>;
         default:

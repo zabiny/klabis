@@ -29,6 +29,7 @@ import com.klabis.events.domain.RegistrationNotFoundException;
 import com.klabis.events.domain.RegistrationNotOpenException;
 import com.klabis.events.domain.SiCardNumberRequiredException;
 import com.klabis.events.domain.SiCardRentalNotAllowedException;
+import com.klabis.events.domain.SubstitutesWithoutCapacityException;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -106,6 +107,8 @@ class EventsErrorTypesTest {
         assertError(new DuplicateCategoryOrisIdException(), "duplicate-category-oris-id", null, Map.of());
         assertError(new RegistrationDeadlineAfterEventDateException(), "registration-deadline-after-event-date",
                 "deadlines", Map.of());
+        assertError(new SubstitutesWithoutCapacityException(), "substitutes-without-capacity", "busSubstitutes",
+                Map.of());
         assertError(EventNotUpdatableException.finished(), "finished-event-cannot-be-updated", null, Map.of());
         assertError(EventNotUpdatableException.cancelled(), "cancelled-event-cannot-be-updated", null, Map.of());
         assertError(new CategoryRequiredException(), "category-required", "categoryId", Map.of());
@@ -131,7 +134,7 @@ class EventsErrorTypesTest {
     @Test
     @DisplayName("bound fields exist as properties of the request they belong to")
     void boundFieldsAreRequestProperties() throws Exception {
-        assertThat(recordComponents(CREATE_EVENT_REQUEST)).contains("deadlines");
+        assertThat(recordComponents(CREATE_EVENT_REQUEST)).contains("deadlines", "busSubstitutes");
         assertThat(recordComponents(REGISTER_EVENT_REQUEST)).contains("categoryId", "wantsToRentSi", "siCardNumber");
         assertThat(recordComponents(EDIT_REGISTRATION_REQUEST)).contains("categoryId", "wantsToRentSi", "siCardNumber");
     }

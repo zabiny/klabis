@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {TransportListPage} from './TransportListPage';
@@ -99,6 +99,33 @@ describe('TransportListPage', () => {
         for (const text of ['Jana', 'Nováková', '+420777111222']) {
             expect(screen.getByRole('cell', {name: text})).toBeInTheDocument();
         }
+    });
+
+    it('lists seated members in main list and substitutes in a separate section in API order', () => {
+        setup({
+            count: 2,
+            rows: [
+                {firstName: 'Zdena', lastName: 'Zelená', telephone: '111', substitute: false},
+                {firstName: 'Adam', lastName: 'Bílý', telephone: '222', substitute: false},
+                {firstName: 'Petr', lastName: 'Novák', telephone: '333', substitute: true},
+                {firstName: 'Eva', lastName: 'Černá', telephone: '444', substitute: true},
+            ],
+        });
+        renderPage();
+
+        expect(screen.getByText('Počet osob: 2')).toBeInTheDocument();
+        const section = screen.getByRole('region', {name: 'Náhradníci'});
+        const main = screen.getAllByRole('table')[0];
+        expect(within(main).getAllByRole('row').slice(1).map(r => r.textContent))
+            .toEqual(['ZdenaZelená111', 'AdamBílý222']);
+        expect(within(section).getAllByRole('row').slice(1).map(r => r.textContent))
+            .toEqual(['PetrNovák333', 'EvaČerná444']);
+    });
+
+    it('does not render Náhradníci section without substitutes', () => {
+        setup({count: 1, rows: [{firstName: 'Jana', lastName: 'Nováková', telephone: '1', substitute: false}]});
+        renderPage();
+        expect(screen.queryByText('Náhradníci')).not.toBeInTheDocument();
     });
 
     it('shows forbidden page when event offers no transportList link', () => {

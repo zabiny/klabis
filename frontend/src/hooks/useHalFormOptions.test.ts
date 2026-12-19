@@ -132,6 +132,15 @@ describe('useHalFormOptions', () => {
             expect(result.current.options.map(o => o.label)).toEqual(['Nepoužívá se', 'Volitelný', 'Povinný']);
         });
 
+        it('should localise TransportMode values via labels.enums.transportMode', () => {
+            const {result} = renderHook(
+                () => useHalFormOptions({inline: ['NONE', 'CLUB_BUS']}, {type: 'TransportMode'}),
+                {wrapper: createWrapper()},
+            );
+
+            expect(result.current.options.map(o => o.label)).toEqual(['Bez dopravy', 'Společná']);
+        });
+
         it('should localise DeactivationReason via the property type', () => {
             const {result} = renderHook(
                 () => useHalFormOptions({inline: ['ODHLASKA', 'PRESTUP', 'OTHER']}, {type: 'DeactivationReason'}),

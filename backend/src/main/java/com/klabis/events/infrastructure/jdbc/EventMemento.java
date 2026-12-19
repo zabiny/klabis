@@ -5,6 +5,7 @@ import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.members.MemberId;
 import com.klabis.events.WebsiteUrl;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.EventCategory;
 import com.klabis.events.domain.EventRanking;
@@ -13,6 +14,8 @@ import com.klabis.events.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;
+import com.klabis.events.domain.TransportMode;
+import com.klabis.events.domain.TransportOffer;
 import org.springframework.data.annotation.*;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
@@ -114,8 +117,14 @@ class EventMemento implements Persistable<UUID> {
     @Column("base_entry_fee_currency")
     private String baseEntryFeeCurrency;
 
-    @Column("shared_transport_enabled")
-    private boolean sharedTransportEnabled;
+    @Column("transport_mode")
+    private String transportMode;
+
+    @Column("bus_capacity")
+    private Integer busCapacity;
+
+    @Column("bus_substitutes")
+    private Integer busSubstitutes;
 
     @Column("shared_accommodation_enabled")
     private boolean sharedAccommodationEnabled;
@@ -228,7 +237,9 @@ class EventMemento implements Persistable<UUID> {
             memento.baseEntryFeeCurrency = baseEntryFee.currency().getCurrencyCode();
         }
 
-        memento.sharedTransportEnabled = event.isSharedTransportEnabled();
+        memento.transportMode = event.getTransportOffer().mode().name();
+        memento.busCapacity = event.getTransportOffer().busCapacity().placesOrNull();
+        memento.busSubstitutes = event.getTransportOffer().busCapacity().substitutesOrNull();
         memento.sharedAccommodationEnabled = event.isSharedAccommodationEnabled();
         memento.siUsage = event.getSiPolicy().usage().name();
         memento.siRentalAllowed = event.getSiPolicy().rentalAllowed();
@@ -302,7 +313,8 @@ class EventMemento implements Persistable<UUID> {
                 categoriesList,
                 ranking,
                 baseEntryFee,
-                this.sharedTransportEnabled,
+                TransportOffer.of(TransportMode.valueOf(this.transportMode),
+                        Capacity.ofNullable(this.busCapacity, this.busSubstitutes)),
                 this.sharedAccommodationEnabled,
                 SiPolicy.of(SiUsage.valueOf(this.siUsage), this.siRentalAllowed),
                 this.memberInfo,

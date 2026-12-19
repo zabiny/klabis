@@ -1,5 +1,7 @@
 package com.klabis.calendar.infrastructure.restapi;
 
+import com.klabis.events.domain.TransportOffer;
+
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.users.Authority;
@@ -155,7 +157,7 @@ class CalendarMyGroupsIntegrationTest {
                 .registrationDeadlines(RegistrationDeadlines.of(deadline, null, null))
                 .categories(List.of())
                 .sharedAccommodationEnabled(false)
-                .sharedTransportEnabled(false)
+                .transportOffer(TransportOffer.none())
                 .build());
         eventManagement.publishEvent(event.getId());
         return event;

@@ -587,7 +587,7 @@ An audit of `..infrastructure..` found about 40 classes with application logic: 
 - Parsing and validating HTTP input (enum parse, sort whitelists, null flags to false, client IP, cache headers) and exception translation, including duplicate-key idempotence in adapters.
 - SQL filter semantics of read models, and in-Java filtering inside a repository adapter.
 - Notification type mappers and rendering (ADR-014), and repository adapters publishing aggregate events on save or delete.
-- HAL link visibility decided by a domain predicate or a primary-port query (`taggingPort.assignableTags`, `event.isSharedTransportEnabled()`), and declarative authorization (`@HasAuthority`, `@TargetId`).
+- HAL link visibility decided by a domain predicate or a primary-port query (`taggingPort.assignableTags`, `event.getTransportOffer().hasBus()`), and declarative authorization (`@HasAuthority`, `@TargetId`).
 
 **Alternatives considered:**
 

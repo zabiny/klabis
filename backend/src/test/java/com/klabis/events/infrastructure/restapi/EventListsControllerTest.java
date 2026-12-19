@@ -100,8 +100,8 @@ class EventListsControllerTest {
         stubEvent(sharedTransport);
         when(transportListPort.getTransportList(eventId)).thenReturn(new TransportList(eventId,
                 "Zimní soustředění", List.of(
-                new TransportList.Row("Jan", "Novák", "+420777888999"),
-                new TransportList.Row("Eva", "Svobodová", null))));
+                new TransportList.Row("Jan", "Novák", "+420777888999", false),
+                new TransportList.Row("Eva", "Svobodová", null, true))));
     }
 
     @Nested
@@ -196,10 +196,12 @@ class EventListsControllerTest {
             mockMvc.perform(get("/api/events/{eventId}/transport-list", EVENT_ID)
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.count").value(2))
+                    .andExpect(jsonPath("$.count").value(1))
                     .andExpect(jsonPath("$.rows[0].firstName").value("Jan"))
                     .andExpect(jsonPath("$.rows[0].lastName").value("Novák"))
                     .andExpect(jsonPath("$.rows[0].telephone").value("+420777888999"))
+                    .andExpect(jsonPath("$.rows[0].substitute").value(false))
+                    .andExpect(jsonPath("$.rows[1].substitute").value(true))
                     .andExpect(jsonPath("$._links.self.href").exists());
         }
 
@@ -220,9 +222,9 @@ class EventListsControllerTest {
             assertThat(body).startsWith(BOM);
             String csv = new String(body, 3, body.length - 3, StandardCharsets.UTF_8);
             String[] lines = csv.split("\r?\n");
-            assertThat(lines[0]).isEqualTo("Jméno;Příjmení;Telefon");
-            assertThat(lines[1]).isEqualTo("Jan;Novák;+420777888999");
-            assertThat(lines[2]).isEqualTo("Eva;Svobodová;");
+            assertThat(lines[0]).isEqualTo("Jméno;Příjmení;Telefon;Náhradník");
+            assertThat(lines[1]).isEqualTo("Jan;Novák;+420777888999;Ne");
+            assertThat(lines[2]).isEqualTo("Eva;Svobodová;;Ano");
         }
 
         @Test

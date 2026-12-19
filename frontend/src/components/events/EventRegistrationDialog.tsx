@@ -2,6 +2,7 @@ import {type ReactElement, useCallback, useEffect, useMemo, useState} from 'reac
 import {type LucideIcon, Calendar, Check, FileText, Hourglass, MapPin, Pencil, UserPlus} from 'lucide-react';
 import {describeError, getDialogTitleLabel, getFieldLabel, labels} from '../../localization';
 import {renderYesNo} from '../../utils/formatters';
+import {TransportChoiceValue} from './TransportChoiceValue';
 import {Alert, Badge, Button, DetailRow, Modal, Skeleton} from '../UI';
 import {type RegistrationDialogData, type RegistrationDialogMode, useRegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import {ApiError} from '../../api/apiError';
@@ -14,6 +15,7 @@ import type {FormRenderHelpers, RenderFormCallback} from '../HalNavigator2/halfo
 import * as Yup from 'yup';
 import {SyncStatusIndicator} from '../sync/SyncStatusIndicator.tsx';
 import {useHalFormOptions} from '../../hooks/useHalFormOptions';
+import {transportModeHasBus} from '../../utils/transportMode';
 import {createRegistrationFieldsFactory, type SiRequirement} from './registrationFieldsFactory.tsx';
 
 export interface EventRegistrationDialogProps {
@@ -48,14 +50,15 @@ export const EventRegistrationDialog = ({
         setExcuseAction(null);
     }, [registration?.href]);
 
-    const transportProp = template?.properties.find(prop => prop.name === 'wantsSharedTransport');
+    const transportProp = template?.properties.find(prop => prop.name === 'transportChoice');
     const accommodationProp = template?.properties.find(prop => prop.name === 'wantsSharedAccommodation');
     const hasInternalNote = template?.properties.some(prop => prop.name === 'internalNote');
     const hasOrisNote = template?.properties.some(prop => prop.name === 'orisNote');
     const categoryProp = template?.properties.find(prop => prop.name === 'categoryId');
     const {options: categoryOptions, isLoading: categoryOptionsLoading} = useHalFormOptions(categoryProp?.options);
     const showCategoryField = categoryProp !== undefined && (categoryOptionsLoading || categoryOptions.length > 0);
-    const showTransportCheckbox = transportProp !== undefined && eventContext?.sharedTransportEnabled === true;
+    const transportHint = prefillData?.transportHint;
+    const showTransportCheckbox = transportProp !== undefined && transportModeHasBus(eventContext?.transportMode);
     const showAccommodationCheckbox = accommodationProp !== undefined && eventContext?.sharedAccommodationEnabled === true;
 
     const siUsage = eventContext?.siUsage ?? 'OPTIONAL';
@@ -153,7 +156,7 @@ export const EventRegistrationDialog = ({
 
     const stripHiddenSharedServices = (payload: Record<string, unknown>): Record<string, unknown> => {
         const next = {...payload};
-        if (!showTransportCheckbox) delete next.wantsSharedTransport;
+        if (!showTransportCheckbox) delete next.transportChoice;
         if (!showAccommodationCheckbox) delete next.wantsSharedAccommodation;
         if (!showSiField) delete next.siCardNumber;
         if (!showRentCheckbox) delete next.wantsToRentSi;
@@ -188,7 +191,12 @@ export const EventRegistrationDialog = ({
             {showCategoryField && helpers.renderField('categoryId')}
             {(showTransportCheckbox || showAccommodationCheckbox) && (
                 <div className="flex flex-col gap-3">
-                    {showTransportCheckbox && helpers.renderField('wantsSharedTransport')}
+                    {showTransportCheckbox && (
+                        <div>
+                            {helpers.renderField('transportChoice')}
+                            {transportHint && <TransportHint hint={transportHint}/>}
+                        </div>
+                    )}
                     {showAccommodationCheckbox && helpers.renderField('wantsSharedAccommodation')}
                 </div>
             )}
@@ -328,8 +336,8 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                 {registeredAt && (
                     <DetailRow label={labels.tables.registeredAt}>{formatDateTime(registeredAt)}</DetailRow>
                 )}
-                {eventContext?.sharedTransportEnabled && registration.wantsSharedTransport != null && (
-                    <DetailRow label={getFieldLabel('wantsSharedTransport')}>{renderYesNo(registration.wantsSharedTransport)}</DetailRow>
+                {registration.transportChoice != null && (
+                    <DetailRow label={getFieldLabel('transportChoice')}><TransportChoiceValue choice={registration.transportChoice as string} status={registration.transportStatus as string | undefined}/></DetailRow>
                 )}
                 {eventContext?.sharedAccommodationEnabled && registration.wantsSharedAccommodation != null && (
                     <DetailRow label={getFieldLabel('wantsSharedAccommodation')}>{renderYesNo(registration.wantsSharedAccommodation)}</DetailRow>
@@ -347,6 +355,13 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
             </div>
         </div>
     );
+}
+
+function TransportHint({hint}: {hint: NonNullable<RegistrationDialogData['prefillData']>['transportHint']}) {
+    if (!hint) return null;
+    const hints = labels.events.registrationModal.transportHint;
+    const text = hint.status === 'PLACE' ? hints.PLACE(hint.freePlaces) : hints[hint.status];
+    return <p data-testid="transport-hint" className="mt-1 text-sm text-text-secondary">{text}</p>;
 }
 
 function MissingInOrisNotice() {

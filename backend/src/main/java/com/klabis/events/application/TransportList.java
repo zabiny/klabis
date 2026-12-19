@@ -8,9 +8,9 @@ import java.util.List;
 public record TransportList(EventId eventId, String eventName, List<Row> rows) {
 
     public int count() {
-        return rows.size();
+        return (int) rows.stream().filter(row -> !row.substitute()).count();
     }
 
-    public record Row(String firstName, String lastName, @Nullable String telephone) {
+    public record Row(String firstName, String lastName, @Nullable String telephone, boolean substitute) {
     }
 }

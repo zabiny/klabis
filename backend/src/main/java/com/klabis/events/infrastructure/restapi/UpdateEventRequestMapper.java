@@ -2,11 +2,14 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventCategoryUpdate;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRanking;
 import com.klabis.events.domain.EventUpdateEventBuilder;
 import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;
+import com.klabis.events.domain.TransportMode;
+import com.klabis.events.domain.TransportOffer;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 import java.util.List;
@@ -43,7 +46,7 @@ class UpdateEventRequestMapper {
         overlay(request.ranking(), v -> b.ranking(toRanking(v)));
         overlay(request.baseEntryFee(), v -> b.baseEntryFee(EventRequestConversions.toMoney(v)));
 
-        overlay(request.sharedTransportEnabled(), b::sharedTransportEnabled);
+        b.transportOffer(overlayTransportOffer(request, prefilled.transportOffer()));
         overlay(request.sharedAccommodationEnabled(), b::sharedAccommodationEnabled);
 
         overlaySiPolicy(request, prefilled.siPolicy(), b);
@@ -53,6 +56,23 @@ class UpdateEventRequestMapper {
         overlay(request.categories(), v -> b.categoryChanges(toCategoryChanges(v)));
 
         return b.build();
+    }
+
+    /**
+     * Mode, capacity and substitutes are independent in the request but form one value object in the
+     * domain. A present-null capacity clears it (and with it the baseline substitutes); a present-null
+     * substitutes value means unlimited substitutes. Substitutes explicitly sent without any resulting
+     * capacity are refused by {@link Capacity#ofNullable}.
+     */
+    private static TransportOffer overlayTransportOffer(UpdateEventRequest request, TransportOffer baseline) {
+        TransportMode mode = request.transportMode().isPresent() && request.transportMode().get() != null
+                ? TransportMode.valueOf(request.transportMode().get().name()) : baseline.mode();
+        Integer places = request.busCapacity().isPresent()
+                ? request.busCapacity().get() : baseline.busCapacity().placesOrNull();
+        Integer substitutes = request.busSubstitutes().isPresent()
+                ? request.busSubstitutes().get()
+                : (places == null ? null : baseline.busCapacity().substitutesOrNull());
+        return TransportOffer.of(mode, Capacity.ofNullable(places, substitutes));
     }
 
     /**

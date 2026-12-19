@@ -240,7 +240,7 @@ When registering for an event, a member SHALL be able to say whether they want t
 
 ### Requirement: Member Edits Their Shared Transport And Shared Accommodation Choices
 
-A member SHALL be able to change their shared transport and shared accommodation choices for an event they are registered for, under the same conditions that allow editing the registration (before the registration deadline and before the event date, for an ACTIVE event). The transport choice is editable only in the "Společná" transport mode, the accommodation choice only when the event has the shared accommodation offer turned on. A user with the EVENTS:REGISTER_MEMBER authority SHALL be able to change these choices on another member's registration under the same conditions.
+A member SHALL be able to change their shared transport and shared accommodation choices for an event they are registered for, under the same conditions that allow editing the registration. The transport choice is editable only in the "Společná" transport mode, the accommodation choice only when the event has the shared accommodation offer turned on. A user with the EVENTS:REGISTER_MEMBER authority SHALL be able to change these choices on another member's registration under the same conditions.
 
 #### Scenario: Member turns on shared accommodation after registering
 
@@ -277,7 +277,7 @@ A member SHALL be able to change their shared transport and shared accommodation
 
 ### Requirement: Transport List
 
-For an event in the "Společná" transport mode, the event's coordinator and the registrations manager SHALL be able to open "Seznam na dopravu", a page designed for printing like the accommodation list, with "Tisknout" and "Stáhnout CSV". It shows the number of people and lists every registered, not excused member who asked for shared transport with first name, last name and telephone. When the event has a capacity, the list contains the members who have a seat, followed by a separate section "Náhradníci" with the substitutes in their order; members who see "již není kapacita pro dopravu" are not listed. The action is not offered for any other transport mode.
+For an event in the "Společná" transport mode, the event's coordinator and the registrations manager SHALL be able to open "Seznam na dopravu", a printable page with "Tisknout" and "Stáhnout CSV". It shows the number of people and lists every registered, not excused member who has a seat, with first name, last name and telephone, followed by the substitutes in a section "Náhradníci". The action is not offered for any other transport mode.
 
 #### Scenario: Coordinator opens the transport list
 

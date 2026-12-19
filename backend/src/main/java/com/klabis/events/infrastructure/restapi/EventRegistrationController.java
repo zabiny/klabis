@@ -22,6 +22,7 @@ import com.klabis.events.application.RegistrationManagementQuery.Row;
 import com.klabis.events.application.UnregisterReasonPolicy;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
+import com.klabis.events.domain.TransportSeating;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationNote;
 import com.klabis.events.domain.RegistrationSyncId;
@@ -91,7 +92,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         Event.RegisterCommand command = new Event.RegisterCommand(
                 request.siCardNumber(),
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
-                Boolean.TRUE.equals(request.wantsSharedTransport()),
+                request.transportChoice() == RegisterEventRequestTransportChoice.WANTS_TRANSPORT,
                 Boolean.TRUE.equals(request.wantsSharedAccommodation()),
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
@@ -127,7 +128,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         Event.EditRegistrationCommand command = new Event.EditRegistrationCommand(
                 StringUtils.hasText(request.siCardNumber()) ? SiCardNumber.of(request.siCardNumber()) : null,
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
-                Boolean.TRUE.equals(request.wantsSharedTransport()),
+                request.transportChoice() == EditRegistrationRequestTransportChoice.WANTS_TRANSPORT,
                 Boolean.TRUE.equals(request.wantsSharedAccommodation()),
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
@@ -209,8 +210,9 @@ class EventRegistrationController implements EventRegistrationsApi {
         Map<MemberId, MemberDto> memberIndex = list.members();
         List<EventRegistration> sorted = list.registrations();
 
+        TransportSeating seating = event.transportSeating();
         List<RegistrationSummaryDto> payload = sorted.stream()
-                .map(registration -> RegistrationDtoMapper.toDto(registration, memberIndex, members, event))
+                .map(registration -> RegistrationDtoMapper.toDto(registration, memberIndex, members, event, seating))
                 .toList();
         List<RegistrationView> domainList = sorted.stream()
                 .map(registration -> new RegistrationView(event, registration.memberId(), false))
@@ -239,6 +241,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                     .siCardNumber(memberDto.chipNumber())
                     .category(null)
                     .registeredAt(null)
+                    .transportHint(RegistrationDtoMapper.transportHint(null, registrationDefaults.event().transportSeating()))
                     .build();
             HalResponseContext.setDomain(new RegistrationView(registrationDefaults.event(), targetMember, true));
             return ResponseEntity.ok(defaults);
@@ -256,12 +259,13 @@ class EventRegistrationController implements EventRegistrationsApi {
             @ActingUser CurrentUserData currentUser) {
 
         RegistrationManagement management = registrationManagementQuery.forEvent(new EventId(eventId), currentUser.userId());
+        TransportSeating seating = management.event().transportSeating();
 
         RegistrationManagementDto payload = RegistrationManagementDtoBuilder.builder()
                 .allowedRegistrationWindow(RegistrationManagementDtoAllowedRegistrationWindow.valueOf(management.window().name()))
                 .deadlinePassed(management.deadlinePassed())
                 .rows(management.rows().stream()
-                        .map(row -> EntityModel.of(toRowDto(row, management.event())))
+                        .map(row -> EntityModel.of(toRowDto(row, management.event(), seating)))
                         .toList())
                 .build();
 
@@ -270,7 +274,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         return ResponseEntity.ok(payload);
     }
 
-    private static RegistrationManagementRowDto toRowDto(Row row, Event event) {
+    private static RegistrationManagementRowDto toRowDto(Row row, Event event, TransportSeating seating) {
         return RegistrationManagementRowDtoBuilder.builder()
                 .memberId(row.member().memberId())
                 .firstName(row.member().firstName())
@@ -279,16 +283,17 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .trainingGroup(row.trainingGroup() == null ? null : new RegistrationManagementTrainingGroupDto(
                         row.trainingGroup().id().value(), row.trainingGroup().name()))
                 .blockedReason(row.blocked() ? MEMBERSHIP_FEE_SELECTION_MISSED : null)
-                .registration(row.registration() == null ? null : toManagementRegistrationDto(row.registration(), event))
+                .registration(row.registration() == null ? null : toManagementRegistrationDto(row.registration(), event, seating))
                 .build();
     }
 
-    private static RegistrationManagementRegistrationDto toManagementRegistrationDto(EventRegistration registration, Event event) {
+    private static RegistrationManagementRegistrationDto toManagementRegistrationDto(EventRegistration registration, Event event, TransportSeating seating) {
         return RegistrationManagementRegistrationDtoBuilder.builder()
                 .siCardNumber(registration.siCardNumber() != null ? registration.siCardNumber().value() : null)
                 .categoryId(registration.categoryId() != null ? registration.categoryId().value() : null)
                 .wantsToRentSi(registration.wantsToRentSi())
-                .wantsSharedTransport(RegistrationDtoMapper.wantsSharedTransport(registration, event))
+                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event))
+                .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
                 .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
@@ -297,6 +302,7 @@ class EventRegistrationController implements EventRegistrationsApi {
     }
 
     private RegistrationDto toRegistrationDto(EventRegistration registration, Event event, MemberDto member) {
+        TransportSeating seating = event.transportSeating();
         return RegistrationDtoBuilder.builder()
                 .firstName(member.firstName())
                 .lastName(member.lastName())
@@ -308,7 +314,9 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .excused(registration.isExcused())
                 .excuseReason(RegistrationDtoMapper.excuseReasonOrNull(registration))
                 .eventId(event.getId().value())
-                .wantsSharedTransport(RegistrationDtoMapper.wantsSharedTransport(registration, event))
+                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event))
+                .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
+                .transportHint(RegistrationDtoMapper.transportHint(registration, seating))
                 .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))

@@ -110,6 +110,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/conflict': () => 'Akci nelze provést, protože je v rozporu s aktuálním stavem dat.',
     '/errors/concurrent-update': () => 'Data mezitím změnil někdo jiný. Načtěte stránku znovu a zopakujte změnu.',
     '/errors/unexpected': () => UNEXPECTED_ERROR_TEXT,
+    '/errors/substitutes-without-capacity': () => 'Náhradníky lze zadat jen spolu s kapacitou.',
     '/errors/voting-deadline-not-in-future': () => 'Termín pro výběr musí být v budoucnosti.',
     '/errors/voting-deadline-in-past': () => 'Termín pro výběr nesmí být v minulosti.',
     '/errors/duplicate-payment-rule': ({eventTypeName, rankingLabel}) =>
@@ -765,12 +766,14 @@ export const labels = {
         rankingLevelId: 'ID úrovně',
         rankingName: 'Název žebříčku',
         baseEntryFee: 'Startovné',
-        sharedTransportEnabled: 'Nabídnout společnou dopravu',
+        transportMode: 'Doprava',
+        busCapacity: 'Kapacita autobusu',
+        busSubstitutes: 'Počet náhradníků',
         sharedAccommodationEnabled: 'Nabídnout společné ubytování',
         siUsage: 'Použití SI čipu',
         siRentalAllowed: 'Půjčení čipu povoleno',
         wantsToRentSi: 'Chci si půjčit čip',
-        wantsSharedTransport: 'Chci využít společnou dopravu',
+        transportChoice: 'Chci využít společnou dopravu',
         wantsSharedAccommodation: 'Chci využít společné ubytování',
         internalNote: 'Interní poznámka',
         orisNote: 'Poznámka do ORIS',
@@ -884,6 +887,19 @@ export const labels = {
             OTHER: 'Jiný důvod',
         },
         resolution: resolutionNames,
+        transportMode: {
+            NONE: 'Bez dopravy',
+            CLUB_BUS: 'Společná',
+        },
+        transportChoice: {
+            NONE: 'Bez dopravy',
+            WANTS_TRANSPORT: 'Chci využít společnou dopravu',
+        },
+        transportAllocationStatus: {
+            PLACE: 'má místo',
+            SUBSTITUTE: 'náhradník',
+            NONE: 'již není kapacita pro dopravu',
+        },
         siUsage: {
             NOT_USED: 'Nepoužívá se',
             OPTIONAL: 'Volitelný',
@@ -915,6 +931,8 @@ export const labels = {
         requiredField: 'Povinné pole',
         invalidEmail: 'Neplatný email',
         mustBeNumber: 'Musí být číslo',
+        minValue: (min: number) => `Hodnota musí být alespoň ${min}`,
+        maxValue: (max: number) => `Hodnota nesmí být větší než ${max}`,
         invalidFormat: 'Nespravny format',
         registrationNumberRequired: 'Registrační číslo je povinné',
         emailRequired: 'Email je povinný',
@@ -972,9 +990,19 @@ export const labels = {
         deadlineOrdinal: (n: number) => `${n}. termín:`,
         deadlineOrdinalShort: (n: number) => `${n}. termín`,
         notProvided: 'neuvedeno',
+        unlimited: 'bez omezení',
+        busCapacitySummary: (capacity: number) => `${capacity} ${czechPlural(capacity, 'místo', 'místa', 'míst')}`,
+        busSubstitutesSummary: (count: number) => `${count} ${czechPlural(count, 'náhradník', 'náhradníci', 'náhradníků')}`,
         yes: 'Ano',
         no: 'Ne',
-        sharedTransportCount: (count: number) => `Společná doprava: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
+        sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) => {
+            const base = capacity === undefined
+                ? `Doprava: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`
+                : `Doprava: ${count} z ${capacity} míst`;
+            return substitutesWaiting > 0
+                ? `${base}, ${substitutesWaiting} ${czechPlural(substitutesWaiting, 'náhradník', 'náhradníci', 'náhradníků')}`
+                : base;
+        },
         rentSi: 'půjčit',
         transportPeopleCount: (count: number) => `Počet osob: ${count}`,
         rollCallPresence: (name: string) => `Přítomen: ${name}`,
@@ -1093,6 +1121,7 @@ export const labels = {
         rollCall: 'Prezenčka',
         registeredList: 'Seznam přihlášených',
         transportList: 'Seznam na dopravu',
+        transportSubstitutes: 'Náhradníci',
         sharedServices: 'SPOLEČNÉ SLUŽBY',
         siPolicy: 'SI ČIPY',
         personalInfo: 'OSOBNÍ ÚDAJE',
@@ -1266,6 +1295,11 @@ export const labels = {
             siChipInvalidFormat: 'Zadejte 4–8 číslic',
             category: 'Kategorie',
             categoryRequired: 'Vyberte kategorii',
+            transportHint: {
+                PLACE: (freePlaces: number) => `${czechPlural(freePlaces, 'Volné místo', 'Volná místa', 'Volných míst')}: ${freePlaces}`,
+                SUBSTITUTE: 'Kapacita je naplněna, budete náhradník',
+                NONE: 'již není kapacita pro dopravu',
+            },
             savedWithTemplate: (what: string) => `${what} — úspěšně uloženo`,
             selectCategoryPlaceholder: 'Vyberte možnost',
             deadlinePrefix: (date: string) => `Přihlášky do ${date}`,

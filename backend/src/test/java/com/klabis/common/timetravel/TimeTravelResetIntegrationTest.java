@@ -1,5 +1,7 @@
 package com.klabis.common.timetravel;
 
+import com.klabis.events.domain.TransportOffer;
+
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.ApplicationClock;
@@ -136,7 +138,7 @@ class TimeTravelResetIntegrationTest {
                 .registrationDeadlines(RegistrationDeadlines.of(date, null, null))
                 .categories(List.of())
                 .sharedAccommodationEnabled(false)
-                .sharedTransportEnabled(false)
+                .transportOffer(TransportOffer.none())
                 .build());
         events.publishEvent(event.getId());
         return event;
