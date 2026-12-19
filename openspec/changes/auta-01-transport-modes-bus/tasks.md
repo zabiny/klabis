@@ -37,8 +37,8 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 6. Transport list with substitutes
 
-- [ ] 6.1 Backend: `TransportListService` uses `TransportSeating` — rows in order, members with a seat first, then substitutes with `substitute = true`, `NONE` left out; CSV gains a "Náhradník" column; verify with `TransportListServiceTest` and controller CSV test
-- [ ] 6.2 Frontend: "Náhradníci" section on the printable transport list page; verify with Vitest test of the page
+- [x] 6.1 Backend: `TransportListService` uses `TransportSeating` — rows in order, members with a seat first, then substitutes with `substitute = true`, `NONE` left out; CSV gains a "Náhradník" column; verify with `TransportListServiceTest` and controller CSV test
+- [x] 6.2 Frontend: "Náhradníci" section on the printable transport list page; verify with Vitest test of the page
 
 ## 7. Integration checks
 

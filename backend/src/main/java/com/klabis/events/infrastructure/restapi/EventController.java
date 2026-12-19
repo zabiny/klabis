@@ -440,6 +440,7 @@ public class EventController implements EventsApi {
                                 .firstName(row.firstName())
                                 .lastName(row.lastName())
                                 .telephone(row.telephone())
+                                .substitute(row.substitute())
                                 .build())
                         .toList())
                 .build();

@@ -11,6 +11,31 @@ import {PrintListHeader} from './PrintListHeader.tsx';
 const CELL = 'border border-border px-3 py-2 print:border-black';
 const HEAD = `${CELL} text-left font-semibold`;
 
+type TransportRow = NonNullable<GetTransportListResource['rows']>[number];
+
+const TransportTable = ({rows}: { rows: TransportRow[] }): ReactElement => (
+    <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-sm print:text-xs print:text-black">
+            <thead>
+                <tr className="bg-bg-secondary print:bg-white print:border-b-2 print:border-black">
+                    <th className={HEAD}>{labels.fields.firstName}</th>
+                    <th className={HEAD}>{labels.fields.lastName}</th>
+                    <th className={HEAD}>{labels.fields.phone}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map((row, index) => (
+                    <tr key={index} className="even:bg-bg-secondary print:even:bg-white print:border-b print:border-black">
+                        <td className={CELL}>{row.firstName}</td>
+                        <td className={CELL}>{row.lastName}</td>
+                        <td className={CELL}>{row.telephone}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    </div>
+);
+
 export const TransportListPage = (): ReactElement => {
     const {id: eventId} = useParams<{ id: string }>();
 
@@ -37,6 +62,8 @@ export const TransportListPage = (): ReactElement => {
     }
 
     const rows = list?.rows ?? [];
+    const seated = rows.filter(row => !row.substitute);
+    const substitutes = rows.filter(row => row.substitute);
 
     return (
         <div className="flex flex-col gap-6 print:gap-4">
@@ -52,26 +79,16 @@ export const TransportListPage = (): ReactElement => {
                 </p>
             </PrintListHeader>
 
-            <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm print:text-xs print:text-black">
-                    <thead>
-                        <tr className="bg-bg-secondary print:bg-white print:border-b-2 print:border-black">
-                            <th className={HEAD}>{labels.fields.firstName}</th>
-                            <th className={HEAD}>{labels.fields.lastName}</th>
-                            <th className={HEAD}>{labels.fields.phone}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows.map((row, index) => (
-                            <tr key={index} className="even:bg-bg-secondary print:even:bg-white print:border-b print:border-black">
-                                <td className={CELL}>{row.firstName}</td>
-                                <td className={CELL}>{row.lastName}</td>
-                                <td className={CELL}>{row.telephone}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <TransportTable rows={seated}/>
+
+            {substitutes.length > 0 && (
+                <section aria-labelledby="transport-substitutes" className="flex flex-col gap-2">
+                    <h2 id="transport-substitutes" className="text-lg font-semibold print:text-black">
+                        {labels.sections.transportSubstitutes}
+                    </h2>
+                    <TransportTable rows={substitutes}/>
+                </section>
+            )}
         </div>
     );
 };

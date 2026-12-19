@@ -2,6 +2,7 @@ package com.klabis.events.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +38,13 @@ public final class TransportSeating {
      */
     public Optional<ServiceHint> prospectiveHint() {
         return bus.prospectiveHint();
+    }
+
+    /**
+     * Registration ids in the order of requests; empty while the event has no bus.
+     */
+    public List<UUID> order() {
+        return bus.order();
     }
 
     public int placesTaken() {

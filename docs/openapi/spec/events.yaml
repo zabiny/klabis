@@ -3500,9 +3500,10 @@ components:
       properties:
         count:
           type: integer
-          description: Number of listed people.
+          description: Number of members who have a seat (substitutes are not counted).
         rows:
           type: array
+          description: Members with a seat first, then substitutes, each group in the order of requests.
           items:
             $ref: '#/components/schemas/TransportListRowDto'
 
@@ -3516,6 +3517,9 @@ components:
         telephone:
           type: string
           description: The member's effective telephone; absent when nobody has one.
+        substitute:
+          type: boolean
+          description: True for a member waiting as a substitute, false for a member who has a seat.
 
     MarkPresenceRequest:
       type: object

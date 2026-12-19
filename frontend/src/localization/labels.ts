@@ -1121,6 +1121,7 @@ export const labels = {
         rollCall: 'Prezenčka',
         registeredList: 'Seznam přihlášených',
         transportList: 'Seznam na dopravu',
+        transportSubstitutes: 'Náhradníci',
         sharedServices: 'SPOLEČNÉ SLUŽBY',
         siPolicy: 'SI ČIPY',
         personalInfo: 'OSOBNÍ ÚDAJE',

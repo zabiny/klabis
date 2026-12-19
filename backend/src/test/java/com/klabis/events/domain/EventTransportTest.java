@@ -543,6 +543,20 @@ class EventTransportTest {
         }
 
         @Test
+        @DisplayName("lists registrations in the order of requests, skipping members without a seat request")
+        void orderListsRegistrationsInRequestOrder() {
+            Event event = busEvent(two);
+            registerAt(event, d, Instant.parse(REGISTERED), true);
+            registerAt(event, a, Instant.parse(REGISTERED).plusSeconds(60), false);
+            registerAt(event, b, Instant.parse(REGISTERED).plusSeconds(120), true);
+
+            assertThat(event.transportSeating().order()).containsExactly(
+                    event.findRegistration(d).orElseThrow().id(),
+                    event.findRegistration(b).orElseThrow().id());
+            assertThat(Event.create(createCommand(TransportOffer.none())).transportSeating().order()).isEmpty();
+        }
+
+        @Test
         @DisplayName("does not block registering with transport when capacity is used up")
         void registrationNotBlocked() {
             Event event = busEvent(Capacity.limited(1, Substitutes.none()));
