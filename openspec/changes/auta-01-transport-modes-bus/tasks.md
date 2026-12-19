@@ -4,7 +4,7 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 1. Transport mode replaces the shared transport offer
 
-- [ ] 1.1 Domain: introduce `TransportMode` (`NONE`, `CLUB_BUS`) and `TransportOffer` (mode only for now, `TransportOffer.none()` default) replacing `Event.sharedTransportEnabled` in create/update commands; verify with `EventTest` scenarios for default `NONE`, choosing `CLUB_BUS`, changing it on DRAFT/ACTIVE and refusal on FINISHED/CANCELLED
+- [ ] 1.1 Domain: introduce the `EventTransport` entity inside `Event`, `TransportMode` (`NONE`, `CLUB_BUS`) and `TransportOffer` (mode only for now, `TransportOffer.none()` default) replacing `Event.sharedTransportEnabled` in create/update commands, with `Event` delegating to `EventTransport`; verify with `EventTest` scenarios for default `NONE`, choosing `CLUB_BUS`, changing it on DRAFT/ACTIVE and refusal on FINISHED/CANCELLED
 - [ ] 1.2 Domain: introduce `TransportRequest(requestedAt)` replacing `EventRegistration.wantsSharedTransport` (request time = registration time on register, now when ticked in edit, removed when unticked, unchanged when the saved value does not change); verify with `EventTest` registration/edit scenarios including the "untouched edit keeps the time" case
 - [ ] 1.3 Persistence: edit `V001__initial_schema.sql` (`transport_mode`, `transport_requested_at` in place of the two boolean columns) and the event/registration mementos; verify with `EventJdbcRepositoryTest` round-trip of mode and request time
 - [ ] 1.4 API spec: `transportMode` in `EventDto`, event list item, `CreateEventRequest`, `UpdateEventRequest`; `wantsSharedTransport` present only for `CLUB_BUS`; `transportList` link condition on `CLUB_BUS`; regenerate bundle and types; verify with `EventControllerTest`, `EventListsControllerTest`, `EventRegistrationControllerTest`
@@ -21,7 +21,7 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 3. Seat status of members who want transport
 
-- [ ] 3.1 Domain: `SeatStatus` and `TransportSeating` derived by `Event.transportSeating()` — order by request time (ties: registration time, then id), excused skipped, `SEAT` / `SUBSTITUTE` / `NO_CAPACITY`, everybody `SEAT` without capacity; remove `Event.sharedTransportCount()`; verify with `TransportSeatingTest`/`EventTest` covering every spec scenario of "Seat Status Of Members Who Want Shared Transport", "Seat Status Is Recalculated On Every Change" and "Event Without Capacity Gives Everybody A Seat"
+- [ ] 3.1 Domain: `TransportStatus` and `TransportSeating` derived by `EventTransport.seating(registrations)` (exposed as `Event.transportSeating()`) — order by request time (ties: registration time, then id), excused skipped, `BUS_SEAT` / `BUS_SUBSTITUTE` / `NOT_SEATED`, everybody `BUS_SEAT` without capacity; remove `Event.sharedTransportCount()`; verify with `TransportSeatingTest`/`EventTest` covering every spec scenario of "Seat Status Of Members Who Want Shared Transport", "Seat Status Is Recalculated On Every Change" and "Event Without Capacity Gives Everybody A Seat"
 - [ ] 3.2 API spec: `transportSeatStatus` on `RegistrationDto`, `RegistrationSummaryDto` and `RegistrationManagementRegistrationDto`, present only for `CLUB_BUS` with capacity and a transport request; verify with `EventRegistrationControllerTest` for status values and absence without capacity
 - [ ] 3.3 Frontend: seat status label ("má místo", "náhradník", "již není kapacita pro dopravu") next to the transport choice on the registration detail, in the registrations list and in the "Správa přihlášek" table; verify with Vitest tests of these components
 
@@ -37,7 +37,7 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 6. Transport list with substitutes
 
-- [ ] 6.1 Backend: `TransportListService` uses `TransportSeating` — members with a seat in `rows`, substitutes in order in `substitutes`, `NO_CAPACITY` left out; CSV gains a "Náhradník" column; verify with `TransportListServiceTest` and controller CSV test
+- [ ] 6.1 Backend: `TransportListService` uses `TransportSeating` — members with a seat in `rows`, substitutes in order in `substitutes`, `NOT_SEATED` left out; CSV gains a "Náhradník" column; verify with `TransportListServiceTest` and controller CSV test
 - [ ] 6.2 Frontend: "Náhradníci" section on the printable transport list page; verify with Vitest test of the page
 
 ## 7. Integration checks

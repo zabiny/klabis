@@ -36,7 +36,7 @@ Current state in the `events` module:
 | Substitutes (náhradníci) | Optional number of members accepted as substitutes beyond the capacity. Absent = unlimited, so nobody gets "již není kapacita pro dopravu". Meaningless without a capacity. |
 | Transport request | A registration's request for transport, with the time it was made (transport requested at). |
 | Transport order | Registered, not excused members with a transport request, ordered by the time of the request (earliest first). |
-| Seat status | Position of one transport request in the transport order against the capacity: `SEAT` ("má místo"), `SUBSTITUTE` ("náhradník"), `NO_CAPACITY` ("již není kapacita pro dopravu"). |
+| Seat status | Position of one transport request in the transport order against the capacity: `BUS_SEAT` ("má místo"), `BUS_SUBSTITUTE` ("náhradník"), `NOT_SEATED` ("již není kapacita pro dopravu"). The enum is `TransportStatus`; `auta-02` adds `IN_CAR` and words the values per mode. |
 
 ## Decisions
 
@@ -54,15 +54,21 @@ Pros: smallest diff. Cons: two parallel fields on the registration that must sta
 
 #### Variant b) Optimal, with refactoring (chosen)
 
-- `Event`: the flag is replaced by one value object `TransportOffer(mode, BusCapacity capacity)`. `BusCapacity(seats, substitutes)` is optional and exists only for `CLUB_BUS`; its constructor enforces seats ≥ 1 and substitutes ≥ 0 or absent (= unlimited). `TransportOffer.none()` is the default.
+- `Event`: everything about transport moves into a new entity `EventTransport` inside the `Event` aggregate; `Event` keeps the registrations and delegates transport commands and queries to it. This is the part `auta-02-carpooling` extends with cars, so `Event` does not grow further.
+- `EventTransport`: the flag is replaced by one value object `TransportOffer(mode, BusCapacity capacity)`. `BusCapacity(seats, substitutes)` is optional and exists only for `CLUB_BUS`; its constructor enforces seats ≥ 1 and substitutes ≥ 0 or absent (= unlimited). `TransportOffer.none()` is the default.
 - `EventRegistration`: `boolean wantsSharedTransport` is replaced by an optional value object `TransportRequest(requestedAt)`. "Wants transport" = request present, so the two cannot disagree.
-- `TransportSeating` value object, produced by `Event.transportSeating()`: the transport order with a seat status per registration, and the counts (seats taken, substitutes waiting). Every reader uses it, nothing else orders or counts transport requests. `sharedTransportCount()` is removed.
+- `TransportSeating` value object, derived by `EventTransport.seating(registrations)` (exposed as `Event.transportSeating()`): the transport order with a seat status per registration, and the counts (seats taken, substitutes waiting). Every reader uses it, nothing else orders or counts transport requests. `sharedTransportCount()` is removed.
 
 ```mermaid
 classDiagram
   class Event {
-    TransportOffer transportOffer
+    EventTransport transport
     transportSeating() TransportSeating
+  }
+  class EventTransport {
+    TransportOffer offer
+    changeOffer(TransportOffer)
+    seating(registrations) TransportSeating
   }
   class TransportOffer {
     TransportMode mode
@@ -82,35 +88,37 @@ classDiagram
   }
   class TransportSeating {
     List~Allocation~ order
-    statusOf(registrationId) SeatStatus
+    statusOf(registrationId) TransportStatus
     seatsTaken() int
     substitutesWaiting() int
     capacity() BusCapacity
   }
   class TransportMode { <<enumeration>> NONE CLUB_BUS }
-  class SeatStatus { <<enumeration>> SEAT SUBSTITUTE NO_CAPACITY }
+  class TransportStatus { <<enumeration>> BUS_SEAT BUS_SUBSTITUTE NOT_SEATED }
   Event "1" *-- "*" EventRegistration
-  Event *-- TransportOffer
+  Event "1" *-- "1" EventTransport
+  EventTransport *-- TransportOffer
   TransportOffer --> TransportMode
   TransportOffer *-- "0..1" BusCapacity
   EventRegistration *-- "0..1" TransportRequest
-  Event ..> TransportSeating : derives
-  TransportSeating --> SeatStatus
+  EventTransport ..> TransportSeating : derives
+  TransportSeating --> TransportStatus
 ```
 
 | Element | Change | Description |
 |---|---|---|
 | `TransportMode` | added | `NONE`, `CLUB_BUS`. `auta-02` adds `CARPOOL`, `COMBINED`. |
 | `BusCapacity` | added | Seats (≥ 1) and optional substitutes (≥ 0, absent = unlimited). Absent capacity = unlimited seats. |
+| `EventTransport` | added | Entity inside `Event` owning the transport offer and deriving `TransportSeating`; persisted with the event's own row (no separate table in this change). |
 | `TransportOffer` | added | Mode + optional capacity; capacity only allowed for `CLUB_BUS`. Replaces `Event.sharedTransportEnabled`. |
 | `TransportRequest` | added | Time the member asked for transport. Replaces `EventRegistration.wantsSharedTransport`. |
 | `TransportSeating` | added | Derived transport order and seat statuses; never persisted. |
-| `SeatStatus` | added | `SEAT`, `SUBSTITUTE`, `NO_CAPACITY`. |
-| `Event.sharedTransportEnabled` | removed | Replaced by `transportOffer`. |
+| `TransportStatus` | added | `BUS_SEAT`, `BUS_SUBSTITUTE`, `NOT_SEATED`. |
+| `Event.sharedTransportEnabled` | removed | Replaced by `EventTransport.offer`. |
 | `Event.sharedTransportCount()` | removed | Replaced by `TransportSeating`. |
 | `EventRegistration.wantsSharedTransport` | removed | Replaced by presence of `transportRequest` (accessor `wantsSharedTransport()` can stay as a convenience). |
 
-Pros: invalid combinations (capacity without bus, request without time) cannot be represented; one owner of the ordering rules; `auta-02`/`auta-03` extend a value object instead of adding flags. Cons: larger diff — commands, mementos, tests and builders using `wantsSharedTransport`/`sharedTransportEnabled` change.
+Pros: transport is one cohesive part of the aggregate that `auta-02`/`auta-03` extend; invalid combinations (capacity without bus, request without time) cannot be represented; one owner of the ordering rules; `auta-02`/`auta-03` extend a value object instead of adding flags. Cons: larger diff — commands, mementos, tests and builders using `wantsSharedTransport`/`sharedTransportEnabled` change.
 
 ### D2: Seat status is derived on read
 
@@ -128,7 +136,7 @@ Alternatives: store the status on each registration and update it on every chang
 
 ### D4: Prospective status in the registration form
 
-The new-registration representation (`getRegistration` for a not-yet-existing registration) carries what the status would be if the member asked now: the free seats and the prospective `SeatStatus` (computed as if the request were appended to the transport order). For an existing registration that has no transport request yet, the same prospective values are shown in the edit form. Alternative — computing it in the frontend from the summary — rejected: the summary is hidden from regular members.
+The new-registration representation (`getRegistration` for a not-yet-existing registration) carries what the status would be if the member asked now: the free seats and the prospective `TransportStatus` (computed as if the request were appended to the transport order). For an existing registration that has no transport request yet, the same prospective values are shown in the edit form. Alternative — computing it in the frontend from the summary — rejected: the summary is hidden from regular members.
 
 ### D5: Clearing capacity in the update form
 
@@ -144,9 +152,9 @@ Spec-first changes in `docs/openapi/spec/events.yaml`; regenerate the bundle and
 | `CreateEventRequest` | `sharedTransportEnabled` → `transportMode` (default `NONE`); adds `busCapacity` (≥ 1), `busSubstitutes` (≥ 0), both optional. |
 | `UpdateEventRequest` | `sharedTransportEnabled` → `transportMode` (nullable = unchanged); `busCapacity`, `busSubstitutes` with `x-klabis-nullable` (D5). |
 | `SharedServicesSummaryDto.sharedTransport` | Own schema `TransportSummaryDto`: `count` (members with a seat; all requests without capacity), `capacity` (absent = unlimited), `substitutesWaiting`. |
-| `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto` | Add `transportSeatStatus` (enum `SEAT`, `SUBSTITUTE`, `NO_CAPACITY`), present only in `CLUB_BUS` with capacity and when the member asked for transport. `wantsSharedTransport` stays (present only when mode is `CLUB_BUS`). |
+| `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto` | Add `transportSeatStatus` (enum `BUS_SEAT`, `BUS_SUBSTITUTE`, `NOT_SEATED`), present only in `CLUB_BUS` with capacity and when the member asked for transport. `wantsSharedTransport` stays (present only when mode is `CLUB_BUS`). |
 | `RegistrationDto` (new / without request) | Adds `transportFreeSeats` and prospective `transportSeatStatus` (D4). |
-| `TransportListDto` | `count` = members with a seat; adds `substitutes` (array of `TransportListRowDto`, in order). Members with `NO_CAPACITY` are not listed. CSV adds a column "Náhradník" (Ano/Ne). |
+| `TransportListDto` | `count` = members with a seat; adds `substitutes` (array of `TransportListRowDto`, in order). Members with `NOT_SEATED` are not listed. CSV adds a column "Náhradník" (Ano/Ne). |
 
 HAL links and affordances: no new link or template. `transportList` link condition changes from "offer on" to "mode is `CLUB_BUS`". Affordances `createEvent`, `updateEvent`, `registerForEvent`, `editRegistration` keep their names; their templates carry the changed properties. `transportMode` options come from the enum.
 

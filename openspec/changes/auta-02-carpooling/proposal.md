@@ -23,7 +23,7 @@ Members often travel to events in private cars. Who drives, how many seats are f
   | Who | Seat | Unseat |
   |---|---|---|
   | Passenger | themself | themself |
-  | Legal guardian | their wards | their wards |
+  | Whoever manages the member's registrations (legal guardian, trainer, leader of a delegating free group) | that member | that member |
   | Driver | any eligible member into their car | anyone from their car |
   | Coordinator, registrations manager | anyone | anyone |
 
@@ -60,12 +60,14 @@ Members often travel to events in private cars. Who drives, how many seats are f
 
 ## Impact
 
-- **Backend (events module):** new car concept within the events module (whether inside the `Event` aggregate or separate is a design decision), seating rules and permissions (driver, legal guardian, coordinator), reactions to unregistration, excuse and unticked transport, members port for drivers who are non-member guardians, persistence and DB migration.
+- **Backend (events module):** new car concept within the events module (whether inside the `Event` aggregate or separate is a design decision), seating rules and permissions (driver, whoever manages the member's registrations, coordinator), reactions to unregistration, excuse and unticked transport, members port for drivers who are non-member guardians, persistence and DB migration.
 - **API:** `docs/openapi/spec/events.yaml` — car resource and affordances (offer, change, cancel, seat, unseat), transport overview, registration form field. Regenerate bundle and frontend types.
 - **Frontend:** "Rozpis dopravy" page or section, "Nabídnout auto" dialog, seat/unseat actions, registration form field, transport list.
 
-## Open Questions
+## Decisions
 
-- Whether "Nabízím místa v autě" is offered when registering someone else (e.g. a guardian registering a minor), or only in one's own registration.
-- Where "Rozpis dopravy" lives: a section of the event detail or a separate page.
-- Whether a non-registered driver (guardian) needs any other link to the event, e.g. to see it at all.
+- **Offering seats in the registration form** only in one's own registration. Whoever registers someone else (guardian, trainer, coordinator) does not see the option; a driver who is not registering themself uses "Nabídnout auto".
+- **Transport choice in the registration form** becomes one choice with three options in modes with cars: "Nechci využít", "Chci využít společnou dopravu", "Nabízím volná místa v autě". Choosing the last one shows a field for the number of free seats. A driver is therefore never a member who wants transport.
+- **"Rozpis dopravy"** is the second tab "Doprava" of the event page (tab pattern as on "Nastavení akcí"). The first tab shows the event detail. The tab is shown whenever the event offers transport (any mode except "Bez dopravy").
+- **Transport status of each member who wants transport** is listed on the "Doprava" tab: bus, the car (driver) the member sits in, bus substitute, or not seated yet. In "Kombinovaná" mode a member not in a car is placed in the bus order automatically.
+- **Non-registered drivers** need no other link to the event: every user with an account, a non-member legal guardian included, already sees events.
