@@ -4,12 +4,14 @@ import com.klabis.common.mapping.MapstructSpringMapperConfig;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.WebsiteUrl;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRanking;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.members.MemberId;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import org.springframework.core.convert.converter.Converter;
 
 import java.time.LocalDate;
@@ -38,9 +40,21 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
     // that decides whether the summary is shown at all.
     @Mapping(target = "sharedServicesSummary", ignore = true)
     @Mapping(target = "transportMode", source = "transportOffer.mode")
+    @Mapping(target = "busCapacity", source = "transportOffer.busCapacity", qualifiedByName = "busPlaces")
+    @Mapping(target = "busSubstitutes", source = "transportOffer.busCapacity", qualifiedByName = "busSubstitutes")
     @Mapping(target = "siUsage", source = "siPolicy.usage")
     @Mapping(target = "siRentalAllowed", source = "siPolicy.rentalAllowed")
     EventDto convert(Event event);
+
+    @Named("busPlaces")
+    default Integer busPlaces(Capacity capacity) {
+        return EventRequestConversions.placesOf(capacity);
+    }
+
+    @Named("busSubstitutes")
+    default Integer busSubstitutes(Capacity capacity) {
+        return EventRequestConversions.substitutesOf(capacity);
+    }
 
     default UUID toUuid(MemberId memberId) {
         return memberId == null ? null : memberId.value();

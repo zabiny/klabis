@@ -1,11 +1,14 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.events.EventTypeId;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
+import com.klabis.events.domain.Substitutes;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
 import com.klabis.members.MemberId;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -38,8 +41,21 @@ final class EventRequestConversions {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    static TransportOffer toTransportOffer(String modeName) {
-        return modeName == null ? TransportOffer.none() : TransportOffer.of(TransportMode.valueOf(modeName));
+    static TransportOffer toTransportOffer(@Nullable String modeName, @Nullable Integer busCapacity,
+                                           @Nullable Integer busSubstitutes) {
+        TransportMode mode = modeName == null ? TransportMode.NONE : TransportMode.valueOf(modeName);
+        return TransportOffer.of(mode, Capacity.ofNullable(busCapacity, busSubstitutes));
+    }
+
+    static @Nullable Integer placesOf(Capacity capacity) {
+        return capacity instanceof Capacity.Limited limited ? limited.places() : null;
+    }
+
+    static @Nullable Integer substitutesOf(Capacity capacity) {
+        if (capacity instanceof Capacity.Limited limited && limited.substitutes() instanceof Substitutes.Limited s) {
+            return s.count();
+        }
+        return null;
     }
 
     static EventTypeId toEventTypeId(UUID eventTypeId) {

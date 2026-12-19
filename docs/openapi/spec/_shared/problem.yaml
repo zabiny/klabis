@@ -121,6 +121,7 @@ components:
         - /errors/duplicate-category-name               # 400, parameter categoryName (string)
         - /errors/duplicate-category-oris-id            # 400, no parameters
         - /errors/registration-deadline-after-event-date  # 400, field deadlines, no parameters
+        - /errors/substitutes-without-capacity          # 400, field busSubstitutes, no parameters
         - /errors/finished-event-cannot-be-updated      # 400, no parameters
         - /errors/cancelled-event-cannot-be-updated     # 400, no parameters
         - /errors/category-required                     # 400, field categoryId, no parameters

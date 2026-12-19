@@ -400,6 +400,8 @@ CREATE TABLE events.events
 
     -- Opt-in shared-service offers (off by default; editable while the event is DRAFT or ACTIVE)
     transport_mode               VARCHAR(20) NOT NULL DEFAULT 'NONE',
+    bus_capacity                 INT NULL CHECK (bus_capacity >= 1),
+    bus_substitutes              INT NULL CHECK (bus_substitutes >= 0),
     shared_accommodation_enabled BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- SI card policy: how the event uses SI cards and whether the organiser rents them out
@@ -433,6 +435,8 @@ COMMENT ON COLUMN events.events.registration_deadline_2 IS 'Second registration 
 COMMENT ON COLUMN events.events.registration_deadline_3 IS 'Third (latest) registration deadline; requires registration_deadline_2 to be set';
 COMMENT ON COLUMN events.events.status IS 'Event status (e.g., DRAFT, PUBLISHED, CANCELLED, COMPLETED)';
 COMMENT ON COLUMN events.events.transport_mode IS 'How the event offers transport (NONE, CLUB_BUS); NONE by default';
+COMMENT ON COLUMN events.events.bus_capacity IS 'Number of club bus seats; null means unlimited. Kept when the transport mode has no bus';
+COMMENT ON COLUMN events.events.bus_substitutes IS 'Number of club bus substitutes (0 = none); null means unlimited substitutes and is the only value stored when bus_capacity is null';
 COMMENT ON COLUMN events.events.shared_accommodation_enabled IS 'Whether the event offers shared accommodation for members to opt into; off by default';
 COMMENT ON COLUMN events.events.si_usage IS 'How the event uses SI cards: NOT_USED, OPTIONAL or REQUIRED';
 COMMENT ON COLUMN events.events.si_rental_allowed IS 'Whether participants may rent an SI card from the organiser; always false when si_usage is NOT_USED';

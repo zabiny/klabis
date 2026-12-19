@@ -1316,6 +1316,71 @@ describe('EventDetailPage', () => {
         });
     });
 
+    describe('club bus capacity', () => {
+        it('shows capacity and substitutes when the mode has a bus', () => {
+            renderPage(createMockPageData(mockEventDetailData({transportMode: 'CLUB_BUS', busCapacity: 15, busSubstitutes: 3})));
+
+            expect(screen.getByText('Kapacita autobusu')).toBeInTheDocument();
+            expect(screen.getByText('15 míst')).toBeInTheDocument();
+            expect(screen.getByText('Počet náhradníků')).toBeInTheDocument();
+            expect(screen.getByText('3 náhradníci')).toBeInTheDocument();
+        });
+
+        it('shows unlimited capacity without substitutes row when capacity is absent', () => {
+            renderPage(createMockPageData(mockEventDetailData({transportMode: 'CLUB_BUS'})));
+
+            expect(screen.getByText('bez omezení')).toBeInTheDocument();
+            expect(screen.queryByText('Počet náhradníků')).not.toBeInTheDocument();
+        });
+
+        it('shows unlimited substitutes when capacity is set and substitutes are absent', () => {
+            renderPage(createMockPageData(mockEventDetailData({transportMode: 'CLUB_BUS', busCapacity: 15})));
+
+            expect(screen.getByText('Počet náhradníků')).toBeInTheDocument();
+            expect(screen.getByText('bez omezení')).toBeInTheDocument();
+        });
+
+        it('hides capacity when the mode has no bus', () => {
+            renderPage(createMockPageData(mockEventDetailData({transportMode: 'NONE', busCapacity: 15})));
+
+            expect(screen.queryByText('Kapacita autobusu')).not.toBeInTheDocument();
+        });
+
+        const editTemplate = mockHalFormsTemplate({
+            method: 'PUT',
+            target: '/api/events/1',
+            title: 'Upravit závod',
+            properties: [
+                {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
+                {name: 'transportMode', type: 'TransportMode', options: {inline: ['NONE', 'CLUB_BUS']}},
+                {name: 'busCapacity', type: 'number'},
+                {name: 'busSubstitutes', type: 'number'},
+            ],
+        });
+
+        it('offers capacity and substitutes inputs in edit mode when the mode has a bus', () => {
+            renderPage(createMockPageData(mockEventDetailData({
+                transportMode: 'CLUB_BUS', busCapacity: 15, _templates: {updateEvent: editTemplate},
+            })));
+
+            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
+
+            expect(screen.getByText('Kapacita autobusu')).toBeInTheDocument();
+            expect(screen.getByText('Počet náhradníků')).toBeInTheDocument();
+        });
+
+        it('hides capacity inputs in edit mode when the mode has no bus', () => {
+            renderPage(createMockPageData(mockEventDetailData({
+                transportMode: 'NONE', _templates: {updateEvent: editTemplate},
+            })));
+
+            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
+
+            expect(screen.queryByText('Kapacita autobusu')).not.toBeInTheDocument();
+            expect(screen.queryByText('Počet náhradníků')).not.toBeInTheDocument();
+        });
+    });
+
     describe('SI policy', () => {
         it.each([
             ['REQUIRED', 'Povinný'],

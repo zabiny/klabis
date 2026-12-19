@@ -181,6 +181,128 @@ class EventTransportTest {
 
     @Nested
     @FixedApplicationClock(REGISTERED)
+    @DisplayName("bus capacity")
+    class BusCapacity {
+
+        private final Capacity capacity15 = Capacity.limited(15, Substitutes.limited(3));
+
+        private Event busEvent(Capacity capacity) {
+            return Event.create(createCommand(TransportOffer.of(TransportMode.CLUB_BUS, capacity)));
+        }
+
+        private void updateOffer(Event event, java.util.function.UnaryOperator<TransportOffer> change) {
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .transportOffer(change.apply(event.getTransportOffer())).build());
+        }
+
+        @Test
+        @DisplayName("is unlimited when the offer carries no capacity")
+        void unlimitedByDefault() {
+            assertThat(TransportOffer.none().busCapacity()).isEqualTo(Capacity.unlimited());
+            assertThat(TransportOffer.of(TransportMode.CLUB_BUS).busCapacity()).isEqualTo(Capacity.unlimited());
+            assertThat(Event.create(createCommand(null)).getTransportOffer().busCapacity())
+                    .isEqualTo(Capacity.unlimited());
+        }
+
+        @Test
+        @DisplayName("is set with substitutes when the event is created")
+        void setOnCreate() {
+            Event event = busEvent(capacity15);
+
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+        }
+
+        @Test
+        @DisplayName("can be changed on an ACTIVE event")
+        void changedOnActive() {
+            Event event = busEvent(Capacity.limited(2, Substitutes.limited(1)));
+            event.publish();
+
+            updateOffer(event, offer -> offer.withBusCapacity(Capacity.limited(3, Substitutes.limited(1))));
+
+            assertThat(event.getTransportOffer().busCapacity())
+                    .isEqualTo(Capacity.limited(3, Substitutes.limited(1)));
+        }
+
+        @Test
+        @DisplayName("can be lowered below the number of members who already have a seat")
+        void loweredWithoutError() {
+            Event event = busEvent(capacity15);
+            event.publish();
+
+            updateOffer(event, offer -> offer.withBusCapacity(Capacity.limited(10, Substitutes.limited(3))));
+
+            assertThat(event.getTransportOffer().busCapacity())
+                    .isEqualTo(Capacity.limited(10, Substitutes.limited(3)));
+        }
+
+        @Test
+        @DisplayName("can be cleared to unlimited")
+        void clearedToUnlimited() {
+            Event event = busEvent(capacity15);
+
+            updateOffer(event, offer -> offer.withBusCapacity(Capacity.unlimited()));
+
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(Capacity.unlimited());
+        }
+
+        @Test
+        @DisplayName("is kept when the mode changes to NONE and back")
+        void keptAcrossModeSwitch() {
+            Event event = busEvent(capacity15);
+
+            updateOffer(event, offer -> offer.withMode(TransportMode.NONE));
+            assertThat(event.getTransportOffer().hasBus()).isFalse();
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+
+            updateOffer(event, offer -> offer.withMode(TransportMode.CLUB_BUS));
+            assertThat(event.getTransportOffer().hasBus()).isTrue();
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+        }
+
+        @Test
+        @DisplayName("is kept by an update that does not touch the offer")
+        void keptByUntouchedUpdate() {
+            Event event = busEvent(capacity15);
+
+            event.update(Event.UpdateEvent.from(event));
+
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+        }
+
+        @Test
+        @DisplayName("cannot be changed on a FINISHED event")
+        void refusedOnFinished() {
+            Event event = busEvent(capacity15);
+            event.publish();
+            event.finish();
+
+            assertThatThrownBy(() -> updateOffer(event, offer -> offer.withBusCapacity(Capacity.unlimited())))
+                    .isInstanceOf(EventNotUpdatableException.class);
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+        }
+
+        @Test
+        @DisplayName("cannot be changed on a CANCELLED event")
+        void refusedOnCancelled() {
+            Event event = busEvent(capacity15);
+            event.cancel();
+
+            assertThatThrownBy(() -> updateOffer(event, offer -> offer.withBusCapacity(Capacity.unlimited())))
+                    .isInstanceOf(EventNotUpdatableException.class);
+            assertThat(event.getTransportOffer().busCapacity()).isEqualTo(capacity15);
+        }
+
+        @Test
+        @DisplayName("is required by the offer")
+        void requiredByOffer() {
+            assertThatThrownBy(() -> TransportOffer.of(TransportMode.CLUB_BUS, null))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @FixedApplicationClock(REGISTERED)
     @DisplayName("transport request time")
     class RequestTime {
 

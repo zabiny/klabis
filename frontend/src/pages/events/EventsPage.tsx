@@ -24,6 +24,7 @@ import type {HalFormPanelRenderHelpers} from "../../components/HalNavigator2/Hal
 import {MemberName} from "../../components/members/MemberName.tsx";
 import {ExternalLink, Globe, Pencil, UserMinus, UserPen, UserPlus, XCircle} from "lucide-react";
 import {type CoordinatorOption, EventsFilterBar, type TagOption} from "../../components/events/EventsFilterBar.tsx";
+import {EventBusCapacityFields} from "../../components/events/EventBusCapacityFields.tsx";
 import {EventSiPolicyFields} from "../../components/events/EventSiPolicyFields.tsx";
 import {EventTypeBadge} from "../../components/events/EventTypeBadge.tsx";
 import {SyncStatusIndicator} from "../../components/sync/SyncStatusIndicator.tsx";
@@ -235,6 +236,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                                                     {renderInput('transportMode')}
                                                 </DetailRow>
                                             )}
+                                            <EventBusCapacityFields renderInput={renderInput} hasField={hasField}/>
                                             {hasField('sharedAccommodationEnabled') && (
                                                 <DetailRow label={labels.fields.sharedAccommodationEnabled}>
                                                     {renderInput('sharedAccommodationEnabled')}

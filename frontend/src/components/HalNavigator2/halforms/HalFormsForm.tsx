@@ -9,7 +9,7 @@ import {isMultipleProperty, sanitizeFormValues} from "./utils.ts";
 import {Alert, Button, Spinner} from "../../UI";
 import {Box} from "../../UI/layout";
 import {FieldWrapper} from "../../UI/forms";
-import {describeError} from "../../../localization";
+import {describeError, labels} from "../../../localization";
 import type {ApiError} from "../../../api/apiError.ts";
 import {UI_MESSAGES, VALIDATION_MESSAGES} from "../../../constants/messages.ts";
 
@@ -46,7 +46,16 @@ function createValidationSchema(template: HalFormsTemplate): Yup.ObjectSchema<Re
         let validator: Yup.AnySchema;
 
         if (prop.type === "number") {
-            validator = Yup.number().typeError(VALIDATION_MESSAGES.MUST_BE_NUMBER);
+            let numberValidator = Yup.number()
+                .transform((value, original) => (original === '' ? null : value))
+                .typeError(VALIDATION_MESSAGES.MUST_BE_NUMBER);
+            if (prop.min !== undefined) {
+                numberValidator = numberValidator.min(prop.min, labels.validation.minValue(prop.min));
+            }
+            if (prop.max !== undefined) {
+                numberValidator = numberValidator.max(prop.max, labels.validation.maxValue(prop.max));
+            }
+            validator = numberValidator;
         } else if (prop.type === "email") {
             validator = Yup.string().email(VALIDATION_MESSAGES.INVALID_EMAIL);
         } else if (prop.type === "text") {

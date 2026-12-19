@@ -192,6 +192,28 @@ describe('createValidationSchema — required field validation', () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
+    it('rejects a number below the min from the template', async () => {
+        const onSubmit = vi.fn().mockResolvedValue(undefined);
+        const template = createTemplate([createProperty({name: 'count', type: 'number', min: 1})]);
+
+        render(<HalFormsForm data={{}} template={template} onSubmit={onSubmit} />);
+        await userEvent.type(screen.getByRole('spinbutton'), '0');
+        await userEvent.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        expect(await screen.findByText(labels.validation.minValue(1))).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('submits an empty optional number as null', async () => {
+        const onSubmit = vi.fn().mockResolvedValue(undefined);
+        const template = createTemplate([createProperty({name: 'count', type: 'number', min: 1})]);
+
+        render(<HalFormsForm data={{}} template={template} onSubmit={onSubmit} />);
+        await userEvent.click(screen.getByRole('button', {name: /odeslat/i}));
+
+        expect(onSubmit).toHaveBeenCalledWith({count: null});
+    });
+
     it('does not require optional text field', async () => {
         const onSubmit = vi.fn().mockResolvedValue(undefined);
         const prop = createProperty({name: 'nickname', type: 'text', required: false});

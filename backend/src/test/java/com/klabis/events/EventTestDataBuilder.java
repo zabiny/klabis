@@ -152,6 +152,11 @@ public class EventTestDataBuilder {
         return withTransportMode(enabled ? TransportMode.CLUB_BUS : TransportMode.NONE);
     }
 
+    public EventTestDataBuilder withTransportOffer(TransportOffer offer) {
+        this.transportOffer = offer;
+        return this;
+    }
+
     public EventTestDataBuilder withTransportMode(TransportMode mode) {
         this.transportOffer = TransportOffer.of(mode);
         return this;

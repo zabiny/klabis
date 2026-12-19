@@ -14,10 +14,10 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 2. Bus capacity and substitutes on an event
 
-- [ ] 2.1 Domain: generic `Capacity` (`unlimited()` / `limited(places ≥ 1, Substitutes)`) and `Substitutes` (`none()` / `limited(n)` / `unlimited()`) as the bus capacity inside `TransportOffer`; the capacity is kept when the mode changes and applies only while `hasBus()`; substitutes without a capacity refused; verify with `EventTest` for every scenario of "Bus Capacity And Substitutes On An Event"
-- [ ] 2.2 Persistence: `bus_capacity`, `bus_substitutes` columns in `V001` and memento; verify with `EventJdbcRepositoryTest` round-trip including absent values
-- [ ] 2.3 API spec: `busCapacity`, `busSubstitutes` on `EventDto`, `CreateEventRequest` and `UpdateEventRequest` (`x-klabis-nullable`, absent = unchanged, null = unlimited); validation messages in Czech; verify with `EventControllerTest` for set, clear and invalid input
-- [ ] 2.4 Frontend: capacity and substitutes inputs shown only when the mode has a bus (create form and inline edit), values shown on the event detail; verify with Vitest tests of the conditional fields
+- [x] 2.1 Domain: generic `Capacity` (`unlimited()` / `limited(places ≥ 1, Substitutes)`) and `Substitutes` (`none()` / `limited(n)` / `unlimited()`) as the bus capacity inside `TransportOffer`; the capacity is kept when the mode changes and applies only while `hasBus()`; substitutes without a capacity refused; verify with `EventTest` for every scenario of "Bus Capacity And Substitutes On An Event"
+- [x] 2.2 Persistence: `bus_capacity`, `bus_substitutes` columns in `V001` and memento; verify with `EventJdbcRepositoryTest` round-trip including absent values
+- [x] 2.3 API spec: `busCapacity`, `busSubstitutes` on `EventDto`, `CreateEventRequest` and `UpdateEventRequest` (`x-klabis-nullable`, absent = unchanged, null = unlimited); validation messages in Czech; verify with `EventControllerTest` for set, clear and invalid input
+- [x] 2.4 Frontend: capacity and substitutes inputs shown only when the mode has a bus (create form and inline edit), values shown on the event detail; verify with Vitest tests of the conditional fields
 
 ## 3. Seat status of members who want transport
 

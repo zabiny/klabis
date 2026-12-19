@@ -24,6 +24,7 @@ import {renderYesNo} from '../../utils/formatters.ts';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
+import {EventBusCapacityFields} from '../../components/events/EventBusCapacityFields.tsx';
 import {EventSiPolicyFields} from '../../components/events/EventSiPolicyFields.tsx';
 import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
@@ -424,6 +425,12 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 {ri('transportMode')}
                             </DetailRow>
                         )}
+                        {isEditing && helpers && (
+                            <EventBusCapacityFields
+                                renderInput={helpers.renderInput}
+                                hasField={(name) => enrichedFieldNames.has(name)}
+                            />
+                        )}
                         {isEditing && enrichedFieldNames.has('sharedAccommodationEnabled') && (
                             <DetailRow label={labels.fields.sharedAccommodationEnabled}>
                                 {ri('sharedAccommodationEnabled')}
@@ -432,6 +439,20 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         {!isEditing && event.transportMode != null && (
                             <DetailRow label={labels.fields.transportMode}>
                                 {labels.enums.transportMode[event.transportMode]}
+                            </DetailRow>
+                        )}
+                        {!isEditing && transportModeHasBus(event.transportMode) && (
+                            <DetailRow label={labels.fields.busCapacity}>
+                                {event.busCapacity != null
+                                    ? labels.ui.busCapacitySummary(event.busCapacity)
+                                    : labels.ui.unlimited}
+                            </DetailRow>
+                        )}
+                        {!isEditing && transportModeHasBus(event.transportMode) && event.busCapacity != null && (
+                            <DetailRow label={labels.fields.busSubstitutes}>
+                                {event.busSubstitutes != null
+                                    ? labels.ui.busSubstitutesSummary(event.busSubstitutes)
+                                    : labels.ui.unlimited}
                             </DetailRow>
                         )}
                         {!isEditing && event.sharedAccommodationEnabled != null && (

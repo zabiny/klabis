@@ -36,7 +36,7 @@ interface CreateEventConverter extends Converter<CreateEventRequest, Event.Creat
     @Override
     @Mapping(target = "registrationDeadlines", source = "deadlines")
     @Mapping(target = "siPolicy", source = ".")
-    @Mapping(target = "transportOffer", source = "transportMode")
+    @Mapping(target = "transportOffer", source = ".")
     Event.CreateEvent convert(CreateEventRequest request);
 
     default MemberId toMemberId(UUID id) {
@@ -51,8 +51,10 @@ interface CreateEventConverter extends Converter<CreateEventRequest, Event.Creat
         return EventRequestConversions.toRegistrationDeadlines(deadlines);
     }
 
-    default TransportOffer toTransportOffer(CreateEventRequestTransportMode mode) {
-        return EventRequestConversions.toTransportOffer(mode == null ? null : mode.name());
+    default TransportOffer toTransportOffer(CreateEventRequest request) {
+        return EventRequestConversions.toTransportOffer(
+                request.transportMode() == null ? null : request.transportMode().name(),
+                request.busCapacity(), request.busSubstitutes());
     }
 
     SiUsage toSiUsage(CreateEventRequestSiUsage usage);

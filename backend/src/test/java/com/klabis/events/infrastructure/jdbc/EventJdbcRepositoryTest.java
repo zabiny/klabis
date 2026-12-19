@@ -2125,6 +2125,78 @@ class EventJdbcRepositoryTest {
 
             assertThat(reloaded.getTransportOffer().mode()).isEqualTo(TransportMode.CLUB_BUS);
         }
+
+        @Test
+        @DisplayName("should reload bus capacity with limited substitutes")
+        void shouldReloadLimitedCapacity() {
+            assertBusCapacityRoundTrip(Capacity.limited(15, Substitutes.limited(3)));
+        }
+
+        @Test
+        @DisplayName("should reload bus capacity with no substitutes, apart from unlimited ones")
+        void shouldReloadCapacityWithNoSubstitutes() {
+            assertBusCapacityRoundTrip(Capacity.limited(15, Substitutes.none()));
+        }
+
+        @Test
+        @DisplayName("should reload bus capacity with unlimited substitutes")
+        void shouldReloadCapacityWithUnlimitedSubstitutes() {
+            assertBusCapacityRoundTrip(Capacity.limited(15, Substitutes.unlimited()));
+        }
+
+        @Test
+        @DisplayName("should reload unlimited bus capacity")
+        void shouldReloadUnlimitedCapacity() {
+            assertBusCapacityRoundTrip(Capacity.unlimited());
+        }
+
+        @Test
+        @DisplayName("should reload a cleared bus capacity as unlimited")
+        void shouldReloadClearedCapacity() {
+            Event saved = eventRepository.save(Event.create(EventCreateEventBuilder.builder()
+                    .name("Event Clearing Capacity")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS, Capacity.limited(15, Substitutes.none())))
+                    .build()));
+            saved.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(saved))
+                    .transportOffer(saved.getTransportOffer().withBusCapacity(Capacity.unlimited())).build());
+            eventRepository.save(saved);
+
+            Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+            assertThat(reloaded.getTransportOffer().busCapacity()).isEqualTo(Capacity.unlimited());
+        }
+
+        @Test
+        @DisplayName("should reload the bus capacity kept while the mode has no bus")
+        void shouldReloadCapacityKeptWithoutBus() {
+            Capacity capacity = Capacity.limited(15, Substitutes.limited(3));
+            Event saved = eventRepository.save(Event.create(EventCreateEventBuilder.builder()
+                    .name("Event Without Bus")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .transportOffer(TransportOffer.of(TransportMode.NONE, capacity))
+                    .build()));
+
+            Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+            assertThat(reloaded.getTransportOffer()).isEqualTo(TransportOffer.of(TransportMode.NONE, capacity));
+        }
+
+        private void assertBusCapacityRoundTrip(Capacity capacity) {
+            Event saved = eventRepository.save(Event.create(EventCreateEventBuilder.builder()
+                    .name("Event With Bus Capacity")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS, capacity))
+                    .build()));
+
+            Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+            assertThat(reloaded.getTransportOffer())
+                    .isEqualTo(TransportOffer.of(TransportMode.CLUB_BUS, capacity));
+        }
     }
 
     @Nested

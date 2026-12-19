@@ -2557,6 +2557,20 @@ components:
           allOf:
             - $ref: '#/components/schemas/TransportMode'
           description: How the event offers transport members can opt into at registration.
+        busCapacity:
+          type: integer
+          format: int32
+          minimum: 1
+          description: |
+            Number of club bus seats; absent means no limit. Kept, but not applied, while
+            transportMode has no bus.
+        busSubstitutes:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Number of club bus substitutes (0 = none); absent with a busCapacity means unlimited
+            substitutes. Never present without busCapacity.
         sharedAccommodationEnabled:
           type: boolean
           description: Whether the event offers shared accommodation members can opt into at registration.
@@ -2666,6 +2680,18 @@ components:
           default: NONE
           description: How the event offers transport. Defaults to NONE when omitted.
           x-hal-input-type: TransportMode
+        busCapacity:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Number of club bus seats; absent means no limit. Only applied while transportMode has a bus.
+        busSubstitutes:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Number of club bus substitutes (0 = none); absent with a busCapacity means unlimited
+            substitutes. Refused without busCapacity.
         sharedAccommodationEnabled:
           type: boolean
           default: false
@@ -2782,6 +2808,20 @@ components:
             How the event offers transport. Absent leaves the current setting; a value replaces it.
             Switching to NONE is always allowed and retains any member choices already made.
           x-hal-input-type: TransportMode
+        busCapacity:
+          type: [integer, 'null']
+          format: int32
+          minimum: 1
+          description: |
+            Number of club bus seats. Absent leaves the current value; null clears it (no limit) and
+            drops the substitutes. Changing the transport mode does not touch it.
+        busSubstitutes:
+          type: [integer, 'null']
+          format: int32
+          minimum: 0
+          description: |
+            Number of club bus substitutes (0 = none). Absent leaves the current value; null means
+            unlimited substitutes. A value is refused when the resulting capacity is unlimited.
         sharedAccommodationEnabled:
           type: [boolean, 'null']
           description: |

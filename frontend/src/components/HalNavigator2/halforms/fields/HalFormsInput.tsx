@@ -28,6 +28,7 @@ export const HalFormsInput = ({
                         aria-label={renderMode === 'input' ? fieldLabel(prop) : undefined}
                         disabled={prop.readOnly || false}
                         required={prop.required}
+                        {...(prop.type === 'number' && {min: prop.min, max: prop.max})}
                         error={errorText}
                         className="w-full"
                     />
