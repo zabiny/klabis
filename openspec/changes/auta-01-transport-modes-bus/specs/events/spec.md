@@ -115,13 +115,6 @@ Switching to "Bez dopravy" or turning the accommodation offer off is always allo
 - **WHEN** a manager or coordinator turns the shared accommodation offer back on
 - **THEN** the earlier accommodation choices are shown again in the count summary and the accommodation list
 
-#### Scenario: Existing events keep their transport behaviour
-
-- **GIVEN** an event that had the shared transport offer turned on before the transport modes were introduced
-- **WHEN** a user opens the event
-- **THEN** the event has the transport mode "Společná" with no capacity limit
-- **AND** an event that had the offer turned off has the transport mode "Bez dopravy"
-
 #### Scenario: Offers cannot be changed on a finished or cancelled event
 
 - **WHEN** a user attempts to change the transport mode or the shared accommodation offer on a FINISHED or CANCELLED event

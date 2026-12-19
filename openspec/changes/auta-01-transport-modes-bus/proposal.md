@@ -23,8 +23,8 @@ flowchart LR
 
 ## What Changes
 
-- **Transport mode replaces the shared transport offer.** **BREAKING** (API): the yes/no offer on an event becomes a transport mode with two values in this change: "Bez dopravy" and "Společná" (club bus). `auta-02-carpooling` adds "Sdílená" (cars) and "Kombinovaná" (bus and cars). Existing events migrate: offer on → "Společná" without capacity, offer off → "Bez dopravy". The manager and the event coordinator set the mode under the same conditions as the offer today (DRAFT or ACTIVE).
-- **Bus capacity and substitutes.** In "Společná" mode the event has an optional capacity and an optional number of substitutes. An empty value means no limit, so migrated events behave as today. Both can be changed while the event is DRAFT or ACTIVE.
+- **Transport mode replaces the shared transport offer.** **BREAKING** (API): the yes/no offer on an event becomes a transport mode with two values in this change: "Bez dopravy" and "Společná" (club bus). `auta-02-carpooling` adds "Sdílená" (cars) and "Kombinovaná" (bus and cars). The manager and the event coordinator set the mode under the same conditions as the offer today (DRAFT or ACTIVE).
+- **Bus capacity and substitutes.** In "Společná" mode the event has an optional capacity and an optional number of substitutes. An empty value means no limit. Both can be changed while the event is DRAFT or ACTIVE.
 - **Seat status of each member who wants transport.** Members who asked for transport are ordered by the time they asked for it (#330). Within the capacity a member has a seat; beyond it, within the number of substitutes, the member is "náhradník"; beyond both the member sees "již není kapacita pro dopravu". The status is only shown, it never blocks a registration.
 - **Where the status is shown.** In the registration form before submitting, on the registration detail and in the registrations list, to everyone who already sees the member's transport choice there.
 - **Status is recalculated on every change.** When a member with a seat unticks transport, unregisters or is excused, or the capacity grows, the next substitute moves up. Excused members are not counted in the order.
@@ -44,7 +44,7 @@ _None._
 
 ## Impact
 
-- **Backend (events module):** `Event` aggregate (transport mode, capacity, substitutes), `EventRegistration` (time transport was asked for), seat status derivation, mementos and DB migration of the existing flag, event and registration controllers, transport list service and CSV.
+- **Backend (events module):** `Event` aggregate (transport mode, capacity, substitutes), `EventRegistration` (time transport was asked for), seat status derivation, mementos and the schema (flag replaced by mode), event and registration controllers, transport list service and CSV.
 - **API:** `docs/openapi/spec/events.yaml` — event and event list representations, create/update forms, registration representations (seat status). Regenerate bundle and frontend types.
 - **Frontend:** event create/edit form and inline edit, registration dialog, registrations list, "Správa přihlášek" table (transport column per mode), transport list page, count summary.
 - **ORIS synchronisation:** unaffected, transport is Klabis-only data.
