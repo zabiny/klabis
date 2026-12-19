@@ -62,7 +62,7 @@ The seat status SHALL be recalculated whenever it can change: a member ticks or 
 
 ### Requirement: Event Without Capacity Gives Everybody A Seat
 
-In the "Společná" transport mode without a capacity, every registered, not excused member who asked for transport SHALL have a seat and nobody is a substitute.
+When the bus has no capacity limit, every registered, not excused member who asked for transport SHALL have a seat and nobody is a substitute.
 
 #### Scenario: Event without capacity gives everybody a seat
 
@@ -73,7 +73,7 @@ In the "Společná" transport mode without a capacity, every registered, not exc
 
 ### Requirement: Seat Status Is Shown Wherever The Transport Choice Is Shown
 
-Whenever the event has a seat status to show (in this change: a limited bus capacity), the status SHALL be shown to everyone who sees a member's transport choice: in the registration form before submitting, on the registration detail and in the registrations list, including the "Správa přihlášek" table. In the registration form the member sees what the status would be if they ask for transport now.
+Whenever the event has a seat status to show (in this change: a limited bus capacity), the status SHALL be shown next to "Ano" to everyone who sees a member's transport choice: in the registration form before submitting, on the registration detail and in the registrations list, including the "Správa přihlášek" table. In the registration form, also when editing a registration without transport, the member sees what the status would be if they ask for transport now.
 
 #### Scenario: Registration form shows free seats
 
@@ -94,6 +94,12 @@ Whenever the event has a seat status to show (in this change: a limited bus capa
 - **THEN** the form shows "již není kapacita pro dopravu"
 - **AND** the transport tick box is still offered
 
+#### Scenario: Edit form of a registration without transport shows the prospective status
+
+- **GIVEN** a member registered without transport for an ACTIVE event with capacity 15 and 2 substitutes where all seats are taken
+- **WHEN** the member opens the edit form of their registration
+- **THEN** the form tells the member that ticking transport makes them "náhradník"
+
 #### Scenario: Member sees own status on the registration detail
 
 - **GIVEN** a member registered with transport who is "náhradník"
@@ -104,7 +110,7 @@ Whenever the event has a seat status to show (in this change: a limited bus capa
 
 - **GIVEN** an event in the "Společná" mode with a capacity where some members have a seat and others are substitutes
 - **WHEN** an authenticated club member views the registrations list
-- **THEN** each row of a member who asked for transport shows "má místo", "náhradník" or "již není kapacita pro dopravu"
+- **THEN** each row of a member who asked for transport shows "Ano" with "má místo", "náhradník" or "již není kapacita pro dopravu"
 - **AND** rows of members who did not ask for transport show "Ne"
 
 #### Scenario: Status is not shown without a capacity

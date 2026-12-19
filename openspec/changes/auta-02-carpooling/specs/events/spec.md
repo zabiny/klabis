@@ -175,3 +175,9 @@ On the detail page of an ACTIVE event, for each offer that is turned on (any tra
 - **GIVEN** an ACTIVE event in the "Kombinovaná" mode without a bus capacity where 8 members want transport and 3 of them sit in cars
 - **WHEN** the event coordinator opens the event detail page
 - **THEN** the page shows the line "Doprava: 8 členů"
+
+#### Scenario: Transport line in the "Sdílená" mode before any car is offered
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode without cars where 3 members want transport
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Doprava: 0 z 0 míst"

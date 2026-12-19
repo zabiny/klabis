@@ -27,13 +27,13 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 4. Prospective seat status in the registration form
 
-- [ ] 4.1 Backend: new-registration representation and an existing registration without a transport request carry `transportFreePlaces` and prospective `transportStatus` (request appended at the end of the order); verify with `EventRegistrationControllerTest` for free places, substitute and no-capacity cases
+- [ ] 4.1 Backend: new-registration representation and an existing registration without a transport request carry `transportHint` (`ServiceHintDto`: `freePlaces`, prospective `status`) (request appended at the end of the order); verify with `EventRegistrationControllerTest` for free places, substitute and no-capacity cases
 - [ ] 4.2 Frontend: registration and edit dialog show the remaining seats or "budete náhradník" / "již není kapacita pro dopravu" under the transport tick box, which stays enabled; verify with Vitest tests of `EventRegistrationDialog`
 
 ## 5. Count summary with capacity
 
 - [ ] 5.1 Backend: `SharedServiceSummaryDto` (`count`, `capacity`, `substitutesWaiting`) as `SharedServicesSummaryDto.sharedTransport`, built from `TransportSeating`, excused not counted; verify with `EventManagementServiceTest` and `EventControllerTest`
-- [ ] 5.2 Frontend: "Doprava: N z K míst[, S náhradníci]" or "N členů" without capacity on the event detail; verify with Vitest test of the summary
+- [ ] 5.2 Frontend: "Doprava: N z K míst[, S náhradníci]" or "N členů" without capacity on the event detail (renamed from "Společná doprava:"; update existing Vitest and E2E assertions of the old label); verify with Vitest test of the summary
 
 ## 6. Transport list with substitutes
 

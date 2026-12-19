@@ -17,7 +17,8 @@ Constraints from the current code:
 **Goals:**
 
 - Cars, seating and the bus order are one consistent model: a member sits in at most one car, a driver is never a passenger, and unregistering, excusing or withdrawing a transport request release car seats in the same transaction.
-- One derived view (`TransportView`, built from `TransportSeating`) gives every member's transport status and the seat totals to every reader: the "Doprava" tab, the registrations list and detail, the count summary and the transport list.
+- One derived value (`TransportSeating`) gives every member's transport status and the seat totals to every reader: the "Doprava" tab, the registrations list and detail, the count summary and the transport list.
+- The API carries links to users (driver, passenger), not their names; the UI looks the details up (D5).
 
 **Non-Goals:**
 
@@ -66,7 +67,7 @@ classDiagram
     List~EventRegistration~ registrations
     unregister(MemberId)
     excuse(MemberId, Excuse)
-    transportView() TransportView
+    transportSeating() TransportSeating
   }
   class EventTransport {
     TransportOffer offer
@@ -121,14 +122,13 @@ classDiagram
 | `Car`, `CarId`, `CarSeats` | added | Car entity; `CarSeats` ≥ 1 and never below the passengers seated (checked by `EventTransport` against the requests). |
 | `TransportRequest` | changed | Adds optional `carId`. |
 | `TransportSeating` | changed | Members with a `carId` of a visible car get `PLACE` and leave the bus order; the others go through `CapacityAllocation` against the bus capacity (no bus → `NONE`). Adds the car totals (seats offered, free, missing). |
-| `TransportView` | added | Read model built from `TransportSeating`, cars and names (D5): cars with passengers, members with status and `driverName`, totals. |
-| `Event` | changed | Delegates the car commands; `unregister`/`excuse` of a driver cancel the car; `excuse` clears the passenger's `carId`. |
+| `Event` | changed | Delegates the car commands; `unregister`/`excuse` of a driver cancel the car, also while the cars are hidden; `excuse` clears the passenger's `carId`. |
 
 While the mode does not allow cars, the cars and the `carId`s stay stored but `TransportSeating` ignores them: passengers go through the bus order by their original request time and registered drivers have no transport request (spec "Cars Survive Transport Mode Changes").
 
 ### D2: The transport choice on the registration
 
-`transportChoice` (from `auta-01`) gains `OFFERS_CAR`, and the requests gain `offeredCarSeats`. `OFFERS_CAR` creates or updates the caller's own car and removes their transport request; switching away from it cancels the car. Representations derive `OFFERS_CAR` from the car, so a car offered on the "Doprava" tab shows up in the registration the same way. `OFFERS_CAR` is accepted only when the registration's member is the caller, because a car is always driven by the user who offers it (domain rule, not an authorization shortcut).
+`transportChoice` (from `auta-01`) gains `OFFERS_CAR`, and the requests gain `offeredCarSeats`. `OFFERS_CAR` creates or updates the caller's own car and removes their transport request; switching away from it cancels the car. Representations derive `OFFERS_CAR` from the car, so a car offered on the "Doprava" tab shows up in the registration the same way. `OFFERS_CAR` is accepted only when the registration's member is the caller, because a car is always driven by the user who offers it (domain rule, not an authorization shortcut). For the same reason nobody else can switch a driver's registration away from `OFFERS_CAR`: an edit by someone else keeps the car and the choice; the car itself is changed on the "Doprava" tab (D3).
 
 Offering a car on the "Doprava" tab after the registration deadline still turns the driver's transport request off (spec scenario "Offering a car after the registration deadline"): it is a carpool command with the carpool time window (D4), not a registration edit.
 
@@ -138,9 +138,9 @@ Checked in the application service with `AuthorizationEvaluator.has(...)`; the s
 
 | Operation | Rule |
 |---|---|
-| `GET /transport` | Every authenticated user who may list the event's registrations (no `x-klabis-authority`, same as `listRegistrations`). DRAFT events follow the event's own visibility. |
-| `offerCar` | Every authenticated user; the car's driver is the caller. |
-| `updateCar`, `cancelCar` | `car.isDrivenBy(caller)`, or `EVENTS_MANAGE_REGISTRATIONS` over the event (coordinator, for clean-up). |
+| `GET /transport` | Every authenticated user who may list the event's registrations (no `x-klabis-authority`, same as `listRegistrations`); not available for DRAFT events, like the registrations list. |
+| `offerCar` | Every authenticated user who is not excused from the event; the car's driver is the caller. |
+| `updateCar`, `cancelCar` | `car.isDrivenBy(caller)`, `EVENTS_MANAGE_REGISTRATIONS` over the event (coordinator) or `EVENTS_REGISTER_MEMBER` over all members (registrations manager); the latter two are the only way to remove the car of a driver who is not registered. |
 | `seatPassenger`, `unseatPassenger` | `has(EVENTS_REGISTER_MEMBER, member)` — covers the member (self-grant), legal guardian, trainer, delegating free-group leader and registrations manager; or `has(EVENTS_MANAGE_REGISTRATIONS, event)` (coordinator); or `car.isDrivenBy(caller)` for seating into and unseating from that driver's car. |
 
 The driver rule is a domain relationship of the car, not `isSelf` (ADR-013).
@@ -149,20 +149,24 @@ The driver rule is a domain relationship of the car, not `isSelf` (ADR-013).
 
 Car and seating commands require an ACTIVE event and today (from `ApplicationClock`) before the event date. Registration deadlines are not consulted. Releases caused by registration changes (unregister, excuse, no transport) are not commands of the carpool and apply whenever the registration change itself is allowed.
 
-### D5: Driver names and contacts
+### D5: Users in the API are links
 
-`GuardianContactResolver` is generalised into a `members` port `UserContacts.resolve(Collection<UserId>)` → `UserContact(userId, firstName, lastName, email, phone)` for any user: members of any age and non-member legal guardians. The guardian-specific callers keep their behaviour by filtering on top of it. `events` uses it for drivers' names (tab, registrations) and drivers' phones (transport list); later UI contact displays can reuse it (ADR-001: `events` does not know about `LegalGuardian`).
+The API carries links to users, not their names: the driver of a car, the passengers and the members on the "Doprava" tab, and the driver in a registration representation. The UI resolves the link to the details it needs. Because a driver can be a non-member legal guardian, members are not enough:
+
+- `members` generalises `GuardianContactResolver` into the port `UserContacts.resolve(Collection<UserId>)` → `UserContact(userId, firstName, lastName, email, phone)` for any user: members of any age and non-member legal guardians. Guardian-specific callers keep their behaviour by filtering on top of it.
+- `members` exposes `GET /api/users/{userId}` → `UserSummaryDto` (`firstName`, `lastName`) for every authenticated user, backed by `UserContacts`. E-mail and phone are not exposed in this change; showing contacts in the UI is a separate proposal.
+- Server-side outputs that need names stay server-side: the transport list page and CSV resolve names and phones of members and drivers through `UserContacts` (ADR-001: `events` does not know about `LegalGuardian`).
 
 ## API
 
 Spec-first changes in `docs/openapi/spec/events.yaml`; regenerate the bundle and frontend types.
 
-**New resource** `GET /api/events/{eventId}/transport` → `EventTransportDto`, the representation of `TransportView`:
+**New resource** `GET /api/events/{eventId}/transport` → `EventTransportDto`, the representation of `TransportSeating`:
 
 - `transportMode`
-- `cars[]`: `id`, `driverName`, `seats`, `freeSeats`, `note`, `passengers[]` (`memberId`, `firstName`, `lastName`)
-- `members[]`: every registered, not excused member who wants transport — `memberId`, `firstName`, `lastName`, `transportStatus` (`AllocationStatus`), `driverName` when seated in a car
-- `totals`: `seats` (absent = unlimited), `taken`, `free`, `missing`, `substitutesWaiting`
+- `cars[]`: `id`, link `driver` (`/api/users/{userId}`), `seats`, `freeSeats`, `note`, `passengers[]` (link `member` per passenger, `/api/users/{userId}`)
+- `members[]`: every registered, not excused member who wants transport — link `member` (`/api/users/{userId}`), `transportStatus` (`AllocationStatus`), `carId` when seated in a car
+- `totals`: `SharedServiceSummaryDto` (from `auta-01`) with the optional `free` and `missing` added in this change; the event's count summary leaves them out
 
 | HAL element | Name | Operation | Condition |
 |---|---|---|---|
@@ -180,17 +184,17 @@ Spec-first changes in `docs/openapi/spec/events.yaml`; regenerate the bundle and
 | `transportMode` (event DTOs and requests) | Enum adds `CARPOOL`, `COMBINED`. |
 | `transportChoice` | Enum adds `OFFERS_CAR` (D2). |
 | `RegisterEventRequest`, `EditRegistrationRequest` | Add `offeredCarSeats` (≥ 1, required with `OFFERS_CAR`). `OFFERS_CAR` is an option only in the caller's own registration in a mode with cars. |
-| `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto` | Add `driverName` next to `transportStatus` (both from `TransportView`) and `offeredCarSeats` for a driver. |
-| `RegistrationDto` (new / without request) | Adds `carFreeSeats` (total free seats in cars) in modes with cars. |
+| `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto` | `transportStatus` is present when the bus capacity is limited or the mode allows cars; a passenger's registration adds the link `transportDriver` (`/api/users/{userId}`); a driver's registration has `offeredCarSeats`. All from `TransportSeating`. |
+| `ServiceHintDto` (`transportHint`) | Adds `carFreeSeats` (total free seats in cars), present in modes with cars. |
 | `SharedServiceSummaryDto` | Unchanged shape; `count`/`capacity` include car seats and passengers. |
-| `TransportListDto` | Rows gain `group` (`CAR`, `BUS`, `NOT_SEATED`) and `driverName`; substitutes keep `substitute = true` (convention from `auta-01`). Drivers are listed with their phone from `UserContacts`. CSV gains a column naming the car (driver) or the bus. |
+| `TransportListDto` | Rows gain `group` (`CAR`, `BUS`, `NOT_SEATED`) and `driverName`; drivers are listed as rows of their car; substitutes keep `substitute = true` (convention from `auta-01`); `count` = drivers + car passengers + members with a bus seat. Names and phones come from `UserContacts`. CSV gains a column naming the car (driver) or the bus. |
 
 ## Frontend
 
 - Event page tabs "Detail akce" / "Doprava" (tab pattern of "Nastavení akcí", tab in the URL); "Doprava" shown when the event has the `transport` link.
 - "Doprava" tab: cars (driver, note, passengers, seats offered, free seats, actions from templates), member list with statuses, totals; "Nabídnout auto" dialog from `offerCar`.
 - Registration and edit dialogs: radio group of the three transport choices with a seats field for "Nabízím volná místa v autě" in modes with cars; hint with the free car seats and, in "Kombinovaná", the prospective bus status.
-- `AllocationStatus` + `driverName` worded per mode in `localization/labels.ts`; registrations list, registration detail and "Správa přihlášek" show it. "Správa přihlášek" offers only `NONE`/`WANTS_TRANSPORT` and shows "nabízí auto" read-only for drivers.
+- `AllocationStatus` + the driver (resolved from the `transportDriver` link) worded per mode in `localization/labels.ts`; registrations list, registration detail and "Správa přihlášek" show it. "Správa přihlášek" offers only `NONE`/`WANTS_TRANSPORT` and shows "nabízí auto" read-only for drivers.
 - Transport list page grouped by car / bus / substitutes / not seated.
 
 ## Risks / Trade-offs
@@ -199,6 +203,9 @@ Spec-first changes in `docs/openapi/spec/events.yaml`; regenerate the bundle and
 - [Seat counts change under the user while a dialog is open] → the server re-checks free seats; a full car rejects the seat with a clear error.
 - [Driver who is not registered never leaves the event automatically] → they cancel the car themselves, or the coordinator does; accepted per proposal.
 - [Generalising `GuardianContactResolver` touches `members`] → the guardian callers keep their filtering; covered by their existing tests.
+- [The UI resolves user links one by one] → a few dozen small requests per tab at most (KISS, expected load); TanStack Query caches them.
+- [Foreign key `transport_car_id` → `event_cars` between sibling collections of the `Event` memento, which Spring Data JDBC deletes and re-inserts on save] → kept; a repository test saves an event after cancelling a car with passengers. If the delete/insert order breaks the key during implementation, stop and consult the user before dropping the constraint.
+- [ORIS synchronisation rewrites registrations] → it keeps `carId` like the request time; covered by a test.
 
 ## Migration Plan
 

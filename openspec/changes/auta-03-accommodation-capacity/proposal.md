@@ -34,7 +34,7 @@ _None._
 ## Impact
 
 - **Backend:** events module (accommodation capacity, substitutes, bed status, domain event when a capacity is reached), notifications module (new notification type, templates, listener).
-- **API:** `docs/openapi/spec/events.yaml` — event forms and representations, registration representations. Regenerate bundle and frontend types.
+- **API:** `docs/openapi/spec/events.yaml` — event forms and representations, registration representations; the accommodation choice becomes the enum `accommodationChoice`, symmetric with `transportChoice`. Regenerate bundle and frontend types.
 - **Frontend:** event form, registration dialog, registrations list, accommodation list, count summary.
 
 ## Decisions
@@ -43,6 +43,6 @@ _None._
 - **When it is sent:** every time a limit becomes reached again, not only the first time.
   - Accommodation: the last bed is taken (substitutes do not count).
   - Transport in the "Společná" mode: the last bus seat is taken.
-  - Transport in the "Sdílená" and "Kombinovaná" modes: more members want transport than all seats offered (bus capacity plus car seats). With an unlimited bus it is never sent. The threshold differs from "Společná" on purpose: car seats are offered and seated by the members themselves, so all seats taken is the normal state; only a member left without any seat needs the coordinator.
+  - Transport in the "Sdílená" and "Kombinovaná" modes: more members want transport than all seats offered (bus capacity plus car seats). With an unlimited bus, or before any seat exists (no car and no limited bus), it is never sent. The threshold differs from "Společná" on purpose: car seats are offered and seated by the members themselves, so all seats taken is the normal state; only a member left without any seat needs the coordinator.
   - Only for ACTIVE events, and only while the offer is shown; showing a hidden offer that is already full counts as reaching it.
 - **Accommodation list** works like the transport list: members with a bed, then a section "Náhradníci" in order; members beyond the substitutes are not listed; the CSV marks substitutes.

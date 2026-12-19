@@ -19,36 +19,11 @@ With a limited accommodation capacity, every registered, not excused member who 
 - **THEN** the registration is created with the accommodation choice
 - **AND** the member sees "již není kapacita pro ubytování"
 
-#### Scenario: Substitute moves up when a member with a bed unregisters
-
-- **GIVEN** members A and B have a bed and C is "náhradník"
-- **WHEN** A unregisters from the event
-- **THEN** C has a bed
-
-#### Scenario: Substitute moves up when a member with a bed is excused
-
-- **GIVEN** members A and B have a bed and C is "náhradník"
-- **WHEN** A is excused from the event
-- **THEN** C has a bed
-- **AND** A is not counted in the order
-
 #### Scenario: Withdrawn excuse puts the member at the end
 
 - **GIVEN** members A, B and C asked for accommodation in this order, capacity is 2 with 1 substitute, A is excused, so B and C have a bed
 - **WHEN** A's excuse is withdrawn
 - **THEN** B and C keep their bed and A is "náhradník"
-
-#### Scenario: Members move up when accommodation capacity grows
-
-- **GIVEN** capacity 2 with 1 substitute, A and B with a bed, C "náhradník" and D without capacity
-- **WHEN** the coordinator raises the capacity to 3
-- **THEN** C has a bed and D becomes "náhradník"
-
-#### Scenario: Member who ticks accommodation again goes to the end
-
-- **GIVEN** members A, B and C asked for accommodation in this order
-- **WHEN** A unticks accommodation and ticks it again
-- **THEN** A is after C in the order
 
 #### Scenario: Event without accommodation capacity
 
@@ -72,6 +47,13 @@ With a limited accommodation capacity, the bed status SHALL be shown to everyone
 - **WHEN** a member opens the registration form
 - **THEN** the form tells the member that the capacity is full and ticking accommodation makes them "náhradník"
 
+#### Scenario: Registration form announces no accommodation capacity
+
+- **GIVEN** an ACTIVE event whose accommodation capacity and substitutes are used up
+- **WHEN** a member opens the registration form
+- **THEN** the form shows "již není kapacita pro ubytování"
+- **AND** the accommodation choice is still offered
+
 #### Scenario: Member sees own bed status on the registration detail
 
 - **GIVEN** a member registered with accommodation who is "náhradník"
@@ -80,7 +62,7 @@ With a limited accommodation capacity, the bed status SHALL be shown to everyone
 
 ### Requirement: Coordinator Is Notified When A Capacity Is Reached
 
-For an ACTIVE event, the coordinators SHALL receive a notification "Naplněná kapacita akce" each time a limit changes from not reached to reached, whatever caused it. Reached means: all beds taken; all bus seats taken in the "Společná" mode; more members want transport than all seats (bus plus cars) in the "Sdílená" and "Kombinovaná" modes. Substitutes do not count. An unlimited capacity or a hidden offer is never reached.
+For an ACTIVE event, the coordinators SHALL receive a notification "Naplněná kapacita akce" each time a limit changes from not reached to reached, whatever caused it. Reached means: all beds taken; all bus seats taken in the "Společná" mode; more members want transport than all seats (bus plus cars) in the "Sdílená" and "Kombinovaná" modes, once there is at least one seat. Substitutes do not count. An unlimited capacity or a hidden offer is never reached.
 
 #### Scenario: Coordinator is notified when the last bed is taken
 
@@ -100,6 +82,12 @@ For an ACTIVE event, the coordinators SHALL receive a notification "Naplněná k
 - **GIVEN** an ACTIVE event in the "Kombinovaná" mode with bus capacity 10 and one car offering 3 seats, and 13 members who want transport
 - **WHEN** another member asks for transport
 - **THEN** the coordinators receive the notification "byl dosažen limit dopravy"
+
+#### Scenario: No notification before any car is offered
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode without cars
+- **WHEN** members ask for transport
+- **THEN** no notification is sent
 
 #### Scenario: No notification while seats remain in cars
 
@@ -124,6 +112,12 @@ For an ACTIVE event, the coordinators SHALL receive a notification "Naplněná k
 - **GIVEN** an event whose accommodation offer was turned off while all 20 beds were taken
 - **WHEN** a manager turns the accommodation offer back on
 - **THEN** the coordinators receive the notification "byl dosažen limit ubytování"
+
+#### Scenario: Switching the transport mode back while the bus is full
+
+- **GIVEN** an event whose mode was switched from "Společná" to "Bez dopravy" while all 15 bus seats were taken
+- **WHEN** a manager switches the mode back to "Společná"
+- **THEN** the coordinators receive the notification "byl dosažen limit dopravy"
 
 #### Scenario: No notification while the offer is off
 

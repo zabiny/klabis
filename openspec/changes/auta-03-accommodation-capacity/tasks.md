@@ -6,7 +6,7 @@ Builds on `auta-01-transport-modes-bus` and `auta-02-carpooling` (both must be i
 
 - [ ] 1.1 Domain: `AccommodationOffer(enabled, Capacity)` value object on `Event` replacing `Event.sharedAccommodationEnabled`; `AccommodationRequest(requestedAt)` implementing `ServiceRequest` replacing `EventRegistration.wantsSharedAccommodation` (time = registration time on register, now when ticked in edit, removed when unticked, unchanged when the saved value does not change, now when an excuse is withdrawn); offer off keeps requests hidden, on shows them again; verify with `EventTest` for the existing accommodation scenarios and the request-time rules
 - [ ] 1.2 Persistence: `accommodation_requested_at` in place of `wants_shared_accommodation` in `V001` and mementos; verify with `EventJdbcRepositoryTest` round-trip
-- [ ] 1.3 API spec: `wantsSharedAccommodation` stays the API field (bound to the request); verify that existing accommodation controller tests, accommodation list tests and frontend tests pass unchanged
+- [ ] 1.3 API spec: `accommodationChoice` (`NONE`, `WANTS_ACCOMMODATION`) replaces `wantsSharedAccommodation` in registration requests and representations, present only when the event offers accommodation; regenerate bundle and types; registration dialog, edit dialog, registrations list and "Správa přihlášek" bind to it; verify with `EventRegistrationControllerTest` and the updated Vitest tests of these components
 
 ## 2. Accommodation capacity and substitutes on an event
 
@@ -18,7 +18,7 @@ Builds on `auta-01-transport-modes-bus` and `auta-02-carpooling` (both must be i
 ## 3. Bed status
 
 - [ ] 3.1 Domain: `AccommodationOffer.allocate(registrations)` using `CapacityAllocation` (excused skipped, unlimited capacity gives everybody `PLACE`); remove `Event.sharedAccommodationCount()`; verify with `EventTest` for every scenario of "Bed Status Of Members Who Want Shared Accommodation"
-- [ ] 3.2 API spec: `accommodationStatus` (`AllocationStatus`) on `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto`; `accommodationFreePlaces` and prospective status for a new registration or one without a request; verify with `EventRegistrationControllerTest` for each status, the prospective values and absence without capacity
+- [ ] 3.2 API spec: `accommodationStatus` (`AllocationStatus`) on `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto`; `accommodationHint` (`ServiceHintDto`) for a new registration or one without a request; verify with `EventRegistrationControllerTest` for each status, the prospective values and absence without capacity
 - [ ] 3.3 Frontend: `AllocationStatus` worded for accommodation next to the accommodation choice on the registration detail, in the registrations list and in "Správa přihlášek"; remaining beds / substitute / no-capacity text under the tick box in the registration and edit dialogs; verify with Vitest tests of these components
 
 ## 4. Count summary and accommodation list
@@ -29,7 +29,7 @@ Builds on `auta-01-transport-modes-bus` and `auta-02-carpooling` (both must be i
 
 ## 5. Coordinator notification when a capacity is reached
 
-- [ ] 5.1 Domain: `EventTransport.limitReached`, `AccommodationOffer.limitReached` and `Event.capacityState()` per the glossary (ACTIVE only, hidden offer never reached); baseline taken when `Event` is reconstituted (new event = not reached); `domainEvents()` adds `EventCapacityReached(eventId, kind, coordinators)` on a false → true transition; verify with `EventTest` for every scenario of "Coordinator Is Notified When A Capacity Is Reached" and with `EventJdbcRepositoryTest` that a load-change-save cycle publishes one event per flipped kind
+- [ ] 5.1 Domain: `EventTransport.limitReached`, `AccommodationOffer.limitReached` and `Event.capacityState()` per the glossary (ACTIVE only, hidden offer never reached, no seat at all never reached); baseline taken when `Event` is reconstituted (new event = not reached); `getDomainEvents()` (overridden in `Event`) adds `EventCapacityReached(eventId, kind, coordinators)` on a false → true transition; verify with `EventTest` for every scenario of "Coordinator Is Notified When A Capacity Is Reached" and with `EventJdbcRepositoryTest` that a load-change-save cycle publishes one event per flipped kind
 - [ ] 5.2 Notifications: type "Naplněná kapacita akce" — notification subtype, handler (recipients = coordinators, none without coordinators, the causing coordinator included), mapper, link builder to the event detail, listener for `EventCapacityReached`, six templates, defaults push on / e-mail on; verify with the handler test, `NotificationTemplatesTest`, `NotificationLinkPathsTest` and a module integration test that a coordinator, and the guardian of a minor coordinator, get the notification in the feed
 - [ ] 5.3 Frontend: the new type shows in "Nastavení notifikací" and the feed with its label; verify with Vitest tests of the settings table and a feed item
 

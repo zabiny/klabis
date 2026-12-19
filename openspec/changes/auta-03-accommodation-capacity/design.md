@@ -8,7 +8,7 @@ Constraints from the current code:
 
 - The accommodation offer is the flag `Event.sharedAccommodationEnabled`; registrations record `wantsSharedAccommodation` (yes/no). The accommodation list (`AccommodationListService`) is a HAL collection of `AccommodationListItemDto` plus a CSV variant.
 - Notifications follow ADR-014: the producing module publishes a plain domain event, the `notifications` module listens, its type handler decides and fans out one notification per recipient. Existing example: `RegistrationsByOthers` listens to `MemberRegisteredForEventEvent`.
-- `Event` publishes domain events through `domainEvents()`, which Spring Data JDBC reads on save; listeners run after commit.
+- `Event` publishes domain events through `KlabisAggregateRoot.getDomainEvents()` (`@DomainEvents`), which Spring Data JDBC reads on save (`EventMemento` delegates to it); listeners run after commit.
 - Schema changes go into `V001__initial_schema.sql`; databases are recreated on release.
 
 ## Goals / Non-Goals
@@ -30,7 +30,7 @@ Constraints from the current code:
 | Accommodation capacity | `Capacity` of the shared accommodation (beds + substitutes); `unlimited` by default. |
 | Accommodation request | A registration's request for accommodation with the time it was made; implements `ServiceRequest`. |
 | Bed status | `AllocationStatus` of an accommodation request: `PLACE` ("má místo"), `SUBSTITUTE` ("náhradník"), `NONE` ("již není kapacita pro ubytování"). |
-| Limit reached | For an ACTIVE event only. Accommodation (offer on): all beds taken. Transport in "Společná": all bus seats taken. Transport in "Sdílená"/"Kombinovaná": more members want transport than all seats (bus capacity + seats offered in cars). Unlimited capacity is never reached. |
+| Limit reached | For an ACTIVE event only. Accommodation (offer on): all beds taken. Transport in "Společná": all bus seats taken. Transport in "Sdílená"/"Kombinovaná": more members want transport than all seats (bus capacity + seats offered in cars), once there is at least one seat. Unlimited capacity is never reached. |
 | Capacity state | The pair (transport limit reached, accommodation limit reached) of an event. |
 | Capacity reached event | Domain event `EventCapacityReached(eventId, kind = ACCOMMODATION or TRANSPORT, coordinators)`. |
 
@@ -115,7 +115,7 @@ Pros: the ordering rule exists once; no new entity for a part without behaviour 
 
 ### D2: Detecting "limit reached"
 
-`Event` remembers the capacity state it had when it was loaded (computed when the memento is reconstituted; a new event starts as "not reached"). `Event.domainEvents()`, which Spring Data JDBC calls on save, compares this baseline with the current `capacityState()` and adds `EventCapacityReached` for every kind that turned from not reached to reached.
+`Event` remembers the capacity state it had when it was loaded (computed when the memento is reconstituted; a new event starts as "not reached"). `Event` overrides `getDomainEvents()`, which Spring Data JDBC calls on save, and compares this baseline with the current `capacityState()` and adds `EventCapacityReached` for every kind that turned from not reached to reached.
 
 ```mermaid
 sequenceDiagram
@@ -128,7 +128,7 @@ sequenceDiagram
   E->>E: baseline = capacityState()
   S->>E: any command (register, excuse, changeOffer, seatPassenger...)
   S->>R: save(event)
-  R->>E: domainEvents()
+  R->>E: getDomainEvents()
   E->>E: compare baseline with capacityState()
   E-->>R: EventCapacityReached on false to true
   R-->>N: published after commit
@@ -159,8 +159,9 @@ Spec-first changes in `docs/openapi/spec/events.yaml`; regenerate the bundle and
 | `CreateEventRequest` | Adds `accommodationCapacity` (≥ 1), `accommodationSubstitutes` (≥ 0, only with a capacity), both optional. |
 | `UpdateEventRequest` | Same two fields with `x-klabis-nullable` (absent = unchanged, null = unlimited); turning the offer off keeps them. |
 | `SharedServicesSummaryDto.sharedAccommodation` | `SharedServiceSummaryDto` from `auta-01`: `count` (members with a bed; all requests without capacity), `capacity`, `substitutesWaiting`. |
+| `RegisterEventRequest`, `EditRegistrationRequest`, registration representations | `wantsSharedAccommodation` → `accommodationChoice` (enum `NONE`, `WANTS_ACCOMMODATION`), symmetric with `transportChoice`; present only when the event offers accommodation. |
 | `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto` | Add `accommodationStatus` (`AllocationStatus`), present only with a limited capacity and an accommodation request. |
-| `RegistrationDto` (new / without request) | Adds `accommodationFreePlaces` and prospective `accommodationStatus`. |
+| `RegistrationDto` (new / without request) | Adds `accommodationHint` (`ServiceHintDto` from `auta-01`: `freePlaces`, prospective `status`). |
 | `AccommodationListItemDto` | Adds `substitute` (D4). |
 
 No new links or templates. Notification feed items of the new type carry the event link like other event-related types.
@@ -178,6 +179,7 @@ No new links or templates. Notification feed items of the new type carry the eve
 
 - [A burst of changes around the limit (someone leaves and another joins) notifies coordinators repeatedly] → accepted per decision "every time it fills up"; at club scale it is rare. Within one transaction the baseline collapses it into one notification.
 - [Seats offered in cars can make the transport limit flip often in "Sdílená"/"Kombinovaná"] → only a false → true transition notifies; offering a car makes it false silently.
+- [Breaking API change `wantsSharedAccommodation` → `accommodationChoice`] → frontend and backend change in the same PR; no external API clients.
 - [The baseline lives in the loaded aggregate instance] → every change loads and saves `Event` through the repository; an `Event` saved twice in one transaction compares against the state at load, which is the intended behaviour.
 
 ## Migration Plan

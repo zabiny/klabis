@@ -151,7 +151,7 @@ Alternatives: store the status on each registration and update it on every chang
 
 ### D4: Prospective status in the registration form
 
-The new-registration representation (`getRegistration` for a not-yet-existing registration) carries what the status would be if the member asked now: the free places and the prospective `AllocationStatus` (computed as if the request were appended to the order). For an existing registration without a transport request, the same prospective values are shown in the edit form. Alternative — computing it in the frontend from the summary — rejected: the summary is hidden from regular members.
+The new-registration representation (`getRegistration` for a not-yet-existing registration) carries what the status would be if the member asked now in `transportHint`: the free places and the prospective `AllocationStatus` (computed as if the request were appended to the order). For an existing registration without a transport request, the same prospective values are shown in the edit form. Alternative — computing it in the frontend from the summary — rejected: the summary is hidden from regular members.
 
 ### D5: Capacity in the update form
 
@@ -173,7 +173,7 @@ Spec-first changes in `docs/openapi/spec/events.yaml`; regenerate the bundle and
 | `SharedServicesSummaryDto.sharedTransport` | Schema `SharedServiceSummaryDto` (final name, reused for accommodation in `auta-03`): `count` (places taken; all requests without capacity), `capacity` (absent = unlimited), `substitutesWaiting`. |
 | `RegisterEventRequest`, `EditRegistrationRequest` | `wantsSharedTransport` → `transportChoice` (D6). |
 | `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto` | `wantsSharedTransport` → `transportChoice` (present only when the event offers transport); adds `transportStatus` (`AllocationStatus`), present only with a limited capacity and a transport request. |
-| `RegistrationDto` (new / without request) | Adds `transportFreePlaces` and prospective `transportStatus` (D4). |
+| `RegistrationDto` (new / without request) | Adds `transportHint` (`ServiceHintDto`: `freePlaces`, prospective `status`) (D4). `ServiceHintDto` is shared: `auta-02` adds the free car seats, `auta-03` uses it as `accommodationHint`. |
 | `TransportListDto` | `count` = members with a seat; rows in order, members with a seat first, then substitutes with `substitute = true`; `NONE` not listed. CSV adds a column "Náhradník" (Ano/Ne). The accommodation list in `auta-03` uses the same convention. |
 
 HAL links and affordances: no new link or template. `transportList` link condition changes from "offer on" to `mode.hasBus()`. Affordances `createEvent`, `updateEvent`, `registerForEvent`, `editRegistration` keep their names; their templates carry the changed properties. `transportMode` and `transportChoice` options come from the enums.

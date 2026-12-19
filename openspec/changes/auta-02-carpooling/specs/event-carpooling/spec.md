@@ -8,7 +8,7 @@ Lets members share private cars on the way to an event: drivers offer seats, pas
 
 ### Requirement: Transport Tab On The Event Page
 
-When the event offers transport (any mode except "Bez dopravy"), the event page SHALL show the tabs "Detail akce" and "Doprava" (the transport overview) to everyone who can see the event's registrations list. On a DRAFT event the "Doprava" tab offers no actions. The selected tab SHALL be reflected in the browser address and survive a page reload. Without transport the page has no tabs.
+When the event offers transport (any mode except "Bez dopravy"), the event page SHALL show the tabs "Detail akce" and "Doprava" (the transport overview) to everyone who can see the event's registrations list, so not for DRAFT events. The selected tab SHALL be reflected in the browser address and survive a page reload. Without transport the page has no tabs.
 
 #### Scenario: Member opens the transport tab
 
@@ -29,16 +29,15 @@ When the event offers transport (any mode except "Bez dopravy"), the event page 
 - **WHEN** a member opens the event
 - **THEN** the page shows the event detail without the tabs
 
-#### Scenario: Transport tab of a draft event is read-only
+#### Scenario: No transport tab on a draft event
 
 - **GIVEN** a DRAFT event in the "Sdílená" mode
-- **WHEN** the event's coordinator opens the tab "Doprava"
-- **THEN** the tab shows no cars and no members
-- **AND** "Nabídnout auto" is not offered
+- **WHEN** the event's coordinator opens the event
+- **THEN** the page shows the event detail without the tabs
 
 ### Requirement: Transport Status In Modes With Cars
 
-In the "Sdílená" and "Kombinovaná" modes every registered, not excused member who wants transport SHALL have one transport status: "auto: <driver name>" when seated in a car; otherwise in the "Kombinovaná" mode the bus seat status ("autobus", "náhradník do autobusu", "zatím neusazen"), in the "Sdílená" mode "zatím neusazen". It is shown wherever the seat status is shown and on the "Doprava" tab.
+In the "Sdílená" and "Kombinovaná" modes every registered, not excused member who wants transport SHALL have one transport status: "auto: <driver name>" when seated in a car; otherwise in the "Kombinovaná" mode the bus seat status ("autobus", "náhradník do autobusu", "zatím neusazen"), in the "Sdílená" mode "zatím neusazen". The "Doprava" tab shows it for every such member; where else it is shown is part of the registrations (`event-registrations`).
 
 #### Scenario: Statuses in the "Kombinovaná" mode
 
@@ -58,30 +57,6 @@ In the "Sdílená" and "Kombinovaná" modes every registered, not excused member
 - **GIVEN** a member who wants transport is excused from the event
 - **WHEN** a member opens the tab "Doprava"
 - **THEN** the excused member is not listed
-
-#### Scenario: Member sees their car on the registration detail
-
-- **GIVEN** member M sits in the car of driver Petr Novák
-- **WHEN** M opens their registration
-- **THEN** the detail shows "auto: Petr Novák" next to the transport choice
-
-#### Scenario: Registration form tells how many car seats are free
-
-- **GIVEN** an ACTIVE event in the "Sdílená" mode where the cars have 3 free seats in total
-- **WHEN** a member opens the registration form
-- **THEN** the form tells the member that 3 seats in cars are free and that they choose a car on the "Doprava" tab after registering
-
-#### Scenario: Registration form shows the bus status in the "Kombinovaná" mode
-
-- **GIVEN** an ACTIVE event in the "Kombinovaná" mode with a bus capacity of 10 where all bus seats are taken
-- **WHEN** a member opens the registration form
-- **THEN** the form tells the member that asking for transport makes them "náhradník do autobusu" unless they take a seat in a car
-
-#### Scenario: Registrations list shows the transport status in a mode with cars
-
-- **GIVEN** an event in the "Kombinovaná" mode where member A has a bus seat, member B sits in the car of driver Petr Novák, member C drives a car and member D does not want transport
-- **WHEN** an authenticated club member views the registration list
-- **THEN** A's row shows "autobus", B's row "auto: Petr Novák", C's row "nabízí auto" and D's row "Ne"
 
 ### Requirement: Cars And Seat Totals On The Transport Tab
 
@@ -107,7 +82,7 @@ In the "Sdílená" and "Kombinovaná" modes, the "Doprava" tab SHALL show every 
 
 ### Requirement: Offering A Car From The Transport Tab
 
-In the "Sdílená" and "Kombinovaná" modes, any user who can see the "Doprava" tab, a non-member legal guardian included, SHALL be able to offer a car with "Nabídnout auto", entering the number of seats offered (driver not included, at least 1) and an optional note. A user drives at most one car per event. A registered member who offers a car stops wanting transport and leaves any car they sat in; this changes their registration even after the registration deadline.
+In the "Sdílená" and "Kombinovaná" modes, any user who can see the "Doprava" tab and is not excused, a non-member legal guardian included, SHALL be able to offer one car with "Nabídnout auto": seats offered (driver not included, at least 1) and an optional note. A registered member who offers a car stops wanting transport and leaves any car they sat in, even after the registration deadline.
 
 #### Scenario: Legal guardian offers a car
 
@@ -129,6 +104,12 @@ In the "Sdílená" and "Kombinovaná" modes, any user who can see the "Doprava" 
 - **THEN** the car is offered
 - **AND** M's registration shows "Nabízím volná místa v autě" although M cannot edit the registration form any more
 
+#### Scenario: Excused member cannot offer a car
+
+- **GIVEN** member M is registered for the event and excused
+- **WHEN** M opens the "Doprava" tab
+- **THEN** "Nabídnout auto" is not offered to M
+
 #### Scenario: A driver cannot offer a second car
 
 - **GIVEN** a user already drives a car on the event
@@ -148,7 +129,13 @@ In the "Sdílená" and "Kombinovaná" modes, any user who can see the "Doprava" 
 
 ### Requirement: Driver Manages Their Car
 
-The driver SHALL be able to change the number of seats offered and the note of their car, or cancel the car. The number of seats cannot go below the number of passengers already seated. Cancelling the car unseats its passengers, who keep wanting transport.
+The driver, and the event coordinator or the registrations manager, SHALL be able to change the number of seats offered and the note of a car, or cancel it; this is the way to remove the car of a driver who is not registered. The number of seats cannot go below the number of passengers already seated. Cancelling the car unseats its passengers, who keep wanting transport.
+
+#### Scenario: Coordinator cancels the car of a driver who is not registered
+
+- **GIVEN** a car offered by a non-member legal guardian who is not registered for the event
+- **WHEN** the event coordinator cancels the car
+- **THEN** the car disappears from the "Doprava" tab and its passengers are shown as not seated
 
 #### Scenario: Driver adds a seat
 
@@ -245,7 +232,7 @@ Cars and seating SHALL be changeable for an ACTIVE event up to and including the
 
 ### Requirement: Registration Changes Release Car Seats
 
-A passenger SHALL leave the car when they unregister, are excused or stop wanting transport; withdrawing the excuse does not seat them again. When a driver who is registered for the event unregisters or is excused, their car SHALL be cancelled and its passengers unseated; withdrawing the excuse does not restore the car.
+A passenger SHALL leave the car when they unregister, are excused or stop wanting transport; withdrawing the excuse does not seat them again. When a driver who is registered for the event unregisters or is excused, their car SHALL be cancelled and its passengers unseated, also while the cars are hidden by the transport mode; withdrawing the excuse does not restore the car.
 
 #### Scenario: Passenger unregisters
 
@@ -283,6 +270,12 @@ A passenger SHALL leave the car when they unregister, are excused or stop wantin
 - **WHEN** D unregisters from the event
 - **THEN** the car disappears from the "Doprava" tab
 - **AND** both passengers are shown as "zatím neusazen"
+
+#### Scenario: Driver unregisters while the cars are hidden
+
+- **GIVEN** registered member D drives a car with a passenger and the mode was switched to "Společná"
+- **WHEN** D unregisters and the mode is switched back to "Sdílená"
+- **THEN** D's car is not shown and the passenger is shown as "zatím neusazen"
 
 #### Scenario: Driver's excuse is withdrawn
 

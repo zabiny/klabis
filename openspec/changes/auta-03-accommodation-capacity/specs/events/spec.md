@@ -128,6 +128,18 @@ On the detail page of an ACTIVE event, for each offer that is turned on (any tra
 - **WHEN** the event coordinator opens the event detail page
 - **THEN** the page shows the line "Doprava: 8 členů"
 
+#### Scenario: Transport line in the "Sdílená" mode before any car is offered
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode without cars where 3 members want transport
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Doprava: 0 z 0 míst"
+
+#### Scenario: Excused members are not counted in the accommodation line
+
+- **GIVEN** an ACTIVE event with the shared accommodation offer on where one of the members who asked for accommodation is excused
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the excused member is not counted in the accommodation line
+
 #### Scenario: Accommodation line shows capacity and substitutes
 
 - **GIVEN** an ACTIVE event with the shared accommodation offer on, an accommodation capacity of 20, 20 members with a bed and 3 members waiting as substitutes

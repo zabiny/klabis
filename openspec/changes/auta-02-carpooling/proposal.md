@@ -60,7 +60,7 @@ Members often travel to events in private cars. Who drives, how many seats are f
 ## Impact
 
 - **Backend (events module):** cars inside the `Event` aggregate (design D1), seating rules and permissions, reactions to unregistration, excuse and a withdrawn transport request, persistence.
-- **Backend (members module):** `GuardianContactResolver` generalised into a contact port for any user (names and phones of drivers, design D5).
+- **Backend (members module):** `GuardianContactResolver` generalised into a contact port for any user, and a resource `GET /api/users/{userId}` with the user's name; the API links to users instead of carrying their names (design D5).
 - **API:** `docs/openapi/spec/events.yaml` — car resource and affordances (offer, change, cancel, seat, unseat), transport overview, registration form field. Regenerate bundle and frontend types.
 - **Frontend:** "Doprava" tab of the event page, "Nabídnout auto" dialog, seat/unseat actions, registration form field, transport list.
 
@@ -70,4 +70,6 @@ Members often travel to events in private cars. Who drives, how many seats are f
 - **Transport choice in the registration form** becomes one choice with three options in modes with cars: "Nechci využít", "Chci využít společnou dopravu", "Nabízím volná místa v autě". Choosing the last one shows a field for the number of free seats. A driver is therefore never a member who wants transport.
 - **"Rozpis dopravy"** is the second tab "Doprava" of the event page (tab pattern as on "Nastavení akcí"). The first tab shows the event detail. The tab is shown whenever the event offers transport (any mode except "Bez dopravy").
 - **Transport status of each member who wants transport** is listed on the "Doprava" tab: bus, the car (driver) the member sits in, bus substitute, or not seated yet. In "Kombinovaná" mode a member not in a car is placed in the bus order automatically.
+- **Coordinator and registrations manager** can change or cancel any car; it is the way to remove the car of a driver who is not registered.
+- **Excused members** cannot offer a car.
 - **Non-registered drivers** need no other link to the event: every user with an account, a non-member legal guardian included, already sees events.
