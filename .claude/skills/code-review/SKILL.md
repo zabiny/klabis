@@ -31,3 +31,4 @@ Rules: ADR-017 and `backend-patterns` (`rest-controller.md`, `domain-events.md`,
 # Additional criteria for Frontend code
 
 - Linked data and actions come from the HAL response: follow `_links` hrefs (`useHalCollection`, `HalSubresourceProvider`, `useAuthorizedQuery`) and resolve actions through `HalFormButton` / `halResource()`. API URLs are never built by hand.
+- The generic HAL+FORMS framework (`components/HalNavigator2/`) stays resource-agnostic: field behaviour (constraints, visibility, encoding) comes from the template or from the feature component that renders the field, never from resource field names written into the framework. Imports from feature code are already blocked by ESLint; this criterion covers field-name literals.
