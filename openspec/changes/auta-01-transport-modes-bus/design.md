@@ -145,7 +145,7 @@ Alternatives: store the status on each registration and update it on every chang
 - Registering with transport: request time = registration time.
 - Editing: choosing transport sets the request time to now; choosing no transport removes the request. Re-requesting therefore goes to the end.
 - Editing other fields, or saving an unchanged choice, keeps the request time.
-- Excused registrations are skipped; withdrawing the excuse puts the member back at their original request time.
+- Excused registrations are skipped; withdrawing the excuse sets the request time to now, so the member goes to the end and does not push out members who moved up meanwhile. The same applies to accommodation requests (`auta-03`).
 - ORIS synchronisation keeps the request like other shared-service choices.
 - Switching the mode to `NONE` keeps the requests and the bus capacity; switching back restores the order and the statuses.
 

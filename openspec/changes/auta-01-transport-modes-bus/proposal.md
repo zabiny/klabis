@@ -53,3 +53,4 @@ _None._
 
 - The count summary shows "Doprava: N z K míst[, S náhradníci]" with a capacity and "N členů" without; the transport list shows the members with a seat, then a section "Náhradníci" (details in the specs).
 - A member who withdraws the transport request and asks again goes to the end of the order.
+- A member whose excuse is withdrawn goes to the end of the order too; members who moved up meanwhile keep their seat.

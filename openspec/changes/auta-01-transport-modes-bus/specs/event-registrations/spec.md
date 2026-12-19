@@ -21,7 +21,7 @@ With a limited bus capacity, every registered, not excused member who asked for 
 
 ### Requirement: Seat Status Is Recalculated On Every Change
 
-The seat status SHALL be recalculated whenever it can change: a member ticks or unticks transport, unregisters or is excused (or the excuse is withdrawn), or the capacity or number of substitutes changes. The next substitute then moves up. A member who unticks transport and ticks it again goes to the end of the order.
+The seat status SHALL be recalculated whenever it can change: a member ticks or unticks transport, unregisters or is excused (or the excuse is withdrawn), or the capacity or number of substitutes changes. A member whose excuse is withdrawn goes to the end of the order, as if they asked for transport at that moment. The next substitute then moves up. A member who unticks transport and ticks it again goes to the end of the order.
 
 #### Scenario: Substitute moves up when a member with a seat unticks transport
 
@@ -42,11 +42,11 @@ The seat status SHALL be recalculated whenever it can change: a member ticks or 
 - **THEN** C has a seat
 - **AND** A is not counted in the order
 
-#### Scenario: Withdrawn excuse returns the member to their original place
+#### Scenario: Withdrawn excuse puts the member at the end
 
-- **GIVEN** members A, B and C asked for transport in this order, capacity is 2, A is excused, so B and C have a seat
+- **GIVEN** members A, B and C asked for transport in this order, capacity is 2 with 1 substitute, A is excused, so B and C have a seat
 - **WHEN** A's excuse is withdrawn
-- **THEN** A and B have a seat and C is "náhradník"
+- **THEN** B and C keep their seat and A is "náhradník"
 
 #### Scenario: Members move up when capacity grows
 

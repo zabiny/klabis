@@ -4,7 +4,7 @@
 
 ### Requirement: Bed Status Of Members Who Want Shared Accommodation
 
-With a limited accommodation capacity, every registered, not excused member who asked for shared accommodation SHALL have one bed status under the same rules as the seat status of shared transport: ordered by the time they asked (earliest first), "má místo" within the capacity, "náhradník" within the substitutes, "již není kapacita pro ubytování" beyond both; recalculated on every change; informative only. Without a capacity everybody has a bed and no status is shown.
+With a limited accommodation capacity, every registered, not excused member who asked for shared accommodation SHALL have one bed status under the same rules as the seat status of shared transport: ordered by the time they asked (earliest first), "má místo" within the capacity, "náhradník" within the substitutes, "již není kapacita pro ubytování" beyond both; recalculated on every change, a withdrawn excuse putting the member at the end; informative only. Without a capacity everyone has a bed.
 
 #### Scenario: Members get beds in the order they asked for accommodation
 
@@ -32,11 +32,11 @@ With a limited accommodation capacity, every registered, not excused member who 
 - **THEN** C has a bed
 - **AND** A is not counted in the order
 
-#### Scenario: Withdrawn excuse returns the member to their original place
+#### Scenario: Withdrawn excuse puts the member at the end
 
-- **GIVEN** members A, B and C asked for accommodation in this order, capacity is 2, A is excused, so B and C have a bed
+- **GIVEN** members A, B and C asked for accommodation in this order, capacity is 2 with 1 substitute, A is excused, so B and C have a bed
 - **WHEN** A's excuse is withdrawn
-- **THEN** A and B have a bed and C is "náhradník"
+- **THEN** B and C keep their bed and A is "náhradník"
 
 #### Scenario: Members move up when accommodation capacity grows
 
