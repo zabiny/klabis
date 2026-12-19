@@ -24,9 +24,9 @@ Time travel SHALL be available only in an environment where it has been delibera
 - **THEN** the top bar shows the application's current date and time
 - **AND** the action "+1 den" is offered
 
-### Requirement: Application Time Is Shown To Everyone
+### Requirement: Application Time Is Shown In The Top Bar
 
-Where time travel is enabled, every signed-in user SHALL see the application's current date and time in the top bar, so that anyone testing knows which day the application believes it is. The shown time SHALL keep running and SHALL reflect every shift.
+Where time travel is enabled, a system administrator SHALL always see the application's current date and time in the top bar. Every other signed-in user SHALL see it only while time travel is active, so that anyone testing knows which day the application believes it is. The shown time SHALL keep running and SHALL reflect every shift and reset.
 
 #### Scenario: Member sees the application time
 
@@ -34,6 +34,18 @@ Where time travel is enabled, every signed-in user SHALL see the application's c
 - **WHEN** a member without any administrative permission opens the application
 - **THEN** the top bar shows a date 3 days after today's real date
 - **AND** no action to move time forward is offered to them
+
+#### Scenario: Member does not see the time on real time
+
+- **GIVEN** time travel is enabled and the application runs on real time
+- **WHEN** a member without any administrative permission opens the application
+- **THEN** no application time is shown in the top bar
+
+#### Scenario: System administrator sees the time on real time
+
+- **GIVEN** time travel is enabled and the application runs on real time
+- **WHEN** a system administrator opens the application
+- **THEN** the top bar shows the current real date and time
 
 #### Scenario: Shown time keeps running
 
@@ -61,25 +73,13 @@ Where time travel is enabled, a system administrator SHALL be able to move the a
 - **WHEN** a user who is not a system administrator views the top bar
 - **THEN** the action "+1 den" is not shown
 
-### Requirement: Time Never Moves Backwards
+#### Scenario: Time travel does not start when the data cannot be restored
 
-The application time SHALL only ever move forward, so that the application never holds data dated after its own current time. The system SHALL NOT offer any way to move time back, to undo a shift or to move by less than a whole day.
-
-#### Scenario: No way back
-
-- **GIVEN** the application time was moved forward
-- **WHEN** a system administrator looks for a way to return to an earlier time
-- **THEN** no such action is offered
-
-### Requirement: Moved Time Survives A Restart
-
-The application time SHALL stay moved forward across application restarts. After a restart it SHALL continue from where it was, never earlier than the time shown before the restart.
-
-#### Scenario: Restart keeps the shift
-
-- **GIVEN** the application time was moved 5 days ahead
-- **WHEN** the application restarts
-- **THEN** the top bar still shows a date 5 days after today's real date
+- **GIVEN** the application runs on real time
+- **AND** the data as they are now cannot be kept for a later reset
+- **WHEN** a system administrator clicks "+1 den"
+- **THEN** the administrator sees an error message
+- **AND** the application time stays on real time and all data stay unchanged
 
 ### Requirement: Moving Time Takes Effect Immediately
 
@@ -130,3 +130,84 @@ Wherever the application relies on today's date or the current time — deadline
 
 - **WHEN** a system administrator moves time forward by one day
 - **THEN** signed-in users stay signed in
+
+### Requirement: System Administrator Returns To Real Time
+
+Where time travel is active, a system administrator SHALL be able to return the application to real time with the action "Reset", shown in the top bar before the application time. After the administrator confirms it, the application time SHALL equal real time again and all data SHALL be exactly as it was just before time travel started.
+
+#### Scenario: Reset is offered while travelling
+
+- **GIVEN** the application time was moved 2 days ahead
+- **WHEN** a system administrator views the top bar
+- **THEN** the action "Reset" is shown before the application time
+
+#### Scenario: Reset is not offered on real time
+
+- **GIVEN** the application runs on real time
+- **WHEN** a system administrator views the top bar
+- **THEN** the action "Reset" is not shown
+
+#### Scenario: Other users cannot reset
+
+- **GIVEN** the application time was moved ahead
+- **WHEN** a user who is not a system administrator views the top bar
+- **THEN** the action "Reset" is not shown
+
+#### Scenario: Reset asks for confirmation
+
+- **GIVEN** the application time was moved ahead
+- **WHEN** a system administrator clicks "Reset"
+- **THEN** a confirmation dialog explains that everything created, changed or deleted since time travel started will be lost
+- **AND** nothing changes until the administrator confirms
+
+#### Scenario: Cancelled reset keeps the travelled time
+
+- **GIVEN** the reset confirmation dialog is open
+- **WHEN** the system administrator cancels it
+- **THEN** the application time and all data stay as they were
+
+#### Scenario: Reset returns time and data
+
+- **GIVEN** a member list with 20 members and an active event taking place tomorrow
+- **AND** a system administrator moved time forward by three days, one day at a time
+- **AND** meanwhile the event became finished, a new member was registered and another member was edited
+- **WHEN** the system administrator clicks "Reset" and confirms
+- **THEN** the top bar shows today's real date and time
+- **AND** the event is active again
+- **AND** the member list contains the original 20 members with their original details
+
+#### Scenario: Deleted data comes back
+
+- **GIVEN** time travel is active
+- **AND** a system administrator deleted a group while travelling
+- **WHEN** the system administrator resets time
+- **THEN** the group is shown again as before time travel started
+
+#### Scenario: Users stay signed in after a reset
+
+- **GIVEN** a member signed in while time travel was active
+- **WHEN** a system administrator resets time
+- **THEN** the member stays signed in
+- **AND** the administrator stays signed in
+
+#### Scenario: Time travel can start again after a reset
+
+- **GIVEN** a system administrator reset time
+- **WHEN** the system administrator clicks "+1 den"
+- **THEN** time travel starts again and a later reset returns the data to the state at this new start
+
+### Requirement: Application Time Is Highlighted While Travelling
+
+The application time in the top bar SHALL be visually highlighted while time travel is active, so that nobody mistakes the application time for real time. On real time it SHALL be shown in the same colours as the other top bar items.
+
+#### Scenario: Highlighted while travelling
+
+- **GIVEN** the application time was moved ahead
+- **WHEN** a user views the top bar
+- **THEN** the application time is shown highlighted
+
+#### Scenario: Normal colours on real time
+
+- **GIVEN** the application runs on real time
+- **WHEN** a system administrator views the top bar
+- **THEN** the application time is shown in the same colours as the other top bar items

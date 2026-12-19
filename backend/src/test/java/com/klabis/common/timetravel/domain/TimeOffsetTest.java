@@ -21,4 +21,14 @@ class TimeOffsetTest {
     void negativeOffsetCannotBeCreated() {
         assertThatThrownBy(() -> new TimeOffset(-1)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void isNotActiveForZeroDays() {
+        assertThat(TimeOffset.none().isActive()).isFalse();
+    }
+
+    @Test
+    void isActiveForPositiveDays() {
+        assertThat(new TimeOffset(1).isActive()).isTrue();
+    }
 }

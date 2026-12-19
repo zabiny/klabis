@@ -256,6 +256,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/shared-accommodation-not-offered': () => 'Sdílené ubytování u této akce není nabízeno.',
     '/errors/invalid-tag': () => 'Vybraný štítek nelze k tomuto objektu přiřadit.',
     '/errors/event-tags-not-changeable': () => 'Štítky lze měnit jen u zveřejněných akcí.',
+    '/errors/time-travel-not-active': () => 'Cestování v čase není aktivní, není co resetovat.',
     '/errors/calendar-item-not-found': () => 'Položka kalendáře nebyla nalezena.',
     '/errors/calendar-item-read-only': () => 'Tuto položku kalendáře nelze upravovat.',
     '/errors/calendar-item-end-before-start': () => 'Datum konce nesmí být před datem začátku.',
@@ -510,6 +511,7 @@ export const labels = {
 
     templates: {
         advanceTime: '+1 den',
+        resetTime: 'Reset',
         cancelEvent: 'Zrušit akci',
         unregisterFromEvent: 'Odhlásit se z akce',
         discoverOrisRegistrations: 'Načíst přihlášky z ORIS',
@@ -1384,6 +1386,12 @@ export const labels = {
         historySource: 'Způsob přiřazení',
         noHistory: 'Zatím nemáte žádnou historii členských příspěvků.',
         backToMember: '← Zpět na detail člena',
+    },
+
+    timeTravel: {
+        resetTitle: 'Reset času',
+        resetConfirm: 'Vše, co bylo od začátku cestování v čase vytvořeno, změněno nebo smazáno, bude ztraceno. Aplikace se vrátí do reálného času a k původním datům.',
+        resetConfirmButton: 'Resetovat',
     },
 
     calendarFeed: {

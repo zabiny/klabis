@@ -3,11 +3,12 @@ import {halResource} from '../../api/halResource';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 import {useNow, useTimeTravelResource} from '../../hooks/useNow';
 import {formatDateTime} from '../../utils/dateUtils';
-import {Button} from '../UI';
+import {labels} from '../../localization';
+import {Button, Modal} from '../UI';
 
 const CLOCK_TICK_MS = 30_000;
 
-const TickingClock = (): ReactElement => {
+const TickingClock = ({highlighted}: {highlighted: boolean}): ReactElement => {
     const [, setTick] = useState(0);
     useEffect(() => {
         const id = setInterval(() => setTick(tick => tick + 1), CLOCK_TICK_MS);
@@ -15,7 +16,9 @@ const TickingClock = (): ReactElement => {
     }, []);
 
     return (
-        <span className="text-sm font-medium text-amber-700 dark:text-amber-400 tabular-nums">
+        <span className={`text-sm tabular-nums ${highlighted
+            ? 'font-semibold text-amber-700 dark:text-amber-400'
+            : 'font-medium text-text-secondary'}`}>
             {formatDateTime(useNow().toISOString())}
         </span>
     );
@@ -24,20 +27,54 @@ const TickingClock = (): ReactElement => {
 export const TimeTravelIndicator = (): ReactElement | null => {
     const {href, data} = useTimeTravelResource();
     const {mutate, isPending} = useAuthorizedMutation({method: 'POST'});
+    const [confirmingReset, setConfirmingReset] = useState(false);
 
     if (!href || !data) return null;
 
     const advance = halResource(data).template('advanceTime');
     const advanceHref = advance?.href;
+    const reset = halResource(data).template('resetTime');
+    const resetHref = reset?.href;
+    const active = data.active === true;
+
+    if (!advance && !active) return null;
+
+    const confirmReset = () => {
+        if (!resetHref) return;
+        mutate({url: resetHref}, {onSettled: () => setConfirmingReset(false)});
+    };
 
     return (
         <div className="flex items-center gap-2">
-            <TickingClock/>
+            {resetHref && (
+                <Button variant="secondary" size="sm" onClick={() => setConfirmingReset(true)} disabled={isPending}>
+                    {reset?.label}
+                </Button>
+            )}
+            <TickingClock highlighted={active}/>
             {advanceHref && (
                 <Button variant="secondary" size="sm" onClick={() => mutate({url: advanceHref})} disabled={isPending}>
                     {advance?.label}
                 </Button>
             )}
+            <Modal
+                isOpen={confirmingReset}
+                onClose={() => setConfirmingReset(false)}
+                title={labels.timeTravel.resetTitle}
+                size="sm"
+                footer={
+                    <div className="flex justify-end gap-2">
+                        <Button variant="secondary" onClick={() => setConfirmingReset(false)} disabled={isPending}>
+                            {labels.buttons.cancel}
+                        </Button>
+                        <Button variant="danger" onClick={confirmReset} disabled={isPending}>
+                            {labels.timeTravel.resetConfirmButton}
+                        </Button>
+                    </div>
+                }
+            >
+                <p>{labels.timeTravel.resetConfirm}</p>
+            </Modal>
         </div>
     );
 };

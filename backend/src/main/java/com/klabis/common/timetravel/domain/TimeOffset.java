@@ -18,4 +18,8 @@ public record TimeOffset(int days) {
     public TimeOffset advancedByOneDay() {
         return new TimeOffset(Math.addExact(days, 1));
     }
+
+    public boolean isActive() {
+        return days > 0;
+    }
 }

@@ -4,6 +4,7 @@ import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.CommonWebMvcMockitoBeans;
 import com.klabis.common.KlabisWebMvcSliceConfiguration;
 import com.klabis.common.timetravel.application.TimeTravel;
+import com.klabis.common.timetravel.application.TimeTravelNotActiveException;
 import com.klabis.common.timetravel.application.TimeTravelState;
 import com.klabis.common.timetravel.domain.TimeOffset;
 import com.klabis.common.users.Authority;
@@ -81,6 +82,49 @@ class TimeTravelControllerTest {
         }
 
         @Test
+        @WithKlabisMockUser
+        @DisplayName("reports active to every user while time travels")
+        void shouldReportActiveWhileTravelling() throws Exception {
+            when(timeTravel.currentState()).thenReturn(new TimeTravelState(THREE_DAYS_AHEAD, threeDays()));
+
+            mockMvc.perform(get("/api/time-travel").accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.active").value(true));
+        }
+
+        @Test
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
+        @DisplayName("offers resetTime to the system administrator while active")
+        void shouldOfferResetWhileActive() throws Exception {
+            when(timeTravel.currentState()).thenReturn(new TimeTravelState(THREE_DAYS_AHEAD, threeDays()));
+
+            mockMvc.perform(get("/api/time-travel").accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$._templates.resetTime.method").value("POST"))
+                    .andExpect(jsonPath("$._templates.resetTime.target").value(endsWith("/api/time-travel/reset")));
+        }
+
+        @Test
+        @WithKlabisMockUser
+        @DisplayName("does not offer resetTime to an ordinary user")
+        void shouldNotOfferResetToOrdinaryUser() throws Exception {
+            when(timeTravel.currentState()).thenReturn(new TimeTravelState(THREE_DAYS_AHEAD, threeDays()));
+
+            mockMvc.perform(get("/api/time-travel").accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$._templates.resetTime").doesNotExist());
+        }
+
+        @Test
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
+        @DisplayName("does not offer resetTime on real time and reports active false")
+        void shouldNotOfferResetOnRealTime() throws Exception {
+            when(timeTravel.currentState()).thenReturn(new TimeTravelState(THREE_DAYS_AHEAD, TimeOffset.none()));
+
+            mockMvc.perform(get("/api/time-travel").accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.active").value(false))
+                    .andExpect(jsonPath("$._templates.resetTime").doesNotExist())
+                    .andExpect(jsonPath("$._templates.advanceTime").exists());
+        }
+
+        @Test
         @DisplayName("is unauthorized without authentication")
         void shouldRejectUnauthenticated() throws Exception {
             mockMvc.perform(get("/api/time-travel").accept(MediaTypes.HAL_FORMS_JSON))
@@ -116,6 +160,45 @@ class TimeTravelControllerTest {
                     .andExpect(status().isForbidden());
 
             verify(timeTravel, never()).advanceOneDay();
+        }
+    }
+
+    @Nested
+    @DisplayName("POST /api/time-travel/reset")
+    class Reset {
+
+        @Test
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
+        @DisplayName("returns real time with zero offset and inactive state")
+        void shouldResetAndReturnInactiveState() throws Exception {
+            when(timeTravel.reset())
+                    .thenReturn(new TimeTravelState(Instant.parse("2026-03-14T10:30:00Z"), TimeOffset.none()));
+
+            mockMvc.perform(post("/api/time-travel/reset").accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.offset").value("P0D"))
+                    .andExpect(jsonPath("$.active").value(false))
+                    .andExpect(jsonPath("$._templates.resetTime").doesNotExist());
+        }
+
+        @Test
+        @WithKlabisMockUser(authorities = Authority.MEMBERS_MANAGE)
+        @DisplayName("is forbidden for a user who is not the system administrator")
+        void shouldRejectNonAdministrator() throws Exception {
+            mockMvc.perform(post("/api/time-travel/reset").accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(status().isForbidden());
+
+            verify(timeTravel, never()).reset();
+        }
+
+        @Test
+        @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
+        @DisplayName("answers 409 when time travel is not active")
+        void shouldAnswerConflictWhenNotActive() throws Exception {
+            when(timeTravel.reset()).thenThrow(new TimeTravelNotActiveException());
+
+            mockMvc.perform(post("/api/time-travel/reset").accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(status().isConflict());
         }
     }
 
