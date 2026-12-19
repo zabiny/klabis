@@ -73,7 +73,7 @@ Non-obvious architectural choices are recorded as ADRs in [`docs/design-decision
 
 - DO NOT create comments describing what code is doing. Use comments sparingly - exclusively to document intention behind implementation and only if is it necessary.
 - use `/mnt/ramdisk/klabis` folder when need to save temporary file
-- always do code review (use proper agent) before commiting changes involving CODE (either backend or frontend) to git. 
+- commit code changes as soon as their tests pass; run code review (use proper agent) once over the whole branch before opening the PR and put its fixes into a follow-up commit.
 - use `http://localhost:3000` (NPM dev) for testing frontend using playwright. Never use port 8443 for UI testing.
 
 #### Frontend testing
