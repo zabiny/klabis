@@ -55,6 +55,6 @@ operations:
       - "Implement by task groups as planned in tasks.md (one group = one iteration), not task by task. Before starting, create a TODO plan covering all remaining groups."
       - "Per iteration: (1) delegate the group's tasks to a subagent, telling it to read design.md and the related specs; (2) run the tests and, if anything fails, resume the SAME subagent to fix it; (3) mark completed tasks in tasks.md; (4) commit to git only after all tests compile and pass."
       - "Fix failing tests iteratively, at most 5 per subagent request. Never hand broken tests to a new subagent instance - resume the one that implemented the change."
-      - "After all iterations are completed: run the simplify skill over all commits of this change, have subagents fix medium and higher findings, commit the fixes, archive implemented proposal, commit and open PR"
+      - "After all iterations are completed, report completion and stop. Code review, archiving and the PR are done by the implement-proposal skill."
       - "Don't implement work unrelated to the current change - suggest a new proposal instead."
       - "Aim for >80% tests coverage coverage, 100% for domain logic"
