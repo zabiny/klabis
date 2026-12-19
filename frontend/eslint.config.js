@@ -20,4 +20,29 @@ export default tseslint.config([
             globals: globals.browser,
         },
     },
+    {
+        files: ['src/components/HalNavigator2/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': ['error', {
+                patterns: [{
+                    group: [
+                        '**/pages/**',
+                        '**/auth/**',
+                        '**/dashboard/**',
+                        '**/events/**',
+                        '**/finance/**',
+                        '**/groups/**',
+                        '**/legal-guardians/**',
+                        '**/members/**',
+                        '**/membership-fees/**',
+                        '**/notifications/**',
+                        '**/sync/**',
+                        '**/tags/**',
+                        '**/time-travel/**',
+                    ],
+                    message: 'HalNavigator2 is the generic HAL+FORMS framework: take field behaviour from the template, not from feature code.',
+                }],
+            }],
+        },
+    },
 ])

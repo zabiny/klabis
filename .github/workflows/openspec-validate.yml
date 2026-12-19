@@ -1,0 +1,52 @@
+name: OpenSpec Validate
+
+on:
+  pull_request:
+    paths:
+      - 'openspec/**'
+      - '.github/workflows/openspec-validate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate specs and changed proposals
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: 'frontend/.nvmrc'
+
+      - name: Install OpenSpec CLI
+        run: npm install -g @fission-ai/openspec@2.2.0
+
+      - name: Validate main specs
+        run: openspec validate --specs --no-interactive
+
+      - name: Validate changed proposals
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            echo "No pull request base; skipping changed proposals."
+            exit 0
+          fi
+          changes=$(git diff --name-only "$BASE_SHA"...HEAD -- 'openspec/changes/' \
+            | grep -v '^openspec/changes/archive/' \
+            | cut -d/ -f3 | sort -u)
+          status=0
+          for change in $changes; do
+            if [ -d "openspec/changes/$change" ]; then
+              openspec validate "$change" --type change --no-interactive || status=1
+            fi
+          done
+          exit $status
