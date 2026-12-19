@@ -560,7 +560,10 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         <ul className="space-y-1">
                             {event.sharedServicesSummary.sharedTransport && (
                                 <li className="text-text-primary">
-                                    {labels.ui.sharedTransportCount(event.sharedServicesSummary.sharedTransport.count ?? 0)}
+                                    {labels.ui.sharedTransportCount(
+                                        event.sharedServicesSummary.sharedTransport.count ?? 0,
+                                        event.sharedServicesSummary.sharedTransport.capacity,
+                                        event.sharedServicesSummary.sharedTransport.substitutesWaiting)}
                                 </li>
                             )}
                             {event.sharedServicesSummary.sharedAccommodation && (

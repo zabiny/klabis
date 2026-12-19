@@ -2497,7 +2497,7 @@ class EventControllerTest {
         @DisplayName("summary of the view is rendered with a count for each enabled offer")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersBothCounts() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(2, 0));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), 0));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
@@ -2509,12 +2509,59 @@ class EventControllerTest {
         @DisplayName("an offer without a count has no sub-object")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void omitsOfferWithoutCount() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(2, null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(2))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("limited capacity renders count, capacity and substitutes waiting")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersCapacityAndSubstitutes() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(15, 15, 2), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(15))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").value(15))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(2));
+        }
+
+        @Test
+        @DisplayName("places left render count below capacity without substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersPlacesLeft() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(12, 15, 0), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(12))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").value(15))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(0));
+        }
+
+        @Test
+        @DisplayName("unlimited capacity renders no capacity")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void omitsCapacityWhenUnlimited() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(4, null, 0), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(4))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").doesNotExist())
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(0));
+        }
+
+        @Test
+        @DisplayName("zero count is rendered")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersZero() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, null, 0), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0));
         }
 
         @Test

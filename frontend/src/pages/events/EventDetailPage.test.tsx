@@ -1447,19 +1447,19 @@ describe('EventDetailPage', () => {
         it('renders both summary lines when sharedServicesSummary has both sub-objects', () => {
             renderPage(createMockPageData(mockEventDetailData({
                 sharedServicesSummary: {
-                    sharedTransport: {count: 12},
+                    sharedTransport: {count: 12, substitutesWaiting: 0},
                     sharedAccommodation: {count: 8},
                 },
             })));
-            expect(screen.getByText('Společná doprava: 12 členů')).toBeInTheDocument();
+            expect(screen.getByText('Doprava: 12 členů')).toBeInTheDocument();
             expect(screen.getByText('Společné ubytování: 8 členů')).toBeInTheDocument();
         });
 
         it('renders only the transport line when only sharedTransport is present', () => {
             renderPage(createMockPageData(mockEventDetailData({
-                sharedServicesSummary: {sharedTransport: {count: 3}},
+                sharedServicesSummary: {sharedTransport: {count: 3, substitutesWaiting: 0}},
             })));
-            expect(screen.getByText('Společná doprava: 3 členové')).toBeInTheDocument();
+            expect(screen.getByText('Doprava: 3 členové')).toBeInTheDocument();
             expect(screen.queryByText(/Společné ubytování/)).not.toBeInTheDocument();
         });
 
@@ -1473,17 +1473,35 @@ describe('EventDetailPage', () => {
         it('uses correct Czech plural for count 1 and 2', () => {
             renderPage(createMockPageData(mockEventDetailData({
                 sharedServicesSummary: {
-                    sharedTransport: {count: 1},
+                    sharedTransport: {count: 1, substitutesWaiting: 0},
                     sharedAccommodation: {count: 2},
                 },
             })));
-            expect(screen.getByText('Společná doprava: 1 člen')).toBeInTheDocument();
+            expect(screen.getByText('Doprava: 1 člen')).toBeInTheDocument();
             expect(screen.getByText('Společné ubytování: 2 členové')).toBeInTheDocument();
+        });
+
+        it('renders places taken out of capacity', () => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedServicesSummary: {sharedTransport: {count: 12, capacity: 15, substitutesWaiting: 0}},
+            })));
+            expect(screen.getByText('Doprava: 12 z 15 míst')).toBeInTheDocument();
+        });
+
+        it.each([
+            [1, 'Doprava: 15 z 15 míst, 1 náhradník'],
+            [2, 'Doprava: 15 z 15 míst, 2 náhradníci'],
+            [5, 'Doprava: 15 z 15 míst, 5 náhradníků'],
+        ])('renders %i substitutes waiting', (substitutesWaiting, expected) => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedServicesSummary: {sharedTransport: {count: 15, capacity: 15, substitutesWaiting}},
+            })));
+            expect(screen.getByText(expected)).toBeInTheDocument();
         });
 
         it('renders no summary section when sharedServicesSummary is absent', () => {
             renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByText(/Společná doprava:/)).not.toBeInTheDocument();
+            expect(screen.queryByText(/Doprava:/)).not.toBeInTheDocument();
             expect(screen.queryByText(/Společné ubytování:/)).not.toBeInTheDocument();
         });
     });

@@ -2620,9 +2620,31 @@ components:
         sub-object is present only when the corresponding offer is enabled.
       properties:
         sharedTransport:
-          $ref: '#/components/schemas/SharedServiceCountDto'
+          $ref: '#/components/schemas/SharedServiceSummaryDto'
         sharedAccommodation:
           $ref: '#/components/schemas/SharedServiceCountDto'
+
+    SharedServiceSummaryDto:
+      type: object
+      description: |
+        Tally of one shared service. Without a capacity `count` is the number of all non-excused
+        requests, `capacity` is absent and `substitutesWaiting` is 0. With a capacity `count` is the
+        number of places taken (at most `capacity`) and `substitutesWaiting` the members waiting
+        behind a full capacity.
+      required: [count, substitutesWaiting]
+      properties:
+        count:
+          type: integer
+          format: int32
+          description: Places taken; all non-excused requests when there is no capacity.
+        capacity:
+          type: integer
+          format: int32
+          description: Number of places; absent means unlimited.
+        substitutesWaiting:
+          type: integer
+          format: int32
+          description: Members waiting as substitutes; always 0 without a capacity.
 
     SharedServiceCountDto:
       type: object

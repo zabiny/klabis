@@ -995,7 +995,14 @@ export const labels = {
         busSubstitutesSummary: (count: number) => `${count} ${count === 1 ? 'náhradník' : count >= 2 && count < 5 ? 'náhradníci' : 'náhradníků'}`,
         yes: 'Ano',
         no: 'Ne',
-        sharedTransportCount: (count: number) => `Společná doprava: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
+        sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) => {
+            const base = capacity === undefined
+                ? `Doprava: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`
+                : `Doprava: ${count} z ${capacity} míst`;
+            return substitutesWaiting > 0
+                ? `${base}, ${substitutesWaiting} ${czechPlural(substitutesWaiting, 'náhradník', 'náhradníci', 'náhradníků')}`
+                : base;
+        },
         rentSi: 'půjčit',
         transportPeopleCount: (count: number) => `Počet osob: ${count}`,
         rollCallPresence: (name: string) => `Přítomen: ${name}`,

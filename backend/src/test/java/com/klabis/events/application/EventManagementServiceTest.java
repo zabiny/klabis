@@ -29,6 +29,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -108,7 +109,7 @@ class EventManagementServiceTest {
 
             assertThat(detail.event()).isSameAs(event);
             assertThat(detail.sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(2, 1));
+                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), 1));
         }
 
         @Test
@@ -118,7 +119,72 @@ class EventManagementServiceTest {
             allowRegistrationOverview(event, true);
 
             assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(1, null));
+                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(1, null, 0), null));
+        }
+
+        private Event busEvent(Capacity capacity, int requests, int excused) {
+            List<EventRegistration> registrations = new java.util.ArrayList<>();
+            Instant base = Instant.parse("2026-01-01T10:00:00Z");
+            for (int i = 0; i < requests; i++) {
+                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport(
+                        new MemberId(UUID.randomUUID()), base.plusSeconds(i)));
+            }
+            for (int i = 0; i < excused; i++) {
+                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport(
+                        new MemberId(UUID.randomUUID()), base.plusSeconds(1000 + i),
+                        new com.klabis.events.domain.Excuse(
+                                com.klabis.events.domain.ExcuseReason.of("Nemoc"), base.plusSeconds(2000))));
+            }
+            return com.klabis.events.EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportOffer(TransportOffer.of(TransportMode.CLUB_BUS, capacity))
+                    .addRegistrations(registrations)
+                    .buildPublished();
+        }
+
+        private EventDetail.ServiceSummary transportSummary(Event event) {
+            allowRegistrationOverview(event, true);
+            return service.getEventDetail(event.getId(), false).sharedServicesSummary().sharedTransport();
+        }
+
+        @Test
+        @DisplayName("limited capacity reports places taken, capacity and no substitutes")
+        void limitedCapacityWithFreePlaces() {
+            Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 12, 0);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(12, 15, 0));
+        }
+
+        @Test
+        @DisplayName("full limited capacity reports the substitutes waiting")
+        void limitedCapacityWithSubstitutes() {
+            Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 17, 0);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(15, 15, 2));
+        }
+
+        @Test
+        @DisplayName("unlimited capacity reports all requests, no capacity and no substitutes")
+        void unlimitedCapacity() {
+            Event event = busEvent(Capacity.unlimited(), 4, 0);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, null, 0));
+        }
+
+        @Test
+        @DisplayName("excused members are not counted")
+        void excusedNotCounted() {
+            Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 3, 2);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(3, 15, 0));
+        }
+
+        @Test
+        @DisplayName("no requests reports zero")
+        void zeroRequests() {
+            Event event = busEvent(Capacity.unlimited(), 0, 0);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, null, 0));
         }
 
         @Test

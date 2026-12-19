@@ -160,8 +160,12 @@ public class EventController implements EventsApi {
             return null;
         }
         return SharedServicesSummaryDtoBuilder.builder()
-                .sharedTransport(summary.sharedTransportCount() != null
-                        ? new SharedServiceCountDto(summary.sharedTransportCount())
+                .sharedTransport(summary.sharedTransport() != null
+                        ? SharedServiceSummaryDtoBuilder.builder()
+                        .count(summary.sharedTransport().count())
+                        .capacity(summary.sharedTransport().capacity())
+                        .substitutesWaiting(summary.sharedTransport().substitutesWaiting())
+                        .build()
                         : null)
                 .sharedAccommodation(summary.sharedAccommodationCount() != null
                         ? new SharedServiceCountDto(summary.sharedAccommodationCount())

@@ -14,7 +14,15 @@ public record EventDetail(Event event, @Nullable SharedServicesSummary sharedSer
     /**
      * Each count is present only when its offer is enabled on the event.
      */
-    public record SharedServicesSummary(@Nullable Integer sharedTransportCount,
+    public record SharedServicesSummary(@Nullable ServiceSummary sharedTransport,
                                         @Nullable Integer sharedAccommodationCount) {
+    }
+
+    /**
+     * @param count              places taken; all non-excused requests when there is no capacity
+     * @param capacity           number of places; {@code null} when unlimited
+     * @param substitutesWaiting members waiting behind a full capacity; 0 without a capacity
+     */
+    public record ServiceSummary(int count, @Nullable Integer capacity, int substitutesWaiting) {
     }
 }
