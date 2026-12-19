@@ -16,6 +16,9 @@ public class OAuth2ClientProperties {
     private String localSecret = "local-dev-secret-please-change-nothing";
     private String localRedirectUris = "http://localhost:3000/auth/callback,http://localhost:3000/silent-renew.html";
 
+    private String grafanaSecret;
+    private String grafanaRedirectUris = "http://localhost:9030/login/generic_oauth,http://localhost:9031/login/generic_oauth";
+
     public String getId() {
         return id;
     }
@@ -86,5 +89,21 @@ public class OAuth2ClientProperties {
 
     public void setLocalRedirectUris(String localRedirectUris) {
         this.localRedirectUris = localRedirectUris;
+    }
+
+    public String getGrafanaSecret() {
+        return grafanaSecret;
+    }
+
+    public void setGrafanaSecret(String grafanaSecret) {
+        this.grafanaSecret = grafanaSecret;
+    }
+
+    public String getGrafanaRedirectUris() {
+        return grafanaRedirectUris;
+    }
+
+    public void setGrafanaRedirectUris(String grafanaRedirectUris) {
+        this.grafanaRedirectUris = grafanaRedirectUris;
     }
 }
