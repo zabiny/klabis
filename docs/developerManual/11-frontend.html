@@ -476,7 +476,7 @@ getEnumLabel('memberStatus', 'ACTIVE')                     // "Aktivní"</code><
     <dd><code>oidc-client-ts</code> wrapper. Authorization Code Grant + PKCE proti Klabis backendu
         (<code>https://localhost:8443</code> v devu, proxováno přes Vite). Konfigurace přes Vite env
         proměnné <code>VITE_OAUTH_CLIENT_ID</code>, <code>VITE_OAUTH_CLIENT_SECRET</code>,
-        <code>VITE_OAUTH_SCOPE</code>.</dd>
+        <code>VITE_OAUTH_SCOPE</code> (výchozí <code>openid profile FE</code>; scope <code>FE</code> backend při autorizaci rozšíří na všechny známé Klabis scopy).</dd>
 
     <dt>authorizedFetch (<code>src/api/authorizedFetch.ts</code>)</dt>
     <dd>Wrapper přes <code>fetch</code>, který automaticky přidává <code>Authorization: Bearer …</code>,

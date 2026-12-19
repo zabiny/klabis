@@ -69,8 +69,17 @@ import org.springframework.context.annotation.Configuration;
         flows = @OAuthFlows(authorizationCode = @OAuthFlow(authorizationUrl = "/oauth2/authorize", tokenUrl = "/oauth2/token", scopes = {
                 @OAuthScope(name = "openid", description = "authenticate"),
                 @OAuthScope(name = "profile", description = "display user profile information"),
+                @OAuthScope(name = "email", description = "display e-mail address"),
+                // Literal: the frontend scope is private to the authorization server and common must not depend on it
+                @OAuthScope(name = Authority.CALENDAR_SCOPE, description = "Calendar"),
                 @OAuthScope(name = Authority.MEMBERS_SCOPE, description = "Members"),
                 @OAuthScope(name = Authority.EVENTS_SCOPE, description = "Events"),
+                @OAuthScope(name = Authority.GROUPS_SCOPE, description = "Groups"),
+                @OAuthScope(name = Authority.TAGS_SCOPE, description = "Tags"),
+                @OAuthScope(name = Authority.FINANCE_SCOPE, description = "Finance"),
+                @OAuthScope(name = Authority.NOTIFICATIONS_SCOPE, description = "Notifications"),
+                @OAuthScope(name = Authority.SYNC_SCOPE, description = "Synchronization"),
+                @OAuthScope(name = Authority.SYSTEM_SCOPE, description = "System administration"),
         }))
 )
 public class OpenApiConfig {

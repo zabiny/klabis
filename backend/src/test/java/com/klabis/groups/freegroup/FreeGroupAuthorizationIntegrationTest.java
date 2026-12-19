@@ -1,5 +1,6 @@
 package com.klabis.groups.freegroup;
 
+import com.klabis.common.security.KlabisApiAudience;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.security.JwtKeysConfiguration;
@@ -35,6 +36,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.time.Instant;
+import java.util.List;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Set;
@@ -108,6 +110,7 @@ class FreeGroupAuthorizationIntegrationTest {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(issuer)
                 .subject(username)
+                .audience(List.of(KlabisApiAudience.API_AUDIENCE))
                 .claim("user_id", userId.uuid().toString())
                 .claim("member_id", registered.getId().uuid().toString())
                 .issuedAt(now)

@@ -125,7 +125,7 @@ class ApiChainSessionStabilityTest {
         return get("/oauth2/authorize")
                 .queryParam("response_type", "code")
                 .queryParam("client_id", CLIENT_ID)
-                .queryParam("scope", "openid")
+                .queryParam("scope", "openid FE")
                 .queryParam("redirect_uri", REDIRECT_URI)
                 .queryParam("state", "state")
                 .queryParam("code_challenge", CODE_CHALLENGE)

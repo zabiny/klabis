@@ -92,7 +92,7 @@ OAuth2 client configured in `src/api/klabisUserManager.ts`:
 |---|---|---|
 | `VITE_OAUTH_CLIENT_ID` | `klabis-web` | `klabis-web-local` |
 | `VITE_OAUTH_CLIENT_SECRET` | _(empty — public client)_ | `local-dev-secret-please-change-nothing` |
-| `VITE_OAUTH_SCOPE` | `openid profile MEMBERS EVENTS` | `openid profile MEMBERS EVENTS` |
+| `VITE_OAUTH_SCOPE` | `openid profile FE` | `openid profile FE` |
 
 **Local development:** Copy `frontend/.env.development.local.example` to `frontend/.env.development.local` (gitignored via `*.local`). `runLocalEnvironment.sh` does this automatically on first run.
 

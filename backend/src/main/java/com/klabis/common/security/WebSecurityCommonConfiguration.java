@@ -2,6 +2,7 @@ package com.klabis.common.security;
 
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +16,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -77,6 +79,7 @@ public class WebSecurityCommonConfiguration implements WebMvcConfigurer {
             AccessDeniedHandler accessDeniedHandler,
             CorsConfigurationSource corsConfigurationSource,
             Converter<Jwt, JwtAuthenticationToken> jwtAuthenticationConverter,
+            @Qualifier("apiJwtDecoder") JwtDecoder apiJwtDecoder,
             AccountStatusValidationFilter accountStatusValidationFilter,
             ObjectProvider<ResourceServerCustomizer> resourceServerCustomizers) throws Exception {
 
@@ -92,7 +95,7 @@ public class WebSecurityCommonConfiguration implements WebMvcConfigurer {
                         .requestMatchers("/api/**").authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+                        .jwt(jwt -> jwt.decoder(apiJwtDecoder).jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
                 )
