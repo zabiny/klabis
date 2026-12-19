@@ -4,7 +4,7 @@ Builds on `auta-01-transport-modes-bus` (must be implemented first). Each group 
 
 ## 1. Transport modes "Sdílená" and "Kombinovaná"
 
-- [ ] 1.1 Domain: `TransportMode` gains `CARPOOL` and `COMBINED`; `TransportOffer.allowsCars()`; `BusCapacity` allowed for `CLUB_BUS` and `COMBINED`, refused for `CARPOOL`; in `COMBINED` without cars the bus order behaves as in `CLUB_BUS`; verify with `EventTransport`/`EventTest` scenarios for choosing each mode and the capacity rules
+- [ ] 1.1 Domain: `TransportMode` gains `CARPOOL` and `COMBINED`; `TransportOffer.allowsCars()`; the bus `Capacity` allowed for `CLUB_BUS` and `COMBINED`, refused for `CARPOOL`; in `COMBINED` without cars the bus order behaves as in `CLUB_BUS`; verify with `EventTransport`/`EventTest` scenarios for choosing each mode and the capacity rules
 - [ ] 1.2 API spec and persistence: `transportMode` enum values in event DTOs and requests, `V001` accepts them; verify with `EventControllerTest` create/update for both modes and the capacity refusal in `CARPOOL`
 - [ ] 1.3 Frontend: "Sdílená" and "Kombinovaná" in the "Doprava" select of the event form and inline edit; capacity fields shown for "Společná" and "Kombinovaná" only; verify with Vitest tests of the event form
 

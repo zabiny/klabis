@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` (Why, Decisions) and the delta specs (`event-carpooling`, `events`, `event-registrations`). This change builds on `auta-01-transport-modes-bus` and assumes its design: `TransportOffer` / `BusCapacity` on `Event`, `TransportRequest` on `EventRegistration`, and the derived `TransportSeating`.
+See `proposal.md` (Why, Decisions) and the delta specs (`event-carpooling`, `events`, `event-registrations`). This change builds on `auta-01-transport-modes-bus` and assumes its design: `TransportOffer` with the bus `Capacity` on `Event`, `TransportRequest` on `EventRegistration`, and the derived `TransportSeating`.
 
 Constraints from the current code:
 
@@ -94,7 +94,7 @@ classDiagram
   }
   class TransportOffer {
     TransportMode mode
-    BusCapacity capacity
+    Capacity busCapacity
     allowsCars() boolean
   }
   class Car {
@@ -128,7 +128,7 @@ classDiagram
 | Element | Change | Description |
 |---|---|---|
 | `EventTransport` | changed | Introduced by `auta-01`; gains the cars and the car seating rules. |
-| `TransportOffer` | changed | `allowsCars()` for `CARPOOL`/`COMBINED`; `BusCapacity` allowed for `CLUB_BUS`/`COMBINED`. |
+| `TransportOffer` | changed | `allowsCars()` for `CARPOOL`/`COMBINED`; the bus `Capacity` allowed for `CLUB_BUS`/`COMBINED`. |
 | `TransportMode` | changed | Adds `CARPOOL` ("Sdílená") and `COMBINED` ("Kombinovaná"). |
 | `Car`, `CarId`, `CarSeats` | added | Car entity; `CarSeats` ≥ 1 and never below the passengers seated. |
 | `TransportSeating` | changed | Takes cars into account: car passengers leave the bus order; adds `IN_CAR` to `TransportStatus` (from `auta-01`) and the totals (seats, taken, free, missing, substitutes waiting); the frontend words the statuses per mode. |

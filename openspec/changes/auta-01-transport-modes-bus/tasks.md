@@ -14,14 +14,14 @@ Each group is an end-to-end slice (domain → persistence → API spec → front
 
 ## 2. Bus capacity and substitutes on an event
 
-- [ ] 2.1 Domain: `BusCapacity(seats ≥ 1, substitutes ≥ 0 or absent)` inside `TransportOffer`, allowed only for `CLUB_BUS`, dropped when the mode changes away; verify with `EventTest` for valid values, invalid values (0, negative) and mode change
+- [ ] 2.1 Domain: generic `Capacity(places ≥ 1, substitutes ≥ 0 or absent)` as the bus capacity inside `TransportOffer`, allowed only for `CLUB_BUS`, dropped when the mode changes away; verify with `EventTest` for valid values, invalid values (0, negative) and mode change
 - [ ] 2.2 Persistence: `bus_capacity`, `bus_substitutes` columns in `V001` and memento; verify with `EventJdbcRepositoryTest` round-trip including absent values
 - [ ] 2.3 API spec: `busCapacity`, `busSubstitutes` on `EventDto`, `CreateEventRequest` and `UpdateEventRequest` (`x-klabis-nullable`, absent = unchanged, null = unlimited); validation messages in Czech; verify with `EventControllerTest` for set, clear and invalid input
 - [ ] 2.4 Frontend: capacity and substitutes inputs shown only when "Společná" is selected (create form and inline edit), values shown on the event detail; verify with Vitest tests of the conditional fields
 
 ## 3. Seat status of members who want transport
 
-- [ ] 3.1 Domain: `TransportStatus` and `TransportSeating` derived by `EventTransport.seating(registrations)` (exposed as `Event.transportSeating()`) — order by request time (ties: registration time, then id), excused skipped, `BUS_SEAT` / `BUS_SUBSTITUTE` / `NOT_SEATED`, everybody `BUS_SEAT` without capacity; remove `Event.sharedTransportCount()`; verify with `TransportSeatingTest`/`EventTest` covering every spec scenario of "Seat Status Of Members Who Want Shared Transport", "Seat Status Is Recalculated On Every Change" and "Event Without Capacity Gives Everybody A Seat"
+- [ ] 3.1 Domain: generic `CapacityAllocation` (order by request time → `PLACE` / `SUBSTITUTE` / `NONE`) and `TransportStatus` / `TransportSeating` derived by `EventTransport.seating(registrations)` (exposed as `Event.transportSeating()`) delegating the bus order to it — order by request time (ties: registration time, then id), excused skipped, `BUS_SEAT` / `BUS_SUBSTITUTE` / `NOT_SEATED`, everybody `BUS_SEAT` without capacity; remove `Event.sharedTransportCount()`; verify with `TransportSeatingTest`/`EventTest` covering every spec scenario of "Seat Status Of Members Who Want Shared Transport", "Seat Status Is Recalculated On Every Change" and "Event Without Capacity Gives Everybody A Seat"
 - [ ] 3.2 API spec: `transportSeatStatus` on `RegistrationDto`, `RegistrationSummaryDto` and `RegistrationManagementRegistrationDto`, present only for `CLUB_BUS` with capacity and a transport request; verify with `EventRegistrationControllerTest` for status values and absence without capacity
 - [ ] 3.3 Frontend: seat status label ("má místo", "náhradník", "již není kapacita pro dopravu") next to the transport choice on the registration detail, in the registrations list and in the "Správa přihlášek" table; verify with Vitest tests of these components
 

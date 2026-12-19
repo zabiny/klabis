@@ -55,9 +55,10 @@ Pros: smallest diff. Cons: two parallel fields on the registration that must sta
 #### Variant b) Optimal, with refactoring (chosen)
 
 - `Event`: everything about transport moves into a new entity `EventTransport` inside the `Event` aggregate; `Event` keeps the registrations and delegates transport commands and queries to it. This is the part `auta-02-carpooling` extends with cars, so `Event` does not grow further.
-- `EventTransport`: the flag is replaced by one value object `TransportOffer(mode, BusCapacity capacity)`. `BusCapacity(seats, substitutes)` is optional and exists only for `CLUB_BUS`; its constructor enforces seats ≥ 1 and substitutes ≥ 0 or absent (= unlimited). `TransportOffer.none()` is the default.
+- `EventTransport`: the flag is replaced by one value object `TransportOffer(mode, Capacity busCapacity)`. `Capacity(places, substitutes)` is a generic value object (reused for accommodation by `auta-03`), optional and here allowed only for `CLUB_BUS`; its constructor enforces places ≥ 1 and substitutes ≥ 0 or absent (= unlimited). `TransportOffer.none()` is the default.
 - `EventRegistration`: `boolean wantsSharedTransport` is replaced by an optional value object `TransportRequest(requestedAt)`. "Wants transport" = request present, so the two cannot disagree.
 - `TransportSeating` value object, derived by `EventTransport.seating(registrations)` (exposed as `Event.transportSeating()`): the transport order with a seat status per registration, and the counts (seats taken, substitutes waiting). Every reader uses it, nothing else orders or counts transport requests. `sharedTransportCount()` is removed.
+- `CapacityAllocation` value object: the generic rule "order requests by request time → `PLACE`, `SUBSTITUTE` or `NONE` against a `Capacity`", with places taken and substitutes waiting. `TransportSeating` delegates the bus ordering to it and maps the result to `TransportStatus`; `auta-03` reuses it for accommodation.
 
 ```mermaid
 classDiagram
@@ -72,12 +73,12 @@ classDiagram
   }
   class TransportOffer {
     TransportMode mode
-    BusCapacity capacity
+    Capacity busCapacity
     none()$ TransportOffer
     offersTransport() boolean
   }
-  class BusCapacity {
-    int seats
+  class Capacity {
+    int places
     Integer substitutes
   }
   class EventRegistration {
@@ -91,7 +92,12 @@ classDiagram
     statusOf(registrationId) TransportStatus
     seatsTaken() int
     substitutesWaiting() int
-    capacity() BusCapacity
+    capacity() Capacity
+  }
+  class CapacityAllocation {
+    statusOf(registrationId) AllocationStatus
+    placesTaken() int
+    substitutesWaiting() int
   }
   class TransportMode { <<enumeration>> NONE CLUB_BUS }
   class TransportStatus { <<enumeration>> BUS_SEAT BUS_SUBSTITUTE NOT_SEATED }
@@ -99,16 +105,18 @@ classDiagram
   Event "1" *-- "1" EventTransport
   EventTransport *-- TransportOffer
   TransportOffer --> TransportMode
-  TransportOffer *-- "0..1" BusCapacity
+  TransportOffer *-- "0..1" Capacity
   EventRegistration *-- "0..1" TransportRequest
   EventTransport ..> TransportSeating : derives
   TransportSeating --> TransportStatus
+  TransportSeating ..> CapacityAllocation : bus order
 ```
 
 | Element | Change | Description |
 |---|---|---|
 | `TransportMode` | added | `NONE`, `CLUB_BUS`. `auta-02` adds `CARPOOL`, `COMBINED`. |
-| `BusCapacity` | added | Seats (≥ 1) and optional substitutes (≥ 0, absent = unlimited). Absent capacity = unlimited seats. |
+| `Capacity` | added | Generic: places (≥ 1) and optional substitutes (≥ 0, absent = unlimited). Absent capacity = unlimited places. Used as the bus capacity here, for accommodation in `auta-03`. |
+| `CapacityAllocation`, `AllocationStatus` | added | Generic ordering rule (`PLACE`, `SUBSTITUTE`, `NONE`); `TransportSeating` delegates the bus order to it. |
 | `EventTransport` | added | Entity inside `Event` owning the transport offer and deriving `TransportSeating`; persisted with the event's own row (no separate table in this change). |
 | `TransportOffer` | added | Mode + optional capacity; capacity only allowed for `CLUB_BUS`. Replaces `Event.sharedTransportEnabled`. |
 | `TransportRequest` | added | Time the member asked for transport. Replaces `EventRegistration.wantsSharedTransport`. |
