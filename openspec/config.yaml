@@ -34,15 +34,14 @@ rules:
 
   tasks:
     - "Organize tasks into small functional incrememts/iterations using end-2-end vertical slices. Don't use splits by horizontal slices (layers)"
-    - "Follow Red-Green-Refactor TDD: write failing test, implement, refactor"
-    - "Aim for >80% tests coverage coverage, 100% for domain logic"
+    - "Tasks should follow Red-Green-Refactor TDD process: task to write failing test, task to implement"
     - "If tasks are created from github issue, add task to add label 'BackendCompleted' to that issue. This label should be added before opening PR"
 
   design:
     - "Use Mermaid diagrams in design.md to visualize concepts if applicable"
     - "Use ubiquitous language (UserId, EmailAddress) not Java patterns (record, factory method)"
     - "Add chapter with glossary of newly introduced domain terms"
-    - "If proposal involves changes in the domain, add decision point about domain changes to the design document. Consider two options for domain changes: a) version with minimal changes in existing domain and b) optimal domain version including refactorings of existing domain. Present both options to user (in draft of design.md) and let him decide which option to continue with. Chapter then shall contain class diagram (mermaid) of chosen domain model variant with table describing elements and specification of what is added/changed/removed."
+    - "If proposal involves changes in the domain, suggest 2-3 options for domain changes to user before drafting actual design.md document. At least these two options should be included: a) version with minimal changes in existing domain and b) optimal domain version including refactorings of existing domain. Present both options to user (before design.md is created) and let him decide which option to continue with. Design document then shall contain chosen domain model variant with table describing elements and specification of what is added/changed/removed."
     - "if proposed changes are affecting REST API from the backend, add chapter in design document with new format of the API - endpoints, parameters, request body, response body, HAL link names, HAL+FORMS affordance names" 
 
   proposal:
@@ -56,5 +55,6 @@ operations:
       - "Implement by task groups as planned in tasks.md (one group = one iteration), not task by task. Before starting, create a TODO plan covering all remaining groups."
       - "Per iteration: (1) delegate the group's tasks to a subagent, telling it to read design.md and the related specs; (2) run the tests and, if anything fails, resume the SAME subagent to fix it; (3) mark completed tasks in tasks.md; (4) commit to git only after all tests compile and pass."
       - "Fix failing tests iteratively, at most 5 per subagent request. Never hand broken tests to a new subagent instance - resume the one that implemented the change."
-      - "After all iterations are completed: run the simplify skill over all commits of this change, have subagents fix medium and higher findings, run the full test suite, commit the fixes, archive implemented proposal, commit and open PR"
-      - "Never implement work unrelated to the current change - suggest a new proposal instead."
+      - "After all iterations are completed: run the simplify skill over all commits of this change, have subagents fix medium and higher findings, commit the fixes, archive implemented proposal, commit and open PR"
+      - "Don't implement work unrelated to the current change - suggest a new proposal instead."
+      - "Aim for >80% tests coverage coverage, 100% for domain logic"
