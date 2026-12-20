@@ -468,6 +468,9 @@ export type SharedServiceStatus = Pick<components['schemas']['SharedServiceSumma
 
 function sharedServiceStatus(title: string, {count, interested, free, missing = 0}: SharedServiceStatus): string {
     const interestedText = `${interested} ${interested === 1 ? 'zájemce' : 'zájemců'}`;
+    if (interested === 0) {
+        return `✔ ${title}: zatím nikdo nemá zájem`;
+    }
     if (free == null) {
         return `✔ ${title}: zajištěno všech ${interestedText} (bez omezení)`;
     }

@@ -2098,9 +2098,9 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("should include unregisterFromEvent affordance when ACTIVE and user is registered")
+        @DisplayName("should not include registration edit and unregister templates on detail when user is registered")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
-        void shouldIncludeUnregisterAffordanceWhenUserIsRegistered() throws Exception {
+        void shouldNotIncludeEditAndUnregisterTemplatesWhenUserIsRegistered() throws Exception {
             UUID eventId = UUID.randomUUID();
             MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
             Event activeEvent = spy(EventTestDataBuilder.anEvent()
@@ -2120,9 +2120,8 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent.method").value("DELETE"))
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent.target",
-                            containsString("/registrations/00000000-0000-0000-0000-000000000001")))
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist())
+                    .andExpect(jsonPath("$._templates.editRegistration").doesNotExist())
                     .andExpect(jsonPath("$._templates.registerForEvent").doesNotExist());
         }
         @Test

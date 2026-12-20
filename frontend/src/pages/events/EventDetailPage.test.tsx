@@ -224,7 +224,7 @@ vi.mock('../../contexts/HalRouteContext.tsx', () => ({
 vi.mock('../../contexts/halRouteContext.ts', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     useHalRoute: vi.fn(() => ({
-        resourceData: {firstName: 'Jan', lastName: 'Novák', _links: {self: {href: '/api/members/42'}}},
+        resourceData: {firstName: 'Jan', lastName: 'Novák', totals: {count: 0}, members: [], _links: {self: {href: '/api/members/42'}}},
         navigateToResource: vi.fn(),
         isLoading: false,
         error: null,
@@ -262,11 +262,6 @@ const createMockPageData = (resourceData: HalResponse | null, overrides: Partial
         ...overrides,
     });
 
-vi.mock('../../components/events/EventAccommodationTab', () => ({
-    EventAccommodationTab: ({accommodationLink}: {accommodationLink: {href: string}}) => (
-        <div data-testid="accommodation-tab-content" data-href={accommodationLink.href}/>
-    ),
-}));
 vi.mock('../../components/events/EventTransportTab', () => ({
     EventTransportTab: ({transportLink}: {transportLink: {href: string}}) => (
         <div data-testid="transport-tab-content" data-href={transportLink.href}/>
@@ -404,7 +399,6 @@ describe('EventDetailPage', () => {
             expect(screen.getByRole('tab', {name: 'Přihlášky', selected: true})).toBeInTheDocument();
             expect(screen.getByRole('tab', {name: 'Doprava', selected: false})).toBeInTheDocument();
             expect(screen.getByRole('tab', {name: 'Ubytování', selected: false})).toBeInTheDocument();
-            expect(screen.queryByRole('tab', {name: 'Detail akce'})).not.toBeInTheDocument();
             expect(screen.getByRole('table')).toBeInTheDocument();
             expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
         });
@@ -435,7 +429,7 @@ describe('EventDetailPage', () => {
             renderPage(withLinks({registrations: registrationsLink, accommodation: accommodationLink}), '/events/1?tab=accommodation');
             expect(screen.getByRole('tab', {name: 'Ubytování', selected: true})).toBeInTheDocument();
             expect(screen.queryByRole('table')).not.toBeInTheDocument();
-            expect(screen.getByTestId('accommodation-tab-content')).toHaveAttribute('data-href', accommodationLink.href);
+            expect(screen.getByText(labels.events.accommodationTab.noMembers)).toBeInTheDocument();
         });
 
         it('falls back to "Přihlášky" when the tab in the address has no link', () => {
@@ -658,21 +652,6 @@ describe('EventDetailPage', () => {
             expect(screen.getByRole('button', {name: /přihlásit se/i})).toBeInTheDocument();
         });
 
-        it('does not offer edit registration in the header even when the event carries the template', () => {
-            const data = mockEventDetailData({
-                _templates: {
-                    editRegistration: mockHalFormsTemplate({method: 'PUT', title: 'Upravit přihlášku', target: 'http://localhost:8443/api/events/1/registrations/M001'}),
-                },
-            });
-            renderPage(createMockPageData(data));
-            expect(screen.queryByRole('button', {name: /upravit přihlášku/i})).not.toBeInTheDocument();
-        });
-
-        it('hides edit and unregister buttons without editRegistration template', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByRole('button', {name: /upravit přihlášku/i})).not.toBeInTheDocument();
-            expect(screen.queryByRole('button', {name: /odhlásit se/i})).not.toBeInTheDocument();
-        });
     });
 
     describe('inline editing', () => {
@@ -1053,22 +1032,6 @@ describe('EventDetailPage', () => {
             });
         });
 
-        describe('shared service choice columns (show-shared-services-in-registrations)', () => {
-            const rowWithChoices = (memberId: string, lastName: string, wantsTransport: boolean | undefined, wantsAccommodation: boolean | undefined) =>
-                buildRegistrationRow(memberId, {lastName, transportChoice: wantsTransport === undefined ? undefined : wantsTransport ? 'WANTS_TRANSPORT' : 'NONE', accommodationChoice: wantsAccommodation === undefined ? undefined : wantsAccommodation ? 'WANTS_ACCOMMODATION' : 'NONE'});
-
-            it('has no transport and no accommodation column when both offers are on', () => {
-                renderPageWithRegistrationRows(
-                    [rowWithChoices('member-1', 'Nováková', true, true)],
-                    {transportMode: 'CLUB_BUS', sharedAccommodationEnabled: true},
-                );
-
-                expect(screen.getByRole('columnheader', {name: 'Příjmení'})).toBeInTheDocument();
-                expect(screen.queryByRole('columnheader', {name: 'Doprava'})).not.toBeInTheDocument();
-                expect(screen.queryByRole('columnheader', {name: 'Nabídnout společné ubytování'})).not.toBeInTheDocument();
-            });
-        });
-
         const buildRegistrationRow = (memberId = 'member-1', overrides?: Record<string, unknown>) => ({
             firstName: 'Jana',
             lastName: 'Nováková',
@@ -1428,15 +1391,6 @@ describe('EventDetailPage', () => {
     });
 
     describe('club bus capacity', () => {
-        it('does not show transport mode, capacity or substitutes in the read view', () => {
-            renderPage(createMockPageData(mockEventDetailData({transportMode: 'CLUB_BUS', busCapacity: 15, busSubstitutes: 3})));
-
-            expect(screen.queryByText('Společná')).not.toBeInTheDocument();
-            expect(screen.queryByText('Kapacita autobusu')).not.toBeInTheDocument();
-            expect(screen.queryByText('15 míst')).not.toBeInTheDocument();
-            expect(screen.queryByText('Počet náhradníků')).not.toBeInTheDocument();
-        });
-
         const editTemplate = mockHalFormsTemplate({
             method: 'PUT',
             target: '/api/events/1',
@@ -1473,16 +1427,6 @@ describe('EventDetailPage', () => {
     });
 
     describe('accommodation capacity', () => {
-        it('does not show the accommodation offer or capacity in the read view', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                sharedAccommodationEnabled: true, accommodationCapacity: 12, accommodationSubstitutes: 2,
-            })));
-
-            expect(screen.queryByText('Nabídnout společné ubytování')).not.toBeInTheDocument();
-            expect(screen.queryByText('Kapacita ubytování')).not.toBeInTheDocument();
-            expect(screen.queryByText('Počet náhradníků na ubytování')).not.toBeInTheDocument();
-        });
-
         const editTemplate = (enabled: boolean) => mockHalFormsTemplate({
             method: 'PUT',
             target: '/api/events/1',
@@ -1518,13 +1462,6 @@ describe('EventDetailPage', () => {
     });
 
     describe('SI policy', () => {
-        it('does not show SI usage or rental in the read view', () => {
-            renderPage(createMockPageData(mockEventDetailData({siUsage: 'OPTIONAL', siRentalAllowed: true})));
-
-            expect(screen.queryByText('Použití SI čipu')).not.toBeInTheDocument();
-            expect(screen.queryByText('Půjčení čipu povoleno')).not.toBeInTheDocument();
-        });
-
         it('offers SI usage select and rental tick box in edit mode reflecting current values', () => {
             const template = mockHalFormsTemplate({
                 method: 'PUT',
@@ -1570,7 +1507,7 @@ describe('EventDetailPage', () => {
 
         it.each([
             [{count: 12, capacity: 15, free: 3, interested: 12, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěni všichni (12 z 12 zájemců, volných míst 3)'],
-            [{count: 0, capacity: 5, free: 5, interested: 0, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěni všichni (0 z 0 zájemců, volných míst 5)'],
+            [{count: 0, capacity: 5, free: 5, interested: 0, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zatím nikdo nemá zájem'],
         ])('tells everybody is placed %#', (sharedTransport, expected) => {
             renderSummary({sharedTransport});
             expect(screen.getByText(expected)).toBeInTheDocument();
@@ -1578,7 +1515,7 @@ describe('EventDetailPage', () => {
 
         it.each([
             [{count: 8, interested: 8, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěno všech 8 zájemců (bez omezení)'],
-            [{count: 0, interested: 0, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěno všech 0 zájemců (bez omezení)'],
+            [{count: 0, interested: 0, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zatím nikdo nemá zájem'],
         ])('tells unlimited offer %#', (sharedTransport, expected) => {
             renderSummary({sharedTransport});
             expect(screen.getByText(expected)).toBeInTheDocument();

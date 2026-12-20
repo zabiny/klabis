@@ -692,12 +692,6 @@ paths:
             registerForEvent:
               operation: registerForEvent
               description: Present when the event is ACTIVE with open registrations and the caller is not yet registered
-            editRegistration:
-              operation: editRegistration
-              description: Present when the event is ACTIVE with open registrations and the caller is registered
-            unregisterFromEvent:
-              operation: unregisterFromEvent
-              description: Present when the event is ACTIVE with open registrations and the caller is registered
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
