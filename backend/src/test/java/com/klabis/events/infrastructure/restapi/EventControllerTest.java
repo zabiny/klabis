@@ -2599,6 +2599,17 @@ class EventControllerTest {
         }
 
         @Test
+        @DisplayName("zero seats offered render capacity 0 (carpool before any car)")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersZeroCapacity() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, 0, 0), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").value(0));
+        }
+
+        @Test
         @DisplayName("view without a summary renders no sharedServicesSummary")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void omitsSummaryWhenViewHasNone() throws Exception {

@@ -42,9 +42,9 @@ Builds on `auta-01-transport-modes-bus` (must be implemented first). Each group 
 
 ## 7. Count summary and transport list with cars
 
-- [ ] 7.1 Backend: `SharedServiceSummaryDto` built from the `TransportSeating` totals in all modes with transport (car seats and passengers included, "0 z 0" before any car); verify with `EventManagementServiceTest`/`EventControllerTest` for the "Sdílená" and "Kombinovaná" scenarios of the count summary
-- [ ] 7.2 Backend: transport list rows with `group` (`CAR`, `BUS`, `NOT_SEATED`), `driverName` and `substitute`, drivers listed in their car, `count` = drivers + car passengers + bus seats, names and phones from `UserContacts`; CSV column naming the car (driver) or the bus; verify with `TransportListServiceTest` and the controller CSV test
-- [ ] 7.3 Frontend: count summary line in modes with cars and the grouped transport list page; verify with Vitest tests of the summary and `TransportListPage`
+- [x] 7.1 Backend: `SharedServiceSummaryDto` built from the `TransportSeating` totals in all modes with transport (car seats and passengers included, "0 z 0" before any car); verify with `EventManagementServiceTest`/`EventControllerTest` for the "Sdílená" and "Kombinovaná" scenarios of the count summary
+- [x] 7.2 Backend: transport list rows with `group` (`CAR`, `BUS`, `NOT_SEATED`), `driverName` and `substitute`, drivers listed in their car, `count` = drivers + car passengers + bus seats, names and phones from `UserContacts`; CSV column naming the car (driver) or the bus; verify with `TransportListServiceTest` and the controller CSV test
+- [x] 7.3 Frontend: count summary line in modes with cars and the grouped transport list page; verify with Vitest tests of the summary and `TransportListPage`
 
 ## 8. Integration checks
 

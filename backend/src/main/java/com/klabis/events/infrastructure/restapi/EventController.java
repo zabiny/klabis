@@ -441,6 +441,8 @@ public class EventController implements EventsApi {
                                 .lastName(row.lastName())
                                 .telephone(row.telephone())
                                 .substitute(row.substitute())
+                                .group(TransportListGroup.valueOf(row.group().name()))
+                                .driverName(row.driverName())
                                 .build())
                         .toList())
                 .build();
@@ -705,7 +707,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         if (canOverviewRegistrations) {
             klabisLinkTo(methodOn(EventsApi.class).getRegisteredList(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("registeredList")));
-            if (event.getTransportOffer().hasBus()) {
+            if (event.getTransportOffer().offersTransport()) {
                 klabisLinkTo(methodOn(EventsApi.class).getTransportList(eventId))
                         .ifPresent(link -> dtoModel.add(link.withRel("transportList")));
             }

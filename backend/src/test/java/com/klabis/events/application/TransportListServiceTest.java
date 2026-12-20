@@ -10,7 +10,12 @@ import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.SiCardNumber;
-import com.klabis.members.MemberDto;
+import com.klabis.common.users.UserId;
+import com.klabis.events.domain.Car;
+import com.klabis.events.domain.CarId;
+import com.klabis.events.domain.CarSeats;
+import com.klabis.members.application.UserContact;
+import com.klabis.members.application.UserContacts;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +27,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -45,15 +49,18 @@ class TransportListServiceTest {
     @Mock
     private Members members;
 
+    @Mock
+    private UserContacts userContacts;
+
     private TransportListPort service;
 
     @BeforeEach
     void setUp() {
-        service = new TransportListService(eventManagement, members);
+        service = new TransportListService(eventManagement, members, userContacts);
     }
 
-    private static MemberDto member(MemberId id, String firstName, String lastName) {
-        return new MemberDto(id.value(), firstName, lastName, null, null, LocalDateTime.now(), null);
+    private static UserContact contact(MemberId id, String firstName, String lastName) {
+        return new UserContact(id.toUserId(), firstName, lastName, null, null);
     }
 
     private static final Instant T0 = Instant.parse("2026-01-01T10:00:00Z");
@@ -64,11 +71,11 @@ class TransportListServiceTest {
     private final MemberId petr = new MemberId(UUID.randomUUID());
 
     private void stubMembers() {
-        when(members.findByIds(any())).thenReturn(Map.of(
-                karel, member(karel, "Karel", "Zeman"),
-                jan, member(jan, "Jan", "Adam"),
-                eva, member(eva, "Eva", "Nová"),
-                petr, member(petr, "Petr", "Dlouhý")));
+        when(userContacts.resolve(any())).thenReturn(List.of(
+                contact(karel, "Karel", "Zeman"),
+                contact(jan, "Jan", "Adam"),
+                contact(eva, "Eva", "Nová"),
+                contact(petr, "Petr", "Dlouhý")));
         when(members.findEffectiveTelephonesByIds(any())).thenReturn(Map.of(
                 karel, "+420111222333",
                 jan, "+420777888999"));
@@ -100,8 +107,8 @@ class TransportListServiceTest {
         assertThat(result.eventName()).isEqualTo("Camp");
         assertThat(result.count()).isEqualTo(2);
         assertThat(result.rows()).containsExactly(
-                new TransportList.Row("Jan", "Adam", "+420777888999", false),
-                new TransportList.Row("Karel", "Zeman", "+420111222333", false));
+                new TransportList.Row("Jan", "Adam", "+420777888999", false, TransportList.Group.BUS, null),
+                new TransportList.Row("Karel", "Zeman", "+420111222333", false, TransportList.Group.BUS, null));
     }
 
     @Test
@@ -118,9 +125,9 @@ class TransportListServiceTest {
 
         assertThat(result.count()).isEqualTo(2);
         assertThat(result.rows()).containsExactly(
-                new TransportList.Row("Karel", "Zeman", "+420111222333", false),
-                new TransportList.Row("Jan", "Adam", "+420777888999", false),
-                new TransportList.Row("Petr", "Dlouhý", null, true));
+                new TransportList.Row("Karel", "Zeman", "+420111222333", false, TransportList.Group.BUS, null),
+                new TransportList.Row("Jan", "Adam", "+420777888999", false, TransportList.Group.BUS, null),
+                new TransportList.Row("Petr", "Dlouhý", null, true, TransportList.Group.BUS, null));
     }
 
     @Test
@@ -133,7 +140,7 @@ class TransportListServiceTest {
 
         TransportList result = service.getTransportList(event.getId());
 
-        assertThat(result.rows()).containsExactly(new TransportList.Row("Jan", "Adam", "+420777888999", false));
+        assertThat(result.rows()).containsExactly(new TransportList.Row("Jan", "Adam", "+420777888999", false, TransportList.Group.BUS, null));
     }
 
     @Test
@@ -145,11 +152,11 @@ class TransportListServiceTest {
                 .addRegistration(aRegistrationWithSharedServices(id, SiCardNumber.of("1111"), true, false))
                 .buildPublished();
         when(eventManagement.getEvent(event.getId(), false)).thenReturn(event);
-        when(members.findByIds(any())).thenReturn(Map.of(id, member(id, "Jan", "Adam")));
+        when(userContacts.resolve(any())).thenReturn(List.of(contact(id, "Jan", "Adam")));
         when(members.findEffectiveTelephonesByIds(any())).thenReturn(Map.of());
 
         assertThat(service.getTransportList(event.getId()).rows())
-                .containsExactly(new TransportList.Row("Jan", "Adam", null, false));
+                .containsExactly(new TransportList.Row("Jan", "Adam", null, false, TransportList.Group.BUS, null));
     }
 
     @Test
@@ -160,6 +167,90 @@ class TransportListServiceTest {
 
         assertThatThrownBy(() -> service.getTransportList(event.getId()))
                 .isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(members);
+        verifyNoInteractions(members, userContacts);
+    }
+
+    private final UserId driverUser = UserId.newId();
+
+    private Event carEvent(TransportOffer offer, Car car, EventRegistration... registrations) {
+        Event event = EventTestDataBuilder.anEvent()
+                .withName("Camp")
+                .withTransportOffer(offer)
+                .withCars(car == null ? List.of() : List.of(car))
+                .addRegistrations(List.of(registrations))
+                .buildPublished();
+        when(eventManagement.getEvent(event.getId(), false)).thenReturn(event);
+        return event;
+    }
+
+    @Test
+    @DisplayName("groups rows by car (driver first, then passengers), bus seats, bus substitutes and not seated members")
+    void groupedByCarsAndBus() {
+        Car car = new Car(CarId.newId(), driverUser, new CarSeats(2), null);
+        Event event = carEvent(TransportOffer.of(TransportMode.COMBINED, Capacity.limited(1, Substitutes.limited(1))), car,
+                aRegistrationRequestingTransport(petr, T0),
+                EventTestDataBuilder.aRegistrationSeatedInCar(karel, T0.plusSeconds(10), car.id()),
+                aRegistrationRequestingTransport(jan, T0.plusSeconds(20)),
+                aRegistrationRequestingTransport(eva, T0.plusSeconds(30)));
+        when(userContacts.resolve(any())).thenReturn(List.of(
+                new UserContact(driverUser, "Pavel", "Novák", null, "+420555000111"),
+                contact(karel, "Karel", "Zeman"),
+                contact(jan, "Jan", "Adam"),
+                contact(eva, "Eva", "Nová"),
+                contact(petr, "Petr", "Dlouhý")));
+        when(members.findEffectiveTelephonesByIds(any())).thenReturn(Map.of(karel, "+420111222333"));
+
+        TransportList result = service.getTransportList(event.getId());
+
+        assertThat(result.rows()).containsExactly(
+                new TransportList.Row("Pavel", "Novák", "+420555000111", false, TransportList.Group.CAR, "Pavel Novák"),
+                new TransportList.Row("Karel", "Zeman", "+420111222333", false, TransportList.Group.CAR, "Pavel Novák"),
+                new TransportList.Row("Petr", "Dlouhý", null, false, TransportList.Group.BUS, null),
+                new TransportList.Row("Jan", "Adam", null, true, TransportList.Group.BUS, null),
+                new TransportList.Row("Eva", "Nová", null, false, TransportList.Group.NOT_SEATED, null));
+        assertThat(result.count()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("lists a driver who is not registered, and counts the driver as a person with a place")
+    void driverWithoutRegistration() {
+        Car car = new Car(CarId.newId(), driverUser, new CarSeats(2), null);
+        Event event = carEvent(TransportOffer.of(TransportMode.CARPOOL), car,
+                EventTestDataBuilder.aRegistrationSeatedInCar(karel, T0, car.id()));
+        when(userContacts.resolve(any())).thenReturn(List.of(
+                new UserContact(driverUser, "Pavel", "Novák", null, "+420555000111"),
+                contact(karel, "Karel", "Zeman")));
+        when(members.findEffectiveTelephonesByIds(any())).thenReturn(Map.of());
+
+        TransportList result = service.getTransportList(event.getId());
+
+        assertThat(result.count()).isEqualTo(2);
+        assertThat(result.rows()).extracting(TransportList.Row::lastName).containsExactly("Novák", "Zeman");
+    }
+
+    @Test
+    @DisplayName("in the carpool mode a member sitting in no car is not seated yet")
+    void carpoolNotSeated() {
+        Event event = carEvent(TransportOffer.of(TransportMode.CARPOOL), null,
+                aRegistrationRequestingTransport(karel, T0));
+        stubMembers();
+
+        TransportList result = service.getTransportList(event.getId());
+
+        assertThat(result.count()).isEqualTo(0);
+        assertThat(result.rows()).containsExactly(
+                new TransportList.Row("Karel", "Zeman", "+420111222333", false, TransportList.Group.NOT_SEATED, null));
+    }
+
+    @Test
+    @DisplayName("in the bus-only mode a member without a seat or substitute place is not listed")
+    void busOnlyOmitsNotSeated() {
+        Event event = busEvent(Capacity.limited(1, Substitutes.none()),
+                aRegistrationRequestingTransport(karel, T0),
+                aRegistrationRequestingTransport(jan, T0.plusSeconds(10)));
+        stubMembers();
+
+        assertThat(service.getTransportList(event.getId()).rows()).extracting(TransportList.Row::lastName)
+                .containsExactly("Zeman");
     }
 }

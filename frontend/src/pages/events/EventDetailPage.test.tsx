@@ -1572,6 +1572,18 @@ describe('EventDetailPage', () => {
             expect(screen.getByText(expected)).toBeInTheDocument();
         });
 
+        it.each([
+            [{count: 4, capacity: 5, substitutesWaiting: 0}, 'Doprava: 4 z 5 míst'],
+            [{count: 13, capacity: 13, substitutesWaiting: 2}, 'Doprava: 13 z 13 míst, 2 náhradníci'],
+            [{count: 8, substitutesWaiting: 0}, 'Doprava: 8 členů'],
+            [{count: 0, capacity: 0, substitutesWaiting: 0}, 'Doprava: 0 z 0 míst'],
+        ])('renders the transport line in modes with cars %#', (sharedTransport, expected) => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedServicesSummary: {sharedTransport},
+            })));
+            expect(screen.getByText(expected)).toBeInTheDocument();
+        });
+
         it('renders no summary section when sharedServicesSummary is absent', () => {
             renderPage(createMockPageData(mockEventDetailData()));
             expect(screen.queryByText(/Doprava:/)).not.toBeInTheDocument();

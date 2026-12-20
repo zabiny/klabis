@@ -3958,10 +3958,14 @@ components:
       properties:
         count:
           type: integer
-          description: Number of members who have a seat (substitutes are not counted).
+          description: |
+            Number of people who have a place: drivers, car passengers and members with a bus seat
+            (substitutes and members not seated yet are not counted).
         rows:
           type: array
-          description: Members with a seat first, then substitutes, each group in the order of requests.
+          description: |
+            Cars first (the driver, then the passengers), then members with a bus seat, bus substitutes and
+            members not seated yet; each in the order of requests.
           items:
             $ref: '#/components/schemas/TransportListRowDto'
 
@@ -3978,6 +3982,18 @@ components:
         substitute:
           type: boolean
           description: True for a member waiting as a substitute, false for a member who has a seat.
+        group:
+          $ref: '#/components/schemas/TransportListGroup'
+        driverName:
+          type: string
+          description: Name of the driver of the car the row belongs to (the driver's own row carries their own name); absent for BUS and NOT_SEATED rows.
+
+    TransportListGroup:
+      type: string
+      enum: [CAR, BUS, NOT_SEATED]
+      description: |
+        Where the listed person travels: CAR (in a car, as its driver or a passenger), BUS (bus seat or bus
+        substitute) or NOT_SEATED (wants transport, has no seat yet).
 
     MarkPresenceRequest:
       type: object

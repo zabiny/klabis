@@ -1029,6 +1029,7 @@ export const labels = {
                 : base;
         },
         rentSi: 'půjčit',
+        substituteMark: '(náhradník)',
         transportPeopleCount: (count: number) => `Počet osob: ${count}`,
         rollCallPresence: (name: string) => `Přítomen: ${name}`,
         sharedAccommodationCount: (count: number) => `Společné ubytování: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
@@ -1147,6 +1148,9 @@ export const labels = {
         registeredList: 'Seznam přihlášených',
         transportList: 'Seznam na dopravu',
         transportSubstitutes: 'Náhradníci',
+        transportBus: 'Autobus',
+        transportNotSeated: 'Zatím neusazeni',
+        transportCar: (driverName: string) => `Auto: ${driverName}`,
         sharedServices: 'SPOLEČNÉ SLUŽBY',
         siPolicy: 'SI ČIPY',
         personalInfo: 'OSOBNÍ ÚDAJE',
