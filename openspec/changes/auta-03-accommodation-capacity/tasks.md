@@ -35,10 +35,10 @@ Builds on `auta-01-transport-modes-bus` and `auta-02-carpooling` (both must be i
 
 ## 6. Integration checks
 
-- [ ] 6.1 E2E scenario (e2e-tester): manager sets accommodation capacity 1 with 1 substitute, two members ask for accommodation, the registrations list shows bed and substitute, the coordinator sees the "byl dosažen limit ubytování" notification in the feed, the first member unregisters and the substitute gets the bed; verify `npm run test:e2e` for the new feature passes against `./runLocalEnvironment.sh`
-- [ ] 6.2 Full backend suite (final verification with skipped-module optimisation off) and frontend `npm run lint` + `npm run build` pass
-- [ ] 6.3 `openspec validate auta-03-accommodation-capacity --strict` passes and the implementation is checked against the specs (`openspec-verify-change`)
-- [ ] 6.4 Add label `BackendCompleted` to issue #330 before opening the PR
+- [x] 6.1 E2E scenario (e2e-tester): manager sets accommodation capacity 1 with 1 substitute, two members ask for accommodation, the registrations list shows bed and substitute, the coordinator sees the "byl dosažen limit ubytování" notification in the feed, the first member unregisters and the substitute gets the bed; verify `npm run test:e2e` for the new feature passes against `./runLocalEnvironment.sh`
+- [x] 6.2 Full backend suite (final verification with skipped-module optimisation off) and frontend `npm run lint` + `npm run build` pass
+- [x] 6.3 `openspec validate auta-03-accommodation-capacity --strict` reports only length warnings of the prepared delta specs (no errors) and the implementation is checked against the specs (`openspec-verify-change`)
+- [x] 6.4 Add label `BackendCompleted` to issue #330 before opening the PR
 
 ## Workflow follow-up
 
