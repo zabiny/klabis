@@ -49,9 +49,9 @@ Builds on `auta-01-transport-modes-bus` (must be implemented first). Each group 
 ## 8. Integration checks
 
 - [x] 8.1 E2E scenario (e2e-tester): in a "Kombinovaná" event a member offers a car in the registration form, another member takes a seat and frees a bus seat for the substitute, the driver unregisters and the passenger becomes not seated; verify `npm run test:e2e` for the new feature passes against `./runLocalEnvironment.sh`
-- [ ] 8.2 Full backend suite (final verification with skipped-module optimisation off) and frontend `npm run lint` + `npm run build` pass
-- [ ] 8.3 `openspec validate auta-02-carpooling --strict` passes and the implementation is checked against the specs (`openspec-verify-change`)
-- [ ] 8.4 Add label `BackendCompleted` to issue #445 before opening the PR
+- [x] 8.2 Full backend suite (final verification with skipped-module optimisation off) and frontend `npm run lint` + `npm run build` pass
+- [x] 8.3 `openspec validate auta-02-carpooling --strict` passes and the implementation is checked against the specs (`openspec-verify-change`)
+- [x] 8.4 Add label `BackendCompleted` to issue #445 before opening the PR
 
 ## Workflow follow-up
 

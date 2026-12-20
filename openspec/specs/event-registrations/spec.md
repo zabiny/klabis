@@ -145,7 +145,7 @@ The system SHALL display the list of members registered for an event. Each regis
 
 The registration timestamp SHALL be visible only to the event coordinator (the member assigned as the event's coordinator) and to users with the EVENTS:REGISTER_MEMBER authority. Other members do not see the registration timestamp column.
 
-When the event has the transport mode "Společná", each registration additionally shows whether the member asked to use shared transport. When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
+When the event offers transport (any mode except "Bez dopravy"), each registration additionally shows the member's transport choice; in the "Sdílená" and "Kombinovaná" modes "Ano" comes with the transport status, and a driver shows "nabízí auto". When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
 
 The list SHALL be sorted by registration time ascending by default (first-come-first-served order). Users SHALL be able to sort the list by first name, last name, and category by clicking the corresponding column headers. The event coordinator and users with EVENTS:REGISTER_MEMBER authority SHALL additionally be able to sort by registration time.
 
@@ -611,7 +611,7 @@ A registration SHALL stay attached to the category the member selected even when
 
 ### Requirement: Member Chooses Shared Transport And Shared Accommodation When Registering
 
-When registering for an event, a member SHALL be able to say whether they want to use the event's shared transport and whether they want to use the event's shared accommodation. The transport choice is offered only when the event's transport mode is "Společná"; the accommodation choice only when the event has the shared accommodation offer turned on. When a service is not offered, the corresponding field is absent from the registration form. Both choices default to "no".
+When registering for an event, a member SHALL be able to say whether they want to use the event's shared transport and whether they want to use the event's shared accommodation. The transport choice is offered whenever the event offers transport: in the "Společná" mode as a tick box, in the "Sdílená" and "Kombinovaná" modes as one choice of "Nechci využít", "Chci využít společnou dopravu" and "Nabízím volná místa v autě" with a field for the number of seats offered (at least 1). The car offer is available only in one's own registration; the accommodation choice only when the event has the shared accommodation offer turned on. When a service is not offered, the corresponding field is absent from the registration form. Both choices default to "no".
 
 #### Scenario: Registration form offers both choices when the event has both offers on
 
@@ -651,9 +651,39 @@ When registering for an event, a member SHALL be able to say whether they want t
 - **WHEN** the member submits the registration without ticking either box
 - **THEN** the registration is created recording that the member wants neither shared transport nor shared accommodation
 
+#### Scenario: Registration form offers three transport options in a mode with cars
+
+- **GIVEN** an ACTIVE event in the "Sdílená" or "Kombinovaná" mode
+- **WHEN** a member opens the registration form for their own registration
+- **THEN** the form offers "Nechci využít", "Chci využít společnou dopravu" and "Nabízím volná místa v autě"
+- **AND** "Nechci využít" is selected by default
+
+#### Scenario: Member offers seats in their car when registering
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode
+- **WHEN** the member chooses "Nabízím volná místa v autě", enters 3 seats and submits the registration
+- **THEN** the member is registered without wanting transport
+- **AND** the member's car with 3 free seats appears on the event's "Doprava" tab
+
+#### Scenario: Seat field appears only for the car offer
+
+- **WHEN** a member chooses "Chci využít společnou dopravu" in a mode with cars
+- **THEN** no field for the number of seats offered is shown
+
+#### Scenario: Car offer requires at least one seat
+
+- **WHEN** a member chooses "Nabízím volná místa v autě", enters 0 seats and submits the registration
+- **THEN** the form shows an error that the car must offer at least 1 seat
+
+#### Scenario: Car offer is not available when registering someone else
+
+- **GIVEN** a legal guardian registers their child for an event in the "Sdílená" mode
+- **WHEN** the guardian opens the registration form for the child
+- **THEN** the form offers only "Nechci využít" and "Chci využít společnou dopravu"
+
 ### Requirement: Member Edits Their Shared Transport And Shared Accommodation Choices
 
-A member SHALL be able to change their shared transport and shared accommodation choices for an event they are registered for, under the same conditions that allow editing the registration. The transport choice is editable only in the "Společná" transport mode, the accommodation choice only when the event has the shared accommodation offer turned on. A user with the EVENTS:REGISTER_MEMBER authority SHALL be able to change these choices on another member's registration under the same conditions.
+A member SHALL be able to change their shared transport and shared accommodation choices for an event they are registered for, under the same conditions that allow editing the registration (before the registration deadline and before the event date, for an ACTIVE event). The transport choice is editable whenever the event offers transport, in the same form as when registering; changing the number of seats offered cannot go below the passengers already seated, and switching away from the car offer cancels the car; only the driver can switch away from their own car offer, others see "nabízí auto" unchangeable; the accommodation choice only when the event has the shared accommodation offer turned on. A user with the EVENTS:REGISTER_MEMBER authority SHALL be able to change these choices on another member's registration under the same conditions.
 
 #### Scenario: Member turns on shared accommodation after registering
 
@@ -687,6 +717,25 @@ A member SHALL be able to change their shared transport and shared accommodation
 - **AND** an ACTIVE event in the "Společná" transport mode with open editing
 - **WHEN** the user edits another member's registration and changes the shared transport choice
 - **THEN** the other member's registration reflects the new choice
+
+#### Scenario: Driver switches from offering a car to wanting transport
+
+- **GIVEN** member D offered a car with one seated passenger on an event in the "Sdílená" mode
+- **WHEN** D edits the registration, chooses "Chci využít společnou dopravu" and saves
+- **THEN** D's car is cancelled and its passenger is shown as "zatím neusazen"
+- **AND** D wants transport
+
+#### Scenario: Someone else cannot change a driver's transport choice
+
+- **GIVEN** member D offers a car on an event in the "Sdílená" mode
+- **WHEN** D's legal guardian or the registrations manager opens the edit form of D's registration
+- **THEN** the transport choice shows "nabízí auto" and cannot be changed
+
+#### Scenario: Driver lowers seats below seated passengers
+
+- **GIVEN** member D offered 3 seats and 3 passengers are seated
+- **WHEN** D edits the registration, enters 2 seats and saves
+- **THEN** the form shows an error that the car already carries 3 passengers
 
 ### Requirement: Seat Status Of Members Who Want Shared Transport
 
@@ -1323,7 +1372,7 @@ The event detail page SHALL offer an "Upravit přihlášku" action to a member r
 
 ### Requirement: Edit Registration Form Is Prefilled With Existing Values
 
-The registration edit form SHALL open with every value of the existing registration filled in — category, SI card number, rental request, internal and ORIS notes, and shared transport and accommodation choices where the event offers them — regardless of which place the form was opened from. Values MUST come from the existing registration, never from the member's profile.
+The registration edit form SHALL open with every value of the existing registration filled in — category, SI card number, rental request, internal and ORIS notes, shared transport and accommodation choices where the event offers them, and the number of seats offered when the member offers a car — regardless of which place the form was opened from. Values MUST come from the existing registration, never from the member's profile.
 
 #### Scenario: Edit form shows the existing registration values
 
@@ -1342,6 +1391,12 @@ The registration edit form SHALL open with every value of the existing registrat
 
 - **WHEN** the member opens the registration edit dialog and saves without changing any value
 - **THEN** the registration keeps its category, SI card number, notes and shared service choices
+
+#### Scenario: Edit form shows the car offer
+
+- **GIVEN** member D registered for an event in the "Sdílená" mode offering 3 seats in their car
+- **WHEN** D opens the registration edit dialog
+- **THEN** "Nabízím volná místa v autě" is selected and the number of seats shows 3
 
 ### Requirement: Excusing A Registration
 
@@ -1518,7 +1573,7 @@ The event's coordinator and the registrations manager SHALL be able to open "Sez
 
 ### Requirement: Transport List
 
-For an event in the "Společná" transport mode, the event's coordinator and the registrations manager SHALL be able to open "Seznam na dopravu", a printable page with "Tisknout" and "Stáhnout CSV". It shows the number of people and lists every registered, not excused member who has a seat, with first name, last name and telephone, followed by the substitutes in a section "Náhradníci". The action is not offered for any other transport mode.
+For an event that offers transport (any mode except "Bez dopravy"), the event's coordinator and the registrations manager SHALL be able to open "Seznam na dopravu", a page designed for printing like the accommodation list, with "Tisknout" and "Stáhnout CSV". It lists every registered, not excused member who asked for shared transport, and in modes with cars also every driver, with first name, last name and telephone, and shows the number of people who have a place (drivers, car passengers, members with a bus seat). When the event has a capacity, the list contains the members who have a seat, followed by a separate section "Náhradníci" with the substitutes in their order; members who see "již není kapacita pro dopravu" are not listed. In the "Sdílená" and "Kombinovaná" modes the list is grouped by car (driver first, then passengers), followed by the bus passengers, the bus substitutes and the members not seated yet ("Zatím neusazeni"); the CSV has a column naming the car (driver) or the bus. The action is not offered without transport.
 
 #### Scenario: Coordinator opens the transport list
 
@@ -1546,6 +1601,14 @@ For an event in the "Společná" transport mode, the event's coordinator and the
 - **WHEN** the registrations manager downloads the transport list as CSV
 - **THEN** the file is named after the event, starts with Czech column labels and opens in the Czech locale of MS Excel
 - **AND** the file marks which listed members are substitutes
+
+#### Scenario: Transport list grouped by cars
+
+- **GIVEN** an event in the "Kombinovaná" mode with the car of driver Petr Novák carrying member A, member B on the bus and member C not seated
+- **WHEN** the coordinator opens "Seznam na dopravu"
+- **THEN** the list shows the car of Petr Novák with Petr Novák and A, then the bus with B, then "Zatím neusazeni" with C
+- **AND** the page shows 3 people
+- **AND** the CSV names the car of Petr Novák for Petr Novák and A and the bus for B
 
 ### Requirement: Managing Another Member's Registrations
 
@@ -1646,7 +1709,7 @@ The "Správa přihlášek" page SHALL list every active member the user manages 
 
 ### Requirement: Registration Management Table Registers, Edits And Unregisters
 
-Each row of the "Správa přihlášek" table SHALL show the member's first and last name and editable fields for SI card number (prefilled from the profile for an unregistered member), category (never prefilled), internal note and ORIS note, plus shared transport, shared accommodation and SI card rental when the event offers them. Registered members' rows show their registration values. "Odhlásit" on a row only marks the row; one "Uložit" applies all new registrations, edits and unregistrations.
+Each row of the "Správa přihlášek" table SHALL show the member's first and last name and editable fields for SI card number (prefilled from the profile for an unregistered member), category (never prefilled), internal note and ORIS note, plus shared transport, shared accommodation and SI card rental when the event offers them. The transport field offers only "Nechci využít" and "Chci využít společnou dopravu"; a member who offers a car shows "nabízí auto", which cannot be changed in the table. Registered members' rows show their registration values. "Odhlásit" on a row only marks the row; one "Uložit" applies all new registrations, edits and unregistrations.
 
 #### Scenario: Registering several members at once
 
@@ -1688,6 +1751,12 @@ Each row of the "Správa přihlášek" table SHALL show the member's first and l
 - **GIVEN** an event without the shared accommodation offer
 - **WHEN** the user opens "Správa přihlášek"
 - **THEN** the table has no shared accommodation column
+
+#### Scenario: Driver's row in a mode with cars
+
+- **GIVEN** member D is registered for an event in the "Sdílená" mode and offers a car
+- **WHEN** the coordinator opens "Správa přihlášek"
+- **THEN** D's transport field shows "nabízí auto" and cannot be changed
 
 ### Requirement: Changes After The Registration Deadline
 
@@ -1769,3 +1838,31 @@ When someone other than the member registers or unregisters them, the member SHA
 
 - **WHEN** a member registers themself in the "Správa přihlášek" table
 - **THEN** no notification about the registration is sent
+
+### Requirement: Transport Status Is Shown In Registrations In Modes With Cars
+
+In the "Sdílená" and "Kombinovaná" modes the transport status (`event-carpooling`) SHALL be shown next to "Ano", also without a bus capacity, on the registration detail, in the registrations list and in "Správa přihlášek"; a driver shows "nabízí auto". The registration form shows the free seats in cars and, in the "Kombinovaná" mode, the prospective bus status.
+
+#### Scenario: Member sees their car on the registration detail
+
+- **GIVEN** member M sits in the car of driver Petr Novák
+- **WHEN** M opens their registration
+- **THEN** the detail shows "Ano" with "auto: Petr Novák" next to the transport choice
+
+#### Scenario: Registration form tells how many car seats are free
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode where the cars have 3 free seats in total
+- **WHEN** a member opens the registration form
+- **THEN** the form tells the member that 3 seats in cars are free and that they choose a car on the "Doprava" tab after registering
+
+#### Scenario: Registration form shows the bus status in the "Kombinovaná" mode
+
+- **GIVEN** an ACTIVE event in the "Kombinovaná" mode with a bus capacity of 10 where all bus seats are taken
+- **WHEN** a member opens the registration form
+- **THEN** the form tells the member that asking for transport makes them "náhradník do autobusu" unless they take a seat in a car
+
+#### Scenario: Registrations list shows the transport status in a mode with cars
+
+- **GIVEN** an event in the "Kombinovaná" mode without a bus capacity where member A rides the bus, member B sits in the car of driver Petr Novák, member C drives a car and member D does not want transport
+- **WHEN** an authenticated club member views the registration list
+- **THEN** A's row shows "Ano" with "autobus", B's row "Ano" with "auto: Petr Novák", C's row "nabízí auto" and D's row "Ne"

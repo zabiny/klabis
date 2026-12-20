@@ -1459,15 +1459,21 @@ An ORIS-imported event SHALL expose its synchronisation state to users allowed t
 
 ### Requirement: Shared Transport And Shared Accommodation Options On An Event
 
-A manager or event coordinator SHALL be able to choose, per event, a transport mode — "Bez dopravy" or "Společná" (club bus) — and turn on or off an offer of shared accommodation. The transport mode and the accommodation offer are independent. The default is "Bez dopravy" and no accommodation offer. They can be changed while the event is in DRAFT or ACTIVE status, and cannot be changed once the event is FINISHED or CANCELLED.
+A manager or event coordinator SHALL be able to choose, per event, a transport mode — "Bez dopravy", "Společná" (club bus), "Sdílená" (private cars) or "Kombinovaná" (club bus and private cars) — and turn on or off an offer of shared accommodation. The transport mode and the accommodation offer are independent. The default is "Bez dopravy" and no accommodation offer. They can be changed while the event is in DRAFT or ACTIVE status, and cannot be changed once the event is FINISHED or CANCELLED.
 
-Switching to "Bez dopravy" or turning the accommodation offer off is always allowed, even when members have already asked to use it. Those member choices are kept but stop being shown anywhere; choosing "Společná" again or turning the offer back on makes them visible again.
+Switching to "Bez dopravy" or turning the accommodation offer off is always allowed, even when members have already asked to use it. Those member choices are kept but stop being shown anywhere; choosing a mode with transport again or turning the offer back on makes them visible again.
 
 #### Scenario: Manager turns on shared transport when creating an event
 
 - **WHEN** a user with EVENTS:MANAGE permission creates an event and chooses the transport mode "Společná"
 - **THEN** the event is created with the transport mode "Společná"
 - **AND** the shared accommodation offer stays off unless also ticked
+
+#### Scenario: Manager chooses a mode with private cars
+
+- **WHEN** a manager creates an event and chooses the transport mode "Sdílená" or "Kombinovaná"
+- **THEN** the event is created with that mode
+- **AND** members can offer cars on the event's "Doprava" tab
 
 #### Scenario: Event is created with both offers off by default
 
@@ -1586,7 +1592,7 @@ For an event whose transport mode includes the club bus (currently "Společná")
 
 ### Requirement: Shared Transport And Accommodation Count Summary On The Event Detail Page
 
-On the detail page of an ACTIVE event, for each offer that is turned on (transport mode "Společná", shared accommodation), the event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL see how many members use that offer: the number of members who asked for it, or, when the number of places is limited, the places taken out of all places and the substitutes waiting. The summary shows a separate line per turned-on offer and is shown even when the count is zero. Members without the EVENTS:REGISTER_MEMBER authority who are not the coordinator do not see the summary. The summary is not shown for DRAFT, FINISHED, or CANCELLED events, nor for an offer that is turned off.
+On the detail page of an ACTIVE event, for each offer that is turned on (any transport mode except "Bez dopravy", shared accommodation), the event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL see how many members use that offer: the number of members who asked for it, or, when the number of places is limited, the places taken out of all places and the substitutes waiting. For transport, all places are the bus capacity plus the seats offered in cars, and places taken are the members with a bus seat plus the passengers seated in cars; an unlimited bus makes the line show the number of members. The summary shows a separate line per turned-on offer and is shown even when the count is zero. Members without the EVENTS:REGISTER_MEMBER authority who are not the coordinator do not see the summary. The summary is not shown for DRAFT, FINISHED, or CANCELLED events, nor for an offer that is turned off.
 
 #### Scenario: Coordinator sees the count summary for both offers
 
@@ -1643,6 +1649,30 @@ On the detail page of an ACTIVE event, for each offer that is turned on (transpo
 - **GIVEN** a DRAFT event with an offer turned on
 - **WHEN** the event coordinator opens the event detail page
 - **THEN** no count summary is shown
+
+#### Scenario: Transport line counts car seats in the "Sdílená" mode
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode with two cars offering 3 and 2 seats, 4 passengers seated in them and 2 more members who want transport but sit in no car
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Doprava: 4 z 5 míst"
+
+#### Scenario: Transport line counts bus and car seats in the "Kombinovaná" mode
+
+- **GIVEN** an ACTIVE event in the "Kombinovaná" mode with a bus capacity of 10, all bus seats taken, 2 bus substitutes waiting and one car offering 3 seats with 3 passengers
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Doprava: 13 z 13 míst, 2 náhradníci"
+
+#### Scenario: Transport line in the "Kombinovaná" mode with an unlimited bus
+
+- **GIVEN** an ACTIVE event in the "Kombinovaná" mode without a bus capacity where 8 members want transport and 3 of them sit in cars
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Doprava: 8 členů"
+
+#### Scenario: Transport line in the "Sdílená" mode before any car is offered
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode without cars where 3 members want transport
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Doprava: 0 z 0 míst"
 
 ### Requirement: SI Policy Of An Event
 
@@ -1886,3 +1916,23 @@ The events list filter bar SHALL include a filter "Štítek" offering every tag 
 - **GIVEN** the member has selected a tag in the "Štítek" filter
 - **WHEN** the member clears the filter
 - **THEN** the list shows events regardless of their tags again
+
+### Requirement: Bus Capacity In The "Kombinovaná" Mode
+
+The "Kombinovaná" transport mode SHALL include the club bus, so the optional bus capacity and number of substitutes are available in it under the same rules as in the "Společná" mode. The "Sdílená" mode has no bus and hides the capacity fields; a capacity set earlier is kept and applies again when a mode with the bus is chosen.
+
+#### Scenario: Manager sets bus capacity in the "Kombinovaná" mode
+
+- **WHEN** a manager creates an event, chooses the "Kombinovaná" mode and enters capacity 15 and 3 substitutes
+- **THEN** the event is created with 15 bus seats and 3 substitutes
+
+#### Scenario: No capacity fields in the "Sdílená" mode
+
+- **WHEN** a manager edits an event whose transport mode is "Sdílená"
+- **THEN** the form shows no capacity and no substitutes field
+
+#### Scenario: Capacity is kept when switching through the "Sdílená" mode
+
+- **GIVEN** an event in the "Kombinovaná" mode with capacity 15 and 3 substitutes
+- **WHEN** a manager changes the mode to "Sdílená" and later to "Kombinovaná"
+- **THEN** the event again has capacity 15 and 3 substitutes
