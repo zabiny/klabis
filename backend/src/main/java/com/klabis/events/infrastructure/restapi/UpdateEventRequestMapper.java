@@ -68,26 +68,24 @@ class UpdateEventRequestMapper {
     private static TransportOffer overlayTransportOffer(UpdateEventRequest request, TransportOffer baseline) {
         TransportMode mode = request.transportMode().isPresent() && request.transportMode().get() != null
                 ? TransportMode.valueOf(request.transportMode().get().name()) : baseline.mode();
-        Integer places = request.busCapacity().isPresent()
-                ? request.busCapacity().get() : baseline.busCapacity().placesOrNull();
-        Integer substitutes = request.busSubstitutes().isPresent()
-                ? request.busSubstitutes().get()
-                : (places == null ? null : baseline.busCapacity().substitutesOrNull());
-        return TransportOffer.of(mode, Capacity.ofNullable(places, substitutes));
+        Capacity capacity = overlayCapacity(request.busCapacity(), request.busSubstitutes(),
+                baseline.busCapacity(), "busSubstitutes");
+        return TransportOffer.of(mode, capacity);
     }
 
-    /**
-     * Same rules as {@link #overlayTransportOffer} for the accommodation capacity: a present-null
-     * capacity clears it together with the baseline substitutes, a present-null substitutes value
-     * means unlimited substitutes.
-     */
     private static Capacity overlayAccommodationCapacity(UpdateEventRequest request, Capacity baseline) {
-        Integer places = request.accommodationCapacity().isPresent()
-                ? request.accommodationCapacity().get() : baseline.placesOrNull();
-        Integer substitutes = request.accommodationSubstitutes().isPresent()
-                ? request.accommodationSubstitutes().get()
+        return overlayCapacity(request.accommodationCapacity(), request.accommodationSubstitutes(),
+                baseline, "accommodationSubstitutes");
+    }
+
+    private static Capacity overlayCapacity(JsonNullable<Integer> placesRequest,
+                                            JsonNullable<Integer> substitutesRequest,
+                                            Capacity baseline, String substitutesField) {
+        Integer places = placesRequest.isPresent() ? placesRequest.get() : baseline.placesOrNull();
+        Integer substitutes = substitutesRequest.isPresent()
+                ? substitutesRequest.get()
                 : (places == null ? null : baseline.substitutesOrNull());
-        return Capacity.ofNullable(places, substitutes, "accommodationSubstitutes");
+        return Capacity.ofNullable(places, substitutes, substitutesField);
     }
 
     /**

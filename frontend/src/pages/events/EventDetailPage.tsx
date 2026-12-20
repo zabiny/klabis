@@ -23,7 +23,7 @@ import {halResource} from '../../api/halResource.ts';
 import {toRoutePath} from '../../api/apiPath';
 import {renderYesNo} from '../../utils/formatters.ts';
 import {TransportChoiceValue} from '../../components/events/TransportChoiceValue.tsx';
-import {accommodationStatusLabel, wantsAccommodation} from '../../utils/accommodationChoice';
+import {AccommodationChoiceValue} from '../../components/events/AccommodationChoiceValue.tsx';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
@@ -215,11 +215,9 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                 {event.sharedAccommodationEnabled && (
                     <TableCell
                         column="accommodationChoice"
-                        dataRender={({value, item}) => {
-                            const wants = wantsAccommodation(value as string | undefined);
-                            const status = wants ? accommodationStatusLabel(item.accommodationStatus as string | undefined) : undefined;
-                            return <span>{renderYesNo(wants)}{status && <> (<span data-testid="accommodation-status">{status}</span>)</>}</span>;
-                        }}
+                        dataRender={({value, item}) => (
+                            <AccommodationChoiceValue choice={value as string | undefined} status={item.accommodationStatus as string | undefined}/>
+                        )}
                     >{labels.fields.sharedAccommodationEnabled}</TableCell>
                 )}
                 <TableCell column="registrationTime" sortable dataRender={({value}) => formatDateTime(value as string)}>{labels.tables.registeredAt}</TableCell>

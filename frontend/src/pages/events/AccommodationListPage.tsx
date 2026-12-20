@@ -102,7 +102,7 @@ export const AccommodationListPage = (): ReactElement => {
 
             {substitutes.length > 0 && (
                 <section className="flex flex-col gap-2">
-                    <h2 className="text-lg font-semibold">{labels.ui.accommodationSubstitutesHeading}</h2>
+                    <h2 className="text-lg font-semibold print:text-black">{labels.ui.accommodationSubstitutesHeading}</h2>
                     {renderTable(substitutes)}
                 </section>
             )}

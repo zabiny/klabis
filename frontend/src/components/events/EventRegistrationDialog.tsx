@@ -3,7 +3,7 @@ import {type LucideIcon, Calendar, Check, FileText, Hourglass, MapPin, Pencil, U
 import {describeError, getDialogTitleLabel, getFieldLabel, labels} from '../../localization';
 import {renderYesNo} from '../../utils/formatters';
 import {TransportChoiceValue} from './TransportChoiceValue';
-import {accommodationChoiceLabel, accommodationStatusLabel, wantsAccommodation} from '../../utils/accommodationChoice';
+import {AccommodationChoiceValue} from './AccommodationChoiceValue';
 import {Alert, Badge, Button, DetailRow, Modal, Skeleton} from '../UI';
 import {type RegistrationDialogData, type RegistrationDialogMode, useRegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import {ApiError} from '../../api/apiError';
@@ -368,12 +368,10 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                     /></DetailRow>
                 )}
                 {registration.accommodationChoice != null && (
-                    <DetailRow label={getFieldLabel('accommodationChoice')}>
-                        {accommodationChoiceLabel(registration.accommodationChoice as string)}
-                        {wantsAccommodation(registration.accommodationChoice as string) && accommodationStatusLabel(registration.accommodationStatus as string | undefined) && (
-                            <> (<span data-testid="accommodation-status">{accommodationStatusLabel(registration.accommodationStatus as string | undefined)}</span>)</>
-                        )}
-                    </DetailRow>
+                    <DetailRow label={getFieldLabel('accommodationChoice')}><AccommodationChoiceValue
+                        choice={registration.accommodationChoice as string}
+                        status={registration.accommodationStatus as string | undefined}
+                    /></DetailRow>
                 )}
                 {hasText(registration.internalNote) && (
                     <DetailRow label={getFieldLabel('internalNote')}>{String(registration.internalNote)}</DetailRow>

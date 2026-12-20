@@ -14,8 +14,9 @@ import type {GetRegistrationManagementResource, GetRegistrationManagementRowsIte
 import {Alert, Button, FilterSelect} from '../../components/UI';
 import {CheckboxField, SelectField, TextField} from '../../components/UI/forms';
 import {describeError, getFieldLabel, labels} from '../../localization';
-import {WANTS_ACCOMMODATION, accommodationStatusLabel, wantsAccommodation, type AccommodationChoice} from '../../utils/accommodationChoice';
+import {WANTS_ACCOMMODATION, wantsAccommodation, type AccommodationChoice} from '../../utils/accommodationChoice';
 import {offersCar, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
+import {AccommodationChoiceValue} from '../../components/events/AccommodationChoiceValue';
 import {TransportChoiceValue, TransportStatusDetail} from '../../components/events/TransportChoiceValue';
 import {asLinkArray} from '../../api/hateoas';
 
@@ -358,19 +359,19 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                                 {showAccommodation && (
                                     <td className="px-3 py-2">
                                         <span className="inline-flex items-center gap-2">
-                                        {hasProperty(action, 'accommodationChoice') && (
-                                            <CheckboxField
-                                                aria-label={t.sharedAccommodation}
-                                                checked={wantsAccommodation(draft.accommodationChoice)}
-                                                disabled={!editable}
-                                                onChange={(checked) => update(row, {accommodationChoice: checked ? WANTS_ACCOMMODATION : 'NONE'})}
+                                            {hasProperty(action, 'accommodationChoice') && (
+                                                <CheckboxField
+                                                    aria-label={t.sharedAccommodation}
+                                                    checked={wantsAccommodation(draft.accommodationChoice)}
+                                                    disabled={!editable}
+                                                    onChange={(checked) => update(row, {accommodationChoice: checked ? WANTS_ACCOMMODATION : 'NONE'})}
+                                                />
+                                            )}
+                                            <AccommodationChoiceValue
+                                                choice={draft.accommodationChoice}
+                                                status={row.registration?.accommodationStatus}
+                                                showChoice={false}
                                             />
-                                        )}
-                                        {wantsAccommodation(draft.accommodationChoice) && accommodationStatusLabel(row.registration?.accommodationStatus) && (
-                                            <span data-testid="accommodation-status" className="text-sm text-text-secondary">
-                                                {accommodationStatusLabel(row.registration?.accommodationStatus)}
-                                            </span>
-                                        )}
                                         </span>
                                     </td>
                                 )}

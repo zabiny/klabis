@@ -180,7 +180,7 @@ No new links or templates. Notification feed items of the new type carry the eve
 - [A burst of changes around the limit (someone leaves and another joins) notifies coordinators repeatedly] → accepted per decision "every time it fills up"; at club scale it is rare. Within one transaction the baseline collapses it into one notification.
 - [Seats offered in cars can make the transport limit flip often in "Sdílená"/"Kombinovaná"] → only a false → true transition notifies; offering a car makes it false silently.
 - [Breaking API change `wantsSharedAccommodation` → `accommodationChoice`] → frontend and backend change in the same PR; no external API clients.
-- [The baseline lives in the loaded aggregate instance] → every change loads and saves `Event` through the repository; an `Event` saved twice in one transaction compares against the state at load, which is the intended behaviour.
+- [The baseline lives in the loaded aggregate instance] → every change loads and saves `Event` through the repository; `Event.clearDomainEvents()` resets the baseline to the current state after each publication, so an `Event` saved twice in one transaction does not notify twice.
 
 ## Migration Plan
 

@@ -931,10 +931,6 @@ export const labels = {
             WANTS_TRANSPORT: 'Chci využít společnou dopravu',
             OFFERS_CAR: 'Nabízím volná místa v autě',
         },
-        accommodationChoice: {
-            NONE: 'Nechci využít',
-            WANTS_ACCOMMODATION: 'Chci využít společné ubytování',
-        },
         accommodationAllocationStatus: {
             PLACE: 'má místo',
             SUBSTITUTE: 'náhradník',
