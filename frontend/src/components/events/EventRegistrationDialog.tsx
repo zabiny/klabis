@@ -3,6 +3,7 @@ import {type LucideIcon, Calendar, Check, FileText, Hourglass, MapPin, Pencil, U
 import {describeError, getDialogTitleLabel, getFieldLabel, labels} from '../../localization';
 import {renderYesNo} from '../../utils/formatters';
 import {TransportChoiceValue} from './TransportChoiceValue';
+import {accommodationChoiceLabel} from '../../utils/accommodationChoice';
 import {Alert, Badge, Button, DetailRow, Modal, Skeleton} from '../UI';
 import {type RegistrationDialogData, type RegistrationDialogMode, useRegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import {ApiError} from '../../api/apiError';
@@ -52,7 +53,7 @@ export const EventRegistrationDialog = ({
     }, [registration?.href]);
 
     const transportProp = template?.properties.find(prop => prop.name === 'transportChoice');
-    const accommodationProp = template?.properties.find(prop => prop.name === 'wantsSharedAccommodation');
+    const accommodationProp = template?.properties.find(prop => prop.name === 'accommodationChoice');
     const hasInternalNote = template?.properties.some(prop => prop.name === 'internalNote');
     const hasOrisNote = template?.properties.some(prop => prop.name === 'orisNote');
     const categoryProp = template?.properties.find(prop => prop.name === 'categoryId');
@@ -173,7 +174,7 @@ export const EventRegistrationDialog = ({
             && !transportOptions.some(option => option.value === OFFERS_CAR);
         if (!showTransportCheckbox || driverChoiceKept) delete next.transportChoice;
         if (!showTransportCheckbox || driverChoiceKept || next.transportChoice !== OFFERS_CAR) delete next.offeredCarSeats;
-        if (!showAccommodationCheckbox) delete next.wantsSharedAccommodation;
+        if (!showAccommodationCheckbox) delete next.accommodationChoice;
         if (!showSiField) delete next.siCardNumber;
         if (!showRentCheckbox) delete next.wantsToRentSi;
         if (!showCategoryField) delete next.categoryId;
@@ -213,7 +214,7 @@ export const EventRegistrationDialog = ({
                             {transportHint && <TransportHint hint={transportHint} mode={eventContext?.transportMode}/>}
                         </div>
                     )}
-                    {showAccommodationCheckbox && helpers.renderField('wantsSharedAccommodation')}
+                    {showAccommodationCheckbox && helpers.renderField('accommodationChoice')}
                 </div>
             )}
             {hasInternalNote && helpers.renderField('internalNote')}
@@ -360,8 +361,8 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                         driverLink={asLinkArray((registration._links as Record<string, HalResourceLinks> | undefined)?.transportDriver)[0]}
                     /></DetailRow>
                 )}
-                {eventContext?.sharedAccommodationEnabled && registration.wantsSharedAccommodation != null && (
-                    <DetailRow label={getFieldLabel('wantsSharedAccommodation')}>{renderYesNo(registration.wantsSharedAccommodation)}</DetailRow>
+                {registration.accommodationChoice != null && (
+                    <DetailRow label={getFieldLabel('accommodationChoice')}>{accommodationChoiceLabel(registration.accommodationChoice as string)}</DetailRow>
                 )}
                 {hasText(registration.internalNote) && (
                     <DetailRow label={getFieldLabel('internalNote')}>{String(registration.internalNote)}</DetailRow>

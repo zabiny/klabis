@@ -14,6 +14,7 @@ import type {GetRegistrationManagementResource, GetRegistrationManagementRowsIte
 import {Alert, Button, FilterSelect} from '../../components/UI';
 import {CheckboxField, SelectField, TextField} from '../../components/UI/forms';
 import {describeError, getFieldLabel, labels} from '../../localization';
+import {WANTS_ACCOMMODATION, wantsAccommodation, type AccommodationChoice} from '../../utils/accommodationChoice';
 import {offersCar, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
 import {TransportChoiceValue, TransportStatusDetail} from '../../components/events/TransportChoiceValue';
 import {asLinkArray} from '../../api/hateoas';
@@ -31,7 +32,7 @@ interface RowDraft {
     wantsToRentSi: boolean;
     transportChoice: TransportChoice;
     offeredCarSeats?: number;
-    wantsSharedAccommodation: boolean;
+    accommodationChoice: AccommodationChoice;
 }
 
 const t = labels.events.registrationManagement;
@@ -49,13 +50,13 @@ const initialDraft = (row: Row): RowDraft => {
         wantsToRentSi: registration?.wantsToRentSi ?? false,
         transportChoice: registration?.transportChoice ?? 'NONE',
         offeredCarSeats: registration?.offeredCarSeats,
-        wantsSharedAccommodation: registration?.wantsSharedAccommodation ?? false,
+        accommodationChoice: registration?.accommodationChoice ?? 'NONE',
     };
 };
 
 const FIELD_KEYS = [
     'siCardNumber', 'categoryId', 'internalNote', 'orisNote',
-    'wantsToRentSi', 'transportChoice', 'wantsSharedAccommodation',
+    'wantsToRentSi', 'transportChoice', 'accommodationChoice',
 ] as const;
 
 const isEdited = (draft: RowDraft, original: RowDraft): boolean =>
@@ -140,7 +141,7 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
     const showCategory = categoryProperty !== undefined;
     const showRent = offers('wantsToRentSi');
     const showTransport = offers('transportChoice');
-    const showAccommodation = offers('wantsSharedAccommodation');
+    const showAccommodation = offers('accommodationChoice');
     const showInternalNote = offers('internalNote');
     const showOrisNote = offers('orisNote');
 
@@ -356,12 +357,12 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                                 )}
                                 {showAccommodation && (
                                     <td className="px-3 py-2">
-                                        {hasProperty(action, 'wantsSharedAccommodation') && (
+                                        {hasProperty(action, 'accommodationChoice') && (
                                             <CheckboxField
                                                 aria-label={t.sharedAccommodation}
-                                                checked={draft.wantsSharedAccommodation}
+                                                checked={wantsAccommodation(draft.accommodationChoice)}
                                                 disabled={!editable}
-                                                onChange={(checked) => update(row, {wantsSharedAccommodation: checked})}
+                                                onChange={(checked) => update(row, {accommodationChoice: checked ? WANTS_ACCOMMODATION : 'NONE'})}
                                             />
                                         )}
                                     </td>

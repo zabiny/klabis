@@ -796,7 +796,7 @@ export const labels = {
         wantsToRentSi: 'Chci si půjčit čip',
         transportChoice: 'Chci využít společnou dopravu',
         offeredCarSeats: 'Počet nabízených míst v autě',
-        wantsSharedAccommodation: 'Chci využít společné ubytování',
+        accommodationChoice: 'Chci využít společné ubytování',
         internalNote: 'Interní poznámka',
         orisNote: 'Poznámka do ORIS',
         yearlyFeeAmount: 'Roční poplatek',
@@ -919,6 +919,10 @@ export const labels = {
             NONE: 'Nechci využít',
             WANTS_TRANSPORT: 'Chci využít společnou dopravu',
             OFFERS_CAR: 'Nabízím volná místa v autě',
+        },
+        accommodationChoice: {
+            NONE: 'Nechci využít',
+            WANTS_ACCOMMODATION: 'Chci využít společné ubytování',
         },
         transportAllocationStatus: {
             PLACE: 'má místo',

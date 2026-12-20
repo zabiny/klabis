@@ -96,7 +96,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 request.siCardNumber(),
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
                 request.transportChoice() == RegisterEventRequestTransportChoice.WANTS_TRANSPORT,
-                Boolean.TRUE.equals(request.wantsSharedAccommodation()),
+                request.accommodationChoice() == RegisterEventRequestAccommodationChoice.WANTS_ACCOMMODATION,
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
                 Boolean.TRUE.equals(request.wantsToRentSi()),
@@ -135,7 +135,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 StringUtils.hasText(request.siCardNumber()) ? SiCardNumber.of(request.siCardNumber()) : null,
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
                 request.transportChoice() == EditRegistrationRequestTransportChoice.WANTS_TRANSPORT,
-                Boolean.TRUE.equals(request.wantsSharedAccommodation()),
+                request.accommodationChoice() == EditRegistrationRequestAccommodationChoice.WANTS_ACCOMMODATION,
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
                 Boolean.TRUE.equals(request.wantsToRentSi()),
@@ -310,7 +310,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .transportChoice(RegistrationDtoMapper.transportChoice(registration, event, seating))
                 .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
                 .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, seating))
-                .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
+                .accommodationChoice(RegistrationDtoMapper.accommodationChoice(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
                 .registeredAt(registration.registeredAt())
@@ -334,7 +334,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
                 .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, seating))
                 .transportHint(RegistrationDtoMapper.transportHint(registration, seating))
-                .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
+                .accommodationChoice(RegistrationDtoMapper.accommodationChoice(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
                 .build();

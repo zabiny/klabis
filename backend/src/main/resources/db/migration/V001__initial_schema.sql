@@ -493,7 +493,7 @@ CREATE TABLE events.event_registrations
     -- Domain id of the car (events.event_cars.id) the member is seated in as a passenger; only meaningful together
     -- with transport_requested_at. No foreign key: both rows belong to one aggregate that is rewritten as a whole
     transport_car_id           UUID NULL,
-    wants_shared_accommodation BOOLEAN NOT NULL DEFAULT FALSE,
+    accommodation_requested_at TIMESTAMP,
 
     -- Member asked to borrow an SI card from the organiser; may stand in for a missing si_card_number
     wants_to_rent_si BOOLEAN NOT NULL DEFAULT FALSE,
@@ -528,7 +528,7 @@ COMMENT ON COLUMN events.event_registrations.category_id IS 'Reference to events
 COMMENT ON COLUMN events.event_registrations.registered_at IS 'Timestamp when member registered for the event';
 COMMENT ON COLUMN events.event_registrations.transport_requested_at IS 'When the member asked to use the event''s transport; absent when the member did not ask; retained but not shown when the offer is off';
 COMMENT ON COLUMN events.event_registrations.transport_car_id IS 'Car the member is seated in as a passenger (nullable: not seated); kept while the transport mode hides the cars';
-COMMENT ON COLUMN events.event_registrations.wants_shared_accommodation IS 'Member asked to use the event''s shared accommodation offer; retained but not shown when the offer is off';
+COMMENT ON COLUMN events.event_registrations.accommodation_requested_at IS 'When the member asked to use the event''s shared accommodation; absent when the member did not ask; retained but not shown when the offer is off';
 COMMENT ON COLUMN events.event_registrations.wants_to_rent_si IS 'Member asked to rent an SI card for the event; retained but not shown when the event does not allow rental';
 COMMENT ON COLUMN events.event_registrations.internal_note IS 'Free-text remark for the club only (nullable)';
 COMMENT ON COLUMN events.event_registrations.oris_note IS 'Free-text remark for the organiser''s ORIS entry (nullable)';

@@ -1,0 +1,275 @@
+package com.klabis.events.domain;
+
+import com.klabis.common.ApplicationClock;
+import com.klabis.common.FixedApplicationClock;
+import com.klabis.events.EventTestDataBuilder;
+import com.klabis.members.MemberId;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DisplayName("Event shared accommodation")
+@FixedApplicationClock(EventAccommodationTest.REGISTERED)
+class EventAccommodationTest {
+
+    static final String REGISTERED = "2026-06-01T10:00:00Z";
+    private static final Instant LATER = Instant.parse("2026-06-02T10:00:00Z");
+    private static final Instant EVEN_LATER = Instant.parse("2026-06-03T10:00:00Z");
+    private static final LocalDate EVENT_DATE = LocalDate.of(2026, 7, 1);
+    private static final LocalDate DEADLINE = LocalDate.of(2026, 6, 5);
+    private static final LocalDate AFTER_DEADLINE = LocalDate.of(2026, 6, 10);
+
+    private final MemberId memberId = new MemberId(UUID.randomUUID());
+
+    private static void setNow(Instant now) {
+        ApplicationClock.useSource(Clock.fixed(now, ZoneOffset.UTC));
+    }
+
+    private static Event activeEvent() {
+        return EventTestDataBuilder.anEvent().withDate(EVENT_DATE).withRegistrationDeadline(DEADLINE)
+                .withSharedAccommodationEnabled(true).buildPublished();
+    }
+
+    private void register(Event event, boolean wantsAccommodation) {
+        event.registerMember(memberId, EventRegisterCommandBuilder.builder()
+                .siCardNumber("123456").wantsSharedAccommodation(wantsAccommodation).build());
+    }
+
+    private void edit(Event event, boolean wantsAccommodation, String orisNote) {
+        event.editRegistration(memberId, EventEditRegistrationCommandBuilder.builder()
+                .siCardNumber(SiCardNumber.of("123456"))
+                .wantsSharedAccommodation(wantsAccommodation)
+                .orisNote(RegistrationNote.ofNullable(orisNote))
+                .build());
+    }
+
+    private EventRegistration registration(Event event) {
+        return event.findRegistration(memberId).orElseThrow();
+    }
+
+    private Instant requestedAt(Event event) {
+        return registration(event).accommodationRequest().orElseThrow().requestedAt();
+    }
+
+    private void setOffer(Event event, boolean enabled) {
+        event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                .sharedAccommodationEnabled(enabled).build());
+    }
+
+    @Nested
+    @DisplayName("accommodation offer")
+    class Offer {
+
+        @Test
+        @DisplayName("is off with unlimited capacity by default")
+        void offByDefault() {
+            Event event = EventTestDataBuilder.anEvent().buildPublished();
+
+            assertThat(event.accommodationOffer()).isEqualTo(new AccommodationOffer(false, Capacity.unlimited()));
+            assertThat(event.isSharedAccommodationEnabled()).isFalse();
+        }
+
+        @Test
+        @DisplayName("can be turned on and off by an update")
+        void switchedByUpdate() {
+            Event event = activeEvent();
+            assertThat(event.isSharedAccommodationEnabled()).isTrue();
+
+            setOffer(event, false);
+
+            assertThat(event.accommodationOffer().enabled()).isFalse();
+        }
+
+        @Test
+        @DisplayName("keeps its capacity when switched off")
+        void keepsCapacity() {
+            AccommodationOffer offer = new AccommodationOffer(true, Capacity.limited(5, Substitutes.none()));
+
+            assertThat(offer.withEnabled(false).capacity()).isEqualTo(Capacity.limited(5, Substitutes.none()));
+            assertThat(offer.withEnabled(false).withEnabled(true)).isEqualTo(offer);
+        }
+    }
+
+    @Nested
+    @FixedApplicationClock(REGISTERED)
+    @DisplayName("accommodation request time")
+    class RequestTime {
+
+        @Test
+        @DisplayName("is the registration time when the member registers with accommodation")
+        void registrationTimeOnRegister() {
+            Event event = activeEvent();
+
+            register(event, true);
+
+            assertThat(registration(event).wantsSharedAccommodation()).isTrue();
+            assertThat(requestedAt(event)).isEqualTo(registration(event).registeredAt());
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is absent when the member registers without accommodation")
+        void absentWithoutAccommodation() {
+            Event event = activeEvent();
+
+            register(event, false);
+
+            assertThat(registration(event).wantsSharedAccommodation()).isFalse();
+            assertThat(registration(event).accommodationRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is the time of the edit when accommodation becomes chosen")
+        void nowWhenChosenInEdit() {
+            Event event = activeEvent();
+            register(event, false);
+
+            setNow(LATER);
+            edit(event, true, null);
+
+            assertThat(requestedAt(event)).isEqualTo(LATER);
+            assertThat(registration(event).registeredAt()).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is removed when accommodation is no longer chosen")
+        void removedWhenUnchosen() {
+            Event event = activeEvent();
+            register(event, true);
+
+            edit(event, false, null);
+
+            assertThat(registration(event).accommodationRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is new when accommodation is unchosen and chosen again")
+        void newWhenChosenAgain() {
+            Event event = activeEvent();
+            register(event, true);
+            setNow(LATER);
+            edit(event, false, null);
+            setNow(EVEN_LATER);
+            edit(event, true, null);
+
+            assertThat(requestedAt(event)).isEqualTo(EVEN_LATER);
+        }
+
+        @Test
+        @DisplayName("keeps its time when an edit leaves the saved choice unchanged")
+        void keptByUntouchedEdit() {
+            Event event = activeEvent();
+            register(event, true);
+
+            setNow(LATER);
+            edit(event, true, "changed note");
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+            assertThat(RegistrationNote.textOrNull(registration(event).orisNote())).isEqualTo("changed note");
+        }
+
+        @Test
+        @DisplayName("is kept while the offer is off and an edit carries no choice")
+        void keptWhileOfferIsOff() {
+            Event event = activeEvent();
+            register(event, true);
+            setOffer(event, false);
+
+            setNow(LATER);
+            edit(event, false, null);
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("keeps its time when the offer is switched off and on again")
+        void keptAcrossOfferSwitch() {
+            Event event = activeEvent();
+            register(event, true);
+
+            setOffer(event, false);
+            assertThat(registration(event).wantsSharedAccommodation()).isTrue();
+            setOffer(event, true);
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is kept while the registration is excused")
+        void keptWhileExcused() {
+            Event event = activeEvent();
+            register(event, true);
+
+            event.excuseRegistration(memberId, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is the time the excuse is withdrawn")
+        void nowWhenExcuseWithdrawn() {
+            Event event = activeEvent();
+            register(event, true);
+            event.excuseRegistration(memberId, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            setNow(LATER);
+            event.withdrawExcuse(memberId, AFTER_DEADLINE);
+
+            assertThat(requestedAt(event)).isEqualTo(LATER);
+        }
+
+        @Test
+        @DisplayName("stays absent when an excuse is withdrawn from a registration without accommodation")
+        void absentAfterExcuseWithdrawnWithoutAccommodation() {
+            Event event = activeEvent();
+            register(event, false);
+            event.excuseRegistration(memberId, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            event.withdrawExcuse(memberId, AFTER_DEADLINE);
+
+            assertThat(registration(event).accommodationRequest()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is kept by ORIS synchronisation of an existing registration")
+        void keptByOrisSync() {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(EVENT_DATE)
+                    .withSharedAccommodationEnabled(true)
+                    .withCategories(java.util.List.of(com.klabis.events.EventCategory.createFromOris("101", "M21")))
+                    .buildPublished();
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").categoryId(event.getCategories().get(0).id())
+                    .wantsSharedAccommodation(true).build());
+
+            setNow(LATER);
+            event.syncRegistrationFromOris(memberId, EventSyncRegistrationFromOrisBuilder.builder()
+                    .categoryOrisId("101").siCardNumber(SiCardNumber.of("654321")).build());
+
+            assertThat(requestedAt(event)).isEqualTo(Instant.parse(REGISTERED));
+        }
+
+        @Test
+        @DisplayName("is absent for a registration taken over from ORIS")
+        void absentForOrisCreatedRegistration() {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(EVENT_DATE)
+                    .withSharedAccommodationEnabled(true)
+                    .withCategories(java.util.List.of(com.klabis.events.EventCategory.createFromOris("101", "M21")))
+                    .buildPublished();
+
+            event.syncRegistrationFromOris(memberId, EventSyncRegistrationFromOrisBuilder.builder()
+                    .categoryOrisId("101").build());
+
+            assertThat(registration(event).accommodationRequest()).isEmpty();
+        }
+    }
+}

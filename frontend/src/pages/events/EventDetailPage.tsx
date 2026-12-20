@@ -23,6 +23,7 @@ import {halResource} from '../../api/halResource.ts';
 import {toRoutePath} from '../../api/apiPath';
 import {renderYesNo} from '../../utils/formatters.ts';
 import {TransportChoiceValue} from '../../components/events/TransportChoiceValue.tsx';
+import {wantsAccommodation} from '../../utils/accommodationChoice';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
@@ -212,8 +213,8 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                 >{labels.fields.transportMode}</TableCell>
                 {event.sharedAccommodationEnabled && (
                     <TableCell
-                        column="wantsSharedAccommodation"
-                        dataRender={({value}) => renderYesNo(value)}
+                        column="accommodationChoice"
+                        dataRender={({value}) => renderYesNo(wantsAccommodation(value as string | undefined))}
                     >{labels.fields.sharedAccommodationEnabled}</TableCell>
                 )}
                 <TableCell column="registrationTime" sortable dataRender={({value}) => formatDateTime(value as string)}>{labels.tables.registeredAt}</TableCell>

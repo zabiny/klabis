@@ -38,7 +38,7 @@ const newRegistrationTemplate = () => mockHalFormsTemplate({
         {name: 'siCardNumber', prompt: 'SI čip', type: 'text', required: true, regex: '\\d{4,8}'},
         {name: 'categoryId', prompt: 'Kategorie', type: 'text', required: true, options: CATEGORY_OPTIONS},
         {name: 'transportChoice', prompt: 'Společná doprava', type: 'Boolean'},
-        {name: 'wantsSharedAccommodation', prompt: 'Společné ubytování', type: 'Boolean'},
+        {name: 'accommodationChoice', prompt: 'Společné ubytování', type: 'AccommodationChoice'},
     ],
 });
 
@@ -57,7 +57,7 @@ const prefillRegistration = {
     firstName: 'Jana',
     lastName: 'Nováková',
     transportChoice: 'NONE',
-    wantsSharedAccommodation: false,
+    accommodationChoice: 'NONE',
     _links: {
         self: mockLink(PREFILL_URL),
         event: mockLink(EVENT_URL),
@@ -137,7 +137,7 @@ describe('useRegistrationDialogData', () => {
         expect(result.current.prefillData?.siCardNumber).toBe('1234567');
         expect((result.current.prefillData as {category?: unknown})?.category).toBeUndefined();
         expect(result.current.prefillData?.transportChoice).toBe('NONE');
-        expect(result.current.prefillData?.wantsSharedAccommodation).toBe(false);
+        expect(result.current.prefillData?.accommodationChoice).toBe('NONE');
     });
 
     it('derives edit mode and prefilled category from editRegistration affordance', async () => {

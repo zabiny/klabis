@@ -2110,6 +2110,30 @@ class EventJdbcRepositoryTest {
         }
 
         @Test
+        @DisplayName("should persist and reload the time a member asked for accommodation")
+        void shouldPersistAndReloadAccommodationRequestTime() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Event With Beds")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .sharedAccommodationEnabled(true)
+                    .build());
+            event.publish();
+            MemberId asking = new MemberId(TEST_MEMBER_1_ID);
+            MemberId notAsking = new MemberId(TEST_MEMBER_2_ID);
+            event.registerMember(asking, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedAccommodation(true).build());
+            event.registerMember(notAsking, EventRegisterCommandBuilder.builder().siCardNumber("654321").build());
+            Instant requestedAt = event.findRegistration(asking).orElseThrow().accommodationRequest().orElseThrow().requestedAt();
+
+            Event saved = eventRepository.save(event);
+            Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+            assertThat(reloaded.findRegistration(asking).orElseThrow().accommodationRequest().orElseThrow().requestedAt()
+                    .truncatedTo(ChronoUnit.MILLIS)).isEqualTo(requestedAt.truncatedTo(ChronoUnit.MILLIS));
+            assertThat(reloaded.findRegistration(notAsking).orElseThrow().accommodationRequest()).isEmpty();
+        }
+
+        @Test
         @DisplayName("should persist and reload cars with their driver, seats and note, and the changes of a car")
         void shouldRoundTripCars() {
             Event event = Event.create(EventCreateEventBuilder.builder()

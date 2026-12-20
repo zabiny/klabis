@@ -39,7 +39,7 @@ class RegistrationDtoMapper {
                 .transportChoice(transportChoice(registration, event, seating))
                 .transportStatus(transportStatus(registration, seating))
                 .offeredCarSeats(offeredCarSeats(registration, seating))
-                .wantsSharedAccommodation(wantsSharedAccommodation(registration, event))
+                .accommodationChoice(accommodationChoice(registration, event))
                 .eventId(event.getId().value())
                 .registeredMemberId(registration.memberId().uuid())
                 .build();
@@ -95,8 +95,11 @@ class RegistrationDtoMapper {
                 .ifPresent(link -> model.add(link.withRel("transportDriver")));
     }
 
-    static Boolean wantsSharedAccommodation(EventRegistration registration, Event event) {
-        return event.isSharedAccommodationEnabled() ? registration.wantsSharedAccommodation() : null;
+    static AccommodationChoice accommodationChoice(EventRegistration registration, Event event) {
+        if (!event.isSharedAccommodationEnabled()) {
+            return null;
+        }
+        return registration.wantsSharedAccommodation() ? AccommodationChoice.WANTS_ACCOMMODATION : AccommodationChoice.NONE;
     }
 
     static EventCategoryDto toCategoryDto(EventRegistration registration, Event event) {

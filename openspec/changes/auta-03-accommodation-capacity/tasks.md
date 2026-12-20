@@ -4,9 +4,9 @@ Builds on `auta-01-transport-modes-bus` and `auta-02-carpooling` (both must be i
 
 ## 1. Accommodation offer as a value object
 
-- [ ] 1.1 Domain: `AccommodationOffer(enabled, Capacity)` value object on `Event` replacing `Event.sharedAccommodationEnabled`; `AccommodationRequest(requestedAt)` implementing `ServiceRequest` replacing `EventRegistration.wantsSharedAccommodation` (time = registration time on register, now when ticked in edit, removed when unticked, unchanged when the saved value does not change, now when an excuse is withdrawn); offer off keeps requests hidden, on shows them again; verify with `EventTest` for the existing accommodation scenarios and the request-time rules
-- [ ] 1.2 Persistence: `accommodation_requested_at` in place of `wants_shared_accommodation` in `V001` and mementos; verify with `EventJdbcRepositoryTest` round-trip
-- [ ] 1.3 API spec: `accommodationChoice` (`NONE`, `WANTS_ACCOMMODATION`) replaces `wantsSharedAccommodation` in registration requests and representations, present only when the event offers accommodation; regenerate bundle and types; registration dialog, edit dialog, registrations list and "Správa přihlášek" bind to it; verify with `EventRegistrationControllerTest` and the updated Vitest tests of these components
+- [x] 1.1 Domain: `AccommodationOffer(enabled, Capacity)` value object on `Event` replacing `Event.sharedAccommodationEnabled`; `AccommodationRequest(requestedAt)` implementing `ServiceRequest` replacing `EventRegistration.wantsSharedAccommodation` (time = registration time on register, now when ticked in edit, removed when unticked, unchanged when the saved value does not change, now when an excuse is withdrawn); offer off keeps requests hidden, on shows them again; verify with `EventTest` for the existing accommodation scenarios and the request-time rules
+- [x] 1.2 Persistence: `accommodation_requested_at` in place of `wants_shared_accommodation` in `V001` and mementos; verify with `EventJdbcRepositoryTest` round-trip
+- [x] 1.3 API spec: `accommodationChoice` (`NONE`, `WANTS_ACCOMMODATION`) replaces `wantsSharedAccommodation` in registration requests and representations, present only when the event offers accommodation; regenerate bundle and types; registration dialog, edit dialog, registrations list and "Správa přihlášek" bind to it; verify with `EventRegistrationControllerTest` and the updated Vitest tests of these components
 
 ## 2. Accommodation capacity and substitutes on an event
 

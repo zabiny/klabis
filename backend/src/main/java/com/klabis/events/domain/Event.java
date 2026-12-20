@@ -73,7 +73,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     private EventRanking ranking;
     private Money baseEntryFee;
     private final EventTransport transport;
-    private boolean sharedAccommodationEnabled;
+    private AccommodationOffer accommodation;
     private SiPolicy siPolicy;
     private String memberInfo;
 
@@ -169,7 +169,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                     event.ranking,
                     event.baseEntryFee,
                     event.transport.offer(),
-                    event.sharedAccommodationEnabled,
+                    event.accommodation.enabled(),
                     event.siPolicy,
                     event.memberInfo
             );
@@ -332,7 +332,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         this.ranking = ranking;
         this.baseEntryFee = baseEntryFee;
         this.transport = new EventTransport(id, transportOffer);
-        this.sharedAccommodationEnabled = sharedAccommodationEnabled;
+        this.accommodation = new AccommodationOffer(sharedAccommodationEnabled, Capacity.unlimited());
         this.siPolicy = siPolicy;
         this.memberInfo = StringUtils.hasText(memberInfo) ? memberInfo : null;
         updateAuditMetadata(auditMetadata);
@@ -642,8 +642,12 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         return transport.offer();
     }
 
+    public AccommodationOffer accommodationOffer() {
+        return accommodation;
+    }
+
     public boolean isSharedAccommodationEnabled() {
-        return sharedAccommodationEnabled;
+        return accommodation.enabled();
     }
 
     // ========== Domain Methods ==========
@@ -745,7 +749,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         this.ranking = command.ranking();
         this.baseEntryFee = command.baseEntryFee();
         this.transport.changeOffer(orNone(command.transportOffer()));
-        this.sharedAccommodationEnabled = Boolean.TRUE.equals(command.sharedAccommodationEnabled());
+        this.accommodation = accommodation.withEnabled(Boolean.TRUE.equals(command.sharedAccommodationEnabled()));
         // An absent policy means "unchanged", like the PATCH null semantics of siUsage.
         if (command.siPolicy() != null) {
             this.siPolicy = command.siPolicy();
@@ -1069,7 +1073,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             wantsSharedTransport = transport.offer().mode() != TransportMode.NONE
                     ? command.wantsSharedTransport() : current.wantsSharedTransport();
         }
-        boolean wantsSharedAccommodation = sharedAccommodationEnabled ? command.wantsSharedAccommodation()
+        boolean wantsSharedAccommodation = accommodation.enabled() ? command.wantsSharedAccommodation()
                 : current.wantsSharedAccommodation();
 
         // Values the policy does not offer keep their current value, like the shared-service offers.

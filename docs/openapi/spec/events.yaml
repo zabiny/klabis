@@ -863,13 +863,13 @@ paths:
               operation: registerForEvent
               description: |
                 Present when registrations are open and the caller is not yet registered. The
-                transportChoice / wantsSharedAccommodation properties are included only for
+                transportChoice / accommodationChoice properties are included only for
                 the offers the event has enabled.
             editRegistration:
               operation: editRegistration
               description: |
                 Present when registrations are open and the caller is registered. The
-                transportChoice / wantsSharedAccommodation properties are included only for
+                transportChoice / accommodationChoice properties are included only for
                 the offers the event has enabled.
             unregisterFromEvent:
               operation: unregisterFromEvent
@@ -1965,13 +1965,13 @@ paths:
               description: |
                 Present only on the newRegistration=true prefill response, when registrations are
                 open and the member is not blocked from registering. The transportChoice /
-                wantsSharedAccommodation properties are included only for the offers the event
+                accommodationChoice properties are included only for the offers the event
                 has enabled.
             editRegistration:
               operation: editRegistration
               description: |
                 Present only on the existing-registration (newRegistration=false) response, when
-                registrations are open. The transportChoice / wantsSharedAccommodation
+                registrations are open. The transportChoice / accommodationChoice
                 properties are included only for the offers the event has enabled.
             unregisterFromEvent:
               operation: unregisterFromEvent
@@ -2682,6 +2682,13 @@ components:
         A member's transport choice: NONE (does not ask for transport), WANTS_TRANSPORT (asks for it) or
         OFFERS_CAR (drives a car of their own; derived from the existence of the car).
 
+    AccommodationChoice:
+      type: string
+      enum: [NONE, WANTS_ACCOMMODATION]
+      description: |
+        A member's shared-accommodation choice: NONE (does not ask for accommodation) or WANTS_ACCOMMODATION
+        (asks for it).
+
     AllocationStatus:
       type: string
       enum: [PLACE, SUBSTITUTE, NONE]
@@ -3334,12 +3341,14 @@ components:
           description: |
             Seats offered in the member's own car, the driver not included; required with OFFERS_CAR and
             ignored otherwise.
-        wantsSharedAccommodation:
-          type: boolean
-          default: false
+        accommodationChoice:
+          type: string
+          enum: [NONE, WANTS_ACCOMMODATION]
+          default: NONE
           description: |
-            Member opts into the event's shared accommodation. Always part of the template; the
-            registration dialog hides it when the event does not offer it. Defaults to false.
+            Member's shared-accommodation choice. Always part of the template; the registration dialog
+            hides it when the event does not offer accommodation. Defaults to NONE.
+          x-hal-input-type: AccommodationChoice
         internalNote:
           type: string
           maxLength: 255
@@ -3408,12 +3417,15 @@ components:
           description: |
             Seats offered in the member's own car, the driver not included; required with OFFERS_CAR and
             ignored otherwise.
-        wantsSharedAccommodation:
-          type: boolean
-          default: false
+        accommodationChoice:
+          type: string
+          enum: [NONE, WANTS_ACCOMMODATION]
+          default: NONE
           description: |
             Member's shared-accommodation choice. Always part of the template; the edit dialog hides
-            it when the event does not offer it, and the recorded choice is then kept. Defaults to false.
+            it when the event does not offer accommodation, and the recorded choice is then kept.
+            Defaults to NONE.
+          x-hal-input-type: AccommodationChoice
         internalNote:
           type: string
           maxLength: 255
@@ -3518,7 +3530,7 @@ components:
     RegistrationManagementRegistrationDto:
       type: object
       description: |
-        The member's current registration. transportChoice and wantsSharedAccommodation are present
+        The member's current registration. transportChoice and accommodationChoice are present
         only when the event offers them.
       properties:
         siCardNumber:
@@ -3541,8 +3553,8 @@ components:
           type: integer
           format: int32
           description: Seats offered in the member's own car; present on the registration of a driver.
-        wantsSharedAccommodation:
-          type: boolean
+        accommodationChoice:
+          $ref: '#/components/schemas/AccommodationChoice'
         internalNote:
           type: string
         orisNote:
@@ -3606,8 +3618,9 @@ components:
           type: integer
           format: int32
           description: Seats offered in the member's own car; present on the registration of a driver.
-        wantsSharedAccommodation:
-          type: boolean
+        accommodationChoice:
+          allOf:
+            - $ref: '#/components/schemas/AccommodationChoice'
           description: |
             Member's shared-accommodation choice. Present only when the event offers shared
             accommodation.
@@ -3701,8 +3714,9 @@ components:
           type: integer
           format: int32
           description: Seats offered in the member's own car; present on the registration of a driver.
-        wantsSharedAccommodation:
-          type: boolean
+        accommodationChoice:
+          allOf:
+            - $ref: '#/components/schemas/AccommodationChoice'
           description: |
             Member's shared-accommodation choice. Present only when the event offers shared
             accommodation.

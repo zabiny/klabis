@@ -57,7 +57,7 @@ const {dialogFixtures, resolveDialogQueryData} = vi.hoisted(() => {
             lastName: 'Nováková',
             category: {id: 'cat-2', name: 'D21'},
             transportChoice: 'WANTS_TRANSPORT',
-            wantsSharedAccommodation: false,
+            accommodationChoice: 'NONE',
             _links: {
                 self: {href: 'http://localhost:8443/api/events/1/registrations/member-1'},
                 event: {href: 'http://localhost:8443/api/events/1'},
@@ -71,7 +71,7 @@ const {dialogFixtures, resolveDialogQueryData} = vi.hoisted(() => {
             firstName: 'Jana',
             lastName: 'Nováková',
             transportChoice: 'NONE',
-            wantsSharedAccommodation: false,
+            accommodationChoice: 'NONE',
             _links: {
                 self: {href: 'http://localhost:8443/api/events/1/registrations/M001?newRegistration=true'},
                 event: {href: 'http://localhost:8443/api/events/1'},
@@ -905,8 +905,8 @@ describe('EventDetailPage', () => {
         });
 
         describe('shared service choice columns (show-shared-services-in-registrations)', () => {
-            const rowWithChoices = (memberId: string, lastName: string, wantsTransport: boolean | undefined, wantsAccommodation: boolean) =>
-                buildRegistrationRow(memberId, {lastName, transportChoice: wantsTransport === undefined ? undefined : wantsTransport ? 'WANTS_TRANSPORT' : 'NONE', wantsSharedAccommodation: wantsAccommodation});
+            const rowWithChoices = (memberId: string, lastName: string, wantsTransport: boolean | undefined, wantsAccommodation: boolean | undefined) =>
+                buildRegistrationRow(memberId, {lastName, transportChoice: wantsTransport === undefined ? undefined : wantsTransport ? 'WANTS_TRANSPORT' : 'NONE', accommodationChoice: wantsAccommodation === undefined ? undefined : wantsAccommodation ? 'WANTS_ACCOMMODATION' : 'NONE'});
 
             it('shows both columns with Ano/Ne per registration when both offers are enabled', () => {
                 renderPageWithRegistrationRows(

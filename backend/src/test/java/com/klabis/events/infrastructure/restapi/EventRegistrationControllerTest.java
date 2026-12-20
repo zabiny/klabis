@@ -282,12 +282,12 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("passes transportChoice / wantsSharedAccommodation from the request into the command")
+        @DisplayName("passes transportChoice / accommodationChoice from the request into the command")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void passesSharedServiceChoicesIntoCommand() throws Exception {
             UUID eventId = UUID.randomUUID();
             String body = """
-                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"WANTS_TRANSPORT","wantsSharedAccommodation":true}
+                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"WANTS_TRANSPORT","accommodationChoice":"WANTS_ACCOMMODATION"}
                     """;
 
             mockMvc.perform(
@@ -942,12 +942,12 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("passes transportChoice / wantsSharedAccommodation from the request into the command")
+        @DisplayName("passes transportChoice / accommodationChoice from the request into the command")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
         void passesSharedServiceChoicesIntoEditCommand() throws Exception {
             UUID eventId = UUID.randomUUID();
             String body = """
-                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"WANTS_TRANSPORT","wantsSharedAccommodation":false}
+                    {"siCardNumber":"123456","categoryId":null,"transportChoice":"WANTS_TRANSPORT","accommodationChoice":"NONE"}
                     """;
 
             mockMvc.perform(
@@ -1460,7 +1460,7 @@ class EventRegistrationControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
-                    .andExpect(jsonPath("$.wantsSharedAccommodation").value(false));
+                    .andExpect(jsonPath("$.accommodationChoice").value("NONE"));
         }
 
         @Test
@@ -1489,7 +1489,7 @@ class EventRegistrationControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
-                    .andExpect(jsonPath("$.wantsSharedAccommodation").doesNotExist());
+                    .andExpect(jsonPath("$.accommodationChoice").doesNotExist());
         }
 
         @Test
