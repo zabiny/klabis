@@ -80,6 +80,8 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     // Event registrations
     private final List<EventRegistration> registrations = new ArrayList<>();
 
+    private CapacityState capacityBaseline = CapacityState.none();
+
     // ========== Nested Command Records ==========
 
     @RecordBuilder
@@ -430,6 +432,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         );
         event.registrations.addAll(registrations);
         event.transport.restoreCars(cars);
+        event.capacityBaseline = event.capacityState();
         return event;
     }
 
@@ -1339,6 +1342,39 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
      */
     public CapacityAllocation accommodationAllocation() {
         return accommodation.allocate(registrations);
+    }
+
+    /**
+     * Limits reached now. Only an ACTIVE event can have a reached limit; a hidden offer is never reached.
+     */
+    public CapacityState capacityState() {
+        if (status != EventStatus.ACTIVE) {
+            return CapacityState.none();
+        }
+        return new CapacityState(transport.limitReached(registrations), accommodation.limitReached(registrations));
+    }
+
+    /**
+     * Registered events plus {@link EventCapacityReached} for every limit that turned from not reached to reached
+     * since the event was loaded.
+     */
+    @Override
+    public List<Object> getDomainEvents() {
+        List<Object> events = new ArrayList<>(super.getDomainEvents());
+        CapacityState current = capacityState();
+        if (current.transportReached() && !capacityBaseline.transportReached()) {
+            events.add(EventCapacityReached.fromAggregate(this, EventCapacityReached.Kind.TRANSPORT));
+        }
+        if (current.accommodationReached() && !capacityBaseline.accommodationReached()) {
+            events.add(EventCapacityReached.fromAggregate(this, EventCapacityReached.Kind.ACCOMMODATION));
+        }
+        return List.copyOf(events);
+    }
+
+    @Override
+    public void clearDomainEvents() {
+        super.clearDomainEvents();
+        capacityBaseline = capacityState();
     }
 
     /**

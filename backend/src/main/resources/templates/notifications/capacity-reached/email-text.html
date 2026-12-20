@@ -1,0 +1,3 @@
+<p><span th:if="${forGuardian}"><span th:text="${addressee.name}">Jan Novák</span>: </span><span th:if="${limit == 'ACCOMMODATION'}">Na akci <span th:text="${eventName}">Oblastní žebříček</span> byl dosažen limit ubytování.</span>
+    <span th:if="${limit == 'TRANSPORT'}">Na akci <span th:text="${eventName}">Oblastní žebříček</span> byl dosažen limit dopravy.</span></p>
+<p><a th:href="${link}" th:text="${link}">odkaz</a></p>

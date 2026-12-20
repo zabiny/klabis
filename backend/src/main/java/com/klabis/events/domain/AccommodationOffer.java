@@ -37,4 +37,12 @@ public record AccommodationOffer(boolean enabled, Capacity capacity) {
                         .stream())
                 .toList());
     }
+
+    /**
+     * All beds taken. A hidden offer or an unlimited capacity is never reached.
+     */
+    boolean limitReached(Collection<EventRegistration> registrations) {
+        Integer beds = capacity.placesOrNull();
+        return beds != null && allocate(registrations).placesTaken() >= beds;
+    }
 }
