@@ -25,8 +25,8 @@
 
 ## 5. Transport tab: bus, cars, members without a place
 
-- [ ] 5.1 Write failing tests for `EventTransportTab`: card "Autobus" first with seated members, its capacity and free seats (none for an unlimited bus) in "Společná"/"Kombinovaná"; then cars; then "Bez místa" with substitutes and unseated members showing their status text; no bus in "Sdílená"; "Seznam na dopravu" only when its link is present. Verify: tests fail.
-- [ ] 5.2 Implement the grouping on the client from `transportStatus`/`carId`. Verify: tests from 5.1 pass.
+- [x] 5.1 Write failing tests for `EventTransportTab`: card "Autobus" first with seated members, its capacity and free seats (none for an unlimited bus) in "Společná"/"Kombinovaná"; then cars; then "Bez místa" with substitutes and unseated members showing their status text; no bus in "Sdílená"; "Seznam na dopravu" only when its link is present. Verify: tests fail.
+- [x] 5.2 Implement the grouping on the client from `transportStatus`/`carId`. Verify: tests from 5.1 pass.
 
 ## 6. Accommodation tab (vertical slice API → UI)
 
