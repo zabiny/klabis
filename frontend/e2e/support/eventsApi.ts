@@ -28,15 +28,16 @@ type OpenEventOptions = {
     registrationDeadline?: string;
     busCapacity?: number;
     busSubstitutes?: number;
+    transportMode?: 'CLUB_BUS' | 'COMBINED';
 };
 
 export const createOpenEvent = async (
     admin: ApiClient,
     name: string,
-    {coordinators = [], categories = ['M21'], eventDate = EVENT_DATE, registrationDeadline = REGISTRATION_DEADLINE, busCapacity, busSubstitutes}: OpenEventOptions = {},
+    {coordinators = [], categories = ['M21'], eventDate = EVENT_DATE, registrationDeadline = REGISTRATION_DEADLINE, busCapacity, busSubstitutes, transportMode = 'CLUB_BUS'}: OpenEventOptions = {},
 ) => {
     await createEvent(admin, {name, eventDate, coordinators, deadlines: [registrationDeadline], categories: categories.map((category) => ({name: category})),
-        ...(busCapacity === undefined ? {} : {transportMode: 'CLUB_BUS', busCapacity, busSubstitutes})});
+        ...(busCapacity === undefined ? {} : {transportMode, busCapacity, busSubstitutes})});
     const event = await findEvent(admin, name);
     await admin.post(admin.templateTarget(event, 'publishEvent'), {});
 };

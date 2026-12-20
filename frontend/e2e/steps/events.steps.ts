@@ -14,8 +14,11 @@ const {Given, When, Then} = createBdd(test);
 
 const registrations = (page: Page) => page.getByRole('table').filter({hasText: 'Příjmení'});
 
+// A passenger's row names the driver ("auto: Eva Svobodová"), so the name must match the name cells, not the whole row.
 const registrationRow = (page: Page, firstName: string, lastName: string) =>
-    registrations(page).getByRole('row').filter({hasText: lastName}).filter({hasText: firstName});
+    registrations(page).getByRole('row')
+        .filter({has: page.getByRole('cell', {name: firstName, exact: true})})
+        .filter({has: page.getByRole('cell', {name: lastName, exact: true})});
 
 type RegistrationOwner = {firstName: string; lastName: string};
 
