@@ -56,5 +56,6 @@ operations:
       - "Per iteration: (1) delegate the group's tasks to a subagent, telling it to read design.md and the related specs; (2) run the tests and, if anything fails, resume the SAME subagent to fix it; (3) mark completed tasks in tasks.md; (4) commit to git only after all tests compile and pass."
       - "Fix failing tests iteratively, at most 5 per subagent request. Never hand broken tests to a new subagent instance - resume the one that implemented the change."
       - "After all iterations are completed, report completion and stop. Code review, archiving and the PR are done by the implement-proposal skill."
+      - "When the implementation or an E2E scenario must deviate from the wording of a task in tasks.md (the spec wins), rewrite that task in the same commit so tasks, spec and tests stay consistent; tell the subagents to do so. Mention list of tasks that were changed in summary after implementation is completed"
       - "Don't implement work unrelated to the current change - suggest a new proposal instead."
       - "Aim for >80% tests coverage coverage, 100% for domain logic"

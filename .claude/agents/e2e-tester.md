@@ -50,6 +50,7 @@ When a scenario fails because of an application bug, missing accessible name, mi
 ## Rules of Thumb
 
 - Locate elements by role and accessible name; no CSS selectors tied to styling.
+- Locate table rows by unique text (name, title), never by position or a partial match that can hit several rows; if a locator can match more than one element, it is a flake waiting to happen.
 - Every negative assertion (`toHaveCount(0)`) is preceded by a positive anchor proving the checked content finished loading.
 - Steps wait for outcomes themselves (`submit` waits for the backend answer); never use fixed timeouts.
 - Do not commit; report the changed files and the test result.
