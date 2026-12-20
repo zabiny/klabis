@@ -14,6 +14,7 @@ const TARGET = '/api/notifications/preferences/m1';
 const preferences = [
     {type: 'negative-balance', label: 'Záporný zůstatek', push: true, email: false},
     {type: 'other', label: 'Jiný typ', push: false, email: true},
+    {type: 'capacity-reached', label: 'Naplněná kapacita akce', push: true, email: true},
 ];
 
 const renderTable = (editable = true) =>
@@ -34,6 +35,14 @@ describe('NotificationPreferencesTable', () => {
         expect(screen.getByRole('switch', {name: 'Jiný typ: E-mail'})).toBeChecked();
     });
 
+    it('shows the capacity-reached type with its label and both channels on', () => {
+        renderTable();
+
+        expect(screen.getByText('Naplněná kapacita akce')).toBeInTheDocument();
+        expect(screen.getByRole('switch', {name: 'Naplněná kapacita akce: Push'})).toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Naplněná kapacita akce: E-mail'})).toBeChecked();
+    });
+
     it('sends all rows with the toggled values to the template target', async () => {
         renderTable();
 
@@ -47,6 +56,7 @@ describe('NotificationPreferencesTable', () => {
                 preferences: [
                     {type: 'negative-balance', push: true, email: true},
                     {type: 'other', push: false, email: true},
+                    {type: 'capacity-reached', push: true, email: true},
                 ],
             },
         });

@@ -1454,7 +1454,7 @@ class EventTest {
             register(event, false, false);  // neither
 
             assertThat(event.sharedTransportCount()).isEqualTo(2);
-            assertThat(event.sharedAccommodationCount()).isEqualTo(2);
+            assertThat(event.accommodationAllocation().placesTaken()).isEqualTo(2);
         }
 
         @Test
@@ -1464,7 +1464,7 @@ class EventTest {
             register(event, false, false);
 
             assertThat(event.sharedTransportCount()).isEqualTo(0);
-            assertThat(event.sharedAccommodationCount()).isEqualTo(0);
+            assertThat(event.accommodationAllocation().placesTaken()).isEqualTo(0);
         }
 
         @Test
@@ -1473,11 +1473,11 @@ class EventTest {
             Event event = activeEvent();
 
             assertThat(event.sharedTransportCount()).isEqualTo(0);
-            assertThat(event.sharedAccommodationCount()).isEqualTo(0);
+            assertThat(event.accommodationAllocation().placesTaken()).isEqualTo(0);
         }
 
         @Test
-        @DisplayName("accommodation count ignores whether the offer is currently enabled; transport count is zero without a bus")
+        @DisplayName("accommodation count is zero while the offer is off; transport count is zero without a bus")
         void countIgnoresOfferFlag() {
             Event event = activeEvent();
             register(event, true, true);
@@ -1488,7 +1488,7 @@ class EventTest {
                     .build());
 
             assertThat(event.sharedTransportCount()).isEqualTo(0);
-            assertThat(event.sharedAccommodationCount()).isEqualTo(1);
+            assertThat(event.accommodationAllocation().placesTaken()).isEqualTo(0);
         }
     }
 

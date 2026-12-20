@@ -62,7 +62,7 @@ class EventCarpoolTest {
     private static Event eventWith(TransportMode mode, List<Car> cars, EventRegistration... registrations) {
         return Event.reconstruct(EventId.generate(), "Race", EVENT_DATE, "Forest", "Club", null,
                 new java.util.LinkedHashSet<>(), null, RegistrationDeadlines.single(DEADLINE_PASSED),
-                EventStatus.ACTIVE, null, List.of(), null, null, TransportOffer.of(mode), false,
+                EventStatus.ACTIVE, null, List.of(), null, null, TransportOffer.of(mode), AccommodationOffer.none(),
                 SiPolicy.defaultPolicy(), null, new ArrayList<>(List.of(registrations)), cars, null);
     }
 
@@ -363,7 +363,7 @@ class EventCarpoolTest {
             Event event = Event.reconstruct(EventId.generate(), "Race", EVENT_DATE, "Forest", "Club", null,
                     new java.util.LinkedHashSet<>(), null, RegistrationDeadlines.single(DEADLINE_PASSED),
                     EventStatus.ACTIVE, null, List.of(), null, null,
-                    TransportOffer.of(TransportMode.COMBINED, Capacity.limited(1, Substitutes.limited(1))), false,
+                    TransportOffer.of(TransportMode.COMBINED, Capacity.limited(1, Substitutes.limited(1))), AccommodationOffer.none(),
                     SiPolicy.defaultPolicy(), null, new ArrayList<>(List.of(inCar, second, third)),
                     List.of(car), null);
 
@@ -418,7 +418,7 @@ class EventCarpoolTest {
             Event event = Event.reconstruct(EventId.generate(), "Race", EVENT_DATE, "Forest", "Club", null,
                     new java.util.LinkedHashSet<>(), null, RegistrationDeadlines.single(DEADLINE_PASSED),
                     EventStatus.ACTIVE, null, List.of(), null, null,
-                    TransportOffer.of(TransportMode.CLUB_BUS, Capacity.limited(1, Substitutes.limited(1))), false,
+                    TransportOffer.of(TransportMode.CLUB_BUS, Capacity.limited(1, Substitutes.limited(1))), AccommodationOffer.none(),
                     SiPolicy.defaultPolicy(), null, new ArrayList<>(List.of(passenger, other)), List.of(car), null);
 
             TransportSeating seating = event.transportSeating();

@@ -10,6 +10,7 @@ import com.klabis.members.MemberId;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.events.domain.CarId;
 import com.klabis.events.domain.TransportRequest;
+import com.klabis.events.domain.AccommodationRequest;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 import org.springframework.util.Assert;
@@ -51,8 +52,8 @@ class EventRegistrationMemento {
     @Column("transport_car_id")
     private UUID transportCarId;
 
-    @Column("wants_shared_accommodation")
-    private boolean wantsSharedAccommodation;
+    @Column("accommodation_requested_at")
+    private Instant accommodationRequestedAt;
 
     @Column("wants_to_rent_si")
     private boolean wantsToRentSi;
@@ -100,7 +101,8 @@ class EventRegistrationMemento {
         memento.transportRequestedAt = registration.transportRequest().map(TransportRequest::requestedAt).orElse(null);
         memento.transportCarId = registration.transportRequest()
                 .map(TransportRequest::carId).map(CarId::value).orElse(null);
-        memento.wantsSharedAccommodation = registration.wantsSharedAccommodation();
+        memento.accommodationRequestedAt = registration.accommodationRequest()
+                .map(AccommodationRequest::requestedAt).orElse(null);
         memento.internalNote = RegistrationNote.textOrNull(registration.internalNote());
         memento.orisNote = RegistrationNote.textOrNull(registration.orisNote());
         memento.missingInOris = registration.missingInOris();
@@ -123,12 +125,12 @@ class EventRegistrationMemento {
                         .siCardNumber(this.siCardNumber != null ? new SiCardNumber(this.siCardNumber) : null)
                         .wantsToRentSi(this.wantsToRentSi)
                         .categoryId(this.categoryId != null ? new EventCategoryId(this.categoryId) : null)
-                        .wantsSharedAccommodation(this.wantsSharedAccommodation)
                         .internalNote(RegistrationNote.ofNullable(this.internalNote))
                         .orisNote(RegistrationNote.ofNullable(this.orisNote))
                         .build(),
                 this.transportRequestedAt != null ? new TransportRequest(this.transportRequestedAt,
                         this.transportCarId != null ? new CarId(this.transportCarId) : null) : null,
+                this.accommodationRequestedAt != null ? new AccommodationRequest(this.accommodationRequestedAt) : null,
                 this.missingInOris,
                 this.excuseReason != null ? new Excuse(ExcuseReason.of(this.excuseReason), this.excusedAt) : null,
                 this.present);
@@ -159,8 +161,8 @@ class EventRegistrationMemento {
         return transportRequestedAt;
     }
 
-    boolean isWantsSharedAccommodation() {
-        return wantsSharedAccommodation;
+    Instant getAccommodationRequestedAt() {
+        return accommodationRequestedAt;
     }
 
     boolean isWantsToRentSi() {

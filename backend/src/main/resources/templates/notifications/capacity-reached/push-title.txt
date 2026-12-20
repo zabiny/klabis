@@ -1,0 +1,1 @@
+[# th:if="${limit == 'ACCOMMODATION'}"]Byl dosažen limit ubytování[/][# th:if="${limit == 'TRANSPORT'}"]Byl dosažen limit dopravy[/]

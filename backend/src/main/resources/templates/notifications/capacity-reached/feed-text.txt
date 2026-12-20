@@ -1,0 +1,1 @@
+[# th:if="${forGuardian}"][(${addressee.name})]: [/][# th:if="${limit == 'ACCOMMODATION'}"]Na akci [(${eventName})] byl dosažen limit ubytování.[/][# th:if="${limit == 'TRANSPORT'}"]Na akci [(${eventName})] byl dosažen limit dopravy.[/]

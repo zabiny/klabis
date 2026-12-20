@@ -5,6 +5,7 @@ import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
 import com.klabis.members.MemberId;
 import com.klabis.events.WebsiteUrl;
+import com.klabis.events.domain.AccommodationOffer;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.EventCategory;
@@ -129,6 +130,12 @@ class EventMemento implements Persistable<UUID> {
     @Column("shared_accommodation_enabled")
     private boolean sharedAccommodationEnabled;
 
+    @Column("accommodation_capacity")
+    private Integer accommodationCapacity;
+
+    @Column("accommodation_substitutes")
+    private Integer accommodationSubstitutes;
+
     @Column("si_usage")
     private String siUsage;
 
@@ -246,6 +253,8 @@ class EventMemento implements Persistable<UUID> {
         memento.busCapacity = event.getTransportOffer().busCapacity().placesOrNull();
         memento.busSubstitutes = event.getTransportOffer().busCapacity().substitutesOrNull();
         memento.sharedAccommodationEnabled = event.isSharedAccommodationEnabled();
+        memento.accommodationCapacity = event.accommodationOffer().capacity().placesOrNull();
+        memento.accommodationSubstitutes = event.accommodationOffer().capacity().substitutesOrNull();
         memento.siUsage = event.getSiPolicy().usage().name();
         memento.siRentalAllowed = event.getSiPolicy().rentalAllowed();
     }
@@ -320,7 +329,8 @@ class EventMemento implements Persistable<UUID> {
                 baseEntryFee,
                 TransportOffer.of(TransportMode.valueOf(this.transportMode),
                         Capacity.ofNullable(this.busCapacity, this.busSubstitutes)),
-                this.sharedAccommodationEnabled,
+                new AccommodationOffer(this.sharedAccommodationEnabled,
+                        Capacity.ofNullable(this.accommodationCapacity, this.accommodationSubstitutes)),
                 SiPolicy.of(SiUsage.valueOf(this.siUsage), this.siRentalAllowed),
                 this.memberInfo,
                 registrations.stream().map(EventRegistrationMemento::toEventRegistration).toList(),

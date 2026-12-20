@@ -42,6 +42,8 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
     @Mapping(target = "transportMode", source = "transportOffer.mode")
     @Mapping(target = "busCapacity", source = "transportOffer.busCapacity", qualifiedByName = "busPlaces")
     @Mapping(target = "busSubstitutes", source = "transportOffer.busCapacity", qualifiedByName = "busSubstitutes")
+    @Mapping(target = "accommodationCapacity", source = ".", qualifiedByName = "accommodationPlaces")
+    @Mapping(target = "accommodationSubstitutes", source = ".", qualifiedByName = "accommodationSubstitutes")
     @Mapping(target = "siUsage", source = "siPolicy.usage")
     @Mapping(target = "siRentalAllowed", source = "siPolicy.rentalAllowed")
     EventDto convert(Event event);
@@ -49,6 +51,16 @@ interface EventDtoConverter extends Converter<Event, EventDto>, EntryFeeDtoMappi
     @Named("busPlaces")
     default Integer busPlaces(Capacity capacity) {
         return capacity.placesOrNull();
+    }
+
+    @Named("accommodationPlaces")
+    default Integer accommodationPlaces(Event event) {
+        return event.accommodationOffer().capacity().placesOrNull();
+    }
+
+    @Named("accommodationSubstitutes")
+    default Integer accommodationSubstitutes(Event event) {
+        return event.accommodationOffer().capacity().substitutesOrNull();
     }
 
     @Named("busSubstitutes")

@@ -5,6 +5,7 @@ import com.klabis.groups.traininggroup.infrastructure.restapi.TrainingGroupsApi;
 import com.klabis.events.infrastructure.restapi.EventsApi;
 import com.klabis.finance.infrastructure.restapi.FinanceApi;
 import com.klabis.members.MemberId;
+import com.klabis.notifications.domain.CapacityReachedNotification;
 import com.klabis.notifications.domain.GroupChangeNotification;
 import com.klabis.notifications.domain.GroupInvitationNotification;
 import com.klabis.notifications.domain.NegativeBalanceNotification;
@@ -41,6 +42,16 @@ class NotificationLinkPathsTest {
         when(n.getEvent()).thenReturn(ID);
 
         assertThat(path(new RegistrationsByOthersLinkBuilder().link(n)))
+                .isEqualTo(expanded(EventsApi.PATH_GET_EVENT, "id"));
+    }
+
+    @Test
+    @DisplayName("event detail for a reached capacity")
+    void eventForReachedCapacity() {
+        CapacityReachedNotification n = mock(CapacityReachedNotification.class);
+        when(n.getEvent()).thenReturn(ID);
+
+        assertThat(path(new CapacityReachedLinkBuilder().link(n)))
                 .isEqualTo(expanded(EventsApi.PATH_GET_EVENT, "id"));
     }
 

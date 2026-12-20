@@ -463,6 +463,15 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     },
 };
 
+function sharedServiceCount(title: string, count: number, capacity: number | undefined, substitutesWaiting: number): string {
+    const base = capacity === undefined
+        ? `${title}: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`
+        : `${title}: ${count} z ${capacity} míst`;
+    return substitutesWaiting > 0
+        ? `${base}, ${substitutesWaiting} ${czechPlural(substitutesWaiting, 'náhradník', 'náhradníci', 'náhradníků')}`
+        : base;
+}
+
 export const labels = {
     errorTypes,
 
@@ -790,13 +799,15 @@ export const labels = {
         transportMode: 'Doprava',
         busCapacity: 'Kapacita autobusu',
         busSubstitutes: 'Počet náhradníků',
+        accommodationCapacity: 'Kapacita ubytování',
+        accommodationSubstitutes: 'Počet náhradníků na ubytování',
         sharedAccommodationEnabled: 'Nabídnout společné ubytování',
         siUsage: 'Použití SI čipu',
         siRentalAllowed: 'Půjčení čipu povoleno',
         wantsToRentSi: 'Chci si půjčit čip',
         transportChoice: 'Chci využít společnou dopravu',
         offeredCarSeats: 'Počet nabízených míst v autě',
-        wantsSharedAccommodation: 'Chci využít společné ubytování',
+        accommodationChoice: 'Chci využít společné ubytování',
         internalNote: 'Interní poznámka',
         orisNote: 'Poznámka do ORIS',
         yearlyFeeAmount: 'Roční poplatek',
@@ -920,6 +931,11 @@ export const labels = {
             WANTS_TRANSPORT: 'Chci využít společnou dopravu',
             OFFERS_CAR: 'Nabízím volná místa v autě',
         },
+        accommodationAllocationStatus: {
+            PLACE: 'má místo',
+            SUBSTITUTE: 'náhradník',
+            NONE: 'již není kapacita pro ubytování',
+        },
         transportAllocationStatus: {
             PLACE: 'má místo',
             SUBSTITUTE: 'náhradník',
@@ -1017,22 +1033,20 @@ export const labels = {
         notProvided: 'neuvedeno',
         unlimited: 'bez omezení',
         busCapacitySummary: (capacity: number) => `${capacity} ${czechPlural(capacity, 'místo', 'místa', 'míst')}`,
+        accommodationCapacitySummary: (capacity: number) => `${capacity} ${czechPlural(capacity, 'lůžko', 'lůžka', 'lůžek')}`,
+        accommodationSubstitutesSummary: (count: number) => `${count} ${czechPlural(count, 'náhradník', 'náhradníci', 'náhradníků')}`,
         busSubstitutesSummary: (count: number) => `${count} ${czechPlural(count, 'náhradník', 'náhradníci', 'náhradníků')}`,
         yes: 'Ano',
         no: 'Ne',
-        sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) => {
-            const base = capacity === undefined
-                ? `Doprava: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`
-                : `Doprava: ${count} z ${capacity} míst`;
-            return substitutesWaiting > 0
-                ? `${base}, ${substitutesWaiting} ${czechPlural(substitutesWaiting, 'náhradník', 'náhradníci', 'náhradníků')}`
-                : base;
-        },
+        sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) =>
+            sharedServiceCount('Doprava', count, capacity, substitutesWaiting),
         rentSi: 'půjčit',
         substituteMark: '(náhradník)',
+        accommodationSubstitutesHeading: 'Náhradníci',
         transportPeopleCount: (count: number) => `Počet osob: ${count}`,
         rollCallPresence: (name: string) => `Přítomen: ${name}`,
-        sharedAccommodationCount: (count: number) => `Společné ubytování: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
+        sharedAccommodationCount: (count: number, capacity?: number, substitutesWaiting = 0) =>
+            sharedServiceCount('Společné ubytování', count, capacity, substitutesWaiting),
         form: 'Formulář',
         showRawJson: 'Zobrazit zdrojový JSON',
         completeJson: 'Úplná JSON data položky',
@@ -1359,6 +1373,11 @@ export const labels = {
                 NONE: 'již není kapacita pro dopravu',
                 carFreeSeats: (freeSeats: number) =>
                     `V autech ${czechPlural(freeSeats, 'je volné', 'jsou volná', 'je volných')} ${freeSeats} ${czechPlural(freeSeats, 'místo', 'místa', 'míst')}. Auto si vyberete na záložce Doprava po přihlášení.`,
+            },
+            accommodationHint: {
+                PLACE: (freePlaces: number) => `Zbývá ${freePlaces} ${czechPlural(freePlaces, 'lůžko', 'lůžka', 'lůžek')}`,
+                SUBSTITUTE: 'Kapacita je plná, budete náhradník',
+                NONE: 'Již není kapacita pro ubytování',
             },
             offeredCarSeatsRequired: 'Auto musí nabízet alespoň 1 místo',
             offeredCarReadOnly: 'Nabízí auto',

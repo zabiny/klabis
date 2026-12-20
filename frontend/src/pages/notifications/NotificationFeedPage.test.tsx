@@ -104,6 +104,19 @@ describe('NotificationFeedPage', () => {
         expect(screen.getAllByText(/20\. 11\. 2026/)).toHaveLength(2);
     });
 
+    it('renders a capacity-reached notification with its event detail target', async () => {
+        renderFeed(feed([item({
+            id: 'cap',
+            type: 'capacity-reached',
+            title: 'Naplněná kapacita akce: Jarní závod',
+            text: 'Byla naplněna kapacita ubytování.',
+            targetPath: '/events/e1',
+        })]));
+
+        expect(screen.getByText('Naplněná kapacita akce: Jarní závod')).toBeInTheDocument();
+        expect(screen.getByText('Byla naplněna kapacita ubytování.')).toBeInTheDocument();
+    });
+
     it('opens the notification settings from the toolbar button', async () => {
         renderFeed({
             ...feed([]),

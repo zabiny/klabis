@@ -323,6 +323,30 @@ describe('RegistrationManagementPage', () => {
         });
     });
 
+    describe('accommodation bed status', () => {
+        const accommodation = [{name: 'accommodationChoice', prompt: 'Ubytování', type: 'checkbox'}];
+
+        it.each([
+            ['PLACE', 'má místo'],
+            ['SUBSTITUTE', 'náhradník'],
+            ['NONE', 'již není kapacita pro ubytování'],
+        ])('shows %s next to the accommodation checkbox', (status, label) => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', accommodationChoice: 'WANTS_ACCOMMODATION', accommodationStatus: status},
+            }, accommodation)]));
+
+            expect(within(rowOf('Novák')).getByTestId('accommodation-status')).toHaveTextContent(label);
+        });
+
+        it('shows no status when the registration has none', () => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', accommodationChoice: 'WANTS_ACCOMMODATION'},
+            }, accommodation)]));
+
+            expect(within(rowOf('Novák')).queryByTestId('accommodation-status')).not.toBeInTheDocument();
+        });
+    });
+
     describe('transport in a mode with cars', () => {
         const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
 

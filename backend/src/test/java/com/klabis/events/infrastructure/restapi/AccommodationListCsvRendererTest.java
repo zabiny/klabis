@@ -32,7 +32,7 @@ class AccommodationListCsvRendererTest {
     void shouldRenderCzechHeaderRow() {
         String csv = render(List.of());
 
-        assertThat(firstLine(csv)).isEqualTo("Jméno;Příjmení;Číslo OP;Platnost OP;Datum narození;Adresa");
+        assertThat(firstLine(csv)).isEqualTo("Jméno;Příjmení;Číslo OP;Platnost OP;Datum narození;Adresa;Náhradník");
     }
 
     @Test
@@ -72,7 +72,7 @@ class AccommodationListCsvRendererTest {
 
         String dataRow = lines(csv).get(1);
         // last column (address) contains comma-separated parts — delimiter is ; so no quoting needed
-        assertThat(dataRow).endsWith(";Hlavní 1, 10000 Praha, CZ");
+        assertThat(dataRow).endsWith(";Hlavní 1, 10000 Praha, CZ;Ne");
     }
 
     @Test
@@ -87,7 +87,7 @@ class AccommodationListCsvRendererTest {
         String csv = render(List.of(item));
 
         String dataRow = lines(csv).get(1);
-        assertThat(dataRow).endsWith(";10000 Praha");
+        assertThat(dataRow).endsWith(";10000 Praha;Ne");
     }
 
     // --- null values produce empty cells ---
@@ -124,6 +124,17 @@ class AccommodationListCsvRendererTest {
         String csv = render(List.of(item));
 
         assertThat(csv).doesNotContain("neuvedeno");
+    }
+
+    @Test
+    void shouldMarkSubstitutesInLastColumn() {
+        var bed = AccommodationListItemDtoBuilder.builder(itemWithFullAddress()).substitute(false).build();
+        var substitute = AccommodationListItemDtoBuilder.builder(itemWithFullAddress()).substitute(true).build();
+
+        List<String> rows = lines(render(List.of(bed, substitute)));
+
+        assertThat(splitCsvRow(rows.get(1))[6]).isEqualTo("Ne");
+        assertThat(splitCsvRow(rows.get(2))[6]).isEqualTo("Ano");
     }
 
     // --- UTF-8 BOM prefix ---

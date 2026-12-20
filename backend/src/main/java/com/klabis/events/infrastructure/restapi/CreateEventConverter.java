@@ -4,6 +4,7 @@ import com.klabis.common.mapping.MapstructSpringMapperConfig;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventTypeId;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
@@ -37,6 +38,7 @@ interface CreateEventConverter extends Converter<CreateEventRequest, Event.Creat
     @Mapping(target = "registrationDeadlines", source = "deadlines")
     @Mapping(target = "siPolicy", source = ".")
     @Mapping(target = "transportOffer", source = ".")
+    @Mapping(target = "accommodationCapacity", source = ".")
     Event.CreateEvent convert(CreateEventRequest request);
 
     default MemberId toMemberId(UUID id) {
@@ -55,6 +57,11 @@ interface CreateEventConverter extends Converter<CreateEventRequest, Event.Creat
         return EventRequestConversions.toTransportOffer(
                 request.transportMode() == null ? null : request.transportMode().name(),
                 request.busCapacity(), request.busSubstitutes());
+    }
+
+    default Capacity toAccommodationCapacity(CreateEventRequest request) {
+        return Capacity.ofNullable(request.accommodationCapacity(), request.accommodationSubstitutes(),
+                "accommodationSubstitutes");
     }
 
     SiUsage toSiUsage(CreateEventRequestSiUsage usage);

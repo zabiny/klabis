@@ -1,5 +1,6 @@
 package com.klabis.notifications.application;
 
+import com.klabis.notifications.domain.CapacityReachedHandler;
 import com.klabis.notifications.domain.GroupChangesHandler;
 import com.klabis.notifications.domain.GroupInvitationsHandler;
 import com.klabis.notifications.domain.NegativeBalanceHandler;
@@ -34,5 +35,10 @@ class NotificationsConfiguration {
     @Bean
     RegistrationsByOthersHandler registrationsByOthersHandler() {
         return new RegistrationsByOthersHandler();
+    }
+
+    @Bean
+    CapacityReachedHandler capacityReachedHandler() {
+        return new CapacityReachedHandler();
     }
 }

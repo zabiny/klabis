@@ -1,6 +1,8 @@
 package com.klabis.events;
 
 import com.klabis.common.domain.AuditMetadata;
+import com.klabis.events.domain.AccommodationOffer;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRanking;
 import com.klabis.events.domain.EventRegisterCommandBuilder;
@@ -42,6 +44,7 @@ public class EventTestDataBuilder {
     private Money baseEntryFee = null;
     private TransportOffer transportOffer = TransportOffer.none();
     private boolean sharedAccommodationEnabled = false;
+    private Capacity accommodationCapacity = Capacity.unlimited();
     private SiPolicy siPolicy = SiPolicy.defaultPolicy();
     private String memberInfo = null;
     private List<com.klabis.events.domain.Car> cars = List.of();
@@ -178,6 +181,11 @@ public class EventTestDataBuilder {
         return this;
     }
 
+    public EventTestDataBuilder withAccommodationCapacity(Capacity capacity) {
+        this.accommodationCapacity = capacity;
+        return this;
+    }
+
     public static EventRegistration aRegistration(MemberId memberId, SiCardNumber siCardNumber) {
         return aRegistration(memberId, siCardNumber, null, Instant.now());
     }
@@ -213,6 +221,21 @@ public class EventTestDataBuilder {
                         .build(),
                 wantsSharedTransport ? new com.klabis.events.domain.TransportRequest(Instant.now()) : null,
                 false, null, false);
+    }
+
+    public static EventRegistration aRegistrationRequestingAccommodation(MemberId memberId, Instant requestedAt) {
+        return aRegistrationRequestingAccommodation(memberId, requestedAt, null);
+    }
+
+    public static EventRegistration aRegistrationRequestingAccommodation(MemberId memberId, Instant requestedAt,
+                                                                         com.klabis.events.domain.Excuse excuse) {
+        return EventRegistration.reconstruct(UUID.randomUUID(), requestedAt,
+                EventRegistrationCreateEventRegistrationBuilder.builder()
+                        .memberId(memberId)
+                        .siCardNumber(SiCardNumber.of("123456"))
+                        .wantsSharedAccommodation(true)
+                        .build(),
+                null, false, excuse, false);
     }
 
     public static EventRegistration aRegistrationRequestingTransport(MemberId memberId, Instant requestedAt) {
@@ -265,7 +288,7 @@ public class EventTestDataBuilder {
             AuditMetadata auditMetadata) {
         return Event.reconstruct(id, name, eventDate, location, organizer, websiteUrl, coordinators, eventTypeId,
                 registrationDeadlines, status, cancellationReason, categories, ranking, baseEntryFee,
-                TransportOffer.none(), false, SiPolicy.defaultPolicy(), null, registrations, auditMetadata);
+                TransportOffer.none(), AccommodationOffer.none(), SiPolicy.defaultPolicy(), null, registrations, auditMetadata);
     }
 
     public Event build() {
@@ -284,7 +307,7 @@ public class EventTestDataBuilder {
                 ranking,
                 baseEntryFee,
                 transportOffer,
-                sharedAccommodationEnabled,
+                new AccommodationOffer(sharedAccommodationEnabled, accommodationCapacity),
                 siPolicy,
                 memberInfo,
                 registrations,

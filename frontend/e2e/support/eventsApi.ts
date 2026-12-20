@@ -29,15 +29,18 @@ type OpenEventOptions = {
     busCapacity?: number;
     busSubstitutes?: number;
     transportMode?: 'CLUB_BUS' | 'COMBINED';
+    accommodationCapacity?: number;
+    accommodationSubstitutes?: number;
 };
 
 export const createOpenEvent = async (
     admin: ApiClient,
     name: string,
-    {coordinators = [], categories = ['M21'], eventDate = EVENT_DATE, registrationDeadline = REGISTRATION_DEADLINE, busCapacity, busSubstitutes, transportMode = 'CLUB_BUS'}: OpenEventOptions = {},
+    {coordinators = [], categories = ['M21'], eventDate = EVENT_DATE, registrationDeadline = REGISTRATION_DEADLINE, busCapacity, busSubstitutes, transportMode = 'CLUB_BUS', accommodationCapacity, accommodationSubstitutes}: OpenEventOptions = {},
 ) => {
     await createEvent(admin, {name, eventDate, coordinators, deadlines: [registrationDeadline], categories: categories.map((category) => ({name: category})),
-        ...(busCapacity === undefined ? {} : {transportMode, busCapacity, busSubstitutes})});
+        ...(busCapacity === undefined ? {} : {transportMode, busCapacity, busSubstitutes}),
+        ...(accommodationCapacity === undefined ? {} : {sharedAccommodationEnabled: true, accommodationCapacity, accommodationSubstitutes})});
     const event = await findEvent(admin, name);
     await admin.post(admin.templateTarget(event, 'publishEvent'), {});
 };
@@ -45,10 +48,10 @@ export const createOpenEvent = async (
 export const eventAppPath = async (client: ApiClient, name: string) =>
     new URL((await findEvent(client, name))._links!.self.href, 'http://placeholder').pathname.replace(/^\/api/, '');
 
-export const registerForEvent = async (member: ApiClient, name: string, {wantsTransport = false}: {wantsTransport?: boolean} = {}) => {
+export const registerForEvent = async (member: ApiClient, name: string, {wantsTransport = false, wantsAccommodation = false}: {wantsTransport?: boolean; wantsAccommodation?: boolean} = {}) => {
     const event = await findEvent(member, name);
     const categoryId = templateOptions(event, 'registerForEvent', 'categoryId')[0].value;
-    await member.post(member.templateTarget(event, 'registerForEvent'), {categoryId, ...(wantsTransport ? {transportChoice: 'WANTS_TRANSPORT'} : {})});
+    await member.post(member.templateTarget(event, 'registerForEvent'), {categoryId, ...(wantsTransport ? {transportChoice: 'WANTS_TRANSPORT'} : {}), ...(wantsAccommodation ? {accommodationChoice: 'WANTS_ACCOMMODATION'} : {})});
 };
 
 export const createCategoryPreset = async (admin: ApiClient, name: string, categories: string[]) => {

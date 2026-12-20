@@ -44,6 +44,7 @@ class NotificationTemplatesTest {
                         tuple("Zařazení do tréninkové skupiny", new ChannelDefaults(true, false)),
                         tuple("Pozvánky do skupin", new ChannelDefaults(true, true)),
                         tuple("Změny ve skupinách", new ChannelDefaults(true, false)),
-                        tuple("Přihlášky někým jiným", new ChannelDefaults(true, true)));
+                        tuple("Přihlášky někým jiným", new ChannelDefaults(true, true)),
+                        tuple("Naplněná kapacita akce", new ChannelDefaults(true, true)));
     }
 }

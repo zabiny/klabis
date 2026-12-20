@@ -504,7 +504,7 @@ class EventRegistrationCrossModuleTest {
                 post("/api/events/{id}/registrations/{memberId}", eventId, TEST_MEMBER_ID)
                         .contentType("application/json")
                         .content(objectMapper.writeValueAsString(Map.of("siCardNumber", "123456",
-                                "transportChoice", "WANTS_TRANSPORT", "wantsSharedAccommodation", true)))
+                                "transportChoice", "WANTS_TRANSPORT", "accommodationChoice", "WANTS_ACCOMMODATION")))
                         .with(klabisMemberWithSelfGrants(TEST_MEMBER_ID))
         ).andExpect(status().isCreated());
 
@@ -540,7 +540,7 @@ class EventRegistrationCrossModuleTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.siCardNumber").value("999999"))
                 .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
-                .andExpect(jsonPath("$.wantsSharedAccommodation").value(true));
+                .andExpect(jsonPath("$.accommodationChoice").value("WANTS_ACCOMMODATION"));
     }
 
     private String createDraftEvent(String name) throws Exception {

@@ -109,7 +109,8 @@ class EventManagementServiceTest {
 
             assertThat(detail.event()).isSameAs(event);
             assertThat(detail.sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), 1));
+                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0),
+                            new EventDetail.ServiceSummary(1, null, 0)));
         }
 
         @Test
@@ -244,6 +245,64 @@ class EventManagementServiceTest {
             Event event = carEvent(TransportOffer.of(TransportMode.COMBINED), List.of(aCar(3)), 3, 5);
 
             assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(8, null, 0));
+        }
+
+        private Event accommodationEvent(Capacity capacity, int requests, int excused) {
+            List<EventRegistration> registrations = new java.util.ArrayList<>();
+            Instant base = Instant.parse("2026-01-01T10:00:00Z");
+            for (int i = 0; i < requests; i++) {
+                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingAccommodation(
+                        new MemberId(UUID.randomUUID()), base.plusSeconds(i)));
+            }
+            for (int i = 0; i < excused; i++) {
+                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingAccommodation(
+                        new MemberId(UUID.randomUUID()), base.plusSeconds(1000 + i),
+                        new com.klabis.events.domain.Excuse(
+                                com.klabis.events.domain.ExcuseReason.of("Nemoc"), base.plusSeconds(2000))));
+            }
+            return com.klabis.events.EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withSharedAccommodationEnabled(true)
+                    .withAccommodationCapacity(capacity)
+                    .addRegistrations(registrations)
+                    .buildPublished();
+        }
+
+        private EventDetail.ServiceSummary accommodationSummary(Event event) {
+            allowRegistrationOverview(event, true);
+            return service.getEventDetail(event.getId(), false).sharedServicesSummary().sharedAccommodation();
+        }
+
+        @Test
+        @DisplayName("accommodation line shows beds taken, capacity and substitutes waiting")
+        void accommodationLineWithCapacityAndSubstitutes() {
+            Event event = accommodationEvent(Capacity.limited(20, Substitutes.limited(3)), 23, 0);
+
+            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(20, 20, 3));
+        }
+
+        @Test
+        @DisplayName("accommodation line without capacity counts all requests")
+        void accommodationLineWithoutCapacity() {
+            Event event = accommodationEvent(Capacity.unlimited(), 4, 0);
+
+            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, null, 0));
+        }
+
+        @Test
+        @DisplayName("excused members are not counted in the accommodation line")
+        void accommodationLineSkipsExcused() {
+            Event event = accommodationEvent(Capacity.unlimited(), 2, 1);
+
+            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(2, null, 0));
+        }
+
+        @Test
+        @DisplayName("accommodation line is present with zero when nobody asked")
+        void accommodationLineWithNobody() {
+            Event event = accommodationEvent(Capacity.limited(5, Substitutes.limited(1)), 0, 0);
+
+            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, 5, 0));
         }
 
         @Test

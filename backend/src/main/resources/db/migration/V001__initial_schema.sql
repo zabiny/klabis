@@ -403,6 +403,8 @@ CREATE TABLE events.events
     bus_capacity                 INT NULL CHECK (bus_capacity >= 1),
     bus_substitutes              INT NULL CHECK (bus_substitutes >= 0),
     shared_accommodation_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    accommodation_capacity       INT NULL CHECK (accommodation_capacity >= 1),
+    accommodation_substitutes    INT NULL CHECK (accommodation_substitutes >= 0),
 
     -- SI card policy: how the event uses SI cards and whether the organiser rents them out
     si_usage                     VARCHAR(20) NOT NULL DEFAULT 'REQUIRED',
@@ -438,6 +440,8 @@ COMMENT ON COLUMN events.events.transport_mode IS 'How the event offers transpor
 COMMENT ON COLUMN events.events.bus_capacity IS 'Number of club bus seats; null means unlimited. Kept when the transport mode has no bus';
 COMMENT ON COLUMN events.events.bus_substitutes IS 'Number of club bus substitutes (0 = none); null means unlimited substitutes and is the only value stored when bus_capacity is null';
 COMMENT ON COLUMN events.events.shared_accommodation_enabled IS 'Whether the event offers shared accommodation for members to opt into; off by default';
+COMMENT ON COLUMN events.events.accommodation_capacity IS 'Number of shared accommodation beds; null means unlimited. Kept when the accommodation offer is off';
+COMMENT ON COLUMN events.events.accommodation_substitutes IS 'Number of accommodation substitutes (0 = none); null means unlimited substitutes and is the only value stored when accommodation_capacity is null';
 COMMENT ON COLUMN events.events.si_usage IS 'How the event uses SI cards: NOT_USED, OPTIONAL or REQUIRED';
 COMMENT ON COLUMN events.events.si_rental_allowed IS 'Whether participants may rent an SI card from the organiser; always false when si_usage is NOT_USED';
 COMMENT ON COLUMN events.events.created_at IS 'Timestamp when event was created';
@@ -493,7 +497,7 @@ CREATE TABLE events.event_registrations
     -- Domain id of the car (events.event_cars.id) the member is seated in as a passenger; only meaningful together
     -- with transport_requested_at. No foreign key: both rows belong to one aggregate that is rewritten as a whole
     transport_car_id           UUID NULL,
-    wants_shared_accommodation BOOLEAN NOT NULL DEFAULT FALSE,
+    accommodation_requested_at TIMESTAMP,
 
     -- Member asked to borrow an SI card from the organiser; may stand in for a missing si_card_number
     wants_to_rent_si BOOLEAN NOT NULL DEFAULT FALSE,
@@ -528,7 +532,7 @@ COMMENT ON COLUMN events.event_registrations.category_id IS 'Reference to events
 COMMENT ON COLUMN events.event_registrations.registered_at IS 'Timestamp when member registered for the event';
 COMMENT ON COLUMN events.event_registrations.transport_requested_at IS 'When the member asked to use the event''s transport; absent when the member did not ask; retained but not shown when the offer is off';
 COMMENT ON COLUMN events.event_registrations.transport_car_id IS 'Car the member is seated in as a passenger (nullable: not seated); kept while the transport mode hides the cars';
-COMMENT ON COLUMN events.event_registrations.wants_shared_accommodation IS 'Member asked to use the event''s shared accommodation offer; retained but not shown when the offer is off';
+COMMENT ON COLUMN events.event_registrations.accommodation_requested_at IS 'When the member asked to use the event''s shared accommodation; absent when the member did not ask; retained but not shown when the offer is off';
 COMMENT ON COLUMN events.event_registrations.wants_to_rent_si IS 'Member asked to rent an SI card for the event; retained but not shown when the event does not allow rental';
 COMMENT ON COLUMN events.event_registrations.internal_note IS 'Free-text remark for the club only (nullable)';
 COMMENT ON COLUMN events.event_registrations.oris_note IS 'Free-text remark for the organiser''s ORIS entry (nullable)';

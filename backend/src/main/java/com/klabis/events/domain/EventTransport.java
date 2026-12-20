@@ -172,6 +172,21 @@ class EventTransport {
         }
     }
 
+    /**
+     * Bus only: all seats taken. With cars: more members want transport than all seats, once there is a seat.
+     * An unlimited bus or no seat at all is never reached.
+     */
+    boolean limitReached(Collection<EventRegistration> registrations) {
+        if (!offer.offersTransport()) {
+            return false;
+        }
+        SeatTotals totals = seating(registrations).totals();
+        if (totals.unlimited() || totals.seats() == 0) {
+            return false;
+        }
+        return offer.allowsCars() ? totals.missing() > 0 : totals.free() == 0;
+    }
+
     TransportSeating seating(Collection<EventRegistration> registrations) {
         if (offer.mode() == TransportMode.NONE) {
             return TransportSeating.empty();

@@ -24,6 +24,7 @@ import type {HalFormPanelRenderHelpers} from "../../components/HalNavigator2/Hal
 import {MemberName} from "../../components/members/MemberName.tsx";
 import {ExternalLink, Globe, Pencil, UserMinus, UserPen, UserPlus, XCircle} from "lucide-react";
 import {type CoordinatorOption, EventsFilterBar, type TagOption} from "../../components/events/EventsFilterBar.tsx";
+import {EventAccommodationCapacityFields} from "../../components/events/EventAccommodationCapacityFields.tsx";
 import {EventBusCapacityFields} from "../../components/events/EventBusCapacityFields.tsx";
 import {EventSiPolicyFields} from "../../components/events/EventSiPolicyFields.tsx";
 import {EventTypeBadge} from "../../components/events/EventTypeBadge.tsx";
@@ -242,6 +243,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                                                     {renderInput('sharedAccommodationEnabled')}
                                                 </DetailRow>
                                             )}
+                                            <EventAccommodationCapacityFields renderInput={renderInput} hasField={hasField}/>
                                         </Section>
                                     )}
                                     <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-border">

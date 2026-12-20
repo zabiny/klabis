@@ -47,7 +47,7 @@ class EventCarSeatingTest {
                                    EventRegistration... registrations) {
         return Event.reconstruct(EventId.generate(), "Race", EVENT_DATE, "Forest", "Club", null,
                 new LinkedHashSet<>(), null, RegistrationDeadlines.single(LocalDate.of(2026, 6, 5)),
-                status, null, List.of(), null, null, offer, false,
+                status, null, List.of(), null, null, offer, AccommodationOffer.none(),
                 SiPolicy.defaultPolicy(), null, new ArrayList<>(List.of(registrations)), cars, null);
     }
 

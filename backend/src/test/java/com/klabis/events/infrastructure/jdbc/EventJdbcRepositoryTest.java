@@ -4,6 +4,7 @@ import com.klabis.CleanupTestData;
 import com.klabis.events.EventAssert;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
+import com.klabis.events.EventCapacityReached;
 import com.klabis.events.EventCategoryUpdate;
 import com.klabis.events.EventId;
 import com.klabis.events.EventTypeId;
@@ -25,6 +26,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.math.BigDecimal;
@@ -61,6 +64,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         value = {Repository.class}))
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
+@RecordApplicationEvents
 @CleanupTestData
 @Sql(executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD, statements = {
         "DELETE FROM calendar.calendar_items",
@@ -77,6 +81,9 @@ class EventJdbcRepositoryTest {
 
     @Autowired
     private EventTypeRepository eventTypeRepository;
+
+    @Autowired
+    private ApplicationEvents applicationEvents;
 
     /**
      * Fixed test member IDs for foreign key constraints.
@@ -231,6 +238,46 @@ class EventJdbcRepositoryTest {
 
             // Then
             assertThat(foundEvent).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("capacity reached events")
+    class CapacityReachedEvents {
+
+        @Test
+        @DisplayName("a load-change-save cycle publishes one event per flipped kind, and none when nothing flips")
+        void publishesOnePerFlippedKind() {
+            Event created = Event.create(EventCreateEventBuilder.builder()
+                    .name("Capacity Event").eventDate(LocalDate.now().plusDays(60)).organizer("OOB")
+                    .coordinators(new LinkedHashSet<>(List.of(new MemberId(TEST_MEMBER_3_ID))))
+                    .transportOffer(TransportOffer.of(TransportMode.CLUB_BUS,
+                            Capacity.limited(1, Substitutes.none())))
+                    .sharedAccommodationEnabled(true)
+                    .accommodationCapacity(Capacity.limited(1, Substitutes.none()))
+                    .build());
+            created.publish();
+            EventId id = eventRepository.save(created).getId();
+            applicationEvents.clear();
+
+            Event loaded = eventRepository.findById(id).orElseThrow();
+            loaded.registerMember(new MemberId(TEST_MEMBER_1_ID), EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").wantsSharedTransport(true).wantsSharedAccommodation(true).build());
+            eventRepository.save(loaded);
+
+            assertThat(applicationEvents.stream(EventCapacityReached.class).toList())
+                    .extracting(EventCapacityReached::kind)
+                    .containsExactlyInAnyOrder(EventCapacityReached.Kind.TRANSPORT,
+                            EventCapacityReached.Kind.ACCOMMODATION);
+            assertThat(applicationEvents.stream(EventCapacityReached.class).toList())
+                    .allSatisfy(e -> assertThat(e.coordinators()).containsExactly(new MemberId(TEST_MEMBER_3_ID)));
+
+            applicationEvents.clear();
+            Event reloaded = eventRepository.findById(id).orElseThrow();
+            reloaded.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(reloaded)).name("Renamed").build());
+            eventRepository.save(reloaded);
+
+            assertThat(applicationEvents.stream(EventCapacityReached.class)).isEmpty();
         }
     }
 
@@ -2107,6 +2154,67 @@ class EventJdbcRepositoryTest {
             TransportRequest reloadedRequest = reloaded.findRegistration(memberId).orElseThrow().transportRequest().orElseThrow();
             assertThat(reloadedRequest.requestedAt().truncatedTo(ChronoUnit.MILLIS))
                     .isEqualTo(requestedAt.truncatedTo(ChronoUnit.MILLIS));
+        }
+
+        @Test
+        @DisplayName("should persist and reload accommodation capacity and substitutes, kept while the offer is off")
+        void shouldPersistAndReloadAccommodationCapacity() {
+            Capacity capacity = Capacity.limited(20, Substitutes.limited(3));
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Event With Limited Beds")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .sharedAccommodationEnabled(false)
+                    .accommodationCapacity(capacity)
+                    .build());
+
+            Event reloaded = eventRepository.findById(eventRepository.save(event).getId()).orElseThrow();
+
+            assertThat(reloaded.accommodationOffer()).isEqualTo(new AccommodationOffer(false, capacity));
+        }
+
+        @Test
+        @DisplayName("should reload absent accommodation capacity as unlimited and absent substitutes as unlimited")
+        void shouldReloadAbsentAccommodationValues() {
+            Event unlimited = Event.create(EventCreateEventBuilder.builder()
+                    .name("No Limit").eventDate(LocalDate.now().plusDays(60)).organizer("OOB")
+                    .sharedAccommodationEnabled(true).build());
+            Event unlimitedSubstitutes = Event.create(EventCreateEventBuilder.builder()
+                    .name("Beds Only").eventDate(LocalDate.now().plusDays(60)).organizer("OOB")
+                    .sharedAccommodationEnabled(true)
+                    .accommodationCapacity(Capacity.limited(5, Substitutes.unlimited())).build());
+
+            Event reloadedUnlimited = eventRepository.findById(eventRepository.save(unlimited).getId()).orElseThrow();
+            Event reloadedSubstitutes = eventRepository.findById(eventRepository.save(unlimitedSubstitutes).getId())
+                    .orElseThrow();
+
+            assertThat(reloadedUnlimited.accommodationOffer().capacity()).isEqualTo(Capacity.unlimited());
+            assertThat(reloadedSubstitutes.accommodationOffer().capacity())
+                    .isEqualTo(Capacity.limited(5, Substitutes.unlimited()));
+        }
+
+        @Test
+        @DisplayName("should persist and reload the time a member asked for accommodation")
+        void shouldPersistAndReloadAccommodationRequestTime() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Event With Beds")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .sharedAccommodationEnabled(true)
+                    .build());
+            event.publish();
+            MemberId asking = new MemberId(TEST_MEMBER_1_ID);
+            MemberId notAsking = new MemberId(TEST_MEMBER_2_ID);
+            event.registerMember(asking, EventRegisterCommandBuilder.builder().siCardNumber("123456").wantsSharedAccommodation(true).build());
+            event.registerMember(notAsking, EventRegisterCommandBuilder.builder().siCardNumber("654321").build());
+            Instant requestedAt = event.findRegistration(asking).orElseThrow().accommodationRequest().orElseThrow().requestedAt();
+
+            Event saved = eventRepository.save(event);
+            Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+            assertThat(reloaded.findRegistration(asking).orElseThrow().accommodationRequest().orElseThrow().requestedAt()
+                    .truncatedTo(ChronoUnit.MILLIS)).isEqualTo(requestedAt.truncatedTo(ChronoUnit.MILLIS));
+            assertThat(reloaded.findRegistration(notAsking).orElseThrow().accommodationRequest()).isEmpty();
         }
 
         @Test

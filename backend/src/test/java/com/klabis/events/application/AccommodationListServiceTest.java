@@ -2,20 +2,24 @@ package com.klabis.events.application;
 
 import com.klabis.events.EventId;
 import com.klabis.events.EventTestDataBuilder;
+import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.SiCardNumber;
+import com.klabis.events.domain.Substitutes;
 import com.klabis.members.MemberAccommodationDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -138,5 +142,49 @@ class AccommodationListServiceTest {
                 .isInstanceOfSatisfying(AccommodationListAccessDeniedException.class,
                         e -> assertThat(e.errorType()).isEqualTo("shared-accommodation-not-offered"));
         verifyNoInteractions(members);
+    }
+
+    @Nested
+    @DisplayName("with a limited capacity")
+    class LimitedCapacity {
+
+        private final Instant base = Instant.parse("2026-01-01T10:00:00Z");
+        private final MemberId first = new MemberId(UUID.randomUUID());
+        private final MemberId second = new MemberId(UUID.randomUUID());
+        private final MemberId third = new MemberId(UUID.randomUUID());
+        private final MemberId fourth = new MemberId(UUID.randomUUID());
+
+        private AccommodationList listFor(Capacity capacity, MemberId... askedInOrder) {
+            List<EventRegistration> registrations = new java.util.ArrayList<>();
+            for (int i = 0; i < askedInOrder.length; i++) {
+                registrations.add(EventTestDataBuilder.aRegistrationRequestingAccommodation(
+                        askedInOrder[i], base.plusSeconds(i)));
+            }
+            Event event = accommodationEvent().withAccommodationCapacity(capacity)
+                    .addRegistrations(registrations).buildPublished();
+            EventId eventId = stubEvent(event);
+            when(members.findAccommodationDataByIds(any())).thenReturn(Map.of());
+            return service.getAccommodationList(eventId);
+        }
+
+        @Test
+        @DisplayName("lists beds first, then substitutes marked as substitute, and leaves out members without a place")
+        void bedsThenSubstitutes() {
+            AccommodationList result = listFor(Capacity.limited(2, Substitutes.limited(1)), third, first, fourth, second);
+
+            assertThat(result.rows()).extracting(row -> row.registration().memberId())
+                    .containsExactly(third, first, fourth);
+            assertThat(result.rows()).extracting(AccommodationList.AccommodationListRow::substitute)
+                    .containsExactly(false, false, true);
+        }
+
+        @Test
+        @DisplayName("marks nobody as substitute without a capacity")
+        void noSubstitutesWithoutCapacity() {
+            AccommodationList result = listFor(Capacity.unlimited(), first, second);
+
+            assertThat(result.rows()).extracting(AccommodationList.AccommodationListRow::substitute)
+                    .containsExactly(false, false);
+        }
     }
 }
