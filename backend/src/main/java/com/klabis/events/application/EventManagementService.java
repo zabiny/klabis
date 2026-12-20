@@ -9,6 +9,7 @@ import com.klabis.common.tagging.TaggableType;
 import com.klabis.common.tagging.application.TaggingPort;
 import com.klabis.common.users.Authority;
 import com.klabis.events.EventId;
+import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRepository;
@@ -169,7 +170,13 @@ public class EventManagementService implements EventManagementPort {
         }
         return new EventDetail.SharedServicesSummary(
                 event.getTransportOffer().offersTransport() ? transportSummary(event) : null,
-                event.isSharedAccommodationEnabled() ? event.accommodationAllocation().placesTaken() : null);
+                event.isSharedAccommodationEnabled() ? accommodationSummary(event) : null);
+    }
+
+    private static EventDetail.ServiceSummary accommodationSummary(Event event) {
+        CapacityAllocation allocation = event.accommodationAllocation();
+        return new EventDetail.ServiceSummary(allocation.placesTaken(), allocation.capacity().placesOrNull(),
+                allocation.substitutesWaiting());
     }
 
     private static EventDetail.ServiceSummary transportSummary(Event event) {

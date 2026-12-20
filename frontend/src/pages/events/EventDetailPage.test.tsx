@@ -1597,7 +1597,7 @@ describe('EventDetailPage', () => {
             renderPage(createMockPageData(mockEventDetailData({
                 sharedServicesSummary: {
                     sharedTransport: {count: 12, substitutesWaiting: 0},
-                    sharedAccommodation: {count: 8},
+                    sharedAccommodation: {count: 8, substitutesWaiting: 0},
                 },
             })));
             expect(screen.getByText('Doprava: 12 členů')).toBeInTheDocument();
@@ -1614,7 +1614,7 @@ describe('EventDetailPage', () => {
 
         it('shows 0 členů when a sub-object is present with count 0', () => {
             renderPage(createMockPageData(mockEventDetailData({
-                sharedServicesSummary: {sharedAccommodation: {count: 0}},
+                sharedServicesSummary: {sharedAccommodation: {count: 0, substitutesWaiting: 0}},
             })));
             expect(screen.getByText('Společné ubytování: 0 členů')).toBeInTheDocument();
         });
@@ -1623,11 +1623,22 @@ describe('EventDetailPage', () => {
             renderPage(createMockPageData(mockEventDetailData({
                 sharedServicesSummary: {
                     sharedTransport: {count: 1, substitutesWaiting: 0},
-                    sharedAccommodation: {count: 2},
+                    sharedAccommodation: {count: 2, substitutesWaiting: 0},
                 },
             })));
             expect(screen.getByText('Doprava: 1 člen')).toBeInTheDocument();
             expect(screen.getByText('Společné ubytování: 2 členové')).toBeInTheDocument();
+        });
+
+        it.each([
+            [{count: 20, capacity: 20, substitutesWaiting: 3}, 'Společné ubytování: 20 z 20 míst, 3 náhradníci'],
+            [{count: 12, capacity: 20, substitutesWaiting: 0}, 'Společné ubytování: 12 z 20 míst'],
+            [{count: 5, substitutesWaiting: 0}, 'Společné ubytování: 5 členů'],
+        ])('renders the accommodation line with capacity %#', (sharedAccommodation, expected) => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedServicesSummary: {sharedAccommodation},
+            })));
+            expect(screen.getByText(expected)).toBeInTheDocument();
         });
 
         it('renders places taken out of capacity', () => {

@@ -160,16 +160,20 @@ public class EventController implements EventsApi {
             return null;
         }
         return SharedServicesSummaryDtoBuilder.builder()
-                .sharedTransport(summary.sharedTransport() != null
-                        ? SharedServiceSummaryDtoBuilder.builder()
-                        .count(summary.sharedTransport().count())
-                        .capacity(summary.sharedTransport().capacity())
-                        .substitutesWaiting(summary.sharedTransport().substitutesWaiting())
-                        .build()
-                        : null)
-                .sharedAccommodation(summary.sharedAccommodationCount() != null
-                        ? new SharedServiceCountDto(summary.sharedAccommodationCount())
-                        : null)
+                .sharedTransport(toDto(summary.sharedTransport()))
+                .sharedAccommodation(toDto(summary.sharedAccommodation()))
+                .build();
+    }
+
+    @Nullable
+    private static SharedServiceSummaryDto toDto(@Nullable EventDetail.ServiceSummary summary) {
+        if (summary == null) {
+            return null;
+        }
+        return SharedServiceSummaryDtoBuilder.builder()
+                .count(summary.count())
+                .capacity(summary.capacity())
+                .substitutesWaiting(summary.substitutesWaiting())
                 .build();
     }
 
@@ -463,7 +467,7 @@ public class EventController implements EventsApi {
     private static AccommodationListItemDto toAccommodationListItem(AccommodationList.AccommodationListRow row) {
         MemberAccommodationDto accommodationData = row.memberData();
         if (accommodationData == null) {
-            return AccommodationListItemDtoBuilder.builder().build();
+            return AccommodationListItemDtoBuilder.builder().substitute(row.substitute()).build();
         }
         return AccommodationListItemDtoBuilder.builder()
                 .firstName(accommodationData.firstName())
@@ -471,6 +475,7 @@ public class EventController implements EventsApi {
                 .identityCardNumber(accommodationData.identityCardNumber())
                 .identityCardValidityDate(accommodationData.identityCardValidityDate())
                 .dateOfBirth(accommodationData.dateOfBirth())
+                .substitute(row.substitute())
                 .addressStreet(accommodationData.addressStreet())
                 .addressCity(accommodationData.addressCity())
                 .addressPostalCode(accommodationData.addressPostalCode())

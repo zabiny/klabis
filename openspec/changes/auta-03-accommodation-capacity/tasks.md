@@ -23,9 +23,9 @@ Builds on `auta-01-transport-modes-bus` and `auta-02-carpooling` (both must be i
 
 ## 4. Count summary and accommodation list
 
-- [ ] 4.1 Backend: `SharedServicesSummaryDto.sharedAccommodation` as `SharedServiceSummaryDto` (from `auta-01`) built from the accommodation allocation; verify with `EventManagementServiceTest`/`EventControllerTest` for the accommodation summary scenario
-- [ ] 4.2 Backend: accommodation list ordered beds first, then substitutes with `substitute = true`, `NONE` left out; CSV column "Náhradník"; verify with `AccommodationListServiceTest` and the controller CSV test
-- [ ] 4.3 Frontend: accommodation summary line with capacity; "Náhradníci" section on `AccommodationListPage`; verify with Vitest tests of the summary and the page
+- [x] 4.1 Backend: `SharedServicesSummaryDto.sharedAccommodation` as `SharedServiceSummaryDto` (from `auta-01`) built from the accommodation allocation; verify with `EventManagementServiceTest`/`EventControllerTest` for the accommodation summary scenario
+- [x] 4.2 Backend: accommodation list ordered beds first, then substitutes with `substitute = true`, `NONE` left out; CSV column "Náhradník"; verify with `AccommodationListServiceTest` and the controller CSV test
+- [x] 4.3 Frontend: accommodation summary line with capacity; "Náhradníci" section on `AccommodationListPage`; verify with Vitest tests of the summary and the page
 
 ## 5. Coordinator notification when a capacity is reached
 

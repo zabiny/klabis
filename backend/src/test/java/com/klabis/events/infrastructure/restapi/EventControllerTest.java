@@ -94,7 +94,7 @@ class EventControllerTest {
         when(eventManagementService.getEvent(new EventId(eventId), false)).thenReturn(event);
         List<AccommodationList.AccommodationListRow> rows = event.getRegistrations().stream()
                 .map(registration -> new AccommodationList.AccommodationListRow(
-                        eventId, registration, memberData.get(registration.memberId())))
+                        eventId, registration, memberData.get(registration.memberId()), false))
                 .toList();
         when(accommodationListService.getAccommodationList(new EventId(eventId)))
                 .thenReturn(new AccommodationList(eventId, event.getName(), rows));
@@ -2685,12 +2685,24 @@ class EventControllerTest {
         @DisplayName("summary of the view is rendered with a count for each enabled offer")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersBothCounts() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), 0));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), new EventDetail.ServiceSummary(0, null, 0)));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(2))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.count").value(0));
+        }
+
+        @Test
+        @DisplayName("accommodation line renders beds taken, capacity and substitutes waiting")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersAccommodationCapacityAndSubstitutes() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(null, new EventDetail.ServiceSummary(20, 20, 3)));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.count").value(20))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.capacity").value(20))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.substitutesWaiting").value(3));
         }
 
         @Test
@@ -3630,6 +3642,41 @@ class EventControllerTest {
                     .andExpect(jsonPath("$._links.self.href")
                             .value(org.hamcrest.Matchers.containsString(
                                     "/api/events/" + eventId + "/accommodation-list")));
+        }
+
+        @Test
+        @DisplayName("rows expose the substitute flag in JSON and the CSV")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = {@TargetGrant(authority = Authority.EVENTS_EDIT, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID), @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID)})
+        void rowsExposeSubstituteFlag() throws Exception {
+            UUID eventId = UUID.fromString(COORDINATED_EVENT_ID);
+            MemberId bed = new MemberId(UUID.randomUUID());
+            MemberId substitute = new MemberId(UUID.randomUUID());
+            Event event = aCoordinatedEvent().withSharedAccommodationEnabled(true)
+                    .addRegistrations(List.of(
+                            aRegistrationWithSharedServices(bed, SiCardNumber.of("1234"), false, true),
+                            aRegistrationWithSharedServices(substitute, SiCardNumber.of("5678"), false, true)))
+                    .build();
+            event.publish();
+            MemberAccommodationDto data = new MemberAccommodationDto(
+                    "John", "Doe", "AB123456", java.time.LocalDate.of(2028, 1, 1),
+                    java.time.LocalDate.of(1985, 5, 15), "Main St 1", "Prague", "11000", "CZ");
+            when(eventManagementService.getEvent(new EventId(eventId), false)).thenReturn(event);
+            List<AccommodationList.AccommodationListRow> rows = List.of(
+                    new AccommodationList.AccommodationListRow(eventId, event.getRegistrations().get(0), data, false),
+                    new AccommodationList.AccommodationListRow(eventId, event.getRegistrations().get(1), data, true));
+            when(accommodationListService.getAccommodationList(new EventId(eventId)))
+                    .thenReturn(new AccommodationList(eventId, event.getName(), rows));
+
+            mockMvc.perform(get("/api/events/{eventId}/accommodation-list", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.accommodationList[0].substitute").value(false))
+                    .andExpect(jsonPath("$._embedded.accommodationList[1].substitute").value(true));
+
+            mockMvc.perform(get("/api/events/{eventId}/accommodation-list", eventId).accept("text/csv"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("Náhradník")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(";Ano")));
         }
 
         @Test

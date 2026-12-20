@@ -2898,7 +2898,7 @@ components:
         sharedTransport:
           $ref: '#/components/schemas/SharedServiceSummaryDto'
         sharedAccommodation:
-          $ref: '#/components/schemas/SharedServiceCountDto'
+          $ref: '#/components/schemas/SharedServiceSummaryDto'
 
     SharedServiceSummaryDto:
       type: object
@@ -2933,14 +2933,6 @@ components:
           description: |
             Members who want the service minus all seats, never below 0; 0 with an unlimited capacity.
             Present only in the transport overview.
-
-    SharedServiceCountDto:
-      type: object
-      properties:
-        count:
-          type: integer
-          format: int32
-          description: Number of registered members who opted into this shared service.
 
     RankingDto:
       type: object
@@ -3798,6 +3790,7 @@ components:
     # the bundler to reconstruct the collection envelope in klabis-full.json from.
     AccommodationListItemDto:
       type: object
+      required: [substitute]
       description: Fields not recorded for a member are returned as null.
       x-klabis-relation:
         collectionRelation: accommodationList
@@ -3814,6 +3807,9 @@ components:
         dateOfBirth:
           type: string
           format: date
+        substitute:
+          type: boolean
+          description: True for a member waiting as a substitute, false for a member who has a bed.
         addressStreet:
           type: string
         addressCity:

@@ -151,6 +151,28 @@ describe('AccommodationListPage', () => {
         });
     });
 
+    describe('substitutes', () => {
+        it('lists substitutes in a separate Náhradníci section', () => {
+            setupQueryMocks(buildEventData(), buildListData([
+                buildAccommodationItem({firstName: 'Bedřich', lastName: 'Lůžko', substitute: false}),
+                buildAccommodationItem({firstName: 'Nina', lastName: 'Náhradní', substitute: true}),
+            ]));
+            renderPage();
+            const section = screen.getByRole('heading', {name: 'Náhradníci'}).closest('section') as HTMLElement;
+            expect(section).toHaveTextContent('Náhradní');
+            expect(section).not.toHaveTextContent('Lůžko');
+            expect(screen.getAllByRole('table')).toHaveLength(2);
+            expect(screen.getByText('Lůžko')).toBeInTheDocument();
+        });
+
+        it('hides the Náhradníci section when nobody is a substitute', () => {
+            setupQueryMocks(buildEventData(), buildListData([buildAccommodationItem({substitute: false})]));
+            renderPage();
+            expect(screen.queryByRole('heading', {name: 'Náhradníci'})).not.toBeInTheDocument();
+            expect(screen.getAllByRole('table')).toHaveLength(1);
+        });
+    });
+
     describe('page structure', () => {
         it('renders page heading', () => {
             setupQueryMocks(buildEventData(), buildListData([]));

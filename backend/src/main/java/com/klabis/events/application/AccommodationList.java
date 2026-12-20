@@ -8,6 +8,7 @@ import java.util.UUID;
 
 public record AccommodationList(UUID eventId, String eventName, List<AccommodationListRow> rows) {
 
-    public record AccommodationListRow(UUID eventId, EventRegistration registration, MemberAccommodationDto memberData) {
+    public record AccommodationListRow(UUID eventId, EventRegistration registration, MemberAccommodationDto memberData,
+                                    boolean substitute) {
     }
 }

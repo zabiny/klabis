@@ -621,7 +621,10 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                             )}
                             {event.sharedServicesSummary.sharedAccommodation && (
                                 <li className="text-text-primary">
-                                    {labels.ui.sharedAccommodationCount(event.sharedServicesSummary.sharedAccommodation.count ?? 0)}
+                                    {labels.ui.sharedAccommodationCount(
+                                        event.sharedServicesSummary.sharedAccommodation.count ?? 0,
+                                        event.sharedServicesSummary.sharedAccommodation.capacity,
+                                        event.sharedServicesSummary.sharedAccommodation.substitutesWaiting)}
                                 </li>
                             )}
                         </ul>

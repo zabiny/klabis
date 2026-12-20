@@ -463,6 +463,15 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     },
 };
 
+function sharedServiceCount(title: string, count: number, capacity: number | undefined, substitutesWaiting: number): string {
+    const base = capacity === undefined
+        ? `${title}: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`
+        : `${title}: ${count} z ${capacity} míst`;
+    return substitutesWaiting > 0
+        ? `${base}, ${substitutesWaiting} ${czechPlural(substitutesWaiting, 'náhradník', 'náhradníci', 'náhradníků')}`
+        : base;
+}
+
 export const labels = {
     errorTypes,
 
@@ -1033,19 +1042,15 @@ export const labels = {
         busSubstitutesSummary: (count: number) => `${count} ${czechPlural(count, 'náhradník', 'náhradníci', 'náhradníků')}`,
         yes: 'Ano',
         no: 'Ne',
-        sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) => {
-            const base = capacity === undefined
-                ? `Doprava: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`
-                : `Doprava: ${count} z ${capacity} míst`;
-            return substitutesWaiting > 0
-                ? `${base}, ${substitutesWaiting} ${czechPlural(substitutesWaiting, 'náhradník', 'náhradníci', 'náhradníků')}`
-                : base;
-        },
+        sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) =>
+            sharedServiceCount('Doprava', count, capacity, substitutesWaiting),
         rentSi: 'půjčit',
         substituteMark: '(náhradník)',
+        accommodationSubstitutesHeading: 'Náhradníci',
         transportPeopleCount: (count: number) => `Počet osob: ${count}`,
         rollCallPresence: (name: string) => `Přítomen: ${name}`,
-        sharedAccommodationCount: (count: number) => `Společné ubytování: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`,
+        sharedAccommodationCount: (count: number, capacity?: number, substitutesWaiting = 0) =>
+            sharedServiceCount('Společné ubytování', count, capacity, substitutesWaiting),
         form: 'Formulář',
         showRawJson: 'Zobrazit zdrojový JSON',
         completeJson: 'Úplná JSON data položky',

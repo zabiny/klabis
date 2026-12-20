@@ -10,7 +10,7 @@ import java.util.Objects;
 @MvcComponent
 class AccommodationListCsvRenderer {
 
-    private static final CSVFormat CSV_FORMAT = CsvDocument.format("Jméno", "Příjmení", "Číslo OP", "Platnost OP", "Datum narození", "Adresa");
+    private static final CSVFormat CSV_FORMAT = CsvDocument.format("Jméno", "Příjmení", "Číslo OP", "Platnost OP", "Datum narození", "Adresa", "Náhradník");
 
     byte[] renderToBytes(List<AccommodationListItemDto> items) {
         return CsvDocument.render(CSV_FORMAT, items, (item, sink) -> {
@@ -20,7 +20,8 @@ class AccommodationListCsvRenderer {
                     item.identityCardNumber(),
                     Objects.toString(item.identityCardValidityDate(), null),
                     Objects.toString(item.dateOfBirth(), null),
-                    formatAddress(item)
+                    formatAddress(item),
+                    Boolean.TRUE.equals(item.substitute()) ? "Ano" : "Ne"
             );
         });
     }

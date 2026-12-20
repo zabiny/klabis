@@ -12,10 +12,10 @@ import org.jspecify.annotations.Nullable;
 public record EventDetail(Event event, @Nullable SharedServicesSummary sharedServicesSummary) {
 
     /**
-     * Each count is present only when its offer is enabled on the event.
+     * Each tally is present only when its offer is enabled on the event.
      */
     public record SharedServicesSummary(@Nullable ServiceSummary sharedTransport,
-                                        @Nullable Integer sharedAccommodationCount) {
+                                        @Nullable ServiceSummary sharedAccommodation) {
     }
 
     /**
