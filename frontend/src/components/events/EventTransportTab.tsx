@@ -14,7 +14,6 @@ const transportLabels = labels.events.transportTab;
 const statusLabels = transportLabels.status;
 
 const statusText = (mode: string | undefined, member: GetEventTransportMembersItemResource): string => {
-    if (member.carId) return statusLabels.inCar;
     const status = member.transportStatus;
     if (mode === 'CLUB_BUS') {
         if (status === 'PLACE') return statusLabels.clubBusPlace;
@@ -28,6 +27,15 @@ const statusText = (mode: string | undefined, member: GetEventTransportMembersIt
     return statusLabels.notSeated;
 };
 
+const MemberStatus = (
+    {mode, member, cars}: { mode: string | undefined; member: GetEventTransportMembersItemResource; cars: GetEventTransportCarsItemResource[] },
+): ReactElement => {
+    if (!member.carId) return <>{statusText(mode, member)}</>;
+    const driverLink = asLinkArray(cars.find(car => car.id === member.carId)?._links?.driver)[0];
+    if (!driverLink) return <>{statusLabels.inCar}</>;
+    return <>{statusLabels.inCarOf} <LinkedMemberName link={driverLink}/></>;
+};
+
 const LinkedMemberName = ({link}: { link: HalLink | undefined }): ReactElement | null =>
     link ? <HalRouteProvider routeLink={link}><MemberName/></HalRouteProvider> : null;
 
@@ -35,6 +43,7 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
     const actions = halResource(car);
     const updateAction = actions.template('updateCar');
     const cancelAction = actions.template('cancelCar');
+    const seatAction = actions.template('seatPassenger');
     const passengers = car.passengers ?? [];
 
     return (
@@ -50,6 +59,11 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
                     </span>
                 </div>
                 <div className="flex items-center gap-1">
+                    {seatAction && (
+                        <Button variant="secondary" size="sm" onClick={() => dialog.open(seatAction)}>
+                            {seatAction.label}
+                        </Button>
+                    )}
                     {updateAction && (
                         <Button variant="ghost" size="sm" aria-label={updateAction.label}
                                 onClick={() => dialog.open(updateAction, {initialData: {seats: car.seats, note: car.note}})}>
@@ -69,9 +83,19 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
                 <p className="text-sm text-text-secondary">{transportLabels.noPassengers}</p>
             ) : (
                 <ul className="text-sm text-text-primary">
-                    {passengers.map((passenger, index) => (
-                        <li key={index}><LinkedMemberName link={asLinkArray(passenger._links?.member)[0]}/></li>
-                    ))}
+                    {passengers.map((passenger, index) => {
+                        const unseatAction = halResource(passenger).template('unseatPassenger');
+                        return (
+                            <li key={index} className="flex items-center gap-2">
+                                <LinkedMemberName link={asLinkArray(passenger._links?.member)[0]}/>
+                                {unseatAction && (
+                                    <Button variant="ghost" size="sm" onClick={() => dialog.open(unseatAction)}>
+                                        {unseatAction.label}
+                                    </Button>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
         </div>
@@ -121,9 +145,9 @@ const TransportOverview = (): ReactElement | null => {
                     {members.map(member => {
                         const memberLink = asLinkArray(member._links?.member)[0];
                         return (
-                            <li key={member.memberId} className="flex items-center justify-between py-2">
+                            <li key={member.memberId} data-testid={`transport-member-${member.memberId}`} className="flex items-center justify-between py-2">
                                 {memberLink && <HalRouteProvider routeLink={memberLink}><MemberName/></HalRouteProvider>}
-                                <span className="text-sm text-text-secondary">{statusText(transportMode, member)}</span>
+                                <span className="text-sm text-text-secondary"><MemberStatus mode={transportMode} member={member} cars={cars}/></span>
                             </li>
                         );
                     })}

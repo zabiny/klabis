@@ -1210,6 +1210,16 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         transport.cancelCar(carId, registrations);
     }
 
+    public void seatPassenger(CarId carId, MemberId memberId) {
+        assertCarpoolOpen();
+        transport.seatPassenger(carId, memberId, registrations);
+    }
+
+    public void unseatPassenger(CarId carId, MemberId memberId) {
+        assertCarpoolOpen();
+        transport.unseatPassenger(carId, memberId, registrations);
+    }
+
     private void assertCarpoolOpen() {
         carpoolWindowViolation().ifPresent(violation -> {
             throw violation;

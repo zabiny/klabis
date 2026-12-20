@@ -18,6 +18,9 @@ vi.mock('../../hooks/useRootNavigation', () => ({
 vi.mock('../../api/klabisUserManager', () => ({
     klabisAuthUserManager: {getUser: vi.fn().mockReturnValue({access_token: 't', token_type: 'Bearer'})},
 }));
+vi.mock('../../hooks/useHalFormGetAvailability', () => ({
+    useHalFormGetAvailability: vi.fn(() => ({isGetAllowed: false, isLoading: false, error: null})),
+}));
 vi.mock('../../hooks/useIsAuthReady', () => ({useIsAuthReady: () => true}));
 
 const member = (id: string, transportStatus: string, carId?: string) => ({
@@ -162,6 +165,47 @@ describe('EventTransportTab', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Nabídnout auto'}));
             expect(await screen.findByRole('dialog')).toBeInTheDocument();
             expect(within(screen.getByRole('dialog')).getByText('Nabídnout auto')).toBeInTheDocument();
+            expect(within(screen.getByRole('dialog')).getByLabelText(/Počet míst/)).toBeInTheDocument();
+        });
+
+        const seatPassenger = {
+            method: 'POST', target: 'http://localhost:8443/api/events/1/transport/cars/car-1/passengers',
+            properties: [{name: 'memberId', type: 'text', required: true,
+                options: {inline: [{value: 'c', prompt: 'Cyril Čech'}]}}],
+        };
+        const unseatPassenger = {
+            method: 'DELETE', target: 'http://localhost:8443/api/events/1/transport/cars/car-1/passengers/b', properties: [],
+        };
+        const seatingCar = (templates: boolean) => {
+            const base = car(false);
+            return {
+                ...base,
+                _templates: templates ? {seatPassenger} : undefined,
+                passengers: [{...base.passengers[0], _templates: templates ? {unseatPassenger} : undefined}],
+            };
+        };
+
+        it('opens the seat dialog from the seatPassenger template', async () => {
+            renderTab({...base, cars: [seatingCar(true)]});
+            await userEvent.click(screen.getByRole('button', {name: 'Přisednout'}));
+            expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        });
+
+        it('opens the unseat dialog from the unseatPassenger template', async () => {
+            renderTab({...base, cars: [seatingCar(true)]});
+            await userEvent.click(screen.getByRole('button', {name: 'Vystoupit'}));
+            expect(await screen.findByRole('dialog')).toBeInTheDocument();
+        });
+
+        it('offers no seating actions without the templates', () => {
+            renderTab({...base, cars: [seatingCar(false)]});
+            expect(screen.queryByRole('button', {name: 'Přisednout'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Vystoupit'})).not.toBeInTheDocument();
+        });
+
+        it('names the driver in the status of a seated member', () => {
+            renderTab({...base, cars: [car(false)], members: [member('b', 'PLACE', 'car-1')]});
+            expect(screen.getByTestId('transport-member-b')).toHaveTextContent('auto: Anna Adamová');
         });
 
         it('opens the edit and cancel dialogs from the car templates', async () => {

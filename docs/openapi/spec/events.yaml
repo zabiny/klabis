@@ -1376,6 +1376,75 @@ paths:
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
 
+  /api/events/{eventId}/cars/{carId}/passengers:
+    post:
+      operationId: seatPassenger
+      tags: [EventTransport]
+      summary: Seat a member into a car
+      description: |
+        Seats a registered, not excused member who wants transport and is not a driver into the car; a member
+        who sits in another car is moved. Allowed for whoever manages the member's registrations
+        (EVENTS:REGISTER_MEMBER over the member), the event coordinator (EVENTS:MANAGE_REGISTRATIONS over the
+        event) and the driver of the car, on an ACTIVE event up to and including the day before the event date.
+      security:
+        - KlabisAuth: [EVENTS]
+      # Not guarded declaratively: the driver of the car has no authority; the application answers 403 itself.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+        - $ref: '#/components/parameters/CarIdParam'
+      requestBody:
+        required: true
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeatPassengerRequest'
+      responses:
+        '204':
+          description: Member seated
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+  /api/events/{eventId}/cars/{carId}/passengers/{memberId}:
+    delete:
+      operationId: unseatPassenger
+      tags: [EventTransport]
+      summary: Take a member out of a car
+      description: |
+        Takes the passenger out of the car; the member keeps wanting transport. Allowed as "seatPassenger" is.
+      security:
+        - KlabisAuth: [EVENTS]
+      # Not guarded declaratively, see seatPassenger.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+        - $ref: '#/components/parameters/CarIdParam'
+        - $ref: '#/components/parameters/RollCallMemberIdParam'
+      responses:
+        '204':
+          description: Member taken out of the car
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
   /api/events/{eventId}/transport-list:
     get:
       operationId: getTransportList
@@ -3696,6 +3765,11 @@ components:
             cancelCar:
               operation: cancelCar
               description: Present as updateCar is
+            seatPassenger:
+              operation: seatPassenger
+              description: |
+                Present while the cars can be changed and the car has a free seat, when the caller may seat at
+                least one member; the options of `memberId` are exactly the members the caller may seat
           items:
             $ref: '#/components/schemas/EventTransportCarDto'
         members:
@@ -3737,6 +3811,10 @@ components:
             member:
               operation: getUserSummary
               description: The passenger's name; resolve it to show the passenger
+          x-hal-item-templates:
+            unseatPassenger:
+              operation: unseatPassenger
+              description: Present while the cars can be changed, when the caller may seat the passenger
           items:
             $ref: '#/components/schemas/EventTransportPassengerDto'
         # Needed only by the item postprocessor to build the driver link (never on the wire).
@@ -3748,6 +3826,11 @@ components:
     EventTransportPassengerDto:
       type: object
       properties:
+        # Needed only by the item postprocessor to build the unseat template (never on the wire).
+        carId:
+          type: string
+          format: uuid
+          x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
         # Needed only by the item postprocessor to build the member link (never on the wire).
         memberId:
           type: string
@@ -3768,6 +3851,15 @@ components:
           maxLength: 255
           x-hal-input-type: textarea
           description: Optional remark, e.g. departure time and place. Blank means no note.
+
+    SeatPassengerRequest:
+      type: object
+      required: [memberId]
+      properties:
+        memberId:
+          type: string
+          format: uuid
+          description: The member to seat; the template offers the members the caller may seat.
 
     UpdateCarRequest:
       type: object

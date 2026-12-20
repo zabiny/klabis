@@ -490,6 +490,9 @@ CREATE TABLE events.event_registrations
     -- Member's opt-in choices for the event's shared-service offers (off by default; only meaningful
     -- while the matching offer is enabled on the event, retained but ignored when it is turned off)
     transport_requested_at     TIMESTAMP,
+    -- Domain id of the car (events.event_cars.id) the member is seated in as a passenger; only meaningful together
+    -- with transport_requested_at. No foreign key: both rows belong to one aggregate that is rewritten as a whole
+    transport_car_id           UUID NULL,
     wants_shared_accommodation BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- Member asked to borrow an SI card from the organiser; may stand in for a missing si_card_number
@@ -524,6 +527,7 @@ COMMENT ON COLUMN events.event_registrations.si_card_number IS 'SI (SportIdent) 
 COMMENT ON COLUMN events.event_registrations.category_id IS 'Reference to events.event_categories.id (nullable: null when event has no categories, or orphaned when the category was later removed from the event — no FK constraint so the row is preserved either way)';
 COMMENT ON COLUMN events.event_registrations.registered_at IS 'Timestamp when member registered for the event';
 COMMENT ON COLUMN events.event_registrations.transport_requested_at IS 'When the member asked to use the event''s transport; absent when the member did not ask; retained but not shown when the offer is off';
+COMMENT ON COLUMN events.event_registrations.transport_car_id IS 'Car the member is seated in as a passenger (nullable: not seated); kept while the transport mode hides the cars';
 COMMENT ON COLUMN events.event_registrations.wants_shared_accommodation IS 'Member asked to use the event''s shared accommodation offer; retained but not shown when the offer is off';
 COMMENT ON COLUMN events.event_registrations.wants_to_rent_si IS 'Member asked to rent an SI card for the event; retained but not shown when the event does not allow rental';
 COMMENT ON COLUMN events.event_registrations.internal_note IS 'Free-text remark for the club only (nullable)';

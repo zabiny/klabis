@@ -279,6 +279,29 @@ class EventRegistrationSynchronizationTest {
         }
 
         @Test
+        @DisplayName("keeps the car a registered passenger is seated in")
+        void keepsSeatedPassengerCar() {
+            event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
+                    .withCategories(List.of(EventCategory.createFromOris("101", "M21")))
+                    .buildPublished();
+            event.registerMember(memberId, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("654321").categoryId(event.getCategories().get(0).id())
+                    .wantsSharedTransport(true).build());
+            com.klabis.events.domain.Car car = event.offerCar(
+                    new com.klabis.common.users.UserId(UUID.randomUUID()), new com.klabis.events.domain.CarSeats(2), null);
+            event.seatPassenger(car.id(), memberId);
+            OrisEventRegistrationProjection projection = readExternalOf(entry().build());
+            when(eventRepository.findById(event.getId())).thenReturn(Optional.of(event));
+
+            adapter.createLocal(projection);
+
+            assertThat(event.findRegistration(memberId).orElseThrow().transportRequest().orElseThrow().carId())
+                    .isEqualTo(car.id());
+        }
+
+        @Test
         @DisplayName("is idempotent with the next read: local and external projections hash equal")
         void secondPassIsEqual() {
             OrisEventRegistrationProjection external = readExternalOf(

@@ -49,6 +49,9 @@ class EventTransportServiceTest {
     @Mock
     private AuthorizationEvaluator authorizationEvaluator;
 
+    @Mock
+    private com.klabis.members.Members members;
+
     private final UserId viewer = UserId.newId();
 
     private EventTransportPort service;
@@ -60,7 +63,7 @@ class EventTransportServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EventTransportService(eventManagement, eventRepository, authorizationEvaluator);
+        service = new EventTransportService(eventManagement, eventRepository, authorizationEvaluator, members);
     }
 
     private Event eventIn(TransportMode mode, Capacity capacity) {
@@ -191,6 +194,108 @@ class EventTransportServiceTest {
             assertThat(overview.canOfferCar()).isFalse();
             assertThat(overview.manageableCars()).containsExactly(mine.id());
             assertThat(service.getTransportOverview(event.getId(), UserId.newId()).canOfferCar()).isTrue();
+        }
+    }
+
+    @org.junit.jupiter.api.Nested
+    @DisplayName("seating")
+    class Seating {
+
+        private final MemberId passenger = new MemberId(UUID.randomUUID());
+
+        private Event eventWithCar(UserId driver) {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(java.time.LocalDate.now().plusDays(30))
+                    .withTransportMode(TransportMode.CARPOOL)
+                    .addRegistrations(List.of(aRegistrationRequestingTransport(passenger, T0)))
+                    .buildPublished();
+            event.offerCar(driver, new CarSeats(2), null);
+            org.mockito.Mockito.lenient().when(eventRepository.findById(event.getId())).thenReturn(java.util.Optional.of(event));
+            org.mockito.Mockito.lenient().when(eventManagement.getEvent(event.getId(), false)).thenReturn(event);
+            return event;
+        }
+
+        private void grantOverMember(boolean granted) {
+            org.mockito.Mockito.lenient().when(authorizationEvaluator.isAllowed(org.mockito.ArgumentMatchers.eq(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS)),
+                    org.mockito.ArgumentMatchers.any())).thenReturn(false);
+            org.mockito.Mockito.lenient().when(authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_REGISTER_MEMBER),
+                    TargetRef.member(passenger.uuid()))).thenReturn(granted);
+        }
+
+        @Test
+        @DisplayName("somebody with authority over the member seats and unseats them")
+        void memberManagerSeats() {
+            Event event = eventWithCar(UserId.newId());
+            Car car = event.getCars().get(0);
+            grantOverMember(true);
+
+            service.seatPassenger(event.getId(), car.id(), passenger, viewer);
+            assertThat(event.transportSeating().passengersOf(car.id())).hasSize(1);
+
+            service.unseatPassenger(event.getId(), car.id(), passenger, viewer);
+            assertThat(event.transportSeating().passengersOf(car.id())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("the driver seats into their own car and the coordinator unseats anybody")
+        void driverAndCoordinatorSeat() {
+            Event event = eventWithCar(viewer);
+            Car car = event.getCars().get(0);
+            grantOverMember(false);
+            service.seatPassenger(event.getId(), car.id(), passenger, viewer);
+            assertThat(event.transportSeating().passengersOf(car.id())).hasSize(1);
+
+            when(authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS),
+                    TargetRef.event(event.getId().value()))).thenReturn(true);
+            service.unseatPassenger(event.getId(), car.id(), passenger, UserId.newId());
+            assertThat(event.transportSeating().passengersOf(car.id())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a driver of another car and a member without relation are denied")
+        void strangersDenied() {
+            Event event = eventWithCar(UserId.newId());
+            Car car = event.getCars().get(0);
+            grantOverMember(false);
+
+            assertThatThrownBy(() -> service.seatPassenger(event.getId(), car.id(), passenger, viewer))
+                    .isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> service.unseatPassenger(event.getId(), car.id(), passenger, viewer))
+                    .isInstanceOf(AccessDeniedException.class);
+        }
+
+        @Test
+        @DisplayName("the overview offers seat options with names and unseat only where allowed")
+        void overviewOptions() {
+            Event event = eventWithCar(viewer);
+            Car car = event.getCars().get(0);
+            grantOverMember(false);
+            when(members.findByIds(java.util.Set.of(passenger))).thenReturn(java.util.Map.of(passenger,
+                    com.klabis.members.MemberDtoBuilder.builder().memberId(passenger.uuid())
+                            .firstName("Jan").lastName("Novák").build()));
+
+            TransportOverview overview = service.getTransportOverview(event.getId(), viewer);
+
+            assertThat(overview.seatOptions().get(car.id()))
+                    .containsExactly(new TransportOverview.SeatOption(passenger.uuid(), "Jan Novák"));
+            assertThat(overview.unseatablePassengers()).isEmpty();
+
+            service.seatPassenger(event.getId(), car.id(), passenger, viewer);
+            TransportOverview seated = service.getTransportOverview(event.getId(), viewer);
+            assertThat(seated.seatOptions()).isEmpty();
+            assertThat(seated.unseatablePassengers()).containsExactly(passenger.uuid());
+        }
+
+        @Test
+        @DisplayName("a stranger gets neither options nor unseat")
+        void overviewForStranger() {
+            Event event = eventWithCar(UserId.newId());
+            grantOverMember(false);
+
+            TransportOverview overview = service.getTransportOverview(event.getId(), viewer);
+
+            assertThat(overview.seatOptions()).isEmpty();
+            assertThat(overview.unseatablePassengers()).isEmpty();
         }
     }
 }

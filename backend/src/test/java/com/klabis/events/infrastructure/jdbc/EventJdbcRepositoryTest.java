@@ -2137,6 +2137,35 @@ class EventJdbcRepositoryTest {
         }
 
         @Test
+        @DisplayName("should persist the car of a seated passenger and survive saving after the car is cancelled")
+        void shouldRoundTripSeatedPassenger() {
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Event With Passenger")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .transportOffer(TransportOffer.of(TransportMode.CARPOOL))
+                    .build());
+            event.publish();
+            MemberId passenger = new MemberId(TEST_MEMBER_2_ID);
+            event.registerMember(passenger, EventRegisterCommandBuilder.builder().siCardNumber("123456")
+                    .wantsSharedTransport(true).build());
+            com.klabis.events.domain.Car car = event.offerCar(new com.klabis.common.users.UserId(TEST_MEMBER_1_ID),
+                    new com.klabis.events.domain.CarSeats(2), null);
+            event.seatPassenger(car.id(), passenger);
+            Event saved = eventRepository.save(event);
+
+            Event reloaded = eventRepository.findById(saved.getId()).orElseThrow();
+
+            assertThat(reloaded.findRegistration(passenger).orElseThrow().transportRequest().orElseThrow().carId())
+                    .isEqualTo(car.id());
+            reloaded.cancelCar(car.id());
+            Event afterCancel = eventRepository.findById(eventRepository.save(reloaded).getId()).orElseThrow();
+            assertThat(afterCancel.getCars()).isEmpty();
+            assertThat(afterCancel.findRegistration(passenger).orElseThrow().transportRequest().orElseThrow().carId())
+                    .isNull();
+        }
+
+        @Test
         @DisplayName("should reload the changed transport mode of an existing event")
         void shouldReloadChangedTransportMode() {
             Event saved = eventRepository.save(Event.create(EventCreateEventBuilder.builder()

@@ -25,6 +25,10 @@ public record TransportRequest(Instant requestedAt, @Nullable CarId carId) imple
         return new TransportRequest(ApplicationClock.instant());
     }
 
+    TransportRequest inCar(CarId carId) {
+        return new TransportRequest(requestedAt, carId);
+    }
+
     TransportRequest withoutCar() {
         return new TransportRequest(requestedAt, null);
     }

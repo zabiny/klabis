@@ -2,6 +2,7 @@ package com.klabis.events.domain;
 
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
+import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Entity;
 import org.jmolecules.ddd.annotation.Identity;
 import org.jspecify.annotations.Nullable;
@@ -95,6 +96,37 @@ class EventTransport {
                     passenger.withTransportRequest(passenger.transportRequest().orElseThrow().withoutCar()));
         }
         cars.remove(car);
+    }
+
+    void seatPassenger(CarId carId, MemberId memberId, List<EventRegistration> registrations) {
+        Car car = visibleCar(carId);
+        EventRegistration registration = registrations.stream()
+                .filter(r -> r.memberId().equals(memberId)).findFirst()
+                .orElseThrow(CarSeatingNotAllowedException::memberNotRegistered);
+        if (registration.isExcused()) {
+            throw CarSeatingNotAllowedException.memberExcused();
+        }
+        TransportRequest request = registration.transportRequest()
+                .orElseThrow(CarSeatingNotAllowedException::memberWithoutTransport);
+        if (cars.stream().anyMatch(c -> c.isDrivenBy(new UserId(memberId.uuid())))) {
+            throw CarSeatingNotAllowedException.memberIsDriver();
+        }
+        if (carId.equals(request.carId())) {
+            return;
+        }
+        if (passengersOf(carId, registrations).size() >= car.seats().value()) {
+            throw CarSeatingNotAllowedException.carFull();
+        }
+        replace(registrations, registration, registration.withTransportRequest(request.inCar(carId)));
+    }
+
+    void unseatPassenger(CarId carId, MemberId memberId, List<EventRegistration> registrations) {
+        visibleCar(carId);
+        EventRegistration registration = passengersOf(carId, registrations).stream()
+                .filter(r -> r.memberId().equals(memberId)).findFirst()
+                .orElseThrow(CarSeatingNotAllowedException::passengerNotInCar);
+        replace(registrations, registration,
+                registration.withTransportRequest(registration.transportRequest().orElseThrow().withoutCar()));
     }
 
     private Car visibleCar(CarId carId) {

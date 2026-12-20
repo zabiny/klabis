@@ -371,5 +371,85 @@ class EventTransportControllerTest {
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.type").value(endsWith("/errors/car-not-found")));
         }
+
+        private void stubSeating(Car car, boolean seatable, boolean unseatable) {
+            Event event = eventManagement.getEvent(eventId, false);
+            when(transportPort.getTransportOverview(eq(eventId), any())).thenAnswer(inv -> {
+                TransportOverview base = overviewOf(event, false, Set.of());
+                return new TransportOverview(event, base.seating(), base.members(), false, Set.of(),
+                        seatable ? java.util.Map.of(car.id(), List.of(
+                                new TransportOverview.SeatOption(second.uuid(), "Jan Novák"))) : java.util.Map.of(),
+                        unseatable ? Set.of(first.uuid()) : Set.of());
+            });
+        }
+
+        @Test
+        @DisplayName("offers seatPassenger with the members the viewer may seat and unseatPassenger on passengers")
+        @WithKlabisMockUser(authorities = {})
+        void seatingTemplates() throws Exception {
+            Car car = stubEventWithCar(false, false);
+            stubSeating(car, true, true);
+
+            getTransport()
+                    .andExpect(jsonPath("$.cars[0]._templates.seatPassenger.method").value("POST"))
+                    .andExpect(jsonPath("$.cars[0]._templates.seatPassenger.target")
+                            .value(endsWith("/cars/" + car.id().value() + "/passengers")))
+                    .andExpect(jsonPath("$.cars[0]._templates.seatPassenger.properties[?(@.name=='memberId')].options.inline[0].value")
+                            .value(second.uuid().toString()))
+                    .andExpect(jsonPath("$.cars[0]._templates.seatPassenger.properties[?(@.name=='memberId')].options.inline[0].prompt")
+                            .value("Jan Novák"))
+                    .andExpect(jsonPath("$.cars[0]._templates.updateCar").doesNotExist())
+                    .andExpect(jsonPath("$.cars[0].passengers[0]._templates.unseatPassenger.method").value("DELETE"));
+        }
+
+        @Test
+        @DisplayName("offers no seating templates to a viewer who may seat nobody")
+        @WithKlabisMockUser(authorities = {})
+        void noSeatingTemplates() throws Exception {
+            Car car = stubEventWithCar(false, false);
+            stubSeating(car, false, false);
+
+            getTransport()
+                    .andExpect(jsonPath("$.cars[0]._templates").doesNotExist())
+                    .andExpect(jsonPath("$.cars[0].passengers[0]._templates").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("POST /cars/{carId}/passengers seats the member and DELETE takes them out")
+        @WithKlabisMockUser(userId = USER_ID, authorities = {})
+        void seatsAndUnseats() throws Exception {
+            CarId carId = CarId.newId();
+
+            mockMvc.perform(post("/api/events/{eventId}/cars/{carId}/passengers", EVENT_ID, carId.value())
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"memberId\":\"" + first.uuid() + "\"}"))
+                    .andExpect(status().isNoContent());
+            verify(transportPort).seatPassenger(eventId, carId, first, new UserId(UUID.fromString(USER_ID)));
+
+            mockMvc.perform(delete("/api/events/{eventId}/cars/{carId}/passengers/{memberId}", EVENT_ID,
+                            carId.value(), first.uuid()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isNoContent());
+            verify(transportPort).unseatPassenger(eventId, carId, first, new UserId(UUID.fromString(USER_ID)));
+        }
+
+        @Test
+        @DisplayName("a refused seating is a bad request with its error type, a stranger gets 403")
+        @WithKlabisMockUser(userId = USER_ID, authorities = {})
+        void seatingErrors() throws Exception {
+            CarId carId = CarId.newId();
+            doThrow(com.klabis.events.domain.CarSeatingNotAllowedException.carFull())
+                    .when(transportPort).seatPassenger(any(), any(), any(), any());
+            mockMvc.perform(post("/api/events/{eventId}/cars/{carId}/passengers", EVENT_ID, carId.value())
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"memberId\":\"" + first.uuid() + "\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value(endsWith("/errors/car-seating-car-full")));
+
+            doThrow(new org.springframework.security.access.AccessDeniedException("no"))
+                    .when(transportPort).unseatPassenger(any(), any(), any(), any());
+            mockMvc.perform(delete("/api/events/{eventId}/cars/{carId}/passengers/{memberId}", EVENT_ID,
+                            carId.value(), first.uuid()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
     }
 }

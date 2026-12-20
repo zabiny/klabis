@@ -1,6 +1,8 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsInlineOption;
+import com.klabis.common.ui.HalFormsOptionsDef;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.events.EventId;
 import com.klabis.events.application.EventTransportPort;
@@ -13,21 +15,26 @@ import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.SeatTotals;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.CurrentUserData;
+import com.klabis.members.MemberId;
 import com.klabis.members.MemberLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.hateoas.Link;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.server.RepresentationModelProcessor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
+import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
@@ -86,6 +93,22 @@ class EventTransportController implements EventTransportApi {
         return ResponseEntity.noContent().build();
     }
 
+    @Override
+    public ResponseEntity<Void> seatPassenger(UUID eventId, UUID carId, SeatPassengerRequest request,
+                                              CurrentUserData currentUser) {
+        transportPort.seatPassenger(new EventId(eventId), new CarId(carId), new MemberId(request.memberId()),
+                currentUser.userId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> unseatPassenger(UUID eventId, UUID carId, UUID memberId,
+                                                CurrentUserData currentUser) {
+        transportPort.unseatPassenger(new EventId(eventId), new CarId(carId), new MemberId(memberId),
+                currentUser.userId());
+        return ResponseEntity.noContent().build();
+    }
+
     private static EventTransportCarDto toCarDto(Car car, TransportSeating seating,
                                                  Map<UUID, EventRegistration> registrations) {
         return EventTransportCarDtoBuilder.builder()
@@ -96,6 +119,7 @@ class EventTransportController implements EventTransportApi {
                 .passengers(seating.passengersOf(car.id()).stream()
                         .map(id -> EntityModel.of(EventTransportPassengerDtoBuilder.builder()
                                 .memberId(registrations.get(id).memberId().uuid())
+                                .carId(car.id().value())
                                 .build()))
                         .toList())
                 .driverId(car.driver().uuid())
@@ -169,18 +193,37 @@ class EventTransportCarPostprocessor implements RepresentationModelProcessor<Ent
         EventTransportCarDto car = model.getContent();
         memberLinks.userSummary(car.driverId()).ifPresent(link -> model.add(link.withRel("driver")));
 
-        // Null outside the transport overview request, where nobody may change the car.
-        HalResponseContext.findContext(TransportOverview.class)
-                .filter(overview -> overview.manageableCars().contains(new CarId(car.id())))
-                .ifPresent(overview -> {
-                    UUID eventId = overview.event().getId().value();
-                    klabisLinkTo(methodOn(EventTransportApi.class).updateCar(eventId, car.id(), null, null))
-                            .ifPresent(link -> model.add(link.withSelfRel()
+        // Null outside the transport overview request, where nobody may change or seat anyone.
+        HalResponseContext.findContext(TransportOverview.class).ifPresent(overview -> {
+            UUID eventId = overview.event().getId().value();
+            CarId carId = new CarId(car.id());
+            boolean manageable = overview.manageableCars().contains(carId);
+            List<TransportOverview.SeatOption> options = overview.seatOptions().getOrDefault(carId, List.of());
+            if (!manageable && options.isEmpty()) {
+                return;
+            }
+            klabisLinkTo(methodOn(EventTransportApi.class).updateCar(eventId, car.id(), null, null))
+                    .ifPresent(link -> {
+                        // Plain link: the one built from the invoked method would carry its affordance on its own.
+                        Link self = Link.of(link.withSelfRel().getHref(), IanaLinkRelations.SELF);
+                        if (manageable) {
+                            self = self
                                     .andAffordances(klabisAfford(methodOn(EventTransportApi.class)
                                             .updateCar(eventId, car.id(), null, null)))
                                     .andAffordances(klabisAfford(methodOn(EventTransportApi.class)
-                                            .cancelCar(eventId, car.id(), null)))));
-                });
+                                            .cancelCar(eventId, car.id(), null)));
+                        }
+                        if (!options.isEmpty()) {
+                            self = self.andAffordances(klabisAffordWithOptions(
+                                    methodOn(EventTransportApi.class).seatPassenger(eventId, car.id(), null, null),
+                                    Map.of("memberId", new HalFormsOptionsDef.Inline(options.stream()
+                                            .map(option -> new HalFormsInlineOption(option.memberId().toString(),
+                                                    option.name()))
+                                            .toList()))));
+                        }
+                        model.add(self);
+                    });
+        });
         return model;
     }
 }
@@ -197,8 +240,21 @@ class EventTransportPassengerPostprocessor
 
     @Override
     public EntityModel<EventTransportPassengerDto> process(EntityModel<EventTransportPassengerDto> model) {
-        memberLinks.userSummary(model.getContent().memberId())
+        EventTransportPassengerDto passenger = model.getContent();
+        memberLinks.userSummary(passenger.memberId())
                 .ifPresent(link -> model.add(link.withRel("member")));
+
+        HalResponseContext.findContext(TransportOverview.class)
+                .filter(overview -> overview.unseatablePassengers().contains(passenger.memberId()))
+                .ifPresent(overview -> {
+                    UUID eventId = overview.event().getId().value();
+                    klabisLinkTo(methodOn(EventTransportApi.class)
+                            .unseatPassenger(eventId, passenger.carId(), passenger.memberId(), null))
+                            .ifPresent(link -> model.add(link.withSelfRel()
+                                    .andAffordances(klabisAfford(methodOn(EventTransportApi.class)
+                                            .unseatPassenger(eventId, passenger.carId(), passenger.memberId(),
+                                                    null)))));
+                });
         return model;
     }
 }

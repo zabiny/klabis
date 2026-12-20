@@ -4,6 +4,7 @@ import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.CarId;
 import com.klabis.events.domain.CarSeats;
+import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -35,4 +36,17 @@ public interface EventTransportPort {
      * @throws org.springframework.security.access.AccessDeniedException as {@link #changeCar}
      */
     void cancelCar(@NonNull EventId eventId, @NonNull CarId carId, @NonNull UserId actor);
+
+    /**
+     * @throws org.springframework.security.access.AccessDeniedException unless the actor manages registrations of
+     *                                                                   the member or of the event, or drives the car
+     */
+    void seatPassenger(@NonNull EventId eventId, @NonNull CarId carId, @NonNull MemberId memberId,
+                       @NonNull UserId actor);
+
+    /**
+     * @throws org.springframework.security.access.AccessDeniedException as {@link #seatPassenger}
+     */
+    void unseatPassenger(@NonNull EventId eventId, @NonNull CarId carId, @NonNull MemberId memberId,
+                         @NonNull UserId actor);
 }
