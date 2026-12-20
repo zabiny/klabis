@@ -63,6 +63,15 @@ final class CapacityAllocation {
         return new CapacityAllocation(capacity, statuses);
     }
 
+    /**
+     * Requests ordered as usual against no places at all: nobody gets a place or a substitute position.
+     */
+    static CapacityAllocation withoutPlaces(Collection<Entry> entries) {
+        Map<UUID, AllocationStatus> statuses = new LinkedHashMap<>();
+        entries.stream().sorted(ORDER).forEach(entry -> statuses.put(entry.registrationId(), AllocationStatus.NONE));
+        return new CapacityAllocation(null, statuses);
+    }
+
     private static AllocationStatus statusAt(Capacity capacity, int position) {
         return switch (capacity) {
             case Capacity.Unlimited ignored -> AllocationStatus.PLACE;

@@ -822,6 +822,10 @@ paths:
               operation: getRegisteredList
               description: |
                 Present for the registrations manager and the event coordinator
+            transport:
+              operation: getEventTransport
+              description: |
+                Present when the event's transport mode is not NONE and the event is not in DRAFT status
             transportList:
               operation: getTransportList
               description: |
@@ -1222,6 +1226,42 @@ paths:
           $ref: './_shared/responses.yaml#/components/responses/Conflict'
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
+
+  /api/events/{eventId}/transport:
+    get:
+      operationId: getEventTransport
+      tags: [EventTransport]
+      summary: Get the transport overview of an event
+      description: |
+        The "Doprava" tab of an event: every registered, not excused member who wants transport with the
+        status of their seat, and the seat totals. Available when the event offers transport (any mode
+        except NONE) and is not in DRAFT, to everybody who may list the registrations of the event.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: same audience as listRegistrations.
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Transport overview retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTransportDto'
+          x-hal-links:
+            self:
+              description: This transport overview
+            event:
+              operation: getEvent
+              description: The event this overview belongs to
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
 
   /api/events/{eventId}/transport-list:
     get:
@@ -2646,6 +2686,18 @@ components:
           type: integer
           format: int32
           description: Members waiting as substitutes; always 0 without a capacity.
+        free:
+          type: integer
+          format: int32
+          description: |
+            Seats still free (capacity minus count). Present only in the transport overview; absent with
+            an unlimited capacity.
+        missing:
+          type: integer
+          format: int32
+          description: |
+            Members who want the service minus all seats, never below 0; 0 with an unlimited capacity.
+            Present only in the transport overview.
 
     SharedServiceCountDto:
       type: object
@@ -3495,6 +3547,44 @@ components:
           description: Present only for an excused registration.
         internalNote:
           type: string
+
+    EventTransportDto:
+      type: object
+      description: |
+        Transport overview of an event, the representation of the derived transport seating. Cars are
+        added to it later; until then no member sits in a car.
+      required: [transportMode, members, totals]
+      properties:
+        transportMode:
+          $ref: '#/components/schemas/TransportMode'
+        members:
+          type: array
+          description: Registered, not excused members who want transport, in the order of their requests.
+          x-hal-entity-items: true
+          x-hal-item-links:
+            member:
+              operation: getUserSummary
+              description: The member's name; resolve it to show the member
+          items:
+            $ref: '#/components/schemas/EventTransportMemberDto'
+        totals:
+          $ref: '#/components/schemas/SharedServiceSummaryDto'
+
+    EventTransportMemberDto:
+      type: object
+      required: [transportStatus]
+      properties:
+        transportStatus:
+          $ref: '#/components/schemas/AllocationStatus'
+        carId:
+          type: string
+          format: uuid
+          description: The car the member is seated in; absent when not seated in a car.
+        # Needed only by the item postprocessor to build the member link (never on the wire).
+        memberId:
+          type: string
+          format: uuid
+          x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
 
     TransportListDto:
       type: object

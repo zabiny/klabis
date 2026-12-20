@@ -1253,6 +1253,27 @@ export const labels = {
 
     events: {
         missingInOris: 'V ORISu nenalezena',
+        transportTab: {
+            detail: 'Detail akce',
+            transport: 'Doprava',
+            noMembers: 'Zatím nikdo nechce využít dopravu.',
+            seats: (count: number, capacity: number | undefined) =>
+                capacity === undefined
+                    ? `Zájemců o dopravu: ${count}`
+                    : `Doprava: ${count} z ${capacity} míst`,
+            free: (free: number) => `Volná místa: ${free}`,
+            missing: (missing: number) =>
+                `chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`,
+            status: {
+                inCar: 'auto',
+                notSeated: 'zatím neusazen',
+                busPlace: 'autobus',
+                busSubstitute: 'náhradník do autobusu',
+                clubBusNone: 'již není kapacita pro dopravu',
+                clubBusPlace: 'má místo',
+                clubBusSubstitute: 'náhradník',
+            },
+        },
         excused: 'omluven',
         excuseReason: 'Důvod omluvy',
         registrationManagement: {

@@ -31,7 +31,7 @@ class EventTransport {
     }
 
     TransportSeating seating(Collection<EventRegistration> registrations) {
-        if (!offer.hasBus()) {
+        if (offer.mode() == TransportMode.NONE) {
             return TransportSeating.empty();
         }
         List<CapacityAllocation.Entry> entries = registrations.stream()
@@ -40,6 +40,9 @@ class EventTransport {
                         .map(request -> new CapacityAllocation.Entry(registration.id(), registration.registeredAt(), request))
                         .stream())
                 .toList();
-        return new TransportSeating(CapacityAllocation.of(offer.busCapacity(), entries));
+        CapacityAllocation allocation = offer.hasBus()
+                ? CapacityAllocation.of(offer.busCapacity(), entries)
+                : CapacityAllocation.withoutPlaces(entries);
+        return new TransportSeating(allocation, offer.hasBus());
     }
 }

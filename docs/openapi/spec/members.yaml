@@ -782,6 +782,41 @@ paths:
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
+  /api/users/{userId}:
+    get:
+      operationId: getUserSummary
+      tags: [UserSummaries]
+      summary: Get the name of a user
+      description: |
+        First and last name of a user - a member of any age or a non-member legal guardian. Readable by
+        every authenticated user; e-mail and phone are not exposed. Used to resolve links to drivers and
+        passengers of event transport.
+      security:
+        - KlabisAuth: [MEMBERS]
+      # No x-klabis-authority: names are visible to every authenticated user.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: User UUID (the member id of a member, the user id of a non-member legal guardian)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummaryDto'
+          x-hal-links:
+            self:
+              description: This user
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
   /api/legal-guardian-options:
     get:
       operationId: listLegalGuardianOptions
@@ -1641,6 +1676,16 @@ components:
         email:
           type: string
         phone:
+          type: string
+
+    UserSummaryDto:
+      type: object
+      description: Name of a user (member or non-member legal guardian).
+      required: [firstName, lastName]
+      properties:
+        firstName:
+          type: string
+        lastName:
           type: string
 
     UpdateLegalGuardianRequest:

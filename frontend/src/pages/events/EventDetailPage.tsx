@@ -1,7 +1,8 @@
 import {type ReactElement, type ReactNode, useState} from 'react';
-import {Link, useLocation} from 'react-router-dom';
+import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
-import {Badge, Button, Card, DetailRow} from '../../components/UI';
+import {Badge, Button, Card, DetailRow, TabButton} from '../../components/UI';
+import {EventTransportTab} from '../../components/events/EventTransportTab.tsx';
 import {EventRegistrationDialog} from '../../components/events/EventRegistrationDialog.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
@@ -43,6 +44,9 @@ type EventCategory = components['schemas']['EventCategoryDto'];
 type EventDetail = GetEventResource;
 
 type RegistrationData = GetEventItemResource;
+
+const EVENT_TAB_PARAM = 'tab';
+const TRANSPORT_TAB = 'transport';
 
 const STATUS_VARIANT: Record<string, 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info'> = {
     DRAFT: 'default',
@@ -222,6 +226,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const {refetch} = useHalPageData<EventDetail>();
     const {getById: getEventTypeById} = useEventTypes();
     const location = useLocation();
+    const [searchParams, setSearchParams] = useSearchParams();
     const initialEditing = !!(location.state as { editing?: boolean })?.editing;
     const [registrationDialogTarget, setRegistrationDialogTarget] = useState<HalLink | null>(null);
     const [transactionDialogAccount, setTransactionDialogAccount] = useState<HalLink | null>(null);
@@ -230,6 +235,13 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const event = resourceData;
     const statusVariant = event.status ? (STATUS_VARIANT[event.status] ?? 'default') : 'default';
     const isCancelled = event.status === 'CANCELLED';
+
+    const transportLink = asLinkArray(resourceData._links?.transport)[0];
+    const showTransportTab = !!transportLink && searchParams.get(EVENT_TAB_PARAM) === TRANSPORT_TAB;
+    const selectTab = (tab: string) => setSearchParams(
+        tab === TRANSPORT_TAB ? {[EVENT_TAB_PARAM]: tab} : {},
+        {replace: true},
+    );
 
     const tagsLink = resourceData._links?.tags;
     const accommodationListLink = resourceData._links?.['accommodation-list'];
@@ -367,6 +379,16 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
 
                 <hr className="border-border"/>
 
+                {!isEditing && transportLink && (
+                    <div role="tablist" className="flex border-b border-border">
+                        <TabButton active={!showTransportTab} onClick={() => selectTab('detail')} label={labels.events.transportTab.detail}/>
+                        <TabButton active={showTransportTab} onClick={() => selectTab(TRANSPORT_TAB)} label={labels.events.transportTab.transport}/>
+                    </div>
+                )}
+
+                {!isEditing && showTransportTab && <EventTransportTab transportLink={transportLink}/>}
+
+                {!(showTransportTab && !isEditing) && (<>
                 <Card className="p-6">
                     <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.eventInfo}</h3>
                     <dl>
@@ -585,6 +607,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         </HalSubresourceProvider>
                     </div>
                 )}
+                </>)}
             </div>
         );
     };

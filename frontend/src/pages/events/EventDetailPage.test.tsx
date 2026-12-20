@@ -262,7 +262,13 @@ const createMockPageData = (resourceData: HalResponse | null, overrides: Partial
         ...overrides,
     });
 
-const renderPage = (pageData: UseHalPageDataReturn) => {
+vi.mock('../../components/events/EventTransportTab', () => ({
+    EventTransportTab: ({transportLink}: {transportLink: {href: string}}) => (
+        <div data-testid="transport-tab-content" data-href={transportLink.href}/>
+    ),
+}));
+
+const renderPage = (pageData: UseHalPageDataReturn, initialEntry = '/events/1') => {
     vi.mocked(useHalPageData).mockReturnValue(pageData);
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0, staleTime: Infinity}}});
     (globalThis as typeof globalThis & {fetch: typeof fetch}).fetch = vi.fn().mockResolvedValue({
@@ -271,7 +277,7 @@ const renderPage = (pageData: UseHalPageDataReturn) => {
     });
     return render(
         <QueryClientProvider client={queryClient}>
-            <MemoryRouter initialEntries={['/events/1']}>
+            <MemoryRouter initialEntries={[initialEntry]}>
                 <HalFormProvider>
                     <HalFormsPageLayout>
                         <EventDetailPage/>
@@ -294,6 +300,46 @@ describe('EventDetailPage', () => {
                 error: null,
             };
         }) as unknown as typeof useAuthorizedQuery);
+    });
+
+    describe('tabs', () => {
+        const transportLink = {href: 'http://localhost:8443/api/events/1/transport'};
+        const withTransport = () => createMockPageData(mockEventDetailData({
+            _links: {self: {href: 'http://localhost:8443/api/events/1'}, transport: transportLink},
+        }));
+
+        it('shows no tabs without the transport link', () => {
+            renderPage(createMockPageData(mockEventDetailData()));
+            expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+        });
+
+        it('shows both tabs with the detail selected by default', () => {
+            renderPage(withTransport());
+            expect(screen.getByRole('tab', {name: 'Detail akce', selected: true})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: 'Doprava', selected: false})).toBeInTheDocument();
+            expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
+            expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
+        });
+
+        it('switches to the transport tab and keeps it in the address', () => {
+            renderPage(withTransport());
+            fireEvent.click(screen.getByRole('tab', {name: 'Doprava'}));
+            expect(screen.getByRole('tab', {name: 'Doprava', selected: true})).toBeInTheDocument();
+            expect(screen.getByTestId('transport-tab-content')).toHaveAttribute('data-href', transportLink.href);
+            expect(screen.queryByText('Brno - Bystrc')).not.toBeInTheDocument();
+        });
+
+        it('opens the transport tab from the address', () => {
+            renderPage(withTransport(), '/events/1?tab=transport');
+            expect(screen.getByRole('tab', {name: 'Doprava', selected: true})).toBeInTheDocument();
+            expect(screen.getByTestId('transport-tab-content')).toBeInTheDocument();
+        });
+
+        it('ignores the transport tab in the address when the link is missing', () => {
+            renderPage(createMockPageData(mockEventDetailData()), '/events/1?tab=transport');
+            expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
+            expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
+        });
     });
 
     it('renders back link to events list', () => {
