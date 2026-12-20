@@ -685,6 +685,13 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
                     .ifPresent(link -> dtoModel.add(link.withRel("registrations").expand()));
         }
 
+        if (currentMemberId != null
+                && event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT
+                && event.findRegistration(currentMemberId).isPresent()) {
+            klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(currentMemberId.value(), eventId, null))
+                    .ifPresent(link -> dtoModel.add(link.withRel("ownRegistration")));
+        }
+
         if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT
                 && event.getTransportOffer().mode() != com.klabis.events.domain.TransportMode.NONE) {
             klabisLinkTo(methodOn(EventTransportApi.class).getEventTransport(eventId, null))

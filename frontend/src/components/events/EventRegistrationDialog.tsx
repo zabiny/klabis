@@ -24,6 +24,7 @@ export interface EventRegistrationDialogProps {
     registration: Link | null;
     onClose: () => void;
     onChanged?: () => void;
+    startWithUnregisterConfirmation?: boolean;
 }
 
 const EXCUSE_TEMPLATE_NAMES = ['excuseRegistration', 'withdrawExcuse'] as const;
@@ -39,18 +40,19 @@ export const EventRegistrationDialog = ({
     registration,
     onClose,
     onChanged,
+    startWithUnregisterConfirmation = false,
 }: EventRegistrationDialogProps): ReactElement | null => {
     const {mode, template, memberName, prefillData, eventContext, isLoading, error} = useRegistrationDialogData(registration);
 
     const todayIso = useTodayIso();
     const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
-    const [confirmingUnregister, setConfirmingUnregister] = useState(false);
+    const [confirmingUnregister, setConfirmingUnregister] = useState(startWithUnregisterConfirmation);
     const [excuseAction, setExcuseAction] = useState<ExcuseTemplateName | null>(null);
     useEffect(() => {
         setServerFieldErrors({});
-        setConfirmingUnregister(false);
+        setConfirmingUnregister(startWithUnregisterConfirmation);
         setExcuseAction(null);
-    }, [registration?.href]);
+    }, [registration?.href, startWithUnregisterConfirmation]);
 
     const transportProp = template?.properties.find(prop => prop.name === 'transportChoice');
     const accommodationProp = template?.properties.find(prop => prop.name === 'accommodationChoice');

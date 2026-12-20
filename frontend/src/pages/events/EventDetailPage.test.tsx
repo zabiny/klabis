@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import {ApiError} from '../../api/apiError';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {HalFormProvider} from '../../contexts/HalFormContext';
@@ -302,6 +302,117 @@ describe('EventDetailPage', () => {
         }) as unknown as typeof useAuthorizedQuery);
     });
 
+    describe('own registration column (review-dp01 4.4)', () => {
+        const ownUrl = 'http://localhost:8443/api/events/1/registrations/member-1';
+        const tpl = (title: string, method: 'PUT' | 'DELETE' = 'PUT', properties: unknown[] = []) =>
+            mockHalFormsTemplate({method, title, target: ownUrl, properties: properties as never});
+        const ownData = (overrides: Record<string, unknown> = {}, templates: Record<string, unknown> = {}) => ({
+            ...dialogFixtures.dialogEditRegistrationData,
+            registeredAt: '2025-01-02T10:00:00Z',
+            category: {id: 'cat-2', name: 'M21'},
+            siCardNumber: '123456',
+            _templates: templates,
+            ...overrides,
+        });
+        const withOwn = (data: Record<string, unknown>, extra: Partial<HalResponse> = {}) => {
+            vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined) => ({
+                data: url === ownUrl ? data : resolveDialogQueryData(url),
+                isLoading: false,
+                error: null,
+            })) as unknown as typeof useAuthorizedQuery);
+            return createMockPageData(mockEventDetailData({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1'},
+                    ownRegistration: {href: ownUrl},
+                },
+                ...extra,
+            }));
+        };
+        const column = () => screen.getByTestId('own-registration');
+
+        it('shows registration details, notes and status in the second column', () => {
+            renderPage(withOwn(ownData({internalNote: 'Vezmu psa', transportChoice: 'WANTS_TRANSPORT'})));
+            expect(within(column()).getByText(labels.sections.ownRegistration)).toBeInTheDocument();
+            expect(within(column()).getByText('M21')).toBeInTheDocument();
+            expect(within(column()).getByText('123456')).toBeInTheDocument();
+            expect(within(column()).getByText('Vezmu psa')).toBeInTheDocument();
+        });
+
+        it('shows one column when the member has no registration', () => {
+            renderPage(createMockPageData(mockEventDetailData()));
+            expect(screen.queryByTestId('own-registration')).not.toBeInTheDocument();
+        });
+
+        it('is hidden during inline editing', () => {
+            const page = withOwn(ownData(), {_templates: {updateEvent: mockHalFormsTemplate({method: 'PUT', title: 'Upravit', properties: []})}});
+            renderPage(page);
+            fireEvent.click(screen.getByRole('button', {name: labels.templates.updateEvent}));
+            expect(screen.queryByTestId('own-registration')).not.toBeInTheDocument();
+        });
+
+        it('shows omluven with the reason', () => {
+            renderPage(withOwn(ownData({excused: true, excuseReason: 'Nemoc'})));
+            expect(within(column()).getByText(labels.events.excused)).toBeInTheDocument();
+            expect(within(column()).getByText('Nemoc')).toBeInTheDocument();
+        });
+
+        it('offers an action only when its template is present', () => {
+            renderPage(withOwn(ownData({}, {
+                editRegistration: tpl('Upravit přihlášku'),
+                excuseRegistration: tpl('Omluvit', 'PUT', [{name: 'reason', type: 'textarea', required: true}]),
+            })));
+            expect(within(column()).getByRole('button', {name: labels.templates.editRegistration})).toBeInTheDocument();
+            expect(within(column()).getByRole('button', {name: labels.templates.excuseRegistration})).toBeInTheDocument();
+            expect(within(column()).queryByRole('button', {name: labels.buttons.unregister})).not.toBeInTheDocument();
+            expect(within(column()).queryByRole('button', {name: labels.templates.withdrawExcuse})).not.toBeInTheDocument();
+        });
+
+        it('offers no action when no template is present', () => {
+            renderPage(withOwn(ownData()));
+            expect(within(column()).queryByRole('button')).not.toBeInTheDocument();
+        });
+
+        it('offers withdrawing the excuse', () => {
+            renderPage(withOwn(ownData({excused: true}, {withdrawExcuse: tpl('Zrušit omluvenku', 'DELETE')})));
+            expect(within(column()).getByRole('button', {name: labels.templates.withdrawExcuse})).toBeInTheDocument();
+        });
+
+        it('opens the edit dialog from the column', async () => {
+            renderPage(withOwn(ownData({}, {editRegistration: dialogFixtures.dialogEditRegistrationData._templates.editRegistration})));
+            fireEvent.click(within(column()).getByRole('button', {name: labels.templates.editRegistration}));
+            expect(await screen.findByLabelText(/SI čip/)).toBeInTheDocument();
+        });
+
+        it('opens the unregister confirmation from the column', async () => {
+            renderPage(withOwn(ownData({}, {
+                editRegistration: dialogFixtures.dialogEditRegistrationData._templates.editRegistration,
+                unregisterFromEvent: tpl('Odhlásit se z akce', 'DELETE', [{name: 'reason', type: 'textarea', required: false}]),
+            })));
+            fireEvent.click(within(column()).getByRole('button', {name: labels.buttons.unregister}));
+            expect(await screen.findByRole('dialog')).toBeInTheDocument();
+            expect(screen.queryByLabelText(/SI čip/)).not.toBeInTheDocument();
+        });
+
+        it('opens the excuse dialog from the column', async () => {
+            renderPage(withOwn(ownData({}, {
+                excuseRegistration: tpl('Omluvit', 'PUT', [{name: 'reason', type: 'textarea', required: true}]),
+            })));
+            fireEvent.click(within(column()).getByRole('button', {name: labels.templates.excuseRegistration}));
+            expect(await screen.findByLabelText(/Důvod omluvy/)).toBeInTheDocument();
+        });
+
+        it('shows "Přihlásit se" in the header and no column without a registration', () => {
+            renderPage(createMockPageData(mockEventDetailData({
+                _links: {
+                    self: {href: 'http://localhost:8443/api/events/1'},
+                    newRegistration: {href: 'http://localhost:8443/api/events/1/registrations/M001?newRegistration=true'},
+                },
+            })));
+            expect(screen.getByRole('button', {name: labels.templates.registerForEvent})).toBeInTheDocument();
+            expect(screen.queryByTestId('own-registration')).not.toBeInTheDocument();
+        });
+    });
+
     describe('tabs', () => {
         const base = 'http://localhost:8443/api/events/1';
         const registrationsLink = {href: `${base}/registrations`};
@@ -576,27 +687,14 @@ describe('EventDetailPage', () => {
             expect(screen.getByRole('button', {name: /přihlásit se/i})).toBeInTheDocument();
         });
 
-        it('shows edit registration button instead of unregister when editRegistration template exists', () => {
-            const data = mockEventDetailData({
-                _templates: {
-                    editRegistration: mockHalFormsTemplate({method: 'PUT', title: 'Upravit přihlášku', target: 'http://localhost:8443/api/events/1/registrations/M001'}),
-                    unregisterFromEvent: mockHalFormsTemplate({title: 'Odhlásit se'}),
-                },
-            });
-            renderPage(createMockPageData(data));
-            expect(screen.getByRole('button', {name: /upravit přihlášku/i})).toBeInTheDocument();
-            expect(screen.queryByRole('button', {name: /odhlásit se z akce/i})).not.toBeInTheDocument();
-        });
-
-        it('opens registration dialog when edit registration button is clicked', () => {
+        it('does not offer edit registration in the header even when the event carries the template', () => {
             const data = mockEventDetailData({
                 _templates: {
                     editRegistration: mockHalFormsTemplate({method: 'PUT', title: 'Upravit přihlášku', target: 'http://localhost:8443/api/events/1/registrations/M001'}),
                 },
             });
             renderPage(createMockPageData(data));
-            fireEvent.click(screen.getByRole('button', {name: /upravit přihlášku/i}));
-            expect(screen.getByRole('dialog')).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /upravit přihlášku/i})).not.toBeInTheDocument();
         });
 
         it('hides edit and unregister buttons without editRegistration template', () => {

@@ -96,6 +96,15 @@ class EventRegistrationCrossModuleTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"));
 
+        mockMvc.perform(
+                        get("/api/events/{id}", publishedEventId)
+                                .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                .with(klabisMemberWithSelfGrants(TEST_MEMBER_ID, Authority.EVENTS_READ))
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._links.ownRegistration.href").value(
+                        org.hamcrest.Matchers.containsString("/registrations/" + TEST_MEMBER_ID)));
+
         // Then: View own registration (should include SI card)
         mockMvc.perform(
                         get("/api/events/{id}/registrations/{memberId}", publishedEventId, TEST_MEMBER_ID)

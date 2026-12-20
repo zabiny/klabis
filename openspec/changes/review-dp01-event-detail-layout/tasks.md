@@ -17,11 +17,11 @@
 
 ## 4. "Moje přihláška" column (vertical slice API → UI)
 
-- [ ] 4.1 Add the HAL link `ownRegistration` to the event in `docs/openapi/spec/events.yaml`; regenerate bundle and frontend types. Verify: generation succeeds.
-- [ ] 4.2 Write failing backend tests (`@WebMvcTest` + module test): link present for a registered member of a non-DRAFT event, also after the registration deadline and after the event date; absent for a non-registered member and for DRAFT events. Verify: tests fail.
-- [ ] 4.3 Implement the link. Verify: tests from 4.2 pass.
-- [ ] 4.4 Write failing frontend tests: second column with the registration details, notes, status and "omluven" with reason; actions "Upravit přihlášku", "Odhlásit", "Omluvit", "Zrušit omluvenku" only when their template is present; unregister confirmation; one column without a registration; hidden during inline editing; header "Přihlásit se" after unregistering. Verify: tests fail.
-- [ ] 4.5 Implement the two-column grid (stacked below `lg`) re-using the existing edit dialog, unregister confirmation and excuse dialogs. Verify: tests from 4.4 pass.
+- [x] 4.1 Add the HAL link `ownRegistration` to the event in `docs/openapi/spec/events.yaml`; regenerate bundle and frontend types. Verify: generation succeeds.
+- [x] 4.2 Write failing backend tests (`@WebMvcTest` + module test): link present for a registered member of a non-DRAFT event, also after the registration deadline and after the event date; absent for a non-registered member and for DRAFT events. Verify: tests fail.
+- [x] 4.3 Implement the link. Verify: tests from 4.2 pass.
+- [x] 4.4 Write failing frontend tests: second column with the registration details, notes, status and "omluven" with reason; actions "Upravit přihlášku", "Odhlásit", "Omluvit", "Zrušit omluvenku" only when their template is present; unregister confirmation; one column without a registration; hidden during inline editing; header "Přihlásit se" after unregistering. Verify: tests fail.
+- [x] 4.5 Implement the two-column grid (stacked below `lg`) re-using the existing edit dialog, unregister confirmation and excuse dialogs. Verify: tests from 4.4 pass.
 
 ## 5. Transport tab: bus, cars, members without a place
 

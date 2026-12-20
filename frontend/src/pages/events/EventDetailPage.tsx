@@ -3,6 +3,7 @@ import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {Badge, Button, Card, DetailRow, TabButton} from '../../components/UI';
 import {EventTransportTab} from '../../components/events/EventTransportTab.tsx';
+import {OwnRegistrationColumn} from '../../components/events/OwnRegistrationColumn.tsx';
 import {EventRegistrationDialog} from '../../components/events/EventRegistrationDialog.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
@@ -31,7 +32,7 @@ import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
-import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, Users, XCircle} from 'lucide-react';
+import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPlus, Users, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
@@ -231,6 +232,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const initialEditing = !!(location.state as { editing?: boolean })?.editing;
     const [registrationDialogTarget, setRegistrationDialogTarget] = useState<HalLink | null>(null);
     const [transactionDialogAccount, setTransactionDialogAccount] = useState<HalLink | null>(null);
+    const [unregisterDialogTarget, setUnregisterDialogTarget] = useState<HalLink | null>(null);
     const [newRegistrationTarget, setNewRegistrationTarget] = useState<HalLink | null>(null);
 
     const event = resourceData;
@@ -258,8 +260,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const transportListLink = resourceData._links?.transportList;
     const registrationManagementLink = resourceData._links?.registrationManagement;
     const newRegistrationLink = asLinkArray(resourceData._links?.newRegistration)[0];
-    const editRegistrationTarget = halResource(resourceData).template('editRegistration')?.template.target;
-    const editRegistrationLink = editRegistrationTarget ? {href: editRegistrationTarget} : undefined;
+    const ownRegistrationLink = resourceData._links?.ownRegistration;
 
     const template: HalFormsTemplate | null = resourceData?._templates?.updateEvent ?? null;
     const hasEditTemplate = template !== null;
@@ -268,6 +269,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
         useInlineEditing(template, resourceData as Record<string, unknown>, {initialEditing});
 
     const renderContent = (helpers?: FormRenderHelpers) => {
+        const showOwnRegistration = !isEditing && !!ownRegistrationLink;
         const ri = (name: string): ReactNode =>
             isEditing && enrichedFieldNames.has(name) && helpers
                 ? helpers.renderInput(name)
@@ -325,15 +327,6 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                     {labels.templates.registerForEvent}
                                 </Button>
                             )}
-                            {editRegistrationLink && (
-                                <Button
-                                    variant={getActionVariant('editRegistration')}
-                                    onClick={() => setRegistrationDialogTarget(editRegistrationLink)}
-                                    startIcon={<UserPen className="w-4 h-4"/>}
-                                >
-                                    {labels.templates.editRegistration}
-                                </Button>
-                            )}
                             <HalFormButton name="changeEventTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
                             <ActionLink link={rollCallLink} label={labels.buttons.rollCall} icon={<ClipboardCheck className="w-4 h-4"/>}/>
                         </div>
@@ -342,186 +335,200 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
 
                 <hr className="border-border"/>
 
-                <Card className="p-6">
-                    <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.eventInfo}</h3>
-                    <dl>
-                        <DetailRow label={labels.fields.eventDate}>{ri('eventDate') ?? formatDate(event.eventDate)}</DetailRow>
-                        {(isEditing || event.location) && (
-                            <DetailRow label={labels.fields.location}>{ri('location') ?? event.location}</DetailRow>
-                        )}
-                        {(isEditing || event.organizer) && (
-                            <DetailRow label={labels.fields.organizer}>{ri('organizer') ?? event.organizer}</DetailRow>
-                        )}
-                        {(isEditing || event.websiteUrl) && (
-                            <DetailRow label={labels.fields.websiteUrl}>
-                                {ri('websiteUrl') ?? (event.websiteUrl ? (
-                                    <a
-                                        href={event.websiteUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-primary hover:text-primary-light underline"
-                                    >
-                                        {event.websiteUrl}
-                                    </a>
-                                ) : null)}
-                            </DetailRow>
-                        )}
-                        {!isEditing && event.ranking && (
-                            <DetailRow label={labels.fields.ranking}>
-                                <span className="inline-flex items-center gap-2">
-                                    <Badge variant="default" size="sm">{event.ranking.shortName}</Badge>
-                                    <span>{event.ranking.name}</span>
-                                </span>
-                            </DetailRow>
-                        )}
-                        {isEditing && enrichedFieldNames.has('ranking') && (
-                            <DetailRow label={labels.fields.ranking}>
-                                {ri('ranking')}
-                            </DetailRow>
-                        )}
-                        {!isEditing && event.baseEntryFee && (
-                            <DetailRow label={labels.fields.baseEntryFee}>
-                                {`${event.baseEntryFee.amount} ${event.baseEntryFee.currency}`}
-                            </DetailRow>
-                        )}
-                        {isEditing && enrichedFieldNames.has('baseEntryFee') && (
-                            <DetailRow label={labels.fields.baseEntryFee}>
-                                {ri('baseEntryFee')}
-                            </DetailRow>
-                        )}
-                        {isEditing && (
-                            <DetailRow label={labels.fields.deadlines}>
-                                {ri('deadlines')}
-                            </DetailRow>
-                        )}
-                        {isEditing && enrichedFieldNames.has('transportMode') && (
-                            <DetailRow label={labels.fields.transportMode}>
-                                {ri('transportMode')}
-                            </DetailRow>
-                        )}
-                        {isEditing && helpers && (
-                            <EventBusCapacityFields
-                                renderInput={helpers.renderInput}
-                                hasField={(name) => enrichedFieldNames.has(name)}
-                            />
-                        )}
-                        {isEditing && enrichedFieldNames.has('sharedAccommodationEnabled') && (
-                            <DetailRow label={labels.fields.sharedAccommodationEnabled}>
-                                {ri('sharedAccommodationEnabled')}
-                            </DetailRow>
-                        )}
-                        {isEditing && helpers && (
-                            <EventAccommodationCapacityFields
-                                renderInput={helpers.renderInput}
-                                hasField={(name) => enrichedFieldNames.has(name)}
-                            />
-                        )}
-                        {isEditing && helpers && (
-                            <EventSiPolicyFields
-                                renderInput={helpers.renderInput}
-                                hasField={(name) => enrichedFieldNames.has(name)}
-                            />
-                        )}
-                        {(isEditing || (event.categories && event.categories.length > 0)) && (
-                            <DetailRow label={labels.fields.categories}>
-                                {ri('categories') ?? (
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {event.categories?.map(category => (
-                                            <Badge key={category.id} variant="info" size="sm">{category.name}</Badge>
+                <div className={`grid gap-8 ${showOwnRegistration ? 'lg:grid-cols-2' : ''}`}>
+                    <div className="flex flex-col gap-8">
+                    <Card className="p-6">
+                        <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.eventInfo}</h3>
+                        <dl>
+                            <DetailRow label={labels.fields.eventDate}>{ri('eventDate') ?? formatDate(event.eventDate)}</DetailRow>
+                            {(isEditing || event.location) && (
+                                <DetailRow label={labels.fields.location}>{ri('location') ?? event.location}</DetailRow>
+                            )}
+                            {(isEditing || event.organizer) && (
+                                <DetailRow label={labels.fields.organizer}>{ri('organizer') ?? event.organizer}</DetailRow>
+                            )}
+                            {(isEditing || event.websiteUrl) && (
+                                <DetailRow label={labels.fields.websiteUrl}>
+                                    {ri('websiteUrl') ?? (event.websiteUrl ? (
+                                        <a
+                                            href={event.websiteUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-primary hover:text-primary-light underline"
+                                        >
+                                            {event.websiteUrl}
+                                        </a>
+                                    ) : null)}
+                                </DetailRow>
+                            )}
+                            {!isEditing && event.ranking && (
+                                <DetailRow label={labels.fields.ranking}>
+                                    <span className="inline-flex items-center gap-2">
+                                        <Badge variant="default" size="sm">{event.ranking.shortName}</Badge>
+                                        <span>{event.ranking.name}</span>
+                                    </span>
+                                </DetailRow>
+                            )}
+                            {isEditing && enrichedFieldNames.has('ranking') && (
+                                <DetailRow label={labels.fields.ranking}>
+                                    {ri('ranking')}
+                                </DetailRow>
+                            )}
+                            {!isEditing && event.baseEntryFee && (
+                                <DetailRow label={labels.fields.baseEntryFee}>
+                                    {`${event.baseEntryFee.amount} ${event.baseEntryFee.currency}`}
+                                </DetailRow>
+                            )}
+                            {isEditing && enrichedFieldNames.has('baseEntryFee') && (
+                                <DetailRow label={labels.fields.baseEntryFee}>
+                                    {ri('baseEntryFee')}
+                                </DetailRow>
+                            )}
+                            {isEditing && (
+                                <DetailRow label={labels.fields.deadlines}>
+                                    {ri('deadlines')}
+                                </DetailRow>
+                            )}
+                            {isEditing && enrichedFieldNames.has('transportMode') && (
+                                <DetailRow label={labels.fields.transportMode}>
+                                    {ri('transportMode')}
+                                </DetailRow>
+                            )}
+                            {isEditing && helpers && (
+                                <EventBusCapacityFields
+                                    renderInput={helpers.renderInput}
+                                    hasField={(name) => enrichedFieldNames.has(name)}
+                                />
+                            )}
+                            {isEditing && enrichedFieldNames.has('sharedAccommodationEnabled') && (
+                                <DetailRow label={labels.fields.sharedAccommodationEnabled}>
+                                    {ri('sharedAccommodationEnabled')}
+                                </DetailRow>
+                            )}
+                            {isEditing && helpers && (
+                                <EventAccommodationCapacityFields
+                                    renderInput={helpers.renderInput}
+                                    hasField={(name) => enrichedFieldNames.has(name)}
+                                />
+                            )}
+                            {isEditing && helpers && (
+                                <EventSiPolicyFields
+                                    renderInput={helpers.renderInput}
+                                    hasField={(name) => enrichedFieldNames.has(name)}
+                                />
+                            )}
+                            {(isEditing || (event.categories && event.categories.length > 0)) && (
+                                <DetailRow label={labels.fields.categories}>
+                                    {ri('categories') ?? (
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {event.categories?.map(category => (
+                                                <Badge key={category.id} variant="info" size="sm">{category.name}</Badge>
+                                            ))}
+                                        </div>
+                                    )}
+                                </DetailRow>
+                            )}
+                            {isEditing && (
+                                <DetailRow label={labels.fields.eventTypeId}>
+                                    {ri('eventTypeId')}
+                                </DetailRow>
+                            )}
+                            {isEditing && (
+                                <DetailRow label={labels.fields.coordinators}>
+                                    {ri('coordinators')}
+                                </DetailRow>
+                            )}
+                            {!isEditing && tagsLink && <AssignedTagsRow tagsLink={tagsLink}/>}
+                            {!isEditing && resourceData._links?.coordinator && (
+                                <DetailRow label={labels.fields.coordinators}>
+                                    <div className="flex flex-col gap-1">
+                                        {asLinkArray(resourceData._links.coordinator).map((link) => (
+                                            <HalRouteProvider key={toHref(link)} routeLink={link}>
+                                                <CoordinatorDisplay/>
+                                            </HalRouteProvider>
                                         ))}
                                     </div>
+                                </DetailRow>
+                            )}
+                        </dl>
+                    </Card>
+
+                    {(isEditing ? enrichedFieldNames.has('memberInfo') : !!event.memberInfo) && (
+                        <Card className="p-6">
+                            <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.memberInfo}</h3>
+                            {isEditing
+                                ? <DetailRow label={labels.fields.memberInfo}>{ri('memberInfo')}</DetailRow>
+                                : <p className="whitespace-pre-line text-text-primary">{event.memberInfo}</p>}
+                        </Card>
+                    )}
+
+                    {isEditing && (
+                        <div className="flex justify-end gap-3 pt-4 border-t border-border">
+                            <Button variant="secondary" onClick={cancelEditing}>
+                                {labels.buttons.cancel}
+                            </Button>
+                            {helpers?.renderField('submit')}
+                        </div>
+                    )}
+
+                    {!isEditing && event.deadlines && event.deadlines.length > 0 && (
+                        <Card className="p-6">
+                            <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.deadlines}</h3>
+                            <ul className="space-y-1">
+                                {(() => {
+                                    const relevantIndex = getRelevantDeadlineIndex(event.deadlines!, todayIso);
+                                    return event.deadlines!.map((deadline, index) => {
+                                        const isRelevant = index === relevantIndex;
+                                        return (
+                                            <li key={deadline} className="flex items-center gap-2 text-text-primary">
+                                                <span className="text-text-secondary">{labels.ui.deadlineOrdinal(index + 1)}</span>
+                                                <span className={isRelevant ? 'font-bold text-primary' : undefined}>{formatDate(deadline)}</span>
+                                                {isRelevant && (
+                                                    <span className="text-xs font-medium text-primary">{labels.ui.currentDeadline}</span>
+                                                )}
+                                            </li>
+                                        );
+                                    });
+                                })()}
+                            </ul>
+                        </Card>
+                    )}
+
+                    {!isEditing && event.sharedServicesSummary && (
+                        <Card className="p-6">
+                            <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.sharedServices}</h3>
+                            <ul className="space-y-1">
+                                {event.sharedServicesSummary.sharedTransport && (
+                                    <li className="text-text-primary">
+                                        {labels.ui.sharedTransportCount(
+                                            event.sharedServicesSummary.sharedTransport.count ?? 0,
+                                            event.sharedServicesSummary.sharedTransport.capacity,
+                                            event.sharedServicesSummary.sharedTransport.substitutesWaiting)}
+                                    </li>
                                 )}
-                            </DetailRow>
-                        )}
-                        {isEditing && (
-                            <DetailRow label={labels.fields.eventTypeId}>
-                                {ri('eventTypeId')}
-                            </DetailRow>
-                        )}
-                        {isEditing && (
-                            <DetailRow label={labels.fields.coordinators}>
-                                {ri('coordinators')}
-                            </DetailRow>
-                        )}
-                        {!isEditing && tagsLink && <AssignedTagsRow tagsLink={tagsLink}/>}
-                        {!isEditing && resourceData._links?.coordinator && (
-                            <DetailRow label={labels.fields.coordinators}>
-                                <div className="flex flex-col gap-1">
-                                    {asLinkArray(resourceData._links.coordinator).map((link) => (
-                                        <HalRouteProvider key={toHref(link)} routeLink={link}>
-                                            <CoordinatorDisplay/>
-                                        </HalRouteProvider>
-                                    ))}
-                                </div>
-                            </DetailRow>
-                        )}
-                    </dl>
-                </Card>
-
-                {(isEditing ? enrichedFieldNames.has('memberInfo') : !!event.memberInfo) && (
-                    <Card className="p-6">
-                        <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.memberInfo}</h3>
-                        {isEditing
-                            ? <DetailRow label={labels.fields.memberInfo}>{ri('memberInfo')}</DetailRow>
-                            : <p className="whitespace-pre-line text-text-primary">{event.memberInfo}</p>}
-                    </Card>
-                )}
-
-                {isEditing && (
-                    <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                        <Button variant="secondary" onClick={cancelEditing}>
-                            {labels.buttons.cancel}
-                        </Button>
-                        {helpers?.renderField('submit')}
+                                {event.sharedServicesSummary.sharedAccommodation && (
+                                    <li className="text-text-primary">
+                                        {labels.ui.sharedAccommodationCount(
+                                            event.sharedServicesSummary.sharedAccommodation.count ?? 0,
+                                            event.sharedServicesSummary.sharedAccommodation.capacity,
+                                            event.sharedServicesSummary.sharedAccommodation.substitutesWaiting)}
+                                    </li>
+                                )}
+                            </ul>
+                        </Card>
+                    )}
                     </div>
-                )}
-
-                {!isEditing && event.deadlines && event.deadlines.length > 0 && (
-                    <Card className="p-6">
-                        <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.deadlines}</h3>
-                        <ul className="space-y-1">
-                            {(() => {
-                                const relevantIndex = getRelevantDeadlineIndex(event.deadlines!, todayIso);
-                                return event.deadlines!.map((deadline, index) => {
-                                    const isRelevant = index === relevantIndex;
-                                    return (
-                                        <li key={deadline} className="flex items-center gap-2 text-text-primary">
-                                            <span className="text-text-secondary">{labels.ui.deadlineOrdinal(index + 1)}</span>
-                                            <span className={isRelevant ? 'font-bold text-primary' : undefined}>{formatDate(deadline)}</span>
-                                            {isRelevant && (
-                                                <span className="text-xs font-medium text-primary">{labels.ui.currentDeadline}</span>
-                                            )}
-                                        </li>
-                                    );
-                                });
-                            })()}
-                        </ul>
-                    </Card>
-                )}
-
-                {!isEditing && event.sharedServicesSummary && (
-                    <Card className="p-6">
-                        <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.sharedServices}</h3>
-                        <ul className="space-y-1">
-                            {event.sharedServicesSummary.sharedTransport && (
-                                <li className="text-text-primary">
-                                    {labels.ui.sharedTransportCount(
-                                        event.sharedServicesSummary.sharedTransport.count ?? 0,
-                                        event.sharedServicesSummary.sharedTransport.capacity,
-                                        event.sharedServicesSummary.sharedTransport.substitutesWaiting)}
-                                </li>
-                            )}
-                            {event.sharedServicesSummary.sharedAccommodation && (
-                                <li className="text-text-primary">
-                                    {labels.ui.sharedAccommodationCount(
-                                        event.sharedServicesSummary.sharedAccommodation.count ?? 0,
-                                        event.sharedServicesSummary.sharedAccommodation.capacity,
-                                        event.sharedServicesSummary.sharedAccommodation.substitutesWaiting)}
-                                </li>
-                            )}
-                        </ul>
-                    </Card>
-                )}
+                    {showOwnRegistration && ownRegistrationLink && (
+                        <div data-testid="own-registration">
+                            <OwnRegistrationColumn
+                                ownRegistrationLink={ownRegistrationLink}
+                                transportMode={event.transportMode}
+                                onEdit={setRegistrationDialogTarget}
+                                onUnregister={setUnregisterDialogTarget}
+                            />
+                        </div>
+                    )}
+                </div>
 
                 {!isEditing && availableTabs.length >= 2 && (
                     <div role="tablist" className="flex border-b border-border">
@@ -595,6 +602,15 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
         />
     );
 
+    const unregisterDialogJsx = (
+        <EventRegistrationDialog
+            registration={unregisterDialogTarget}
+            startWithUnregisterConfirmation
+            onClose={() => setUnregisterDialogTarget(null)}
+            onChanged={refetch}
+        />
+    );
+
     const newRegistrationDialogJsx = (
         <EventRegistrationDialog
             registration={newRegistrationTarget}
@@ -619,6 +635,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     fieldsFactory={eventFormFieldsFactory}
                 />
                 {registrationEditDialogJsx}
+                {unregisterDialogJsx}
                 {newRegistrationDialogJsx}
                 {financeTransactionDialogJsx}
             </>
@@ -629,6 +646,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
         <>
             {renderContent() as ReactElement}
             {registrationEditDialogJsx}
+            {unregisterDialogJsx}
             {newRegistrationDialogJsx}
             {financeTransactionDialogJsx}
         </>

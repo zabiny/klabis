@@ -2176,6 +2176,95 @@ class EventControllerTest {
         }
 
         @Test
+        @DisplayName("event detail includes ownRegistration link for registered member")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
+        void shouldIncludeOwnRegistrationLinkForRegisteredMember() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event activeEvent = registeredEventSpy(LocalDate.now().plusDays(30), null);
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration.href").value(
+                            containsString("/registrations/00000000-0000-0000-0000-000000000001")));
+        }
+
+        @Test
+        @DisplayName("event detail keeps ownRegistration link after the registration deadline")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
+        void shouldKeepOwnRegistrationLinkAfterRegistrationDeadline() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event activeEvent = registeredEventSpy(LocalDate.now().plusDays(30), LocalDate.now().minusDays(1));
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration.href").exists())
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event detail keeps ownRegistration link after the event date")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
+        void shouldKeepOwnRegistrationLinkAfterEventDate() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event activeEvent = registeredEventSpy(LocalDate.now().minusDays(3), null);
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration.href").exists());
+        }
+
+        @Test
+        @DisplayName("event detail does NOT include ownRegistration link for member who is not registered")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000002", authorities = {Authority.EVENTS_READ})
+        void shouldNotIncludeOwnRegistrationLinkWhenNotRegistered() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event activeEvent = spy(EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build());
+            activeEvent.publish();
+            doReturn(java.util.Optional.empty()).when(activeEvent).findRegistration(any());
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event detail does NOT include ownRegistration link for DRAFT event")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
+        void shouldNotIncludeOwnRegistrationLinkForDraftEvent() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+            Event draftEvent = spy(EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build());
+            EventRegistration registration = EventRegistration.create(
+                    EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
+            doReturn(java.util.Optional.of(registration)).when(draftEvent).findRegistration(memberId);
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration").doesNotExist());
+        }
+
+        private Event registeredEventSpy(LocalDate eventDate, LocalDate registrationDeadline) {
+            MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+            EventTestDataBuilder builder = EventTestDataBuilder.anEvent().withDate(eventDate);
+            if (registrationDeadline != null) {
+                builder.withRegistrationDeadline(registrationDeadline);
+            }
+            Event event = spy(builder.build());
+            event.publish();
+            EventRegistration registration = EventRegistration.create(
+                    EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
+            doReturn(java.util.Optional.of(registration)).when(event).findRegistration(memberId);
+            return event;
+        }
+
+        @Test
         @DisplayName("event detail does NOT include newRegistration link when no member profile")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void shouldNotIncludeNewRegistrationLinkWhenNoMemberProfile() throws Exception {

@@ -836,6 +836,11 @@ paths:
               description: |
                 Present for the caller's own not-yet-existing registration when registration is
                 being offered
+            ownRegistration:
+              operation: getRegistration
+              description: |
+                Present when the caller is registered for the event and the event is not in DRAFT status,
+                regardless of the registration deadline or the event date
             tags:
               operation: listAssignedTags
               description: Tags attached to the event
