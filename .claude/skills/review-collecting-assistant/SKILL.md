@@ -9,6 +9,7 @@ Sbírání a třídění poznámek z aplikačního review.
 
 ## Průběh:
 Claude si nejprve precte specifikace aplikace (openspec format, ignoruj archivane soubory)
+Claude s pomoci sve claude-in-chrome integrace prohlizec a otevre tam aktualni aplikaci (pokud je potreba, nastartuje lokalni prostredi).  
 Uživatel posílá jednotlivé postřehy postupně
 Claude je průběžně sbírá popr. se doptava na informace pro kategorizaci
 Po hlášení „review je kompletní" Claude zobrazí přehled
