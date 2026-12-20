@@ -66,9 +66,9 @@ Feature: Event registrations
       And Eva has asked for shared transport to event "Bus trip"
       And Tomáš has asked for shared transport to event "Bus trip"
       And Jan has asked for shared transport to event "Bus trip"
-      Then Eva sees these shared transport statuses in the registrations of event "Bus trip":
+      Then Eva sees these members in the transport of event "Bus trip":
         | member | transport                     |
-        | Eva    | má místo                      |
+        | Eva    | v autobuse                    |
         | Tomáš  | náhradník                     |
         | Jan    | již není kapacita pro dopravu |
 
@@ -78,7 +78,7 @@ Feature: Event registrations
       And Tomáš has asked for shared transport to event "Bus swap"
       And Jan has asked for shared transport to event "Bus swap"
       When Eva gives up shared transport in her registration for event "Bus swap"
-      Then Tomáš sees these shared transport statuses in the registrations of event "Bus swap":
+      Then Tomáš sees these members in the transport of event "Bus swap":
         | member | transport                     |
-        | Tomáš  | má místo                      |
+        | Tomáš  | v autobuse                    |
         | Jan    | náhradník                     |

@@ -46,6 +46,6 @@
 
 ## 8. Verification
 
-- [ ] 8.1 Update the E2E features and steps touching the page: `shared-transport-cars.feature`, `shared-accommodation.feature`, `event-registrations.feature`, `event-participation.feature` (Prezenčka), `steps/registration-management.steps.ts`, `steps/shared-transport.steps.ts`; run the E2E suite. Verify: `npm run test:e2e` green.
+- [x] 8.1 Update the E2E features and steps touching the page: `shared-transport-cars.feature`, `shared-accommodation.feature`, `event-registrations.feature`, `event-participation.feature` (Prezenčka), `steps/registration-management.steps.ts`, `steps/shared-transport.steps.ts`; run the E2E suite. Verify: `npm run test:e2e` green.
 - [ ] 8.2 Manually check the page on http://localhost:3000 as `ZBM9000` (coordinator/manager) and `ZBM9500` (member) for an event with both offers, only transport, and none; also after the registration deadline. Verify: layout and visibility match the specs.
-- [ ] 8.3 Run `openspec validate review-dp01-event-detail-layout --strict`. Verify: valid.
+- [x] 8.3 Run `openspec validate review-dp01-event-detail-layout --strict`. Verify: valid.
