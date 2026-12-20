@@ -30,11 +30,11 @@
 
 ## 6. Accommodation tab (vertical slice API → UI)
 
-- [ ] 6.1 Add `GET /api/events/{eventId}/accommodation` (`getEventAccommodation`, `EventAccommodationDto` mirroring `EventTransportDto`) and the event link `accommodation` to the spec; regenerate bundle and frontend types. Verify: `./gradlew openapiBundle` and frontend type generation succeed.
-- [ ] 6.2 Write failing backend tests: members in bed order with `AllocationStatus`, excused members left out, totals, link and endpoint absent when the offer is off or the event is DRAFT, same audience as the transport overview. Verify: tests fail.
-- [ ] 6.3 Implement the endpoint and the link. Verify: tests from 6.2 pass.
-- [ ] 6.4 Write failing frontend tests for the "Ubytování" tab: shown only with the `accommodation` link; accommodated members first, then substitutes and members beyond capacity; "Seznam pro ubytování" only when its link is present. Verify: tests fail.
-- [ ] 6.5 Implement the tab and move "Seznam pro ubytování" from the header. Verify: tests from 6.4 pass.
+- [x] 6.1 Add `GET /api/events/{eventId}/accommodation` (`getEventAccommodation`, `EventAccommodationDto` mirroring `EventTransportDto`) and the event link `accommodation` to the spec; regenerate bundle and frontend types. Verify: `./gradlew openapiBundle` and frontend type generation succeed.
+- [x] 6.2 Write failing backend tests: members in bed order with `AllocationStatus`, excused members left out, totals, link and endpoint absent when the offer is off or the event is DRAFT, same audience as the transport overview. Verify: tests fail.
+- [x] 6.3 Implement the endpoint and the link. Verify: tests from 6.2 pass.
+- [x] 6.4 Write failing frontend tests for the "Ubytování" tab: shown only with the `accommodation` link; accommodated members first, then substitutes and members beyond capacity; "Seznam pro ubytování" only when its link is present. Verify: tests fail.
+- [x] 6.5 Implement the tab and move "Seznam pro ubytování" from the header. Verify: tests from 6.4 pass.
 
 ## 7. "Společné služby" sentences (vertical slice API → UI)
 

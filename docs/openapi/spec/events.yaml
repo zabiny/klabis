@@ -826,6 +826,11 @@ paths:
               operation: getEventTransport
               description: |
                 Present when the event's transport mode is not NONE and the event is not in DRAFT status
+            accommodation:
+              operation: getEventAccommodation
+              description: |
+                Present when the event offers shared accommodation and is not in DRAFT status, for everybody who
+                may list the registrations of the event
             transportList:
               operation: getTransportList
               description: |
@@ -1272,6 +1277,44 @@ paths:
               description: |
                 Present in the modes with cars while the cars can be changed (ACTIVE event, before the event
                 date), for a user who is not excused and drives no car yet
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+  /api/events/{eventId}/accommodation:
+    get:
+      operationId: getEventAccommodation
+      tags: [EventAccommodation]
+      summary: Get the accommodation overview of an event
+      description: |
+        The "Ubytování" tab of an event: every registered, not excused member who asked for shared accommodation
+        in the order of their requests with the status of their bed, and the bed totals. Available when the event
+        offers shared accommodation and is not in DRAFT, to everybody who may list the registrations of the event.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: same audience as listRegistrations and getEventTransport.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      responses:
+        '200':
+          description: Accommodation overview retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventAccommodationDto'
+          x-hal-links:
+            self:
+              description: This accommodation overview
+            event:
+              operation: getEvent
+              description: The event this overview belongs to
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -2930,14 +2973,14 @@ components:
           type: integer
           format: int32
           description: |
-            Seats still free (capacity minus count). Present only in the transport overview; absent with
-            an unlimited capacity.
+            Seats still free (capacity minus count). Present only in the transport and accommodation overviews; absent
+            with an unlimited capacity.
         missing:
           type: integer
           format: int32
           description: |
             Members who want the service minus all seats, never below 0; 0 with an unlimited capacity.
-            Present only in the transport overview.
+            Present only in the transport and accommodation overviews.
 
     RankingDto:
       type: object
@@ -3885,6 +3928,38 @@ components:
           description: Present only for an excused registration.
         internalNote:
           type: string
+
+    EventAccommodationDto:
+      type: object
+      description: |
+        Accommodation overview of an event, the representation of the derived bed allocation: the members who
+        asked for shared accommodation and the bed totals.
+      required: [members, totals]
+      properties:
+        members:
+          type: array
+          description: Registered, not excused members who asked for accommodation, in the order of their requests.
+          x-hal-entity-items: true
+          x-hal-item-links:
+            member:
+              operation: getUserSummary
+              description: The member's name; resolve it to show the member
+          items:
+            $ref: '#/components/schemas/EventAccommodationMemberDto'
+        totals:
+          $ref: '#/components/schemas/SharedServiceSummaryDto'
+
+    EventAccommodationMemberDto:
+      type: object
+      required: [allocationStatus]
+      properties:
+        allocationStatus:
+          $ref: '#/components/schemas/AllocationStatus'
+        # Needed only by the item postprocessor to build the member link (never on the wire).
+        memberId:
+          type: string
+          format: uuid
+          x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
 
     EventTransportDto:
       type: object

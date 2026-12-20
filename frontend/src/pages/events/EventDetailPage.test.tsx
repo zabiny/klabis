@@ -262,6 +262,11 @@ const createMockPageData = (resourceData: HalResponse | null, overrides: Partial
         ...overrides,
     });
 
+vi.mock('../../components/events/EventAccommodationTab', () => ({
+    EventAccommodationTab: ({accommodationLink}: {accommodationLink: {href: string}}) => (
+        <div data-testid="accommodation-tab-content" data-href={accommodationLink.href}/>
+    ),
+}));
 vi.mock('../../components/events/EventTransportTab', () => ({
     EventTransportTab: ({transportLink}: {transportLink: {href: string}}) => (
         <div data-testid="transport-tab-content" data-href={transportLink.href}/>
@@ -465,6 +470,7 @@ describe('EventDetailPage', () => {
             renderPage(withLinks({registrations: registrationsLink, accommodation: accommodationLink}), '/events/1?tab=accommodation');
             expect(screen.getByRole('tab', {name: 'Ubytování', selected: true})).toBeInTheDocument();
             expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByTestId('accommodation-tab-content')).toHaveAttribute('data-href', accommodationLink.href);
         });
 
         it('falls back to "Přihlášky" when the tab in the address has no link', () => {

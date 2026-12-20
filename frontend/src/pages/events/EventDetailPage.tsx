@@ -2,6 +2,7 @@ import {type ReactElement, type ReactNode, useState} from 'react';
 import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {Badge, Button, Card, DetailRow, TabButton} from '../../components/UI';
+import {EventAccommodationTab} from '../../components/events/EventAccommodationTab.tsx';
 import {EventTransportTab} from '../../components/events/EventTransportTab.tsx';
 import {OwnRegistrationColumn} from '../../components/events/OwnRegistrationColumn.tsx';
 import {EventRegistrationDialog} from '../../components/events/EventRegistrationDialog.tsx';
@@ -254,6 +255,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     );
 
     const tagsLink = resourceData._links?.tags;
+    const accommodationLink = asLinkArray(resourceData._links?.accommodation)[0];
     const accommodationListLink = resourceData._links?.['accommodation-list'];
     const rollCallLink = resourceData._links?.rollCall;
     const registeredListLink = resourceData._links?.registeredList;
@@ -572,11 +574,12 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     </div>
                 )}
 
-                {!isEditing && activeTab === 'accommodation' && (
+                {!isEditing && activeTab === 'accommodation' && accommodationLink && (
                     <div className="flex flex-col gap-4">
                         <div className="flex flex-wrap gap-3">
                             <ActionLink link={accommodationListLink} label={labels.buttons.accommodationList} icon={<List className="w-4 h-4"/>}/>
                         </div>
+                        <EventAccommodationTab accommodationLink={accommodationLink}/>
                     </div>
                 )}
             </div>

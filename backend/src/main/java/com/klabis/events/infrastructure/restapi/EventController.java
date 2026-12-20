@@ -698,6 +698,11 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
                     .ifPresent(link -> dtoModel.add(link.withRel("transport")));
         }
 
+        if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT && event.isSharedAccommodationEnabled()) {
+            klabisLinkTo(methodOn(EventAccommodationApi.class).getEventAccommodation(eventId, null))
+                    .ifPresent(link -> dtoModel.add(link.withRel("accommodation")));
+        }
+
         if (registrationManagementQuery.mayChangeRegistrationOfOthers(event, currentMemberId)) {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistrationManagement(eventId, null))
                     .ifPresent(link -> dtoModel.add(link.withRel("registrationManagement")));

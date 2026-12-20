@@ -1327,6 +1327,22 @@ export const labels = {
                 clubBusSubstitute: 'náhradník',
             },
         },
+        accommodationTab: {
+            noMembers: 'Zatím nikdo nechce využít ubytování.',
+            placed: 'Ubytovaní',
+            unplaced: 'Náhradníci a bez místa',
+            beds: (count: number, capacity: number | undefined) =>
+                capacity === undefined
+                    ? `Zájemců o ubytování: ${count}`
+                    : `Ubytování: ${count} z ${capacity} míst`,
+            free: (free: number) => `Volná místa: ${free}`,
+            missing: (missing: number) =>
+                `chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`,
+            status: {
+                substitute: 'náhradník',
+                none: 'již není kapacita pro ubytování',
+            },
+        },
         excused: 'omluven',
         excuseReason: 'Důvod omluvy',
         registrationManagement: {
