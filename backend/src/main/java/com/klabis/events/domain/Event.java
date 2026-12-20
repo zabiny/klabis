@@ -1018,6 +1018,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 .orElseThrow(() -> new RegistrationNotFoundException(command.memberId(), this.id));
 
         registrations.remove(registration);
+        transport.releaseCarOf(new UserId(command.memberId().uuid()), registrations);
 
         registerEvent(MemberUnregisteredFromEventEvent.fromAggregate(this, command.memberId(), UpdateOrigin.MANUAL,
                 command.actor(), command.reason()));
@@ -1103,6 +1104,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
 
         registrations.remove(current);
         registrations.add(current.excused(new Excuse(reason, ApplicationClock.instant())));
+        transport.releaseCarOf(new UserId(memberId.uuid()), registrations);
     }
 
     public void withdrawExcuse(MemberId memberId, LocalDate today) {

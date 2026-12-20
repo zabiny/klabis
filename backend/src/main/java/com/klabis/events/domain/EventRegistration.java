@@ -189,10 +189,11 @@ public class EventRegistration {
     }
 
     /**
-     * An excused registration is never present, so the presence mark is dropped.
+     * An excused registration is never present, so the presence mark is dropped, and never seated in a car.
      */
     EventRegistration excused(Excuse excuse) {
-        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt, transportRequest,
+        return new EventRegistration(id, memberId, siCardNumber, categoryId, registeredAt,
+                transportRequest != null ? transportRequest.withoutCar() : null,
                 wantsSharedAccommodation, internalNote, orisNote, wantsToRentSi, missingInOris, excuse, false);
     }
 

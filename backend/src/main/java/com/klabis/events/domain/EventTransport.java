@@ -94,8 +94,18 @@ class EventTransport {
     }
 
     void cancelCar(CarId carId, List<EventRegistration> registrations) {
-        Car car = visibleCar(carId);
-        for (EventRegistration passenger : passengersOf(carId, registrations)) {
+        removeCar(visibleCar(carId), registrations);
+    }
+
+    /**
+     * Drops the driver's car, also while the mode hides the cars.
+     */
+    void releaseCarOf(UserId driver, List<EventRegistration> registrations) {
+        carOf(driver).ifPresent(car -> removeCar(car, registrations));
+    }
+
+    private void removeCar(Car car, List<EventRegistration> registrations) {
+        for (EventRegistration passenger : passengersOf(car.id(), registrations)) {
             replace(registrations, passenger,
                     passenger.withTransportRequest(passenger.transportRequest().orElseThrow().withoutCar()));
         }

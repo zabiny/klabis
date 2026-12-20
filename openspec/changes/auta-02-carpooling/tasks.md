@@ -37,8 +37,8 @@ Builds on `auta-01-transport-modes-bus` (must be implemented first). Each group 
 
 ## 6. Registration changes release car seats
 
-- [ ] 6.1 Domain: unregistering or choosing no transport releases the seat with the request; excusing clears `carId` (withdrawing the excuse does not restore it); a registered driver who unregisters or is excused loses the car (not restored on withdrawal, also while cars are hidden) and its passengers are unseated; all also on the event date; verify with `EventTest` for every scenario of "Registration Changes Release Car Seats"
-- [ ] 6.2 Backend: the same through the registration endpoints, the "Správa přihlášek" save and the excuse endpoint; verify with an integration test that the "Doprava" resource reflects each change
+- [x] 6.1 Domain: unregistering or choosing no transport releases the seat with the request; excusing clears `carId` (withdrawing the excuse does not restore it); a registered driver who unregisters or is excused loses the car (not restored on withdrawal, also while cars are hidden) and its passengers are unseated; all also on the event date; verify with `EventTest` for every scenario of "Registration Changes Release Car Seats"
+- [x] 6.2 Backend: the same through the registration endpoints, the "Správa přihlášek" save and the excuse endpoint; verify with an integration test that the "Doprava" resource reflects each change
 
 ## 7. Count summary and transport list with cars
 
