@@ -176,4 +176,32 @@ class CapacityAllocationTest {
         assertThat(CapacityAllocation.of(Capacity.unlimited(), List.of(entryAt(UUID.randomUUID(), 1))).prospectiveHint()).isEmpty();
         assertThat(CapacityAllocation.empty().prospectiveHint()).isEmpty();
     }
+
+    @Test
+    @DisplayName("reports free places and missing places against a limited capacity")
+    void freeAndMissing() {
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+
+        CapacityAllocation spare = CapacityAllocation.of(Capacity.limited(5, Substitutes.none()), List.of(entryAt(a, 1)));
+        CapacityAllocation over = CapacityAllocation.of(
+                Capacity.limited(1, Substitutes.limited(1)), List.of(entryAt(a, 1), entryAt(b, 2), entryAt(c, 3)));
+
+        assertThat(spare.free()).isEqualTo(4);
+        assertThat(spare.missing()).isZero();
+        assertThat(over.free()).isZero();
+        assertThat(over.missing()).isEqualTo(2);
+        assertThat(over.interested()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("has no free and no missing places with an unlimited capacity or without an allocation")
+    void freeAndMissingWithoutLimit() {
+        CapacityAllocation unlimited = CapacityAllocation.of(Capacity.unlimited(), List.of(entryAt(UUID.randomUUID(), 1)));
+
+        assertThat(unlimited.free()).isZero();
+        assertThat(unlimited.missing()).isZero();
+        assertThat(CapacityAllocation.empty().free()).isZero();
+        assertThat(CapacityAllocation.empty().missing()).isZero();
+        assertThat(CapacityAllocation.empty().interested()).isZero();
+    }
 }

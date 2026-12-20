@@ -1,4 +1,5 @@
 import type {ErrorType} from '../api/apiError';
+import type {components} from '../api/klabisApi';
 
 export function czechPlural(count: number, one: string, few: string, many: string): string {
     if (count === 1) return one;
@@ -463,18 +464,13 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     },
 };
 
-export interface SharedServiceStatus {
-    count: number;
-    interested: number;
-    free?: number;
-}
+export type SharedServiceStatus = Pick<components['schemas']['SharedServiceSummaryDto'], 'count' | 'interested' | 'free' | 'missing'>;
 
-function sharedServiceStatus(title: string, {count, interested, free}: SharedServiceStatus): string {
+function sharedServiceStatus(title: string, {count, interested, free, missing = 0}: SharedServiceStatus): string {
     const interestedText = `${interested} ${interested === 1 ? 'zájemce' : 'zájemců'}`;
-    if (free === undefined) {
+    if (free == null) {
         return `✔ ${title}: zajištěno všech ${interestedText} (bez omezení)`;
     }
-    const missing = Math.max(0, interested - (count + free));
     if (missing > 0) {
         return `⚠ ${title}: zajištěno ${count} z ${interestedText}, chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`;
     }
@@ -484,6 +480,8 @@ function sharedServiceStatus(title: string, {count, interested, free}: SharedSer
     }
     return `✔ ${title}: zajištěni všichni (${count} z ${interestedText}, volných míst ${free})`;
 }
+
+const placesOf = (capacity: number): string => `${capacity} ${capacity === 1 ? 'místa' : 'míst'}`;
 
 export const labels = {
     errorTypes,
@@ -1307,11 +1305,12 @@ export const labels = {
     events: {
         offersCar: 'nabízí auto',
         missingInOris: 'V ORISu nenalezena',
-        transportTab: {
+        tabs: {
             registrations: 'Přihlášky',
             transport: 'Doprava',
             accommodation: 'Ubytování',
-            noMembers: 'Zatím nikdo nechce využít dopravu.',
+        },
+        transportTab: {
             bus: 'Autobus',
             noBusMembers: 'Zatím nikdo není v autobuse.',
             unplaced: 'Bez místa',
@@ -1323,12 +1322,11 @@ export const labels = {
             seats: (count: number, capacity: number | undefined) =>
                 capacity === undefined
                     ? `Zájemců o dopravu: ${count}`
-                    : `Doprava: ${count} z ${capacity} míst`,
+                    : `Doprava: ${count} z ${placesOf(capacity)}`,
             free: (free: number) => `Volná místa: ${free}`,
             missing: (missing: number) =>
                 `chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`,
             status: {
-                inCar: 'auto',
                 inCarOf: 'auto:',
                 notSeated: 'zatím neusazen',
                 busPlace: 'autobus',
@@ -1345,7 +1343,7 @@ export const labels = {
             beds: (count: number, capacity: number | undefined) =>
                 capacity === undefined
                     ? `Zájemců o ubytování: ${count}`
-                    : `Ubytování: ${count} z ${capacity} míst`,
+                    : `Ubytování: ${count} z ${placesOf(capacity)}`,
             free: (free: number) => `Volná místa: ${free}`,
             missing: (missing: number) =>
                 `chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`,

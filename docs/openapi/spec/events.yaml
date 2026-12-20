@@ -1298,8 +1298,6 @@ paths:
       security:
         - KlabisAuth: [EVENTS]
       # No x-klabis-authority: same audience as listRegistrations and getEventTransport.
-      x-spring-provide-args:
-        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
       responses:
@@ -2985,7 +2983,6 @@ components:
           format: int32
           description: |
             Members who want the service minus all seats, never below 0; 0 with an unlimited capacity.
-            Present only in the transport and accommodation overviews.
 
     RankingDto:
       type: object
@@ -3779,7 +3776,9 @@ components:
           type: string
           description: |
             Reason of the excuse. Absent when not excused. Not secured per field: the endpoint itself
-            admits only the registered member (and their guardians) and the event coordinators.
+            admits anyone with EVENTS:REGISTER_MEMBER over the member (the member, their legal guardians,
+            trainers of their training group, delegates of their free groups, global holders) or with
+            EVENTS:MANAGE_REGISTRATIONS over the event.
           x-klabis-halforms-access: READ_ONLY
         transportChoice:
           allOf:

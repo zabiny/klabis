@@ -35,7 +35,7 @@ export const OwnRegistrationColumn = ({ownRegistrationLink, transportMode, onEdi
     const withdrawExcuseAction = actions.template('withdrawExcuse');
     const registrationLink: HalLink = {href};
     const category = registration.category?.name;
-    const driverLink = asLinkArray((registration._links as Record<string, HalResourceLinks> | undefined)?.transportDriver)[0];
+    const driverLink = asLinkArray(registration._links?.transportDriver)[0];
 
     return (
         <Card className="p-6" data-testid="own-registration">

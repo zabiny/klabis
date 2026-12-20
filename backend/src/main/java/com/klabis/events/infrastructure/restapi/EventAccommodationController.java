@@ -2,12 +2,13 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
+import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.events.EventId;
 import com.klabis.events.application.AccommodationOverview;
 import com.klabis.events.application.EventAccommodationPort;
+import com.klabis.events.domain.AllocationStatus;
 import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.EventRegistration;
-import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.EntityModel;
@@ -34,9 +35,8 @@ class EventAccommodationController implements EventAccommodationApi {
     }
 
     @Override
-    public ResponseEntity<EventAccommodationDto> getEventAccommodation(UUID eventId, CurrentUserData currentUser) {
-        AccommodationOverview overview = accommodationPort.getAccommodationOverview(new EventId(eventId),
-                currentUser.userId());
+    public ResponseEntity<EventAccommodationDto> getEventAccommodation(UUID eventId) {
+        AccommodationOverview overview = accommodationPort.getAccommodationOverview(new EventId(eventId));
         CapacityAllocation allocation = overview.allocation();
 
         EventAccommodationDto payload = EventAccommodationDtoBuilder.builder()
@@ -52,37 +52,36 @@ class EventAccommodationController implements EventAccommodationApi {
 
     private static EventAccommodationMemberDto toMemberDto(EventRegistration registration,
                                                            CapacityAllocation allocation) {
-        com.klabis.events.domain.AllocationStatus status = allocation.statusOf(registration.id())
-                .orElse(com.klabis.events.domain.AllocationStatus.NONE);
+        AllocationStatus status = allocation.statusOf(registration.id())
+                .orElse(AllocationStatus.NONE);
         return EventAccommodationMemberDtoBuilder.builder()
                 .memberId(registration.memberId().uuid())
-                .allocationStatus(AllocationStatus.valueOf(status.name()))
+                .allocationStatus(com.klabis.events.infrastructure.restapi.AllocationStatus.valueOf(status.name()))
                 .build();
     }
 
     private static SharedServiceSummaryDto toTotalsDto(AccommodationOverview overview) {
         CapacityAllocation allocation = overview.allocation();
         Integer beds = allocation.capacity().placesOrNull();
-        int taken = allocation.placesTaken();
         return SharedServiceSummaryDtoBuilder.builder()
-                .count(taken)
+                .count(allocation.placesTaken())
                 .capacity(beds)
                 .substitutesWaiting(allocation.substitutesWaiting())
-                .interested(overview.members().size())
-                .free(beds == null ? null : Math.max(0, beds - taken))
-                .missing(beds == null ? 0 : Math.max(0, overview.members().size() - beds))
+                .interested(allocation.interested())
+                .free(beds == null ? null : allocation.free())
+                .missing(allocation.missing())
                 .build();
     }
 }
 
 @MvcComponent
 class EventAccommodationPostprocessor
-        extends com.klabis.common.ui.ModelWithDomainPostprocessor<EventAccommodationDto, AccommodationOverview> {
+        extends ModelWithDomainPostprocessor<EventAccommodationDto, AccommodationOverview> {
 
     @Override
     public void process(EntityModel<EventAccommodationDto> dtoModel, AccommodationOverview overview) {
         UUID eventId = overview.event().getId().value();
-        klabisLinkTo(methodOn(EventAccommodationApi.class).getEventAccommodation(eventId, null))
+        klabisLinkTo(methodOn(EventAccommodationApi.class).getEventAccommodation(eventId))
                 .ifPresent(link -> dtoModel.add(link.withSelfRel()));
         klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
                 .ifPresent(link -> dtoModel.add(link.withRel("event")));

@@ -35,7 +35,7 @@ const names: Record<string, {firstName: string; lastName: string}> = {
     '/api/users/c': {firstName: 'Cyril', lastName: 'Čech'},
 };
 
-const renderTab = (transport: Record<string, unknown>) => {
+const renderTab = (transport: Record<string, unknown>, busCapacity?: number) => {
     vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => ({
         data: url === '/api/events/1/transport' ? transport : names[url],
         isLoading: false,
@@ -46,7 +46,7 @@ const renderTab = (transport: Record<string, unknown>) => {
         <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}>
             <ToastProvider>
                 <MemoryRouter>
-                    <EventTransportTab transportLink={{href: 'http://localhost:8443/api/events/1/transport'}}/>
+                    <EventTransportTab transportLink={{href: 'http://localhost:8443/api/events/1/transport'}} busCapacity={busCapacity}/>
                 </MemoryRouter>
             </ToastProvider>
         </QueryClientProvider>,
@@ -66,7 +66,7 @@ describe('EventTransportTab', () => {
                 cars: [carOfA],
                 members: [member('a', 'PLACE'), member('b', 'SUBSTITUTE'), member('c', 'NONE'), member('d', 'PLACE', 'car-1')],
                 totals: {count: 2, capacity: 3, free: 1, missing: 1, substitutesWaiting: 1},
-            });
+            }, 1);
             const bus = screen.getByTestId('transport-bus');
             expect(within(bus).getByText('Autobus')).toBeInTheDocument();
             expect(within(bus).getByText('Anna Adamová')).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe('EventTransportTab', () => {
                 cars: [],
                 members: [member('a', 'PLACE'), member('b', 'SUBSTITUTE'), member('c', 'NONE')],
                 totals: {count: 1, capacity: 1, free: 0, missing: 1, substitutesWaiting: 1},
-            });
+            }, 1);
             expect(within(screen.getByTestId('transport-bus')).getByText('Anna Adamová')).toBeInTheDocument();
             const unplaced = screen.getByTestId('transport-unplaced');
             expect(within(unplaced).getByText('Beata Bartošová').closest('li')).toHaveTextContent('náhradník');

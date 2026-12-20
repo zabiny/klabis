@@ -176,6 +176,7 @@ public class EventController implements EventsApi {
                 .substitutesWaiting(summary.substitutesWaiting())
                 .interested(summary.interested())
                 .free(summary.free())
+                .missing(summary.missing())
                 .build();
     }
 
@@ -701,7 +702,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
         }
 
         if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT && event.isSharedAccommodationEnabled()) {
-            klabisLinkTo(methodOn(EventAccommodationApi.class).getEventAccommodation(eventId, null))
+            klabisLinkTo(methodOn(EventAccommodationApi.class).getEventAccommodation(eventId))
                     .ifPresent(link -> dtoModel.add(link.withRel("accommodation")));
         }
 

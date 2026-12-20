@@ -1,6 +1,5 @@
 package com.klabis.events.application;
 
-import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jspecify.annotations.NonNull;
@@ -14,5 +13,5 @@ public interface EventAccommodationPort {
      *
      * @throws EventNotFoundException when the event does not exist, is in DRAFT or offers no accommodation
      */
-    AccommodationOverview getAccommodationOverview(@NonNull EventId eventId, @NonNull UserId viewer);
+    AccommodationOverview getAccommodationOverview(@NonNull EventId eventId);
 }

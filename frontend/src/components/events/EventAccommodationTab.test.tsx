@@ -73,7 +73,7 @@ describe('EventAccommodationTab', () => {
             members: [member('a', 'PLACE'), member('b', 'NONE')],
             totals: {count: 1, capacity: 1, free: 0, missing: 1, substitutesWaiting: 0},
         });
-        expect(screen.getByText('Ubytování: 1 z 1 míst')).toBeInTheDocument();
+        expect(screen.getByText('Ubytování: 1 z 1 místa')).toBeInTheDocument();
         expect(screen.getByText('Volná místa: 0')).toBeInTheDocument();
         expect(screen.getByText('chybí 1 místo')).toBeInTheDocument();
     });

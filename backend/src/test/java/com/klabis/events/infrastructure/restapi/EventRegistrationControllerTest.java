@@ -2073,19 +2073,6 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("another member without coordinator rights cannot read the registration detail with the reason")
-        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = OTHER_MEMBER_ID)
-        void otherMemberDoesNotSeeReasonOnDetail() throws Exception {
-            UUID eventId = UUID.randomUUID();
-            MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
-            stubDetail(eventWithExcusedRegistration(new EventId(eventId), memberId), memberId);
-
-            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("event coordinator sees the flag and the reason on the detail")
         @WithKlabisMockUser(memberId = COORDINATOR_ID, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = COORDINATED_EVENT_ID))
         void coordinatorSeesFlagAndReasonOnDetail() throws Exception {

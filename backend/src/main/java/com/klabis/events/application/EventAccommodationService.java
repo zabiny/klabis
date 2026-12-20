@@ -1,6 +1,5 @@
 package com.klabis.events.application;
 
-import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
 import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.Event;
@@ -26,7 +25,7 @@ class EventAccommodationService implements EventAccommodationPort {
     }
 
     @Override
-    public AccommodationOverview getAccommodationOverview(@NonNull EventId eventId, @NonNull UserId viewer) {
+    public AccommodationOverview getAccommodationOverview(@NonNull EventId eventId) {
         Event event = eventManagement.getEvent(eventId, false);
         if (!event.isSharedAccommodationEnabled()) {
             throw new EventNotFoundException(eventId);

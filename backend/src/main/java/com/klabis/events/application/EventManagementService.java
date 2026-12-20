@@ -178,14 +178,14 @@ public class EventManagementService implements EventManagementPort {
         Integer beds = allocation.capacity().placesOrNull();
         int taken = allocation.placesTaken();
         return new EventDetail.ServiceSummary(taken, beds, allocation.substitutesWaiting(),
-                allocation.order().size(), beds == null ? null : Math.max(0, beds - taken));
+                allocation.interested(), beds == null ? null : allocation.free(), allocation.missing());
     }
 
     private static EventDetail.ServiceSummary transportSummary(Event event) {
         SeatTotals totals = event.transportSeating().totals();
         return new EventDetail.ServiceSummary(totals.taken(), totals.unlimited() ? null : totals.seats(),
                 totals.substitutesWaiting(), event.transportSeating().registrationIds().size(),
-                totals.unlimited() ? null : totals.free());
+                totals.unlimited() ? null : totals.free(), totals.missing());
     }
 
     @Override

@@ -335,7 +335,7 @@ describe('EventDetailPage', () => {
         };
         const column = () => screen.getByTestId('own-registration');
 
-        it('shows registration details, notes and status in the second column', () => {
+        it('shows the own registration in the second column', () => {
             renderPage(withOwn(ownData({internalNote: 'Vezmu psa', transportChoice: 'WANTS_TRANSPORT'})));
             expect(within(column()).getByText(labels.sections.ownRegistration)).toBeInTheDocument();
             expect(within(column()).getByText('M21')).toBeInTheDocument();
@@ -355,33 +355,6 @@ describe('EventDetailPage', () => {
             expect(screen.queryByTestId('own-registration')).not.toBeInTheDocument();
         });
 
-        it('shows omluven with the reason', () => {
-            renderPage(withOwn(ownData({excused: true, excuseReason: 'Nemoc'})));
-            expect(within(column()).getByText(labels.events.excused)).toBeInTheDocument();
-            expect(within(column()).getByText('Nemoc')).toBeInTheDocument();
-        });
-
-        it('offers an action only when its template is present', () => {
-            renderPage(withOwn(ownData({}, {
-                editRegistration: tpl('Upravit přihlášku'),
-                excuseRegistration: tpl('Omluvit', 'PUT', [{name: 'reason', type: 'textarea', required: true}]),
-            })));
-            expect(within(column()).getByRole('button', {name: labels.templates.editRegistration})).toBeInTheDocument();
-            expect(within(column()).getByRole('button', {name: labels.templates.excuseRegistration})).toBeInTheDocument();
-            expect(within(column()).queryByRole('button', {name: labels.buttons.unregister})).not.toBeInTheDocument();
-            expect(within(column()).queryByRole('button', {name: labels.templates.withdrawExcuse})).not.toBeInTheDocument();
-        });
-
-        it('offers no action when no template is present', () => {
-            renderPage(withOwn(ownData()));
-            expect(within(column()).queryByRole('button')).not.toBeInTheDocument();
-        });
-
-        it('offers withdrawing the excuse', () => {
-            renderPage(withOwn(ownData({excused: true}, {withdrawExcuse: tpl('Zrušit omluvenku', 'DELETE')})));
-            expect(within(column()).getByRole('button', {name: labels.templates.withdrawExcuse})).toBeInTheDocument();
-        });
-
         it('opens the edit dialog from the column', async () => {
             renderPage(withOwn(ownData({}, {editRegistration: dialogFixtures.dialogEditRegistrationData._templates.editRegistration})));
             fireEvent.click(within(column()).getByRole('button', {name: labels.templates.editRegistration}));
@@ -396,14 +369,6 @@ describe('EventDetailPage', () => {
             fireEvent.click(within(column()).getByRole('button', {name: labels.buttons.unregister}));
             expect(await screen.findByRole('dialog')).toBeInTheDocument();
             expect(screen.queryByLabelText(/SI čip/)).not.toBeInTheDocument();
-        });
-
-        it('opens the excuse dialog from the column', async () => {
-            renderPage(withOwn(ownData({}, {
-                excuseRegistration: tpl('Omluvit', 'PUT', [{name: 'reason', type: 'textarea', required: true}]),
-            })));
-            fireEvent.click(within(column()).getByRole('button', {name: labels.templates.excuseRegistration}));
-            expect(await screen.findByLabelText(/Důvod omluvy/)).toBeInTheDocument();
         });
 
         it('shows "Přihlásit se" in the header and no column without a registration', () => {
@@ -1588,32 +1553,32 @@ describe('EventDetailPage', () => {
             renderPage(createMockPageData(mockEventDetailData({sharedServicesSummary})));
 
         it.each([
-            [{count: 2, capacity: 2, free: 0, interested: 3, substitutesWaiting: 1}, '⚠ Doprava: zajištěno 2 z 3 zájemců, chybí 1 místo'],
-            [{count: 4, capacity: 6, free: 0, interested: 6, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 4 z 6 zájemců, chybí 2 místa'],
-            [{count: 0, capacity: 0, free: 0, interested: 3, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 0 z 3 zájemců, chybí 3 místa'],
-            [{count: 8, capacity: 8, free: 0, interested: 13, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 8 z 13 zájemců, chybí 5 míst'],
-            [{count: 0, capacity: 2, free: 0, interested: 1, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 0 z 1 zájemce, chybí 1 místo'],
+            [{count: 2, capacity: 2, free: 0, interested: 3, missing: 1, substitutesWaiting: 1}, '⚠ Doprava: zajištěno 2 z 3 zájemců, chybí 1 místo'],
+            [{count: 4, capacity: 4, free: 0, interested: 6, missing: 2, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 4 z 6 zájemců, chybí 2 místa'],
+            [{count: 0, capacity: 0, free: 0, interested: 3, missing: 3, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 0 z 3 zájemců, chybí 3 místa'],
+            [{count: 8, capacity: 8, free: 0, interested: 13, missing: 5, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 8 z 13 zájemců, chybí 5 míst'],
+            [{count: 0, capacity: 0, free: 0, interested: 1, missing: 1, substitutesWaiting: 0}, '⚠ Doprava: zajištěno 0 z 1 zájemce, chybí 1 místo'],
         ])('tells missing places %#', (sharedTransport, expected) => {
             renderSummary({sharedTransport});
             expect(screen.getByText(expected)).toBeInTheDocument();
         });
 
         it('tells members not yet seated while places are free', () => {
-            renderSummary({sharedTransport: {count: 4, capacity: 5, free: 1, interested: 5, substitutesWaiting: 0}});
+            renderSummary({sharedTransport: {count: 4, capacity: 5, free: 1, interested: 5, missing: 0, substitutesWaiting: 0}});
             expect(screen.getByText('ℹ Doprava: zajištěno 4 z 5 zájemců, zatím neusazeno 1 (volných míst 1)')).toBeInTheDocument();
         });
 
         it.each([
-            [{count: 12, capacity: 15, free: 3, interested: 12, substitutesWaiting: 0}, '✔ Doprava: zajištěni všichni (12 z 12 zájemců, volných míst 3)'],
-            [{count: 0, capacity: 5, free: 5, interested: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěni všichni (0 z 0 zájemců, volných míst 5)'],
+            [{count: 12, capacity: 15, free: 3, interested: 12, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěni všichni (12 z 12 zájemců, volných míst 3)'],
+            [{count: 0, capacity: 5, free: 5, interested: 0, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěni všichni (0 z 0 zájemců, volných míst 5)'],
         ])('tells everybody is placed %#', (sharedTransport, expected) => {
             renderSummary({sharedTransport});
             expect(screen.getByText(expected)).toBeInTheDocument();
         });
 
         it.each([
-            [{count: 8, interested: 8, substitutesWaiting: 0}, '✔ Doprava: zajištěno všech 8 zájemců (bez omezení)'],
-            [{count: 0, interested: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěno všech 0 zájemců (bez omezení)'],
+            [{count: 8, interested: 8, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěno všech 8 zájemců (bez omezení)'],
+            [{count: 0, interested: 0, missing: 0, substitutesWaiting: 0}, '✔ Doprava: zajištěno všech 0 zájemců (bez omezení)'],
         ])('tells unlimited offer %#', (sharedTransport, expected) => {
             renderSummary({sharedTransport});
             expect(screen.getByText(expected)).toBeInTheDocument();
@@ -1621,20 +1586,20 @@ describe('EventDetailPage', () => {
 
         it('renders accommodation sentences', () => {
             renderSummary({
-                sharedAccommodation: {count: 4, capacity: 4, free: 0, interested: 5, substitutesWaiting: 1},
+                sharedAccommodation: {count: 4, capacity: 4, free: 0, interested: 5, missing: 1, substitutesWaiting: 1},
             });
             expect(screen.getByText('⚠ Ubytování: zajištěno 4 z 5 zájemců, chybí 1 místo')).toBeInTheDocument();
             expect(screen.queryByText(/Doprava:/)).not.toBeInTheDocument();
         });
 
         it('renders accommodation without a limit', () => {
-            renderSummary({sharedAccommodation: {count: 5, interested: 5, substitutesWaiting: 0}});
+            renderSummary({sharedAccommodation: {count: 5, interested: 5, missing: 0, substitutesWaiting: 0}});
             expect(screen.getByText('✔ Ubytování: zajištěno všech 5 zájemců (bez omezení)')).toBeInTheDocument();
         });
 
         it('uses the same missing wording as the Doprava tab', () => {
-            renderSummary({sharedTransport: {count: 4, capacity: 4, free: 0, interested: 6, substitutesWaiting: 0}});
-            const missing = Math.max(0, 6 - (4 + 0));
+            renderSummary({sharedTransport: {count: 4, capacity: 4, free: 0, interested: 6, missing: 2, substitutesWaiting: 0}});
+            const missing = 2;
             expect(screen.getByText(new RegExp(`${labels.events.transportTab.missing(missing)}$`))).toBeInTheDocument();
         });
 

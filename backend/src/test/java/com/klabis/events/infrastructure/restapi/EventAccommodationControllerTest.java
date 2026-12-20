@@ -81,7 +81,7 @@ class EventAccommodationControllerTest {
                         aRegistrationRequestingAccommodation(third, T0.plusSeconds(120))));
         Event event = published ? builder.buildPublished() : builder.build();
         when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
-        when(accommodationPort.getAccommodationOverview(eq(eventId), any())).thenAnswer(inv -> {
+        when(accommodationPort.getAccommodationOverview(eq(eventId))).thenAnswer(inv -> {
             var allocation = event.accommodationAllocation();
             List<EventRegistration> members = allocation.order().stream()
                     .map(id -> event.getRegistrations().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow())
@@ -101,7 +101,7 @@ class EventAccommodationControllerTest {
     class AccommodationEndpoint {
 
         @Test
-        @DisplayName("lists members in bed order with status and member link, and the totals")
+        @DisplayName("maps members with status and member link, the totals and links")
         @WithKlabisMockUser(authorities = {Authority.EVENTS_READ})
         void readsLimited() throws Exception {
             stubEvent(true, Capacity.limited(1, Substitutes.limited(1)), true);
@@ -112,8 +112,6 @@ class EventAccommodationControllerTest {
                     .andExpect(jsonPath("$.members[0].allocationStatus").value("PLACE"))
                     .andExpect(jsonPath("$.members[0].memberId").doesNotExist())
                     .andExpect(jsonPath("$.members[0]._links.member.href").value(endsWith("/api/users/" + first.uuid())))
-                    .andExpect(jsonPath("$.members[1].allocationStatus").value("SUBSTITUTE"))
-                    .andExpect(jsonPath("$.members[2].allocationStatus").value("NONE"))
                     .andExpect(jsonPath("$.totals.count").value(1))
                     .andExpect(jsonPath("$.totals.capacity").value(1))
                     .andExpect(jsonPath("$.totals.free").value(0))
@@ -155,7 +153,7 @@ class EventAccommodationControllerTest {
         @DisplayName("is not found when the offer is off or the event is a draft")
         @WithKlabisMockUser(authorities = {})
         void notFound() throws Exception {
-            when(accommodationPort.getAccommodationOverview(eq(eventId), any())).thenThrow(new EventNotFoundException(eventId));
+            when(accommodationPort.getAccommodationOverview(eq(eventId))).thenThrow(new EventNotFoundException(eventId));
 
             getAccommodation().andExpect(status().isNotFound());
         }

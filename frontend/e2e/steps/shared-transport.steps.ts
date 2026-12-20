@@ -41,7 +41,7 @@ Given('{persona} has asked for shared transport to event {name}', async ({apiAs,
 When('{persona} gives up shared transport in her registration for event {name}', async ({page, actAs}, persona: Persona, name: string) => {
     await actAs(persona);
     await openEvent(page, name);
-    await action(page.getByTestId('own-registration').first(), 'Upravit přihlášku').click();
+    await action(page.getByTestId('own-registration'), 'Upravit přihlášku').click();
     const dialog = page.getByRole('dialog');
     await dialog.getByText('Chci využít společnou dopravu', {exact: true}).click();
     await expect(dialog.getByRole('checkbox', {name: 'Chci využít společnou dopravu'})).not.toBeChecked();

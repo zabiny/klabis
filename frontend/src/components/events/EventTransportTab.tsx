@@ -27,8 +27,8 @@ const statusText = (mode: string | undefined, member: GetEventTransportMembersIt
     return statusLabels.notSeated;
 };
 
-const memberKey = (links: {member?: unknown} | undefined): string =>
-    asLinkArray(links?.member as Parameters<typeof asLinkArray>[0])[0]?.href ?? '';
+const memberKey = (links: GetEventTransportMembersItemResource['_links']): string =>
+    asLinkArray(links?.member)[0]?.href ?? '';
 
 const idOf = (href: string): string => href.split('/').filter(Boolean).pop() ?? href;
 
@@ -122,7 +122,7 @@ const BusCard = (
     </div>
 );
 
-const TransportOverview = (): ReactElement | null => {
+const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): ReactElement | null => {
     const {resourceData} = useHalRoute();
     const transport = resourceData as GetEventTransportResource | null;
     const carDialog = useTemplateDialog({size: 'md'});
@@ -133,13 +133,14 @@ const TransportOverview = (): ReactElement | null => {
     const cars = transport.cars ?? [];
     const offerAction = halResource(transport).template('offerCar');
     const hasBus = transportMode !== 'CARPOOL';
-    const isInCar = (member: GetEventTransportMembersItemResource) => Boolean(member.carId);
-    const busMembers = hasBus
-        ? members.filter(member => !isInCar(member) && (totals.capacity === undefined || member.transportStatus === 'PLACE'))
-        : [];
-    const unplaced = members.filter(member => !isInCar(member) && !busMembers.includes(member));
-    const carSeats = cars.reduce((sum, car) => sum + car.seats, 0);
-    const busCapacity = totals.capacity === undefined ? undefined : totals.capacity - (transportMode === 'COMBINED' ? carSeats : 0);
+    const hasLimit = totals.capacity !== undefined;
+    const busMembers: GetEventTransportMembersItemResource[] = [];
+    const unplaced: GetEventTransportMembersItemResource[] = [];
+    members.forEach(member => {
+        if (member.carId) return;
+        const onBus = hasBus && (!hasLimit || member.transportStatus === 'PLACE');
+        (onBus ? busMembers : unplaced).push(member);
+    });
     const busFree = busCapacity === undefined ? undefined : Math.max(0, busCapacity - busMembers.length);
     const showCars = cars.length > 0 || offerAction !== undefined || transportMode === 'CARPOOL' || transportMode === 'COMBINED';
 
@@ -187,16 +188,15 @@ const TransportOverview = (): ReactElement | null => {
                     </ul>
                 </section>
             )}
-            {members.length === 0 && !hasBus && !showCars && (
-                <p className="text-text-secondary">{transportLabels.noMembers}</p>
-            )}
             {carDialog.dialog}
         </div>
     );
 };
 
-export const EventTransportTab = ({transportLink}: { transportLink: HalLink }): ReactElement => (
+export const EventTransportTab = (
+    {transportLink, busCapacity}: { transportLink: HalLink; busCapacity?: number },
+): ReactElement => (
     <HalRouteProvider routeLink={transportLink}>
-        <TransportOverview/>
+        <TransportOverview busCapacity={busCapacity}/>
     </HalRouteProvider>
 );

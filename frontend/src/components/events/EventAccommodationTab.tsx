@@ -8,8 +8,8 @@ import {MemberName} from '../members/MemberName.tsx';
 
 const accommodationLabels = labels.events.accommodationTab;
 
-const memberHref = (member: GetEventAccommodationMembersItemResource): string =>
-    asLinkArray(member._links?.member)[0]?.href ?? '';
+const memberHref = (member: GetEventAccommodationMembersItemResource): string | undefined =>
+    asLinkArray(member._links?.member)[0]?.href;
 
 const MemberItem = ({member, status}: { member: GetEventAccommodationMembersItemResource; status?: string }): ReactElement => {
     const link = asLinkArray(member._links?.member)[0];
@@ -43,7 +43,7 @@ const AccommodationOverview = (): ReactElement | null => {
                 <section data-testid="accommodation-placed" className="flex flex-col gap-2">
                     <h3 className="text-lg font-semibold text-text-primary">{accommodationLabels.placed}</h3>
                     <ul className="divide-y divide-border">
-                        {placed.map(member => <MemberItem key={memberHref(member)} member={member}/>)}
+                        {placed.map((member, index) => <MemberItem key={memberHref(member) ?? index} member={member}/>)}
                     </ul>
                 </section>
             )}
@@ -51,9 +51,9 @@ const AccommodationOverview = (): ReactElement | null => {
                 <section data-testid="accommodation-unplaced" className="flex flex-col gap-2">
                     <h3 className="text-lg font-semibold text-text-primary">{accommodationLabels.unplaced}</h3>
                     <ul className="divide-y divide-border">
-                        {unplaced.map(member => (
+                        {unplaced.map((member, index) => (
                             <MemberItem
-                                key={memberHref(member)}
+                                key={memberHref(member) ?? index}
                                 member={member}
                                 status={member.allocationStatus === 'SUBSTITUTE'
                                     ? accommodationLabels.status.substitute

@@ -1,6 +1,5 @@
 package com.klabis.events.application;
 
-import com.klabis.common.users.UserId;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.AllocationStatus;
 import com.klabis.events.domain.Capacity;
@@ -37,7 +36,6 @@ class EventAccommodationServiceTest {
     @Mock
     private EventManagementPort eventManagement;
 
-    private final UserId viewer = UserId.newId();
     private EventAccommodationPort service;
 
     private final MemberId first = new MemberId(UUID.randomUUID());
@@ -72,7 +70,7 @@ class EventAccommodationServiceTest {
     void listsInBedOrder() {
         Event event = eventWith(true, Capacity.limited(1, Substitutes.limited(1)));
 
-        AccommodationOverview overview = service.getAccommodationOverview(event.getId(), viewer);
+        AccommodationOverview overview = service.getAccommodationOverview(event.getId());
 
         assertThat(overview.members()).extracting(EventRegistration::memberId)
                 .containsExactly(first, second, third);
@@ -87,7 +85,7 @@ class EventAccommodationServiceTest {
     void notFoundWithoutOffer() {
         Event event = eventWith(false, Capacity.unlimited());
 
-        assertThatThrownBy(() -> service.getAccommodationOverview(event.getId(), viewer))
+        assertThatThrownBy(() -> service.getAccommodationOverview(event.getId()))
                 .isInstanceOf(EventNotFoundException.class);
     }
 }
