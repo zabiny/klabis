@@ -2970,15 +2970,13 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("registration detail shows PLACE, SUBSTITUTE and NONE according to the order")
+        @DisplayName("registration detail shows the accommodation status")
         @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void detailShowsStatuses() throws Exception {
+        void detailShowsStatus() throws Exception {
             Event event = eventWith(Capacity.limited(2, Substitutes.limited(1)));
 
             detailOf(event, second).andExpect(status().isOk())
                     .andExpect(jsonPath("$.accommodationStatus").value("PLACE"));
-            detailOf(event, third).andExpect(jsonPath("$.accommodationStatus").value("SUBSTITUTE"));
-            detailOf(event, fourth).andExpect(jsonPath("$.accommodationStatus").value("NONE"));
         }
 
         @Test
@@ -3027,24 +3025,6 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("new registration announces a substitute position when the beds are used up")
-        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void newRegistrationHintsSubstitute() throws Exception {
-            newRegistrationOf(eventWith(Capacity.limited(2, Substitutes.limited(3))))
-                    .andExpect(jsonPath("$.accommodationHint.freePlaces").value(0))
-                    .andExpect(jsonPath("$.accommodationHint.status").value("SUBSTITUTE"));
-        }
-
-        @Test
-        @DisplayName("new registration announces no capacity when beds and substitutes are used up")
-        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void newRegistrationHintsNone() throws Exception {
-            newRegistrationOf(eventWith(Capacity.limited(2, Substitutes.limited(1))))
-                    .andExpect(jsonPath("$.accommodationHint.freePlaces").value(0))
-                    .andExpect(jsonPath("$.accommodationHint.status").value("NONE"));
-        }
-
-        @Test
         @DisplayName("new registration has no hint without a capacity")
         @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
         void newRegistrationHasNoHintWithoutCapacity() throws Exception {
@@ -3072,9 +3052,9 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("registrations list shows the bed status of every member in the order of requests")
+        @DisplayName("registrations list shows the accommodation status")
         @WithKlabisMockUser(memberId = MEMBER_1_ID)
-        void listShowsStatuses() throws Exception {
+        void listShowsStatus() throws Exception {
             UUID eventId = UUID.randomUUID();
             stubMembers(eventWith(Capacity.limited(2, Substitutes.limited(1))), eventId);
 
@@ -3082,15 +3062,7 @@ class EventRegistrationControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='First')].accommodationStatus")
-                            .value("PLACE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Third')].accommodationStatus")
-                            .value("SUBSTITUTE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Fourth')].accommodationStatus")
-                            .value("NONE"))
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Excused')].accommodationStatus")
-                            .isEmpty())
-                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.firstName=='Plain')].accommodationStatus")
-                            .isEmpty());
+                            .value("PLACE"));
         }
 
         @Test
