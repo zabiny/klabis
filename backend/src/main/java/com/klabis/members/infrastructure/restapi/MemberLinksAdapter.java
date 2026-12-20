@@ -23,6 +23,12 @@ class MemberLinksAdapter implements MemberLinks {
     }
 
     @Override
+    public Optional<Link> userSummary(UUID userId) {
+        return klabisLinkTo(methodOn(UserSummariesApi.class).getUserSummary(userId))
+                .map(WebMvcLinkBuilder::withSelfRel);
+    }
+
+    @Override
     public Optional<Link> memberOptionsLink() {
         return klabisLinkTo(methodOn(MembersApi.class).listMemberOptions())
                 .map(WebMvcLinkBuilder::withSelfRel);

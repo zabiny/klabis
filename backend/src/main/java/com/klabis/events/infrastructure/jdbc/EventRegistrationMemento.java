@@ -8,6 +8,7 @@ import com.klabis.events.domain.EventRegistrationCreateEventRegistrationBuilder;
 import com.klabis.events.domain.RegistrationNote;
 import com.klabis.members.MemberId;
 import com.klabis.events.domain.SiCardNumber;
+import com.klabis.events.domain.CarId;
 import com.klabis.events.domain.TransportRequest;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
@@ -46,6 +47,9 @@ class EventRegistrationMemento {
 
     @Column("transport_requested_at")
     private Instant transportRequestedAt;
+
+    @Column("transport_car_id")
+    private UUID transportCarId;
 
     @Column("wants_shared_accommodation")
     private boolean wantsSharedAccommodation;
@@ -94,6 +98,8 @@ class EventRegistrationMemento {
         memento.categoryId = registration.categoryId() != null ? registration.categoryId().value() : null;
         memento.registeredAt = registration.registeredAt();
         memento.transportRequestedAt = registration.transportRequest().map(TransportRequest::requestedAt).orElse(null);
+        memento.transportCarId = registration.transportRequest()
+                .map(TransportRequest::carId).map(CarId::value).orElse(null);
         memento.wantsSharedAccommodation = registration.wantsSharedAccommodation();
         memento.internalNote = RegistrationNote.textOrNull(registration.internalNote());
         memento.orisNote = RegistrationNote.textOrNull(registration.orisNote());
@@ -121,7 +127,8 @@ class EventRegistrationMemento {
                         .internalNote(RegistrationNote.ofNullable(this.internalNote))
                         .orisNote(RegistrationNote.ofNullable(this.orisNote))
                         .build(),
-                this.transportRequestedAt != null ? new TransportRequest(this.transportRequestedAt) : null,
+                this.transportRequestedAt != null ? new TransportRequest(this.transportRequestedAt,
+                        this.transportCarId != null ? new CarId(this.transportCarId) : null) : null,
                 this.missingInOris,
                 this.excuseReason != null ? new Excuse(ExcuseReason.of(this.excuseReason), this.excusedAt) : null,
                 this.present);

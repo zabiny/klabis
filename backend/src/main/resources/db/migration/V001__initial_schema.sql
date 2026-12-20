@@ -434,7 +434,7 @@ COMMENT ON COLUMN events.events.registration_deadline IS 'First (earliest) regis
 COMMENT ON COLUMN events.events.registration_deadline_2 IS 'Second registration deadline; requires registration_deadline to be set';
 COMMENT ON COLUMN events.events.registration_deadline_3 IS 'Third (latest) registration deadline; requires registration_deadline_2 to be set';
 COMMENT ON COLUMN events.events.status IS 'Event status (e.g., DRAFT, PUBLISHED, CANCELLED, COMPLETED)';
-COMMENT ON COLUMN events.events.transport_mode IS 'How the event offers transport (NONE, CLUB_BUS); NONE by default';
+COMMENT ON COLUMN events.events.transport_mode IS 'How the event offers transport (NONE, CLUB_BUS, CARPOOL, COMBINED); NONE by default';
 COMMENT ON COLUMN events.events.bus_capacity IS 'Number of club bus seats; null means unlimited. Kept when the transport mode has no bus';
 COMMENT ON COLUMN events.events.bus_substitutes IS 'Number of club bus substitutes (0 = none); null means unlimited substitutes and is the only value stored when bus_capacity is null';
 COMMENT ON COLUMN events.events.shared_accommodation_enabled IS 'Whether the event offers shared accommodation for members to opt into; off by default';
@@ -445,6 +445,33 @@ COMMENT ON COLUMN events.events.created_by IS 'User who created the event';
 COMMENT ON COLUMN events.events.modified_at IS 'Timestamp when event was last modified';
 COMMENT ON COLUMN events.events.modified_by IS 'User who last modified the event';
 COMMENT ON COLUMN events.events.version IS 'Optimistic locking version';
+
+-- ============================================================================
+-- 6d. EVENT_CARS TABLE
+-- Private cars offered for an event. A car belongs to the event, not to a registration; the driver is any user
+-- (a member or a non-member legal guardian), at most one car per driver and event.
+-- ============================================================================
+
+CREATE TABLE events.event_cars
+(
+    id             UUID PRIMARY KEY,
+    event_id       UUID         NOT NULL REFERENCES events.events (id) ON DELETE CASCADE,
+    -- No foreign key: users and members share one id and the events module does not own the users table
+    driver_user_id UUID         NOT NULL,
+    seats          INT          NOT NULL CHECK (seats >= 1),
+    note           VARCHAR(255) NULL,
+
+    CONSTRAINT uk_event_cars_event_driver UNIQUE (event_id, driver_user_id)
+);
+
+CREATE INDEX idx_event_cars_event_id ON events.event_cars (event_id);
+
+COMMENT ON TABLE events.event_cars IS 'Private cars offered for an event';
+COMMENT ON COLUMN events.event_cars.id IS 'Car identifier (UUID)';
+COMMENT ON COLUMN events.event_cars.event_id IS 'Reference to the event';
+COMMENT ON COLUMN events.event_cars.driver_user_id IS 'The user who drives the car (member or non-member legal guardian)';
+COMMENT ON COLUMN events.event_cars.seats IS 'Seats offered, the driver not included';
+COMMENT ON COLUMN events.event_cars.note IS 'Optional remark of the driver, e.g. departure time and place';
 
 -- ============================================================================
 -- 7. EVENT_REGISTRATIONS TABLE
@@ -463,6 +490,9 @@ CREATE TABLE events.event_registrations
     -- Member's opt-in choices for the event's shared-service offers (off by default; only meaningful
     -- while the matching offer is enabled on the event, retained but ignored when it is turned off)
     transport_requested_at     TIMESTAMP,
+    -- Domain id of the car (events.event_cars.id) the member is seated in as a passenger; only meaningful together
+    -- with transport_requested_at. No foreign key: both rows belong to one aggregate that is rewritten as a whole
+    transport_car_id           UUID NULL,
     wants_shared_accommodation BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- Member asked to borrow an SI card from the organiser; may stand in for a missing si_card_number
@@ -497,6 +527,7 @@ COMMENT ON COLUMN events.event_registrations.si_card_number IS 'SI (SportIdent) 
 COMMENT ON COLUMN events.event_registrations.category_id IS 'Reference to events.event_categories.id (nullable: null when event has no categories, or orphaned when the category was later removed from the event — no FK constraint so the row is preserved either way)';
 COMMENT ON COLUMN events.event_registrations.registered_at IS 'Timestamp when member registered for the event';
 COMMENT ON COLUMN events.event_registrations.transport_requested_at IS 'When the member asked to use the event''s transport; absent when the member did not ask; retained but not shown when the offer is off';
+COMMENT ON COLUMN events.event_registrations.transport_car_id IS 'Car the member is seated in as a passenger (nullable: not seated); kept while the transport mode hides the cars';
 COMMENT ON COLUMN events.event_registrations.wants_shared_accommodation IS 'Member asked to use the event''s shared accommodation offer; retained but not shown when the offer is off';
 COMMENT ON COLUMN events.event_registrations.wants_to_rent_si IS 'Member asked to rent an SI card for the event; retained but not shown when the event does not allow rental';
 COMMENT ON COLUMN events.event_registrations.internal_note IS 'Free-text remark for the club only (nullable)';

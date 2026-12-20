@@ -71,6 +71,16 @@ paths:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1accommodation-list'
   /api/events/{eventId}/registered-list:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registered-list'
+  /api/events/{eventId}/transport:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1transport'
+  /api/events/{eventId}/cars:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1cars'
+  /api/events/{eventId}/cars/{carId}:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1cars~1{carId}'
+  /api/events/{eventId}/cars/{carId}/passengers:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1cars~1{carId}~1passengers'
+  /api/events/{eventId}/cars/{carId}/passengers/{memberId}:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1cars~1{carId}~1passengers~1{memberId}'
   /api/events/{eventId}/transport-list:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1transport-list'
   /api/attendance-overview:
@@ -187,6 +197,8 @@ paths:
     $ref: './membershipfees.yaml#/paths/~1api~1members~1{memberId}~1fee-history'
   /api/legal-guardians/{userId}:
     $ref: './members.yaml#/paths/~1api~1legal-guardians~1{userId}'
+  /api/users/{userId}:
+    $ref: './members.yaml#/paths/~1api~1users~1{userId}'
   /api/legal-guardian-options:
     $ref: './members.yaml#/paths/~1api~1legal-guardian-options'
   /api/legal-guardian-groups:

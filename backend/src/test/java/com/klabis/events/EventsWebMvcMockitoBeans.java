@@ -6,6 +6,7 @@ import com.klabis.events.application.CategoryPresetManagementPort;
 import com.klabis.events.application.DisciplineManagementPort;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.EventRegistrationPort;
+import com.klabis.events.application.EventTransportPort;
 import com.klabis.events.application.EventTypeManagementPort;
 import com.klabis.events.application.MemberRegistrationSanctionPort;
 import com.klabis.events.application.RegistrationEligibility;
@@ -46,6 +47,7 @@ import java.lang.annotation.Target;
         AttendanceOverviewQuery.class,
         EventManagementPort.class,
         EventRegistrationPort.class,
+        EventTransportPort.class,
         EventTypeManagementPort.class,
         DisciplineManagementPort.class,
         CategoryPresetManagementPort.class,

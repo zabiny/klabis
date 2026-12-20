@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- module exports a field-factory function alongside its private field components, mirroring eventFormFieldsFactory.tsx */
 import {type ReactElement} from 'react';
-import {WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
+import {OFFERS_CAR, transportModeAllowsCars, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
 import {useField, useFormikContext} from 'formik';
 import {BedDouble, Bus, Check, ChevronDown, CreditCard} from 'lucide-react';
 import type {HalFormFieldFactory, HalFormsInputProps} from '../HalNavigator2/halforms';
@@ -13,6 +13,7 @@ export type SiRequirement = 'none' | 'required' | 'unlessRenting';
 interface RegistrationFactoryOptions {
     mode: 'new' | 'edit';
     siRequirement: SiRequirement;
+    transportMode?: string;
     serverFieldErrors: Record<string, string>;
 }
 
@@ -186,6 +187,70 @@ const SharedServiceCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): Reac
     );
 };
 
+const TransportChoiceRadios = ({prop, serverErrors}: {
+    prop: HalFormsInputProps['prop'];
+    serverErrors: Record<string, string>;
+}): ReactElement => {
+    const [field, , helpers] = useField<string>(prop.name);
+    const [seatsField, seatsMeta, seatsHelpers] = useField<number | ''>('offeredCarSeats');
+    const {options} = useHalFormOptions(prop.options, prop);
+    const offersCarOffered = options.some(option => option.value === OFFERS_CAR);
+    const seatsInvalid = !(Number(seatsField.value) >= 1);
+    const seatsError = serverErrors.offeredCarSeats
+        ?? (seatsMeta.touched && seatsInvalid ? labels.events.registrationModal.offeredCarSeatsRequired : undefined);
+    const choiceError = serverErrors[prop.name];
+
+    if (field.value === OFFERS_CAR && !offersCarOffered) {
+        return (
+            <div className="flex items-center gap-2.5 text-sm text-text-primary">
+                <Bus className="h-[18px] w-[18px] text-zinc-400"/>
+                <span>{labels.events.registrationModal.offeredCarReadOnly}</span>
+            </div>
+        );
+    }
+
+    return (
+        <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                <Bus className="h-[18px] w-[18px] text-zinc-400"/>
+                {labels.fields.transportMode}
+            </legend>
+            {options.map(option => (
+                <label key={option.value} className="flex cursor-pointer items-center gap-2.5 text-sm text-text-primary">
+                    <input
+                        type="radio"
+                        name={prop.name}
+                        value={option.value}
+                        checked={field.value === String(option.value)}
+                        onChange={() => {
+                            helpers.setValue(String(option.value));
+                            if (option.value !== OFFERS_CAR) seatsHelpers.setValue('');
+                        }}
+                    />
+                    {option.label}
+                </label>
+            ))}
+            {field.value === OFFERS_CAR && (
+                <div className="flex flex-col gap-1.5">
+                    <label htmlFor="event-registration-offeredCarSeats" className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                        {labels.fields.offeredCarSeats}
+                    </label>
+                    <input
+                        id="event-registration-offeredCarSeats"
+                        type="number"
+                        min={1}
+                        {...seatsField}
+                        value={seatsField.value ?? ''}
+                        className={`h-11 w-full rounded-md border bg-surface px-3 text-[15px] text-text-primary focus:outline-none focus:ring-2 focus:ring-primary ${seatsError ? 'border-error' : 'border-border'}`}
+                    />
+                    {seatsError && <p className="text-xs text-error">{seatsError}</p>}
+                </div>
+            )}
+            {choiceError && <p className="text-xs text-error">{choiceError}</p>}
+        </fieldset>
+    );
+};
+
 /**
  * Field factory for the event-registration dialog. Composes over klabisFieldsFactory,
  * overriding only the four registration properties with presentation the HAL-FORMS
@@ -196,7 +261,7 @@ const SharedServiceCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): Reac
  * stays gated by the engine's Yup schema (built from the template's required/regex).
  */
 export const createRegistrationFieldsFactory = (
-    {mode, siRequirement, serverFieldErrors}: RegistrationFactoryOptions
+    {mode, siRequirement, transportMode, serverFieldErrors}: RegistrationFactoryOptions
 ): HalFormFieldFactory => (fieldType, conf) => {
     switch (conf.prop.name) {
         case 'siCardNumber':
@@ -206,6 +271,9 @@ export const createRegistrationFieldsFactory = (
         case 'wantsToRentSi':
             return <RentSiCheckbox prop={conf.prop}/>;
         case 'transportChoice':
+            return transportModeAllowsCars(transportMode)
+                ? <TransportChoiceRadios prop={conf.prop} serverErrors={serverFieldErrors}/>
+                : <SharedServiceCheckbox prop={conf.prop}/>;
         case 'wantsSharedAccommodation':
             return <SharedServiceCheckbox prop={conf.prop}/>;
         default:

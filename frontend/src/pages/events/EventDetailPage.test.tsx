@@ -262,7 +262,13 @@ const createMockPageData = (resourceData: HalResponse | null, overrides: Partial
         ...overrides,
     });
 
-const renderPage = (pageData: UseHalPageDataReturn) => {
+vi.mock('../../components/events/EventTransportTab', () => ({
+    EventTransportTab: ({transportLink}: {transportLink: {href: string}}) => (
+        <div data-testid="transport-tab-content" data-href={transportLink.href}/>
+    ),
+}));
+
+const renderPage = (pageData: UseHalPageDataReturn, initialEntry = '/events/1') => {
     vi.mocked(useHalPageData).mockReturnValue(pageData);
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0, staleTime: Infinity}}});
     (globalThis as typeof globalThis & {fetch: typeof fetch}).fetch = vi.fn().mockResolvedValue({
@@ -271,7 +277,7 @@ const renderPage = (pageData: UseHalPageDataReturn) => {
     });
     return render(
         <QueryClientProvider client={queryClient}>
-            <MemoryRouter initialEntries={['/events/1']}>
+            <MemoryRouter initialEntries={[initialEntry]}>
                 <HalFormProvider>
                     <HalFormsPageLayout>
                         <EventDetailPage/>
@@ -294,6 +300,46 @@ describe('EventDetailPage', () => {
                 error: null,
             };
         }) as unknown as typeof useAuthorizedQuery);
+    });
+
+    describe('tabs', () => {
+        const transportLink = {href: 'http://localhost:8443/api/events/1/transport'};
+        const withTransport = () => createMockPageData(mockEventDetailData({
+            _links: {self: {href: 'http://localhost:8443/api/events/1'}, transport: transportLink},
+        }));
+
+        it('shows no tabs without the transport link', () => {
+            renderPage(createMockPageData(mockEventDetailData()));
+            expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+        });
+
+        it('shows both tabs with the detail selected by default', () => {
+            renderPage(withTransport());
+            expect(screen.getByRole('tab', {name: 'Detail akce', selected: true})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: 'Doprava', selected: false})).toBeInTheDocument();
+            expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
+            expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
+        });
+
+        it('switches to the transport tab and keeps it in the address', () => {
+            renderPage(withTransport());
+            fireEvent.click(screen.getByRole('tab', {name: 'Doprava'}));
+            expect(screen.getByRole('tab', {name: 'Doprava', selected: true})).toBeInTheDocument();
+            expect(screen.getByTestId('transport-tab-content')).toHaveAttribute('data-href', transportLink.href);
+            expect(screen.queryByText('Brno - Bystrc')).not.toBeInTheDocument();
+        });
+
+        it('opens the transport tab from the address', () => {
+            renderPage(withTransport(), '/events/1?tab=transport');
+            expect(screen.getByRole('tab', {name: 'Doprava', selected: true})).toBeInTheDocument();
+            expect(screen.getByTestId('transport-tab-content')).toBeInTheDocument();
+        });
+
+        it('ignores the transport tab in the address when the link is missing', () => {
+            renderPage(createMockPageData(mockEventDetailData()), '/events/1?tab=transport');
+            expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
+            expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
+        });
     });
 
     it('renders back link to events list', () => {
@@ -896,6 +942,31 @@ describe('EventDetailPage', () => {
                 expect(rowFor('Dvořák')?.textContent).not.toContain('náhradník');
             });
 
+            it('shows the transport status, the driver and "nabízí auto" in a mode with cars', () => {
+                renderPageWithRegistrationRows(
+                    [
+                        buildRegistrationRow('member-1', {lastName: 'Alfa', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'PLACE'}),
+                        buildRegistrationRow('member-2', {
+                            lastName: 'Beta', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'PLACE',
+                            _links: {
+                                self: {href: 'http://localhost:8443/api/events/1/registrations/member-2'},
+                                transportDriver: {href: 'http://localhost:8443/api/users/driver'},
+                            },
+                        }),
+                        buildRegistrationRow('member-3', {lastName: 'Gama', transportChoice: 'OFFERS_CAR', transportStatus: 'NONE'}),
+                        buildRegistrationRow('member-4', {lastName: 'Delta', transportChoice: 'NONE'}),
+                    ],
+                    {transportMode: 'COMBINED', sharedAccommodationEnabled: false},
+                );
+
+                const rowFor = (lastName: string) =>
+                    screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
+                expect(rowFor('Alfa')?.textContent).toMatch(/Ano.*autobus/);
+                expect(rowFor('Beta')?.textContent).toMatch(/Ano.*auto: Jan Novák/);
+                expect(rowFor('Gama')?.textContent).toContain('nabízí auto');
+                expect(rowFor('Delta')?.textContent).toContain('Ne');
+            });
+
             it('shows shared transport column only when only transport is enabled', () => {
                 renderPageWithRegistrationRows(
                     [rowWithChoices('member-1', 'Nováková', true, false)],
@@ -976,9 +1047,11 @@ describe('EventDetailPage', () => {
                 page: {totalElements: rows.length, totalPages: 1, size: 10, number: 0},
             };
             vi.mocked(useAuthorizedQuery).mockImplementation((url: string | undefined) => {
-                const data = url?.includes('newRegistration=true') || url?.includes('/registrations/member-1')
-                    ? resolveDialogQueryData(url)
-                    : registrationsListData;
+                const data = url?.includes('/api/users/')
+                    ? {firstName: 'Petr', lastName: 'Novák'}
+                    : url?.includes('newRegistration=true') || url?.includes('/registrations/member-1')
+                        ? resolveDialogQueryData(url)
+                        : registrationsListData;
                 return {
                     data,
                     isLoading: false,
@@ -1495,6 +1568,18 @@ describe('EventDetailPage', () => {
         ])('renders %i substitutes waiting', (substitutesWaiting, expected) => {
             renderPage(createMockPageData(mockEventDetailData({
                 sharedServicesSummary: {sharedTransport: {count: 15, capacity: 15, substitutesWaiting}},
+            })));
+            expect(screen.getByText(expected)).toBeInTheDocument();
+        });
+
+        it.each([
+            [{count: 4, capacity: 5, substitutesWaiting: 0}, 'Doprava: 4 z 5 míst'],
+            [{count: 13, capacity: 13, substitutesWaiting: 2}, 'Doprava: 13 z 13 míst, 2 náhradníci'],
+            [{count: 8, substitutesWaiting: 0}, 'Doprava: 8 členů'],
+            [{count: 0, capacity: 0, substitutesWaiting: 0}, 'Doprava: 0 z 0 míst'],
+        ])('renders the transport line in modes with cars %#', (sharedTransport, expected) => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedServicesSummary: {sharedTransport},
             })));
             expect(screen.getByText(expected)).toBeInTheDocument();
         });

@@ -6,6 +6,7 @@ import com.klabis.members.application.MemberAccountActivationPort;
 import com.klabis.members.application.MemberCompletenessPort;
 import com.klabis.members.application.MemberViewPort;
 import com.klabis.members.application.RegistrationPort;
+import com.klabis.members.application.UserContacts;
 import com.klabis.members.legalguardian.application.GuardianCandidatesPort;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
@@ -41,7 +42,8 @@ import java.lang.annotation.Target;
         GroupMemberOptionsPort.class,
         LegalGuardianGroupPort.class,
         LegalGuardians.class,
-        Members.class
+        Members.class,
+        UserContacts.class
 })
 public @interface MembersWebMvcMockitoBeans {
 }

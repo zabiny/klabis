@@ -24,7 +24,14 @@ describe('EventBusCapacityFields', () => {
         expect(screen.getByTestId('input-busSubstitutes')).toBeInTheDocument();
     });
 
-    it.each(['NONE', undefined])('hides the fields when the mode is %s', (mode) => {
+    it('shows capacity and substitutes in the combined mode', () => {
+        renderFields('COMBINED');
+
+        expect(screen.getByTestId('input-busCapacity')).toBeInTheDocument();
+        expect(screen.getByTestId('input-busSubstitutes')).toBeInTheDocument();
+    });
+
+    it.each(['NONE', 'CARPOOL', undefined])('hides the fields when the mode is %s', (mode) => {
         renderFields(mode);
 
         expect(screen.queryByTestId('input-busCapacity')).not.toBeInTheDocument();

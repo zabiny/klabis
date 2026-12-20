@@ -100,8 +100,9 @@ class EventListsControllerTest {
         stubEvent(sharedTransport);
         when(transportListPort.getTransportList(eventId)).thenReturn(new TransportList(eventId,
                 "Zimní soustředění", List.of(
-                new TransportList.Row("Jan", "Novák", "+420777888999", false),
-                new TransportList.Row("Eva", "Svobodová", null, true))));
+                new TransportList.Row("Jan", "Novák", "+420777888999", false, TransportList.Group.CAR, "Petr Dlouhý"),
+                new TransportList.Row("Eva", "Svobodová", null, true, TransportList.Group.BUS, null),
+                new TransportList.Row("Karel", "Zeman", null, false, TransportList.Group.NOT_SEATED, null))));
     }
 
     @Nested
@@ -201,7 +202,12 @@ class EventListsControllerTest {
                     .andExpect(jsonPath("$.rows[0].lastName").value("Novák"))
                     .andExpect(jsonPath("$.rows[0].telephone").value("+420777888999"))
                     .andExpect(jsonPath("$.rows[0].substitute").value(false))
+                    .andExpect(jsonPath("$.rows[0].group").value("CAR"))
+                    .andExpect(jsonPath("$.rows[0].driverName").value("Petr Dlouhý"))
                     .andExpect(jsonPath("$.rows[1].substitute").value(true))
+                    .andExpect(jsonPath("$.rows[1].group").value("BUS"))
+                    .andExpect(jsonPath("$.rows[1].driverName").doesNotExist())
+                    .andExpect(jsonPath("$.rows[2].group").value("NOT_SEATED"))
                     .andExpect(jsonPath("$._links.self.href").exists());
         }
 
@@ -222,9 +228,10 @@ class EventListsControllerTest {
             assertThat(body).startsWith(BOM);
             String csv = new String(body, 3, body.length - 3, StandardCharsets.UTF_8);
             String[] lines = csv.split("\r?\n");
-            assertThat(lines[0]).isEqualTo("Jméno;Příjmení;Telefon;Náhradník");
-            assertThat(lines[1]).isEqualTo("Jan;Novák;+420777888999;Ne");
-            assertThat(lines[2]).isEqualTo("Eva;Svobodová;;Ano");
+            assertThat(lines[0]).isEqualTo("Jméno;Příjmení;Telefon;Doprava;Náhradník");
+            assertThat(lines[1]).isEqualTo("Jan;Novák;+420777888999;Auto: Petr Dlouhý;Ne");
+            assertThat(lines[2]).isEqualTo("Eva;Svobodová;;Autobus;Ano");
+            assertThat(lines[3]).isEqualTo("Karel;Zeman;;;Ne");
         }
 
         @Test
@@ -280,6 +287,22 @@ class EventListsControllerTest {
             getDetail(true)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.registeredList.href").exists())
+                    .andExpect(jsonPath("$._links.transportList.href").exists());
+        }
+
+        @Test
+        @DisplayName("coordinator sees transportList in the carpool mode without a bus")
+        @WithKlabisMockUser(memberId = COORDINATOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(authority = Authority.EVENTS_MANAGE_REGISTRATIONS, type = TargetType.EVENT, ids = EVENT_ID))
+        void transportLinkInCarpoolMode() throws Exception {
+            Event event = EventTestDataBuilder.anEventWithId(eventId)
+                    .withName("Zimní soustředění")
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
+                    .buildPublished();
+            when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
+            when(registrationService.listRegistrations(any())).thenReturn(List.of());
+
+            mockMvc.perform(get("/api/events/{id}", EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.transportList.href").exists());
         }
 

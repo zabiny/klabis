@@ -20,6 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -243,6 +245,25 @@ class EventControllerTest {
             verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
                     cmd.transportOffer().hasBus()
                     && Boolean.TRUE.equals(cmd.sharedAccommodationEnabled())));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"CARPOOL", "COMBINED"})
+        @DisplayName("should accept the car transport modes on create")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldCreateEventWithCarTransportMode(String mode) throws Exception {
+            Event createdEvent = EventTestDataBuilder.anEvent().withName("Spring Cup 2026").build();
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class))).thenReturn(createdEvent);
+
+            mockMvc.perform(post("/api/events")
+                            .contentType("application/json")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\","
+                                     + "\"siUsage\":\"REQUIRED\",\"transportMode\":\"" + mode + "\"}"))
+                    .andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    cmd.transportOffer().mode() == com.klabis.events.domain.TransportMode.valueOf(mode)));
         }
 
         private String createBody(String busFields) {
@@ -677,6 +698,19 @@ class EventControllerTest {
 
             verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
                     cmd.transportOffer().hasBus()));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"CARPOOL", "COMBINED"})
+        @DisplayName("should accept the car transport modes on update")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldUpdateEventWithCarTransportMode(String mode) throws Exception {
+            givenEventWithBus(TransportOffer.none());
+
+            patchBus("{\"transportMode\":\"" + mode + "\"}").andExpect(status().isNoContent());
+
+            verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
+                    cmd.transportOffer().mode() == com.klabis.events.domain.TransportMode.valueOf(mode)));
         }
 
         private org.springframework.test.web.servlet.ResultActions patchBus(String body) throws Exception {
@@ -2562,6 +2596,17 @@ class EventControllerTest {
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0));
+        }
+
+        @Test
+        @DisplayName("zero seats offered render capacity 0 (carpool before any car)")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
+        void rendersZeroCapacity() throws Exception {
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, 0, 0), null));
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").value(0));
         }
 
         @Test

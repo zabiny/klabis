@@ -13,7 +13,7 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.EventStatus;
-import com.klabis.events.domain.TransportSeating;
+import com.klabis.events.domain.SeatTotals;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.jmolecules.ddd.annotation.Service;
@@ -159,7 +159,7 @@ public class EventManagementService implements EventManagementPort {
     }
 
     private EventDetail.SharedServicesSummary sharedServicesSummary(Event event) {
-        boolean anyOfferEnabled = event.getTransportOffer().hasBus() || event.isSharedAccommodationEnabled();
+        boolean anyOfferEnabled = event.getTransportOffer().offersTransport() || event.isSharedAccommodationEnabled();
         if (event.getStatus() != EventStatus.ACTIVE
                 || !anyOfferEnabled
                 || !authorizationEvaluator.isAllowed(
@@ -168,14 +168,14 @@ public class EventManagementService implements EventManagementPort {
             return null;
         }
         return new EventDetail.SharedServicesSummary(
-                event.getTransportOffer().hasBus() ? transportSummary(event) : null,
+                event.getTransportOffer().offersTransport() ? transportSummary(event) : null,
                 event.isSharedAccommodationEnabled() ? (int) event.sharedAccommodationCount() : null);
     }
 
     private static EventDetail.ServiceSummary transportSummary(Event event) {
-        TransportSeating seating = event.transportSeating();
-        return new EventDetail.ServiceSummary(seating.placesTaken(), seating.capacity().placesOrNull(),
-                seating.substitutesWaiting());
+        SeatTotals totals = event.transportSeating().totals();
+        return new EventDetail.ServiceSummary(totals.taken(), totals.unlimited() ? null : totals.seats(),
+                totals.substitutesWaiting());
     }
 
     @Override

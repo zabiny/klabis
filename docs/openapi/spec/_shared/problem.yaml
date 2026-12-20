@@ -131,6 +131,20 @@ components:
         - /errors/registration-deadline-passed          # 400, no parameters
         - /errors/registration-closed-after-event-date  # 400, no parameters
         - /errors/excuse-event-not-active               # 400, no parameters
+        - /errors/carpool-event-not-active              # 400, no parameters
+        - /errors/carpool-closed-event-started          # 400, no parameters
+        - /errors/carpool-mode-without-cars             # 400, no parameters
+        - /errors/carpool-driver-excused                # 400, no parameters
+        - /errors/carpool-already-driver                # 400, no parameters
+        - /errors/carpool-car-only-own-registration     # 400, no parameters
+        - /errors/car-seats-below-passengers            # 400, field seats, parameter passengers (integer)
+        - /errors/car-seating-car-full                  # 400, no parameters
+        - /errors/car-seating-member-not-registered     # 400, no parameters
+        - /errors/car-seating-member-excused            # 400, no parameters
+        - /errors/car-seating-member-without-transport  # 400, no parameters
+        - /errors/car-seating-member-is-driver          # 400, no parameters
+        - /errors/car-seating-passenger-not-in-car      # 400, no parameters
+        - /errors/car-not-found                         # 404, no parameters
         - /errors/excuse-before-registration-deadline   # 400, no parameters
         - /errors/excuse-after-event-date               # 400, no parameters
         - /errors/presence-event-not-active             # 400, no parameters

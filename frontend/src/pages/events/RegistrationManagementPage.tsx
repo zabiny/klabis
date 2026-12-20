@@ -14,7 +14,9 @@ import type {GetRegistrationManagementResource, GetRegistrationManagementRowsIte
 import {Alert, Button, FilterSelect} from '../../components/UI';
 import {CheckboxField, SelectField, TextField} from '../../components/UI/forms';
 import {describeError, getFieldLabel, labels} from '../../localization';
-import {transportStatusLabel, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
+import {offersCar, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
+import {TransportChoiceValue, TransportStatusDetail} from '../../components/events/TransportChoiceValue';
+import {asLinkArray} from '../../api/hateoas';
 
 type Row = GetRegistrationManagementRowsItemResource;
 
@@ -28,6 +30,7 @@ interface RowDraft {
     orisNote: string;
     wantsToRentSi: boolean;
     transportChoice: TransportChoice;
+    offeredCarSeats?: number;
     wantsSharedAccommodation: boolean;
 }
 
@@ -45,6 +48,7 @@ const initialDraft = (row: Row): RowDraft => {
         orisNote: registration?.orisNote ?? '',
         wantsToRentSi: registration?.wantsToRentSi ?? false,
         transportChoice: registration?.transportChoice ?? 'NONE',
+        offeredCarSeats: registration?.offeredCarSeats,
         wantsSharedAccommodation: registration?.wantsSharedAccommodation ?? false,
     };
 };
@@ -65,14 +69,20 @@ const writeAction = (row: Row): HalTemplateAction | undefined => {
 const hasProperty = (action: HalTemplateAction | undefined, name: string): boolean =>
     action?.template.properties.some(property => property.name === name) ?? false;
 
-const buildPayload = (action: HalTemplateAction, draft: RowDraft): Record<string, unknown> => {
+const buildPayload = (action: HalTemplateAction, draft: RowDraft, original: RowDraft): Record<string, unknown> => {
     const payload: Record<string, unknown> = {};
     FIELD_KEYS.forEach(key => {
         if (!hasProperty(action, key)) return;
+        if (key === 'transportChoice' && offersCar(original.transportChoice)) return;
         const value = draft[key];
         if (value === '') return;
         payload[key] = value;
     });
+    if (offersCar(original.transportChoice) && original.offeredCarSeats !== undefined
+        && hasProperty(action, 'transportChoice') && hasProperty(action, 'offeredCarSeats')) {
+        payload.transportChoice = original.transportChoice;
+        payload.offeredCarSeats = original.offeredCarSeats;
+    }
     return payload;
 };
 
@@ -152,11 +162,11 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
             }
             const action = halResource(row).template('editRegistration');
             if (!action || !isEdited(draft, original)) return null;
-            return {action, body: buildPayload(action, draft)};
+            return {action, body: buildPayload(action, draft, original)};
         }
         const action = halResource(row).template('registerForEvent');
         if (!action || !draft.selected) return null;
-        return {action, body: buildPayload(action, draft)};
+        return {action, body: buildPayload(action, draft, original)};
     };
 
     const handleSave = async () => {
@@ -319,21 +329,29 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                                 )}
                                 {showTransport && (
                                     <td className="px-3 py-2">
-                                        <span className="inline-flex items-center gap-2">
-                                            {hasProperty(action, 'transportChoice') && (
-                                                <CheckboxField
-                                                    aria-label={t.sharedTransport}
-                                                    checked={wantsTransport(draft.transportChoice)}
-                                                    disabled={!editable}
-                                                    onChange={(checked) => update(row, {transportChoice: checked ? WANTS_TRANSPORT : 'NONE'})}
-                                                />
-                                            )}
-                                            {wantsTransport(draft.transportChoice) && transportStatusLabel(row.registration?.transportStatus) && (
-                                                <span data-testid="transport-seat-status" className="text-sm text-text-secondary">
-                                                    {transportStatusLabel(row.registration?.transportStatus)}
-                                                </span>
-                                            )}
-                                        </span>
+                                        {offersCar(draft.transportChoice) ? (
+                                            <TransportChoiceValue choice={draft.transportChoice}/>
+                                        ) : (
+                                            <span className="inline-flex items-center gap-2">
+                                                {hasProperty(action, 'transportChoice') && (
+                                                    <CheckboxField
+                                                        aria-label={t.sharedTransport}
+                                                        checked={wantsTransport(draft.transportChoice)}
+                                                        disabled={!editable}
+                                                        onChange={(checked) => update(row, {transportChoice: checked ? WANTS_TRANSPORT : 'NONE'})}
+                                                    />
+                                                )}
+                                                {wantsTransport(draft.transportChoice) && row.registration && (
+                                                    <span className="text-sm text-text-secondary">
+                                                        <TransportStatusDetail
+                                                            status={row.registration.transportStatus}
+                                                            mode={resource.transportMode}
+                                                            driverLink={asLinkArray(row._links?.transportDriver)[0]}
+                                                        />
+                                                    </span>
+                                                )}
+                                            </span>
+                                        )}
                                     </td>
                                 )}
                                 {showAccommodation && (

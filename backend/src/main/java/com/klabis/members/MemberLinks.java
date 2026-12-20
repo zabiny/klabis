@@ -18,6 +18,11 @@ public interface MemberLinks {
 
     Optional<Link> memberItem(UUID memberId);
 
+    /**
+     * Link to the name of any user (a member or a non-member legal guardian); present for every authenticated caller.
+     */
+    Optional<Link> userSummary(UUID userId);
+
     Optional<Link> memberOptionsLink();
 
     HalFormsOptionsDef.Remote memberOptions();

@@ -187,6 +187,65 @@ class EventManagementServiceTest {
             assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, null, 0));
         }
 
+        private Event carEvent(TransportOffer offer, List<com.klabis.events.domain.Car> cars, int inCars,
+                                int notInCars) {
+            Instant base = Instant.parse("2026-01-01T10:00:00Z");
+            List<EventRegistration> registrations = new java.util.ArrayList<>();
+            for (int i = 0; i < inCars; i++) {
+                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationSeatedInCar(
+                        new MemberId(UUID.randomUUID()), base.plusSeconds(i), cars.get(i % cars.size()).id()));
+            }
+            for (int i = 0; i < notInCars; i++) {
+                registrations.add(com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport(
+                        new MemberId(UUID.randomUUID()), base.plusSeconds(100 + i)));
+            }
+            return com.klabis.events.EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportOffer(offer)
+                    .withCars(cars)
+                    .addRegistrations(registrations)
+                    .buildPublished();
+        }
+
+        private static com.klabis.events.domain.Car aCar(int seats) {
+            return new com.klabis.events.domain.Car(com.klabis.events.domain.CarId.newId(),
+                    com.klabis.common.users.UserId.newId(), new com.klabis.events.domain.CarSeats(seats), null);
+        }
+
+        @Test
+        @DisplayName("carpool mode counts car seats and seated passengers")
+        void carpoolCountsCarSeats() {
+            Event event = carEvent(TransportOffer.of(TransportMode.CARPOOL), List.of(aCar(3), aCar(2)), 4, 2);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, 5, 0));
+        }
+
+        @Test
+        @DisplayName("carpool mode without any car reports zero of zero places")
+        void carpoolWithoutCars() {
+            Event event = carEvent(TransportOffer.of(TransportMode.CARPOOL), List.of(), 0, 3);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, 0, 0));
+        }
+
+        @Test
+        @DisplayName("combined mode adds car seats to the bus capacity and keeps bus substitutes")
+        void combinedCountsBusAndCars() {
+            Event event = carEvent(
+                    TransportOffer.of(TransportMode.COMBINED, Capacity.limited(10, Substitutes.limited(5))),
+                    List.of(aCar(3)), 3, 12);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(13, 13, 2));
+        }
+
+        @Test
+        @DisplayName("combined mode with an unlimited bus reports all members who want transport")
+        void combinedUnlimitedBus() {
+            Event event = carEvent(TransportOffer.of(TransportMode.COMBINED), List.of(aCar(3)), 3, 5);
+
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(8, null, 0));
+        }
+
         @Test
         @DisplayName("viewer who may not overview registrations gets no summary")
         void deniedViewerGetsNoSummary() {

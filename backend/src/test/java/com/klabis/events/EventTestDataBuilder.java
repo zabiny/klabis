@@ -44,6 +44,7 @@ public class EventTestDataBuilder {
     private boolean sharedAccommodationEnabled = false;
     private SiPolicy siPolicy = SiPolicy.defaultPolicy();
     private String memberInfo = null;
+    private List<com.klabis.events.domain.Car> cars = List.of();
 
     private EventTestDataBuilder() {
     }
@@ -157,6 +158,11 @@ public class EventTestDataBuilder {
         return this;
     }
 
+    public EventTestDataBuilder withCars(List<com.klabis.events.domain.Car> cars) {
+        this.cars = cars;
+        return this;
+    }
+
     public EventTestDataBuilder withTransportMode(TransportMode mode) {
         this.transportOffer = TransportOffer.of(mode);
         return this;
@@ -223,6 +229,16 @@ public class EventTestDataBuilder {
                 new com.klabis.events.domain.TransportRequest(requestedAt), false, excuse, false);
     }
 
+    public static EventRegistration aRegistrationSeatedInCar(MemberId memberId, Instant requestedAt,
+                                                             com.klabis.events.domain.CarId carId) {
+        return EventRegistration.reconstruct(UUID.randomUUID(), requestedAt,
+                EventRegistrationCreateEventRegistrationBuilder.builder()
+                        .memberId(memberId)
+                        .siCardNumber(SiCardNumber.of("123456"))
+                        .build(),
+                new com.klabis.events.domain.TransportRequest(requestedAt, carId), false, null, false);
+    }
+
     public static void register(Event event, MemberId memberId, SiCardNumber siCardNumber, EventCategoryId categoryId) {
         event.registerMember(memberId, EventRegisterCommandBuilder.builder()
                 .siCardNumber(siCardNumber.toString())
@@ -272,6 +288,7 @@ public class EventTestDataBuilder {
                 siPolicy,
                 memberInfo,
                 registrations,
+                cars,
                 auditMetadata);
     }
 

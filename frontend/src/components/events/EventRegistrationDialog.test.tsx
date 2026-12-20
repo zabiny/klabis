@@ -1441,4 +1441,214 @@ describe('EventRegistrationDialog', () => {
         expect(fetchedUrls).not.toContain(EDIT_URL);
         expect(fetchedUrls).not.toContain(EVENT_URL);
     });
+
+    describe('transport choice in modes with cars', () => {
+        const carTemplate = (options: string[], method: 'POST' | 'PUT' = 'POST') => mockHalFormsTemplate({
+            method,
+            target: method === 'POST' ? '/api/events/evt-1/registrations/M001' : EDIT_URL,
+            title: 'Přihlásit se',
+            properties: [
+                {name: 'transportChoice', prompt: 'Doprava', type: 'TransportChoice', options: {inline: options}},
+                {name: 'offeredCarSeats', prompt: 'Počet míst', type: 'number', min: 1},
+            ],
+        });
+        const ALL = ['NONE', 'WANTS_TRANSPORT', 'OFFERS_CAR'];
+        const carEvent = (overrides: Record<string, unknown> = {}) => eventData({
+            transportMode: 'CARPOOL', siUsage: 'NOT_USED', sharedAccommodationEnabled: false, ...overrides,
+        });
+        const newData = (options: string[] = ALL, overrides: Record<string, unknown> = {}) => prefillData({
+            _templates: {registerForEvent: carTemplate(options)}, ...overrides,
+        });
+        const editData = (options: string[] = ALL, overrides: Record<string, unknown> = {}) => editInitialData({
+            transportChoice: 'NONE',
+            _templates: {editRegistration: carTemplate(options, 'PUT')}, ...overrides,
+        });
+        const choice = (name: string) => screen.getByRole('radio', {name});
+        const choiceLabels = labels.enums.transportChoice;
+
+        it.each(['CARPOOL', 'COMBINED'])('offers the three choices with "Nechci využít" selected in mode %s', async (transportMode) => {
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(newData()) : jsonOk(carEvent({transportMode})));
+            renderDialog();
+
+            await screen.findByRole('radio', {name: choiceLabels.NONE});
+            expect(choice(choiceLabels.NONE)).toBeChecked();
+            expect(choice(choiceLabels.WANTS_TRANSPORT)).not.toBeChecked();
+            expect(choice(choiceLabels.OFFERS_CAR)).not.toBeChecked();
+            expect(screen.queryByRole('checkbox', {name: labels.fields.transportChoice})).not.toBeInTheDocument();
+        });
+
+        it('offers only the choices of the template when the caller may not offer a car', async () => {
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(newData(['NONE', 'WANTS_TRANSPORT'])) : jsonOk(carEvent()));
+            renderDialog();
+
+            await screen.findByRole('radio', {name: choiceLabels.NONE});
+            expect(screen.getAllByRole('radio')).toHaveLength(2);
+            expect(screen.queryByRole('radio', {name: choiceLabels.OFFERS_CAR})).not.toBeInTheDocument();
+        });
+
+        it('shows the seats field only for the car offer', async () => {
+            const user = userEvent.setup();
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(newData()) : jsonOk(carEvent()));
+            renderDialog();
+
+            await screen.findByRole('radio', {name: choiceLabels.NONE});
+            expect(screen.queryByLabelText(labels.fields.offeredCarSeats)).not.toBeInTheDocument();
+            await user.click(choice(choiceLabels.WANTS_TRANSPORT));
+            expect(screen.queryByLabelText(labels.fields.offeredCarSeats)).not.toBeInTheDocument();
+            await user.click(choice(choiceLabels.OFFERS_CAR));
+            expect(screen.getByLabelText(labels.fields.offeredCarSeats)).toBeInTheDocument();
+        });
+
+        it('registers with a car offer and the seats', async () => {
+            const user = userEvent.setup();
+            mockRoutes((url, options) => {
+                if (options?.method) return writeOk();
+                return url === PREFILL_URL ? jsonOk(newData()) : jsonOk(carEvent());
+            });
+            renderDialog();
+
+            await user.click(await screen.findByRole('radio', {name: choiceLabels.OFFERS_CAR}));
+            await user.type(screen.getByLabelText(labels.fields.offeredCarSeats), '3');
+            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
+
+            await waitFor(() => {
+                const postCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+                    (options as RequestInit | undefined)?.method === 'POST');
+                expect(JSON.parse((postCall?.[1] as RequestInit).body as string))
+                    .toMatchObject({transportChoice: 'OFFERS_CAR', offeredCarSeats: 3});
+            });
+        });
+
+        it('does not send the seats when the car offer is switched away', async () => {
+            const user = userEvent.setup();
+            mockRoutes((url, options) => {
+                if (options?.method) return writeOk();
+                return url === PREFILL_URL ? jsonOk(newData()) : jsonOk(carEvent());
+            });
+            renderDialog();
+
+            await user.click(await screen.findByRole('radio', {name: choiceLabels.OFFERS_CAR}));
+            await user.type(screen.getByLabelText(labels.fields.offeredCarSeats), '3');
+            await user.click(choice(choiceLabels.WANTS_TRANSPORT));
+            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
+
+            await waitFor(() => {
+                const postCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+                    (options as RequestInit | undefined)?.method === 'POST');
+                const body = JSON.parse((postCall?.[1] as RequestInit).body as string);
+                expect(body.transportChoice).toBe('WANTS_TRANSPORT');
+                expect(body).not.toHaveProperty('offeredCarSeats');
+            });
+        });
+
+        it('refuses a car offer without a seat', async () => {
+            const user = userEvent.setup();
+            mockRoutes((url, options) => {
+                if (options?.method) return writeOk();
+                return url === PREFILL_URL ? jsonOk(newData()) : jsonOk(carEvent());
+            });
+            renderDialog();
+
+            await user.click(await screen.findByRole('radio', {name: choiceLabels.OFFERS_CAR}));
+            await user.type(screen.getByLabelText(labels.fields.offeredCarSeats), '0');
+            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmNew}));
+
+            expect(await screen.findByText(labels.events.registrationModal.offeredCarSeatsRequired)).toBeInTheDocument();
+            expect(vi.mocked(authorizedFetch).mock.calls.some(([, options]) =>
+                (options as RequestInit | undefined)?.method === 'POST')).toBe(false);
+        });
+
+        it('shows the free car seats and where to choose a car', async () => {
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(newData(ALL, {transportHint: {carFreeSeats: 3}})) : jsonOk(carEvent()));
+            renderDialog();
+
+            await screen.findByRole('radio', {name: choiceLabels.NONE});
+            expect(screen.getByTestId('transport-hint')).toHaveTextContent('V autech jsou volná 3 místa');
+            expect(screen.getByTestId('transport-hint')).toHaveTextContent('Doprava');
+        });
+
+        it('tells that a full bus makes the member a bus substitute in the combined mode', async () => {
+            mockRoutes((url) => url === PREFILL_URL
+                ? jsonOk(newData(ALL, {transportHint: {freePlaces: 0, status: 'SUBSTITUTE'}}))
+                : jsonOk(carEvent({transportMode: 'COMBINED'})));
+            renderDialog();
+
+            await screen.findByRole('radio', {name: choiceLabels.NONE});
+            expect(screen.getByTestId('transport-hint')).toHaveTextContent('náhradník do autobusu');
+        });
+
+        it('keeps the tick box in the club bus mode', async () => {
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData()));
+            renderDialog();
+
+            await screen.findByLabelText(/SI čip/);
+            expect(screen.getByRole('checkbox', {name: labels.fields.transportChoice})).toBeInTheDocument();
+            expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+        });
+
+        it('prefills the car offer and seats when editing', async () => {
+            mockRoutes((url) => url === EDIT_URL
+                ? jsonOk(editData(ALL, {transportChoice: 'OFFERS_CAR', offeredCarSeats: 3}))
+                : jsonOk(carEvent()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await screen.findByRole('radio', {name: choiceLabels.OFFERS_CAR});
+            expect(choice(choiceLabels.OFFERS_CAR)).toBeChecked();
+            expect(screen.getByLabelText(labels.fields.offeredCarSeats)).toHaveValue(3);
+        });
+
+        it("shows a driver's car offer read-only when editing someone else's registration", async () => {
+            const user = userEvent.setup();
+            mockRoutes((url, options) => {
+                if (options?.method) return writeOk();
+                return url === EDIT_URL
+                    ? jsonOk(editData(['NONE', 'WANTS_TRANSPORT'], {transportChoice: 'OFFERS_CAR', offeredCarSeats: 3}))
+                    : jsonOk(carEvent());
+            });
+            renderDialog({registration: {href: EDIT_URL}});
+
+            expect(await screen.findByText(labels.events.registrationModal.offeredCarReadOnly)).toBeInTheDocument();
+            expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+            expect(screen.queryByLabelText(labels.fields.offeredCarSeats)).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
+            await waitFor(() => {
+                const putCall = vi.mocked(authorizedFetch).mock.calls.find(([, options]) =>
+                    (options as RequestInit | undefined)?.method === 'PUT');
+                const body = JSON.parse((putCall?.[1] as RequestInit).body as string);
+                expect(body).not.toHaveProperty('transportChoice');
+                expect(body).not.toHaveProperty('offeredCarSeats');
+            });
+        });
+
+        it('shows "Ano" with the driver of the car on the registration detail', async () => {
+            mockRoutes((url) => {
+                if (url === EDIT_URL) {
+                    return jsonOk(editInitialData({
+                        transportChoice: 'WANTS_TRANSPORT', transportStatus: 'NONE', registeredAt: '2026-03-10T10:00:00',
+                        _templates: undefined,
+                        _links: {self: {href: EDIT_URL}, event: {href: EVENT_URL}, transportDriver: {href: '/api/users/driver'}},
+                    }));
+                }
+                if (url === '/api/users/driver') return jsonOk({firstName: 'Petr', lastName: 'Novák'});
+                return jsonOk(carEvent());
+            });
+            renderDialog({registration: {href: EDIT_URL}});
+
+            expect(await screen.findByTestId('event-registration-detail')).toBeInTheDocument();
+            await waitFor(() => expect(screen.getByTestId('transport-seat-status')).toHaveTextContent('auto: Petr Novák'));
+        });
+
+        it('shows "nabízí auto" on the registration detail of a driver', async () => {
+            mockRoutes((url) => url === EDIT_URL
+                ? jsonOk(editInitialData({
+                    transportChoice: 'OFFERS_CAR', offeredCarSeats: 3, registeredAt: '2026-03-10T10:00:00', _templates: undefined,
+                }))
+                : jsonOk(carEvent()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            expect(await screen.findByTestId('event-registration-detail')).toBeInTheDocument();
+            expect(screen.getByText(labels.events.offersCar)).toBeInTheDocument();
+        });
+    });
 });

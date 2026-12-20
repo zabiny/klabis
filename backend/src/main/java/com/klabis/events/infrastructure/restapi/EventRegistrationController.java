@@ -20,6 +20,7 @@ import com.klabis.events.application.RegistrationManagementQuery;
 import com.klabis.events.application.RegistrationManagementQuery.RegistrationManagement;
 import com.klabis.events.application.RegistrationManagementQuery.Row;
 import com.klabis.events.application.UnregisterReasonPolicy;
+import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.TransportSeating;
@@ -38,6 +39,8 @@ import com.klabis.sync.domain.SyncTarget;
 import com.klabis.sync.SyncLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.CollectionModel;
+import org.jspecify.annotations.Nullable;
+import org.springframework.util.Assert;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.server.ExposesResourceFor;
@@ -96,7 +99,9 @@ class EventRegistrationController implements EventRegistrationsApi {
                 Boolean.TRUE.equals(request.wantsSharedAccommodation()),
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
-                Boolean.TRUE.equals(request.wantsToRentSi()));
+                Boolean.TRUE.equals(request.wantsToRentSi()),
+                request.transportChoice() == RegisterEventRequestTransportChoice.OFFERS_CAR
+                        ? offeredCarSeats(request.offeredCarSeats()) : null);
         registrationService.registerMember(new EventId(eventId), new MemberId(memberId), command,
                 currentUser.userId());
 
@@ -123,7 +128,8 @@ class EventRegistrationController implements EventRegistrationsApi {
     public ResponseEntity<Void> editRegistration(
             @PathVariable UUID eventId,
             @PathVariable UUID memberId,
-            EditRegistrationRequest request) {
+            EditRegistrationRequest request,
+            @ActingUser CurrentUserData currentUser) {
 
         Event.EditRegistrationCommand command = new Event.EditRegistrationCommand(
                 StringUtils.hasText(request.siCardNumber()) ? SiCardNumber.of(request.siCardNumber()) : null,
@@ -132,11 +138,19 @@ class EventRegistrationController implements EventRegistrationsApi {
                 Boolean.TRUE.equals(request.wantsSharedAccommodation()),
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
-                Boolean.TRUE.equals(request.wantsToRentSi())
+                Boolean.TRUE.equals(request.wantsToRentSi()),
+                request.transportChoice() == EditRegistrationRequestTransportChoice.OFFERS_CAR
+                        ? offeredCarSeats(request.offeredCarSeats()) : null
         );
-        registrationService.editRegistration(new EventId(eventId), new MemberId(memberId), command);
+        registrationService.editRegistration(new EventId(eventId), new MemberId(memberId), command,
+                currentUser.userId());
 
         return ResponseEntity.noContent().build();
+    }
+
+    private static CarSeats offeredCarSeats(@Nullable Integer seats) {
+        Assert.notNull(seats, "offeredCarSeats is required when the member offers a car");
+        return new CarSeats(seats);
     }
 
     @Override
@@ -264,6 +278,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         RegistrationManagementDto payload = RegistrationManagementDtoBuilder.builder()
                 .allowedRegistrationWindow(RegistrationManagementDtoAllowedRegistrationWindow.valueOf(management.window().name()))
                 .deadlinePassed(management.deadlinePassed())
+                .transportMode(TransportMode.valueOf(management.event().getTransportOffer().mode().name()))
                 .rows(management.rows().stream()
                         .map(row -> EntityModel.of(toRowDto(row, management.event(), seating)))
                         .toList())
@@ -292,8 +307,9 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .siCardNumber(registration.siCardNumber() != null ? registration.siCardNumber().value() : null)
                 .categoryId(registration.categoryId() != null ? registration.categoryId().value() : null)
                 .wantsToRentSi(registration.wantsToRentSi())
-                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event))
+                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event, seating))
                 .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
+                .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, seating))
                 .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
                 .orisNote(RegistrationNote.textOrNull(registration.orisNote()))
@@ -314,8 +330,9 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .excused(registration.isExcused())
                 .excuseReason(RegistrationDtoMapper.excuseReasonOrNull(registration))
                 .eventId(event.getId().value())
-                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event))
+                .transportChoice(RegistrationDtoMapper.transportChoice(registration, event, seating))
                 .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
+                .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, seating))
                 .transportHint(RegistrationDtoMapper.transportHint(registration, seating))
                 .wantsSharedAccommodation(RegistrationDtoMapper.wantsSharedAccommodation(registration, event))
                 .internalNote(RegistrationNote.textOrNull(registration.internalNote()))
@@ -355,10 +372,13 @@ class RegistrationSummaryPostprocessor
 
     private final RegistrationEligibility registrationEligibility;
     private final SyncLinks syncLinks;
+    private final MemberLinks memberLinks;
 
-    RegistrationSummaryPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks) {
+    RegistrationSummaryPostprocessor(RegistrationEligibility registrationEligibility, SyncLinks syncLinks,
+                                     MemberLinks memberLinks) {
         this.registrationEligibility = registrationEligibility;
         this.syncLinks = syncLinks;
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -372,8 +392,10 @@ class RegistrationSummaryPostprocessor
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, view.memberId()), event, view.memberId(),
                             List.of(RegistrationAction.EDIT, RegistrationAction.EXCUSE,
-                                    RegistrationAction.WITHDRAW_EXCUSE), false));
+                                    RegistrationAction.WITHDRAW_EXCUSE), false,
+                            EventAffordanceSupport.carOfferAvailable(event, view.memberId())));
                 });
+        RegistrationDtoMapper.addTransportDriverLink(memberLinks, dtoModel, event, view.memberId());
 
         RegistrationSyncTargets.addSyncLink(syncLinks, dtoModel, event.getId(), view.memberId());
     }
@@ -408,12 +430,15 @@ class RegistrationDetailsPostprocessor
     private final RegistrationEligibility registrationEligibility;
     private final UnregisterReasonPolicy unregisterReasonPolicy;
     private final SyncLinks syncLinks;
+    private final MemberLinks memberLinks;
 
     RegistrationDetailsPostprocessor(RegistrationEligibility registrationEligibility,
-                                     UnregisterReasonPolicy unregisterReasonPolicy, SyncLinks syncLinks) {
+                                     UnregisterReasonPolicy unregisterReasonPolicy, SyncLinks syncLinks,
+                                     MemberLinks memberLinks) {
         this.registrationEligibility = registrationEligibility;
         this.unregisterReasonPolicy = unregisterReasonPolicy;
         this.syncLinks = syncLinks;
+        this.memberLinks = memberLinks;
     }
 
     @Override
@@ -430,8 +455,12 @@ class RegistrationDetailsPostprocessor
                                     RegistrationAction.WITHDRAW_EXCUSE);
                     dtoModel.add(EventAffordanceSupport.withRegistrationAffordances(selfLinkBuilder.withSelfRel(),
                             registrationEligibility.of(event, memberId), event, memberId, rendered,
-                            unregisterReasonRequiredFor(memberId)));
+                            unregisterReasonRequiredFor(memberId),
+                            EventAffordanceSupport.carOfferAvailable(event, memberId)));
                 });
+        if (!view.prefill()) {
+            RegistrationDtoMapper.addTransportDriverLink(memberLinks, dtoModel, event, memberId);
+        }
         klabisLinkTo(methodOn(EventsApi.class).getEvent(eventId, null))
                 .map(l -> l.withRel("event"))
                 .ifPresent(dtoModel::add);
@@ -517,13 +546,14 @@ class RegistrationManagementRowPostprocessor implements RepresentationModelProce
             model.add(EventAffordanceSupport.withRegistrationAffordances(link.withSelfRel(), row.options(), event,
                     new MemberId(memberId),
                     List.of(RegistrationAction.REGISTER, RegistrationAction.EDIT, RegistrationAction.UNREGISTER),
-                    row.unregisterReasonRequired()));
+                    row.unregisterReasonRequired(), false));
             if (row.registration() != null) {
                 model.add(link.withRel("registration"));
             }
         });
         memberLinks.memberItem(memberId)
                 .ifPresent(link -> model.add(link.withRel("member")));
+        RegistrationDtoMapper.addTransportDriverLink(memberLinks, model, event, new MemberId(memberId));
         if (row.trainingGroup() != null) {
             trainingGroupLinks.trainingGroupItem(row.trainingGroup().id().value())
                     .ifPresent(link -> model.add(link.withRel("trainingGroup")));

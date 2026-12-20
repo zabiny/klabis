@@ -37,6 +37,10 @@ public record TransportOffer(TransportMode mode, Capacity busCapacity) {
         return new TransportOffer(mode, busCapacity);
     }
 
+    public boolean offersTransport() {
+        return mode != TransportMode.NONE;
+    }
+
     public boolean hasBus() {
         return mode.hasBus();
     }

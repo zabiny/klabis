@@ -21,4 +21,18 @@ class TransportModeTest {
         assertThat(TransportMode.CLUB_BUS.hasBus()).isTrue();
         assertThat(TransportMode.CLUB_BUS.allowsCars()).isFalse();
     }
+
+    @Test
+    @DisplayName("CARPOOL allows cars and has no bus")
+    void carpoolAllowsCarsOnly() {
+        assertThat(TransportMode.CARPOOL.hasBus()).isFalse();
+        assertThat(TransportMode.CARPOOL.allowsCars()).isTrue();
+    }
+
+    @Test
+    @DisplayName("COMBINED offers both the bus and cars")
+    void combinedOffersBusAndCars() {
+        assertThat(TransportMode.COMBINED.hasBus()).isTrue();
+        assertThat(TransportMode.COMBINED.allowsCars()).isTrue();
+    }
 }

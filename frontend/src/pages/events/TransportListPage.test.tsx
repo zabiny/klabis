@@ -134,6 +134,46 @@ describe('TransportListPage', () => {
         expect(screen.getByTestId('forbidden-page')).toBeInTheDocument();
     });
 
+    describe('grouped by cars', () => {
+        const carEvent = {...eventData, transportMode: 'COMBINED'};
+        const groupedList = {
+            count: 3,
+            rows: [
+                {firstName: 'Petr', lastName: 'Novák', telephone: '111', substitute: false, group: 'CAR', driverName: 'Petr Novák'},
+                {firstName: 'Alena', lastName: 'Aaa', telephone: '222', substitute: false, group: 'CAR', driverName: 'Petr Novák'},
+                {firstName: 'Božena', lastName: 'Bbb', telephone: '333', substitute: false, group: 'BUS'},
+                {firstName: 'Cyril', lastName: 'Ccc', telephone: '444', substitute: true, group: 'BUS'},
+                {firstName: 'Dana', lastName: 'Ddd', telephone: '555', substitute: false, group: 'NOT_SEATED'},
+            ],
+        };
+
+        const rowTexts = (region: HTMLElement) =>
+            within(region).getAllByRole('row').slice(1).map(r => r.textContent);
+
+        it('renders a section per car, the bus with substitutes marked, and not seated members', () => {
+            setup(groupedList, carEvent);
+            renderPage();
+
+            expect(rowTexts(screen.getByRole('region', {name: 'Auto: Petr Novák'})))
+                .toEqual(['PetrNovák111', 'AlenaAaa222']);
+            const bus = screen.getByRole('region', {name: 'Autobus'});
+            expect(rowTexts(bus)).toEqual(['BoženaBbb333', 'CyrilCcc (náhradník)444']);
+            expect(rowTexts(screen.getByRole('region', {name: 'Zatím neusazeni'}))).toEqual(['DanaDdd555']);
+            expect(screen.queryByRole('region', {name: 'Náhradníci'})).not.toBeInTheDocument();
+        });
+
+        it('renders one section per distinct driver', () => {
+            setup({count: 2, rows: [
+                {firstName: 'A', lastName: 'A', substitute: false, group: 'CAR', driverName: 'Karel Kos'},
+                {firstName: 'B', lastName: 'B', substitute: false, group: 'CAR', driverName: 'Lída Lis'},
+            ]}, carEvent);
+            renderPage();
+            expect(screen.getByRole('region', {name: 'Auto: Karel Kos'})).toBeInTheDocument();
+            expect(screen.getByRole('region', {name: 'Auto: Lída Lis'})).toBeInTheDocument();
+            expect(screen.queryByRole('region', {name: 'Autobus'})).not.toBeInTheDocument();
+        });
+    });
+
     it('requests text/csv on Stáhnout CSV', async () => {
         const mockFetch = authorizedFetch as ReturnType<typeof vi.fn>;
         mockFetch.mockResolvedValue(new Response('csv', {status: 200}));
