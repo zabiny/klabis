@@ -3778,17 +3778,9 @@ components:
         excuseReason:
           type: string
           description: |
-            Reason of the excuse. Visible to callers with EVENTS:REGISTER_MEMBER or
-            EVENTS:MANAGE_REGISTRATIONS over the event (the event coordinators). Absent when not excused.
-          x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
+            Reason of the excuse. Absent when not excused. Not secured per field: the endpoint itself
+            admits only the registered member (and their guardians) and the event coordinators.
           x-klabis-halforms-access: READ_ONLY
-        # Kept off the wire (@JsonIgnore) but present in the generated Java: the @TargetId source the
-        # authorization evaluator needs to evaluate excuseReason over the event.
-        eventId:
-          type: string
-          format: uuid
-          x-klabis-target-id: EVENT
-          x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
         transportChoice:
           allOf:
             - $ref: '#/components/schemas/TransportChoice'

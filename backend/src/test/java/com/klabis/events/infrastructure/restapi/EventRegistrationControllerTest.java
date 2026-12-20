@@ -2058,9 +2058,9 @@ class EventRegistrationControllerTest {
         }
 
         @Test
-        @DisplayName("the registered member sees the flag without the reason on the detail")
+        @DisplayName("the registered member sees the flag and the reason on the detail")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
-        void ownerSeesFlagWithoutReasonOnDetail() throws Exception {
+        void ownerSeesFlagAndReasonOnDetail() throws Exception {
             UUID eventId = UUID.randomUUID();
             MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
             stubDetail(eventWithExcusedRegistration(new EventId(eventId), memberId), memberId);
@@ -2069,7 +2069,20 @@ class EventRegistrationControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.excused").value(true))
-                    .andExpect(jsonPath("$.excuseReason").doesNotExist());
+                    .andExpect(jsonPath("$.excuseReason").value("Nemoc"));
+        }
+
+        @Test
+        @DisplayName("another member without coordinator rights cannot read the registration detail with the reason")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = OTHER_MEMBER_ID)
+        void otherMemberDoesNotSeeReasonOnDetail() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId memberId = new MemberId(UUID.fromString(MEMBER_1_ID));
+            stubDetail(eventWithExcusedRegistration(new EventId(eventId), memberId), memberId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
         }
 
         @Test

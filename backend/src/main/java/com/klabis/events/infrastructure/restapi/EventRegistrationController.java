@@ -336,7 +336,6 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .missingInOris(registration.missingInOris())
                 .excused(registration.isExcused())
                 .excuseReason(RegistrationDtoMapper.excuseReasonOrNull(registration))
-                .eventId(event.getId().value())
                 .transportChoice(RegistrationDtoMapper.transportChoice(registration, event, seating))
                 .transportStatus(RegistrationDtoMapper.transportStatus(registration, seating))
                 .offeredCarSeats(RegistrationDtoMapper.offeredCarSeats(registration, seating))

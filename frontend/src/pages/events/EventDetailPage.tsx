@@ -515,7 +515,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     )}
                     </div>
                     {showOwnRegistration && ownRegistrationLink && (
-                        <div data-testid="own-registration">
+                        <div>
                             <OwnRegistrationColumn
                                 ownRegistrationLink={ownRegistrationLink}
                                 transportMode={event.transportMode}
