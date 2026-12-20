@@ -7,6 +7,7 @@ import {Alert, Badge, Button, DetailRow, Modal, Skeleton} from '../UI';
 import {type RegistrationDialogData, type RegistrationDialogMode, useRegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import {ApiError} from '../../api/apiError';
 import type {Link} from '../../api/types';
+import {asLinkArray} from '../../api/hateoas';
 import type {HalResourceLinks} from '../../api';
 import {useTodayIso} from '../../hooks/useNow';
 import {formatDate, formatDateTime, getRelevantDeadlineIndex} from '../../utils/dateUtils';
@@ -15,7 +16,7 @@ import type {FormRenderHelpers, RenderFormCallback} from '../HalNavigator2/halfo
 import * as Yup from 'yup';
 import {SyncStatusIndicator} from '../sync/SyncStatusIndicator.tsx';
 import {useHalFormOptions} from '../../hooks/useHalFormOptions';
-import {transportModeHasBus} from '../../utils/transportMode';
+import {OFFERS_CAR, transportModeOffersTransport} from '../../utils/transportMode';
 import {createRegistrationFieldsFactory, type SiRequirement} from './registrationFieldsFactory.tsx';
 
 export interface EventRegistrationDialogProps {
@@ -58,7 +59,8 @@ export const EventRegistrationDialog = ({
     const {options: categoryOptions, isLoading: categoryOptionsLoading} = useHalFormOptions(categoryProp?.options);
     const showCategoryField = categoryProp !== undefined && (categoryOptionsLoading || categoryOptions.length > 0);
     const transportHint = prefillData?.transportHint;
-    const showTransportCheckbox = transportProp !== undefined && transportModeHasBus(eventContext?.transportMode);
+    const {options: transportOptions} = useHalFormOptions(transportProp?.options, transportProp);
+    const showTransportCheckbox = transportProp !== undefined && transportModeOffersTransport(eventContext?.transportMode);
     const showAccommodationCheckbox = accommodationProp !== undefined && eventContext?.sharedAccommodationEnabled === true;
 
     const siUsage = eventContext?.siUsage ?? 'OPTIONAL';
@@ -70,21 +72,32 @@ export const EventRegistrationDialog = ({
         : showRentCheckbox ? 'unlessRenting' : 'required';
 
     const fieldsFactory = useMemo(
-        () => createRegistrationFieldsFactory({mode: mode === 'edit' ? 'edit' : 'new', siRequirement, serverFieldErrors}),
-        [mode, siRequirement, serverFieldErrors],
+        () => createRegistrationFieldsFactory({
+            mode: mode === 'edit' ? 'edit' : 'new', siRequirement, transportMode: eventContext?.transportMode, serverFieldErrors,
+        }),
+        [mode, siRequirement, eventContext?.transportMode, serverFieldErrors],
     );
 
     const refineValidationSchema = useCallback(
-        (schema: Yup.ObjectSchema<Record<string, unknown>>) => siRequirement !== 'unlessRenting'
-            ? schema
-            : schema.test('si-required-unless-renting', function (values) {
-                const siNumber = typeof values?.siCardNumber === 'string' ? values.siCardNumber.trim() : '';
-                if (siNumber || values?.wantsToRentSi) return true;
+        (schema: Yup.ObjectSchema<Record<string, unknown>>) => {
+            const withCarSeats = schema.test('car-offer-requires-seats', function (values) {
+                if (values?.transportChoice !== OFFERS_CAR || Number(values?.offeredCarSeats) >= 1) return true;
                 return this.createError({
-                    path: 'siCardNumber',
-                    message: labels.events.registrationModal.siChipRequiredUnlessRenting,
+                    path: 'offeredCarSeats',
+                    message: labels.events.registrationModal.offeredCarSeatsRequired,
                 });
-            }),
+            });
+            return siRequirement !== 'unlessRenting'
+                ? withCarSeats
+                : withCarSeats.test('si-required-unless-renting', function (values) {
+                    const siNumber = typeof values?.siCardNumber === 'string' ? values.siCardNumber.trim() : '';
+                    if (siNumber || values?.wantsToRentSi) return true;
+                    return this.createError({
+                        path: 'siCardNumber',
+                        message: labels.events.registrationModal.siChipRequiredUnlessRenting,
+                    });
+                });
+        },
         [siRequirement],
     );
 
@@ -156,7 +169,10 @@ export const EventRegistrationDialog = ({
 
     const stripHiddenSharedServices = (payload: Record<string, unknown>): Record<string, unknown> => {
         const next = {...payload};
-        if (!showTransportCheckbox) delete next.transportChoice;
+        const driverChoiceKept = resolvedResource.transportChoice === OFFERS_CAR
+            && !transportOptions.some(option => option.value === OFFERS_CAR);
+        if (!showTransportCheckbox || driverChoiceKept) delete next.transportChoice;
+        if (!showTransportCheckbox || driverChoiceKept || next.transportChoice !== OFFERS_CAR) delete next.offeredCarSeats;
         if (!showAccommodationCheckbox) delete next.wantsSharedAccommodation;
         if (!showSiField) delete next.siCardNumber;
         if (!showRentCheckbox) delete next.wantsToRentSi;
@@ -194,7 +210,7 @@ export const EventRegistrationDialog = ({
                     {showTransportCheckbox && (
                         <div>
                             {helpers.renderField('transportChoice')}
-                            {transportHint && <TransportHint hint={transportHint}/>}
+                            {transportHint && <TransportHint hint={transportHint} mode={eventContext?.transportMode}/>}
                         </div>
                     )}
                     {showAccommodationCheckbox && helpers.renderField('wantsSharedAccommodation')}
@@ -337,7 +353,12 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                     <DetailRow label={labels.tables.registeredAt}>{formatDateTime(registeredAt)}</DetailRow>
                 )}
                 {registration.transportChoice != null && (
-                    <DetailRow label={getFieldLabel('transportChoice')}><TransportChoiceValue choice={registration.transportChoice as string} status={registration.transportStatus as string | undefined}/></DetailRow>
+                    <DetailRow label={getFieldLabel('transportChoice')}><TransportChoiceValue
+                        choice={registration.transportChoice as string}
+                        status={registration.transportStatus as string | undefined}
+                        mode={eventContext?.transportMode}
+                        driverLink={asLinkArray((registration._links as Record<string, HalResourceLinks> | undefined)?.transportDriver)[0]}
+                    /></DetailRow>
                 )}
                 {eventContext?.sharedAccommodationEnabled && registration.wantsSharedAccommodation != null && (
                     <DetailRow label={getFieldLabel('wantsSharedAccommodation')}>{renderYesNo(registration.wantsSharedAccommodation)}</DetailRow>
@@ -357,11 +378,22 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
     );
 }
 
-function TransportHint({hint}: {hint: NonNullable<RegistrationDialogData['prefillData']>['transportHint']}) {
+function TransportHint({hint, mode}: {hint: NonNullable<RegistrationDialogData['prefillData']>['transportHint']; mode?: string}) {
     if (!hint) return null;
     const hints = labels.events.registrationModal.transportHint;
-    const text = hint.status === 'PLACE' ? hints.PLACE(hint.freePlaces) : hints[hint.status];
-    return <p data-testid="transport-hint" className="mt-1 text-sm text-text-secondary">{text}</p>;
+    const busText = (() => {
+        if (hint.status === undefined) return undefined;
+        if (hint.status === 'PLACE') return hint.freePlaces === undefined ? undefined : hints.PLACE(hint.freePlaces);
+        if (hint.status === 'SUBSTITUTE' && mode === 'COMBINED') return hints.SUBSTITUTE_COMBINED;
+        return hints[hint.status];
+    })();
+    const carText = hint.carFreeSeats === undefined ? undefined : hints.carFreeSeats(hint.carFreeSeats);
+    return (
+        <div data-testid="transport-hint" className="mt-1 flex flex-col text-sm text-text-secondary">
+            {busText && <p>{busText}</p>}
+            {carText && <p>{carText}</p>}
+        </div>
+    );
 }
 
 function MissingInOrisNotice() {

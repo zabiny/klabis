@@ -21,6 +21,8 @@ vi.mock('../../api/klabisUserManager', () => ({
     },
 }));
 
+vi.mock('../../hooks/useIsAuthReady', () => ({useIsAuthReady: () => true}));
+
 vi.mock('../../api/authorizedFetch', () => ({
     authorizedFetch: vi.fn(),
 }));
@@ -108,7 +110,7 @@ const renderPage = (resource: HalResponse) => {
     );
 };
 
-const okResponse = () => ({ok: true, status: 200, headers: new Headers(), json: async () => ({})}) as unknown as Response;
+const okResponse = (body: unknown = {}) => ({ok: true, status: 200, headers: new Headers(), json: async () => body}) as unknown as Response;
 
 const requestsOf = () => vi.mocked(authorizedFetch).mock.calls.map(([url, options]) => ({
     url: String(url),
@@ -318,6 +320,42 @@ describe('RegistrationManagementPage', () => {
             }, transport)]));
 
             expect(within(rowOf('Novák')).queryByTestId('transport-seat-status')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('transport in a mode with cars', () => {
+        const transport = [{name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'}];
+
+        it('shows a driver as "nabízí auto" that cannot be changed and does not send the choice back', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', transportChoice: 'OFFERS_CAR', offeredCarSeats: 3},
+            }, transport)]));
+
+            const row = rowOf('Novák');
+            expect(within(row).getByText('nabízí auto')).toBeInTheDocument();
+            expect(within(row).queryByRole('checkbox', {name: 'Doprava'})).not.toBeInTheDocument();
+
+            fireEvent.change(within(row).getByLabelText('Interní poznámka'), {target: {value: 'změna'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0].body).not.toHaveProperty('transportChoice');
+        });
+
+        it('shows the driver of the car a passenger sits in', async () => {
+            vi.mocked(authorizedFetch).mockImplementation(async (url) =>
+                String(url).includes('/api/users/driver')
+                    ? okResponse({firstName: 'Petr', lastName: 'Novák'})
+                    : okResponse());
+            renderPage(buildPage([registeredRow('m-1', 'Dvořák', {
+                registration: {siCardNumber: '1', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'PLACE'},
+                _links: {
+                    self: {href: rowUrl('m-1')}, registration: {href: rowUrl('m-1')},
+                    transportDriver: {href: '/api/users/driver'},
+                },
+            }, transport)]));
+
+            await waitFor(() => expect(within(rowOf('Dvořák')).getByTestId('transport-seat-status')).toHaveTextContent('auto: Petr Novák'));
         });
     });
 

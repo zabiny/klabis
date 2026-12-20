@@ -815,7 +815,7 @@ class EventRegistrationControllerTest {
                     )
                     .andExpect(status().isNoContent());
 
-            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)), eq(new MemberId(UUID.fromString(MEMBER_1_ID))), any(Event.EditRegistrationCommand.class));
+            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)), eq(new MemberId(UUID.fromString(MEMBER_1_ID))), any(Event.EditRegistrationCommand.class), any());
         }
 
         @Test
@@ -866,7 +866,7 @@ class EventRegistrationControllerTest {
 
             doThrow(new com.klabis.common.exceptions.BusinessRuleViolationException("Category '" + unknownCategoryId + "' is not available for this event") {})
                     .when(registrationServiceMock)
-                    .editRegistration(any(), any(), any());
+                    .editRegistration(any(), any(), any(), any());
 
             mockMvc.perform(
                             put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
@@ -897,7 +897,7 @@ class EventRegistrationControllerTest {
             verify(registrationServiceMock).editRegistration(
                     eq(new EventId(eventId)),
                     eq(new MemberId(UUID.fromString(MEMBER_1_ID))),
-                    any(Event.EditRegistrationCommand.class));
+                    any(Event.EditRegistrationCommand.class), any());
         }
 
         @Test
@@ -938,7 +938,7 @@ class EventRegistrationControllerTest {
             verify(registrationServiceMock).editRegistration(
                     eq(new EventId(eventId)),
                     eq(new MemberId(UUID.fromString(MEMBER_1_ID))),
-                    any(Event.EditRegistrationCommand.class));
+                    any(Event.EditRegistrationCommand.class), any());
         }
 
         @Test
@@ -961,7 +961,7 @@ class EventRegistrationControllerTest {
             ArgumentCaptor<Event.EditRegistrationCommand> captor =
                     ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture());
+                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any());
             assertThat(captor.getValue().wantsSharedTransport()).isTrue();
             assertThat(captor.getValue().wantsSharedAccommodation()).isFalse();
         }
@@ -984,7 +984,7 @@ class EventRegistrationControllerTest {
             ArgumentCaptor<Event.EditRegistrationCommand> captor =
                     ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture());
+                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any());
             assertThat(captor.getValue().internalNote().text()).isEqualTo("club note");
             assertThat(captor.getValue().orisNote().text()).isEqualTo("oris note");
         }
@@ -1007,7 +1007,7 @@ class EventRegistrationControllerTest {
             ArgumentCaptor<Event.EditRegistrationCommand> captor =
                     ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture());
+                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any());
             assertThat(captor.getValue().internalNote()).isNull();
             assertThat(captor.getValue().orisNote()).isNull();
         }
@@ -1030,7 +1030,7 @@ class EventRegistrationControllerTest {
             ArgumentCaptor<Event.EditRegistrationCommand> captor =
                     ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture());
+                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any());
             assertThat(captor.getValue().internalNote().text()).isEqualTo("by manager");
         }
 
@@ -1791,7 +1791,7 @@ class EventRegistrationControllerTest {
 
             ArgumentCaptor<Event.EditRegistrationCommand> captor = ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
-                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture());
+                    eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any());
             assertThat(captor.getValue().siCardNumber()).isNull();
             assertThat(captor.getValue().wantsToRentSi()).isTrue();
         }
@@ -1802,7 +1802,7 @@ class EventRegistrationControllerTest {
         void editReturnsRequiredError() throws Exception {
             doThrow(new com.klabis.common.exceptions.BusinessRuleViolationException("SI card number is required") {})
                     .when(registrationServiceMock)
-                    .editRegistration(any(), any(), any());
+                    .editRegistration(any(), any(), any(), any());
 
             mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
                             .contentType("application/json")
@@ -2901,6 +2901,204 @@ class EventRegistrationControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[*].transportChoice").isNotEmpty())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[*].transportStatus").isEmpty());
+        }
+    }
+
+    @Nested
+    @DisplayName("carpooling in the registration")
+    class CarpoolRegistrationTests {
+
+        private final MemberId caller = new MemberId(UUID.fromString(MEMBER_1_ID));
+        private final MemberId passenger = new MemberId(UUID.randomUUID());
+        private final MemberId waiting = new MemberId(UUID.randomUUID());
+        private final Instant start = Instant.parse("2026-06-01T10:00:00Z");
+
+        private Event carpoolEvent(com.klabis.events.domain.TransportMode mode) {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportMode(mode)
+                    .addRegistration(aRegistration(caller, SiCardNumber.of("123456")))
+                    .addRegistration(aRegistrationRequestingTransport(passenger, start))
+                    .addRegistration(aRegistrationRequestingTransport(waiting, start.plusSeconds(60)))
+                    .build();
+            event.publish();
+            return event;
+        }
+
+        private Event eventWithCar() {
+            Event event = carpoolEvent(com.klabis.events.domain.TransportMode.CARPOOL);
+            event.offerCar(new com.klabis.common.users.UserId(caller.uuid()),
+                    new com.klabis.events.domain.CarSeats(3), null);
+            event.seatPassenger(event.getCars().get(0).id(), passenger);
+            return event;
+        }
+
+        private MemberDto memberNamed(MemberId id) {
+            return new MemberDto(id.value(), "Name", "Doe", "john@example.com", null, LocalDateTime.now(), null);
+        }
+
+        private void stubMembers(Event event, UUID eventId) {
+            when(eventManagementServiceMock.getEvent(new EventId(eventId), false)).thenReturn(event);
+            when(membersMock.findById(any())).thenAnswer(invocation -> {
+                MemberId id = invocation.getArgument(0);
+                return id == null ? Optional.empty() : Optional.of(memberNamed(id));
+            });
+            when(membersMock.findByIds(any())).thenAnswer(invocation -> {
+                java.util.Collection<MemberId> ids = invocation.getArgument(0);
+                if (ids == null) {
+                    return Map.of();
+                }
+                return ids.stream().collect(java.util.stream.Collectors.toMap(id -> id, this::memberNamed));
+            });
+        }
+
+        private org.springframework.test.web.servlet.ResultActions detailOf(Event event, MemberId member) throws Exception {
+            UUID eventId = UUID.randomUUID();
+            stubMembers(event, eventId);
+            return mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, member.uuid())
+                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE));
+        }
+
+        @Test
+        @DisplayName("a driver's registration shows OFFERS_CAR with the seats and no status")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void driverShowsOffersCar() throws Exception {
+            detailOf(eventWithCar(), caller)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportChoice").value("OFFERS_CAR"))
+                    .andExpect(jsonPath("$.offeredCarSeats").value(3))
+                    .andExpect(jsonPath("$.transportStatus").doesNotExist())
+                    .andExpect(jsonPath("$._links.transportDriver").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("a passenger's registration has PLACE and the transportDriver link even without a bus capacity")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void passengerHasStatusAndDriverLink() throws Exception {
+            detailOf(eventWithCar(), passenger)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportChoice").value("WANTS_TRANSPORT"))
+                    .andExpect(jsonPath("$.transportStatus").value("PLACE"))
+                    .andExpect(jsonPath("$._links.transportDriver.href").value(endsWith("/api/users/" + caller.uuid())));
+        }
+
+        @Test
+        @DisplayName("a member who wants transport but sits nowhere has status NONE in the mode CARPOOL")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void waitingMemberHasNone() throws Exception {
+            detailOf(eventWithCar(), waiting)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportStatus").value("NONE"))
+                    .andExpect(jsonPath("$._links.transportDriver").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("the registrations list shows the statuses and the driver link of the rows")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID)
+        void listShowsStatuses() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            stubMembers(eventWithCar(), eventId);
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations", eventId)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.transportChoice=='OFFERS_CAR')]").isNotEmpty())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.transportStatus=='PLACE')]._links.transportDriver.href")
+                            .isNotEmpty())
+                    .andExpect(jsonPath("$._embedded.registrationDtoList[?(@.transportStatus=='NONE')]").isNotEmpty());
+        }
+
+        @Test
+        @DisplayName("the new registration hints the free car seats in a mode with cars")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void newRegistrationHintsCarSeats() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            stubMembers(eventWithCar(), eventId);
+            MemberId fresh = new MemberId(UUID.randomUUID());
+
+            mockMvc.perform(get("/api/events/{eventId}/registrations/{memberId}", eventId, fresh.uuid())
+                            .param("newRegistration", "true")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportHint.carFreeSeats").value(2))
+                    .andExpect(jsonPath("$.transportHint.freePlaces").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("the edit template of the own registration offers OFFERS_CAR, of somebody else's does not")
+        @WithKlabisMockUser(memberId = MEMBER_1_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void editTemplateOptions() throws Exception {
+            detailOf(eventWithCar(), caller)
+                    .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='transportChoice')].options.inline")
+                            .value(org.hamcrest.Matchers.contains(
+                                    org.hamcrest.Matchers.contains("NONE", "WANTS_TRANSPORT", "OFFERS_CAR"))));
+            detailOf(eventWithCar(), passenger)
+                    .andExpect(jsonPath("$._templates.editRegistration.properties[?(@.name=='transportChoice')].options.inline")
+                            .value(org.hamcrest.Matchers.contains(
+                                    org.hamcrest.Matchers.contains("NONE", "WANTS_TRANSPORT"))));
+        }
+
+        @Test
+        @DisplayName("OFFERS_CAR with seats is passed to the edit command together with the acting user")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void editPassesCarOffer() throws Exception {
+            UUID eventId = UUID.randomUUID();
+
+            mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("""
+                                    {"siCardNumber":"123456","transportChoice":"OFFERS_CAR","offeredCarSeats":3}
+                                    """))
+                    .andExpect(status().isNoContent());
+
+            ArgumentCaptor<Event.EditRegistrationCommand> captor =
+                    ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
+            verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)), eq(caller), captor.capture(),
+                    argThat(user -> user != null));
+            assertThat(captor.getValue().offeredCarSeats()).isEqualTo(new com.klabis.events.domain.CarSeats(3));
+            assertThat(captor.getValue().wantsSharedTransport()).isFalse();
+        }
+
+        @Test
+        @DisplayName("OFFERS_CAR without seats is a bad request")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void editRequiresSeats() throws Exception {
+            mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("""
+                                    {"siCardNumber":"123456","transportChoice":"OFFERS_CAR"}
+                                    """))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("OFFERS_CAR with zero seats is a bad request")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void editRejectsZeroSeats() throws Exception {
+            mockMvc.perform(put("/api/events/{eventId}/registrations/{memberId}", UUID.randomUUID(), MEMBER_1_ID)
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("""
+                                    {"siCardNumber":"123456","transportChoice":"OFFERS_CAR","offeredCarSeats":0}
+                                    """))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("OFFERS_CAR with seats is passed to the register command")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = MEMBER_1_ID)
+        void registerPassesCarOffer() throws Exception {
+            UUID eventId = UUID.randomUUID();
+
+            mockMvc.perform(post("/api/events/{eventId}/registrations/{memberId}", eventId, MEMBER_1_ID)
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("""
+                                    {"siCardNumber":"123456","transportChoice":"OFFERS_CAR","offeredCarSeats":2}
+                                    """))
+                    .andExpect(status().isCreated());
+
+            ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
+            verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), eq(caller), captor.capture(), any());
+            assertThat(captor.getValue().offeredCarSeats()).isEqualTo(new com.klabis.events.domain.CarSeats(2));
         }
     }
 }

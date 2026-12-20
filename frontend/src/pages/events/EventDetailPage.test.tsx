@@ -942,6 +942,31 @@ describe('EventDetailPage', () => {
                 expect(rowFor('Dvořák')?.textContent).not.toContain('náhradník');
             });
 
+            it('shows the transport status, the driver and "nabízí auto" in a mode with cars', () => {
+                renderPageWithRegistrationRows(
+                    [
+                        buildRegistrationRow('member-1', {lastName: 'Alfa', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'PLACE'}),
+                        buildRegistrationRow('member-2', {
+                            lastName: 'Beta', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'PLACE',
+                            _links: {
+                                self: {href: 'http://localhost:8443/api/events/1/registrations/member-2'},
+                                transportDriver: {href: 'http://localhost:8443/api/users/driver'},
+                            },
+                        }),
+                        buildRegistrationRow('member-3', {lastName: 'Gama', transportChoice: 'OFFERS_CAR', transportStatus: 'NONE'}),
+                        buildRegistrationRow('member-4', {lastName: 'Delta', transportChoice: 'NONE'}),
+                    ],
+                    {transportMode: 'COMBINED', sharedAccommodationEnabled: false},
+                );
+
+                const rowFor = (lastName: string) =>
+                    screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
+                expect(rowFor('Alfa')?.textContent).toMatch(/Ano.*autobus/);
+                expect(rowFor('Beta')?.textContent).toMatch(/Ano.*auto: Jan Novák/);
+                expect(rowFor('Gama')?.textContent).toContain('nabízí auto');
+                expect(rowFor('Delta')?.textContent).toContain('Ne');
+            });
+
             it('shows shared transport column only when only transport is enabled', () => {
                 renderPageWithRegistrationRows(
                     [rowWithChoices('member-1', 'Nováková', true, false)],
@@ -1022,9 +1047,11 @@ describe('EventDetailPage', () => {
                 page: {totalElements: rows.length, totalPages: 1, size: 10, number: 0},
             };
             vi.mocked(useAuthorizedQuery).mockImplementation((url: string | undefined) => {
-                const data = url?.includes('newRegistration=true') || url?.includes('/registrations/member-1')
-                    ? resolveDialogQueryData(url)
-                    : registrationsListData;
+                const data = url?.includes('/api/users/')
+                    ? {firstName: 'Petr', lastName: 'Novák'}
+                    : url?.includes('newRegistration=true') || url?.includes('/registrations/member-1')
+                        ? resolveDialogQueryData(url)
+                        : registrationsListData;
                 return {
                     data,
                     isLoading: false,

@@ -21,7 +21,8 @@ public interface EventRegistrationPort {
     void unregisterMember(@NonNull EventId eventId, @NonNull MemberId memberId, @Nullable String reason,
                           @NonNull UserId actor);
 
-    void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command);
+    void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command,
+                          @NonNull UserId actor);
 
     void excuseRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, @NonNull ExcuseReason reason);
 

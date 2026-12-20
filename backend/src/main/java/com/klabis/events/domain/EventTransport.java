@@ -56,6 +56,10 @@ class EventTransport {
         return cars.stream().filter(car -> car.id().equals(carId)).findFirst();
     }
 
+    Optional<Car> carOf(UserId driver) {
+        return cars.stream().filter(car -> car.isDrivenBy(driver)).findFirst();
+    }
+
     Optional<CarpoolNotAllowedException> offerViolation(UserId driver, Collection<EventRegistration> registrations) {
         if (!offer.allowsCars()) {
             return Optional.of(CarpoolNotAllowedException.modeWithoutCars());
@@ -187,6 +191,6 @@ class EventTransport {
                 ? CapacityAllocation.of(offer.busCapacity(), busEntries)
                 : CapacityAllocation.withoutPlaces(busEntries);
         List<UUID> allOrder = CapacityAllocation.withoutPlaces(entries).order();
-        return new TransportSeating(allocation, offer.hasBus(), visibleCars, seated, allOrder);
+        return new TransportSeating(allocation, offer.hasBus(), visibleCars, seated, allOrder, offer.allowsCars());
     }
 }

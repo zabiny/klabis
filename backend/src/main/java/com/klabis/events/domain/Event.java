@@ -198,8 +198,15 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             boolean wantsSharedAccommodation,
             RegistrationNote internalNote,
             RegistrationNote orisNote,
-            boolean wantsToRentSi
+            boolean wantsToRentSi,
+            @Nullable CarSeats offeredCarSeats
     ) {
+        public RegisterCommand(String siCardNumber, EventCategoryId categoryId, boolean wantsSharedTransport,
+                               boolean wantsSharedAccommodation, RegistrationNote internalNote,
+                               RegistrationNote orisNote, boolean wantsToRentSi) {
+            this(siCardNumber, categoryId, wantsSharedTransport, wantsSharedAccommodation, internalNote, orisNote,
+                    wantsToRentSi, null);
+        }
     }
 
     @RecordBuilder
@@ -271,8 +278,16 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             boolean wantsSharedAccommodation,
             RegistrationNote internalNote,
             RegistrationNote orisNote,
-            boolean wantsToRentSi
+            boolean wantsToRentSi,
+            @Nullable CarSeats offeredCarSeats
     ) {
+        public EditRegistrationCommand(SiCardNumber siCardNumber, EventCategoryId categoryId,
+                                       boolean wantsSharedTransport, boolean wantsSharedAccommodation,
+                                       RegistrationNote internalNote, RegistrationNote orisNote,
+                                       boolean wantsToRentSi) {
+            this(siCardNumber, categoryId, wantsSharedTransport, wantsSharedAccommodation, internalNote, orisNote,
+                    wantsToRentSi, null);
+        }
     }
 
     /**
@@ -879,6 +894,15 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         if (findRegistration(memberId).isPresent()) {
             throw new DuplicateRegistrationException(memberId, this.id, this.name);
         }
+        UserId driver = new UserId(memberId.uuid());
+        if (command.offeredCarSeats() != null) {
+            if (!driver.equals(actor)) {
+                throw CarpoolNotAllowedException.onlyOwnRegistration();
+            }
+            transport.offerViolation(driver, registrations).ifPresent(violation -> {
+                throw violation;
+            });
+        }
 
         // Values the policy does not offer are not taken, so they are not even parsed.
         SiCardNumber siCardNumber = siPolicy.usage() != SiUsage.NOT_USED && StringUtils.hasText(command.siCardNumber())
@@ -889,9 +913,13 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         EventRegistration registration = EventRegistration.create(
                 new EventRegistration.CreateEventRegistration(memberId, siCardNumber,
                         resolveCategoryId(command.categoryId()),
-                        command.wantsSharedTransport(), command.wantsSharedAccommodation(),
+                        command.wantsSharedTransport() && command.offeredCarSeats() == null,
+                        command.wantsSharedAccommodation(),
                         command.internalNote(), command.orisNote(), wantsToRentSi));
         registrations.add(registration);
+        if (command.offeredCarSeats() != null) {
+            transport.offerCar(driver, command.offeredCarSeats(), null, registrations);
+        }
 
         registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL, actor));
     }
@@ -1000,14 +1028,39 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     }
 
     public void editRegistration(MemberId memberId, EditRegistrationCommand command, AllowedRegistrationWindow window) {
+        editRegistration(memberId, command, window, null);
+    }
+
+    /**
+     * @param actor who edits; a car is offered, changed or cancelled only by the member themself, an edit by
+     *              anybody else leaves the member's car and transport choice alone
+     */
+    public void editRegistration(MemberId memberId, EditRegistrationCommand command, AllowedRegistrationWindow window,
+                                 @Nullable UserId actor) {
         assertRegistrationsOpen(window);
 
         EventRegistration current = findRegistration(memberId)
                 .orElseThrow(() -> new RegistrationNotFoundException(memberId, this.id));
 
         EventCategoryId resolvedCategoryId = resolveCategoryId(command.categoryId());
-        boolean wantsSharedTransport = transport.offer().hasBus() ? command.wantsSharedTransport()
-                : current.wantsSharedTransport();
+        UserId driver = new UserId(memberId.uuid());
+        boolean own = driver.equals(actor);
+        boolean carsVisible = transport.offer().allowsCars();
+        Optional<Car> ownCar = transport.carOf(driver);
+        if (command.offeredCarSeats() != null && !own && ownCar.isEmpty()) {
+            throw CarpoolNotAllowedException.onlyOwnRegistration();
+        }
+        boolean keepsCar = ownCar.isPresent() && (!own || !carsVisible);
+        boolean offersCar = !keepsCar && command.offeredCarSeats() != null;
+        boolean wantsSharedTransport;
+        if (keepsCar) {
+            wantsSharedTransport = current.wantsSharedTransport();
+        } else if (offersCar) {
+            wantsSharedTransport = false;
+        } else {
+            wantsSharedTransport = transport.offer().mode() != TransportMode.NONE
+                    ? command.wantsSharedTransport() : current.wantsSharedTransport();
+        }
         boolean wantsSharedAccommodation = sharedAccommodationEnabled ? command.wantsSharedAccommodation()
                 : current.wantsSharedAccommodation();
 
@@ -1028,6 +1081,17 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
 
         registrations.remove(current);
         registrations.add(updated);
+
+        if (offersCar) {
+            CarSeats seats = command.offeredCarSeats();
+            if (ownCar.isPresent()) {
+                transport.changeCar(ownCar.get().id(), seats, ownCar.get().note(), registrations);
+            } else {
+                transport.offerCar(driver, seats, null, registrations);
+            }
+        } else if (!keepsCar && ownCar.isPresent()) {
+            transport.cancelCar(ownCar.get().id(), registrations);
+        }
 
         registerEvent(RegistrationEditedEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL));
     }

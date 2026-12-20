@@ -136,6 +136,7 @@ components:
         - /errors/carpool-mode-without-cars             # 400, no parameters
         - /errors/carpool-driver-excused                # 400, no parameters
         - /errors/carpool-already-driver                # 400, no parameters
+        - /errors/carpool-car-only-own-registration     # 400, no parameters
         - /errors/car-seats-below-passengers            # 400, field seats, parameter passengers (integer)
         - /errors/car-seating-car-full                  # 400, no parameters
         - /errors/car-seating-member-not-registered     # 400, no parameters

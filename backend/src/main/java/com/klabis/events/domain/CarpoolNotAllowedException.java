@@ -12,6 +12,7 @@ public class CarpoolNotAllowedException extends BusinessRuleViolationException i
     private static final String MODE_WITHOUT_CARS = "carpool-mode-without-cars";
     private static final String DRIVER_EXCUSED = "carpool-driver-excused";
     private static final String ALREADY_DRIVER = "carpool-already-driver";
+    private static final String ONLY_OWN_REGISTRATION = "carpool-car-only-own-registration";
 
     private final String errorType;
 
@@ -40,6 +41,11 @@ public class CarpoolNotAllowedException extends BusinessRuleViolationException i
         return new CarpoolNotAllowedException("The user already drives a car on this event", ALREADY_DRIVER);
     }
 
+    public static CarpoolNotAllowedException onlyOwnRegistration() {
+        return new CarpoolNotAllowedException("A car can only be offered in the member's own registration",
+                ONLY_OWN_REGISTRATION);
+    }
+
     @Override
     public String errorType() {
         return errorType;
@@ -47,6 +53,6 @@ public class CarpoolNotAllowedException extends BusinessRuleViolationException i
 
     @Override
     public Set<String> errorTypes() {
-        return Set.of(EVENT_NOT_ACTIVE, EVENT_STARTED, MODE_WITHOUT_CARS, DRIVER_EXCUSED, ALREADY_DRIVER);
+        return Set.of(EVENT_NOT_ACTIVE, EVENT_STARTED, MODE_WITHOUT_CARS, DRIVER_EXCUSED, ALREADY_DRIVER, ONLY_OWN_REGISTRATION);
     }
 }

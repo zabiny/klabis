@@ -238,6 +238,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/carpool-closed-event-started': () => 'Od dne konání akce již nelze auta nabízet ani měnit.',
     '/errors/carpool-mode-without-cars': () => 'Tato akce nepoužívá dopravu auty.',
     '/errors/carpool-driver-excused': () => 'Omluvený člen nemůže nabízet auto.',
+    '/errors/carpool-car-only-own-registration': () => 'Auto lze nabídnout jen u vlastní přihlášky.',
     '/errors/carpool-already-driver': () => 'Auto již nabízíte, můžete ho jen upravit nebo zrušit.',
     '/errors/car-seats-below-passengers': ({passengers}) =>
         `Počet míst nesmí být menší než počet spolujezdců${typeof passengers === 'number' ? ` (${passengers})` : ''}.`,
@@ -794,6 +795,7 @@ export const labels = {
         siRentalAllowed: 'Půjčení čipu povoleno',
         wantsToRentSi: 'Chci si půjčit čip',
         transportChoice: 'Chci využít společnou dopravu',
+        offeredCarSeats: 'Počet nabízených míst v autě',
         wantsSharedAccommodation: 'Chci využít společné ubytování',
         internalNote: 'Interní poznámka',
         orisNote: 'Poznámka do ORIS',
@@ -914,8 +916,9 @@ export const labels = {
             COMBINED: 'Kombinovaná',
         },
         transportChoice: {
-            NONE: 'Bez dopravy',
+            NONE: 'Nechci využít',
             WANTS_TRANSPORT: 'Chci využít společnou dopravu',
+            OFFERS_CAR: 'Nabízím volná místa v autě',
         },
         transportAllocationStatus: {
             PLACE: 'má místo',
@@ -1272,6 +1275,7 @@ export const labels = {
     },
 
     events: {
+        offersCar: 'nabízí auto',
         missingInOris: 'V ORISu nenalezena',
         transportTab: {
             detail: 'Detail akce',
@@ -1347,8 +1351,13 @@ export const labels = {
             transportHint: {
                 PLACE: (freePlaces: number) => `${czechPlural(freePlaces, 'Volné místo', 'Volná místa', 'Volných míst')}: ${freePlaces}`,
                 SUBSTITUTE: 'Kapacita je naplněna, budete náhradník',
+                SUBSTITUTE_COMBINED: 'Kapacita autobusu je naplněna, budete náhradník do autobusu, pokud si nevyberete místo v autě',
                 NONE: 'již není kapacita pro dopravu',
+                carFreeSeats: (freeSeats: number) =>
+                    `V autech ${czechPlural(freeSeats, 'je volné', 'jsou volná', 'je volných')} ${freeSeats} ${czechPlural(freeSeats, 'místo', 'místa', 'míst')}. Auto si vyberete na záložce Doprava po přihlášení.`,
             },
+            offeredCarSeatsRequired: 'Auto musí nabízet alespoň 1 místo',
+            offeredCarReadOnly: 'Nabízí auto',
             savedWithTemplate: (what: string) => `${what} — úspěšně uloženo`,
             selectCategoryPlaceholder: 'Vyberte možnost',
             deadlinePrefix: (date: string) => `Přihlášky do ${date}`,

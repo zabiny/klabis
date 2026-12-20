@@ -286,7 +286,8 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         Event.EditRegistrationCommand current = new Event.EditRegistrationCommand(registration.siCardNumber(),
                 registration.categoryId(), registration.wantsSharedTransport(), registration.wantsSharedAccommodation(),
                 registration.internalNote(), registration.orisNote(), registration.wantsToRentSi());
-        eventRegistrationPort.editRegistration(eventId, memberId, change.apply(current));
+        eventRegistrationPort.editRegistration(eventId, memberId, change.apply(current),
+                new com.klabis.common.users.UserId(memberId.uuid()));
     }
 
     private static com.klabis.events.EventCategoryId categoryIdOf(Event event, String name) {

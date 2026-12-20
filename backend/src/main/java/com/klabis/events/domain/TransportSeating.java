@@ -1,5 +1,6 @@
 package com.klabis.events.domain;
 
+import com.klabis.common.users.UserId;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.jspecify.annotations.Nullable;
 
@@ -23,6 +24,7 @@ public final class TransportSeating {
     private final List<Car> cars;
     private final Map<UUID, CarId> seated;
     private final List<UUID> allOrder;
+    private final boolean allowsCars;
 
     TransportSeating(CapacityAllocation bus) {
         this(bus, true);
@@ -43,6 +45,15 @@ public final class TransportSeating {
      */
     TransportSeating(CapacityAllocation bus, boolean hasBus, List<Car> cars, Map<UUID, CarId> seated,
                      List<UUID> allOrder) {
+        this(bus, hasBus, cars, seated, allOrder, !cars.isEmpty());
+    }
+
+    /**
+     * @param allowsCars whether the transport mode of the event allows cars
+     */
+    TransportSeating(CapacityAllocation bus, boolean hasBus, List<Car> cars, Map<UUID, CarId> seated,
+                     List<UUID> allOrder, boolean allowsCars) {
+        this.allowsCars = allowsCars;
         this.bus = bus;
         this.hasBus = hasBus;
         this.cars = cars;
@@ -71,6 +82,12 @@ public final class TransportSeating {
         return cars;
     }
 
+    public Optional<UserId> driverOf(UUID registrationId) {
+        return carOf(registrationId)
+                .flatMap(carId -> cars.stream().filter(car -> car.id().equals(carId)).findFirst())
+                .map(Car::driver);
+    }
+
     public Optional<CarId> carOf(UUID registrationId) {
         return Optional.ofNullable(seated.get(registrationId));
     }
@@ -88,12 +105,27 @@ public final class TransportSeating {
         return Math.max(0, seats - passengersOf(carId).size());
     }
 
+    public boolean allowsCars() {
+        return allowsCars;
+    }
+
+    public Optional<Car> carDrivenBy(UserId driver) {
+        return cars.stream().filter(car -> car.isDrivenBy(driver)).findFirst();
+    }
+
     /**
-     * Status as shown to the viewers: only a limited capacity makes the status meaningful, so it is empty for an
-     * unlimited one as well.
+     * Free seats in all cars shown in the current transport mode.
+     */
+    public int carFreeSeats() {
+        return cars.stream().mapToInt(car -> freeSeatsOf(car.id())).sum();
+    }
+
+    /**
+     * Status as shown to the viewers: it is meaningful only against a limited bus capacity or when cars can
+     * seat the members.
      */
     public Optional<AllocationStatus> reportedStatusOf(UUID registrationId) {
-        return capacity().isLimited() ? statusOf(registrationId) : Optional.empty();
+        return capacity().isLimited() || allowsCars ? statusOf(registrationId) : Optional.empty();
     }
 
     /**

@@ -898,6 +898,11 @@ paths:
             sync:
               operation: getSyncState
               description: Present when the registration is paired with a synchronised counterpart
+            transportDriver:
+              operation: getUserSummary
+              description: |
+                Present on the registration of a passenger seated in a car: the driver's name; resolve it to
+                show the driver
           x-hal-item-templates:
             editRegistration:
               operation: editRegistration
@@ -1734,6 +1739,12 @@ paths:
             event:
               operation: getEvent
               description: The event these registrations belong to
+          x-hal-item-links:
+            transportDriver:
+              operation: getUserSummary
+              description: |
+                Present on the registration of a passenger seated in a car: the driver's name; resolve it to
+                show the driver
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -1818,6 +1829,8 @@ paths:
       security:
         - KlabisAuth: [EVENTS]
       x-klabis-authority: [EVENTS_REGISTER_MEMBER, EVENTS_MANAGE_REGISTRATIONS]
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
         - $ref: '#/components/parameters/RegMemberIdParam'
@@ -1935,6 +1948,11 @@ paths:
             event:
               operation: getEvent
               description: The event this registration belongs to
+            transportDriver:
+              operation: getUserSummary
+              description: |
+                Present on the registration of a passenger seated in a car: the driver's name; resolve it to
+                show the driver
             sync:
               operation: getSyncState
               description: |
@@ -2659,9 +2677,10 @@ components:
 
     TransportChoice:
       type: string
-      enum: [NONE, WANTS_TRANSPORT]
+      enum: [NONE, WANTS_TRANSPORT, OFFERS_CAR]
       description: |
-        A member's transport choice: NONE (does not ask for transport) or WANTS_TRANSPORT (asks for it).
+        A member's transport choice: NONE (does not ask for transport), WANTS_TRANSPORT (asks for it) or
+        OFFERS_CAR (drives a car of their own; derived from the existence of the car).
 
     AllocationStatus:
       type: string
@@ -2675,8 +2694,13 @@ components:
       type: object
       description: |
         What a member would get by asking for a shared service (transport, later accommodation) now, as if the
-        request were appended at the end of the order. Present only while the service has a limited capacity.
+        request were appended at the end of the order. The places and the status are present only while the
+        service has a limited capacity; carFreeSeats only in the transport modes with cars.
       properties:
+        carFreeSeats:
+          type: integer
+          description: Free seats in all cars of the event.
+          x-klabis-halforms-access: READ_ONLY
         freePlaces:
           type: integer
           description: Places still free; 0 when the capacity is used up.
@@ -2686,7 +2710,6 @@ components:
             - $ref: '#/components/schemas/AllocationStatus'
           description: Status the request would get.
           x-klabis-halforms-access: READ_ONLY
-      required: [freePlaces, status]
 
     EventSummaryDto:
       type: object
@@ -3297,12 +3320,20 @@ components:
           format: uuid
         transportChoice:
           type: string
-          enum: [NONE, WANTS_TRANSPORT]
+          enum: [NONE, WANTS_TRANSPORT, OFFERS_CAR]
           default: NONE
           description: |
             Member's transport choice. Always part of the template; the registration dialog hides it
-            when the event does not offer transport. Defaults to NONE.
+            when the event does not offer transport. OFFERS_CAR (an option only in the caller's own
+            registration in a mode with cars) creates the member's car. Defaults to NONE.
           x-hal-input-type: TransportChoice
+        offeredCarSeats:
+          type: integer
+          format: int32
+          minimum: 1
+          description: |
+            Seats offered in the member's own car, the driver not included; required with OFFERS_CAR and
+            ignored otherwise.
         wantsSharedAccommodation:
           type: boolean
           default: false
@@ -3361,12 +3392,22 @@ components:
           format: uuid
         transportChoice:
           type: string
-          enum: [NONE, WANTS_TRANSPORT]
+          enum: [NONE, WANTS_TRANSPORT, OFFERS_CAR]
           default: NONE
           description: |
             Member's transport choice. Always part of the template; the edit dialog hides it
-            when the event does not offer transport, and the recorded choice is then kept. Defaults to NONE.
+            when the event does not offer transport, and the recorded choice is then kept. OFFERS_CAR
+            (an option only in the caller's own registration in a mode with cars) creates or updates the
+            member's car; switching away from it cancels the car. An edit by someone else keeps a driver's
+            car and choice. Defaults to NONE.
           x-hal-input-type: TransportChoice
+        offeredCarSeats:
+          type: integer
+          format: int32
+          minimum: 1
+          description: |
+            Seats offered in the member's own car, the driver not included; required with OFFERS_CAR and
+            ignored otherwise.
         wantsSharedAccommodation:
           type: boolean
           default: false
@@ -3409,6 +3450,11 @@ components:
             registration:
               operation: getRegistration
               description: Present only when the member is registered
+            transportDriver:
+              operation: getUserSummary
+              description: |
+                Present on the registration of a passenger seated in a car: the driver's name; resolve it to
+                show the driver
             trainingGroup:
               operation: getTrainingGroup
               description: Present only when the member is in a training group
@@ -3486,8 +3532,13 @@ components:
           allOf:
             - $ref: '#/components/schemas/AllocationStatus'
           description: |
-            Seat status of the member's transport request. Present only when the event has a bus with a
-            limited capacity and the registration has a transport request that is not excused.
+            Seat status of the member's transport request: PLACE in a car or on the bus, SUBSTITUTE or NONE.
+            Present only when the event has a bus with a limited capacity or its mode allows cars, and the
+            registration has a transport request that is not excused.
+        offeredCarSeats:
+          type: integer
+          format: int32
+          description: Seats offered in the member's own car; present on the registration of a driver.
         wantsSharedAccommodation:
           type: boolean
         internalNote:
@@ -3546,8 +3597,13 @@ components:
           allOf:
             - $ref: '#/components/schemas/AllocationStatus'
           description: |
-            Seat status of the member's transport request. Present only when the event has a bus with a
-            limited capacity and the registration has a transport request that is not excused.
+            Seat status of the member's transport request: PLACE in a car or on the bus, SUBSTITUTE or NONE.
+            Present only when the event has a bus with a limited capacity or its mode allows cars, and the
+            registration has a transport request that is not excused.
+        offeredCarSeats:
+          type: integer
+          format: int32
+          description: Seats offered in the member's own car; present on the registration of a driver.
         wantsSharedAccommodation:
           type: boolean
           description: |
@@ -3628,8 +3684,9 @@ components:
           allOf:
             - $ref: '#/components/schemas/AllocationStatus'
           description: |
-            Seat status of the member's transport request. Present only when the event has a bus with a
-            limited capacity and the registration has a transport request that is not excused.
+            Seat status of the member's transport request: PLACE in a car or on the bus, SUBSTITUTE or NONE.
+            Present only when the event has a bus with a limited capacity or its mode allows cars, and the
+            registration has a transport request that is not excused.
         transportHint:
           allOf:
             - $ref: '#/components/schemas/ServiceHintDto'
@@ -3638,6 +3695,10 @@ components:
             the request were appended at the end of the order. Present for a new registration and for an
             existing, not excused registration without a transport request, only when the event has a bus with
             a limited capacity.
+        offeredCarSeats:
+          type: integer
+          format: int32
+          description: Seats offered in the member's own car; present on the registration of a driver.
         wantsSharedAccommodation:
           type: boolean
           description: |

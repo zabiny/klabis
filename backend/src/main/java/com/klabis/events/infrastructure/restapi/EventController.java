@@ -531,14 +531,18 @@ class EventAffordanceSupport {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(currentMemberId.value(), event.getId().value(), true))
                     .ifPresent(link -> dtoModel.add(link.withRel("newRegistration")));
         }
-        return withRegistrationAffordances(selfLink, options, event, currentMemberId, MEMBER_ACTIONS, false);
+        return withRegistrationAffordances(selfLink, options, event, currentMemberId, MEMBER_ACTIONS, false,
+                event.getTransportOffer().allowsCars());
     }
 
     static Link withRegistrationAffordances(Link selfLink, RegistrationOptions options, Event event,
                                             MemberId memberId, List<RegistrationAction> rendered,
-                                            boolean unregisterReasonRequired) {
-        Map<String, HalFormsOptionsDef> categoryOptions =
-                Map.of("categoryId", new HalFormsOptionsDef.Inline(categoryInlineOptions(event)));
+                                            boolean unregisterReasonRequired, boolean carOfferAvailable) {
+        List<String> transportChoices = carOfferAvailable
+                ? List.of("NONE", "WANTS_TRANSPORT", "OFFERS_CAR") : List.of("NONE", "WANTS_TRANSPORT");
+        Map<String, HalFormsOptionsDef> categoryOptions = Map.of(
+                "categoryId", new HalFormsOptionsDef.Inline(categoryInlineOptions(event)),
+                "transportChoice", HalFormsOptionsDef.values(transportChoices));
 
         List<Affordance> affordances = rendered.stream()
                 .filter(options::allows)
@@ -556,7 +560,7 @@ class EventAffordanceSupport {
                     methodOn(EventRegistrationsApi.class).registerForEvent(eventId, memberId.value(), null, null),
                     categoryOptions);
             case EDIT -> klabisAffordWithOptions(
-                    methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null),
+                    methodOn(EventRegistrationsApi.class).editRegistration(eventId, memberId.value(), null, null),
                     categoryOptions);
             case UNREGISTER -> klabisAffordWithDeleteBody(
                     methodOn(EventRegistrationsApi.class).unregisterFromEvent(eventId, memberId.value(), null, null),
@@ -566,6 +570,16 @@ class EventAffordanceSupport {
             case WITHDRAW_EXCUSE -> klabisAfford(
                     methodOn(EventRegistrationsApi.class).withdrawExcuse(eventId, memberId.value()));
         };
+    }
+
+    /**
+     * A car is offered only in the caller's own registration, in a mode with cars.
+     */
+    static boolean carOfferAvailable(Event event, MemberId memberId) {
+        return event.getTransportOffer().allowsCars()
+                && CurrentUserData.from(SecurityContextHolder.getContext().getAuthentication())
+                .map(user -> user.userId().uuid().equals(memberId.uuid()))
+                .orElse(false);
     }
 
     static void addCoordinatorAndEventTypeLinks(RepresentationModel<?> dtoModel, Event event, MemberLinks memberLinks) {

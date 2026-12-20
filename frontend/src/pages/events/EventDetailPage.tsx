@@ -15,7 +15,7 @@ import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {TableCell} from '../../components/KlabisTable';
 import {useTodayIso} from '../../hooks/useNow.ts';
 import {formatDate, formatDateTime, getRelevantDeadlineIndex} from '../../utils/dateUtils.ts';
-import type {GetEventItemResource, GetEventResource, Link as HalLink} from '../../api';
+import type {GetEventItemResource, GetEventResource, HalResourceLinks, Link as HalLink} from '../../api';
 import type {components} from '../../api/klabisApi';
 import type {HalFormsTemplate} from '../../api';
 import {asLinkArray, toHref} from '../../api/hateoas.ts';
@@ -201,7 +201,14 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                 )}
                 <TableCell
                     column="transportChoice"
-                    dataRender={({value, item}) => <TransportChoiceValue choice={value as string | undefined} status={item.transportStatus as string | undefined}/>}
+                    dataRender={({value, item}) => (
+                        <TransportChoiceValue
+                            choice={value as string | undefined}
+                            status={item.transportStatus as string | undefined}
+                            mode={event.transportMode}
+                            driverLink={asLinkArray((item._links as Record<string, HalResourceLinks> | undefined)?.transportDriver)[0]}
+                        />
+                    )}
                 >{labels.fields.transportMode}</TableCell>
                 {event.sharedAccommodationEnabled && (
                     <TableCell

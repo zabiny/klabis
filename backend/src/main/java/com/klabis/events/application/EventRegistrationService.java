@@ -84,10 +84,11 @@ public class EventRegistrationService implements EventRegistrationPort {
     }
 
     @Override
-    public void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command) {
+    public void editRegistration(@NonNull EventId eventId, @NonNull MemberId memberId, Event.EditRegistrationCommand command,
+                                 @NonNull UserId actor) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
-        event.editRegistration(memberId, command, eligibility.windowFor(event));
+        event.editRegistration(memberId, command, eligibility.windowFor(event), actor);
         eventRepository.save(event);
     }
 

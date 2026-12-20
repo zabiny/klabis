@@ -1,6 +1,12 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.common.users.UserId;
+import com.klabis.events.domain.Car;
 import com.klabis.events.domain.Event;
+import com.klabis.events.domain.ServiceHint;
+import com.klabis.events.domain.TransportMode;
+import com.klabis.members.MemberLinks;
+import org.springframework.hateoas.RepresentationModel;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.MemberDto;
@@ -11,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 class RegistrationDtoMapper {
 
@@ -29,8 +36,9 @@ class RegistrationDtoMapper {
                 .missingInOris(registration.missingInOris())
                 .excused(registration.isExcused())
                 .excuseReason(excuseReasonOrNull(registration))
-                .transportChoice(transportChoice(registration, event))
+                .transportChoice(transportChoice(registration, event, seating))
                 .transportStatus(transportStatus(registration, seating))
+                .offeredCarSeats(offeredCarSeats(registration, seating))
                 .wantsSharedAccommodation(wantsSharedAccommodation(registration, event))
                 .eventId(event.getId().value())
                 .registeredMemberId(registration.memberId().uuid())
@@ -41,9 +49,12 @@ class RegistrationDtoMapper {
         return registration.isExcused() ? registration.excuse().reason().value() : null;
     }
 
-    static TransportChoice transportChoice(EventRegistration registration, Event event) {
-        if (!event.getTransportOffer().hasBus()) {
+    static TransportChoice transportChoice(EventRegistration registration, Event event, TransportSeating seating) {
+        if (event.getTransportOffer().mode() == TransportMode.NONE) {
             return null;
+        }
+        if (offeredCar(registration, seating).isPresent()) {
+            return TransportChoice.OFFERS_CAR;
         }
         return registration.wantsSharedTransport() ? TransportChoice.WANTS_TRANSPORT : TransportChoice.NONE;
     }
@@ -54,13 +65,34 @@ class RegistrationDtoMapper {
                 .orElse(null);
     }
 
+    static Optional<Car> offeredCar(EventRegistration registration, TransportSeating seating) {
+        return seating.carDrivenBy(new UserId(registration.memberId().uuid()));
+    }
+
+    static Integer offeredCarSeats(EventRegistration registration, TransportSeating seating) {
+        return offeredCar(registration, seating).map(car -> car.seats().value()).orElse(null);
+    }
+
     static ServiceHintDto transportHint(@Nullable EventRegistration registration, TransportSeating seating) {
-        return seating.hintFor(registration)
-                .map(hint -> ServiceHintDtoBuilder.builder()
-                        .freePlaces(hint.freePlaces())
-                        .status(AllocationStatus.valueOf(hint.status().name()))
-                        .build())
-                .orElse(null);
+        Optional<ServiceHint> busHint = seating.hintFor(registration);
+        boolean showCars = seating.allowsCars() && (registration == null || !registration.isExcused());
+        if (busHint.isEmpty() && !showCars) {
+            return null;
+        }
+        return ServiceHintDtoBuilder.builder()
+                .freePlaces(busHint.map(ServiceHint::freePlaces).orElse(null))
+                .status(busHint.map(hint -> AllocationStatus.valueOf(hint.status().name())).orElse(null))
+                .carFreeSeats(showCars ? seating.carFreeSeats() : null)
+                .build();
+    }
+
+    static void addTransportDriverLink(MemberLinks memberLinks, RepresentationModel<?> model, Event event,
+                                       MemberId memberId) {
+        TransportSeating seating = event.transportSeating();
+        event.findRegistration(memberId)
+                .flatMap(registration -> seating.driverOf(registration.id()))
+                .flatMap(driver -> memberLinks.userSummary(driver.uuid()))
+                .ifPresent(link -> model.add(link.withRel("transportDriver")));
     }
 
     static Boolean wantsSharedAccommodation(EventRegistration registration, Event event) {
