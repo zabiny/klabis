@@ -24,7 +24,6 @@ vi.mock('../../hooks/useHalFormGetAvailability', () => ({
 vi.mock('../../hooks/useIsAuthReady', () => ({useIsAuthReady: () => true}));
 
 const member = (id: string, transportStatus: string, carId?: string) => ({
-    memberId: id,
     transportStatus,
     carId,
     _links: {member: {href: `http://localhost:8443/api/users/${id}`}},

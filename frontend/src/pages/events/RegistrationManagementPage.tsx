@@ -30,6 +30,7 @@ interface RowDraft {
     orisNote: string;
     wantsToRentSi: boolean;
     transportChoice: TransportChoice;
+    offeredCarSeats?: number;
     wantsSharedAccommodation: boolean;
 }
 
@@ -47,6 +48,7 @@ const initialDraft = (row: Row): RowDraft => {
         orisNote: registration?.orisNote ?? '',
         wantsToRentSi: registration?.wantsToRentSi ?? false,
         transportChoice: registration?.transportChoice ?? 'NONE',
+        offeredCarSeats: registration?.offeredCarSeats,
         wantsSharedAccommodation: registration?.wantsSharedAccommodation ?? false,
     };
 };
@@ -76,6 +78,11 @@ const buildPayload = (action: HalTemplateAction, draft: RowDraft, original: RowD
         if (value === '') return;
         payload[key] = value;
     });
+    if (offersCar(original.transportChoice) && original.offeredCarSeats !== undefined
+        && hasProperty(action, 'transportChoice') && hasProperty(action, 'offeredCarSeats')) {
+        payload.transportChoice = original.transportChoice;
+        payload.offeredCarSeats = original.offeredCarSeats;
+    }
     return payload;
 };
 
@@ -133,7 +140,6 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
     const showCategory = categoryProperty !== undefined;
     const showRent = offers('wantsToRentSi');
     const showTransport = offers('transportChoice');
-    const carsMode = rows.some(row => offersCar(row.registration?.transportChoice) || row._links?.transportDriver !== undefined);
     const showAccommodation = offers('wantsSharedAccommodation');
     const showInternalNote = offers('internalNote');
     const showOrisNote = offers('orisNote');
@@ -339,7 +345,7 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                                                     <span className="text-sm text-text-secondary">
                                                         <TransportStatusDetail
                                                             status={row.registration.transportStatus}
-                                                            mode={carsMode ? 'COMBINED' : undefined}
+                                                            mode={resource.transportMode}
                                                             driverLink={asLinkArray(row._links?.transportDriver)[0]}
                                                         />
                                                     </span>

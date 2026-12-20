@@ -3437,6 +3437,8 @@ components:
           enum: [REGULAR, UNTIL_EVENT_DATE]
         deadlinePassed:
           type: boolean
+        transportMode:
+          $ref: '#/components/schemas/TransportMode'
         rows:
           type: array
           x-hal-entity-items: true
@@ -3477,7 +3479,7 @@ components:
                 legal guardian.
           items:
             $ref: '#/components/schemas/RegistrationManagementRowDto'
-      required: [allowedRegistrationWindow, deadlinePassed, rows]
+      required: [allowedRegistrationWindow, deadlinePassed, transportMode, rows]
 
     RegistrationManagementRowDto:
       type: object

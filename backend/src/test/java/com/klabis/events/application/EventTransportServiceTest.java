@@ -265,6 +265,24 @@ class EventTransportServiceTest {
         }
 
         @Test
+        @DisplayName("a driver cannot move a passenger of another car, a registrations manager can")
+        void driverCannotTakePassengerOfAnotherCar() {
+            Event event = eventWithCar(viewer);
+            Car mine = event.getCars().get(0);
+            Car other = event.offerCar(UserId.newId(), new CarSeats(2), null);
+            event.seatPassenger(other.id(), passenger);
+            grantOverMember(false);
+
+            assertThatThrownBy(() -> service.seatPassenger(event.getId(), mine.id(), passenger, viewer))
+                    .isInstanceOf(AccessDeniedException.class);
+            assertThat(service.getTransportOverview(event.getId(), viewer).seatOptions()).isEmpty();
+
+            grantOverMember(true);
+            service.seatPassenger(event.getId(), mine.id(), passenger, viewer);
+            assertThat(event.transportSeating().passengersOf(mine.id())).hasSize(1);
+        }
+
+        @Test
         @DisplayName("the overview offers seat options with names and unseat only where allowed")
         void overviewOptions() {
             Event event = eventWithCar(viewer);

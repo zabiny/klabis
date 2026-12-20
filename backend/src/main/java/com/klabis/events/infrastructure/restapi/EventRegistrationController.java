@@ -278,6 +278,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         RegistrationManagementDto payload = RegistrationManagementDtoBuilder.builder()
                 .allowedRegistrationWindow(RegistrationManagementDtoAllowedRegistrationWindow.valueOf(management.window().name()))
                 .deadlinePassed(management.deadlinePassed())
+                .transportMode(TransportMode.valueOf(management.event().getTransportOffer().mode().name()))
                 .rows(management.rows().stream()
                         .map(row -> EntityModel.of(toRowDto(row, management.event(), seating)))
                         .toList())

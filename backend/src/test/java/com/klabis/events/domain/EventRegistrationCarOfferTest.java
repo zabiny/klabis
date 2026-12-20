@@ -92,6 +92,35 @@ class EventRegistrationCarOfferTest {
         }
 
         @Test
+        @DisplayName("of a member who already offered a car keeps the car and gives them no transport request")
+        void keepsExistingCarWithoutOffer() {
+            Car existing = new Car(CarId.newId(), driverUser, new CarSeats(2), "7:00");
+            Event event = event(TransportMode.CARPOOL, List.of(existing));
+
+            event.registerMember(driver, register(true, null), AllowedRegistrationWindow.REGULAR, driverUser);
+
+            assertThat(event.getCars()).containsExactly(existing);
+            assertThat(event.findRegistration(driver).orElseThrow().wantsSharedTransport()).isFalse();
+        }
+
+        @Test
+        @DisplayName("with a car offer updates the member's existing car instead of failing")
+        void updatesExistingCar() {
+            Car existing = new Car(CarId.newId(), driverUser, new CarSeats(2), "7:00");
+            Event event = event(TransportMode.CARPOOL, List.of(existing));
+
+            event.registerMember(driver, register(false, new CarSeats(4)), AllowedRegistrationWindow.REGULAR,
+                    driverUser);
+
+            assertThat(event.getCars()).singleElement().satisfies(car -> {
+                assertThat(car.id()).isEqualTo(existing.id());
+                assertThat(car.seats()).isEqualTo(new CarSeats(4));
+                assertThat(car.note()).isEqualTo("7:00");
+            });
+            assertThat(event.findRegistration(driver).orElseThrow().wantsSharedTransport()).isFalse();
+        }
+
+        @Test
         @DisplayName("is refused for somebody else's registration")
         void refusedForSomeoneElse() {
             Event event = event(TransportMode.CARPOOL, List.of());

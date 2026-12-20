@@ -342,6 +342,43 @@ describe('RegistrationManagementPage', () => {
             expect(requestsOf()[0].body).not.toHaveProperty('transportChoice');
         });
 
+        it('keeps the car of a driver editing their own row by sending the choice and seats', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', transportChoice: 'OFFERS_CAR', offeredCarSeats: 3},
+            }, [...transport, {name: 'offeredCarSeats', prompt: 'Místa', type: 'number'}])]));
+
+            fireEvent.change(within(rowOf('Novák')).getByLabelText('Interní poznámka'), {target: {value: 'změna'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0].body).toMatchObject({transportChoice: 'OFFERS_CAR', offeredCarSeats: 3});
+        });
+
+        it('omits the transport fields for a driver row without the transport template properties', async () => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', transportChoice: 'OFFERS_CAR', offeredCarSeats: 3},
+            }, [])]));
+
+            fireEvent.change(within(rowOf('Novák')).getByLabelText('Interní poznámka'), {target: {value: 'změna'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+
+            await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
+            expect(requestsOf()[0].body).not.toHaveProperty('transportChoice');
+            expect(requestsOf()[0].body).not.toHaveProperty('offeredCarSeats');
+        });
+
+        it.each([
+            ['CARPOOL', 'zatím neusazen'],
+            ['COMBINED', 'zatím neusazen'],
+            ['CLUB_BUS', 'již není kapacita pro dopravu'],
+        ])('words the unseated passenger in mode %s', (transportMode, label) => {
+            renderPage(buildPage([registeredRow('m-1', 'Novák', {
+                registration: {siCardNumber: '1', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'NONE'},
+            }, transport)], {transportMode}));
+
+            expect(within(rowOf('Novák')).getByTestId('transport-seat-status')).toHaveTextContent(label);
+        });
+
         it('shows the driver of the car a passenger sits in', async () => {
             vi.mocked(authorizedFetch).mockImplementation(async (url) =>
                 String(url).includes('/api/users/driver')

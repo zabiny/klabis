@@ -255,7 +255,7 @@ class EventTransportControllerTest {
         @DisplayName("shows the car with driver link, seats, free seats, note and passenger links")
         @WithKlabisMockUser(authorities = {})
         void showsCars() throws Exception {
-            stubEventWithCar(false, false);
+            Car car = stubEventWithCar(false, false);
 
             getTransport()
                     .andExpect(status().isOk())
@@ -268,7 +268,7 @@ class EventTransportControllerTest {
                     .andExpect(jsonPath("$.cars[0].passengers.length()").value(1))
                     .andExpect(jsonPath("$.cars[0].passengers[0]._links.member.href")
                             .value(endsWith("/api/users/" + first.uuid())))
-                    .andExpect(jsonPath("$.members[0].carId").doesNotExist())
+                    .andExpect(jsonPath("$.members[0].carId").value(car.id().value().toString()))
                     .andExpect(jsonPath("$.members[0].transportStatus").value("PLACE"))
                     .andExpect(jsonPath("$.totals.capacity").value(3))
                     .andExpect(jsonPath("$.totals.count").value(1))

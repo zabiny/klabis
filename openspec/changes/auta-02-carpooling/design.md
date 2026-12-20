@@ -204,7 +204,7 @@ Spec-first changes in `docs/openapi/spec/events.yaml`; regenerate the bundle and
 - [Driver who is not registered never leaves the event automatically] → they cancel the car themselves, or the coordinator does; accepted per proposal.
 - [Generalising `GuardianContactResolver` touches `members`] → the guardian callers keep their filtering; covered by their existing tests.
 - [The UI resolves user links one by one] → a few dozen small requests per tab at most (KISS, expected load); TanStack Query caches them.
-- [Foreign key `transport_car_id` → `event_cars` between sibling collections of the `Event` memento, which Spring Data JDBC deletes and re-inserts on save] → kept; a repository test saves an event after cancelling a car with passengers. If the delete/insert order breaks the key during implementation, stop and consult the user before dropping the constraint.
+- [A foreign key `transport_car_id` → `event_cars` between sibling collections of the `Event` memento would break, as Spring Data JDBC deletes and re-inserts them on save] → the foreign key was dropped: the registration references the domain-local `CarId` (a plain UUID, unique within the aggregate) and does not depend on database keys; a repository test saves an event after cancelling a car with passengers.
 - [ORIS synchronisation rewrites registrations] → it keeps `carId` like the request time; covered by a test.
 
 ## Migration Plan
@@ -212,7 +212,7 @@ Spec-first changes in `docs/openapi/spec/events.yaml`; regenerate the bundle and
 `V001__initial_schema.sql` is edited in place (databases are recreated on release):
 
 - `events.event_cars` (`id`, `event_id`, `driver_user_id`, `seats`, `note`), unique (`event_id`, `driver_user_id`).
-- `events.event_registrations`: nullable `transport_car_id` referencing `event_cars`.
+- `events.event_registrations`: nullable `transport_car_id` holding the domain-local `CarId` (a plain UUID, no foreign key to `event_cars`).
 - `transport_mode` accepts `CARPOOL` and `COMBINED`.
 
 Rollback: revert the PR and recreate the database.

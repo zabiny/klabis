@@ -151,6 +151,24 @@ class EventRegistrationManagementControllerTest {
         }
 
         @Test
+        @DisplayName("tells the transport mode of the event")
+        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void tellsTransportMode() throws Exception {
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(UUID.fromString(EVENT_ID)))
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withRegistrationDeadline(LocalDate.now().plusDays(10))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.COMBINED)
+                    .build();
+            event.publish();
+            when(eventManagementMock.getEvent(any(), anyBoolean())).thenReturn(event);
+            stubAllActiveMembers();
+
+            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.transportMode").value("COMBINED"));
+        }
+
+        @Test
         @DisplayName("an unregistered row offers registerForEvent with the event's categories and no registration link")
         @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER, Authority.MEMBERS_READ})
         void unregisteredRowOffersRegistration() throws Exception {

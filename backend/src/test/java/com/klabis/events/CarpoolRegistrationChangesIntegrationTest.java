@@ -117,6 +117,10 @@ class CarpoolRegistrationChangesIntegrationTest {
                         .withAuthorities(Authority.EVENTS_READ, Authority.EVENTS_REGISTER_MEMBER)));
     }
 
+    private String carId() {
+        return eventManagement.getEvent(event.getId(), true).getCars().getFirst().id().value().toString();
+    }
+
     private ResultActions transport() throws Exception {
         return mockMvc.perform(get("/api/events/{eventId}/transport", event.getId().value())
                 .with(fixture.tokenFor(driver)).accept(MediaTypes.HAL_FORMS_JSON_VALUE)).andExpect(status().isOk());
@@ -150,7 +154,8 @@ class CarpoolRegistrationChangesIntegrationTest {
     @DisplayName("a passenger who unregisters leaves the car and frees the seat")
     void passengerUnregisters() throws Exception {
         transport().andExpect(jsonPath("$.cars[0].passengers.length()").value(2))
-                .andExpect(jsonPath("$.cars[0].freeSeats").value(0));
+                .andExpect(jsonPath("$.cars[0].freeSeats").value(0))
+                .andExpect(jsonPath("$.members[?(@.carId=='" + carId() + "')]", org.hamcrest.Matchers.hasSize(2)));
 
         unregister(first);
 

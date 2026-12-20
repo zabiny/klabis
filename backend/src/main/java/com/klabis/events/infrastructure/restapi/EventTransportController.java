@@ -130,6 +130,7 @@ class EventTransportController implements EventTransportApi {
         AllocationStatus status = seating.statusOf(registration.id()).orElse(AllocationStatus.NONE);
         return EventTransportMemberDtoBuilder.builder()
                 .memberId(registration.memberId().uuid())
+                .carId(seating.carOf(registration.id()).map(CarId::value).orElse(null))
                 .transportStatus(com.klabis.events.infrastructure.restapi.AllocationStatus.valueOf(status.name()))
                 .build();
     }

@@ -84,7 +84,7 @@ class EventTransportService implements EventTransportPort {
                     .map(registrationsById::get)
                     .filter(r -> !drivers.contains(r.memberId().uuid()))
                     .filter(r -> !car.id().equals(seating.carOf(r.id()).orElse(null)))
-                    .filter(r -> maySeat(event, car, r.memberId(), viewer))
+                    .filter(r -> maySeat(event, car, r.memberId(), seating.carOf(r.id()).orElse(null), viewer))
                     .toList();
             if (!seatable.isEmpty()) {
                 candidates.put(car.id(), seatable);
@@ -112,7 +112,7 @@ class EventTransportService implements EventTransportPort {
         return seating.cars().stream()
                 .flatMap(car -> seating.passengersOf(car.id()).stream()
                         .map(id -> registrationsById.get(id).memberId())
-                        .filter(member -> maySeat(event, car, member, viewer)))
+                        .filter(member -> maySeat(event, car, member, car.id(), viewer)))
                 .map(MemberId::uuid)
                 .collect(Collectors.toUnmodifiableSet());
     }
@@ -139,13 +139,20 @@ class EventTransportService implements EventTransportPort {
 
     private void assertMaySeat(Event event, CarId carId, MemberId memberId, UserId actor) {
         Car car = event.findCar(carId).orElseThrow(() -> new CarNotFoundException(carId));
-        if (!maySeat(event, car, memberId, actor)) {
+        if (!maySeat(event, car, memberId, currentCarOf(event, memberId), actor)) {
             throw new AccessDeniedException("Not authorized to seat " + memberId.uuid() + " in car " + carId.value());
         }
     }
 
-    private boolean maySeat(Event event, Car car, MemberId memberId, UserId actor) {
-        return car.isDrivenBy(actor)
+    private static @Nullable CarId currentCarOf(Event event, MemberId memberId) {
+        return event.getRegistrations().stream()
+                .filter(r -> r.memberId().equals(memberId)).findFirst()
+                .flatMap(r -> event.transportSeating().carOf(r.id()))
+                .orElse(null);
+    }
+
+    private boolean maySeat(Event event, Car car, MemberId memberId, @Nullable CarId currentCar, UserId actor) {
+        return (car.isDrivenBy(actor) && (currentCar == null || currentCar.equals(car.id())))
                 || authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_REGISTER_MEMBER),
                 TargetRef.member(memberId.uuid()))
                 || authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS),

@@ -36,6 +36,11 @@ const MemberStatus = (
     return <>{statusLabels.inCarOf} <LinkedMemberName link={driverLink}/></>;
 };
 
+const memberKey = (links: {member?: unknown} | undefined): string =>
+    asLinkArray(links?.member as Parameters<typeof asLinkArray>[0])[0]?.href ?? '';
+
+const idOf = (href: string): string => href.split('/').filter(Boolean).pop() ?? href;
+
 const LinkedMemberName = ({link}: { link: HalLink | undefined }): ReactElement | null =>
     link ? <HalRouteProvider routeLink={link}><MemberName/></HalRouteProvider> : null;
 
@@ -83,10 +88,10 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
                 <p className="text-sm text-text-secondary">{transportLabels.noPassengers}</p>
             ) : (
                 <ul className="text-sm text-text-primary">
-                    {passengers.map((passenger, index) => {
+                    {passengers.map(passenger => {
                         const unseatAction = halResource(passenger).template('unseatPassenger');
                         return (
-                            <li key={index} className="flex items-center gap-2">
+                            <li key={memberKey(passenger._links)} className="flex items-center gap-2">
                                 <LinkedMemberName link={asLinkArray(passenger._links?.member)[0]}/>
                                 {unseatAction && (
                                     <Button variant="ghost" size="sm" onClick={() => dialog.open(unseatAction)}>
@@ -144,8 +149,9 @@ const TransportOverview = (): ReactElement | null => {
                 <ul className="divide-y divide-border">
                     {members.map(member => {
                         const memberLink = asLinkArray(member._links?.member)[0];
+                        const memberHref = memberKey(member._links);
                         return (
-                            <li key={member.memberId} data-testid={`transport-member-${member.memberId}`} className="flex items-center justify-between py-2">
+                            <li key={memberHref} data-testid={`transport-member-${idOf(memberHref)}`} className="flex items-center justify-between py-2">
                                 {memberLink && <HalRouteProvider routeLink={memberLink}><MemberName/></HalRouteProvider>}
                                 <span className="text-sm text-text-secondary"><MemberStatus mode={transportMode} member={member} cars={cars}/></span>
                             </li>

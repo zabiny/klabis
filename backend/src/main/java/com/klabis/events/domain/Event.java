@@ -895,13 +895,18 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             throw new DuplicateRegistrationException(memberId, this.id, this.name);
         }
         UserId driver = new UserId(memberId.uuid());
+        Optional<Car> ownCar = transport.carOf(driver);
         if (command.offeredCarSeats() != null) {
             if (!driver.equals(actor)) {
                 throw CarpoolNotAllowedException.onlyOwnRegistration();
             }
-            transport.offerViolation(driver, registrations).ifPresent(violation -> {
-                throw violation;
-            });
+            if (ownCar.isEmpty()) {
+                transport.offerViolation(driver, registrations).ifPresent(violation -> {
+                    throw violation;
+                });
+            } else if (!transport.offer().allowsCars()) {
+                throw CarpoolNotAllowedException.modeWithoutCars();
+            }
         }
 
         // Values the policy does not offer are not taken, so they are not even parsed.
@@ -913,12 +918,14 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         EventRegistration registration = EventRegistration.create(
                 new EventRegistration.CreateEventRegistration(memberId, siCardNumber,
                         resolveCategoryId(command.categoryId()),
-                        command.wantsSharedTransport() && command.offeredCarSeats() == null,
+                        command.wantsSharedTransport() && command.offeredCarSeats() == null && ownCar.isEmpty(),
                         command.wantsSharedAccommodation(),
                         command.internalNote(), command.orisNote(), wantsToRentSi));
         registrations.add(registration);
         if (command.offeredCarSeats() != null) {
-            transport.offerCar(driver, command.offeredCarSeats(), null, registrations);
+            ownCar.ifPresentOrElse(
+                    car -> transport.changeCar(car.id(), command.offeredCarSeats(), car.note(), registrations),
+                    () -> transport.offerCar(driver, command.offeredCarSeats(), null, registrations));
         }
 
         registerEvent(MemberRegisteredForEventEvent.fromAggregate(this, memberId, UpdateOrigin.MANUAL, actor));
