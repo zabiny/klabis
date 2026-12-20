@@ -2110,6 +2110,43 @@ class EventJdbcRepositoryTest {
         }
 
         @Test
+        @DisplayName("should persist and reload accommodation capacity and substitutes, kept while the offer is off")
+        void shouldPersistAndReloadAccommodationCapacity() {
+            Capacity capacity = Capacity.limited(20, Substitutes.limited(3));
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Event With Limited Beds")
+                    .eventDate(LocalDate.now().plusDays(60))
+                    .organizer("OOB")
+                    .sharedAccommodationEnabled(false)
+                    .accommodationCapacity(capacity)
+                    .build());
+
+            Event reloaded = eventRepository.findById(eventRepository.save(event).getId()).orElseThrow();
+
+            assertThat(reloaded.accommodationOffer()).isEqualTo(new AccommodationOffer(false, capacity));
+        }
+
+        @Test
+        @DisplayName("should reload absent accommodation capacity as unlimited and absent substitutes as unlimited")
+        void shouldReloadAbsentAccommodationValues() {
+            Event unlimited = Event.create(EventCreateEventBuilder.builder()
+                    .name("No Limit").eventDate(LocalDate.now().plusDays(60)).organizer("OOB")
+                    .sharedAccommodationEnabled(true).build());
+            Event unlimitedSubstitutes = Event.create(EventCreateEventBuilder.builder()
+                    .name("Beds Only").eventDate(LocalDate.now().plusDays(60)).organizer("OOB")
+                    .sharedAccommodationEnabled(true)
+                    .accommodationCapacity(Capacity.limited(5, Substitutes.unlimited())).build());
+
+            Event reloadedUnlimited = eventRepository.findById(eventRepository.save(unlimited).getId()).orElseThrow();
+            Event reloadedSubstitutes = eventRepository.findById(eventRepository.save(unlimitedSubstitutes).getId())
+                    .orElseThrow();
+
+            assertThat(reloadedUnlimited.accommodationOffer().capacity()).isEqualTo(Capacity.unlimited());
+            assertThat(reloadedSubstitutes.accommodationOffer().capacity())
+                    .isEqualTo(Capacity.limited(5, Substitutes.unlimited()));
+        }
+
+        @Test
         @DisplayName("should persist and reload the time a member asked for accommodation")
         void shouldPersistAndReloadAccommodationRequestTime() {
             Event event = Event.create(EventCreateEventBuilder.builder()

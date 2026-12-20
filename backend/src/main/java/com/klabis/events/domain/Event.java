@@ -107,6 +107,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             List<EventCategory> categories,
             @Nullable TransportOffer transportOffer,
             Boolean sharedAccommodationEnabled,
+            @Nullable Capacity accommodationCapacity,
             SiPolicy siPolicy,
 
             @Size(max = 2000, message = "Informace pro členy nesmí být delší než 2000 znaků")
@@ -116,7 +117,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                            LinkedHashSet<MemberId> coordinators, EventTypeId eventTypeId,
                            RegistrationDeadlines registrationDeadlines, List<EventCategory> categories) {
             this(name, eventDate, location, organizer, websiteUrl, coordinators, eventTypeId, registrationDeadlines,
-                    categories, null, false, null, null);
+                    categories, null, false, null, null, null);
         }
     }
 
@@ -148,6 +149,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             Money baseEntryFee,
             @Nullable TransportOffer transportOffer,
             Boolean sharedAccommodationEnabled,
+            @Nullable Capacity accommodationCapacity,
             SiPolicy siPolicy,
 
             @Size(max = 2000, message = "Informace pro členy nesmí být delší než 2000 znaků")
@@ -170,6 +172,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                     event.baseEntryFee,
                     event.transport.offer(),
                     event.accommodation.enabled(),
+                    event.accommodation.capacity(),
                     event.siPolicy,
                     event.memberInfo
             );
@@ -312,7 +315,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             EventRanking ranking,
             Money baseEntryFee,
             TransportOffer transportOffer,
-            boolean sharedAccommodationEnabled,
+            AccommodationOffer accommodationOffer,
             SiPolicy siPolicy,
             String memberInfo,
             AuditMetadata auditMetadata) {
@@ -332,7 +335,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         this.ranking = ranking;
         this.baseEntryFee = baseEntryFee;
         this.transport = new EventTransport(id, transportOffer);
-        this.accommodation = new AccommodationOffer(sharedAccommodationEnabled, Capacity.unlimited());
+        this.accommodation = accommodationOffer;
         this.siPolicy = siPolicy;
         this.memberInfo = StringUtils.hasText(memberInfo) ? memberInfo : null;
         updateAuditMetadata(auditMetadata);
@@ -371,14 +374,14 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             EventRanking ranking,
             Money baseEntryFee,
             TransportOffer transportOffer,
-            boolean sharedAccommodationEnabled,
+            AccommodationOffer accommodationOffer,
             SiPolicy siPolicy,
             String memberInfo,
             List<EventRegistration> registrations,
             AuditMetadata auditMetadata) {
         return reconstruct(id, name, eventDate, location, organizer, websiteUrl, coordinators, eventTypeId,
                 registrationDeadlines, status, cancellationReason, categories, ranking, baseEntryFee, transportOffer,
-                sharedAccommodationEnabled, siPolicy, memberInfo, registrations, List.of(), auditMetadata);
+                accommodationOffer, siPolicy, memberInfo, registrations, List.of(), auditMetadata);
     }
 
     public static Event reconstruct(
@@ -397,7 +400,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             EventRanking ranking,
             Money baseEntryFee,
             TransportOffer transportOffer,
-            boolean sharedAccommodationEnabled,
+            AccommodationOffer accommodationOffer,
             SiPolicy siPolicy,
             String memberInfo,
             List<EventRegistration> registrations,
@@ -420,7 +423,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 ranking,
                 baseEntryFee,
                 transportOffer,
-                sharedAccommodationEnabled,
+                accommodationOffer,
                 siPolicy,
                 memberInfo,
                 auditMetadata
@@ -465,7 +468,8 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 null,
                 null,
                 orNone(command.transportOffer()),
-                Boolean.TRUE.equals(command.sharedAccommodationEnabled()),
+                new AccommodationOffer(Boolean.TRUE.equals(command.sharedAccommodationEnabled()),
+                        command.accommodationCapacity() != null ? command.accommodationCapacity() : Capacity.unlimited()),
                 command.siPolicy() != null ? command.siPolicy() : SiPolicy.defaultPolicy(),
                 command.memberInfo(),
                 null
@@ -507,7 +511,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 command.ranking(),
                 command.baseEntryFee(),
                 TransportOffer.none(),
-                false,
+                AccommodationOffer.none(),
                 SiPolicy.defaultPolicy(),
                 null,
                 null
@@ -749,7 +753,8 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
         this.ranking = command.ranking();
         this.baseEntryFee = command.baseEntryFee();
         this.transport.changeOffer(orNone(command.transportOffer()));
-        this.accommodation = accommodation.withEnabled(Boolean.TRUE.equals(command.sharedAccommodationEnabled()));
+        this.accommodation = new AccommodationOffer(Boolean.TRUE.equals(command.sharedAccommodationEnabled()),
+                command.accommodationCapacity() != null ? command.accommodationCapacity() : accommodation.capacity());
         // An absent policy means "unchanged", like the PATCH null semantics of siUsage.
         if (command.siPolicy() != null) {
             this.siPolicy = command.siPolicy();

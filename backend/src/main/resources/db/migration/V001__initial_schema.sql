@@ -403,6 +403,8 @@ CREATE TABLE events.events
     bus_capacity                 INT NULL CHECK (bus_capacity >= 1),
     bus_substitutes              INT NULL CHECK (bus_substitutes >= 0),
     shared_accommodation_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    accommodation_capacity       INT NULL CHECK (accommodation_capacity >= 1),
+    accommodation_substitutes    INT NULL CHECK (accommodation_substitutes >= 0),
 
     -- SI card policy: how the event uses SI cards and whether the organiser rents them out
     si_usage                     VARCHAR(20) NOT NULL DEFAULT 'REQUIRED',
@@ -438,6 +440,8 @@ COMMENT ON COLUMN events.events.transport_mode IS 'How the event offers transpor
 COMMENT ON COLUMN events.events.bus_capacity IS 'Number of club bus seats; null means unlimited. Kept when the transport mode has no bus';
 COMMENT ON COLUMN events.events.bus_substitutes IS 'Number of club bus substitutes (0 = none); null means unlimited substitutes and is the only value stored when bus_capacity is null';
 COMMENT ON COLUMN events.events.shared_accommodation_enabled IS 'Whether the event offers shared accommodation for members to opt into; off by default';
+COMMENT ON COLUMN events.events.accommodation_capacity IS 'Number of shared accommodation beds; null means unlimited. Kept when the accommodation offer is off';
+COMMENT ON COLUMN events.events.accommodation_substitutes IS 'Number of accommodation substitutes (0 = none); null means unlimited substitutes and is the only value stored when accommodation_capacity is null';
 COMMENT ON COLUMN events.events.si_usage IS 'How the event uses SI cards: NOT_USED, OPTIONAL or REQUIRED';
 COMMENT ON COLUMN events.events.si_rental_allowed IS 'Whether participants may rent an SI card from the organiser; always false when si_usage is NOT_USED';
 COMMENT ON COLUMN events.events.created_at IS 'Timestamp when event was created';

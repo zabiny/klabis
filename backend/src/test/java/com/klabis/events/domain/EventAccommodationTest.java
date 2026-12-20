@@ -99,6 +99,112 @@ class EventAccommodationTest {
     }
 
     @Nested
+    @DisplayName("accommodation capacity")
+    class AccommodationCapacity {
+
+        private final Capacity twentyWithThree = Capacity.limited(20, Substitutes.limited(3));
+
+        private Event.CreateEvent createCommand(Capacity capacity) {
+            return EventCreateEventBuilder.builder().name("Race").eventDate(EVENT_DATE).organizer("OOB")
+                    .sharedAccommodationEnabled(true).accommodationCapacity(capacity).build();
+        }
+
+        private void setCapacity(Event event, Capacity capacity) {
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .accommodationCapacity(capacity).build());
+        }
+
+        @Test
+        @DisplayName("is set when the event is created")
+        void setOnCreate() {
+            Event event = Event.create(createCommand(twentyWithThree));
+
+            assertThat(event.accommodationOffer()).isEqualTo(new AccommodationOffer(true, twentyWithThree));
+        }
+
+        @Test
+        @DisplayName("is unlimited when the event is created without it")
+        void unlimitedByDefaultOnCreate() {
+            Event event = Event.create(createCommand(null));
+
+            assertThat(event.accommodationOffer().capacity()).isEqualTo(Capacity.unlimited());
+        }
+
+        @Test
+        @DisplayName("can be changed while the event is DRAFT")
+        void changedInDraft() {
+            Event event = Event.create(createCommand(Capacity.unlimited()));
+
+            setCapacity(event, twentyWithThree);
+
+            assertThat(event.accommodationOffer().capacity()).isEqualTo(twentyWithThree);
+        }
+
+        @Test
+        @DisplayName("can be changed while the event is ACTIVE")
+        void changedInActive() {
+            Event event = activeEvent();
+
+            setCapacity(event, twentyWithThree);
+
+            assertThat(event.accommodationOffer().capacity()).isEqualTo(twentyWithThree);
+        }
+
+        @Test
+        @DisplayName("can be cleared to unlimited")
+        void cleared() {
+            Event event = Event.create(createCommand(twentyWithThree));
+
+            setCapacity(event, Capacity.unlimited());
+
+            assertThat(event.accommodationOffer().capacity()).isEqualTo(Capacity.unlimited());
+        }
+
+        @Test
+        @DisplayName("is unchanged when an update does not mention it")
+        void unchangedWhenNotMentioned() {
+            Event event = Event.create(createCommand(twentyWithThree));
+
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .accommodationCapacity(null).build());
+
+            assertThat(event.accommodationOffer().capacity()).isEqualTo(twentyWithThree);
+        }
+
+        @Test
+        @DisplayName("is kept while the offer is switched off and on again")
+        void keptWhileOfferOff() {
+            Event event = Event.create(createCommand(twentyWithThree));
+
+            setOffer(event, false);
+            assertThat(event.accommodationOffer().capacity()).isEqualTo(twentyWithThree);
+            setOffer(event, true);
+
+            assertThat(event.accommodationOffer()).isEqualTo(new AccommodationOffer(true, twentyWithThree));
+        }
+
+        @Test
+        @DisplayName("cannot be changed on a FINISHED event")
+        void notChangedWhenFinished() {
+            Event event = activeEvent();
+            event.finish();
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> setCapacity(event, twentyWithThree))
+                    .isInstanceOf(EventNotUpdatableException.class);
+        }
+
+        @Test
+        @DisplayName("cannot be changed on a CANCELLED event")
+        void notChangedWhenCancelled() {
+            Event event = activeEvent();
+            event.cancel();
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> setCapacity(event, twentyWithThree))
+                    .isInstanceOf(EventNotUpdatableException.class);
+        }
+    }
+
+    @Nested
     @FixedApplicationClock(REGISTERED)
     @DisplayName("accommodation request time")
     class RequestTime {

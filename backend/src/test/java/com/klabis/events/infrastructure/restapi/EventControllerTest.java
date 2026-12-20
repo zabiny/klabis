@@ -353,6 +353,56 @@ class EventControllerTest {
         }
 
         @Test
+        @DisplayName("should pass accommodation capacity and substitutes to the service on create")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldPassAccommodationCapacityOnCreate() throws Exception {
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
+                    .thenReturn(EventTestDataBuilder.anEvent().build());
+
+            postCreate(",\"sharedAccommodationEnabled\":true,\"accommodationCapacity\":20,\"accommodationSubstitutes\":3")
+                    .andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    Capacity.limited(20, Substitutes.limited(3)).equals(cmd.accommodationCapacity())));
+        }
+
+        @Test
+        @DisplayName("should create the event without an accommodation limit when capacity is empty")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldCreateWithoutAccommodationCapacity() throws Exception {
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
+                    .thenReturn(EventTestDataBuilder.anEvent().build());
+
+            postCreate(",\"sharedAccommodationEnabled\":true").andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    Capacity.unlimited().equals(cmd.accommodationCapacity())));
+        }
+
+        @Test
+        @DisplayName("should reject invalid accommodation capacity and substitutes on create")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectInvalidAccommodationValuesOnCreate() throws Exception {
+            postCreate(",\"accommodationCapacity\":0").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.accommodationCapacity").exists());
+            postCreate(",\"accommodationCapacity\":-3").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.accommodationCapacity").exists());
+            postCreate(",\"accommodationCapacity\":2.5").andExpect(status().isBadRequest());
+            postCreate(",\"accommodationCapacity\":10,\"accommodationSubstitutes\":-1")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.accommodationSubstitutes").exists());
+        }
+
+        @Test
+        @DisplayName("should reject accommodation substitutes without a capacity")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectAccommodationSubstitutesWithoutCapacity() throws Exception {
+            postCreate(",\"accommodationSubstitutes\":3").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/substitutes-without-capacity"))
+                    .andExpect(jsonPath("$.field").value("accommodationSubstitutes"));
+        }
+
+        @Test
         @DisplayName("should create the event without transport when the request omits the transport mode")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldDefaultTransportModeToNoneOnCreate() throws Exception {
@@ -835,6 +885,84 @@ class EventControllerTest {
                     .andExpect(jsonPath("$.type").value("/errors/substitutes-without-capacity"));
             patchBus("{\"busCapacity\":null,\"busSubstitutes\":3}").andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.type").value("/errors/substitutes-without-capacity"));
+        }
+
+        private void givenEventWithAccommodation(Capacity capacity) {
+            defaultExistingEvent = EventTestDataBuilder.anEvent()
+                    .withName("Existing Event")
+                    .withDate(LocalDate.of(2026, 5, 1))
+                    .withOrganizer("OOB")
+                    .withSharedAccommodationEnabled(true)
+                    .withAccommodationCapacity(capacity)
+                    .build();
+            when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
+        }
+
+        private void verifyUpdatedAccommodation(Capacity expected) {
+            verify(eventManagementService).updateEvent(any(), argThat((Event.UpdateEvent cmd) ->
+                    expected.equals(cmd.accommodationCapacity())));
+        }
+
+        @Test
+        @DisplayName("should set accommodation capacity and substitutes on update")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldSetAccommodationCapacityOnUpdate() throws Exception {
+            givenEventWithAccommodation(Capacity.unlimited());
+
+            patchBus("{\"accommodationCapacity\":20,\"accommodationSubstitutes\":3}")
+                    .andExpect(status().isNoContent());
+
+            verifyUpdatedAccommodation(Capacity.limited(20, Substitutes.limited(3)));
+        }
+
+        @Test
+        @DisplayName("should keep accommodation capacity when the request does not mention it")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldKeepAccommodationCapacityWhenAbsent() throws Exception {
+            Capacity capacity = Capacity.limited(20, Substitutes.limited(3));
+            givenEventWithAccommodation(capacity);
+
+            patchBus("{\"sharedAccommodationEnabled\":false}").andExpect(status().isNoContent());
+
+            verifyUpdatedAccommodation(capacity);
+        }
+
+        @Test
+        @DisplayName("should clear accommodation capacity and its substitutes when capacity is null")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldClearAccommodationCapacity() throws Exception {
+            givenEventWithAccommodation(Capacity.limited(20, Substitutes.limited(3)));
+
+            patchBus("{\"accommodationCapacity\":null}").andExpect(status().isNoContent());
+
+            verifyUpdatedAccommodation(Capacity.unlimited());
+        }
+
+        @Test
+        @DisplayName("should make accommodation substitutes unlimited when substitutes are null")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldClearAccommodationSubstitutes() throws Exception {
+            givenEventWithAccommodation(Capacity.limited(20, Substitutes.limited(3)));
+
+            patchBus("{\"accommodationSubstitutes\":null}").andExpect(status().isNoContent());
+
+            verifyUpdatedAccommodation(Capacity.limited(20, Substitutes.unlimited()));
+        }
+
+        @Test
+        @DisplayName("should reject invalid accommodation values and substitutes without capacity on update")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRejectInvalidAccommodationValuesOnUpdate() throws Exception {
+            givenEventWithAccommodation(Capacity.unlimited());
+
+            patchBus("{\"accommodationCapacity\":0}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.accommodationCapacity").exists());
+            patchBus("{\"accommodationCapacity\":1.5}").andExpect(status().isBadRequest());
+            patchBus("{\"accommodationSubstitutes\":-1}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.accommodationSubstitutes").exists());
+            patchBus("{\"accommodationSubstitutes\":3}").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/substitutes-without-capacity"))
+                    .andExpect(jsonPath("$.field").value("accommodationSubstitutes"));
         }
 
         @Test
@@ -1670,6 +1798,32 @@ class EventControllerTest {
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(jsonPath("$.busCapacity").value(15))
                     .andExpect(jsonPath("$.busSubstitutes").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event detail echoes accommodation capacity and substitutes")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldEchoAccommodationCapacityOnEventDetail() throws Exception {
+            Event event = EventTestDataBuilder.anEvent().withSharedAccommodationEnabled(true)
+                    .withAccommodationCapacity(Capacity.limited(20, Substitutes.limited(3))).build();
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accommodationCapacity").value(20))
+                    .andExpect(jsonPath("$.accommodationSubstitutes").value(3));
+        }
+
+        @Test
+        @DisplayName("event detail omits accommodation capacity and substitutes when the capacity is unlimited")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldOmitAccommodationCapacityWhenUnlimited() throws Exception {
+            Event event = EventTestDataBuilder.anEvent().withSharedAccommodationEnabled(true).build();
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(jsonPath("$.accommodationCapacity").doesNotExist())
+                    .andExpect(jsonPath("$.accommodationSubstitutes").doesNotExist());
         }
 
         @Test

@@ -237,7 +237,7 @@ class EventTransportControllerTest {
                     null, new java.util.LinkedHashSet<>(), null, com.klabis.events.domain.RegistrationDeadlines.none(),
                     com.klabis.events.domain.EventStatus.ACTIVE, null, List.of(), null, null,
                     TransportOffer.of(TransportMode.CARPOOL),
-                    false, com.klabis.events.domain.SiPolicy.defaultPolicy(), null,
+                    com.klabis.events.domain.AccommodationOffer.none(), com.klabis.events.domain.SiPolicy.defaultPolicy(), null,
                     new java.util.ArrayList<>(List.of(
                             EventRegistration.reconstruct(UUID.randomUUID(), T0,
                                     com.klabis.events.domain.EventRegistrationCreateEventRegistrationBuilder.builder()

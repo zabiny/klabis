@@ -27,6 +27,7 @@ import {wantsAccommodation} from '../../utils/accommodationChoice';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
+import {EventAccommodationCapacityFields} from '../../components/events/EventAccommodationCapacityFields.tsx';
 import {EventBusCapacityFields} from '../../components/events/EventBusCapacityFields.tsx';
 import {EventSiPolicyFields} from '../../components/events/EventSiPolicyFields.tsx';
 import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
@@ -465,6 +466,12 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 {ri('sharedAccommodationEnabled')}
                             </DetailRow>
                         )}
+                        {isEditing && helpers && (
+                            <EventAccommodationCapacityFields
+                                renderInput={helpers.renderInput}
+                                hasField={(name) => enrichedFieldNames.has(name)}
+                            />
+                        )}
                         {!isEditing && event.transportMode != null && (
                             <DetailRow label={labels.fields.transportMode}>
                                 {labels.enums.transportMode[event.transportMode]}
@@ -487,6 +494,20 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         {!isEditing && event.sharedAccommodationEnabled != null && (
                             <DetailRow label={labels.fields.sharedAccommodationEnabled}>
                                 {renderYesNo(event.sharedAccommodationEnabled)}
+                            </DetailRow>
+                        )}
+                        {!isEditing && event.sharedAccommodationEnabled && (
+                            <DetailRow label={labels.fields.accommodationCapacity}>
+                                {event.accommodationCapacity != null
+                                    ? labels.ui.accommodationCapacitySummary(event.accommodationCapacity)
+                                    : labels.ui.unlimited}
+                            </DetailRow>
+                        )}
+                        {!isEditing && event.sharedAccommodationEnabled && event.accommodationCapacity != null && (
+                            <DetailRow label={labels.fields.accommodationSubstitutes}>
+                                {event.accommodationSubstitutes != null
+                                    ? labels.ui.accommodationSubstitutesSummary(event.accommodationSubstitutes)
+                                    : labels.ui.unlimited}
                             </DetailRow>
                         )}
                         {isEditing && helpers && (

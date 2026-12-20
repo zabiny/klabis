@@ -48,6 +48,7 @@ class UpdateEventRequestMapper {
 
         b.transportOffer(overlayTransportOffer(request, prefilled.transportOffer()));
         overlay(request.sharedAccommodationEnabled(), b::sharedAccommodationEnabled);
+        b.accommodationCapacity(overlayAccommodationCapacity(request, prefilled.accommodationCapacity()));
 
         overlaySiPolicy(request, prefilled.siPolicy(), b);
 
@@ -73,6 +74,20 @@ class UpdateEventRequestMapper {
                 ? request.busSubstitutes().get()
                 : (places == null ? null : baseline.busCapacity().substitutesOrNull());
         return TransportOffer.of(mode, Capacity.ofNullable(places, substitutes));
+    }
+
+    /**
+     * Same rules as {@link #overlayTransportOffer} for the accommodation capacity: a present-null
+     * capacity clears it together with the baseline substitutes, a present-null substitutes value
+     * means unlimited substitutes.
+     */
+    private static Capacity overlayAccommodationCapacity(UpdateEventRequest request, Capacity baseline) {
+        Integer places = request.accommodationCapacity().isPresent()
+                ? request.accommodationCapacity().get() : baseline.placesOrNull();
+        Integer substitutes = request.accommodationSubstitutes().isPresent()
+                ? request.accommodationSubstitutes().get()
+                : (places == null ? null : baseline.substitutesOrNull());
+        return Capacity.ofNullable(places, substitutes, "accommodationSubstitutes");
     }
 
     /**

@@ -81,4 +81,13 @@ class CapacityTest {
                 .satisfies(e -> assertThat(((SubstitutesWithoutCapacityException) e).field())
                         .isEqualTo("busSubstitutes"));
     }
+
+    @Test
+    @DisplayName("refusal of substitutes without places names the given field")
+    void substitutesWithoutPlacesRefusedOnGivenField() {
+        assertThatThrownBy(() -> Capacity.ofNullable(null, 3, "accommodationSubstitutes"))
+                .isInstanceOf(SubstitutesWithoutCapacityException.class)
+                .satisfies(e -> assertThat(((SubstitutesWithoutCapacityException) e).field())
+                        .isEqualTo("accommodationSubstitutes"));
+    }
 }

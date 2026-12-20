@@ -26,9 +26,16 @@ public sealed interface Capacity {
      * Absent substitutes of a limited capacity are unlimited; substitutes without places are refused.
      */
     static Capacity ofNullable(@Nullable Integer places, @Nullable Integer substitutes) {
+        return ofNullable(places, substitutes, "busSubstitutes");
+    }
+
+    /**
+     * Like {@link #ofNullable(Integer, Integer)}, naming the request field the refusal is reported against.
+     */
+    static Capacity ofNullable(@Nullable Integer places, @Nullable Integer substitutes, String substitutesField) {
         if (places == null) {
             if (substitutes != null) {
-                throw new SubstitutesWithoutCapacityException();
+                throw new SubstitutesWithoutCapacityException(substitutesField);
             }
             return UNLIMITED;
         }

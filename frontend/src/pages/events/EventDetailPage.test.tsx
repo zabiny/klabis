@@ -1469,6 +1469,67 @@ describe('EventDetailPage', () => {
         });
     });
 
+    describe('accommodation capacity', () => {
+        it('shows capacity and substitutes when accommodation is offered', () => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedAccommodationEnabled: true, accommodationCapacity: 12, accommodationSubstitutes: 2,
+            })));
+
+            expect(screen.getByText('Kapacita ubytování')).toBeInTheDocument();
+            expect(screen.getByText('12 lůžek')).toBeInTheDocument();
+            expect(screen.getByText('Počet náhradníků na ubytování')).toBeInTheDocument();
+            expect(screen.getByText('2 náhradníci')).toBeInTheDocument();
+        });
+
+        it('shows unlimited capacity without substitutes row when capacity is absent', () => {
+            renderPage(createMockPageData(mockEventDetailData({sharedAccommodationEnabled: true})));
+
+            expect(screen.getByText('Kapacita ubytování')).toBeInTheDocument();
+            expect(screen.queryByText('Počet náhradníků na ubytování')).not.toBeInTheDocument();
+        });
+
+        it('hides capacity when accommodation is not offered', () => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedAccommodationEnabled: false, accommodationCapacity: 12,
+            })));
+
+            expect(screen.queryByText('Kapacita ubytování')).not.toBeInTheDocument();
+        });
+
+        const editTemplate = (enabled: boolean) => mockHalFormsTemplate({
+            method: 'PUT',
+            target: '/api/events/1',
+            title: 'Upravit závod',
+            properties: [
+                {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
+                {name: 'sharedAccommodationEnabled', type: 'Boolean', value: String(enabled)},
+                {name: 'accommodationCapacity', type: 'number'},
+                {name: 'accommodationSubstitutes', type: 'number'},
+            ],
+        });
+
+        it('offers capacity inputs in edit mode when accommodation is offered', () => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedAccommodationEnabled: true, _templates: {updateEvent: editTemplate(true)},
+            })));
+
+            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
+
+            expect(screen.getByText('Kapacita ubytování')).toBeInTheDocument();
+            expect(screen.getByText('Počet náhradníků na ubytování')).toBeInTheDocument();
+        });
+
+        it('hides capacity inputs in edit mode when accommodation is not offered', () => {
+            renderPage(createMockPageData(mockEventDetailData({
+                sharedAccommodationEnabled: false, _templates: {updateEvent: editTemplate(false)},
+            })));
+
+            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
+
+            expect(screen.queryByText('Kapacita ubytování')).not.toBeInTheDocument();
+        });
+    });
+
     describe('SI policy', () => {
         it.each([
             ['REQUIRED', 'Povinný'],

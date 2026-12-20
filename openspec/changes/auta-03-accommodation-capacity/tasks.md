@@ -10,10 +10,10 @@ Builds on `auta-01-transport-modes-bus` and `auta-02-carpooling` (both must be i
 
 ## 2. Accommodation capacity and substitutes on an event
 
-- [ ] 2.1 Domain: `Capacity` in `AccommodationOffer`, kept while the offer is off, substitutes only with a capacity, changeable in DRAFT/ACTIVE only; verify with `EventTest` for every scenario of "Accommodation Capacity And Substitutes On An Event"
-- [ ] 2.2 Persistence: `accommodation_capacity`, `accommodation_substitutes` in `V001` and memento; verify with `EventJdbcRepositoryTest` round-trip including absent values
-- [ ] 2.3 API spec: `accommodationCapacity`, `accommodationSubstitutes` on `EventDto`, `CreateEventRequest`, `UpdateEventRequest` (`x-klabis-nullable`); Czech validation messages; verify with `EventControllerTest` for set, clear and invalid input
-- [ ] 2.4 Frontend: capacity and substitutes inputs shown only when "Nabídnout společné ubytování" is ticked (create form and inline edit), values on the event detail; verify with Vitest tests of the conditional fields
+- [x] 2.1 Domain: `Capacity` in `AccommodationOffer`, kept while the offer is off, substitutes only with a capacity, changeable in DRAFT/ACTIVE only; verify with `EventTest` for every scenario of "Accommodation Capacity And Substitutes On An Event"
+- [x] 2.2 Persistence: `accommodation_capacity`, `accommodation_substitutes` in `V001` and memento; verify with `EventJdbcRepositoryTest` round-trip including absent values
+- [x] 2.3 API spec: `accommodationCapacity`, `accommodationSubstitutes` on `EventDto`, `CreateEventRequest`, `UpdateEventRequest` (`x-klabis-nullable`); Czech validation messages; verify with `EventControllerTest` for set, clear and invalid input
+- [x] 2.4 Frontend: capacity and substitutes inputs shown only when "Nabídnout společné ubytování" is ticked (create form and inline edit), values on the event detail; verify with Vitest tests of the conditional fields
 
 ## 3. Bed status
 

@@ -2861,6 +2861,20 @@ components:
         sharedAccommodationEnabled:
           type: boolean
           description: Whether the event offers shared accommodation members can opt into at registration.
+        accommodationCapacity:
+          type: integer
+          format: int32
+          minimum: 1
+          description: |
+            Number of shared accommodation beds; absent means no limit. Kept, but not applied, while
+            sharedAccommodationEnabled is off.
+        accommodationSubstitutes:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Number of accommodation substitutes (0 = none); absent with an accommodationCapacity means
+            unlimited substitutes. Never present without accommodationCapacity.
         siUsage:
           type: string
           enum: [NOT_USED, OPTIONAL, REQUIRED]
@@ -3017,6 +3031,18 @@ components:
           type: boolean
           default: false
           description: Offer shared accommodation for this event. Defaults to false when omitted.
+        accommodationCapacity:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Number of shared accommodation beds; absent means no limit.
+        accommodationSubstitutes:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Number of accommodation substitutes (0 = none); absent with an accommodationCapacity means
+            unlimited substitutes. Refused without accommodationCapacity.
         siUsage:
           type: string
           enum: [NOT_USED, OPTIONAL, REQUIRED]
@@ -3148,6 +3174,20 @@ components:
           description: |
             Offer shared accommodation. Absent leaves the current setting; a value replaces it.
             Turning it off is always allowed and retains any member choices already made.
+        accommodationCapacity:
+          type: [integer, 'null']
+          format: int32
+          minimum: 1
+          description: |
+            Number of shared accommodation beds. Absent leaves the current value; null clears it (no
+            limit) and drops the substitutes. Turning the offer off does not touch it.
+        accommodationSubstitutes:
+          type: [integer, 'null']
+          format: int32
+          minimum: 0
+          description: |
+            Number of accommodation substitutes (0 = none). Absent leaves the current value; null means
+            unlimited substitutes. A value is refused when the resulting capacity is unlimited.
         siUsage:
           type: [string, 'null']
           enum: [NOT_USED, OPTIONAL, REQUIRED, null]
