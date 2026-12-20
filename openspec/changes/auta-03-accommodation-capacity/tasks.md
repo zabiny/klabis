@@ -17,9 +17,9 @@ Builds on `auta-01-transport-modes-bus` and `auta-02-carpooling` (both must be i
 
 ## 3. Bed status
 
-- [ ] 3.1 Domain: `AccommodationOffer.allocate(registrations)` using `CapacityAllocation` (excused skipped, unlimited capacity gives everybody `PLACE`); remove `Event.sharedAccommodationCount()`; verify with `EventTest` for every scenario of "Bed Status Of Members Who Want Shared Accommodation"
-- [ ] 3.2 API spec: `accommodationStatus` (`AllocationStatus`) on `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto`; `accommodationHint` (`ServiceHintDto`) for a new registration or one without a request; verify with `EventRegistrationControllerTest` for each status, the prospective values and absence without capacity
-- [ ] 3.3 Frontend: `AllocationStatus` worded for accommodation next to the accommodation choice on the registration detail, in the registrations list and in "Správa přihlášek"; remaining beds / substitute / no-capacity text under the tick box in the registration and edit dialogs; verify with Vitest tests of these components
+- [x] 3.1 Domain: `AccommodationOffer.allocate(registrations)` using `CapacityAllocation` (excused skipped, unlimited capacity gives everybody `PLACE`); remove `Event.sharedAccommodationCount()`; verify with `EventTest` for every scenario of "Bed Status Of Members Who Want Shared Accommodation"
+- [x] 3.2 API spec: `accommodationStatus` (`AllocationStatus`) on `RegistrationDto`, `RegistrationSummaryDto`, `RegistrationManagementRegistrationDto`; `accommodationHint` (`ServiceHintDto`) for a new registration or one without a request; verify with `EventRegistrationControllerTest` for each status, the prospective values and absence without capacity
+- [x] 3.3 Frontend: `AllocationStatus` worded for accommodation next to the accommodation choice on the registration detail, in the registrations list and in "Správa přihlášek"; remaining beds / substitute / no-capacity text under the tick box in the registration and edit dialogs; verify with Vitest tests of these components
 
 ## 4. Count summary and accommodation list
 

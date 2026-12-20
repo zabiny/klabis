@@ -1334,11 +1334,11 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
     }
 
     /**
-     * Number of registered members who asked to use shared accommodation. See
-     * {@link #sharedTransportCount()} for the gating note.
+     * Bed status of every member who asked for shared accommodation, derived from the registrations and the
+     * accommodation capacity. Empty while the offer is off.
      */
-    public long sharedAccommodationCount() {
-        return registrations.stream().filter(EventRegistration::wantsSharedAccommodation).count();
+    public CapacityAllocation accommodationAllocation() {
+        return accommodation.allocate(registrations);
     }
 
     /**

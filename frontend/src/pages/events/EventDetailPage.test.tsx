@@ -942,6 +942,21 @@ describe('EventDetailPage', () => {
                 expect(rowFor('Dvořák')?.textContent).not.toContain('náhradník');
             });
 
+            it('shows bed status next to Ano in the accommodation column and none when absent', () => {
+                renderPageWithRegistrationRows(
+                    [
+                        buildRegistrationRow('member-1', {lastName: 'Nováková', accommodationChoice: 'WANTS_ACCOMMODATION', accommodationStatus: 'SUBSTITUTE'}),
+                        buildRegistrationRow('member-2', {lastName: 'Dvořák', accommodationChoice: 'WANTS_ACCOMMODATION'}),
+                    ],
+                    {transportMode: 'NONE', sharedAccommodationEnabled: true},
+                );
+
+                const rowFor = (lastName: string) =>
+                    screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
+                expect(rowFor('Nováková')?.textContent).toContain('náhradník');
+                expect(rowFor('Dvořák')?.textContent).not.toContain('náhradník');
+            });
+
             it('shows the transport status, the driver and "nabízí auto" in a mode with cars', () => {
                 renderPageWithRegistrationRows(
                     [

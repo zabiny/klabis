@@ -223,6 +223,21 @@ public class EventTestDataBuilder {
                 false, null, false);
     }
 
+    public static EventRegistration aRegistrationRequestingAccommodation(MemberId memberId, Instant requestedAt) {
+        return aRegistrationRequestingAccommodation(memberId, requestedAt, null);
+    }
+
+    public static EventRegistration aRegistrationRequestingAccommodation(MemberId memberId, Instant requestedAt,
+                                                                         com.klabis.events.domain.Excuse excuse) {
+        return EventRegistration.reconstruct(UUID.randomUUID(), requestedAt,
+                EventRegistrationCreateEventRegistrationBuilder.builder()
+                        .memberId(memberId)
+                        .siCardNumber(SiCardNumber.of("123456"))
+                        .wantsSharedAccommodation(true)
+                        .build(),
+                null, false, excuse, false);
+    }
+
     public static EventRegistration aRegistrationRequestingTransport(MemberId memberId, Instant requestedAt) {
         return aRegistrationRequestingTransport(memberId, requestedAt, null);
     }

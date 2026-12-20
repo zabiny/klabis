@@ -3,7 +3,7 @@ import {type LucideIcon, Calendar, Check, FileText, Hourglass, MapPin, Pencil, U
 import {describeError, getDialogTitleLabel, getFieldLabel, labels} from '../../localization';
 import {renderYesNo} from '../../utils/formatters';
 import {TransportChoiceValue} from './TransportChoiceValue';
-import {accommodationChoiceLabel} from '../../utils/accommodationChoice';
+import {accommodationChoiceLabel, accommodationStatusLabel, wantsAccommodation} from '../../utils/accommodationChoice';
 import {Alert, Badge, Button, DetailRow, Modal, Skeleton} from '../UI';
 import {type RegistrationDialogData, type RegistrationDialogMode, useRegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import {ApiError} from '../../api/apiError';
@@ -60,6 +60,7 @@ export const EventRegistrationDialog = ({
     const {options: categoryOptions, isLoading: categoryOptionsLoading} = useHalFormOptions(categoryProp?.options);
     const showCategoryField = categoryProp !== undefined && (categoryOptionsLoading || categoryOptions.length > 0);
     const transportHint = prefillData?.transportHint;
+    const accommodationHint = prefillData?.accommodationHint;
     const {options: transportOptions} = useHalFormOptions(transportProp?.options, transportProp);
     const showTransportCheckbox = transportProp !== undefined && transportModeOffersTransport(eventContext?.transportMode);
     const showAccommodationCheckbox = accommodationProp !== undefined && eventContext?.sharedAccommodationEnabled === true;
@@ -214,7 +215,12 @@ export const EventRegistrationDialog = ({
                             {transportHint && <TransportHint hint={transportHint} mode={eventContext?.transportMode}/>}
                         </div>
                     )}
-                    {showAccommodationCheckbox && helpers.renderField('accommodationChoice')}
+                    {showAccommodationCheckbox && (
+                        <div>
+                            {helpers.renderField('accommodationChoice')}
+                            {accommodationHint && <AccommodationHint hint={accommodationHint}/>}
+                        </div>
+                    )}
                 </div>
             )}
             {hasInternalNote && helpers.renderField('internalNote')}
@@ -362,7 +368,12 @@ function ReadOnlyRegistration({registration, memberName, eventContext, onClose, 
                     /></DetailRow>
                 )}
                 {registration.accommodationChoice != null && (
-                    <DetailRow label={getFieldLabel('accommodationChoice')}>{accommodationChoiceLabel(registration.accommodationChoice as string)}</DetailRow>
+                    <DetailRow label={getFieldLabel('accommodationChoice')}>
+                        {accommodationChoiceLabel(registration.accommodationChoice as string)}
+                        {wantsAccommodation(registration.accommodationChoice as string) && accommodationStatusLabel(registration.accommodationStatus as string | undefined) && (
+                            <> (<span data-testid="accommodation-status">{accommodationStatusLabel(registration.accommodationStatus as string | undefined)}</span>)</>
+                        )}
+                    </DetailRow>
                 )}
                 {hasText(registration.internalNote) && (
                     <DetailRow label={getFieldLabel('internalNote')}>{String(registration.internalNote)}</DetailRow>
@@ -395,6 +406,15 @@ function TransportHint({hint, mode}: {hint: NonNullable<RegistrationDialogData['
             {carText && <p>{carText}</p>}
         </div>
     );
+}
+
+function AccommodationHint({hint}: {hint: NonNullable<RegistrationDialogData['prefillData']>['accommodationHint']}) {
+    if (!hint?.status) return null;
+    const hints = labels.events.registrationModal.accommodationHint;
+    const text = hint.status === 'PLACE'
+        ? (hint.freePlaces === undefined ? undefined : hints.PLACE(hint.freePlaces))
+        : hints[hint.status];
+    return text ? <p data-testid="accommodation-hint" className="mt-1 text-sm text-text-secondary">{text}</p> : null;
 }
 
 function MissingInOrisNotice() {

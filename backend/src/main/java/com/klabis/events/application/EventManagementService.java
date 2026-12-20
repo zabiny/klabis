@@ -169,7 +169,7 @@ public class EventManagementService implements EventManagementPort {
         }
         return new EventDetail.SharedServicesSummary(
                 event.getTransportOffer().offersTransport() ? transportSummary(event) : null,
-                event.isSharedAccommodationEnabled() ? (int) event.sharedAccommodationCount() : null);
+                event.isSharedAccommodationEnabled() ? event.accommodationAllocation().placesTaken() : null);
     }
 
     private static EventDetail.ServiceSummary transportSummary(Event event) {

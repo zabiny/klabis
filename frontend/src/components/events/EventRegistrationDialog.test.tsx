@@ -319,6 +319,41 @@ describe('EventRegistrationDialog', () => {
         });
     });
 
+    describe('accommodation bed hint', () => {
+        it.each([
+            [{freePlaces: 3, status: 'PLACE'}, 'Zbývá 3 lůžka'],
+            [{freePlaces: 1, status: 'PLACE'}, 'Zbývá 1 lůžko'],
+            [{freePlaces: 12, status: 'PLACE'}, 'Zbývá 12 lůžek'],
+            [{freePlaces: 0, status: 'SUBSTITUTE'}, 'Kapacita je plná, budete náhradník'],
+            [{freePlaces: 0, status: 'NONE'}, 'Již není kapacita pro ubytování'],
+        ])('shows %j under the tick box and keeps it enabled', async (accommodationHint, text) => {
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData({accommodationHint})) : jsonOk(eventData()));
+            renderDialog();
+
+            await screen.findByLabelText(/SI čip/);
+            expect(screen.getByTestId('accommodation-hint')).toHaveTextContent(text);
+            expect(screen.getByRole('checkbox', {name: labels.fields.accommodationChoice})).toBeEnabled();
+        });
+
+        it('shows the hint in the edit dialog', async () => {
+            mockRoutes((url) => url === EDIT_URL
+                ? jsonOk(editInitialData({accommodationChoice: 'NONE', accommodationHint: {freePlaces: 2, status: 'PLACE'}}))
+                : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await screen.findByLabelText(/SI čip/);
+            expect(screen.getByTestId('accommodation-hint')).toHaveTextContent('Zbývá 2 lůžka');
+        });
+
+        it('shows no hint when accommodationHint is absent', async () => {
+            mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData()));
+            renderDialog();
+
+            await screen.findByLabelText(/SI čip/);
+            expect(screen.queryByTestId('accommodation-hint')).not.toBeInTheDocument();
+        });
+    });
+
     it('hides only the shared-service checkbox whose offer is disabled', async () => {
         mockRoutes((url) => url === PREFILL_URL ? jsonOk(prefillData()) : jsonOk(eventData({
             sharedAccommodationEnabled: false,
@@ -1261,6 +1296,29 @@ describe('EventRegistrationDialog', () => {
             expect(screen.queryByRole('button', {name: labels.events.registrationModal.confirmEdit})).not.toBeInTheDocument();
             expect(screen.queryByText(labels.events.registrationModal.noRegistrationAffordance)).not.toBeInTheDocument();
         };
+
+        it.each([
+            ['PLACE', 'má místo'],
+            ['SUBSTITUTE', 'náhradník'],
+            ['NONE', 'již není kapacita pro ubytování'],
+        ])('shows bed status %s next to the accommodation choice', async (accommodationStatus, text) => {
+            mockRoutes((url) => url === EDIT_URL
+                ? jsonOk(readOnlyData({accommodationChoice: 'WANTS_ACCOMMODATION', accommodationStatus}))
+                : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            expect(await screen.findByTestId('accommodation-status')).toHaveTextContent(text);
+        });
+
+        it('shows no bed status when the registration has none', async () => {
+            mockRoutes((url) => url === EDIT_URL
+                ? jsonOk(readOnlyData({accommodationChoice: 'WANTS_ACCOMMODATION'}))
+                : jsonOk(eventData()));
+            renderDialog({registration: {href: EDIT_URL}});
+
+            await screen.findByTestId('event-registration-detail');
+            expect(screen.queryByTestId('accommodation-status')).not.toBeInTheDocument();
+        });
 
         it('shows the registration without inputs for an event coordinator (no register / edit template)', async () => {
             mockRoutes((url) => url === EDIT_URL ? jsonOk(readOnlyData()) : jsonOk(eventData()));

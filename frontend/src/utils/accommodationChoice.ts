@@ -10,3 +10,8 @@ type AccommodationChoiceKey = keyof typeof labels.enums.accommodationChoice;
 
 export const accommodationChoiceLabel = (choice: string | null | undefined): string | undefined =>
     choice ? labels.enums.accommodationChoice[choice as AccommodationChoiceKey] : undefined;
+
+type AccommodationAllocationStatus = keyof typeof labels.enums.accommodationAllocationStatus;
+
+export const accommodationStatusLabel = (status: string | null | undefined): string | undefined =>
+    status ? labels.enums.accommodationAllocationStatus[status as AccommodationAllocationStatus] : undefined;

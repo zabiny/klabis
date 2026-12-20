@@ -2,6 +2,7 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.users.UserId;
 import com.klabis.events.domain.Car;
+import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.ServiceHint;
 import com.klabis.events.domain.TransportMode;
@@ -22,7 +23,7 @@ import java.util.Optional;
 class RegistrationDtoMapper {
 
     static RegistrationSummaryDto toDto(EventRegistration registration, Map<MemberId, MemberDto> memberIndex, Members members, Event event,
-                                           TransportSeating seating) {
+                                           TransportSeating seating, CapacityAllocation beds) {
         MemberDto member = memberIndex.get(registration.memberId());
         if (member == null) {
             member = members.findById(registration.memberId())
@@ -40,6 +41,7 @@ class RegistrationDtoMapper {
                 .transportStatus(transportStatus(registration, seating))
                 .offeredCarSeats(offeredCarSeats(registration, seating))
                 .accommodationChoice(accommodationChoice(registration, event))
+                .accommodationStatus(accommodationStatus(registration, beds))
                 .eventId(event.getId().value())
                 .registeredMemberId(registration.memberId().uuid())
                 .build();
@@ -102,6 +104,25 @@ class RegistrationDtoMapper {
         return registration.wantsSharedAccommodation() ? AccommodationChoice.WANTS_ACCOMMODATION : AccommodationChoice.NONE;
     }
 
+    static AllocationStatus accommodationStatus(EventRegistration registration, CapacityAllocation beds) {
+        if (!beds.capacity().isLimited()) {
+            return null;
+        }
+        return beds.statusOf(registration.id()).map(status -> AllocationStatus.valueOf(status.name())).orElse(null);
+    }
+
+    static ServiceHintDto accommodationHint(@Nullable EventRegistration registration, CapacityAllocation beds) {
+        if (registration != null && (registration.isExcused() || registration.accommodationRequest().isPresent())) {
+            return null;
+        }
+        return beds.prospectiveHint()
+                .map(hint -> ServiceHintDtoBuilder.builder()
+                        .freePlaces(hint.freePlaces())
+                        .status(AllocationStatus.valueOf(hint.status().name()))
+                        .build())
+                .orElse(null);
+    }
+
     static EventCategoryDto toCategoryDto(EventRegistration registration, Event event) {
         return event.findCategory(registration.categoryId())
                 .map(category -> EventCategoryDtoBuilder.builder()
@@ -116,8 +137,9 @@ class RegistrationDtoMapper {
         List<MemberId> memberIds = registrations.stream().map(EventRegistration::memberId).toList();
         Map<MemberId, MemberDto> memberIndex = members.findByIds(memberIds);
         TransportSeating seating = event.transportSeating();
+        CapacityAllocation beds = event.accommodationAllocation();
         return registrations.stream()
-                .map(r -> toDto(r, memberIndex, members, event, seating))
+                .map(r -> toDto(r, memberIndex, members, event, seating, beds))
                 .toList();
     }
 }

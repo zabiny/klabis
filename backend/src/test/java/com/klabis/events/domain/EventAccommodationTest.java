@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EventAccommodationTest {
 
     static final String REGISTERED = "2026-06-01T10:00:00Z";
+    private static final Instant REGISTERED_AT = Instant.parse(REGISTERED);
     private static final Instant LATER = Instant.parse("2026-06-02T10:00:00Z");
     private static final Instant EVEN_LATER = Instant.parse("2026-06-03T10:00:00Z");
     private static final LocalDate EVENT_DATE = LocalDate.of(2026, 7, 1);
@@ -376,6 +377,149 @@ class EventAccommodationTest {
                     .categoryOrisId("101").build());
 
             assertThat(registration(event).accommodationRequest()).isEmpty();
+        }
+    }
+
+    @Nested
+    @FixedApplicationClock(REGISTERED)
+    @DisplayName("bed status")
+    class BedStatus {
+
+        private final Capacity twoWithOne = Capacity.limited(2, Substitutes.limited(1));
+
+        private Event eventWith(Capacity capacity) {
+            Event event = activeEvent();
+            event.update(EventUpdateEventBuilder.builder(Event.UpdateEvent.from(event))
+                    .accommodationCapacity(capacity).build());
+            return event;
+        }
+
+        private MemberId registerAt(Event event, Instant at, boolean wantsAccommodation) {
+            setNow(at);
+            MemberId member = new MemberId(UUID.randomUUID());
+            event.registerMember(member, EventRegisterCommandBuilder.builder()
+                    .siCardNumber("123456").wantsSharedAccommodation(wantsAccommodation).build());
+            return member;
+        }
+
+        private AllocationStatus statusOf(Event event, MemberId member) {
+            return event.accommodationAllocation().statusOf(event.findRegistration(member).orElseThrow().id())
+                    .orElseThrow();
+        }
+
+        @Test
+        @DisplayName("gives beds, then substitute positions, then nothing in the order members asked")
+        void orderedByRequestTime() {
+            Event event = eventWith(twoWithOne);
+            MemberId first = registerAt(event, REGISTERED_AT, true);
+            MemberId second = registerAt(event, LATER, true);
+            MemberId third = registerAt(event, EVEN_LATER, true);
+            MemberId fourth = registerAt(event, EVEN_LATER.plusSeconds(60), true);
+
+            assertThat(statusOf(event, first)).isEqualTo(AllocationStatus.PLACE);
+            assertThat(statusOf(event, second)).isEqualTo(AllocationStatus.PLACE);
+            assertThat(statusOf(event, third)).isEqualTo(AllocationStatus.SUBSTITUTE);
+            assertThat(statusOf(event, fourth)).isEqualTo(AllocationStatus.NONE);
+            assertThat(event.accommodationAllocation().placesTaken()).isEqualTo(2);
+            assertThat(event.accommodationAllocation().substitutesWaiting()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("is not given to members who did not ask for accommodation")
+        void absentWithoutRequest() {
+            Event event = eventWith(twoWithOne);
+            MemberId member = registerAt(event, REGISTERED_AT, false);
+
+            assertThat(event.accommodationAllocation().statusOf(event.findRegistration(member).orElseThrow().id()))
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("skips excused members and promotes the next one")
+        void excusedSkipped() {
+            Event event = eventWith(Capacity.limited(1, Substitutes.none()));
+            MemberId first = registerAt(event, REGISTERED_AT, true);
+            MemberId second = registerAt(event, LATER, true);
+
+            event.excuseRegistration(first, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            assertThat(statusOf(event, second)).isEqualTo(AllocationStatus.PLACE);
+            assertThat(event.accommodationAllocation().statusOf(event.findRegistration(first).orElseThrow().id()))
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("puts a member whose excuse was withdrawn at the end")
+        void withdrawnExcuseGoesLast() {
+            Event event = eventWith(twoWithOne);
+            MemberId a = registerAt(event, REGISTERED_AT, true);
+            MemberId b = registerAt(event, LATER, true);
+            MemberId c = registerAt(event, EVEN_LATER, true);
+            event.excuseRegistration(a, ExcuseReason.of("Nemoc"), AFTER_DEADLINE);
+
+            setNow(EVEN_LATER.plusSeconds(60));
+            event.withdrawExcuse(a, AFTER_DEADLINE);
+
+            assertThat(statusOf(event, b)).isEqualTo(AllocationStatus.PLACE);
+            assertThat(statusOf(event, c)).isEqualTo(AllocationStatus.PLACE);
+            assertThat(statusOf(event, a)).isEqualTo(AllocationStatus.SUBSTITUTE);
+        }
+
+        @Test
+        @DisplayName("gives everybody a bed without a capacity")
+        void unlimitedGivesBeds() {
+            Event event = eventWith(Capacity.unlimited());
+            MemberId first = registerAt(event, REGISTERED_AT, true);
+            MemberId second = registerAt(event, LATER, true);
+
+            assertThat(statusOf(event, first)).isEqualTo(AllocationStatus.PLACE);
+            assertThat(statusOf(event, second)).isEqualTo(AllocationStatus.PLACE);
+            assertThat(event.accommodationAllocation().placesTaken()).isEqualTo(2);
+            assertThat(event.accommodationAllocation().capacity().isLimited()).isFalse();
+        }
+
+        @Test
+        @DisplayName("is hidden while the offer is off and returns when it is on again")
+        void hiddenWhileOfferOff() {
+            Event event = eventWith(twoWithOne);
+            MemberId member = registerAt(event, REGISTERED_AT, true);
+
+            setOffer(event, false);
+            assertThat(event.accommodationAllocation().statusOf(event.findRegistration(member).orElseThrow().id()))
+                    .isEmpty();
+            assertThat(event.accommodationAllocation().placesTaken()).isZero();
+
+            setOffer(event, true);
+            assertThat(statusOf(event, member)).isEqualTo(AllocationStatus.PLACE);
+        }
+
+        @Test
+        @DisplayName("has a prospective hint with free beds and the status a new request would get")
+        void prospectiveHint() {
+            Event event = eventWith(twoWithOne);
+            registerAt(event, REGISTERED_AT, true);
+
+            assertThat(event.accommodationAllocation().prospectiveHint())
+                    .contains(new ServiceHint(1, AllocationStatus.PLACE));
+
+            registerAt(event, LATER, true);
+            assertThat(event.accommodationAllocation().prospectiveHint())
+                    .contains(new ServiceHint(0, AllocationStatus.SUBSTITUTE));
+
+            registerAt(event, EVEN_LATER, true);
+            assertThat(event.accommodationAllocation().prospectiveHint())
+                    .contains(new ServiceHint(0, AllocationStatus.NONE));
+        }
+
+        @Test
+        @DisplayName("has no prospective hint without a capacity or while the offer is off")
+        void noHintWithoutCapacity() {
+            Event unlimited = eventWith(Capacity.unlimited());
+            assertThat(unlimited.accommodationAllocation().prospectiveHint()).isEmpty();
+
+            Event hidden = eventWith(twoWithOne);
+            setOffer(hidden, false);
+            assertThat(hidden.accommodationAllocation().prospectiveHint()).isEmpty();
         }
     }
 }

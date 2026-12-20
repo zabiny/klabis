@@ -2693,14 +2693,14 @@ components:
       type: string
       enum: [PLACE, SUBSTITUTE, NONE]
       description: |
-        Position of a member's request for a shared service (transport, later accommodation) in the order of
+        Position of a member's request for a shared service (transport, accommodation) in the order of
         requests against the capacity: PLACE (has a place), SUBSTITUTE (waits within the substitutes) or NONE
         (no capacity left).
 
     ServiceHintDto:
       type: object
       description: |
-        What a member would get by asking for a shared service (transport, later accommodation) now, as if the
+        What a member would get by asking for a shared service (transport, accommodation) now, as if the
         request were appended at the end of the order. The places and the status are present only while the
         service has a limited capacity; carFreeSeats only in the transport modes with cars.
       properties:
@@ -3595,6 +3595,13 @@ components:
           description: Seats offered in the member's own car; present on the registration of a driver.
         accommodationChoice:
           $ref: '#/components/schemas/AccommodationChoice'
+        accommodationStatus:
+          allOf:
+            - $ref: '#/components/schemas/AllocationStatus'
+          description: |
+            Bed status of the member's accommodation request: PLACE (has a bed), SUBSTITUTE or NONE (no
+            capacity left). Present only when the event offers accommodation with a limited capacity, and the
+            registration has an accommodation request that is not excused.
         internalNote:
           type: string
         orisNote:
@@ -3664,6 +3671,13 @@ components:
           description: |
             Member's shared-accommodation choice. Present only when the event offers shared
             accommodation.
+        accommodationStatus:
+          allOf:
+            - $ref: '#/components/schemas/AllocationStatus'
+          description: |
+            Bed status of the member's accommodation request: PLACE (has a bed), SUBSTITUTE or NONE (no
+            capacity left). Present only when the event offers accommodation with a limited capacity, and the
+            registration has an accommodation request that is not excused.
         # Kept off the wire (@JsonIgnore) but present in the generated Java: the @TargetId source the
         # authorization evaluator needs to evaluate registrationTime over the event.
         eventId:
@@ -3760,6 +3774,21 @@ components:
           description: |
             Member's shared-accommodation choice. Present only when the event offers shared
             accommodation.
+        accommodationStatus:
+          allOf:
+            - $ref: '#/components/schemas/AllocationStatus'
+          description: |
+            Bed status of the member's accommodation request: PLACE (has a bed), SUBSTITUTE or NONE (no
+            capacity left). Present only when the event offers accommodation with a limited capacity, and the
+            registration has an accommodation request that is not excused.
+        accommodationHint:
+          allOf:
+            - $ref: '#/components/schemas/ServiceHintDto'
+          description: |
+            What asking for accommodation now would give the member (free beds and prospective status), as if
+            the request were appended at the end of the order. Present for a new registration and for an
+            existing, not excused registration without an accommodation request, only when the event offers
+            accommodation with a limited capacity.
 
     # The _embedded key comes from @Relation(collectionRelation = "accommodationList") on the payload
     # record, not from the schema name — see "A payload schema's name is wire contract" in the

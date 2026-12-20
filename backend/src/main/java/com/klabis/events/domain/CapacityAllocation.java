@@ -20,7 +20,7 @@ import java.util.UUID;
  * capacity gives everybody a place.
  */
 @ValueObject
-final class CapacityAllocation {
+public final class CapacityAllocation {
 
     /**
      * One request to allocate. The registration id and time are needed to order requests made at the same time.
@@ -90,11 +90,11 @@ final class CapacityAllocation {
         };
     }
 
-    Capacity capacity() {
+    public Capacity capacity() {
         return capacity == null ? Capacity.unlimited() : capacity;
     }
 
-    Optional<AllocationStatus> statusOf(UUID registrationId) {
+    public Optional<AllocationStatus> statusOf(UUID registrationId) {
         return Optional.ofNullable(statuses.get(registrationId));
     }
 
@@ -102,7 +102,7 @@ final class CapacityAllocation {
      * What a member would get by asking now, as if the request were appended at the end of the order.
      * Empty when there is nothing to tell: an empty allocation or an unlimited capacity.
      */
-    Optional<ServiceHint> prospectiveHint() {
+    public Optional<ServiceHint> prospectiveHint() {
         if (!(capacity instanceof Capacity.Limited limited)) {
             return Optional.empty();
         }
@@ -113,15 +113,15 @@ final class CapacityAllocation {
     /**
      * Registration ids in the order of allocation.
      */
-    List<UUID> order() {
+    public List<UUID> order() {
         return List.copyOf(statuses.keySet());
     }
 
-    int placesTaken() {
+    public int placesTaken() {
         return count(AllocationStatus.PLACE);
     }
 
-    int substitutesWaiting() {
+    public int substitutesWaiting() {
         return count(AllocationStatus.SUBSTITUTE);
     }
 

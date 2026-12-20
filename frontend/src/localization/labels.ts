@@ -926,6 +926,11 @@ export const labels = {
             NONE: 'Nechci využít',
             WANTS_ACCOMMODATION: 'Chci využít společné ubytování',
         },
+        accommodationAllocationStatus: {
+            PLACE: 'má místo',
+            SUBSTITUTE: 'náhradník',
+            NONE: 'již není kapacita pro ubytování',
+        },
         transportAllocationStatus: {
             PLACE: 'má místo',
             SUBSTITUTE: 'náhradník',
@@ -1367,6 +1372,11 @@ export const labels = {
                 NONE: 'již není kapacita pro dopravu',
                 carFreeSeats: (freeSeats: number) =>
                     `V autech ${czechPlural(freeSeats, 'je volné', 'jsou volná', 'je volných')} ${freeSeats} ${czechPlural(freeSeats, 'místo', 'místa', 'míst')}. Auto si vyberete na záložce Doprava po přihlášení.`,
+            },
+            accommodationHint: {
+                PLACE: (freePlaces: number) => `Zbývá ${freePlaces} ${czechPlural(freePlaces, 'lůžko', 'lůžka', 'lůžek')}`,
+                SUBSTITUTE: 'Kapacita je plná, budete náhradník',
+                NONE: 'Již není kapacita pro ubytování',
             },
             offeredCarSeatsRequired: 'Auto musí nabízet alespoň 1 místo',
             offeredCarReadOnly: 'Nabízí auto',
