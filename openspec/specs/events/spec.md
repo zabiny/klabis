@@ -1674,6 +1674,18 @@ On the detail page of an ACTIVE event, for each offer that is turned on (any tra
 - **WHEN** the event coordinator opens the event detail page
 - **THEN** the page shows the line "Doprava: 0 z 0 míst"
 
+#### Scenario: Excused members are not counted in the accommodation line
+
+- **GIVEN** an ACTIVE event with the shared accommodation offer on where one of the members who asked for accommodation is excused
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the excused member is not counted in the accommodation line
+
+#### Scenario: Accommodation line shows capacity and substitutes
+
+- **GIVEN** an ACTIVE event with the shared accommodation offer on, an accommodation capacity of 20, 20 members with a bed and 3 members waiting as substitutes
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the page shows the line "Společné ubytování: 20 z 20 míst, 3 náhradníci"
+
 ### Requirement: SI Policy Of An Event
 
 A manager or event coordinator SHALL be able to set, per event, how the event uses SI cards: "Nepoužívá se", "Volitelný" or "Povinný", and whether participants may rent an SI card from the organiser. When creating an event in Klabis, the manager MUST choose the SI usage in the event form; the rental option is unticked by default. An event imported from ORIS requires an SI card and allows rental. The policy is not synchronised with ORIS. The policy can be changed while the event is DRAFT or ACTIVE, even when members are already registered; SI card numbers already recorded on registrations are kept.
@@ -1936,3 +1948,49 @@ The "Kombinovaná" transport mode SHALL include the club bus, so the optional bu
 - **GIVEN** an event in the "Kombinovaná" mode with capacity 15 and 3 substitutes
 - **WHEN** a manager changes the mode to "Sdílená" and later to "Kombinovaná"
 - **THEN** the event again has capacity 15 and 3 substitutes
+
+### Requirement: Accommodation Capacity And Substitutes On An Event
+
+For an event with the shared accommodation offer on, a manager or event coordinator SHALL be able to set an optional accommodation capacity (number of beds) and an optional number of substitutes under the same rules as the bus capacity: whole numbers, capacity at least 1, substitutes at least 0 and only with a capacity, empty means no limit, changeable while DRAFT or ACTIVE, and kept, only hidden, while the offer is off.
+
+#### Scenario: Manager sets accommodation capacity and substitutes
+
+- **WHEN** a manager creates an event, ticks "Nabídnout společné ubytování", enters capacity 20 and 3 substitutes
+- **THEN** the event is created with 20 beds and 3 substitutes
+
+#### Scenario: Capacity and substitutes are left empty
+
+- **WHEN** a manager turns on the accommodation offer and leaves capacity and substitutes empty
+- **THEN** the event has no limit on the number of members who can use the shared accommodation
+
+#### Scenario: Capacity fields are hidden without the accommodation offer
+
+- **WHEN** a manager or coordinator edits an event with the shared accommodation offer off
+- **THEN** the form shows no accommodation capacity and no substitutes field
+
+#### Scenario: Capacity is kept while the offer is off
+
+- **GIVEN** an event with the accommodation offer on, capacity 20 and 3 substitutes
+- **WHEN** a manager turns the offer off and later on again
+- **THEN** the event again has capacity 20 and 3 substitutes
+
+#### Scenario: Coordinator lowers accommodation capacity of an active event
+
+- **GIVEN** an ACTIVE event with accommodation capacity 12 and 3 substitutes where 12 members have a bed
+- **WHEN** the event coordinator lowers the capacity to 10
+- **THEN** the 10 members who asked first keep their bed and the other 2 are "náhradník"
+
+#### Scenario: Invalid accommodation capacity is rejected
+
+- **WHEN** a manager enters accommodation capacity 0, a negative number or a fractional number
+- **THEN** the form shows an error that capacity must be a whole number of at least 1
+
+#### Scenario: Accommodation substitutes without a capacity are rejected
+
+- **WHEN** a manager enters 3 accommodation substitutes and leaves the capacity empty
+- **THEN** the form shows an error that substitutes can only be set together with a capacity
+
+#### Scenario: Accommodation capacity cannot be changed on a finished or cancelled event
+
+- **WHEN** a user attempts to change the accommodation capacity or substitutes of a FINISHED or CANCELLED event
+- **THEN** the system shows an error that the event can no longer be modified

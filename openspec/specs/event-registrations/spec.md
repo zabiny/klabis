@@ -145,7 +145,7 @@ The system SHALL display the list of members registered for an event. Each regis
 
 The registration timestamp SHALL be visible only to the event coordinator (the member assigned as the event's coordinator) and to users with the EVENTS:REGISTER_MEMBER authority. Other members do not see the registration timestamp column.
 
-When the event offers transport (any mode except "Bez dopravy"), each registration additionally shows the member's transport choice; in the "Sdílená" and "Kombinovaná" modes "Ano" comes with the transport status, and a driver shows "nabízí auto". When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
+When the event offers transport (any mode except "Bez dopravy"), each registration additionally shows the member's transport choice; in the "Sdílená" and "Kombinovaná" modes it shows the transport status instead (see "Transport Status In Modes With Cars"), or "nabízí auto" for a driver. When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation, with the bed status when the event has a limited accommodation capacity. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
 
 The list SHALL be sorted by registration time ascending by default (first-come-first-served order). Users SHALL be able to sort the list by first name, last name, and category by clicking the corresponding column headers. The event coordinator and users with EVENTS:REGISTER_MEMBER authority SHALL additionally be able to sort by registration time.
 
@@ -214,9 +214,15 @@ The list SHALL be sorted by registration time ascending by default (first-come-f
 - **WHEN** an authenticated club member without EVENTS:REGISTER_MEMBER authority who is not the coordinator views the registration list
 - **THEN** the member sees for every registration whether that member asked for shared accommodation
 
+#### Scenario: Registration list shows the bed status
+
+- **GIVEN** an event with accommodation capacity 1 and 1 substitute where member A has a bed and member B is "náhradník"
+- **WHEN** an authenticated club member views the registration list
+- **THEN** A's accommodation shows "Ano" with "má místo" and B's "Ano" with "náhradník"
+
 ### Requirement: Generate Accommodation List for Event Registrations
 
-The event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL be able to generate an accommodation list for an event that has the shared accommodation offer turned on. The list contains, for every member registered for the event who asked to use shared accommodation, the member's first name, last name, identity card number, identity card validity date, date of birth, and full address. Members who are registered but did not ask for shared accommodation are not on the list.
+The event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL be able to generate an accommodation list for an event that has the shared accommodation offer turned on. The list contains, for every member registered for the event who asked to use shared accommodation, the member's first name, last name, identity card number, identity card validity date, date of birth, and full address. Members who are registered but did not ask for shared accommodation are not on the list. When the event has an accommodation capacity, the list contains the members who have a bed, followed by a separate section "Náhradníci" with the substitutes in their order; members who see "již není kapacita pro ubytování" are not listed, and the CSV marks which listed members are substitutes.
 
 The "Seznam pro ubytování" action SHALL be offered only when the event has the shared accommodation offer turned on. When the offer is off, the action is not exposed in the event detail page and any direct attempt to open the accommodation list, including the CSV download, is rejected.
 
@@ -299,6 +305,14 @@ Members without EVENTS:REGISTER_MEMBER authority who are not the event coordinat
 - **WHEN** the member opens the event detail page
 - **THEN** the "Seznam pro ubytování" action is NOT displayed
 - **AND** direct attempts to load the accommodation list, including the CSV download, return an authorization error
+
+#### Scenario: Accommodation list separates substitutes
+
+- **GIVEN** an event with accommodation capacity 2 and 1 substitute where A and B have a bed, C is "náhradník" and D sees "již není kapacita pro ubytování"
+- **WHEN** the coordinator opens the accommodation list
+- **THEN** the list shows A and B
+- **AND** a section "Náhradníci" lists C
+- **AND** D is not listed
 
 ### Requirement: View Own Registration
 
@@ -1866,3 +1880,169 @@ In the "Sdílená" and "Kombinovaná" modes the transport status (`event-carpool
 - **GIVEN** an event in the "Kombinovaná" mode without a bus capacity where member A rides the bus, member B sits in the car of driver Petr Novák, member C drives a car and member D does not want transport
 - **WHEN** an authenticated club member views the registration list
 - **THEN** A's row shows "Ano" with "autobus", B's row "Ano" with "auto: Petr Novák", C's row "nabízí auto" and D's row "Ne"
+
+### Requirement: Bed Status Of Members Who Want Shared Accommodation
+
+With a limited accommodation capacity, every registered, not excused member who asked for shared accommodation SHALL have one bed status under the same rules as the seat status of shared transport: ordered by the time they asked (earliest first), "má místo" within the capacity, "náhradník" within the substitutes, "již není kapacita pro ubytování" beyond both; recalculated on every change, a withdrawn excuse putting the member at the end; informative only. Without a capacity everyone has a bed.
+
+#### Scenario: Members get beds in the order they asked for accommodation
+
+- **GIVEN** an ACTIVE event with accommodation capacity 10 and 3 substitutes
+- **WHEN** 15 members ask for accommodation one after another
+- **THEN** the first 10 have a bed, the next 3 are "náhradník" and the last 2 see "již není kapacita pro ubytování"
+
+#### Scenario: Registering is not blocked when accommodation is full
+
+- **GIVEN** an event whose accommodation capacity and substitutes are used up
+- **WHEN** another member registers and ticks "Chci využít společné ubytování"
+- **THEN** the registration is created with the accommodation choice
+- **AND** the member sees "již není kapacita pro ubytování"
+
+#### Scenario: Withdrawn excuse puts the member at the end
+
+- **GIVEN** members A, B and C asked for accommodation in this order, capacity is 2 with 1 substitute, A is excused, so B and C have a bed
+- **WHEN** A's excuse is withdrawn
+- **THEN** B and C keep their bed and A is "náhradník"
+
+#### Scenario: Event without accommodation capacity
+
+- **GIVEN** an event with the shared accommodation offer on and no capacity
+- **WHEN** members ask for accommodation
+- **THEN** every member has a bed and no bed status is shown
+
+### Requirement: Bed Status Is Shown Wherever The Accommodation Choice Is Shown
+
+With a limited accommodation capacity, the bed status SHALL be shown to everyone who sees a member's accommodation choice: in the registration form before submitting, on the registration detail and in the registrations list, including the "Správa přihlášek" table. In the registration form the member sees what the status would be if they ask for accommodation now.
+
+#### Scenario: Registration form shows free beds
+
+- **GIVEN** an ACTIVE event with accommodation capacity 20 where 17 beds are taken
+- **WHEN** a member opens the registration form
+- **THEN** the form tells the member that 3 beds remain
+
+#### Scenario: Registration form announces substitute position
+
+- **GIVEN** an ACTIVE event with accommodation capacity 20 and 2 substitutes where all beds are taken
+- **WHEN** a member opens the registration form
+- **THEN** the form tells the member that the capacity is full and ticking accommodation makes them "náhradník"
+
+#### Scenario: Registration form announces no accommodation capacity
+
+- **GIVEN** an ACTIVE event whose accommodation capacity and substitutes are used up
+- **WHEN** a member opens the registration form
+- **THEN** the form shows "již není kapacita pro ubytování"
+- **AND** the accommodation choice is still offered
+
+#### Scenario: Member sees own bed status on the registration detail
+
+- **GIVEN** a member registered with accommodation who is "náhradník"
+- **WHEN** the member opens their registration
+- **THEN** the detail shows "náhradník" next to the accommodation choice
+
+### Requirement: Coordinator Is Notified When A Capacity Is Reached
+
+For an ACTIVE event, the coordinators SHALL receive a notification "Naplněná kapacita akce" each time a limit changes from not reached to reached, whatever caused it. Reached means: all beds taken; all bus seats taken in the "Společná" mode; more members want transport than all seats (bus plus cars) in the "Sdílená" and "Kombinovaná" modes, once there is at least one seat. Substitutes do not count. An unlimited capacity or a hidden offer is never reached.
+
+#### Scenario: Coordinator is notified when the last bed is taken
+
+- **GIVEN** an ACTIVE event coordinated by member K with accommodation capacity 20 and 19 beds taken
+- **WHEN** another member asks for accommodation
+- **THEN** K receives the notification "byl dosažen limit ubytování" for the event
+- **AND** the notification names the event and opens its detail
+
+#### Scenario: Coordinator is notified when the last bus seat is taken
+
+- **GIVEN** an ACTIVE event in the "Společná" mode with capacity 15 and 14 seats taken
+- **WHEN** another member asks for transport
+- **THEN** the coordinators receive the notification "byl dosažen limit dopravy" for the event
+
+#### Scenario: Transport limit in a mode with cars
+
+- **GIVEN** an ACTIVE event in the "Kombinovaná" mode with bus capacity 10 and one car offering 3 seats, and 13 members who want transport
+- **WHEN** another member asks for transport
+- **THEN** the coordinators receive the notification "byl dosažen limit dopravy"
+
+#### Scenario: No notification before any car is offered
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode without cars
+- **WHEN** members ask for transport
+- **THEN** no notification is sent
+
+#### Scenario: No notification while seats remain in cars
+
+- **GIVEN** an ACTIVE event in the "Kombinovaná" mode with bus capacity 10, all bus seats taken and a car with a free seat
+- **WHEN** another member asks for transport
+- **THEN** no notification is sent
+
+#### Scenario: Notification is sent again after the capacity fills up again
+
+- **GIVEN** the coordinators were notified that the accommodation limit was reached and afterwards a member with a bed unregistered
+- **WHEN** another member takes the free bed
+- **THEN** the coordinators receive the notification again
+
+#### Scenario: Lowering the capacity reaches the limit
+
+- **GIVEN** an ACTIVE event with accommodation capacity 20 and 18 beds taken
+- **WHEN** the coordinator lowers the capacity to 18
+- **THEN** the coordinators receive the notification "byl dosažen limit ubytování"
+
+#### Scenario: Turning the offer back on while full
+
+- **GIVEN** an event whose accommodation offer was turned off while all 20 beds were taken
+- **WHEN** a manager turns the accommodation offer back on
+- **THEN** the coordinators receive the notification "byl dosažen limit ubytování"
+
+#### Scenario: Switching the transport mode back while the bus is full
+
+- **GIVEN** an event whose mode was switched from "Společná" to "Bez dopravy" while all 15 bus seats were taken
+- **WHEN** a manager switches the mode back to "Společná"
+- **THEN** the coordinators receive the notification "byl dosažen limit dopravy"
+
+#### Scenario: No notification while the offer is off
+
+- **GIVEN** an event with the accommodation offer turned off and accommodation capacity 20
+- **WHEN** members' accommodation choices would fill all 20 beds
+- **THEN** no capacity notification is sent
+
+#### Scenario: Synchronisation with ORIS takes the last bed
+
+- **GIVEN** an ACTIVE event with accommodation capacity 20 and 19 beds taken
+- **WHEN** a synchronisation with ORIS registers a member who asked for accommodation
+- **THEN** the coordinators receive the notification "byl dosažen limit ubytování"
+
+#### Scenario: Coordinator who caused it is notified too
+
+- **GIVEN** coordinator K of an event with accommodation capacity 20 and 19 beds taken
+- **WHEN** K registers with accommodation and takes the last bed
+- **THEN** K receives the notification
+
+#### Scenario: No notification without a capacity
+
+- **GIVEN** an event without accommodation capacity
+- **WHEN** members ask for accommodation
+- **THEN** no capacity notification is sent
+
+#### Scenario: No notification for a non-active event
+
+- **GIVEN** a DRAFT event with accommodation capacity 20
+- **WHEN** a change makes all 20 beds taken
+- **THEN** no capacity notification is sent
+
+#### Scenario: Event without a coordinator
+
+- **GIVEN** an ACTIVE event without coordinators
+- **WHEN** the accommodation limit is reached
+- **THEN** nobody is notified
+
+#### Scenario: Only coordinators are notified
+
+- **GIVEN** an event coordinated by member K
+- **WHEN** the accommodation limit is reached
+- **THEN** only K receives the notification
+- **AND** the members who asked for accommodation receive no notification about it
+
+#### Scenario: Coordinator who is a minor
+
+- **GIVEN** an event coordinated by a minor with a legal guardian
+- **WHEN** the accommodation limit is reached
+- **THEN** the notification appears in the feed of the minor and of the guardian, as for any notification about a minor
