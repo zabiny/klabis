@@ -234,6 +234,14 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/registration-deadline-passed': () => 'Termín přihlášek na tuto akci již vypršel.',
     '/errors/registration-closed-after-event-date': () => 'Přihlášky na akci jsou uzavřeny, protože akce již proběhla.',
     '/errors/excuse-event-not-active': () => 'Omluvit se lze jen z aktivní akce.',
+    '/errors/carpool-event-not-active': () => 'Auta lze nabízet a upravovat jen u aktivní akce.',
+    '/errors/carpool-closed-event-started': () => 'Od dne konání akce již nelze auta nabízet ani měnit.',
+    '/errors/carpool-mode-without-cars': () => 'Tato akce nepoužívá dopravu auty.',
+    '/errors/carpool-driver-excused': () => 'Omluvený člen nemůže nabízet auto.',
+    '/errors/carpool-already-driver': () => 'Auto již nabízíte, můžete ho jen upravit nebo zrušit.',
+    '/errors/car-seats-below-passengers': ({passengers}) =>
+        `Počet míst nesmí být menší než počet spolujezdců${typeof passengers === 'number' ? ` (${passengers})` : ''}.`,
+    '/errors/car-not-found': () => 'Auto nebylo nalezeno, možná již bylo zrušeno.',
     '/errors/excuse-before-registration-deadline': () => 'Před koncem termínu přihlášek se nelze omluvit, odhlaste se z akce.',
     '/errors/excuse-after-event-date': () => 'Po dni konání akce se již nelze omluvit.',
     '/errors/presence-event-not-active': () => 'Prezenci lze zapisovat jen u aktivní nebo ukončené akce.',
@@ -515,6 +523,9 @@ export const labels = {
         resetTime: 'Reset',
         cancelEvent: 'Zrušit akci',
         unregisterFromEvent: 'Odhlásit se z akce',
+        offerCar: 'Nabídnout auto',
+        updateCar: 'Upravit auto',
+        cancelCar: 'Zrušit auto',
         discoverOrisRegistrations: 'Načíst přihlášky z ORIS',
         editRegistration: 'Upravit přihlášku',
         showRegistrationDetail: 'Detail',
@@ -705,6 +716,7 @@ export const labels = {
     },
 
     fields: {
+        seats: 'Počet míst (bez řidiče)',
         tags: 'Štítky',
         tagIds: 'Štítky',
         legalGuardians: 'Zákonní zástupci',
@@ -1257,6 +1269,11 @@ export const labels = {
             detail: 'Detail akce',
             transport: 'Doprava',
             noMembers: 'Zatím nikdo nechce využít dopravu.',
+            cars: 'Auta',
+            noCars: 'Zatím nikdo nenabídl auto.',
+            driver: 'Řidič',
+            carSeats: (seats: number, free: number) => `${free} z ${seats} volných míst`,
+            noPassengers: 'Zatím žádní spolujezdci.',
             seats: (count: number, capacity: number | undefined) =>
                 capacity === undefined
                     ? `Zájemců o dopravu: ${count}`

@@ -17,10 +17,10 @@ Builds on `auta-01-transport-modes-bus` (must be implemented first). Each group 
 
 ## 3. Offering and managing a car
 
-- [ ] 3.1 Domain: `Car`, `CarId`, `CarSeats` in `EventTransport` — offer (`allowsCars()`, ACTIVE, today before the event date via `ApplicationClock`, offerer not excused, one car per driver, seats ≥ 1, the driver's own transport request removed also after the registration deadline), change seats (never below passengers) and note, cancel (clears `carId` of its passengers); verify with `EventTest` for every scenario of "Offering A Car From The Transport Tab", "Driver Manages Their Car" and "Cars And Seating Can Be Changed Until The Day Before The Event"
-- [ ] 3.2 Persistence: `events.event_cars` in `V001` and memento; verify with `EventJdbcRepositoryTest` round-trip of cars
-- [ ] 3.3 API spec: `cars` in `EventTransportDto` (`driver` link to `/api/users/{userId}`, seats, free seats, note, passengers' `member` links), templates `offerCar`, `updateCar`, `cancelCar` with the D3 rules (driver, coordinator, registrations manager); seat totals include cars; verify with controller tests for each operation, each template's presence/absence per actor and the error for seats below passengers
-- [ ] 3.4 Frontend: cars on the "Doprava" tab (driver and passenger names resolved from their links), "Nabídnout auto" dialog, edit and cancel actions from the templates; verify with Vitest tests of the tab actions
+- [x] 3.1 Domain: `Car`, `CarId`, `CarSeats` in `EventTransport` — offer (`allowsCars()`, ACTIVE, today before the event date via `ApplicationClock`, offerer not excused, one car per driver, seats ≥ 1, the driver's own transport request removed also after the registration deadline), change seats (never below passengers) and note, cancel (clears `carId` of its passengers); verify with `EventTest` for every scenario of "Offering A Car From The Transport Tab", "Driver Manages Their Car" and "Cars And Seating Can Be Changed Until The Day Before The Event"
+- [x] 3.2 Persistence: `events.event_cars` in `V001` and memento; verify with `EventJdbcRepositoryTest` round-trip of cars
+- [x] 3.3 API spec: `cars` in `EventTransportDto` (`driver` link to `/api/users/{userId}`, seats, free seats, note, passengers' `member` links), templates `offerCar`, `updateCar`, `cancelCar` with the D3 rules (driver, coordinator, registrations manager); seat totals include cars; verify with controller tests for each operation, each template's presence/absence per actor and the error for seats below passengers
+- [x] 3.4 Frontend: cars on the "Doprava" tab (driver and passenger names resolved from their links), "Nabídnout auto" dialog, edit and cancel actions from the templates; verify with Vitest tests of the tab actions
 
 ## 4. Seating passengers
 

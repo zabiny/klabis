@@ -140,6 +140,9 @@ class EventMemento implements Persistable<UUID> {
     @MappedCollection(idColumn = "event_id")
     private Set<EventRegistrationMemento> registrations = new HashSet<>();
 
+    @MappedCollection(idColumn = "event_id")
+    private Set<EventCarMemento> cars = new HashSet<>();
+
     // Audit fields
     @CreatedDate
     @Column("created_at")
@@ -188,6 +191,8 @@ class EventMemento implements Persistable<UUID> {
 
         copyBasicEventInfo(event, memento);
         copyRegistrations(event, memento);
+        memento.cars = event.getCars().stream().map(EventCarMemento::from)
+                .collect(java.util.stream.Collectors.toSet());
         copyAuditMetadata(event, memento);
 
         // Store reference for domain events
@@ -319,6 +324,7 @@ class EventMemento implements Persistable<UUID> {
                 SiPolicy.of(SiUsage.valueOf(this.siUsage), this.siRentalAllowed),
                 this.memberInfo,
                 registrations.stream().map(EventRegistrationMemento::toEventRegistration).toList(),
+                cars.stream().map(EventCarMemento::toCar).toList(),
                 new AuditMetadata(
                         this.createdAt,
                         this.createdBy,

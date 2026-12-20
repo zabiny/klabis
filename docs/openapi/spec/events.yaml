@@ -1239,6 +1239,8 @@ paths:
       security:
         - KlabisAuth: [EVENTS]
       # No x-klabis-authority: same audience as listRegistrations.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
       parameters:
         - $ref: '#/components/parameters/RegEventIdParam'
       responses:
@@ -1254,6 +1256,117 @@ paths:
             event:
               operation: getEvent
               description: The event this overview belongs to
+          x-hal-templates:
+            offerCar:
+              operation: offerCar
+              description: |
+                Present in the modes with cars while the cars can be changed (ACTIVE event, before the event
+                date), for a user who is not excused and drives no car yet
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+  /api/events/{eventId}/cars:
+    post:
+      operationId: offerCar
+      tags: [EventTransport]
+      summary: Offer a car
+      description: |
+        The caller offers one car of their own for the event: seats offered (the driver not included) and an
+        optional note. Allowed in the modes with cars for every user who is not excused, a non-member legal
+        guardian included, on an ACTIVE event up to and including the day before the event date. A registered
+        caller stops wanting transport and leaves any car they sat in.
+      security:
+        - KlabisAuth: [EVENTS]
+      # No x-klabis-authority: any authenticated user may offer a car; the domain refuses an excused member.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+      requestBody:
+        required: true
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferCarRequest'
+      responses:
+        '204':
+          description: Car offered
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+  /api/events/{eventId}/cars/{carId}:
+    patch:
+      operationId: updateCar
+      tags: [EventTransport]
+      summary: Change seats and note of a car
+      description: |
+        Changes the number of seats offered and the note of a car (an absent note removes it). The seats cannot
+        go below the passengers already seated. Allowed for the driver, the event coordinator
+        (EVENTS:MANAGE_REGISTRATIONS over the event) and the registrations manager (EVENTS:REGISTER_MEMBER over all
+        members), while the cars can be changed.
+      security:
+        - KlabisAuth: [EVENTS]
+      # Not guarded declaratively: the driver of the car has no authority; the application answers 403 itself.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+        - $ref: '#/components/parameters/CarIdParam'
+      requestBody:
+        required: true
+        x-codegen-request-body-name: request
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCarRequest'
+      responses:
+        '204':
+          description: Car changed
+          content:
+            application/prs.hal-forms+json: {}
+        '400':
+          $ref: './_shared/responses.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+    delete:
+      operationId: cancelCar
+      tags: [EventTransport]
+      summary: Cancel a car
+      description: |
+        Cancels a car; its passengers are unseated and keep wanting transport. Allowed as "updateCar" is. This
+        is the way to remove the car of a driver who is not registered.
+      security:
+        - KlabisAuth: [EVENTS]
+      # Not guarded declaratively, see updateCar.
+      x-spring-provide-args:
+        - '@com.klabis.common.users.ActingUser com.klabis.members.CurrentUserData currentUser'
+      parameters:
+        - $ref: '#/components/parameters/RegEventIdParam'
+        - $ref: '#/components/parameters/CarIdParam'
+      responses:
+        '204':
+          description: Car cancelled
+          content:
+            application/prs.hal-forms+json: {}
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -2395,6 +2508,15 @@ components:
       name: id
       in: path
       description: Discipline UUID
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    CarIdParam:
+      name: carId
+      in: path
+      description: Car UUID
       required: true
       schema:
         type: string
@@ -3551,12 +3673,31 @@ components:
     EventTransportDto:
       type: object
       description: |
-        Transport overview of an event, the representation of the derived transport seating. Cars are
-        added to it later; until then no member sits in a car.
-      required: [transportMode, members, totals]
+        Transport overview of an event, the representation of the derived transport seating: the cars of the
+        modes with cars, the members who want transport and the seat totals (cars and bus seats together).
+      required: [transportMode, cars, members, totals]
       properties:
         transportMode:
           $ref: '#/components/schemas/TransportMode'
+        cars:
+          type: array
+          description: Cars of the event; empty in the modes without cars.
+          x-hal-entity-items: true
+          x-hal-item-links:
+            driver:
+              operation: getUserSummary
+              description: The driver's name; resolve it to show the driver
+          x-hal-item-templates:
+            updateCar:
+              operation: updateCar
+              description: |
+                Present for the driver, the event coordinator and the registrations manager while the cars can
+                be changed
+            cancelCar:
+              operation: cancelCar
+              description: Present as updateCar is
+          items:
+            $ref: '#/components/schemas/EventTransportCarDto'
         members:
           type: array
           description: Registered, not excused members who want transport, in the order of their requests.
@@ -3569,6 +3710,79 @@ components:
             $ref: '#/components/schemas/EventTransportMemberDto'
         totals:
           $ref: '#/components/schemas/SharedServiceSummaryDto'
+
+    EventTransportCarDto:
+      type: object
+      required: [id, seats, freeSeats, passengers]
+      properties:
+        id:
+          type: string
+          format: uuid
+        seats:
+          type: integer
+          format: int32
+          description: Seats offered, the driver not included.
+        freeSeats:
+          type: integer
+          format: int32
+          description: Seats offered minus passengers seated.
+        note:
+          type: string
+          description: Remark of the driver, e.g. departure time and place; absent without one.
+        passengers:
+          type: array
+          description: Members seated in the car, in the order of their requests.
+          x-hal-entity-items: true
+          x-hal-item-links:
+            member:
+              operation: getUserSummary
+              description: The passenger's name; resolve it to show the passenger
+          items:
+            $ref: '#/components/schemas/EventTransportPassengerDto'
+        # Needed only by the item postprocessor to build the driver link (never on the wire).
+        driverId:
+          type: string
+          format: uuid
+          x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
+
+    EventTransportPassengerDto:
+      type: object
+      properties:
+        # Needed only by the item postprocessor to build the member link (never on the wire).
+        memberId:
+          type: string
+          format: uuid
+          x-field-extra-annotation: com.fasterxml.jackson.annotation.JsonIgnore
+
+    OfferCarRequest:
+      type: object
+      required: [seats]
+      properties:
+        seats:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Seats offered, the driver not included.
+        note:
+          type: string
+          maxLength: 255
+          x-hal-input-type: textarea
+          description: Optional remark, e.g. departure time and place. Blank means no note.
+
+    UpdateCarRequest:
+      type: object
+      required: [seats]
+      properties:
+        seats:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Seats offered, the driver not included; not below the passengers already seated.
+        note:
+          type: string
+          maxLength: 255
+          x-hal-input-type: textarea
+          description: Optional remark. Blank or absent means no note.
 
     EventTransportMemberDto:
       type: object

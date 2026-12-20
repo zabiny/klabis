@@ -666,7 +666,7 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
 
         if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT
                 && event.getTransportOffer().mode() != com.klabis.events.domain.TransportMode.NONE) {
-            klabisLinkTo(methodOn(EventTransportApi.class).getEventTransport(eventId))
+            klabisLinkTo(methodOn(EventTransportApi.class).getEventTransport(eventId, null))
                     .ifPresent(link -> dtoModel.add(link.withRel("transport")));
         }
 

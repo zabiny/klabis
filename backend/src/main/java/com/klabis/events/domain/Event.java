@@ -361,6 +361,33 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             String memberInfo,
             List<EventRegistration> registrations,
             AuditMetadata auditMetadata) {
+        return reconstruct(id, name, eventDate, location, organizer, websiteUrl, coordinators, eventTypeId,
+                registrationDeadlines, status, cancellationReason, categories, ranking, baseEntryFee, transportOffer,
+                sharedAccommodationEnabled, siPolicy, memberInfo, registrations, List.of(), auditMetadata);
+    }
+
+    public static Event reconstruct(
+            EventId id,
+            String name,
+            LocalDate eventDate,
+            String location,
+            String organizer,
+            WebsiteUrl websiteUrl,
+            LinkedHashSet<MemberId> coordinators,
+            EventTypeId eventTypeId,
+            RegistrationDeadlines registrationDeadlines,
+            EventStatus status,
+            String cancellationReason,
+            List<EventCategory> categories,
+            EventRanking ranking,
+            Money baseEntryFee,
+            TransportOffer transportOffer,
+            boolean sharedAccommodationEnabled,
+            SiPolicy siPolicy,
+            String memberInfo,
+            List<EventRegistration> registrations,
+            List<Car> cars,
+            AuditMetadata auditMetadata) {
 
         Event event = new Event(
                 id,
@@ -384,6 +411,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 auditMetadata
         );
         event.registrations.addAll(registrations);
+        event.transport.restoreCars(cars);
         return event;
     }
 
@@ -1145,6 +1173,57 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
      */
     public List<EventRegistration> getRegistrations() {
         return Collections.unmodifiableList(registrations);
+    }
+
+    public List<Car> getCars() {
+        return transport.cars();
+    }
+
+    public Optional<Car> findCar(CarId carId) {
+        return transport.findCar(carId);
+    }
+
+    /**
+     * Cars and seating can be changed on an ACTIVE event up to and including the day before the event date,
+     * whatever the registration deadlines say.
+     */
+    public boolean isCarpoolOpen() {
+        return carpoolWindowViolation().isEmpty();
+    }
+
+    public boolean canOfferCar(UserId user) {
+        return carpoolWindowViolation().isEmpty() && transport.offerViolation(user, registrations).isEmpty();
+    }
+
+    public Car offerCar(UserId driver, CarSeats seats, @Nullable String note) {
+        assertCarpoolOpen();
+        return transport.offerCar(driver, seats, note, registrations);
+    }
+
+    public void changeCar(CarId carId, CarSeats seats, @Nullable String note) {
+        assertCarpoolOpen();
+        transport.changeCar(carId, seats, note, registrations);
+    }
+
+    public void cancelCar(CarId carId) {
+        assertCarpoolOpen();
+        transport.cancelCar(carId, registrations);
+    }
+
+    private void assertCarpoolOpen() {
+        carpoolWindowViolation().ifPresent(violation -> {
+            throw violation;
+        });
+    }
+
+    private Optional<CarpoolNotAllowedException> carpoolWindowViolation() {
+        if (status != EventStatus.ACTIVE) {
+            return Optional.of(CarpoolNotAllowedException.eventNotActive());
+        }
+        if (!ApplicationClock.today().isBefore(eventDate)) {
+            return Optional.of(CarpoolNotAllowedException.eventStarted());
+        }
+        return Optional.empty();
     }
 
     /**

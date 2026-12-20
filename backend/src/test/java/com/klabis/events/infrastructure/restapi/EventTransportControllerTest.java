@@ -11,6 +11,12 @@ import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.EventTransportPort;
 import com.klabis.events.application.TransportOverview;
 import com.klabis.events.domain.Capacity;
+import com.klabis.events.domain.Car;
+import com.klabis.events.domain.CarId;
+import com.klabis.events.domain.CarSeats;
+import com.klabis.events.domain.CarNotFoundException;
+import com.klabis.events.domain.CarSeatsBelowPassengersException;
+import com.klabis.common.users.UserId;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.Substitutes;
@@ -30,6 +36,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport;
@@ -38,6 +45,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -79,15 +91,15 @@ class EventTransportControllerTest {
                         aRegistrationRequestingTransport(first, T0)));
         Event event = published ? builder.buildPublished() : builder.build();
         when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
-        when(transportPort.getTransportOverview(eventId)).thenAnswer(inv -> overviewOf(event));
+        when(transportPort.getTransportOverview(eq(eventId), any())).thenAnswer(inv -> overviewOf(event, false, Set.of()));
         return event;
     }
 
-    private static TransportOverview overviewOf(Event event) {
+    private static TransportOverview overviewOf(Event event, boolean canOffer, Set<CarId> manageable) {
         List<EventRegistration> members = event.transportSeating().registrationIds().stream()
                 .map(id -> event.getRegistrations().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow())
                 .toList();
-        return new TransportOverview(event, event.transportSeating(), members);
+        return new TransportOverview(event, event.transportSeating(), members, canOffer, manageable);
     }
 
     private ResultActions getTransport() throws Exception {
@@ -159,7 +171,7 @@ class EventTransportControllerTest {
         @DisplayName("is not found when the event has no transport or is a draft")
         @WithKlabisMockUser(authorities = {})
         void notFound() throws Exception {
-            when(transportPort.getTransportOverview(eventId)).thenThrow(new EventNotFoundException(eventId));
+            when(transportPort.getTransportOverview(eq(eventId), any())).thenThrow(new EventNotFoundException(eventId));
 
             getTransport().andExpect(status().isNotFound());
         }
@@ -209,6 +221,155 @@ class EventTransportControllerTest {
 
             getDetail().andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.transport").doesNotExist());
+        }
+    }
+
+    @Nested
+    @DisplayName("cars")
+    class CarsOnTheTab {
+
+        private static final String USER_ID = "99999999-9999-9999-9999-999999999999";
+        private final UserId driverId = new UserId(UUID.fromString("44444444-4444-4444-4444-444444444444"));
+
+        private Car stubEventWithCar(boolean canOffer, boolean manageable) {
+            Car car = new Car(CarId.newId(), driverId, new CarSeats(3), "odjezd 7:00 Hlinky");
+            Event event = Event.reconstruct(eventId, "Race", java.time.LocalDate.now().plusDays(30), "Forest", "Club",
+                    null, new java.util.LinkedHashSet<>(), null, com.klabis.events.domain.RegistrationDeadlines.none(),
+                    com.klabis.events.domain.EventStatus.ACTIVE, null, List.of(), null, null,
+                    TransportOffer.of(TransportMode.CARPOOL),
+                    false, com.klabis.events.domain.SiPolicy.defaultPolicy(), null,
+                    new java.util.ArrayList<>(List.of(
+                            EventRegistration.reconstruct(UUID.randomUUID(), T0,
+                                    com.klabis.events.domain.EventRegistrationCreateEventRegistrationBuilder.builder()
+                                            .memberId(first).siCardNumber(com.klabis.events.domain.SiCardNumber.of("123456"))
+                                            .build(),
+                                    new com.klabis.events.domain.TransportRequest(T0, car.id()), false, null, false))),
+                    List.of(car), null);
+            when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
+            when(transportPort.getTransportOverview(eq(eventId), any()))
+                    .thenAnswer(inv -> overviewOf(event, canOffer, manageable ? Set.of(car.id()) : Set.of()));
+            return car;
+        }
+
+        @Test
+        @DisplayName("shows the car with driver link, seats, free seats, note and passenger links")
+        @WithKlabisMockUser(authorities = {})
+        void showsCars() throws Exception {
+            stubEventWithCar(false, false);
+
+            getTransport()
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.cars.length()").value(1))
+                    .andExpect(jsonPath("$.cars[0].seats").value(3))
+                    .andExpect(jsonPath("$.cars[0].freeSeats").value(2))
+                    .andExpect(jsonPath("$.cars[0].note").value("odjezd 7:00 Hlinky"))
+                    .andExpect(jsonPath("$.cars[0].driverId").doesNotExist())
+                    .andExpect(jsonPath("$.cars[0]._links.driver.href").value(endsWith("/api/users/" + driverId.uuid())))
+                    .andExpect(jsonPath("$.cars[0].passengers.length()").value(1))
+                    .andExpect(jsonPath("$.cars[0].passengers[0]._links.member.href")
+                            .value(endsWith("/api/users/" + first.uuid())))
+                    .andExpect(jsonPath("$.members[0].carId").doesNotExist())
+                    .andExpect(jsonPath("$.members[0].transportStatus").value("PLACE"))
+                    .andExpect(jsonPath("$.totals.capacity").value(3))
+                    .andExpect(jsonPath("$.totals.count").value(1))
+                    .andExpect(jsonPath("$.totals.free").value(2));
+        }
+
+        @Test
+        @DisplayName("offers offerCar when the viewer may offer a car and updateCar/cancelCar on manageable cars only")
+        @WithKlabisMockUser(authorities = {})
+        void templatesFollowOverview() throws Exception {
+            Car car = stubEventWithCar(true, true);
+
+            getTransport()
+                    .andExpect(jsonPath("$._templates.offerCar.method").value("POST"))
+                    .andExpect(jsonPath("$.cars[0]._templates.updateCar.method").value("PATCH"))
+                    .andExpect(jsonPath("$.cars[0]._templates.cancelCar.method").value("DELETE"))
+                    .andExpect(jsonPath("$.cars[0]._links.self.href")
+                            .value(endsWith("/api/events/" + EVENT_ID + "/cars/" + car.id().value())));
+        }
+
+        @Test
+        @DisplayName("offers no car templates to a viewer who may do nothing with cars")
+        @WithKlabisMockUser(authorities = {})
+        void noTemplates() throws Exception {
+            stubEventWithCar(false, false);
+
+            getTransport()
+                    .andExpect(jsonPath("$._templates.offerCar").doesNotExist())
+                    .andExpect(jsonPath("$.cars[0]._templates").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("POST /cars offers a car of the caller")
+        @WithKlabisMockUser(userId = USER_ID, authorities = {})
+        void offersCar() throws Exception {
+            mockMvc.perform(post("/api/events/{eventId}/cars", EVENT_ID)
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"seats\":3,\"note\":\"odjezd 7:00\"}"))
+                    .andExpect(status().isNoContent());
+
+            verify(transportPort).offerCar(eventId, new UserId(UUID.fromString(USER_ID)), new CarSeats(3), "odjezd 7:00");
+        }
+
+        @Test
+        @DisplayName("POST /cars with fewer than one seat is a bad request")
+        @WithKlabisMockUser(userId = USER_ID, authorities = {})
+        void rejectsZeroSeats() throws Exception {
+            mockMvc.perform(post("/api/events/{eventId}/cars", EVENT_ID)
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"seats\":0}"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("PATCH /cars/{carId} changes the car")
+        @WithKlabisMockUser(userId = USER_ID, authorities = {})
+        void changesCar() throws Exception {
+            CarId carId = CarId.newId();
+
+            mockMvc.perform(patch("/api/events/{eventId}/cars/{carId}", EVENT_ID, carId.value())
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"seats\":4}"))
+                    .andExpect(status().isNoContent());
+
+            verify(transportPort).changeCar(eventId, carId, new CarSeats(4), null,
+                    new UserId(UUID.fromString(USER_ID)));
+        }
+
+        @Test
+        @DisplayName("seats below the passengers answer with the passenger count in the error")
+        @WithKlabisMockUser(userId = USER_ID, authorities = {})
+        void seatsBelowPassengers() throws Exception {
+            CarId carId = CarId.newId();
+            doThrow(new CarSeatsBelowPassengersException(3)).when(transportPort)
+                    .changeCar(any(), any(), any(), any(), any());
+
+            mockMvc.perform(patch("/api/events/{eventId}/cars/{carId}", EVENT_ID, carId.value())
+                            .contentType("application/json").accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("{\"seats\":2}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value(endsWith("/errors/car-seats-below-passengers")))
+                    .andExpect(jsonPath("$.passengers").value(3))
+                    .andExpect(jsonPath("$.field").value("seats"));
+        }
+
+        @Test
+        @DisplayName("DELETE /cars/{carId} cancels the car and an unknown car is not found")
+        @WithKlabisMockUser(userId = USER_ID, authorities = {})
+        void cancelsCar() throws Exception {
+            CarId carId = CarId.newId();
+
+            mockMvc.perform(delete("/api/events/{eventId}/cars/{carId}", EVENT_ID, carId.value())
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isNoContent());
+            verify(transportPort).cancelCar(eventId, carId, new UserId(UUID.fromString(USER_ID)));
+
+            doThrow(new CarNotFoundException(carId)).when(transportPort).cancelCar(any(), any(), any());
+            mockMvc.perform(delete("/api/events/{eventId}/cars/{carId}", EVENT_ID, carId.value())
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.type").value(endsWith("/errors/car-not-found")));
         }
     }
 }

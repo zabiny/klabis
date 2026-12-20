@@ -447,6 +447,33 @@ COMMENT ON COLUMN events.events.modified_by IS 'User who last modified the event
 COMMENT ON COLUMN events.events.version IS 'Optimistic locking version';
 
 -- ============================================================================
+-- 6d. EVENT_CARS TABLE
+-- Private cars offered for an event. A car belongs to the event, not to a registration; the driver is any user
+-- (a member or a non-member legal guardian), at most one car per driver and event.
+-- ============================================================================
+
+CREATE TABLE events.event_cars
+(
+    id             UUID PRIMARY KEY,
+    event_id       UUID         NOT NULL REFERENCES events.events (id) ON DELETE CASCADE,
+    -- No foreign key: users and members share one id and the events module does not own the users table
+    driver_user_id UUID         NOT NULL,
+    seats          INT          NOT NULL CHECK (seats >= 1),
+    note           VARCHAR(255) NULL,
+
+    CONSTRAINT uk_event_cars_event_driver UNIQUE (event_id, driver_user_id)
+);
+
+CREATE INDEX idx_event_cars_event_id ON events.event_cars (event_id);
+
+COMMENT ON TABLE events.event_cars IS 'Private cars offered for an event';
+COMMENT ON COLUMN events.event_cars.id IS 'Car identifier (UUID)';
+COMMENT ON COLUMN events.event_cars.event_id IS 'Reference to the event';
+COMMENT ON COLUMN events.event_cars.driver_user_id IS 'The user who drives the car (member or non-member legal guardian)';
+COMMENT ON COLUMN events.event_cars.seats IS 'Seats offered, the driver not included';
+COMMENT ON COLUMN events.event_cars.note IS 'Optional remark of the driver, e.g. departure time and place';
+
+-- ============================================================================
 -- 7. EVENT_REGISTRATIONS TABLE
 -- Stores member registrations for events
 -- ============================================================================

@@ -4,6 +4,7 @@ import org.jmolecules.ddd.annotation.ValueObject;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,6 +20,9 @@ public final class TransportSeating {
 
     private final CapacityAllocation bus;
     private final boolean hasBus;
+    private final List<Car> cars;
+    private final Map<UUID, CarId> seated;
+    private final List<UUID> allOrder;
 
     TransportSeating(CapacityAllocation bus) {
         this(bus, true);
@@ -29,8 +33,21 @@ public final class TransportSeating {
      * @param hasBus whether the allocation is made against the capacity of a club bus
      */
     TransportSeating(CapacityAllocation bus, boolean hasBus) {
+        this(bus, hasBus, List.of(), Map.of(), bus.order());
+    }
+
+    /**
+     * @param cars    cars shown in the current transport mode
+     * @param seated  car of every registration seated in one of them
+     * @param allOrder every member who wants transport, in the order of requests
+     */
+    TransportSeating(CapacityAllocation bus, boolean hasBus, List<Car> cars, Map<UUID, CarId> seated,
+                     List<UUID> allOrder) {
         this.bus = bus;
         this.hasBus = hasBus;
+        this.cars = cars;
+        this.seated = seated;
+        this.allOrder = allOrder;
     }
 
     static TransportSeating empty() {
@@ -41,7 +58,34 @@ public final class TransportSeating {
      * Empty for a registration that is not in the order (excused, without a transport request).
      */
     public Optional<AllocationStatus> statusOf(UUID registrationId) {
+        if (seated.containsKey(registrationId)) {
+            return Optional.of(AllocationStatus.PLACE);
+        }
         return bus.statusOf(registrationId);
+    }
+
+    /**
+     * Cars of the event while the transport mode allows them.
+     */
+    public List<Car> cars() {
+        return cars;
+    }
+
+    public Optional<CarId> carOf(UUID registrationId) {
+        return Optional.ofNullable(seated.get(registrationId));
+    }
+
+    /**
+     * Registration ids seated in the car, in the order of requests.
+     */
+    public List<UUID> passengersOf(CarId carId) {
+        return allOrder.stream().filter(id -> carId.equals(seated.get(id))).toList();
+    }
+
+    public int freeSeatsOf(CarId carId) {
+        int seats = cars.stream().filter(car -> car.id().equals(carId)).findFirst()
+                .map(car -> car.seats().value()).orElse(0);
+        return Math.max(0, seats - passengersOf(carId).size());
     }
 
     /**
@@ -89,7 +133,7 @@ public final class TransportSeating {
      * Registration ids of every member who wants transport, in the order of requests, whatever their status.
      */
     public List<UUID> registrationIds() {
-        return bus.order();
+        return allOrder;
     }
 
     public int placesTaken() {
@@ -102,9 +146,10 @@ public final class TransportSeating {
 
     public SeatTotals totals() {
         boolean unlimited = hasBus && !capacity().isLimited();
-        int seats = hasBus && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
-        int taken = placesTaken();
-        int missing = unlimited ? 0 : Math.max(0, bus.order().size() - seats);
+        int busSeats = hasBus && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
+        int seats = busSeats + cars.stream().mapToInt(car -> car.seats().value()).sum();
+        int taken = placesTaken() + seated.size();
+        int missing = unlimited ? 0 : Math.max(0, allOrder.size() - seats);
         return new SeatTotals(seats, taken, Math.max(0, seats - taken), missing, substitutesWaiting(), unlimited);
     }
 }

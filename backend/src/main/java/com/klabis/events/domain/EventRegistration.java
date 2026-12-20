@@ -174,6 +174,11 @@ public class EventRegistration {
         return withChanges(changes).withMissingInOris(false);
     }
 
+    EventRegistration withTransportRequest(@Nullable TransportRequest transportRequest) {
+        return copy(siCardNumber, categoryId, transportRequest, wantsSharedAccommodation, internalNote, orisNote,
+                wantsToRentSi, missingInOris);
+    }
+
     EventRegistration markedMissingInOris() {
         return withMissingInOris(true);
     }
