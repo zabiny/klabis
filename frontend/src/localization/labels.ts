@@ -1296,8 +1296,9 @@ export const labels = {
         offersCar: 'nabízí auto',
         missingInOris: 'V ORISu nenalezena',
         transportTab: {
-            detail: 'Detail akce',
+            registrations: 'Přihlášky',
             transport: 'Doprava',
+            accommodation: 'Ubytování',
             noMembers: 'Zatím nikdo nechce využít dopravu.',
             cars: 'Auta',
             noCars: 'Zatím nikdo nenabídl auto.',

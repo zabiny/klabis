@@ -303,42 +303,137 @@ describe('EventDetailPage', () => {
     });
 
     describe('tabs', () => {
-        const transportLink = {href: 'http://localhost:8443/api/events/1/transport'};
-        const withTransport = () => createMockPageData(mockEventDetailData({
-            _links: {self: {href: 'http://localhost:8443/api/events/1'}, transport: transportLink},
+        const base = 'http://localhost:8443/api/events/1';
+        const registrationsLink = {href: `${base}/registrations`};
+        const transportLink = {href: `${base}/transport`};
+        const accommodationLink = {href: `${base}/accommodation`};
+        const withLinks = (links: Record<string, unknown>, extra?: Partial<HalResponse>) => createMockPageData(mockEventDetailData({
+            _links: {self: {href: base}, ...links},
+            ...extra,
         }));
 
-        it('shows no tabs without the transport link', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
+        it('shows no tab bar with the registrations link only', () => {
+            renderPage(withLinks({registrations: registrationsLink}));
             expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+            expect(screen.getByRole('table')).toBeInTheDocument();
         });
 
-        it('shows both tabs with the detail selected by default', () => {
-            renderPage(withTransport());
-            expect(screen.getByRole('tab', {name: 'Detail akce', selected: true})).toBeInTheDocument();
+        it('shows the three tabs with "Přihlášky" selected by default', () => {
+            renderPage(withLinks({registrations: registrationsLink, transport: transportLink, accommodation: accommodationLink}));
+            expect(screen.getByRole('tab', {name: 'Přihlášky', selected: true})).toBeInTheDocument();
             expect(screen.getByRole('tab', {name: 'Doprava', selected: false})).toBeInTheDocument();
-            expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: 'Ubytování', selected: false})).toBeInTheDocument();
+            expect(screen.queryByRole('tab', {name: 'Detail akce'})).not.toBeInTheDocument();
+            expect(screen.getByRole('table')).toBeInTheDocument();
             expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
         });
 
-        it('switches to the transport tab and keeps it in the address', () => {
-            renderPage(withTransport());
+        it('shows no "Doprava" tab without the transport link', () => {
+            renderPage(withLinks({registrations: registrationsLink, accommodation: accommodationLink}));
+            expect(screen.getByRole('tab', {name: 'Přihlášky'})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: 'Ubytování'})).toBeInTheDocument();
+            expect(screen.queryByRole('tab', {name: 'Doprava'})).not.toBeInTheDocument();
+        });
+
+        it('keeps the overview visible when another tab is selected', () => {
+            renderPage(withLinks({registrations: registrationsLink, transport: transportLink}));
             fireEvent.click(screen.getByRole('tab', {name: 'Doprava'}));
             expect(screen.getByRole('tab', {name: 'Doprava', selected: true})).toBeInTheDocument();
             expect(screen.getByTestId('transport-tab-content')).toHaveAttribute('data-href', transportLink.href);
-            expect(screen.queryByText('Brno - Bystrc')).not.toBeInTheDocument();
+            expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
         });
 
         it('opens the transport tab from the address', () => {
-            renderPage(withTransport(), '/events/1?tab=transport');
+            renderPage(withLinks({registrations: registrationsLink, transport: transportLink}), '/events/1?tab=transport');
             expect(screen.getByRole('tab', {name: 'Doprava', selected: true})).toBeInTheDocument();
             expect(screen.getByTestId('transport-tab-content')).toBeInTheDocument();
         });
 
-        it('ignores the transport tab in the address when the link is missing', () => {
-            renderPage(createMockPageData(mockEventDetailData()), '/events/1?tab=transport');
+        it('opens the accommodation tab from the address', () => {
+            renderPage(withLinks({registrations: registrationsLink, accommodation: accommodationLink}), '/events/1?tab=accommodation');
+            expect(screen.getByRole('tab', {name: 'Ubytování', selected: true})).toBeInTheDocument();
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        });
+
+        it('falls back to "Přihlášky" when the tab in the address has no link', () => {
+            renderPage(withLinks({registrations: registrationsLink, accommodation: accommodationLink}), '/events/1?tab=transport');
+            expect(screen.getByRole('tab', {name: 'Přihlášky', selected: true})).toBeInTheDocument();
             expect(screen.queryByTestId('transport-tab-content')).not.toBeInTheDocument();
-            expect(screen.getByText('Brno - Bystrc')).toBeInTheDocument();
+        });
+
+        it('hides the tab bar during inline editing', () => {
+            const updateEvent = mockHalFormsTemplate({
+                method: 'PUT', target: '/api/events/1', title: 'Upravit závod',
+                properties: [{name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'}],
+            });
+            renderPage(withLinks({registrations: registrationsLink, transport: transportLink}, {_templates: {updateEvent}}));
+            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
+            expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+        });
+
+        describe('action placement', () => {
+            const allLinks = {
+                registrations: registrationsLink,
+                transport: transportLink,
+                accommodation: accommodationLink,
+                registrationManagement: {href: `${base}/registration-management`},
+                registeredList: {href: `${base}/registered-list`},
+                transportList: {href: `${base}/transport-list`},
+                'accommodation-list': {href: `${base}/accommodation-list`},
+                rollCall: {href: `${base}/roll-call`},
+            };
+            const orisTemplates = {
+                discoverOrisRegistrations: mockHalFormsTemplate({method: 'POST', title: 'Načíst přihlášky z ORIS'}),
+            };
+            const renderAll = (url = '/events/1') => renderPage(withLinks(allLinks, {_templates: orisTemplates}), url);
+
+            it('offers the registration actions on the "Přihlášky" tab only', () => {
+                renderAll();
+                expect(screen.getByRole('link', {name: 'Správa přihlášek'})).toHaveAttribute('href', '/events/1/registration-management');
+                expect(screen.getByRole('link', {name: 'Seznam přihlášených'})).toHaveAttribute('href', '/events/1/registered-list');
+                expect(screen.getByRole('button', {name: /Načíst přihlášky z ORIS/})).toBeInTheDocument();
+                expect(screen.queryByRole('link', {name: 'Seznam na dopravu'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('link', {name: 'Seznam pro ubytování'})).not.toBeInTheDocument();
+            });
+
+            it('offers "Seznam na dopravu" on the "Doprava" tab only', () => {
+                renderAll('/events/1?tab=transport');
+                expect(screen.getByRole('link', {name: 'Seznam na dopravu'})).toHaveAttribute('href', '/events/1/transport-list');
+                expect(screen.queryByRole('link', {name: 'Správa přihlášek'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('link', {name: 'Seznam pro ubytování'})).not.toBeInTheDocument();
+            });
+
+            it('offers "Seznam pro ubytování" on the "Ubytování" tab only', () => {
+                renderAll('/events/1?tab=accommodation');
+                expect(screen.getByRole('link', {name: 'Seznam pro ubytování'})).toHaveAttribute('href', '/events/1/accommodation-list');
+                expect(screen.queryByRole('link', {name: 'Správa přihlášek'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('link', {name: 'Seznam na dopravu'})).not.toBeInTheDocument();
+            });
+
+            it('keeps "Prezenčka" in the header on every tab', () => {
+                renderAll('/events/1?tab=transport');
+                expect(screen.getByRole('link', {name: 'Prezenčka'})).toHaveAttribute('href', '/events/1/roll-call');
+            });
+
+            it('shows the registration actions above the table when there is no tab bar', () => {
+                renderPage(withLinks({
+                    registrations: registrationsLink,
+                    registrationManagement: allLinks.registrationManagement,
+                    registeredList: allLinks.registeredList,
+                }, {_templates: orisTemplates}));
+                expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+                expect(screen.getByRole('link', {name: 'Správa přihlášek'})).toBeInTheDocument();
+                expect(screen.getByRole('link', {name: 'Seznam přihlášených'})).toBeInTheDocument();
+                expect(screen.getByRole('button', {name: /Načíst přihlášky z ORIS/})).toBeInTheDocument();
+            });
+
+            it('offers none of the moved actions without their links', () => {
+                renderPage(withLinks({registrations: registrationsLink}));
+                expect(screen.queryByRole('link', {name: 'Správa přihlášek'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('link', {name: 'Seznam přihlášených'})).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: /Načíst přihlášky z ORIS/})).not.toBeInTheDocument();
+            });
         });
     });
 
@@ -479,21 +574,6 @@ describe('EventDetailPage', () => {
             });
             renderPage(createMockPageData(data));
             expect(screen.getByRole('button', {name: /přihlásit se/i})).toBeInTheDocument();
-        });
-
-        it('shows discoverOrisRegistrations button when template exists', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                _templates: {
-                    default: mockHalFormsTemplate({method: 'POST'}),
-                    discoverOrisRegistrations: mockHalFormsTemplate({method: 'POST', title: 'Načíst přihlášky z ORIS'}),
-                },
-            })));
-            expect(screen.getByRole('button', {name: /Načíst přihlášky z ORIS/})).toBeInTheDocument();
-        });
-
-        it('hides discoverOrisRegistrations button when template is absent', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByRole('button', {name: /Načíst přihlášky z ORIS/})).not.toBeInTheDocument();
         });
 
         it('shows edit registration button instead of unregister when editRegistration template exists', () => {
@@ -908,106 +988,13 @@ describe('EventDetailPage', () => {
             const rowWithChoices = (memberId: string, lastName: string, wantsTransport: boolean | undefined, wantsAccommodation: boolean | undefined) =>
                 buildRegistrationRow(memberId, {lastName, transportChoice: wantsTransport === undefined ? undefined : wantsTransport ? 'WANTS_TRANSPORT' : 'NONE', accommodationChoice: wantsAccommodation === undefined ? undefined : wantsAccommodation ? 'WANTS_ACCOMMODATION' : 'NONE'});
 
-            it('shows both columns with Ano/Ne per registration when both offers are enabled', () => {
+            it('has no transport and no accommodation column when both offers are on', () => {
                 renderPageWithRegistrationRows(
-                    [
-                        rowWithChoices('member-1', 'Nováková', true, false),
-                        rowWithChoices('member-2', 'Dvořák', false, true),
-                    ],
+                    [rowWithChoices('member-1', 'Nováková', true, true)],
                     {transportMode: 'CLUB_BUS', sharedAccommodationEnabled: true},
                 );
 
-                expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
-                expect(screen.getByRole('columnheader', {name: 'Nabídnout společné ubytování'})).toBeInTheDocument();
-                const rowFor = (lastName: string) =>
-                    screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
-                expect(rowFor('Nováková')?.textContent).toContain('Ano');
-                expect(rowFor('Nováková')?.textContent).toContain('Ne');
-                expect(rowFor('Dvořák')?.textContent).toContain('Ne');
-                expect(rowFor('Dvořák')?.textContent).toContain('Ano');
-            });
-
-            it('shows seat status next to Ano in the transport column and none when absent', () => {
-                renderPageWithRegistrationRows(
-                    [
-                        buildRegistrationRow('member-1', {lastName: 'Nováková', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'SUBSTITUTE'}),
-                        buildRegistrationRow('member-2', {lastName: 'Dvořák', transportChoice: 'WANTS_TRANSPORT'}),
-                    ],
-                    {transportMode: 'CLUB_BUS', sharedAccommodationEnabled: false},
-                );
-
-                const rowFor = (lastName: string) =>
-                    screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
-                expect(rowFor('Nováková')?.textContent).toContain('náhradník');
-                expect(rowFor('Dvořák')?.textContent).not.toContain('náhradník');
-            });
-
-            it('shows bed status next to Ano in the accommodation column and none when absent', () => {
-                renderPageWithRegistrationRows(
-                    [
-                        buildRegistrationRow('member-1', {lastName: 'Nováková', accommodationChoice: 'WANTS_ACCOMMODATION', accommodationStatus: 'SUBSTITUTE'}),
-                        buildRegistrationRow('member-2', {lastName: 'Dvořák', accommodationChoice: 'WANTS_ACCOMMODATION'}),
-                    ],
-                    {transportMode: 'NONE', sharedAccommodationEnabled: true},
-                );
-
-                const rowFor = (lastName: string) =>
-                    screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
-                expect(rowFor('Nováková')?.textContent).toContain('náhradník');
-                expect(rowFor('Dvořák')?.textContent).not.toContain('náhradník');
-            });
-
-            it('shows the transport status, the driver and "nabízí auto" in a mode with cars', () => {
-                renderPageWithRegistrationRows(
-                    [
-                        buildRegistrationRow('member-1', {lastName: 'Alfa', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'PLACE'}),
-                        buildRegistrationRow('member-2', {
-                            lastName: 'Beta', transportChoice: 'WANTS_TRANSPORT', transportStatus: 'PLACE',
-                            _links: {
-                                self: {href: 'http://localhost:8443/api/events/1/registrations/member-2'},
-                                transportDriver: {href: 'http://localhost:8443/api/users/driver'},
-                            },
-                        }),
-                        buildRegistrationRow('member-3', {lastName: 'Gama', transportChoice: 'OFFERS_CAR', transportStatus: 'NONE'}),
-                        buildRegistrationRow('member-4', {lastName: 'Delta', transportChoice: 'NONE'}),
-                    ],
-                    {transportMode: 'COMBINED', sharedAccommodationEnabled: false},
-                );
-
-                const rowFor = (lastName: string) =>
-                    screen.getAllByRole('row').find((row) => row.textContent?.includes(lastName));
-                expect(rowFor('Alfa')?.textContent).toMatch(/Ano.*autobus/);
-                expect(rowFor('Beta')?.textContent).toMatch(/Ano.*auto: Jan Novák/);
-                expect(rowFor('Gama')?.textContent).toContain('nabízí auto');
-                expect(rowFor('Delta')?.textContent).toContain('Ne');
-            });
-
-            it('shows shared transport column only when only transport is enabled', () => {
-                renderPageWithRegistrationRows(
-                    [rowWithChoices('member-1', 'Nováková', true, false)],
-                    {transportMode: 'CLUB_BUS', sharedAccommodationEnabled: false},
-                );
-
-                expect(screen.getByRole('columnheader', {name: 'Doprava'})).toBeInTheDocument();
-                expect(screen.queryByRole('columnheader', {name: 'Nabídnout společné ubytování'})).not.toBeInTheDocument();
-            });
-
-            it('shows shared accommodation column only when only accommodation is enabled', () => {
-                renderPageWithRegistrationRows(
-                    [rowWithChoices('member-1', 'Nováková', undefined, true)],
-                    {transportMode: 'NONE', sharedAccommodationEnabled: true},
-                );
-
-                expect(screen.getByRole('columnheader', {name: 'Nabídnout společné ubytování'})).toBeInTheDocument();
-                expect(screen.queryByRole('columnheader', {name: 'Doprava'})).not.toBeInTheDocument();
-            });
-
-            it('shows no shared service columns when neither offer is enabled', () => {
-                renderPageWithRegistrationRows(
-                    [rowWithChoices('member-1', 'Nováková', undefined, true)],
-                    {transportMode: 'NONE', sharedAccommodationEnabled: false},
-                );
-
+                expect(screen.getByRole('columnheader', {name: 'Příjmení'})).toBeInTheDocument();
                 expect(screen.queryByRole('columnheader', {name: 'Doprava'})).not.toBeInTheDocument();
                 expect(screen.queryByRole('columnheader', {name: 'Nabídnout společné ubytování'})).not.toBeInTheDocument();
             });
@@ -1323,54 +1310,6 @@ describe('EventDetailPage', () => {
         });
     });
 
-    describe('accommodation list action (N11 task 3.5)', () => {
-        it('shows "Seznam pro ubytování" link when accommodation-list link is present', () => {
-            const data = mockEventDetailData({
-                _links: {
-                    self: {href: 'http://localhost:8443/api/events/1'},
-                    'accommodation-list': {href: 'http://localhost:8443/api/events/1/accommodation-list'},
-                },
-            });
-            renderPage(createMockPageData(data));
-            expect(screen.getByRole('link', {name: /seznam pro ubytování/i})).toBeInTheDocument();
-        });
-
-        it('does not show "Seznam pro ubytování" link when accommodation-list link is absent', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByRole('link', {name: /seznam pro ubytování/i})).not.toBeInTheDocument();
-        });
-
-        it('"Seznam pro ubytování" link navigates to accommodation list route', () => {
-            const data = mockEventDetailData({
-                _links: {
-                    self: {href: 'http://localhost:8443/api/events/1'},
-                    'accommodation-list': {href: 'http://localhost:8443/api/events/1/accommodation-list'},
-                },
-            });
-            renderPage(createMockPageData(data));
-            const link = screen.getByRole('link', {name: /seznam pro ubytování/i});
-            expect(link).toHaveAttribute('href', '/events/1/accommodation-list');
-        });
-    });
-
-    describe('registration management link', () => {
-        it('shows "Správa přihlášek" link to the management route when the link is present', () => {
-            const data = mockEventDetailData({
-                _links: {
-                    self: {href: 'http://localhost:8443/api/events/1'},
-                    registrationManagement: {href: 'http://localhost:8443/api/events/1/registration-management'},
-                },
-            });
-            renderPage(createMockPageData(data));
-            expect(screen.getByRole('link', {name: 'Správa přihlášek'})).toHaveAttribute('href', '/events/1/registration-management');
-        });
-
-        it('does not show "Správa přihlášek" link when the link is absent', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
-            expect(screen.queryByRole('link', {name: 'Správa přihlášek'})).not.toBeInTheDocument();
-        });
-    });
-
     describe('shared services — inline edit checkboxes (6.1)', () => {
         const updateEventTemplateWithSharedFlags = mockHalFormsTemplate({
             method: 'PUT',
@@ -1420,33 +1359,13 @@ describe('EventDetailPage', () => {
     });
 
     describe('club bus capacity', () => {
-        it('shows capacity and substitutes when the mode has a bus', () => {
+        it('does not show transport mode, capacity or substitutes in the read view', () => {
             renderPage(createMockPageData(mockEventDetailData({transportMode: 'CLUB_BUS', busCapacity: 15, busSubstitutes: 3})));
 
-            expect(screen.getByText('Kapacita autobusu')).toBeInTheDocument();
-            expect(screen.getByText('15 míst')).toBeInTheDocument();
-            expect(screen.getByText('Počet náhradníků')).toBeInTheDocument();
-            expect(screen.getByText('3 náhradníci')).toBeInTheDocument();
-        });
-
-        it('shows unlimited capacity without substitutes row when capacity is absent', () => {
-            renderPage(createMockPageData(mockEventDetailData({transportMode: 'CLUB_BUS'})));
-
-            expect(screen.getByText('bez omezení')).toBeInTheDocument();
-            expect(screen.queryByText('Počet náhradníků')).not.toBeInTheDocument();
-        });
-
-        it('shows unlimited substitutes when capacity is set and substitutes are absent', () => {
-            renderPage(createMockPageData(mockEventDetailData({transportMode: 'CLUB_BUS', busCapacity: 15})));
-
-            expect(screen.getByText('Počet náhradníků')).toBeInTheDocument();
-            expect(screen.getByText('bez omezení')).toBeInTheDocument();
-        });
-
-        it('hides capacity when the mode has no bus', () => {
-            renderPage(createMockPageData(mockEventDetailData({transportMode: 'NONE', busCapacity: 15})));
-
+            expect(screen.queryByText('Společná')).not.toBeInTheDocument();
             expect(screen.queryByText('Kapacita autobusu')).not.toBeInTheDocument();
+            expect(screen.queryByText('15 míst')).not.toBeInTheDocument();
+            expect(screen.queryByText('Počet náhradníků')).not.toBeInTheDocument();
         });
 
         const editTemplate = mockHalFormsTemplate({
@@ -1485,30 +1404,14 @@ describe('EventDetailPage', () => {
     });
 
     describe('accommodation capacity', () => {
-        it('shows capacity and substitutes when accommodation is offered', () => {
+        it('does not show the accommodation offer or capacity in the read view', () => {
             renderPage(createMockPageData(mockEventDetailData({
                 sharedAccommodationEnabled: true, accommodationCapacity: 12, accommodationSubstitutes: 2,
             })));
 
-            expect(screen.getByText('Kapacita ubytování')).toBeInTheDocument();
-            expect(screen.getByText('12 lůžek')).toBeInTheDocument();
-            expect(screen.getByText('Počet náhradníků na ubytování')).toBeInTheDocument();
-            expect(screen.getByText('2 náhradníci')).toBeInTheDocument();
-        });
-
-        it('shows unlimited capacity without substitutes row when capacity is absent', () => {
-            renderPage(createMockPageData(mockEventDetailData({sharedAccommodationEnabled: true})));
-
-            expect(screen.getByText('Kapacita ubytování')).toBeInTheDocument();
-            expect(screen.queryByText('Počet náhradníků na ubytování')).not.toBeInTheDocument();
-        });
-
-        it('hides capacity when accommodation is not offered', () => {
-            renderPage(createMockPageData(mockEventDetailData({
-                sharedAccommodationEnabled: false, accommodationCapacity: 12,
-            })));
-
+            expect(screen.queryByText('Nabídnout společné ubytování')).not.toBeInTheDocument();
             expect(screen.queryByText('Kapacita ubytování')).not.toBeInTheDocument();
+            expect(screen.queryByText('Počet náhradníků na ubytování')).not.toBeInTheDocument();
         });
 
         const editTemplate = (enabled: boolean) => mockHalFormsTemplate({
@@ -1546,26 +1449,10 @@ describe('EventDetailPage', () => {
     });
 
     describe('SI policy', () => {
-        it.each([
-            ['REQUIRED', 'Povinný'],
-            ['OPTIONAL', 'Volitelný'],
-            ['NOT_USED', 'Nepoužívá se'],
-        ])('shows SI usage %s as "%s"', (siUsage, label) => {
-            renderPage(createMockPageData(mockEventDetailData({siUsage, siRentalAllowed: false})));
-
-            expect(screen.getByText('Použití SI čipu')).toBeInTheDocument();
-            expect(screen.getByText(label)).toBeInTheDocument();
-        });
-
-        it('shows whether rental is available when SI is used', () => {
+        it('does not show SI usage or rental in the read view', () => {
             renderPage(createMockPageData(mockEventDetailData({siUsage: 'OPTIONAL', siRentalAllowed: true})));
 
-            expect(screen.getByText('Půjčení čipu povoleno')).toBeInTheDocument();
-        });
-
-        it('does not show rental when SI is not used', () => {
-            renderPage(createMockPageData(mockEventDetailData({siUsage: 'NOT_USED', siRentalAllowed: false})));
-
+            expect(screen.queryByText('Použití SI čipu')).not.toBeInTheDocument();
             expect(screen.queryByText('Půjčení čipu povoleno')).not.toBeInTheDocument();
         });
 
@@ -2035,30 +1922,6 @@ describe('EventDetailPage', () => {
             expect(screen.queryByTestId('sync-error')).not.toBeInTheDocument();
             expect(screen.queryByTestId('sync-loading')).not.toBeInTheDocument();
             expect(screen.queryByTestId(/^sync-status-/)).not.toBeInTheDocument();
-        });
-    });
-    describe('registered and transport list links', () => {
-        it('offers both lists when the links are present', () => {
-            const data = mockEventDetailData({
-                _links: {
-                    self: {href: 'http://localhost:8443/api/events/1'},
-                    registeredList: {href: 'http://localhost:8443/api/events/1/registered-list'},
-                    transportList: {href: 'http://localhost:8443/api/events/1/transport-list'},
-                },
-            });
-            renderPage(createMockPageData(data));
-
-            expect(screen.getByRole('link', {name: labels.buttons.registeredList}))
-                .toHaveAttribute('href', '/events/1/registered-list');
-            expect(screen.getByRole('link', {name: labels.buttons.transportList}))
-                .toHaveAttribute('href', '/events/1/transport-list');
-        });
-
-        it('does not offer the lists without the links', () => {
-            renderPage(createMockPageData(mockEventDetailData()));
-
-            expect(screen.queryByRole('link', {name: labels.buttons.registeredList})).not.toBeInTheDocument();
-            expect(screen.queryByRole('link', {name: labels.buttons.transportList})).not.toBeInTheDocument();
         });
     });
     describe('roll-call link', () => {

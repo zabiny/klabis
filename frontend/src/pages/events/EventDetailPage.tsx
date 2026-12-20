@@ -21,9 +21,6 @@ import type {HalFormsTemplate} from '../../api';
 import {asLinkArray, toHref} from '../../api/hateoas.ts';
 import {halResource} from '../../api/halResource.ts';
 import {toRoutePath} from '../../api/apiPath';
-import {renderYesNo} from '../../utils/formatters.ts';
-import {TransportChoiceValue} from '../../components/events/TransportChoiceValue.tsx';
-import {AccommodationChoiceValue} from '../../components/events/AccommodationChoiceValue.tsx';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
@@ -37,7 +34,6 @@ import {useEventTypes} from '../../hooks/useEventTypes.ts';
 import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPen, UserPlus, Users, XCircle} from 'lucide-react';
 import {MemberName} from '../../components/members/MemberName.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
-import {transportModeHasBus} from '../../utils/transportMode.ts';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
 import {FinanceTransactionDialog} from '../../components/finance/FinanceTransactionDialog.tsx';
 
@@ -48,7 +44,20 @@ type EventDetail = GetEventResource;
 type RegistrationData = GetEventItemResource;
 
 const EVENT_TAB_PARAM = 'tab';
-const TRANSPORT_TAB = 'transport';
+
+type EventTab = 'registrations' | 'transport' | 'accommodation';
+
+const ActionLink = ({link, label, icon}: {link: HalResourceLinks | undefined; label: string; icon: ReactNode}): ReactElement | null => (
+    link ? (
+        <Link
+            to={toRoutePath(toHref(link))}
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
+        >
+            {icon}
+            {label}
+        </Link>
+    ) : null
+);
 
 const STATUS_VARIANT: Record<string, 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info'> = {
     DRAFT: 'default',
@@ -201,25 +210,6 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
                         }}
                     >{labels.fields.categories}</TableCell>
                 )}
-                <TableCell
-                    column="transportChoice"
-                    dataRender={({value, item}) => (
-                        <TransportChoiceValue
-                            choice={value as string | undefined}
-                            status={item.transportStatus as string | undefined}
-                            mode={event.transportMode}
-                            driverLink={asLinkArray((item._links as Record<string, HalResourceLinks> | undefined)?.transportDriver)[0]}
-                        />
-                    )}
-                >{labels.fields.transportMode}</TableCell>
-                {event.sharedAccommodationEnabled && (
-                    <TableCell
-                        column="accommodationChoice"
-                        dataRender={({value, item}) => (
-                            <AccommodationChoiceValue choice={value as string | undefined} status={item.accommodationStatus as string | undefined}/>
-                        )}
-                    >{labels.fields.sharedAccommodationEnabled}</TableCell>
-                )}
                 <TableCell column="registrationTime" sortable dataRender={({value}) => formatDateTime(value as string)}>{labels.tables.registeredAt}</TableCell>
                 <TableCell column="_actions" dataRender={renderActionsCell} alwaysVisible>{labels.tables.actions}</TableCell>
             </HalEmbeddedTable>
@@ -248,9 +238,16 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const isCancelled = event.status === 'CANCELLED';
 
     const transportLink = asLinkArray(resourceData._links?.transport)[0];
-    const showTransportTab = !!transportLink && searchParams.get(EVENT_TAB_PARAM) === TRANSPORT_TAB;
-    const selectTab = (tab: string) => setSearchParams(
-        tab === TRANSPORT_TAB ? {[EVENT_TAB_PARAM]: tab} : {},
+    const links = resourceData._links as Record<string, HalResourceLinks | undefined> | undefined;
+    const availableTabs: EventTab[] = [
+        links?.registrations && 'registrations',
+        transportLink && 'transport',
+        links?.accommodation && 'accommodation',
+    ].filter((tab): tab is EventTab => !!tab);
+    const requestedTab = searchParams.get(EVENT_TAB_PARAM);
+    const activeTab = availableTabs.find((tab) => tab === requestedTab) ?? availableTabs[0];
+    const selectTab = (tab: EventTab) => setSearchParams(
+        tab === 'registrations' ? {} : {[EVENT_TAB_PARAM]: tab},
         {replace: true},
     );
 
@@ -338,68 +335,13 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 </Button>
                             )}
                             <HalFormButton name="changeEventTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
-                            <HalFormButton name="discoverOrisRegistrations" modal={true} variant="secondary" icon={<Download className="w-4 h-4"/>}/>
-                            {registrationManagementLink && (
-                                <Link
-                                    to={toRoutePath(toHref(registrationManagementLink))}
-                                    className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
-                                >
-                                    <Users className="w-4 h-4"/>
-                                    {labels.buttons.registrationManagement}
-                                </Link>
-                            )}
-                            {accommodationListLink && (
-                                <Link
-                                    to={toRoutePath(toHref(accommodationListLink))}
-                                    className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
-                                >
-                                    <List className="w-4 h-4"/>
-                                    {labels.buttons.accommodationList}
-                                </Link>
-                            )}
-                            {rollCallLink && (
-                                <Link
-                                    to={toRoutePath(toHref(rollCallLink))}
-                                    className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
-                                >
-                                    <ClipboardCheck className="w-4 h-4"/>
-                                    {labels.buttons.rollCall}
-                                </Link>
-                            )}
-                            {registeredListLink && (
-                                <Link
-                                    to={toRoutePath(toHref(registeredListLink))}
-                                    className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
-                                >
-                                    <List className="w-4 h-4"/>
-                                    {labels.buttons.registeredList}
-                                </Link>
-                            )}
-                            {transportListLink && (
-                                <Link
-                                    to={toRoutePath(toHref(transportListLink))}
-                                    className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-bg-secondary"
-                                >
-                                    <Bus className="w-4 h-4"/>
-                                    {labels.buttons.transportList}
-                                </Link>
-                            )}
+                            <ActionLink link={rollCallLink} label={labels.buttons.rollCall} icon={<ClipboardCheck className="w-4 h-4"/>}/>
                         </div>
                     )}
                 </div>
 
                 <hr className="border-border"/>
 
-                {!isEditing && transportLink && (
-                    <div role="tablist" className="flex border-b border-border">
-                        <TabButton active={!showTransportTab} onClick={() => selectTab('detail')} label={labels.events.transportTab.detail}/>
-                        <TabButton active={showTransportTab} onClick={() => selectTab(TRANSPORT_TAB)} label={labels.events.transportTab.transport}/>
-                    </div>
-                )}
-
-                {!isEditing && showTransportTab && <EventTransportTab transportLink={transportLink}/>}
-
-                {!(showTransportTab && !isEditing) && (<>
                 <Card className="p-6">
                     <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.eventInfo}</h3>
                     <dl>
@@ -474,59 +416,11 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 hasField={(name) => enrichedFieldNames.has(name)}
                             />
                         )}
-                        {!isEditing && event.transportMode != null && (
-                            <DetailRow label={labels.fields.transportMode}>
-                                {labels.enums.transportMode[event.transportMode]}
-                            </DetailRow>
-                        )}
-                        {!isEditing && transportModeHasBus(event.transportMode) && (
-                            <DetailRow label={labels.fields.busCapacity}>
-                                {event.busCapacity != null
-                                    ? labels.ui.busCapacitySummary(event.busCapacity)
-                                    : labels.ui.unlimited}
-                            </DetailRow>
-                        )}
-                        {!isEditing && transportModeHasBus(event.transportMode) && event.busCapacity != null && (
-                            <DetailRow label={labels.fields.busSubstitutes}>
-                                {event.busSubstitutes != null
-                                    ? labels.ui.busSubstitutesSummary(event.busSubstitutes)
-                                    : labels.ui.unlimited}
-                            </DetailRow>
-                        )}
-                        {!isEditing && event.sharedAccommodationEnabled != null && (
-                            <DetailRow label={labels.fields.sharedAccommodationEnabled}>
-                                {renderYesNo(event.sharedAccommodationEnabled)}
-                            </DetailRow>
-                        )}
-                        {!isEditing && event.sharedAccommodationEnabled && (
-                            <DetailRow label={labels.fields.accommodationCapacity}>
-                                {event.accommodationCapacity != null
-                                    ? labels.ui.accommodationCapacitySummary(event.accommodationCapacity)
-                                    : labels.ui.unlimited}
-                            </DetailRow>
-                        )}
-                        {!isEditing && event.sharedAccommodationEnabled && event.accommodationCapacity != null && (
-                            <DetailRow label={labels.fields.accommodationSubstitutes}>
-                                {event.accommodationSubstitutes != null
-                                    ? labels.ui.accommodationSubstitutesSummary(event.accommodationSubstitutes)
-                                    : labels.ui.unlimited}
-                            </DetailRow>
-                        )}
                         {isEditing && helpers && (
                             <EventSiPolicyFields
                                 renderInput={helpers.renderInput}
                                 hasField={(name) => enrichedFieldNames.has(name)}
                             />
-                        )}
-                        {!isEditing && event.siUsage && (
-                            <DetailRow label={labels.fields.siUsage}>
-                                {getEnumLabel('siUsage', event.siUsage)}
-                            </DetailRow>
-                        )}
-                        {!isEditing && event.siUsage && event.siUsage !== 'NOT_USED' && (
-                            <DetailRow label={labels.fields.siRentalAllowed}>
-                                {renderYesNo(event.siRentalAllowed ?? false)}
-                            </DetailRow>
                         )}
                         {(isEditing || (event.categories && event.categories.length > 0)) && (
                             <DetailRow label={labels.fields.categories}>
@@ -629,9 +523,29 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     </Card>
                 )}
 
-                {!isEditing && resourceData._links?.registrations && (
+                {!isEditing && availableTabs.length >= 2 && (
+                    <div role="tablist" className="flex border-b border-border">
+                        {availableTabs.map((tab) => (
+                            <TabButton
+                                key={tab}
+                                active={tab === activeTab}
+                                onClick={() => selectTab(tab)}
+                                label={labels.events.transportTab[tab]}
+                            />
+                        ))}
+                    </div>
+                )}
+
+                {!isEditing && activeTab === 'registrations' && (
                     <div className="flex flex-col gap-4">
-                        <h2 className="text-xl font-bold text-text-primary">{labels.sections.registrations}</h2>
+                        {availableTabs.length < 2 && (
+                            <h2 className="text-xl font-bold text-text-primary">{labels.sections.registrations}</h2>
+                        )}
+                        <div className="flex flex-wrap gap-3">
+                            <HalFormButton name="discoverOrisRegistrations" modal={true} variant="secondary" icon={<Download className="w-4 h-4"/>}/>
+                            <ActionLink link={registrationManagementLink} label={labels.buttons.registrationManagement} icon={<Users className="w-4 h-4"/>}/>
+                            <ActionLink link={registeredListLink} label={labels.buttons.registeredList} icon={<List className="w-4 h-4"/>}/>
+                        </div>
                         <HalSubresourceProvider subresourceLinkName="registrations">
                             <RegistrationsTable
                                 event={event}
@@ -641,7 +555,23 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         </HalSubresourceProvider>
                     </div>
                 )}
-                </>)}
+
+                {!isEditing && activeTab === 'transport' && transportLink && (
+                    <div className="flex flex-col gap-4">
+                        <div className="flex flex-wrap gap-3">
+                            <ActionLink link={transportListLink} label={labels.buttons.transportList} icon={<Bus className="w-4 h-4"/>}/>
+                        </div>
+                        <EventTransportTab transportLink={transportLink}/>
+                    </div>
+                )}
+
+                {!isEditing && activeTab === 'accommodation' && (
+                    <div className="flex flex-col gap-4">
+                        <div className="flex flex-wrap gap-3">
+                            <ActionLink link={accommodationListLink} label={labels.buttons.accommodationList} icon={<List className="w-4 h-4"/>}/>
+                        </div>
+                    </div>
+                )}
             </div>
         );
     };

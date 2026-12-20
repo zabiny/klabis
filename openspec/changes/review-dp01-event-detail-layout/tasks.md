@@ -2,18 +2,18 @@
 
 ## 1. Tab bar and action placement
 
-- [ ] 1.1 Write failing frontend tests for `EventDetailPage`: tab bar driven by the `registrations`/`transport`/`accommodation` links, hidden with a single tab and during inline editing, "Přihlášky" default; header keeps "Upravit", "Zrušit akci", "Upravit štítky", "Publikovat", "Přihlásit se", "Prezenčka" and no longer offers "Správa přihlášek", "Seznam přihlášených", "Načíst přihlášky z ORIS", "Seznam na dopravu", "Seznam pro ubytování"; those render on their tabs (above the table when there is no tab bar). Verify: tests fail.
-- [ ] 1.2 Implement the tab bar (rename "Detail akce" → "Přihlášky", URL values `transport`, `accommodation`) and move the actions. Verify: tests from 1.1 pass.
+- [x] 1.1 Write failing frontend tests for `EventDetailPage`: tab bar driven by the `registrations`/`transport`/`accommodation` links, hidden with a single tab and during inline editing, "Přihlášky" default; header keeps "Upravit", "Zrušit akci", "Upravit štítky", "Publikovat", "Přihlásit se", "Prezenčka" and no longer offers "Správa přihlášek", "Seznam přihlášených", "Načíst přihlášky z ORIS", "Seznam na dopravu", "Seznam pro ubytování"; those render on their tabs (above the table when there is no tab bar). Verify: tests fail.
+- [x] 1.2 Implement the tab bar (rename "Detail akce" → "Přihlášky", URL values `transport`, `accommodation`) and move the actions. Verify: tests from 1.1 pass.
 
 ## 2. Overview without event settings
 
-- [ ] 2.1 Write failing frontend tests: "Informace o akci" shows no transport mode, capacities/substitutes, accommodation offer, SI usage or rental; the inline edit form still shows all of them. Verify: tests fail.
-- [ ] 2.2 Remove the settings rows from the read view and lay out the overview (Informace o akci, Uzávěrky přihlášek, Společné služby) above the tab bar. Verify: tests from 2.1 pass.
+- [x] 2.1 Write failing frontend tests: "Informace o akci" shows no transport mode, capacities/substitutes, accommodation offer, SI usage or rental; the inline edit form still shows all of them. Verify: tests fail.
+- [x] 2.2 Remove the settings rows from the read view and lay out the overview (Informace o akci, Uzávěrky přihlášek, Společné služby) above the tab bar. Verify: tests from 2.1 pass.
 
 ## 3. Registrations table without shared-service columns
 
-- [ ] 3.1 Write failing test: the registrations table has no transport and no accommodation column for an event with both offers on. Verify: test fails.
-- [ ] 3.2 Remove both columns from `RegistrationsTable`. Verify: test from 3.1 passes.
+- [x] 3.1 Write failing test: the registrations table has no transport and no accommodation column for an event with both offers on. Verify: test fails.
+- [x] 3.2 Remove both columns from `RegistrationsTable`. Verify: test from 3.1 passes.
 
 ## 4. "Moje přihláška" column (vertical slice API → UI)
 
