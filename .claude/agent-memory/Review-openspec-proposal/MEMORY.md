@@ -1,0 +1,1 @@
+- [MODIFIED cannot drop scenarios](project_openspec_modified_drop_scenarios.md) — validator rejects it; REMOVED+ADDED is legit, check stale references instead
