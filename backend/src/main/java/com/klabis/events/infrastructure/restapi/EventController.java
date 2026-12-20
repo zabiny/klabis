@@ -174,6 +174,8 @@ public class EventController implements EventsApi {
                 .count(summary.count())
                 .capacity(summary.capacity())
                 .substitutesWaiting(summary.substitutesWaiting())
+                .interested(summary.interested())
+                .free(summary.free())
                 .build();
     }
 

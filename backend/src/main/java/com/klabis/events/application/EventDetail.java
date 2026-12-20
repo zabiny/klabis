@@ -22,7 +22,10 @@ public record EventDetail(Event event, @Nullable SharedServicesSummary sharedSer
      * @param count              places taken; all non-excused requests when there is no capacity
      * @param capacity           number of places; {@code null} when unlimited
      * @param substitutesWaiting members waiting behind a full capacity; 0 without a capacity
+     * @param interested         registered, not excused members who asked for the service, whatever their status
+     * @param free               places still free; {@code null} when unlimited
      */
-    public record ServiceSummary(int count, @Nullable Integer capacity, int substitutesWaiting) {
+    public record ServiceSummary(int count, @Nullable Integer capacity, int substitutesWaiting, int interested,
+                                 @Nullable Integer free) {
     }
 }

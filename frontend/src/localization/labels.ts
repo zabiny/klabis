@@ -463,13 +463,26 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     },
 };
 
-function sharedServiceCount(title: string, count: number, capacity: number | undefined, substitutesWaiting: number): string {
-    const base = capacity === undefined
-        ? `${title}: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`
-        : `${title}: ${count} z ${capacity} míst`;
-    return substitutesWaiting > 0
-        ? `${base}, ${substitutesWaiting} ${czechPlural(substitutesWaiting, 'náhradník', 'náhradníci', 'náhradníků')}`
-        : base;
+export interface SharedServiceStatus {
+    count: number;
+    interested: number;
+    free?: number;
+}
+
+function sharedServiceStatus(title: string, {count, interested, free}: SharedServiceStatus): string {
+    const interestedText = `${interested} ${interested === 1 ? 'zájemce' : 'zájemců'}`;
+    if (free === undefined) {
+        return `✔ ${title}: zajištěno všech ${interestedText} (bez omezení)`;
+    }
+    const missing = Math.max(0, interested - (count + free));
+    if (missing > 0) {
+        return `⚠ ${title}: zajištěno ${count} z ${interestedText}, chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`;
+    }
+    const notSeated = interested - count;
+    if (notSeated > 0) {
+        return `ℹ ${title}: zajištěno ${count} z ${interestedText}, zatím neusazeno ${notSeated} (volných míst ${free})`;
+    }
+    return `✔ ${title}: zajištěni všichni (${count} z ${interestedText}, volných míst ${free})`;
 }
 
 export const labels = {
@@ -1038,15 +1051,13 @@ export const labels = {
         busSubstitutesSummary: (count: number) => `${count} ${czechPlural(count, 'náhradník', 'náhradníci', 'náhradníků')}`,
         yes: 'Ano',
         no: 'Ne',
-        sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) =>
-            sharedServiceCount('Doprava', count, capacity, substitutesWaiting),
+        sharedTransportStatus: (status: SharedServiceStatus) => sharedServiceStatus('Doprava', status),
         rentSi: 'půjčit',
         substituteMark: '(náhradník)',
         accommodationSubstitutesHeading: 'Náhradníci',
         transportPeopleCount: (count: number) => `Počet osob: ${count}`,
         rollCallPresence: (name: string) => `Přítomen: ${name}`,
-        sharedAccommodationCount: (count: number, capacity?: number, substitutesWaiting = 0) =>
-            sharedServiceCount('Společné ubytování', count, capacity, substitutesWaiting),
+        sharedAccommodationStatus: (status: SharedServiceStatus) => sharedServiceStatus('Ubytování', status),
         form: 'Formulář',
         showRawJson: 'Zobrazit zdrojový JSON',
         completeJson: 'Úplná JSON data položky',

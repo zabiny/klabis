@@ -502,18 +502,12 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                             <ul className="space-y-1">
                                 {event.sharedServicesSummary.sharedTransport && (
                                     <li className="text-text-primary">
-                                        {labels.ui.sharedTransportCount(
-                                            event.sharedServicesSummary.sharedTransport.count ?? 0,
-                                            event.sharedServicesSummary.sharedTransport.capacity,
-                                            event.sharedServicesSummary.sharedTransport.substitutesWaiting)}
+                                        {labels.ui.sharedTransportStatus(event.sharedServicesSummary.sharedTransport)}
                                     </li>
                                 )}
                                 {event.sharedServicesSummary.sharedAccommodation && (
                                     <li className="text-text-primary">
-                                        {labels.ui.sharedAccommodationCount(
-                                            event.sharedServicesSummary.sharedAccommodation.count ?? 0,
-                                            event.sharedServicesSummary.sharedAccommodation.capacity,
-                                            event.sharedServicesSummary.sharedAccommodation.substitutesWaiting)}
+                                        {labels.ui.sharedAccommodationStatus(event.sharedServicesSummary.sharedAccommodation)}
                                     </li>
                                 )}
                             </ul>

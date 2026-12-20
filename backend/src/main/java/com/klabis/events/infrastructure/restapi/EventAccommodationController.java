@@ -68,6 +68,7 @@ class EventAccommodationController implements EventAccommodationApi {
                 .count(taken)
                 .capacity(beds)
                 .substitutesWaiting(allocation.substitutesWaiting())
+                .interested(overview.members().size())
                 .free(beds == null ? null : Math.max(0, beds - taken))
                 .missing(beds == null ? 0 : Math.max(0, overview.members().size() - beds))
                 .build();

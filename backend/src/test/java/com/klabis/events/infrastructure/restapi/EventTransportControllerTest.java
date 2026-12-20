@@ -131,6 +131,7 @@ class EventTransportControllerTest {
                     .andExpect(jsonPath("$.totals.capacity").value(1))
                     .andExpect(jsonPath("$.totals.free").value(0))
                     .andExpect(jsonPath("$.totals.missing").value(1))
+                    .andExpect(jsonPath("$.totals.interested").value(2))
                     .andExpect(jsonPath("$.totals.substitutesWaiting").value(1))
                     .andExpect(jsonPath("$._links.self.href").exists())
                     .andExpect(jsonPath("$._links.event.href").exists());
@@ -150,7 +151,8 @@ class EventTransportControllerTest {
                     .andExpect(jsonPath("$.totals.count").value(0))
                     .andExpect(jsonPath("$.totals.capacity").value(0))
                     .andExpect(jsonPath("$.totals.free").value(0))
-                    .andExpect(jsonPath("$.totals.missing").value(2));
+                    .andExpect(jsonPath("$.totals.missing").value(2))
+                    .andExpect(jsonPath("$.totals.interested").value(2));
         }
 
         @Test

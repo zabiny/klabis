@@ -38,11 +38,11 @@
 
 ## 7. "Společné služby" sentences (vertical slice API → UI)
 
-- [ ] 7.1 Add required `interested` to `SharedServiceSummaryDto` and fill `free` in the event's summary; regenerate bundle and types. Verify: generation succeeds.
-- [ ] 7.2 Write failing backend tests for `interested` and `free` in "Společná", "Sdílená", "Kombinovaná" and accommodation, with and without capacity, excused members excluded, numbers equal to the transport overview totals. Verify: tests fail.
-- [ ] 7.3 Implement. Verify: tests from 7.2 pass.
-- [ ] 7.4 Write failing frontend tests for the four sentences (missing, not yet seated, all placed, unlimited), Czech plurals, zero case, and that the missing count equals the "chybí" on the tab "Doprava". Verify: tests fail.
-- [ ] 7.5 Implement with labels in `localization/labels.ts`. Verify: tests from 7.4 pass.
+- [x] 7.1 Add required `interested` to `SharedServiceSummaryDto` and fill `free` in the event's summary; regenerate bundle and types. Verify: generation succeeds.
+- [x] 7.2 Write failing backend tests for `interested` and `free` in "Společná", "Sdílená", "Kombinovaná" and accommodation, with and without capacity, excused members excluded, numbers equal to the transport overview totals. Verify: tests fail.
+- [x] 7.3 Implement. Verify: tests from 7.2 pass.
+- [x] 7.4 Write failing frontend tests for the four sentences (missing, not yet seated, all placed, unlimited), Czech plurals, zero case, and that the missing count equals the "chybí" on the tab "Doprava". Verify: tests fail.
+- [x] 7.5 Implement with labels in `localization/labels.ts`. Verify: tests from 7.4 pass.
 
 ## 8. Verification
 

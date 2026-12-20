@@ -2955,7 +2955,7 @@ components:
         requests, `capacity` is absent and `substitutesWaiting` is 0. With a capacity `count` is the
         number of places taken (at most `capacity`) and `substitutesWaiting` the members waiting
         behind a full capacity.
-      required: [count, substitutesWaiting]
+      required: [count, substitutesWaiting, interested]
       properties:
         count:
           type: integer
@@ -2969,12 +2969,17 @@ components:
           type: integer
           format: int32
           description: Members waiting as substitutes; always 0 without a capacity.
+        interested:
+          type: integer
+          format: int32
+          description: |
+            Registered, not excused members who asked for the service, whatever their place status.
         free:
           type: integer
           format: int32
           description: |
-            Seats still free (capacity minus count). Present only in the transport and accommodation overviews; absent
-            with an unlimited capacity.
+            Places still free (all places minus those taken, never below 0); absent with an unlimited capacity.
+            Present in the event's summary and in the transport and accommodation overviews.
         missing:
           type: integer
           format: int32
