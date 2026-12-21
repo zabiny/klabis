@@ -2098,9 +2098,9 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("should include unregisterFromEvent affordance when ACTIVE and user is registered")
+        @DisplayName("should not include registration edit and unregister templates on detail when user is registered")
         @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
-        void shouldIncludeUnregisterAffordanceWhenUserIsRegistered() throws Exception {
+        void shouldNotIncludeEditAndUnregisterTemplatesWhenUserIsRegistered() throws Exception {
             UUID eventId = UUID.randomUUID();
             MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
             Event activeEvent = spy(EventTestDataBuilder.anEvent()
@@ -2120,9 +2120,8 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent.method").value("DELETE"))
-                    .andExpect(jsonPath("$._templates.unregisterFromEvent.target",
-                            containsString("/registrations/00000000-0000-0000-0000-000000000001")))
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist())
+                    .andExpect(jsonPath("$._templates.editRegistration").doesNotExist())
                     .andExpect(jsonPath("$._templates.registerForEvent").doesNotExist());
         }
         @Test
@@ -2173,6 +2172,95 @@ class EventControllerTest {
                     )
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.newRegistration").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event detail includes ownRegistration link for registered member")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
+        void shouldIncludeOwnRegistrationLinkForRegisteredMember() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event activeEvent = registeredEventSpy(LocalDate.now().plusDays(30), null);
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration.href").value(
+                            containsString("/registrations/00000000-0000-0000-0000-000000000001")));
+        }
+
+        @Test
+        @DisplayName("event detail keeps ownRegistration link after the registration deadline")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
+        void shouldKeepOwnRegistrationLinkAfterRegistrationDeadline() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event activeEvent = registeredEventSpy(LocalDate.now().plusDays(30), LocalDate.now().minusDays(1));
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration.href").exists())
+                    .andExpect(jsonPath("$._templates.unregisterFromEvent").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event detail keeps ownRegistration link after the event date")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
+        void shouldKeepOwnRegistrationLinkAfterEventDate() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event activeEvent = registeredEventSpy(LocalDate.now().minusDays(3), null);
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration.href").exists());
+        }
+
+        @Test
+        @DisplayName("event detail does NOT include ownRegistration link for member who is not registered")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000002", authorities = {Authority.EVENTS_READ})
+        void shouldNotIncludeOwnRegistrationLinkWhenNotRegistered() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            Event activeEvent = spy(EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build());
+            activeEvent.publish();
+            doReturn(java.util.Optional.empty()).when(activeEvent).findRegistration(any());
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(activeEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("event detail does NOT include ownRegistration link for DRAFT event")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, username = ADMIN_USERNAME, memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.EVENTS_READ})
+        void shouldNotIncludeOwnRegistrationLinkForDraftEvent() throws Exception {
+            UUID eventId = UUID.randomUUID();
+            MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+            Event draftEvent = spy(EventTestDataBuilder.anEvent().withDate(LocalDate.now().plusDays(30)).build());
+            EventRegistration registration = EventRegistration.create(
+                    EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
+            doReturn(java.util.Optional.of(registration)).when(draftEvent).findRegistration(memberId);
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(draftEvent);
+
+            mockMvc.perform(get("/api/events/{id}", eventId).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._links.ownRegistration").doesNotExist());
+        }
+
+        private Event registeredEventSpy(LocalDate eventDate, LocalDate registrationDeadline) {
+            MemberId memberId = new MemberId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+            EventTestDataBuilder builder = EventTestDataBuilder.anEvent().withDate(eventDate);
+            if (registrationDeadline != null) {
+                builder.withRegistrationDeadline(registrationDeadline);
+            }
+            Event event = spy(builder.build());
+            event.publish();
+            EventRegistration registration = EventRegistration.create(
+                    EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(memberId).siCardNumber(new SiCardNumber("12345")).build());
+            doReturn(java.util.Optional.of(registration)).when(event).findRegistration(memberId);
+            return event;
         }
 
         @Test
@@ -2685,7 +2773,7 @@ class EventControllerTest {
         @DisplayName("summary of the view is rendered with a count for each enabled offer")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersBothCounts() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), new EventDetail.ServiceSummary(0, null, 0)));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0, 2, null, 0), new EventDetail.ServiceSummary(0, null, 0, 0, null, 0)));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
@@ -2697,19 +2785,20 @@ class EventControllerTest {
         @DisplayName("accommodation line renders beds taken, capacity and substitutes waiting")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersAccommodationCapacityAndSubstitutes() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(null, new EventDetail.ServiceSummary(20, 20, 3)));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(null, new EventDetail.ServiceSummary(20, 20, 3, 23, 0, 3)));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.count").value(20))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.capacity").value(20))
-                    .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.substitutesWaiting").value(3));
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.substitutesWaiting").value(3))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedAccommodation.missing").value(3));
         }
 
         @Test
         @DisplayName("an offer without a count has no sub-object")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void omitsOfferWithoutCount() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0, 2, null, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
@@ -2721,7 +2810,7 @@ class EventControllerTest {
         @DisplayName("limited capacity renders count, capacity and substitutes waiting")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersCapacityAndSubstitutes() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(15, 15, 2), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(15, 15, 2, 17, 0, 2), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
@@ -2734,23 +2823,27 @@ class EventControllerTest {
         @DisplayName("places left render count below capacity without substitutes")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersPlacesLeft() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(12, 15, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(12, 15, 0, 14, 3, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(12))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").value(15))
-                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(0));
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(0))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.interested").value(14))
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.free").value(3));
         }
 
         @Test
         @DisplayName("unlimited capacity renders no capacity")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void omitsCapacityWhenUnlimited() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(4, null, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(4, null, 0, 4, null, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(4))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.capacity").doesNotExist())
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.free").doesNotExist())
+                    .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.interested").value(4))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.substitutesWaiting").value(0));
         }
 
@@ -2758,7 +2851,7 @@ class EventControllerTest {
         @DisplayName("zero count is rendered")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersZero() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, null, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, null, 0, 0, null, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0));
@@ -2768,7 +2861,7 @@ class EventControllerTest {
         @DisplayName("zero seats offered render capacity 0 (carpool before any car)")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ})
         void rendersZeroCapacity() throws Exception {
-            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, 0, 0), null));
+            stubDetailWithSummary(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(0, 0, 0, 0, 0, 0), null));
 
             mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(jsonPath("$.sharedServicesSummary.sharedTransport.count").value(0))

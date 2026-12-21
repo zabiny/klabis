@@ -1,4 +1,4 @@
-import {expect, type Page} from '@playwright/test';
+import {expect} from '@playwright/test';
 import {createBdd, type DataTable} from 'playwright-bdd';
 import {createOpenEvent, registerForEvent} from '../support/eventsApi';
 import {openEvent} from '../support/eventsPages';
@@ -10,7 +10,6 @@ import {click, select, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
-const registrations = (page: Page) => page.getByRole('table').filter({hasText: 'Příjmení'});
 
 Given('event {name} coordinated by {persona} is open for registration with accommodation of {int} bed(s) and {int} substitute(s)',
     async ({apiAs}, name: string, coordinator: Persona, accommodationCapacity: number, accommodationSubstitutes: number) => {
@@ -39,13 +38,17 @@ When('{persona} registers for event {name} in category {string} asking for accom
         await submit(page, 'Potvrdit přihlášku');
     });
 
-Then('{persona} sees these accommodation statuses in the registrations of event {name}:', async ({page, actAs, apiAs}, observer: Persona, name: string, table: DataTable) => {
+Then('{persona} sees these members in the accommodation of event {name}:', async ({page, actAs, apiAs}, observer: Persona, name: string, table: DataTable) => {
     await actAs(observer);
     await openEvent(page, name);
-    await expect(registrations(page).locator('tbody tr').first()).toBeVisible();
+    await page.getByRole('tab', {name: 'Ubytování', exact: true}).click();
+    await expect(page.getByTestId('accommodation-placed').or(page.getByTestId('accommodation-unplaced')).first()).toBeVisible();
     for (const {member, accommodation} of table.hashes()) {
         const {firstName, lastName} = await memberIdentity(apiAs(personas[member as Persona]));
-        const row = registrations(page).getByRole('row').filter({hasText: lastName}).filter({hasText: firstName});
-        await expect(row.getByTestId('accommodation-status'), `${member}'s accommodation status`).toHaveText(accommodation);
+        const placed = accommodation === 'má místo';
+        const section = page.getByTestId(placed ? 'accommodation-placed' : 'accommodation-unplaced');
+        const row = section.getByRole('listitem').filter({hasText: lastName}).filter({hasText: firstName});
+        await expect(row, `${member}'s accommodation`).toBeVisible();
+        if (!placed) await expect(row, `${member}'s accommodation status`).toContainText(accommodation);
     }
 });

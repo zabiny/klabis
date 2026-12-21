@@ -19,12 +19,12 @@ Feature: Cars in the combined transport
       When Eva registers for event "Combined cup" in category "M21" offering a car with 3 seats
       Then Eva is registered for event "Combined cup" in category "M21"
       When Tomáš takes a seat in the car of Eva at event "Combined cup"
-      Then Jan sees Tomáš in the car of Eva in the registrations of event "Combined cup"
-      And Jan sees these shared transport statuses in the registrations of event "Combined cup":
-        | member | transport |
-        | Jan    | autobus   |
+      Then Jan sees Tomáš in the car of Eva in the transport of event "Combined cup"
+      And Jan sees these members in the transport of event "Combined cup":
+        | member | transport  |
+        | Jan    | v autobuse |
       When Eva unregisters from event "Combined cup"
-      Then Jan sees these shared transport statuses in the registrations of event "Combined cup":
+      Then Jan sees these members in the transport of event "Combined cup":
         | member | transport      |
-        | Tomáš  | autobus        |
+        | Tomáš  | v autobuse     |
         | Jan    | zatím neusazen |

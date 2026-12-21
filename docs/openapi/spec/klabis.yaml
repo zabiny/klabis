@@ -73,6 +73,8 @@ paths:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1registered-list'
   /api/events/{eventId}/transport:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1transport'
+  /api/events/{eventId}/accommodation:
+    $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1accommodation'
   /api/events/{eventId}/cars:
     $ref: './events.yaml#/paths/~1api~1events~1{eventId}~1cars'
   /api/events/{eventId}/cars/{carId}:

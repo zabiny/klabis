@@ -36,6 +36,13 @@ A member registered for a non-DRAFT event SHALL see a second column "Moje přihl
 - **WHEN** the member opens the event detail page
 - **THEN** "Moje přihláška" shows "omluven" with the reason "Nemoc"
 
+#### Scenario: Reason is visible to everyone who may open the registration detail
+
+- **GIVEN** a member excused with the reason "Nemoc"
+- **WHEN** the member, their legal guardian, their trainer or an event coordinator opens the registration detail
+- **THEN** the detail shows the reason "Nemoc"
+- **AND** the registrations list keeps showing the reason only to the event's coordinator and the registrations manager
+
 ### Requirement: Own Registration Actions
 
 "Moje přihláška" SHALL offer the actions "Upravit přihlášku", "Odhlásit", "Omluvit" and "Zrušit omluvenku", each only when that action is allowed for the member under the existing rules (edit and unregister while registrations are open, excuse after the deadline up to the event day, withdrawing an excuse while it is possible). "Odhlásit" leads to the same confirmation of unregistering as elsewhere in the application; "Omluvit" asks for the reason.

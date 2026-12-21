@@ -64,7 +64,7 @@ class EventTransportController implements EventTransportApi {
                 .members(overview.members().stream()
                         .map(registration -> EntityModel.of(toMemberDto(registration, seating)))
                         .toList())
-                .totals(toTotalsDto(seating.totals()))
+                .totals(toTotalsDto(seating.totals(), seating.registrationIds().size()))
                 .build();
 
         HalResponseContext.setDomain(overview);
@@ -135,11 +135,12 @@ class EventTransportController implements EventTransportApi {
                 .build();
     }
 
-    private static SharedServiceSummaryDto toTotalsDto(SeatTotals totals) {
+    private static SharedServiceSummaryDto toTotalsDto(SeatTotals totals, int interested) {
         return SharedServiceSummaryDtoBuilder.builder()
                 .count(totals.taken())
                 .capacity(totals.unlimited() ? null : totals.seats())
                 .substitutesWaiting(totals.substitutesWaiting())
+                .interested(interested)
                 .free(totals.unlimited() ? null : totals.free())
                 .missing(totals.missing())
                 .build();

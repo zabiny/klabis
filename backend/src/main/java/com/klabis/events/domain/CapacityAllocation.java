@@ -106,8 +106,7 @@ public final class CapacityAllocation {
         if (!(capacity instanceof Capacity.Limited limited)) {
             return Optional.empty();
         }
-        int freePlaces = Math.max(0, limited.places() - placesTaken());
-        return Optional.of(new ServiceHint(freePlaces, statusAt(limited, statuses.size())));
+        return Optional.of(new ServiceHint(free(), statusAt(limited, statuses.size())));
     }
 
     /**
@@ -123,6 +122,27 @@ public final class CapacityAllocation {
 
     public int substitutesWaiting() {
         return count(AllocationStatus.SUBSTITUTE);
+    }
+
+    /**
+     * Requests in the allocation, whatever their status.
+     */
+    public int interested() {
+        return statuses.size();
+    }
+
+    /**
+     * Places still free; 0 with an unlimited capacity.
+     */
+    public int free() {
+        return capacity instanceof Capacity.Limited limited ? Math.max(0, limited.places() - placesTaken()) : 0;
+    }
+
+    /**
+     * Requests exceeding all places, never below 0; 0 with an unlimited capacity.
+     */
+    public int missing() {
+        return capacity instanceof Capacity.Limited limited ? Math.max(0, interested() - limited.places()) : 0;
     }
 
     private int count(AllocationStatus status) {

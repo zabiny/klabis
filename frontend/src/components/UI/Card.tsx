@@ -6,6 +6,7 @@ interface CardProps {
     className?: string
     hoverable?: boolean
     shadow?: 'sm' | 'md' | 'lg' | 'none'
+    'data-testid'?: string
 }
 
 /**
@@ -16,7 +17,8 @@ export const Card = ({
                          children,
                          className = '',
                          hoverable = false,
-                         shadow = 'sm'
+                         shadow = 'sm',
+                         'data-testid': testId
                      }: CardProps) => {
     const shadowClass = {
         none: '',
@@ -37,7 +39,7 @@ export const Card = ({
     )
 
     return (
-        <div className={classes}>
+        <div className={classes} data-testid={testId}>
             {children}
         </div>
     )

@@ -27,17 +27,8 @@ const statusText = (mode: string | undefined, member: GetEventTransportMembersIt
     return statusLabels.notSeated;
 };
 
-const MemberStatus = (
-    {mode, member, cars}: { mode: string | undefined; member: GetEventTransportMembersItemResource; cars: GetEventTransportCarsItemResource[] },
-): ReactElement => {
-    if (!member.carId) return <>{statusText(mode, member)}</>;
-    const driverLink = asLinkArray(cars.find(car => car.id === member.carId)?._links?.driver)[0];
-    if (!driverLink) return <>{statusLabels.inCar}</>;
-    return <>{statusLabels.inCarOf} <LinkedMemberName link={driverLink}/></>;
-};
-
-const memberKey = (links: {member?: unknown} | undefined): string =>
-    asLinkArray(links?.member as Parameters<typeof asLinkArray>[0])[0]?.href ?? '';
+const memberKey = (links: GetEventTransportMembersItemResource['_links']): string =>
+    asLinkArray(links?.member)[0]?.href ?? '';
 
 const idOf = (href: string): string => href.split('/').filter(Boolean).pop() ?? href;
 
@@ -107,7 +98,31 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
     );
 };
 
-const TransportOverview = (): ReactElement | null => {
+const BusCard = (
+    {members, capacity, free}: { members: GetEventTransportMembersItemResource[]; capacity: number | undefined; free: number | undefined },
+): ReactElement => (
+    <div data-testid="transport-bus" className="rounded-md border border-border p-3 flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-medium text-text-primary">{transportLabels.bus}</span>
+            {capacity !== undefined && free !== undefined && (
+                <span className="text-sm text-text-secondary">{transportLabels.carSeats(capacity, free)}</span>
+            )}
+        </div>
+        {members.length === 0 ? (
+            <p className="text-sm text-text-secondary">{transportLabels.noBusMembers}</p>
+        ) : (
+            <ul className="text-sm text-text-primary">
+                {members.map(member => (
+                    <li key={memberKey(member._links)}>
+                        <LinkedMemberName link={asLinkArray(member._links?.member)[0]}/>
+                    </li>
+                ))}
+            </ul>
+        )}
+    </div>
+);
+
+const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): ReactElement | null => {
     const {resourceData} = useHalRoute();
     const transport = resourceData as GetEventTransportResource | null;
     const carDialog = useTemplateDialog({size: 'md'});
@@ -117,6 +132,16 @@ const TransportOverview = (): ReactElement | null => {
     const missing = totals.missing ?? 0;
     const cars = transport.cars ?? [];
     const offerAction = halResource(transport).template('offerCar');
+    const hasBus = transportMode !== 'CARPOOL';
+    const hasLimit = totals.capacity !== undefined;
+    const busMembers: GetEventTransportMembersItemResource[] = [];
+    const unplaced: GetEventTransportMembersItemResource[] = [];
+    members.forEach(member => {
+        if (member.carId) return;
+        const onBus = hasBus && (!hasLimit || member.transportStatus === 'PLACE');
+        (onBus ? busMembers : unplaced).push(member);
+    });
+    const busFree = busCapacity === undefined ? undefined : Math.max(0, busCapacity - busMembers.length);
     const showCars = cars.length > 0 || offerAction !== undefined || transportMode === 'CARPOOL' || transportMode === 'COMBINED';
 
     return (
@@ -128,6 +153,9 @@ const TransportOverview = (): ReactElement | null => {
                 )}
                 {missing > 0 && <span className="text-error">{labels.events.transportTab.missing(missing)}</span>}
             </div>
+            {hasBus && (
+                <BusCard members={busMembers} capacity={busCapacity} free={busFree}/>
+            )}
             {showCars && (
                 <section className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
@@ -143,29 +171,32 @@ const TransportOverview = (): ReactElement | null => {
                         : cars.map(car => <CarCard key={car.id} car={car} dialog={carDialog}/>)}
                 </section>
             )}
-            {members.length === 0 ? (
-                <p className="text-text-secondary">{labels.events.transportTab.noMembers}</p>
-            ) : (
-                <ul className="divide-y divide-border">
-                    {members.map(member => {
-                        const memberLink = asLinkArray(member._links?.member)[0];
-                        const memberHref = memberKey(member._links);
-                        return (
-                            <li key={memberHref} data-testid={`transport-member-${idOf(memberHref)}`} className="flex items-center justify-between py-2">
-                                {memberLink && <HalRouteProvider routeLink={memberLink}><MemberName/></HalRouteProvider>}
-                                <span className="text-sm text-text-secondary"><MemberStatus mode={transportMode} member={member} cars={cars}/></span>
-                            </li>
-                        );
-                    })}
-                </ul>
+            {unplaced.length > 0 && (
+                <section data-testid="transport-unplaced" className="flex flex-col gap-2">
+                    <h3 className="text-lg font-semibold text-text-primary">{transportLabels.unplaced}</h3>
+                    <ul className="divide-y divide-border">
+                        {unplaced.map(member => {
+                            const memberLink = asLinkArray(member._links?.member)[0];
+                            const memberHref = memberKey(member._links);
+                            return (
+                                <li key={memberHref} data-testid={`transport-member-${idOf(memberHref)}`} className="flex items-center justify-between py-2">
+                                    <LinkedMemberName link={memberLink}/>
+                                    <span className="text-sm text-text-secondary">{statusText(transportMode, member)}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
             )}
             {carDialog.dialog}
         </div>
     );
 };
 
-export const EventTransportTab = ({transportLink}: { transportLink: HalLink }): ReactElement => (
+export const EventTransportTab = (
+    {transportLink, busCapacity}: { transportLink: HalLink; busCapacity?: number },
+): ReactElement => (
     <HalRouteProvider routeLink={transportLink}>
-        <TransportOverview/>
+        <TransportOverview busCapacity={busCapacity}/>
     </HalRouteProvider>
 );

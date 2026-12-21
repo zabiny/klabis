@@ -174,6 +174,9 @@ public class EventController implements EventsApi {
                 .count(summary.count())
                 .capacity(summary.capacity())
                 .substitutesWaiting(summary.substitutesWaiting())
+                .interested(summary.interested())
+                .free(summary.free())
+                .missing(summary.missing())
                 .build();
     }
 
@@ -490,6 +493,8 @@ class EventAffordanceSupport {
     static final List<RegistrationAction> MEMBER_ACTIONS =
             List.of(RegistrationAction.UNREGISTER, RegistrationAction.EDIT, RegistrationAction.REGISTER);
 
+    static final List<RegistrationAction> DETAIL_ACTIONS = List.of(RegistrationAction.REGISTER);
+
     /**
      * Event-wide registration data (accommodation list, registration time, sorting by it). The
      * registrations manager holds EVENTS_REGISTER_MEMBER over everybody and passes; a holder of it over
@@ -529,7 +534,8 @@ class EventAffordanceSupport {
 
     static Link addMemberRegistrationAffordances(Link selfLink, RepresentationModel<?> dtoModel, Event event,
                                                  @Nullable MemberId currentMemberId,
-                                                 RegistrationEligibility eligibility) {
+                                                 RegistrationEligibility eligibility,
+                                                 List<RegistrationAction> actions) {
         if (currentMemberId == null) {
             return selfLink;
         }
@@ -538,7 +544,7 @@ class EventAffordanceSupport {
             klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(currentMemberId.value(), event.getId().value(), true))
                     .ifPresent(link -> dtoModel.add(link.withRel("newRegistration")));
         }
-        return withRegistrationAffordances(selfLink, options, event, currentMemberId, MEMBER_ACTIONS, false,
+        return withRegistrationAffordances(selfLink, options, event, currentMemberId, actions, false,
                 event.getTransportOffer().allowsCars());
     }
 
@@ -658,7 +664,8 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
             var selfLink = EventAffordanceSupport.addManagementAffordances(selfLinkBuilder.withSelfRel(), event, memberLinks);
 
             selfLink = EventAffordanceSupport.addMemberRegistrationAffordances(selfLink, dtoModel, event,
-                    currentMemberId, registrationEligibility);
+                    currentMemberId, registrationEligibility,
+                    EventAffordanceSupport.DETAIL_ACTIONS);
 
             if (offersOrisRegistrationDiscovery(event, syncTarget)) {
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(OrisEventsApi.class).discoverOrisRegistrations(eventId, null)));
@@ -685,10 +692,22 @@ class EventDetailsPostprocessor extends ModelWithDomainPostprocessor<EventDto, E
                     .ifPresent(link -> dtoModel.add(link.withRel("registrations").expand()));
         }
 
+        if (currentMemberId != null
+                && event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT
+                && event.findRegistration(currentMemberId).isPresent()) {
+            klabisLinkTo(methodOn(EventRegistrationsApi.class).getRegistration(currentMemberId.value(), eventId, null))
+                    .ifPresent(link -> dtoModel.add(link.withRel("ownRegistration")));
+        }
+
         if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT
                 && event.getTransportOffer().mode() != com.klabis.events.domain.TransportMode.NONE) {
             klabisLinkTo(methodOn(EventTransportApi.class).getEventTransport(eventId, null))
                     .ifPresent(link -> dtoModel.add(link.withRel("transport")));
+        }
+
+        if (event.getStatus() != com.klabis.events.domain.EventStatus.DRAFT && event.isSharedAccommodationEnabled()) {
+            klabisLinkTo(methodOn(EventAccommodationApi.class).getEventAccommodation(eventId))
+                    .ifPresent(link -> dtoModel.add(link.withRel("accommodation")));
         }
 
         if (registrationManagementQuery.mayChangeRegistrationOfOthers(event, currentMemberId)) {
@@ -767,7 +786,8 @@ class EventSummaryPostprocessor extends ModelWithDomainPostprocessor<EventSummar
             var selfLink = EventAffordanceSupport.addManagementAffordances(selfLinkBuilder.withSelfRel(), event, memberLinks);
 
             selfLink = EventAffordanceSupport.addMemberRegistrationAffordances(selfLink, dtoModel, event,
-                    currentMemberId, registrationEligibility);
+                    currentMemberId, registrationEligibility,
+                    EventAffordanceSupport.MEMBER_ACTIONS);
 
             dtoModel.add(selfLink);
         });

@@ -1,4 +1,4 @@
-import {expect, type Page} from '@playwright/test';
+import {expect, type Locator, type Page} from '@playwright/test';
 import {createBdd, type DataTable} from 'playwright-bdd';
 import {createOpenEvent, registerForEvent} from '../support/eventsApi';
 import {openEvent} from '../support/eventsPages';
@@ -10,7 +10,14 @@ import {action, click, fill, select, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
-const registrations = (page: Page) => page.getByRole('table').filter({hasText: 'Příjmení'});
+const openTransportTab = async (page: Page, name: string) => {
+    await openEvent(page, name);
+    await page.getByRole('tab', {name: 'Doprava', exact: true}).click();
+    await expect(page.getByTestId('transport-bus').or(page.getByTestId('transport-unplaced')).or(page.locator('[data-testid^="transport-car-"]')).first()).toBeVisible();
+};
+
+const byFullName = (scope: Locator, firstName: string, lastName: string) =>
+    scope.filter({hasText: lastName}).filter({hasText: firstName});
 
 Given('event {name} is open for registration with shared transport of {int} seat(s) and {int} substitute(s)',
     async ({apiAs}, name: string, busCapacity: number, busSubstitutes: number) => {
@@ -31,13 +38,10 @@ Given('{persona} has asked for shared transport to event {name}', async ({apiAs,
     await withdrawChoice(member);
 });
 
-When('{persona} gives up shared transport in her registration for event {name}', async ({page, actAs, apiAs}, persona: Persona, name: string) => {
-    const {firstName, lastName} = await memberIdentity(apiAs(personas[persona]));
+When('{persona} gives up shared transport in her registration for event {name}', async ({page, actAs}, persona: Persona, name: string) => {
     await actAs(persona);
     await openEvent(page, name);
-    const row = registrations(page).getByRole('row').filter({hasText: lastName}).filter({hasText: firstName});
-    await expect(row).toBeVisible();
-    await action(row, 'Upravit přihlášku').first().click();
+    await action(page.getByTestId('own-registration'), 'Upravit přihlášku').click();
     const dialog = page.getByRole('dialog');
     await dialog.getByText('Chci využít společnou dopravu', {exact: true}).click();
     await expect(dialog.getByRole('checkbox', {name: 'Chci využít společnou dopravu'})).not.toBeChecked();
@@ -58,8 +62,7 @@ When('{persona} registers for event {name} in category {string} offering a car w
 When('{persona} takes a seat in the car of {persona} at event {name}', async ({page, actAs, apiAs}, passenger: Persona, driver: Persona, name: string) => {
     const {lastName} = await memberIdentity(apiAs(personas[driver]));
     await actAs(passenger);
-    await openEvent(page, name);
-    await page.getByRole('tab', {name: 'Doprava'}).click();
+    await openTransportTab(page, name);
     const car = page.locator('[data-testid^="transport-car-"]').filter({hasText: lastName});
     await action(car, 'Přisednout').click();
     const dialog = page.getByRole('dialog');
@@ -67,24 +70,26 @@ When('{persona} takes a seat in the car of {persona} at event {name}', async ({p
     await submit(page);
 });
 
-Then('{persona} sees {persona} in the car of {persona} in the registrations of event {name}',
+Then('{persona} sees {persona} in the car of {persona} in the transport of event {name}',
     async ({page, actAs, apiAs}, observer: Persona, passenger: Persona, driver: Persona, name: string) => {
         const {firstName, lastName} = await memberIdentity(apiAs(personas[passenger]));
         const driverIdentity = await memberIdentity(apiAs(personas[driver]));
         await actAs(observer);
-        await openEvent(page, name);
-        await expect(registrations(page).locator('tbody tr').first()).toBeVisible();
-        const row = registrations(page).getByRole('row').filter({hasText: lastName}).filter({hasText: firstName});
-        await expect(row).toContainText(`(auto: ${driverIdentity.firstName} ${driverIdentity.lastName})`);
+        await openTransportTab(page, name);
+        const car = byFullName(page.locator('[data-testid^="transport-car-"]'), driverIdentity.firstName, driverIdentity.lastName);
+        await expect(byFullName(car.getByRole('listitem'), firstName, lastName)).toBeVisible();
     });
 
-Then('{persona} sees these shared transport statuses in the registrations of event {name}:', async ({page, actAs, apiAs}, observer: Persona, name: string, table: DataTable) => {
+Then('{persona} sees these members in the transport of event {name}:', async ({page, actAs, apiAs}, observer: Persona, name: string, table: DataTable) => {
     await actAs(observer);
-    await openEvent(page, name);
-    await expect(registrations(page).locator('tbody tr').first()).toBeVisible();
+    await openTransportTab(page, name);
     for (const {member, transport} of table.hashes()) {
         const {firstName, lastName} = await memberIdentity(apiAs(personas[member as Persona]));
-        const row = registrations(page).getByRole('row').filter({hasText: lastName}).filter({hasText: firstName});
-        await expect(row, `${member}'s transport status`).toContainText(`(${transport})`);
+        const scope = transport === 'v autobuse'
+            ? page.getByTestId('transport-bus')
+            : page.getByTestId('transport-unplaced');
+        const row = byFullName(scope.getByRole('listitem'), firstName, lastName);
+        await expect(row, `${member} in the transport`).toBeVisible();
+        if (transport !== 'v autobuse') await expect(row, `${member}'s transport status`).toContainText(transport);
     }
 });

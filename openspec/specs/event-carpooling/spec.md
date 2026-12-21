@@ -6,51 +6,24 @@ Lets members share private cars on the way to an event: drivers offer seats, pas
 
 ## Requirements
 
-### Requirement: Transport Tab On The Event Page
-
-When the event offers transport (any mode except "Bez dopravy"), the event page SHALL show the tabs "Detail akce" and "Doprava" (the transport overview) to everyone who can see the event's registrations list, so not for DRAFT events. The selected tab SHALL be reflected in the browser address and survive a page reload. Without transport the page has no tabs.
-
-#### Scenario: Member opens the transport tab
-
-- **GIVEN** an ACTIVE event in the "Sdílená" transport mode
-- **WHEN** a member opens the event and selects the tab "Doprava"
-- **THEN** the page shows the transport overview of the event
-- **AND** the browser address reflects the selected tab
-
-#### Scenario: Selected tab survives reload
-
-- **GIVEN** a member has the tab "Doprava" of an event selected
-- **WHEN** the member reloads the page
-- **THEN** the tab "Doprava" is still selected
-
-#### Scenario: No tabs without transport
-
-- **GIVEN** an event with the transport mode "Bez dopravy"
-- **WHEN** a member opens the event
-- **THEN** the page shows the event detail without the tabs
-
-#### Scenario: No transport tab on a draft event
-
-- **GIVEN** a DRAFT event in the "Sdílená" mode
-- **WHEN** the event's coordinator opens the event
-- **THEN** the page shows the event detail without the tabs
-
 ### Requirement: Transport Status In Modes With Cars
 
-In the "Sdílená" and "Kombinovaná" modes every registered, not excused member who wants transport SHALL have one transport status: "auto: <driver name>" when seated in a car; otherwise in the "Kombinovaná" mode the bus seat status ("autobus", "náhradník do autobusu", "zatím neusazen"), in the "Sdílená" mode "zatím neusazen". The "Doprava" tab shows it for every such member; where else it is shown is part of the registrations (`event-registrations`).
+In the "Sdílená" and "Kombinovaná" modes every registered, not excused member who wants transport SHALL have one transport status: "auto: <driver>", or in "Kombinovaná" the bus status ("autobus", "náhradník do autobusu", "zatím neusazen"), in "Sdílená" "zatím neusazen". The "Doprava" tab shows it through the section the member is listed in; members without a place show the status text. Elsewhere it is shown per `event-registrations`.
 
 #### Scenario: Statuses in the "Kombinovaná" mode
 
 - **GIVEN** an event in the "Kombinovaná" mode with a bus capacity of 1 and 1 substitute
 - **AND** members A, B, C, D want transport in this order and D sits in the car of driver Petr Novák
 - **WHEN** a member opens the tab "Doprava"
-- **THEN** A is shown as "autobus", B as "náhradník do autobusu", C as "zatím neusazen" and D as "auto: Petr Novák"
+- **THEN** A is listed in "Autobus" and D in the car of Petr Novák
+- **AND** B is listed among the members without a place as "náhradník do autobusu" and C as "zatím neusazen"
 
 #### Scenario: Statuses in the "Sdílená" mode
 
 - **GIVEN** an event in the "Sdílená" mode where member A sits in a car of driver Petr Novák and member B wants transport but sits in no car
 - **WHEN** a member opens the tab "Doprava"
-- **THEN** A is shown as "auto: Petr Novák" and B as "zatím neusazen"
+- **THEN** A is listed in the car of Petr Novák
+- **AND** B is listed among the members without a place as "zatím neusazen"
 
 #### Scenario: Excused member is not listed
 
@@ -320,3 +293,38 @@ Switching the transport mode to one without cars ("Bez dopravy", "Společná") S
 - **GIVEN** registered member D drives a car on an event in the "Sdílená" mode
 - **WHEN** a manager switches the mode to "Společná"
 - **THEN** D's registration shows no transport request
+
+### Requirement: Transport Tab Lists The Bus, The Cars And The Members Without A Place
+
+The "Doprava" tab SHALL list, in this order: the bus (in the "Společná" and "Kombinovaná" modes) shown like a car titled "Autobus" with the members who have a bus seat; the cars of the event (in the "Sdílená" and "Kombinovaná" modes); and finally the members who want transport but have no place yet, with the bus substitutes and the members beyond the bus capacity. An unlimited bus holds every member who wants transport and sits in no car.
+
+#### Scenario: Bus is listed first in the "Kombinovaná" mode
+
+- **GIVEN** an event in the "Kombinovaná" mode with a bus capacity of 1 and 1 substitute
+- **AND** members A, B, C, D want transport in this order and D sits in the car of driver Petr Novák
+- **WHEN** a member opens the tab "Doprava"
+- **THEN** the tab first shows "Autobus" with A
+- **AND** then the car of Petr Novák with D
+- **AND** then the members without a place: B as "náhradník do autobusu" and C as "zatím neusazen"
+
+#### Scenario: Bus in the "Společná" mode
+
+- **GIVEN** an event in the "Společná" mode with a bus capacity of 2 and 1 substitute where members A, B, C and D want transport in this order
+- **WHEN** a member opens the tab "Doprava"
+- **THEN** the tab shows "Autobus" with A and B
+- **AND** below it the members without a place: C as "náhradník" and D beyond the capacity
+- **AND** no cars are shown
+
+#### Scenario: Unlimited bus
+
+- **GIVEN** an event in the "Společná" mode without a bus capacity where 5 members want transport
+- **WHEN** a member opens the tab "Doprava"
+- **THEN** "Autobus" lists all 5 members
+- **AND** no section of members without a place is shown
+
+#### Scenario: No bus in the "Sdílená" mode
+
+- **GIVEN** an event in the "Sdílená" mode with one car and one member who wants transport but sits in no car
+- **WHEN** a member opens the tab "Doprava"
+- **THEN** the tab shows no "Autobus"
+- **AND** shows the car, then the member as "zatím neusazen"

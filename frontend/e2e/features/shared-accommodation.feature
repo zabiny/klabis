@@ -14,7 +14,7 @@ Feature: Shared accommodation capacity
       And Tomáš has asked for accommodation at event "Mountain cup"
       And Jan has assigned Eva to type "Basic"
       When Eva registers for event "Mountain cup" in category "M21" asking for accommodation
-      Then Jan sees these accommodation statuses in the registrations of event "Mountain cup":
+      Then Jan sees these members in the accommodation of event "Mountain cup":
         | member | accommodation |
         | Tomáš  | má místo      |
         | Eva    | náhradník     |
@@ -24,7 +24,7 @@ Feature: Shared accommodation capacity
       And Eva has asked for accommodation at event "Valley cup"
       And Tomáš has asked for accommodation at event "Valley cup"
       When Eva unregisters from event "Valley cup"
-      Then Jan sees these accommodation statuses in the registrations of event "Valley cup":
+      Then Jan sees these members in the accommodation of event "Valley cup":
         | member | accommodation |
         | Tomáš  | má místo      |
 

@@ -1,4 +1,5 @@
 import type {ErrorType} from '../api/apiError';
+import type {components} from '../api/klabisApi';
 
 export function czechPlural(count: number, one: string, few: string, many: string): string {
     if (count === 1) return one;
@@ -463,14 +464,27 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     },
 };
 
-function sharedServiceCount(title: string, count: number, capacity: number | undefined, substitutesWaiting: number): string {
-    const base = capacity === undefined
-        ? `${title}: ${count} ${czechPlural(count, 'člen', 'členové', 'členů')}`
-        : `${title}: ${count} z ${capacity} míst`;
-    return substitutesWaiting > 0
-        ? `${base}, ${substitutesWaiting} ${czechPlural(substitutesWaiting, 'náhradník', 'náhradníci', 'náhradníků')}`
-        : base;
+export type SharedServiceStatus = Pick<components['schemas']['SharedServiceSummaryDto'], 'count' | 'interested' | 'free' | 'missing'>;
+
+function sharedServiceStatus(title: string, {count, interested, free, missing = 0}: SharedServiceStatus): string {
+    const interestedText = `${interested} ${interested === 1 ? 'zájemce' : 'zájemců'}`;
+    if (interested === 0) {
+        return `✔ ${title}: zatím nikdo nemá zájem`;
+    }
+    if (free == null) {
+        return `✔ ${title}: zajištěno všech ${interestedText} (bez omezení)`;
+    }
+    if (missing > 0) {
+        return `⚠ ${title}: zajištěno ${count} z ${interestedText}, chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`;
+    }
+    const notSeated = interested - count;
+    if (notSeated > 0) {
+        return `ℹ ${title}: zajištěno ${count} z ${interestedText}, zatím neusazeno ${notSeated} (volných míst ${free})`;
+    }
+    return `✔ ${title}: zajištěni všichni (${count} z ${interestedText}, volných míst ${free})`;
 }
+
+const placesOf = (capacity: number): string => `${capacity} ${capacity === 1 ? 'místa' : 'míst'}`;
 
 export const labels = {
     errorTypes,
@@ -1038,15 +1052,13 @@ export const labels = {
         busSubstitutesSummary: (count: number) => `${count} ${czechPlural(count, 'náhradník', 'náhradníci', 'náhradníků')}`,
         yes: 'Ano',
         no: 'Ne',
-        sharedTransportCount: (count: number, capacity?: number, substitutesWaiting = 0) =>
-            sharedServiceCount('Doprava', count, capacity, substitutesWaiting),
+        sharedTransportStatus: (status: SharedServiceStatus) => sharedServiceStatus('Doprava', status),
         rentSi: 'půjčit',
         substituteMark: '(náhradník)',
         accommodationSubstitutesHeading: 'Náhradníci',
         transportPeopleCount: (count: number) => `Počet osob: ${count}`,
         rollCallPresence: (name: string) => `Přítomen: ${name}`,
-        sharedAccommodationCount: (count: number, capacity?: number, substitutesWaiting = 0) =>
-            sharedServiceCount('Společné ubytování', count, capacity, substitutesWaiting),
+        sharedAccommodationStatus: (status: SharedServiceStatus) => sharedServiceStatus('Ubytování', status),
         form: 'Formulář',
         showRawJson: 'Zobrazit zdrojový JSON',
         completeJson: 'Úplná JSON data položky',
@@ -1154,6 +1166,7 @@ export const labels = {
         events: 'Akce',
         eventsList: 'Seznam akcí',
         eventInfo: 'INFORMACE O AKCI',
+        ownRegistration: 'MOJE PŘIHLÁŠKA',
         memberInfo: 'Informace pro členy',
         registrations: 'Přihlášky',
         deadlines: 'UZÁVĚRKY PŘIHLÁŠEK',
@@ -1295,10 +1308,15 @@ export const labels = {
     events: {
         offersCar: 'nabízí auto',
         missingInOris: 'V ORISu nenalezena',
-        transportTab: {
-            detail: 'Detail akce',
+        tabs: {
+            registrations: 'Přihlášky',
             transport: 'Doprava',
-            noMembers: 'Zatím nikdo nechce využít dopravu.',
+            accommodation: 'Ubytování',
+        },
+        transportTab: {
+            bus: 'Autobus',
+            noBusMembers: 'Zatím nikdo není v autobuse.',
+            unplaced: 'Bez místa',
             cars: 'Auta',
             noCars: 'Zatím nikdo nenabídl auto.',
             driver: 'Řidič',
@@ -1307,12 +1325,11 @@ export const labels = {
             seats: (count: number, capacity: number | undefined) =>
                 capacity === undefined
                     ? `Zájemců o dopravu: ${count}`
-                    : `Doprava: ${count} z ${capacity} míst`,
+                    : `Doprava: ${count} z ${placesOf(capacity)}`,
             free: (free: number) => `Volná místa: ${free}`,
             missing: (missing: number) =>
                 `chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`,
             status: {
-                inCar: 'auto',
                 inCarOf: 'auto:',
                 notSeated: 'zatím neusazen',
                 busPlace: 'autobus',
@@ -1320,6 +1337,22 @@ export const labels = {
                 clubBusNone: 'již není kapacita pro dopravu',
                 clubBusPlace: 'má místo',
                 clubBusSubstitute: 'náhradník',
+            },
+        },
+        accommodationTab: {
+            noMembers: 'Zatím nikdo nechce využít ubytování.',
+            placed: 'Ubytovaní',
+            unplaced: 'Náhradníci a bez místa',
+            beds: (count: number, capacity: number | undefined) =>
+                capacity === undefined
+                    ? `Zájemců o ubytování: ${count}`
+                    : `Ubytování: ${count} z ${placesOf(capacity)}`,
+            free: (free: number) => `Volná místa: ${free}`,
+            missing: (missing: number) =>
+                `chybí ${missing} ${czechPlural(missing, 'místo', 'místa', 'míst')}`,
+            status: {
+                substitute: 'náhradník',
+                none: 'již není kapacita pro ubytování',
             },
         },
         excused: 'omluven',

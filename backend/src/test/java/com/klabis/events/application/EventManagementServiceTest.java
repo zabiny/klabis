@@ -109,8 +109,8 @@ class EventManagementServiceTest {
 
             assertThat(detail.event()).isSameAs(event);
             assertThat(detail.sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0),
-                            new EventDetail.ServiceSummary(1, null, 0)));
+                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(2, null, 0, 2, null, 0),
+                            new EventDetail.ServiceSummary(1, null, 0, 1, null, 0)));
         }
 
         @Test
@@ -120,7 +120,7 @@ class EventManagementServiceTest {
             allowRegistrationOverview(event, true);
 
             assertThat(service.getEventDetail(event.getId(), false).sharedServicesSummary())
-                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(1, null, 0), null));
+                    .isEqualTo(new EventDetail.SharedServicesSummary(new EventDetail.ServiceSummary(1, null, 0, 1, null, 0), null));
         }
 
         private Event busEvent(Capacity capacity, int requests, int excused) {
@@ -153,7 +153,7 @@ class EventManagementServiceTest {
         void limitedCapacityWithFreePlaces() {
             Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 12, 0);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(12, 15, 0));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(12, 15, 0, 12, 3, 0));
         }
 
         @Test
@@ -161,7 +161,7 @@ class EventManagementServiceTest {
         void limitedCapacityWithSubstitutes() {
             Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 17, 0);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(15, 15, 2));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(15, 15, 2, 17, 0, 2));
         }
 
         @Test
@@ -169,7 +169,7 @@ class EventManagementServiceTest {
         void unlimitedCapacity() {
             Event event = busEvent(Capacity.unlimited(), 4, 0);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, null, 0));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, null, 0, 4, null, 0));
         }
 
         @Test
@@ -177,7 +177,7 @@ class EventManagementServiceTest {
         void excusedNotCounted() {
             Event event = busEvent(Capacity.limited(15, Substitutes.limited(3)), 3, 2);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(3, 15, 0));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(3, 15, 0, 3, 12, 0));
         }
 
         @Test
@@ -185,7 +185,7 @@ class EventManagementServiceTest {
         void zeroRequests() {
             Event event = busEvent(Capacity.unlimited(), 0, 0);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, null, 0));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, null, 0, 0, null, 0));
         }
 
         private Event carEvent(TransportOffer offer, List<com.klabis.events.domain.Car> cars, int inCars,
@@ -218,7 +218,7 @@ class EventManagementServiceTest {
         void carpoolCountsCarSeats() {
             Event event = carEvent(TransportOffer.of(TransportMode.CARPOOL), List.of(aCar(3), aCar(2)), 4, 2);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, 5, 0));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, 5, 0, 6, 1, 1));
         }
 
         @Test
@@ -226,7 +226,7 @@ class EventManagementServiceTest {
         void carpoolWithoutCars() {
             Event event = carEvent(TransportOffer.of(TransportMode.CARPOOL), List.of(), 0, 3);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, 0, 0));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, 0, 0, 3, 0, 3));
         }
 
         @Test
@@ -236,7 +236,7 @@ class EventManagementServiceTest {
                     TransportOffer.of(TransportMode.COMBINED, Capacity.limited(10, Substitutes.limited(5))),
                     List.of(aCar(3)), 3, 12);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(13, 13, 2));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(13, 13, 2, 15, 0, 2));
         }
 
         @Test
@@ -244,7 +244,7 @@ class EventManagementServiceTest {
         void combinedUnlimitedBus() {
             Event event = carEvent(TransportOffer.of(TransportMode.COMBINED), List.of(aCar(3)), 3, 5);
 
-            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(8, null, 0));
+            assertThat(transportSummary(event)).isEqualTo(new EventDetail.ServiceSummary(8, null, 0, 8, null, 0));
         }
 
         private Event accommodationEvent(Capacity capacity, int requests, int excused) {
@@ -278,7 +278,7 @@ class EventManagementServiceTest {
         void accommodationLineWithCapacityAndSubstitutes() {
             Event event = accommodationEvent(Capacity.limited(20, Substitutes.limited(3)), 23, 0);
 
-            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(20, 20, 3));
+            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(20, 20, 3, 23, 0, 3));
         }
 
         @Test
@@ -286,7 +286,7 @@ class EventManagementServiceTest {
         void accommodationLineWithoutCapacity() {
             Event event = accommodationEvent(Capacity.unlimited(), 4, 0);
 
-            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, null, 0));
+            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(4, null, 0, 4, null, 0));
         }
 
         @Test
@@ -294,7 +294,7 @@ class EventManagementServiceTest {
         void accommodationLineSkipsExcused() {
             Event event = accommodationEvent(Capacity.unlimited(), 2, 1);
 
-            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(2, null, 0));
+            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(2, null, 0, 2, null, 0));
         }
 
         @Test
@@ -302,7 +302,7 @@ class EventManagementServiceTest {
         void accommodationLineWithNobody() {
             Event event = accommodationEvent(Capacity.limited(5, Substitutes.limited(1)), 0, 0);
 
-            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, 5, 0));
+            assertThat(accommodationSummary(event)).isEqualTo(new EventDetail.ServiceSummary(0, 5, 0, 0, 5, 0));
         }
 
         @Test

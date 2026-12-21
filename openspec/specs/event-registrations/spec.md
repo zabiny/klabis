@@ -139,87 +139,6 @@ The system SHALL allow members to cancel their event registration before the eve
 - **WHEN** member attempts to unregister from an event they are not registered for
 - **THEN** the system shows an error that no registration was found
 
-### Requirement: List Event Registrations
-
-The system SHALL display the list of members registered for an event. Each registration shows the member's first name, last name, and selected category (if applicable). SI card numbers are not shown to other members.
-
-The registration timestamp SHALL be visible only to the event coordinator (the member assigned as the event's coordinator) and to users with the EVENTS:REGISTER_MEMBER authority. Other members do not see the registration timestamp column.
-
-When the event offers transport (any mode except "Bez dopravy"), each registration additionally shows the member's transport choice; in the "Sdílená" and "Kombinovaná" modes it shows the transport status instead (see "Transport Status In Modes With Cars"), or "nabízí auto" for a driver. When the event offers shared accommodation, each registration additionally shows whether the member asked to use shared accommodation, with the bed status when the event has a limited accommodation capacity. These choices are displayed as "Ano"/"Ne" and SHALL be visible to every authenticated member who can view the registration list. When the event does not offer a service, the corresponding choice is not displayed for any registration; when the event offers neither service, no shared-service choice is displayed at all.
-
-The list SHALL be sorted by registration time ascending by default (first-come-first-served order). Users SHALL be able to sort the list by first name, last name, and category by clicking the corresponding column headers. The event coordinator and users with EVENTS:REGISTER_MEMBER authority SHALL additionally be able to sort by registration time.
-
-#### Scenario: Member views registration list for an event
-
-- **WHEN** an authenticated club member without EVENTS:REGISTER_MEMBER authority views the registration list for an event they did not coordinate
-- **THEN** the list shows each registered member's first name, last name, and category (if the event has categories)
-- **AND** SI card numbers are not shown
-- **AND** the registration timestamp column is not shown
-- **AND** the rows are ordered by registration time ascending (members registered earlier appear higher)
-
-#### Scenario: Event coordinator views registration list
-
-- **GIVEN** an event has been assigned a coordinator
-- **WHEN** the event coordinator views the registration list for that event
-- **THEN** the list additionally shows the registration timestamp column for each row
-- **AND** the registration timestamp column is sortable
-
-#### Scenario: User with EVENTS:REGISTRATIONS authority views registration list
-
-- **WHEN** an authenticated user with EVENTS:REGISTER_MEMBER authority views the registration list for any event
-- **THEN** the list additionally shows the registration timestamp column for each row
-- **AND** the registration timestamp column is sortable
-
-#### Scenario: Member sorts the registration list by last name
-
-- **WHEN** an authenticated member clicks the last name column header in the registration list
-- **THEN** the list reorders by last name ascending
-- **AND** clicking the header again toggles to last name descending
-
-#### Scenario: Member attempts to sort by registration time without authorization
-
-- **GIVEN** an authenticated member without EVENTS:REGISTER_MEMBER authority is not the event coordinator
-- **WHEN** the member views the registration list
-- **THEN** the registration time column header is not displayed
-- **AND** the member cannot sort by registration time
-
-#### Scenario: Registration list shows category column only when event has categories
-
-- **WHEN** authenticated user views the registration list for an event without categories
-- **THEN** no category column is displayed in the registration list
-
-#### Scenario: Member sees shared service choices for an event offering both services
-
-- **GIVEN** an event in the "Společná" transport mode with the shared accommodation offer turned on, where some registered members asked for the services and others did not
-- **WHEN** an authenticated club member views the registration list for the event
-- **THEN** every registration row shows "Ano" or "Ne" for shared transport according to that member's choice
-- **AND** every registration row shows "Ano" or "Ne" for shared accommodation according to that member's choice
-
-#### Scenario: Registration list shows shared transport choice only when the event offers shared transport
-
-- **GIVEN** an event in the "Společná" transport mode with the shared accommodation offer turned off
-- **WHEN** an authenticated club member views the registration list for the event
-- **THEN** each registration row shows the member's shared transport choice
-- **AND** no shared accommodation choice is displayed for any registration
-
-#### Scenario: Registration list shows no shared service choices when the event offers none
-
-- **GIVEN** an event with the transport mode "Bez dopravy" and the shared accommodation offer turned off
-- **WHEN** an authenticated club member views the registration list for the event
-- **THEN** no shared transport or shared accommodation choice is displayed for any registration
-
-#### Scenario: Shared service choices are visible regardless of authority
-
-- **GIVEN** an event with the shared accommodation offer turned on where some registered members asked for shared accommodation
-- **WHEN** an authenticated club member without EVENTS:REGISTER_MEMBER authority who is not the coordinator views the registration list
-- **THEN** the member sees for every registration whether that member asked for shared accommodation
-
-#### Scenario: Registration list shows the bed status
-
-- **GIVEN** an event with accommodation capacity 1 and 1 substitute where member A has a bed and member B is "náhradník"
-- **WHEN** an authenticated club member views the registration list
-- **THEN** A's accommodation shows "Ano" with "má místo" and B's "Ano" with "náhradník"
-
 ### Requirement: Generate Accommodation List for Event Registrations
 
 The event coordinator and users with the EVENTS:REGISTER_MEMBER authority SHALL be able to generate an accommodation list for an event that has the shared accommodation offer turned on. The list contains, for every member registered for the event who asked to use shared accommodation, the member's first name, last name, identity card number, identity card validity date, date of birth, and full address. Members who are registered but did not ask for shared accommodation are not on the list. When the event has an accommodation capacity, the list contains the members who have a bed, followed by a separate section "Náhradníci" with the substitutes in their order; members who see "již není kapacita pro ubytování" are not listed, and the CSV marks which listed members are substitutes.
@@ -820,54 +739,6 @@ When the bus has no capacity limit, every registered, not excused member who ask
 - **THEN** every member has a seat and nobody is "náhradník"
 - **AND** no seat status is shown anywhere
 
-### Requirement: Seat Status Is Shown Wherever The Transport Choice Is Shown
-
-Whenever the event has a seat status to show (in this change: a limited bus capacity), the status SHALL be shown next to "Ano" to everyone who sees a member's transport choice: in the registration form before submitting, on the registration detail and in the registrations list, including the "Správa přihlášek" table. In the registration form, also when editing a registration without transport, the member sees what the status would be if they ask for transport now.
-
-#### Scenario: Registration form shows free seats
-
-- **GIVEN** an ACTIVE event with capacity 15 where 12 seats are taken
-- **WHEN** a member opens the registration form
-- **THEN** the form tells the member that 3 seats remain
-
-#### Scenario: Registration form announces substitute position
-
-- **GIVEN** an ACTIVE event with capacity 15 and 2 substitutes where all seats are taken
-- **WHEN** a member opens the registration form
-- **THEN** the form tells the member that the capacity is full and ticking transport makes them "náhradník"
-
-#### Scenario: Registration form announces no capacity
-
-- **GIVEN** an ACTIVE event whose capacity and substitutes are used up
-- **WHEN** a member opens the registration form
-- **THEN** the form shows "již není kapacita pro dopravu"
-- **AND** the transport tick box is still offered
-
-#### Scenario: Edit form of a registration without transport shows the prospective status
-
-- **GIVEN** a member registered without transport for an ACTIVE event with capacity 15 and 2 substitutes where all seats are taken
-- **WHEN** the member opens the edit form of their registration
-- **THEN** the form tells the member that ticking transport makes them "náhradník"
-
-#### Scenario: Member sees own status on the registration detail
-
-- **GIVEN** a member registered with transport who is "náhradník"
-- **WHEN** the member opens their registration
-- **THEN** the detail shows "náhradník" next to the transport choice
-
-#### Scenario: Status is shown in the registrations list to every member
-
-- **GIVEN** an event in the "Společná" mode with a capacity where some members have a seat and others are substitutes
-- **WHEN** an authenticated club member views the registrations list
-- **THEN** each row of a member who asked for transport shows "Ano" with "má místo", "náhradník" or "již není kapacita pro dopravu"
-- **AND** rows of members who did not ask for transport show "Ne"
-
-#### Scenario: Status is not shown without a capacity
-
-- **GIVEN** an event in the "Společná" mode without capacity
-- **WHEN** an authenticated club member views the registrations list
-- **THEN** transport is shown as "Ano" or "Ne" with no seat status
-
 ### Requirement: Registration form driven by the registration representation
 
 The registration form (new registration and registration edit) SHALL be built from the affordances and data carried by the registration representation addressed by the link the member follows — the `newRegistration` link of an event for a new registration, the registration's own link for editing. The form SHALL work identically from every place that offers such a link (dashboard, events list, event detail). When a new-registration representation carries no register affordance, the form SHALL show an error and MUST NOT offer a submit action. When the representation of an existing registration carries no edit affordance — the window for editing has closed, or the user may only read it — the registration SHALL be shown read-only as the registration detail, without inputs or a submit action.
@@ -1356,27 +1227,34 @@ When a user edits a registration that they are allowed to cancel — their own, 
 
 ### Requirement: Event Detail Offers Edit Registration
 
-The event detail page SHALL offer an "Upravit přihlášku" action to a member registered for the event whenever editing that registration is allowed. The action opens the registration edit dialog. It is not shown to members who are not registered, nor where editing is not allowed.
+The event detail page SHALL offer the actions "Upravit přihlášku" and "Odhlásit" in the "Moje přihláška" column to a member registered for the event, each whenever that action is allowed. "Upravit přihlášku" opens the registration edit dialog; "Odhlásit" leads to the same confirmation of unregistering as elsewhere in the application. Neither action is shown to members who are not registered, nor where it is not allowed.
 
 #### Scenario: Registered member sees the edit action on the event detail
 
 - **GIVEN** a member registered for an upcoming event whose registration can still be edited
 - **WHEN** the member opens the event detail page
-- **THEN** the page shows an "Upravit přihlášku" action
-- **AND** the page shows no separate "Odhlásit se z akce" button
+- **THEN** the "Moje přihláška" column shows an "Upravit přihlášku" action
+- **AND** the page header shows no "Upravit přihlášku" action
+
+#### Scenario: Member unregisters from the own registration block
+
+- **GIVEN** a member registered for an event for which unregistering is still allowed
+- **WHEN** the member chooses "Odhlásit" in the "Moje přihláška" column and confirms
+- **THEN** the registration is cancelled
+- **AND** the header shows "Přihlásit se" and no "Moje přihláška" column
 
 #### Scenario: Member unregisters through the edit dialog
 
 - **GIVEN** a member opened the registration edit dialog from the event detail page
 - **WHEN** the member chooses "Odhlásit" and confirms
 - **THEN** the registration is cancelled
-- **AND** the event detail page shows the register action again
+- **AND** the header shows "Přihlásit se"
 
 #### Scenario: Edit action is hidden when the member is not registered
 
 - **GIVEN** a member who is not registered for the event
 - **WHEN** the member opens the event detail page
-- **THEN** the page shows the register action and no "Upravit přihlášku" action
+- **THEN** the header shows "Přihlásit se" and the page shows no "Upravit přihlášku" or "Odhlásit" action
 
 #### Scenario: Edit action is hidden when editing is not allowed
 
@@ -1853,34 +1731,6 @@ When someone other than the member registers or unregisters them, the member SHA
 - **WHEN** a member registers themself in the "Správa přihlášek" table
 - **THEN** no notification about the registration is sent
 
-### Requirement: Transport Status Is Shown In Registrations In Modes With Cars
-
-In the "Sdílená" and "Kombinovaná" modes the transport status (`event-carpooling`) SHALL be shown next to "Ano", also without a bus capacity, on the registration detail, in the registrations list and in "Správa přihlášek"; a driver shows "nabízí auto". The registration form shows the free seats in cars and, in the "Kombinovaná" mode, the prospective bus status.
-
-#### Scenario: Member sees their car on the registration detail
-
-- **GIVEN** member M sits in the car of driver Petr Novák
-- **WHEN** M opens their registration
-- **THEN** the detail shows "Ano" with "auto: Petr Novák" next to the transport choice
-
-#### Scenario: Registration form tells how many car seats are free
-
-- **GIVEN** an ACTIVE event in the "Sdílená" mode where the cars have 3 free seats in total
-- **WHEN** a member opens the registration form
-- **THEN** the form tells the member that 3 seats in cars are free and that they choose a car on the "Doprava" tab after registering
-
-#### Scenario: Registration form shows the bus status in the "Kombinovaná" mode
-
-- **GIVEN** an ACTIVE event in the "Kombinovaná" mode with a bus capacity of 10 where all bus seats are taken
-- **WHEN** a member opens the registration form
-- **THEN** the form tells the member that asking for transport makes them "náhradník do autobusu" unless they take a seat in a car
-
-#### Scenario: Registrations list shows the transport status in a mode with cars
-
-- **GIVEN** an event in the "Kombinovaná" mode without a bus capacity where member A rides the bus, member B sits in the car of driver Petr Novák, member C drives a car and member D does not want transport
-- **WHEN** an authenticated club member views the registration list
-- **THEN** A's row shows "Ano" with "autobus", B's row "Ano" with "auto: Petr Novák", C's row "nabízí auto" and D's row "Ne"
-
 ### Requirement: Bed Status Of Members Who Want Shared Accommodation
 
 With a limited accommodation capacity, every registered, not excused member who asked for shared accommodation SHALL have one bed status under the same rules as the seat status of shared transport: ordered by the time they asked (earliest first), "má místo" within the capacity, "náhradník" within the substitutes, "již není kapacita pro ubytování" beyond both; recalculated on every change, a withdrawn excuse putting the member at the end; informative only. Without a capacity everyone has a bed.
@@ -1912,7 +1762,7 @@ With a limited accommodation capacity, every registered, not excused member who 
 
 ### Requirement: Bed Status Is Shown Wherever The Accommodation Choice Is Shown
 
-With a limited accommodation capacity, the bed status SHALL be shown to everyone who sees a member's accommodation choice: in the registration form before submitting, on the registration detail and in the registrations list, including the "Správa přihlášek" table. In the registration form the member sees what the status would be if they ask for accommodation now.
+With a limited accommodation capacity, the bed status SHALL be shown to everyone who sees a member's accommodation choice: in the registration form before submitting, on the registration detail (including the "Moje přihláška" column) and in the "Správa přihlášek" table. On the tab "Ubytování" the bed status follows from the section the member is listed in. In the registration form the member sees what the status would be if they ask for accommodation now.
 
 #### Scenario: Registration form shows free beds
 
@@ -1936,8 +1786,8 @@ With a limited accommodation capacity, the bed status SHALL be shown to everyone
 #### Scenario: Member sees own bed status on the registration detail
 
 - **GIVEN** a member registered with accommodation who is "náhradník"
-- **WHEN** the member opens their registration
-- **THEN** the detail shows "náhradník" next to the accommodation choice
+- **WHEN** the member opens their registration or the event detail page
+- **THEN** the registration detail and the "Moje přihláška" column show "náhradník" next to the accommodation choice
 
 ### Requirement: Coordinator Is Notified When A Capacity Is Reached
 
@@ -2046,3 +1896,280 @@ For an ACTIVE event, the coordinators SHALL receive a notification "Naplněná k
 - **GIVEN** an event coordinated by a minor with a legal guardian
 - **WHEN** the accommodation limit is reached
 - **THEN** the notification appears in the feed of the minor and of the guardian, as for any notification about a minor
+
+### Requirement: Own Registration Block On The Event Detail
+
+A member registered for a non-DRAFT event SHALL see a second column "Moje přihláška" next to the overview, also after the registration deadline. It shows the registration as on the registration detail (choices with their status, notes) and "omluven" with the reason when excused. Without a registration the overview takes the full width. The column is hidden during inline editing.
+
+#### Scenario: Registered member sees their registration next to the overview
+
+- **GIVEN** a member registered for an ACTIVE event in category "M21" with SI card number 123456, asking for shared transport
+- **WHEN** the member opens the event detail page
+- **THEN** the page shows the overview in the first column and "Moje přihláška" in the second column
+- **AND** "Moje přihláška" shows the category "M21", the SI card number 123456 and the transport choice with its seat status
+
+#### Scenario: Member who is not registered sees one column
+
+- **GIVEN** a member who is not registered for an ACTIVE event
+- **WHEN** the member opens the event detail page
+- **THEN** the page shows only the overview column
+- **AND** no "Moje přihláška" column is shown
+
+#### Scenario: Own notes are shown in the block
+
+- **GIVEN** a member whose registration carries an internal note
+- **WHEN** the member opens the event detail page
+- **THEN** "Moje přihláška" shows the internal note
+
+#### Scenario: Block is still shown after the registration deadline
+
+- **GIVEN** a member registered for an event whose registration deadline has passed
+- **WHEN** the member opens the event detail page
+- **THEN** "Moje přihláška" shows the registration without "Upravit přihlášku" and without "Odhlásit"
+
+#### Scenario: Excused member sees the excuse
+
+- **GIVEN** a registered member who is excused with the reason "Nemoc"
+- **WHEN** the member opens the event detail page
+- **THEN** "Moje přihláška" shows "omluven" with the reason "Nemoc"
+
+#### Scenario: Reason is visible to everyone who may open the registration detail
+
+- **GIVEN** a member excused with the reason "Nemoc"
+- **WHEN** the member, their legal guardian, their trainer or an event coordinator opens the registration detail
+- **THEN** the detail shows the reason "Nemoc"
+- **AND** the registrations list keeps showing the reason only to the event's coordinator and the registrations manager
+
+### Requirement: Own Registration Actions
+
+"Moje přihláška" SHALL offer the actions "Upravit přihlášku", "Odhlásit", "Omluvit" and "Zrušit omluvenku", each only when that action is allowed for the member under the existing rules (edit and unregister while registrations are open, excuse after the deadline up to the event day, withdrawing an excuse while it is possible). "Odhlásit" leads to the same confirmation of unregistering as elsewhere in the application; "Omluvit" asks for the reason.
+
+#### Scenario: Member edits their registration
+
+- **GIVEN** a member registered for an upcoming event whose registration can still be edited
+- **WHEN** the member chooses "Upravit přihlášku" in "Moje přihláška"
+- **THEN** the registration edit dialog opens
+
+#### Scenario: Member unregisters from the block
+
+- **GIVEN** a member registered for an event for which unregistering is still allowed
+- **WHEN** the member chooses "Odhlásit" in "Moje přihláška" and confirms
+- **THEN** the registration is cancelled
+- **AND** the page shows "Přihlásit se" in the header and no "Moje přihláška" column
+
+#### Scenario: Member excuses themself after the deadline
+
+- **GIVEN** a registered member of an active event whose registration deadline has passed and whose date is tomorrow
+- **WHEN** the member chooses "Omluvit" in "Moje přihláška" and enters a reason
+- **THEN** "Moje přihláška" shows "omluven" with the reason and offers "Zrušit omluvenku"
+
+#### Scenario: Member withdraws the excuse
+
+- **GIVEN** an excused member of an event that has not taken place yet
+- **WHEN** the member chooses "Zrušit omluvenku" in "Moje přihláška"
+- **THEN** the registration is no longer excused
+
+#### Scenario: No actions when none is allowed
+
+- **GIVEN** a member registered for an event whose date has passed
+- **WHEN** the member opens the event detail page
+- **THEN** "Moje přihláška" shows the registration without any action
+
+### Requirement: Accommodation Tab On The Event Page
+
+When the event offers shared accommodation, the event page SHALL show the tab "Ubytování" to everyone who can see the event's registrations list. It lists the registered, not excused members who asked for shared accommodation: first the members who have a bed, then, under a limited capacity, the substitutes in their order and the members beyond the capacity. Members who did not ask for accommodation are not listed. The tab is not shown when the offer is off or the event is in DRAFT status.
+
+#### Scenario: Member opens the accommodation tab
+
+- **GIVEN** an ACTIVE event with the shared accommodation offer on, capacity 2 and 1 substitute, where members A, B, C and D asked for accommodation in this order
+- **WHEN** a member opens the event and selects the tab "Ubytování"
+- **THEN** the tab lists A and B as accommodated
+- **AND** below them C as "náhradník"
+- **AND** below C, D as beyond the capacity
+
+#### Scenario: Accommodation without capacity
+
+- **GIVEN** an ACTIVE event with the shared accommodation offer on, no capacity and 5 members who asked for accommodation
+- **WHEN** a member opens the tab "Ubytování"
+- **THEN** all 5 members are listed as accommodated
+- **AND** no substitutes section is shown
+
+#### Scenario: Excused member is not listed
+
+- **GIVEN** a member who asked for accommodation is excused from the event
+- **WHEN** a member opens the tab "Ubytování"
+- **THEN** the excused member is not listed
+
+#### Scenario: No accommodation tab without the offer
+
+- **GIVEN** an ACTIVE event with the shared accommodation offer off
+- **WHEN** a member opens the event
+- **THEN** no tab "Ubytování" is shown
+
+### Requirement: Registration Actions Are Placed On The Event Tabs
+
+On the event detail page, "Správa přihlášek", "Seznam přihlášených" and "Načíst přihlášky z ORIS" SHALL be offered on the tab "Přihlášky", "Seznam na dopravu" on the tab "Doprava" and "Seznam pro ubytování" on the tab "Ubytování", each under its existing conditions and authorization. When no tab bar is shown, the actions of "Přihlášky" are offered above the registrations table. "Přihlásit se", "Prezenčka" and "Publikovat" stay in the header. None of the tab actions is offered in the header.
+
+#### Scenario: Coordinator finds the lists on their tabs
+
+- **GIVEN** an ACTIVE event in the "Společná" mode with the shared accommodation offer on
+- **WHEN** the event coordinator opens the event detail page
+- **THEN** the tab "Přihlášky" offers "Seznam přihlášených"
+- **AND** the tab "Doprava" offers "Seznam na dopravu"
+- **AND** the tab "Ubytování" offers "Seznam pro ubytování"
+
+#### Scenario: Legal guardian finds the management page on the registrations tab
+
+- **GIVEN** a legal guardian of a minor and an active event with an open registration window
+- **WHEN** the guardian opens the event detail page
+- **THEN** the tab "Přihlášky" offers "Správa přihlášek"
+
+#### Scenario: Synchronisation manager loads registrations from ORIS on the registrations tab
+
+- **GIVEN** an ACTIVE ORIS-synchronised event and a user with SYNC:MANAGE
+- **WHEN** the user opens the event detail page
+- **THEN** the tab "Přihlášky" offers "Načíst přihlášky z ORIS"
+- **AND** the header does not
+
+#### Scenario: Header keeps registering and roll-call
+
+- **GIVEN** an ACTIVE event whose date is today, a coordinator, and a member who is not registered
+- **WHEN** the coordinator and the member open the event detail page
+- **THEN** the coordinator's header offers "Prezenčka"
+- **AND** the member's header offers "Přihlásit se"
+
+#### Scenario: Regular member sees the service tabs without the lists
+
+- **GIVEN** an ACTIVE event with both offers on
+- **WHEN** a member who is neither the coordinator nor has the EVENTS:REGISTER_MEMBER authority opens the tabs "Doprava" and "Ubytování"
+- **THEN** the tabs show their overview
+- **AND** neither "Seznam na dopravu" nor "Seznam pro ubytování" is offered
+
+### Requirement: Registrations Table On The Registrations Tab
+
+The registrations table on the tab "Přihlášky" SHALL show for each registration the member's first name, last name and selected category (when the event has categories). It SHALL NOT show other members' SI card numbers, nor anybody's shared transport or shared accommodation choice; these are shown on the tabs "Doprava" (`event-carpooling`) and "Ubytování".
+
+#### Scenario: Member views registration list for an event
+
+- **WHEN** an authenticated club member without EVENTS:REGISTER_MEMBER authority views the registration list for an event they did not coordinate
+- **THEN** the list shows each registered member's first name, last name, and category (if the event has categories)
+- **AND** SI card numbers are not shown
+- **AND** the registration timestamp column is not shown
+- **AND** the rows are ordered by registration time ascending (members registered earlier appear higher)
+
+#### Scenario: Registration list shows category column only when event has categories
+
+- **WHEN** authenticated user views the registration list for an event without categories
+- **THEN** no category column is displayed in the registration list
+
+#### Scenario: Registration list shows no shared service choices
+
+- **GIVEN** an event in the "Společná" transport mode with the shared accommodation offer turned on, where some registered members asked for the services and others did not
+- **WHEN** an authenticated club member views the registration list on the tab "Přihlášky"
+- **THEN** the list has no transport column and no shared accommodation column
+
+### Requirement: Registrations Table Ordering And Registration Time
+
+The table SHALL be sorted by registration time ascending by default. Users SHALL be able to sort by first name, last name and category. The registration time column, and sorting by it, SHALL be available only to the event coordinator and users with the EVENTS:REGISTER_MEMBER authority.
+
+#### Scenario: Event coordinator views registration list
+
+- **GIVEN** an event has been assigned a coordinator
+- **WHEN** the event coordinator views the registration list for that event
+- **THEN** the list additionally shows the registration timestamp column for each row
+- **AND** the registration timestamp column is sortable
+
+#### Scenario: User with EVENTS:REGISTRATIONS authority views registration list
+
+- **WHEN** an authenticated user with EVENTS:REGISTER_MEMBER authority views the registration list for any event
+- **THEN** the list additionally shows the registration timestamp column for each row
+- **AND** the registration timestamp column is sortable
+
+#### Scenario: Member sorts the registration list by last name
+
+- **WHEN** an authenticated member clicks the last name column header in the registration list
+- **THEN** the list reorders by last name ascending
+- **AND** clicking the header again toggles to last name descending
+
+#### Scenario: Member attempts to sort by registration time without authorization
+
+- **GIVEN** an authenticated member without EVENTS:REGISTER_MEMBER authority is not the event coordinator
+- **WHEN** the member views the registration list
+- **THEN** the registration time column header is not displayed
+- **AND** the member cannot sort by registration time
+
+### Requirement: Seat Status Is Shown With The Transport Choice
+
+With a limited bus capacity the seat status SHALL be shown next to "Ano" in the registration form before submitting, on the registration detail (including "Moje přihláška") and in the "Správa přihlášek" table. On the tab "Doprava" it follows from the section the member is listed in. In the registration form, also when editing a registration without transport, the member sees the status they would get by asking for transport now.
+
+#### Scenario: Registration form shows free seats
+
+- **GIVEN** an ACTIVE event with capacity 15 where 12 seats are taken
+- **WHEN** a member opens the registration form
+- **THEN** the form tells the member that 3 seats remain
+
+#### Scenario: Registration form announces substitute position
+
+- **GIVEN** an ACTIVE event with capacity 15 and 2 substitutes where all seats are taken
+- **WHEN** a member opens the registration form
+- **THEN** the form tells the member that the capacity is full and ticking transport makes them "náhradník"
+
+#### Scenario: Registration form announces no capacity
+
+- **GIVEN** an ACTIVE event whose capacity and substitutes are used up
+- **WHEN** a member opens the registration form
+- **THEN** the form shows "již není kapacita pro dopravu"
+- **AND** the transport tick box is still offered
+
+#### Scenario: Edit form of a registration without transport shows the prospective status
+
+- **GIVEN** a member registered without transport for an ACTIVE event with capacity 15 and 2 substitutes where all seats are taken
+- **WHEN** the member opens the edit form of their registration
+- **THEN** the form tells the member that ticking transport makes them "náhradník"
+
+#### Scenario: Member sees own status on the registration detail
+
+- **GIVEN** a member registered with transport who is "náhradník"
+- **WHEN** the member opens their registration or the event detail page
+- **THEN** the registration detail and the "Moje přihláška" column show "náhradník" next to the transport choice
+
+#### Scenario: Status follows from the section on the transport tab
+
+- **GIVEN** an event in the "Společná" mode with a capacity where some members have a seat and others are substitutes
+- **WHEN** an authenticated club member opens the tab "Doprava"
+- **THEN** the members with a seat are listed in the bus section
+- **AND** the substitutes are listed in the section of members without a place
+
+#### Scenario: Status is not shown without a capacity
+
+- **GIVEN** an event in the "Společná" mode without capacity
+- **WHEN** a member opens their registration
+- **THEN** transport is shown as "Ano" or "Ne" with no seat status
+
+### Requirement: Transport Status Is Shown On Registrations In Modes With Cars
+
+In the "Sdílená" and "Kombinovaná" modes the transport status (`event-carpooling`) SHALL be shown next to "Ano", also without a bus capacity, on the registration detail (including "Moje přihláška") and in "Správa přihlášek"; a driver shows "nabízí auto". The registration form shows the free seats in cars and, in the "Kombinovaná" mode, the prospective bus status.
+
+#### Scenario: Member sees their car on the registration detail
+
+- **GIVEN** member M sits in the car of driver Petr Novák
+- **WHEN** M opens their registration
+- **THEN** the detail shows "Ano" with "auto: Petr Novák" next to the transport choice
+
+#### Scenario: Registration form tells how many car seats are free
+
+- **GIVEN** an ACTIVE event in the "Sdílená" mode where the cars have 3 free seats in total
+- **WHEN** a member opens the registration form
+- **THEN** the form tells the member that 3 seats in cars are free and that they choose a car on the "Doprava" tab after registering
+
+#### Scenario: Registration form shows the bus status in the "Kombinovaná" mode
+
+- **GIVEN** an ACTIVE event in the "Kombinovaná" mode with a bus capacity of 10 where all bus seats are taken
+- **WHEN** a member opens the registration form
+- **THEN** the form tells the member that asking for transport makes them "náhradník do autobusu" unless they take a seat in a car
+
+#### Scenario: Own registration block shows the transport status in a mode with cars
+
+- **GIVEN** an event in the "Kombinovaná" mode where member B sits in the car of driver Petr Novák
+- **WHEN** B opens the event detail page
+- **THEN** the "Moje přihláška" column shows "Ano" with "auto: Petr Novák"
