@@ -10,6 +10,7 @@ import type {GetEventResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {toHref} from '../../api/hateoas.ts';
 import {PrintListHeader} from './PrintListHeader.tsx';
+import {formatPersonName} from '../../components/members/formatPersonName.ts';
 
 type AccommodationListItem = components['schemas']['AccommodationListItemDto'];
 type EventData = GetEventResource;
@@ -71,8 +72,8 @@ export const AccommodationListPage = (): ReactElement => {
                                 const address = formatAddress(item);
                                 return (
                                     <tr key={index} className="even:bg-bg-secondary print:even:bg-white print:border-b print:border-black">
-                                        <td className="border border-border px-3 py-2 print:border-black">{item.firstName}</td>
-                                        <td className="border border-border px-3 py-2 print:border-black">{item.lastName}</td>
+                                        <td className="border border-border px-3 py-2 print:border-black">{formatPersonName(item, 'firstName')}</td>
+                                        <td className="border border-border px-3 py-2 print:border-black">{formatPersonName(item, 'lastName')}</td>
                                         <td className="border border-border px-3 py-2 print:border-black">{item.identityCardNumber ?? NOT_PROVIDED}</td>
                                         <td className="border border-border px-3 py-2 print:border-black">{item.identityCardValidityDate ? formatDate(item.identityCardValidityDate) : NOT_PROVIDED}</td>
                                         <td className="border border-border px-3 py-2 print:border-black">{item.dateOfBirth ? formatDate(item.dateOfBirth) : NOT_PROVIDED}</td>

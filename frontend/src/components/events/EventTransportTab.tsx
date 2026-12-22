@@ -6,7 +6,7 @@ import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {asLinkArray} from '../../api/hateoas.ts';
 import {labels} from '../../localization';
 import {halResource} from '../../api/halResource';
-import {MemberName} from '../members/MemberName.tsx';
+import {MemberDisplay} from '../members/MemberDisplay.tsx';
 import {Button} from '../UI';
 import {useTemplateDialog, type TemplateDialog} from '../HalNavigator2/useTemplateDialog.tsx';
 
@@ -33,7 +33,7 @@ const memberKey = (links: GetEventTransportMembersItemResource['_links']): strin
 const idOf = (href: string): string => href.split('/').filter(Boolean).pop() ?? href;
 
 const LinkedMemberName = ({link}: { link: HalLink | undefined }): ReactElement | null =>
-    link ? <HalRouteProvider routeLink={link}><MemberName/></HalRouteProvider> : null;
+    link ? <MemberDisplay link={link}/> : null;
 
 const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog: TemplateDialog }): ReactElement => {
     const actions = halResource(car);

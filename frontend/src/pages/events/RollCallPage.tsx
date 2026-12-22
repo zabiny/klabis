@@ -11,6 +11,7 @@ import {useToast} from '../../contexts/toastContext.ts';
 import {halResource} from '../../api/halResource.ts';
 import {toHref} from '../../api/hateoas.ts';
 import type {GetEventResource, GetRollCallItemResource} from '../../api';
+import {formatPersonName} from '../../components/members/formatPersonName.ts';
 
 const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement => {
     const {addToast} = useToast();
@@ -20,7 +21,7 @@ const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement =>
 
     const markPresence = halResource(item).template('markPresence');
     const checked = override ?? item.present ?? false;
-    const name = `${item.firstName ?? ''} ${item.lastName ?? ''}`.trim();
+    const name = formatPersonName(item);
 
     const handleChange = (present: boolean) => {
         if (!markPresence?.href) return;
@@ -40,8 +41,8 @@ const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement =>
 
     return (
         <tr className="even:bg-bg-secondary">
-            <td className="border border-border px-3 py-2">{item.firstName}</td>
-            <td className="border border-border px-3 py-2">{item.lastName}</td>
+            <td className="border border-border px-3 py-2">{formatPersonName(item, 'firstName')}</td>
+            <td className="border border-border px-3 py-2">{formatPersonName(item, 'lastName')}</td>
             <td className="border border-border px-3 py-2">{item.telephone ?? labels.ui.notProvided}</td>
             <td className="border border-border px-3 py-2">
                 <input

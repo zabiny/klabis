@@ -1087,7 +1087,7 @@ describe('EventsPage', () => {
                 </QueryClientProvider>,
             );
 
-            await user.click(await screen.findByRole('button', {name: 'Petr Novák'}));
+            await user.click(await screen.findByRole('link', {name: 'Petr Novák'}));
 
             expect(screen.getByTestId('location')).toHaveTextContent('/members/7');
         });

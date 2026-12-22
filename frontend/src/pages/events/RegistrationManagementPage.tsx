@@ -25,6 +25,7 @@ import {
 import {AccommodationChoiceValue} from '../../components/events/AccommodationChoiceValue';
 import {TransportChoiceValue, TransportStatusDetail} from '../../components/events/TransportChoiceValue';
 import {asLinkArray} from '../../api/hateoas';
+import {formatPersonName} from '../../components/members/formatPersonName';
 
 type Row = GetRegistrationManagementRowsItemResource;
 
@@ -102,12 +103,10 @@ const describeRowError = (error: unknown): string => {
     return describeError(error);
 };
 
-const fullName = (row: Row): string => `${row.firstName} ${row.lastName}`;
-
 const matchesSearch = (row: Row, search: string): boolean => {
     const needle = search.trim().toLocaleLowerCase('cs');
     if (needle === '') return true;
-    return fullName(row).toLocaleLowerCase('cs').includes(needle)
+    return `${row.firstName} ${row.lastName}`.toLocaleLowerCase('cs').includes(needle)
         || `${row.lastName} ${row.firstName}`.toLocaleLowerCase('cs').includes(needle);
 };
 
@@ -279,7 +278,7 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                         const action = writeAction(row);
                         const unregisterAction = halResource(row).template('unregisterFromEvent');
                         const editable = !blocked && action !== undefined && !draft.unregister && (registered || draft.selected);
-                        const name = fullName(row);
+                        const name = formatPersonName(row);
                         const rowError = rowErrors[row.memberId];
                         const reasonProperty = unregisterAction?.template.properties.find(property => property.name === 'reason');
 
@@ -296,9 +295,9 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                                         onChange={(checked) => update(row, {selected: checked})}
                                     />
                                 </td>
-                                <td className="px-3 py-2">{row.firstName}</td>
+                                <td className="px-3 py-2">{formatPersonName(row, 'firstName')}</td>
                                 <td className="px-3 py-2">
-                                    <span data-testid="registration-management-last-name">{row.lastName}</span>
+                                    <span data-testid="registration-management-last-name">{formatPersonName(row, 'lastName')}</span>
                                     {blocked && (
                                         <p className="text-xs text-text-secondary">
                                             {t.blockedReasons[row.blockedReason as string] ?? t.blockedReasonUnknown}
