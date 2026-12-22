@@ -125,16 +125,16 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 - Tabulka klíčových stavebních bloků
 - Práce s HAL+FORMS response (`getLink`, `getLinkHref`, `followLink`, `getEmbedded`)
 - `useHalPageData` hook
-- Formuláře — `HalFormButton`, `HalFormsSection`, `HalFormsPageLayout`, `HalFormPanel`, `HalFormDisplay`, `HalFormTemplateButton`, `MultiStepFormModal`
+- Formuláře — `HalFormButton`, `HalFormsSection`, `HalFormsPageLayout`, `HalFormPanel`, `HalFormDisplay`, `HalFormTemplateButton`
 - Modal vs inline formulář (oba ephemeral state v `HalFormContext`, žádný URL param)
 - Custom layout přes `children` render-props (`renderInput`, `renderField`, `renderLabel`, `hasField`, `hasType`)
 - `KlabisTable` + `<TableCell>`
 - Customizace stránky (GenericHalPage vs custom)
-- Lokalizace (`labels.ts`, `getFieldLabel`, `getTemplateLabel`, `getNavLabel`, `getEnumLabel`)
-- Autentizace (`klabisUserManager`, `authorizedFetch`, `useAuthorizedQuery`/`useAuthorizedMutation`, `useKlabisApiQuery`/`useKlabisApiMutation`)
+- Lokalizace (`labels.ts`, `getFieldLabel`, `getTemplateLabel`, `getEnumLabel`)
+- Autentizace (`klabisUserManager`, `authorizedFetch`, `useAuthorizedQuery`/`useAuthorizedMutation`)
 - Lokální dev (port 3000 vs 8443)
 
-**Zdroj:** `frontend/src/api/`, `frontend/src/hooks/`, `frontend/src/contexts/`, `frontend/src/components/HalNavigator2/`, `frontend/src/components/KlabisTable/`, `frontend/src/localization/`, `frontend/CLAUDE.md`, `frontend/src/components/HalNavigator2/COMPONENTS.md`, `frontend/src/components/HalNavigator2/MULTI_STEP_FORM.md`
+**Zdroj:** `frontend/src/api/`, `frontend/src/hooks/`, `frontend/src/contexts/`, `frontend/src/components/HalNavigator2/`, `frontend/src/components/KlabisTable/`, `frontend/src/localization/`, `frontend/CLAUDE.md`, `frontend/src/components/HalNavigator2/COMPONENTS.md`
 
 ### `12-claude-workflow.html` — Práce s Claude Code
 - Filozofie projektu (specifikace první, konvence ve skillech, TDD a malé iterace)

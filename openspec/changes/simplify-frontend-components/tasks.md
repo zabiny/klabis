@@ -7,7 +7,7 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 - [x] 1.3 Delete unused exports: `ToastContainer`, `HalFormsFormInput`, `textStyles`, `modalStyles`, `HAL_CONTENT_TYPES`, `HAL_PROPERTY_FILTERS`, `HAL_PROPERTIES`, `getSelfLink`, `getDefaultTemplate`, `isKlabisFormResponse`; and those used only by tests, together with their tests: `getNavLabel`, `getTimeWindowFromParams`, `yearToDateParams`, `getYearFromParams`. Verify: grep each name.
 - [x] 1.4 Replace `@heroicons/react` in `LoginPage` and `Layout` by `lucide-react` and delete `components/UI/icons/`. Verify: login page and logout button look right in the browser.
 - [x] 1.5 Uninstall `formik-mui`, `formik-mui-x-date-pickers`, `openapi-fetch`, `openapi-react-query`, `@heroicons/react`. Verify: `npm ci`, build and tests pass.
-- [ ] 1.6 Update `.claude/rules/frontend-ui.md`, `DESIGN_TOKENS.md` and `page-inventory.md` of the developer manual. Verify: no mention of removed items.
+- [x] 1.6 Update `.claude/rules/frontend-ui.md`, `DESIGN_TOKENS.md` and `page-inventory.md` of the developer manual. Verify: no mention of removed items.
 
 ## 2. ORIS synchronisation dialogs
 
@@ -53,4 +53,5 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 
 - [ ] 8.1 Move hard-coded texts of `MemberDetailPage`, `KlabisFieldsFactory`, group pages, fee pages and other components touched above to `labels`, wording unchanged. Verify: tests pass.
 - [ ] 8.2 Update the component reference of `hal-navigator-patterns` (new `useTemplateDialog` override, `RowActionButton`, table props). Verify: it matches the code.
-- [ ] 8.3 Run all frontend tests, build and the full E2E suite, then a code review of the whole branch. Verify: green, findings resolved.
+- [ ] 8.3 Update the developer manual (`docs/developerManual`) to the final state of the frontend: removed code and packages, new shared components, split pages. Verify: no mention of removed items, source paths exist.
+- [ ] 8.4 Run all frontend tests, build and the full E2E suite, then a code review of the whole branch. Verify: green, findings resolved.
