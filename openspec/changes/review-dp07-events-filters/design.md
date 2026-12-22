@@ -24,7 +24,13 @@ The scenario "Default year follows the application time" in `time-travel` named 
 
 ## UI wireframes
 
-Label rename and a different default value of an existing selector; no layout change, so no new wireframe was requested. To be confirmed by the product owner (project rule asks for wireframes on frontend changes).
+Sketches are in the artifact *Klabis Wireframes*, page [Events List Page Wireframe](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#t2): variants 1a and 1b (manager and member views) show the year selector as "Rok: —" and the new "Doporučeno pro" filter; section 2 shows the filter bar states.
+
+| Variant | Shows |
+|---|---|
+| 2a | Default: Rok "—", window "Budoucí", "Doporučeno pro" "—"; all windows enabled |
+| 2b | Tag "Dorost" selected in "Doporučeno pro" (open selector with "—" to clear) |
+| 2c | Year 2024 selected: only "Vše" enabled, "Budoucí" and "Proběhlé" disabled |
 
 ## Risks / Trade-offs
 
