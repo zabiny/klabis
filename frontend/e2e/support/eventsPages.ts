@@ -1,9 +1,8 @@
 import {expect, type Page} from '@playwright/test';
-import {fill, heading, openFromMenu, select} from './ui';
+import {fill, heading, openFromMenu} from './ui';
 
 export const openEventList = async (page: Page, name: string) => {
     await openFromMenu(page, 'Akce');
-    await select(page, 'Rok', '—');
     await fill(page, 'Hledat', name);
 };
 

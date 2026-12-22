@@ -19,12 +19,12 @@ describe('useEventsFilterState — basic URL load (legacy)', () => {
     });
 
     describe('URL load: no year or when params means null/default', () => {
-        it('defaults selectedYear to current year when no ?year= in URL', () => {
+        it('leaves selectedYear unset when no ?year= in URL', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/'),
             });
             act(() => { vi.advanceTimersByTime(0); });
-            expect(result.current.filterValue.selectedYear).toBe(2024);
+            expect(result.current.filterValue.selectedYear).toBeNull();
         });
 
         it('defaults timeWindow to DEFAULT_TIME_WINDOW (budouci) when no ?when= in URL', () => {
@@ -36,16 +36,8 @@ describe('useEventsFilterState — basic URL load (legacy)', () => {
         });
     });
 
-    describe('default year — URL param semantics', () => {
-        it('defaults selectedYear to the year of the application time', () => {
-            vi.setSystemTime(new Date(2031, 0, 5));
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/'),
-            });
-            expect(result.current.filterValue.selectedYear).toBe(2031);
-        });
-
-        it('keeps selectedYear=2024 when ?year=2024 is present (explicit param overrides default)', () => {
+    describe('year — URL param semantics', () => {
+        it('keeps selectedYear=2024 when ?year=2024 is present (explicit param)', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/?year=2024&when=budouci'),
             });
@@ -53,20 +45,12 @@ describe('useEventsFilterState — basic URL load (legacy)', () => {
             expect(result.current.filterValue.selectedYear).toBe(2024);
         });
 
-        it('keeps selectedYear=null when ?year= is present but empty (sentinel for no-year)', () => {
+        it('reads an empty ?year= (old bookmark) as no year', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/?year=&when=vse'),
             });
             act(() => { vi.advanceTimersByTime(0); });
             expect(result.current.filterValue.selectedYear).toBeNull();
-        });
-
-        it('does NOT replace ?year=2024 with current year on first load', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=2024'),
-            });
-            act(() => { vi.advanceTimersByTime(0); });
-            expect(result.current.filterValue.selectedYear).toBe(2024);
         });
     });
 
@@ -190,11 +174,12 @@ describe('useEventsFilterState — AND semantics (year + time window independent
             expect(result.current.filterValue.timeWindow).toBe('vse');
         });
 
-        it('year defaults to current year when no ?year= param', () => {
+        it('no ?year= param + budouci: dateFrom=today and no upper bound', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/?when=budouci'),
             });
-            expect(result.current.filterValue.selectedYear).toBe(2024);
+            expect(result.current.extraParams.dateFrom).toBe('2024-06-15');
+            expect(result.current.extraParams.dateTo).toBeUndefined();
         });
     });
 
@@ -223,25 +208,17 @@ describe('useEventsFilterState — AND semantics (year + time window independent
             expect(result.current.extraParams.dateTo).toBe('2024-12-31');
         });
 
-        it('explicit no-year (?year=) + budouci: only dateFrom=today (no upper bound)', () => {
+        it('no ?year= param + probehle: only dateTo=yesterday (no lower bound)', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=&when=budouci'),
-            });
-            expect(result.current.extraParams.dateFrom).toBe('2024-06-15');
-            expect(result.current.extraParams.dateTo).toBeUndefined();
-        });
-
-        it('explicit no-year (?year=) + probehle: only dateTo=yesterday (no lower bound)', () => {
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=&when=probehle'),
+                wrapper: wrapper('/?when=probehle'),
             });
             expect(result.current.extraParams.dateFrom).toBeUndefined();
             expect(result.current.extraParams.dateTo).toBe('2024-06-14');
         });
 
-        it('explicit no-year (?year=) + vse: no date constraints', () => {
+        it('no ?year= param + vse: no date constraints', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=&when=vse'),
+                wrapper: wrapper('/?when=vse'),
             });
             expect(result.current.extraParams.dateFrom).toBeUndefined();
             expect(result.current.extraParams.dateTo).toBeUndefined();
@@ -285,9 +262,9 @@ describe('useEventsFilterState — AND semantics (year + time window independent
             expect(result.current.extraParams.dateTo).toBe('2026-12-31');
         });
 
-        it('?year=&when=budouci (no-year sentinel): keeps budouci, no coercion', () => {
+        it('no ?year= param + budouci: keeps budouci, no coercion', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/?year=&when=budouci'),
+                wrapper: wrapper('/?when=budouci'),
             });
             act(() => { vi.advanceTimersByTime(0); });
             expect(result.current.filterValue.timeWindow).toBe('budouci');

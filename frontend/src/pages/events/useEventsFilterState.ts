@@ -27,7 +27,7 @@ export function useEventsFilterState(): EventsFilterState {
     const today = useTodayIso();
     const currentYear = Number(today.slice(0, 4));
     const {values, setValues} = useUrlFilters({
-        year: {type: 'string', default: String(currentYear)},
+        year: {type: 'string'},
         when: {type: 'string', default: DEFAULT_TIME_WINDOW},
         q: {type: 'string'},
         registeredByMe: {type: 'boolean', param: 'registeredBy', trueValue: REGISTERED_BY_ME},
