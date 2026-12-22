@@ -776,22 +776,6 @@ An error message SHALL refer to members, events, event types, groups, fee levels
 - **WHEN** the system rejects a form because of several invalid values
 - **THEN** each problem is described with the field label the user sees in the form, not with a technical field key
 
-### Requirement: Form Errors Are Shown Next to the Related Field
-
-When the system rejects a submitted form because of a problem with a specific field, the message SHALL be shown next to that field, and the form SHALL stay open with the entered values. Problems that are not tied to a single field SHALL be shown as one message above the form.
-
-#### Scenario: Field problem reported by the system appears at the field
-
-- **WHEN** a user submits a form and the system rejects the value of one field
-- **THEN** the Czech message appears next to that field
-- **AND** the values the user entered remain in the form
-
-#### Scenario: Problem of the whole form appears above the form
-
-- **WHEN** a user submits a form and the system rejects it for a reason not tied to one field
-- **THEN** a Czech message explaining the reason appears above the form
-- **AND** the values the user entered remain in the form
-
 ### Requirement: Error Responses Identify the Error Type
 
 Every error response SHALL carry a problem type: a relative URI of the form `/errors/{error-name}`, taken from the documented list of error types. Each distinct kind of error SHALL have its own type. The values needed to explain the error SHALL be included as named properties, using names rather than internal identifiers. An error concerning one request field SHALL name that field.
@@ -914,3 +898,26 @@ Every monetary amount in a request or a response of the API SHALL be one text va
 
 - **WHEN** a client reads a stored amount
 - **THEN** the value is text with the number and the currency code, for example "100 CZK"
+
+### Requirement: Form Errors Are Shown at the Field and at the Form Buttons
+
+When the system rejects a submitted form because of a problem with a specific field, the message SHALL be shown next to that field, and the form SHALL stay open with the entered values. The message SHALL stay next to the field until the user changes the rejected value or submits the form again. All problems, including those not tied to a single field, SHALL also be shown in one message right below the form buttons, where a problem of a field is introduced by the field label.
+
+#### Scenario: Field problem reported by the system appears at the field
+
+- **WHEN** a user submits a form and the system rejects the value of one field
+- **THEN** the Czech message appears next to that field
+- **AND** the message below the form buttons names the field by its label and explains the problem
+- **AND** the values the user entered remain in the form
+
+#### Scenario: Field problem stays while the user works with other fields
+
+- **GIVEN** the system rejected the value of one field and its message is shown next to it
+- **WHEN** the user enters and leaves another field
+- **THEN** the message is still shown next to the rejected field
+
+#### Scenario: Problem of the whole form appears at the form buttons
+
+- **WHEN** a user submits a form and the system rejects it for a reason not tied to one field
+- **THEN** a Czech message explaining the reason appears right below the form buttons
+- **AND** the values the user entered remain in the form
