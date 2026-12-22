@@ -17,7 +17,7 @@ import {ImportOrisEventsButton} from "../../components/events/ImportOrisEventsBu
 import {BulkSyncResultSummary} from "../../components/events/BulkSyncResultSummary.tsx";
 import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
 import {eventFormFieldsFactory} from "../../components/events/eventFormFieldsFactory.tsx";
-import {Button, Tooltip} from "../../components/UI";
+import {Button, Tooltip, RowActionButton} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
 import type {HalFormPanelRenderHelpers} from "../../components/HalNavigator2/HalFormPanel.tsx";
 import {MemberDisplay} from "../../components/members/MemberDisplay.tsx";
@@ -106,34 +106,37 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
         return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 {newRegistrationAction && (
-                    <Button key="newRegistration" variant={getActionVariant('newRegistration')} size="sm" title={newRegistrationAction.label} onClick={(e) => {
-                        e.stopPropagation();
-                        setRegistrationTarget(newRegistrationAction.link);
-                    }}>
-                        <UserPlus className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={UserPlus}
+                        label={newRegistrationAction.label}
+                        variant={getActionVariant('newRegistration')}
+                        onClick={() => setRegistrationTarget(newRegistrationAction.link)}
+                    />
                 )}
                 {editRegistrationTarget && (
-                    <Button key="editRegistration" variant={getActionVariant('editRegistration')} size="sm" title={labels.templates.editRegistration} onClick={(e) => {
-                        e.stopPropagation();
-                        setRegistrationTarget({href: editRegistrationTarget});
-                    }}>
-                        <UserPen className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={UserPen}
+                        label={labels.templates.editRegistration}
+                        variant={getActionVariant('editRegistration')}
+                        onClick={() => setRegistrationTarget({href: editRegistrationTarget})}
+                    />
                 )}
-                {ROW_ACTION_BUTTONS.filter(({name}) => name !== 'registerForEvent' || !newRegistrationAction).map(({name, icon: Icon, label}) => {
+                {ROW_ACTION_BUTTONS.filter(({name}) => name !== 'registerForEvent' || !newRegistrationAction).map(({name, icon, label}) => {
                     const action = actions.template(name);
                     return action && (
-                        <Button key={name} variant={getActionVariant(name)} size="sm" title={label} onClick={(e) => {
-                            e.stopPropagation();
-                            if (name === 'updateEvent') {
-                                navigateToResource(event, {state: {editing: true}});
-                            } else {
-                                actionDialog.open(action);
-                            }
-                        }}>
-                            <Icon className="w-4 h-4"/>
-                        </Button>
+                        <RowActionButton
+                            key={name}
+                            icon={icon}
+                            label={label}
+                            variant={getActionVariant(name)}
+                            onClick={() => {
+                                if (name === 'updateEvent') {
+                                    navigateToResource(event, {state: {editing: true}});
+                                } else {
+                                    actionDialog.open(action);
+                                }
+                            }}
+                        />
                     );
                 })}
                 {syncAction && <SyncStatusIndicator syncLink={syncAction.link} mode="icon"/>}

@@ -1,7 +1,7 @@
 import {type ReactElement, type ReactNode, useMemo, useState} from 'react';
 import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
-import {Badge, Button, Card, DetailRow, TabButton} from '../../components/UI';
+import {Badge, Button, Card, DetailRow, TabButton, RowActionButton} from '../../components/UI';
 import {EventAccommodationTab} from '../../components/events/EventAccommodationTab.tsx';
 import {EventTransportTab} from '../../components/events/EventTransportTab.tsx';
 import {OwnRegistrationColumn} from '../../components/events/OwnRegistrationColumn.tsx';
@@ -101,60 +101,33 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
         return (
             <div className="flex items-center gap-1">
                 {accountAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.finance.openTransactionDialogAriaLabel}
+                    <RowActionButton
+                        icon={Banknote}
+                        label={labels.finance.openTransactionDialogAriaLabel}
                         className="text-primary"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenTransactionDialog(accountAction.link);
-                        }}
-                    >
-                        <Banknote className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => onOpenTransactionDialog(accountAction.link)}
+                    />
                 )}
                 {registrationAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={rowAction.label}
-                        title={rowAction.label}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenRegistrationDialog(registrationAction.link);
-                        }}
-                    >
-                        <rowAction.Icon className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={rowAction.Icon}
+                        label={rowAction.label}
+                        onClick={() => onOpenRegistrationDialog(registrationAction.link)}
+                    />
                 )}
                 {excuseAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.excuseRegistration}
-                        title={labels.templates.excuseRegistration}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            excuseDialog.open(excuseAction);
-                        }}
-                    >
-                        <FileX className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={FileX}
+                        label={labels.templates.excuseRegistration}
+                        onClick={() => excuseDialog.open(excuseAction)}
+                    />
                 )}
                 {withdrawExcuseAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.withdrawExcuse}
-                        title={labels.templates.withdrawExcuse}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            excuseDialog.open(withdrawExcuseAction);
-                        }}
-                    >
-                        <Undo2 className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={Undo2}
+                        label={labels.templates.withdrawExcuse}
+                        onClick={() => excuseDialog.open(withdrawExcuseAction)}
+                    />
                 )}
                 {syncAction && <SyncStatusIndicator syncLink={syncAction.link} mode="icon"/>}
             </div>

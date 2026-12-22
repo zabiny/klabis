@@ -8,7 +8,7 @@ import {halResource} from "../../api/halResource";
 import {useEventSettingsTabs} from "../../hooks/useRootNavigation.ts";
 import ForbiddenPage from "../ForbiddenPage.tsx";
 import {labels} from "../../localization";
-import {Badge, Button} from "../../components/UI";
+import {Badge, RowActionButton} from "../../components/UI";
 import {Pencil, Trash2} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
 
@@ -42,30 +42,18 @@ const CategoryPresetsContent = (): ReactElement => {
         return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 {editAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.buttons.edit}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(editAction);
-                        }}
-                    >
-                        <Pencil className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={Pencil}
+                        label={labels.buttons.edit}
+                        onClick={() => actionDialog.open(editAction)}
+                    />
                 )}
                 {deleteAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.deleteCategoryPreset}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(deleteAction);
-                        }}
-                    >
-                        <Trash2 className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={Trash2}
+                        label={labels.templates.deleteCategoryPreset}
+                        onClick={() => actionDialog.open(deleteAction)}
+                    />
                 )}
             </div>
         );

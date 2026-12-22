@@ -1,4 +1,5 @@
 export {Button} from './Button'
+export {RowActionButton} from './RowActionButton'
 export {Alert} from './Alert'
 export {ErrorDisplay} from './ErrorDisplay'
 export type {ErrorDisplayProps} from './ErrorDisplay'

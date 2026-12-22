@@ -7,7 +7,7 @@ import {useHalPageData} from "../../hooks/useHalPageData.ts";
 import {PermissionsDialog} from "../../components/members/PermissionsDialog.tsx";
 import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialog.tsx";
 import {halResource, type HalLinkAction} from "../../api/halResource";
-import {Badge, Button} from "../../components/UI";
+import {Badge, Button, RowActionButton} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
 import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
 import {useAuthorizedMutation} from "../../hooks/useAuthorizedFetch.ts";
@@ -89,74 +89,44 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 {accountAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.finance.openTransactionDialogAriaLabel}
+                    <RowActionButton
+                        icon={Banknote}
+                        label={labels.finance.openTransactionDialogAriaLabel}
                         className="text-primary"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setTransactionDialogAccount(accountAction.link);
-                        }}
-                    >
-                        <Banknote className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => setTransactionDialogAccount(accountAction.link)}
+                    />
                 )}
                 {editAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.buttons.edit}
+                    <RowActionButton
+                        icon={Pencil}
+                        label={labels.buttons.edit}
                         className="text-primary"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            navigateToResource(member, {state: {editing: true}});
-                        }}
-                    >
-                        <Pencil className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => navigateToResource(member, {state: {editing: true}})}
+                    />
                 )}
                 {permissionsAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.permissions['MEMBERS:PERMISSIONS'].label}
+                    <RowActionButton
+                        icon={Shield}
+                        label={labels.permissions['MEMBERS:PERMISSIONS'].label}
                         className="text-gray-500"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            openPermissionsDialog(member, permissionsAction);
-                        }}
-                    >
-                        <Shield className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => openPermissionsDialog(member, permissionsAction)}
+                    />
                 )}
                 {suspendAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.suspendMember}
+                    <RowActionButton
+                        icon={UserX}
+                        label={labels.templates.suspendMember}
                         className="text-red-600"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            suspension.open(suspendAction, member);
-                        }}
-                    >
-                        <UserX className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => suspension.open(suspendAction, member)}
+                    />
                 )}
                 {resumeAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.resumeMember}
+                    <RowActionButton
+                        icon={UserCheck}
+                        label={labels.templates.resumeMember}
                         className="text-green-600"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(resumeAction);
-                        }}
-                    >
-                        <UserCheck className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => actionDialog.open(resumeAction)}
+                    />
                 )}
                 <SyncStatusIndicator syncLink={member._links?.sync} mode="icon"/>
             </div>
