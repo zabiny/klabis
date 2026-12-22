@@ -12,6 +12,7 @@ import {formatDate} from '../../utils/dateUtils.ts';
 import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
 import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
 
 type MembershipFeeGroupDetail = GetFeeGroupResource;
 type MembershipFeeGroupMember = components['schemas']['MemberInGroupResponse'];
@@ -194,9 +195,7 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
                             {members.map((member) => (
                                 <tr key={member.memberId} className="border-t" style={{borderColor: 'var(--color-border-subtle)', height: '60px'}}>
                                     <td className="px-5 font-medium" style={{color: 'var(--color-text-primary)'}}>
-                                        {member.firstName && member.lastName
-                                            ? `${member.firstName} ${member.lastName}`
-                                            : member.memberId}
+                                        <MemberDisplay member={member}/>
                                     </td>
                                     <td className="px-5" style={{color: 'var(--color-text-primary)'}}>{member.registrationNumber ?? '—'}</td>
                                     <td className="px-5" style={{color: 'var(--color-text-primary)'}}>{formatDate(member.joinedAt)}</td>

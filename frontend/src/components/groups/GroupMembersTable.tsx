@@ -1,21 +1,18 @@
 import type {ReactElement} from 'react';
-import {Link} from 'react-router-dom';
-import {toRoutePath} from '../../api/apiPath';
 import {Button, Card} from '../UI';
-import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
-import {MemberNameWithRegNumber} from '../members/MemberNameWithRegNumber.tsx';
+import {MemberDisplay} from '../members/MemberDisplay.tsx';
+import type {PersonName, PersonNameVariant} from '../members/formatPersonName.ts';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {labels} from '../../localization';
 import {ArrowRightLeft, UserMinus} from 'lucide-react';
 import type {HalResourceLinks} from '../../api';
-import {toHref} from '../../api/hateoas.ts';
 
 export interface GroupMemberRow {
     memberId: string;
     joinedAt: string;
     memberLink: HalResourceLinks | undefined;
-    /** Display name already known to the caller; skips loading the member resource for the row. */
-    memberName?: string;
+    /** Already known data; skips loading the member resource for the row. */
+    member?: PersonName;
     badge?: ReactElement;
     removeAriaLabel?: string;
     onRemove?: () => void;
@@ -27,9 +24,11 @@ interface GroupMembersTableProps {
     members: GroupMemberRow[];
     emptyMessage: string;
     linkMembers?: boolean;
+    /** Defaults to the full name for known data and to the name with registration number for loaded members. */
+    nameVariant?: PersonNameVariant;
 }
 
-export const GroupMembersTable = ({members, emptyMessage, linkMembers = false}: GroupMembersTableProps): ReactElement => {
+export const GroupMembersTable = ({members, emptyMessage, linkMembers = false, nameVariant}: GroupMembersTableProps): ReactElement => {
     if (members.length === 0) {
         return <p className="text-sm text-text-tertiary">{emptyMessage}</p>;
     }
@@ -49,53 +48,46 @@ export const GroupMembersTable = ({members, emptyMessage, linkMembers = false}: 
                 </tr>
                 </thead>
                 <tbody>
-                {members.map((member) => {
-                    const href = member.memberLink ? toHref(member.memberLink) : undefined;
-                    const cell = (name: ReactElement) => linkMembers && href
-                        ? <Link to={toRoutePath(href)} className="hover:text-primary hover:underline">{name}</Link>
-                        : name;
-                    return (
-                        <tr key={member.memberId}
-                            className="border-b border-border last:border-0 hover:bg-slate-50 dark:hover:bg-zinc-800/50">
-                            <td className="px-4 py-3">
-                                <div className="flex items-center gap-2">
-                                    {member.memberName !== undefined ? (
-                                        cell(<span className="text-text-primary">{member.memberName}</span>)
-                                    ) : member.memberLink && (
-                                        <HalRouteProvider routeLink={member.memberLink}>
-                                            {cell(<MemberNameWithRegNumber/>)}
-                                        </HalRouteProvider>
-                                    )}
-                                    {member.badge}
-                                </div>
-                            </td>
-                            <td className="px-4 py-3 text-text-secondary">{formatDate(member.joinedAt)}</td>
-                            <td className="px-4 py-3 text-right">
-                                {member.onMove && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        aria-label={member.moveAriaLabel}
-                                        onClick={member.onMove}
-                                    >
-                                        <ArrowRightLeft className="w-4 h-4"/>
-                                    </Button>
-                                )}
-                                {member.onRemove && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="text-red-600"
-                                        aria-label={member.removeAriaLabel}
-                                        onClick={member.onRemove}
-                                    >
-                                        <UserMinus className="w-4 h-4"/>
-                                    </Button>
-                                )}
-                            </td>
-                        </tr>
-                    );
-                })}
+                {members.map((member) => (
+                    <tr key={member.memberId}
+                        className="border-b border-border last:border-0 hover:bg-slate-50 dark:hover:bg-zinc-800/50">
+                        <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                                <MemberDisplay
+                                    member={member.member}
+                                    link={member.memberLink}
+                                    variant={nameVariant ?? (member.member ? 'fullName' : 'fullNameWithRegNumber')}
+                                    linkToDetail={linkMembers}
+                                />
+                                {member.badge}
+                            </div>
+                        </td>
+                        <td className="px-4 py-3 text-text-secondary">{formatDate(member.joinedAt)}</td>
+                        <td className="px-4 py-3 text-right">
+                            {member.onMove && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={member.moveAriaLabel}
+                                    onClick={member.onMove}
+                                >
+                                    <ArrowRightLeft className="w-4 h-4"/>
+                                </Button>
+                            )}
+                            {member.onRemove && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-red-600"
+                                    aria-label={member.removeAriaLabel}
+                                    onClick={member.onRemove}
+                                >
+                                    <UserMinus className="w-4 h-4"/>
+                                </Button>
+                            )}
+                        </td>
+                    </tr>
+                ))}
                 </tbody>
             </table>
         </Card>
