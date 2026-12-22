@@ -517,7 +517,7 @@ class EventManagementCrossModuleTest extends SecurityTestBase {
                                 .contentType("application/json")
                                 .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                 .content("{\"name\":\"Fee Event\",\"eventDate\":\"2026-10-01\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
-                                         + "\"baseEntryFee\":{\"amount\":250,\"currency\":\"CZK\"}}")
+                                         + "\"baseEntryFee\":\"250\"}")
                 )
                 .andExpect(status().isCreated())
                 .andReturn();
@@ -525,8 +525,7 @@ class EventManagementCrossModuleTest extends SecurityTestBase {
         mockMvc.perform(get("/api/events/{id}", extractEventIdFromLocation(createResult))
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.baseEntryFee.amount").value(250))
-                .andExpect(jsonPath("$.baseEntryFee.currency").value("CZK"));
+                .andExpect(jsonPath("$.baseEntryFee").value("250 CZK"));
     }
 
     @Test

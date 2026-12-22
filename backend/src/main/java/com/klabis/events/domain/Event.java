@@ -1,5 +1,6 @@
 package com.klabis.events.domain;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.domain.KlabisAggregateRoot;

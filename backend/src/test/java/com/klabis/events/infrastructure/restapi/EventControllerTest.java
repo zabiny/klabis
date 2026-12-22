@@ -1,5 +1,6 @@
 package com.klabis.events.infrastructure.restapi;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.SelfGrants;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
@@ -491,7 +492,7 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("should pass the base entry fee to the service on create")
+        @DisplayName("should pass the base entry fee with its currency to the service on create")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldPassBaseEntryFeeOnCreate() throws Exception {
             when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
@@ -502,26 +503,45 @@ class EventControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
-                                             + "\"baseEntryFee\":{\"amount\":250,\"currency\":\"CZK\"}}")
+                                             + "\"baseEntryFee\":\"20 EUR\"}")
                     )
                     .andExpect(status().isCreated());
 
             verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
-                    Money.ofCzk(new java.math.BigDecimal("250")).equals(cmd.baseEntryFee())));
+                    Money.of(new java.math.BigDecimal("20"), java.util.Currency.getInstance("EUR")).equals(cmd.baseEntryFee())));
         }
 
-        @Test
-        @DisplayName("should return 400 for a negative base entry fee on create")
+        @ParameterizedTest
+        @ValueSource(strings = {"-1 CZK", "100 XYZ"})
+        @DisplayName("should return a field error for a negative or invalid base entry fee on create")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
-        void shouldReturn400ForNegativeBaseEntryFeeOnCreate() throws Exception {
+        void shouldReturnFieldErrorForRefusedBaseEntryFeeOnCreate(String fee) throws Exception {
             mockMvc.perform(
                             post("/api/events")
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
-                                             + "\"baseEntryFee\":{\"amount\":-1,\"currency\":\"CZK\"}}")
+                                             + "\"baseEntryFee\":\"" + fee + "\"}")
                     )
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.baseEntryFee").exists());
+        }
+
+        @Test
+        @DisplayName("should return a field error with the row path for a refused category fee on create")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldReturnFieldErrorForRefusedCategoryFeeOnCreate() throws Exception {
+            mockMvc.perform(
+                            post("/api/events")
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"name":"Category Event","eventDate":"2026-08-20","organizer":"OOB","siUsage":"REQUIRED",
+                                             "categories":[{"name":"M21","fee":"200"},{"name":"W21","fee":"-5"}]}
+                                            """)
+                    )
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors['categories[1].fee']").value("Částka nesmí být záporná"));
         }
 
         @Test
@@ -627,7 +647,7 @@ class EventControllerTest {
                                     .content("""
                                             {"name":"Category Event","eventDate":"2026-08-20","organizer":"OOB","siUsage":"REQUIRED",
                                              "categories":[
-                                               {"name":"M21","fee":{"amount":200,"currency":"CZK"}},
+                                               {"name":"M21","fee":"200"},
                                                {"name":"W21"}
                                              ]}
                                             """)
@@ -637,7 +657,8 @@ class EventControllerTest {
             verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
                     cmd.categories().size() == 2
                     && cmd.categories().stream().allMatch(c -> c.id() != null && c.orisId() == null)
-                    && cmd.categories().stream().anyMatch(c -> c.name().equals("M21") && c.fee().isPresent())
+                    && cmd.categories().stream().anyMatch(c -> c.name().equals("M21")
+                            && c.fee().equals(java.util.Optional.of(Money.ofCzk(new java.math.BigDecimal("200")))))
                     && cmd.categories().stream().anyMatch(c -> c.name().equals("W21") && c.fee().isEmpty())
             ));
         }
@@ -1227,7 +1248,7 @@ class EventControllerTest {
                             patch("/api/events/{id}", eventId)
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"ranking\":\"A\",\"baseEntryFee\":{\"amount\":350,\"currency\":\"CZK\"}}")
+                                    .content("{\"ranking\":\"A\",\"baseEntryFee\":\"350\"}")
                     )
                     .andExpect(status().isNoContent());
 
@@ -1240,6 +1261,57 @@ class EventControllerTest {
                     && new java.math.BigDecimal("350").compareTo(cmd.baseEntryFee().amount()) == 0
                     && "CZK".equals(cmd.baseEntryFee().currency().getCurrencyCode())
             ));
+        }
+
+        private void givenExistingEventWithBaseEntryFee() {
+            defaultExistingEvent = EventTestDataBuilder.anEvent()
+                    .withBaseEntryFee(Money.of(new java.math.BigDecimal("20"), java.util.Currency.getInstance("EUR")))
+                    .build();
+            when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
+        }
+
+        @Test
+        @DisplayName("an absent base entry fee keeps the stored one")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldKeepBaseEntryFeeWhenAbsent() throws Exception {
+            givenExistingEventWithBaseEntryFee();
+
+            patchEvent("{\"location\":\"Brno\"}").andExpect(status().isNoContent());
+
+            org.assertj.core.api.Assertions.assertThat(updatedEventCommand().baseEntryFee())
+                    .isEqualTo(defaultExistingEvent.getBaseEntryFee());
+        }
+
+        @Test
+        @DisplayName("a null base entry fee clears it")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldClearBaseEntryFee() throws Exception {
+            givenExistingEventWithBaseEntryFee();
+
+            patchEvent("{\"baseEntryFee\":null}").andExpect(status().isNoContent());
+
+            org.assertj.core.api.Assertions.assertThat(updatedEventCommand().baseEntryFee()).isNull();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"-1 CZK", "12.345 EUR"})
+        @DisplayName("a negative or invalid base entry fee is a field error")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldReturnFieldErrorForRefusedBaseEntryFee(String fee) throws Exception {
+            patchEvent("{\"baseEntryFee\":\"" + fee + "\"}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.baseEntryFee").exists());
+
+            verify(eventManagementService, never()).updateEvent(any(), any());
+        }
+
+        @Test
+        @DisplayName("a refused category fee is a field error with the row path")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldReturnFieldErrorForRefusedCategoryFee() throws Exception {
+            patchEvent("{\"categories\":[{\"name\":\"M21\",\"fee\":\"abc\"}]}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors['categories[0].fee']").exists());
         }
 
         private static final EventRanking STORED_RANKING = EventRanking.of(3, "ŽB", "Žebříček B");
@@ -1634,7 +1706,9 @@ class EventControllerTest {
                     // x-hal-input-type maps the generated CreateEventCategoryRequest element type to
                     // the frontend category-row factory record.
                     .andExpect(jsonPath("$._templates.createEvent.properties[?(@.name=='categories')].type")
-                            .value("CategoryRequest"));
+                            .value("CategoryRequest"))
+                    .andExpect(jsonPath("$._templates.createEvent.properties[?(@.name=='baseEntryFee')].type")
+                            .value("Money"));
         }
 
         @Test
@@ -2036,6 +2110,8 @@ class EventControllerTest {
                     .andExpect(jsonPath("$._templates.updateEvent.method").value("PATCH"))  // EDIT
                     .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name == 'ranking')].type").value("text"))
                     .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name == 'categories')].type").value("CategoryRequest"))
+                    .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name == 'baseEntryFee')].type").value("Money"))
+                    .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name == 'baseEntryFee')].regex").doesNotExist())
                     .andExpect(jsonPath("$._templates.publishEvent.target").exists())   // PUBLISH
                     .andExpect(jsonPath("$._templates.cancelEvent.target").exists());   // CANCEL
         }
@@ -2717,12 +2793,14 @@ class EventControllerTest {
         }
 
         @Test
-        @DisplayName("event detail includes baseEntryFee amount and currency when event has fee")
+        @DisplayName("event detail returns the base entry fee and category fee as text")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
         void shouldIncludeBaseEntryFeeInEventDetail() throws Exception {
             UUID eventId = UUID.randomUUID();
             Event event = EventTestDataBuilder.anEvent()
-                    .withBaseEntryFee(Money.ofCzk(new java.math.BigDecimal("250")))
+                    .withBaseEntryFee(Money.ofCzk(new java.math.BigDecimal("250.00")))
+                    .withCategories(List.of(EventCategory.create("M21",
+                            Money.of(new java.math.BigDecimal("12.50"), java.util.Currency.getInstance("EUR")))))
                     .build();
 
             when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(event);
@@ -2733,8 +2811,8 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                     )
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.baseEntryFee.amount").value(250))
-                    .andExpect(jsonPath("$.baseEntryFee.currency").value("CZK"));
+                    .andExpect(jsonPath("$.baseEntryFee").value("250 CZK"))
+                    .andExpect(jsonPath("$.categories[0].fee").value("12.5 EUR"));
         }
 
         @Test

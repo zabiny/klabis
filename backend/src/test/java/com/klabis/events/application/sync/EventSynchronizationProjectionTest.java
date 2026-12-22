@@ -1,5 +1,6 @@
 package com.klabis.events.application.sync;
 
+import com.klabis.common.domain.Money;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.WebsiteUrl;

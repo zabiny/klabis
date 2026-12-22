@@ -11,7 +11,7 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.EventCategory;
 import com.klabis.events.domain.EventRanking;
 import com.klabis.events.domain.EventStatus;
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;

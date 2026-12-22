@@ -1,6 +1,6 @@
 package com.klabis.events;
 
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 
 /**
  * One requested category on an event update: a new category when {@code id} is null, otherwise the

@@ -1,5 +1,6 @@
 package com.klabis.events.infrastructure.jdbc;
 
+import com.klabis.common.domain.Money;
 import com.klabis.CleanupTestData;
 import com.klabis.events.EventAssert;
 import com.klabis.events.EventCategory;

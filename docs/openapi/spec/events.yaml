@@ -2850,15 +2850,7 @@ components:
         name:
           type: string
         fee:
-          $ref: '#/components/schemas/EntryFeeDto'
-
-    EntryFeeDto:
-      type: object
-      properties:
-        amount:
-          type: number
-        currency:
-          type: string
+          $ref: './_shared/money.yaml#/components/schemas/Money'
 
     EventDto:
       type: object
@@ -2909,7 +2901,7 @@ components:
         ranking:
           $ref: '#/components/schemas/RankingDto'
         baseEntryFee:
-          $ref: '#/components/schemas/EntryFeeDto'
+          $ref: './_shared/money.yaml#/components/schemas/Money'
         transportMode:
           allOf:
             - $ref: '#/components/schemas/TransportMode'
@@ -3076,7 +3068,9 @@ components:
           # record; "CategoryRequest" is the key the event form's category-row renderer switches on.
           x-hal-input-type: CategoryRequest
         baseEntryFee:
-          $ref: '#/components/schemas/EntryFeeRequest'
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(sign = com.klabis.common.validation.MoneyText.Sign.NOT_NEGATIVE)
         transportMode:
           type: string
           enum: [NONE, CLUB_BUS, CARPOOL, COMBINED]
@@ -3130,19 +3124,9 @@ components:
           maxLength: 50
           x-klabis-not-blank: true
         fee:
-          $ref: '#/components/schemas/EntryFeeRequest'
-
-    EntryFeeRequest:
-      type: object
-      required: [amount, currency]
-      properties:
-        amount:
-          type: number
-          minimum: 0
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(sign = com.klabis.common.validation.MoneyText.Sign.NOT_NEGATIVE)
 
     UpdateEventRequest:
       type: object
@@ -3216,8 +3200,10 @@ components:
             ranking unchanged, null clears it. The stored short name keeps the stored ranking; another
             one is looked up in ORIS and refused when it cannot be found or ORIS cannot be read.
         baseEntryFee:
-          $ref: '#/components/schemas/EntryFeeRequest'
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
           x-klabis-nullable: true
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(sign = com.klabis.common.validation.MoneyText.Sign.NOT_NEGATIVE)
         transportMode:
           type: [string, 'null']
           enum: [NONE, CLUB_BUS, CARPOOL, COMBINED, null]
@@ -3282,7 +3268,9 @@ components:
           maxLength: 50
           pattern: '^(?!\s*$).+'
         fee:
-          $ref: '#/components/schemas/EntryFeeRequest'
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(sign = com.klabis.common.validation.MoneyText.Sign.NOT_NEGATIVE)
 
     CancelEventRequest:
       type: object

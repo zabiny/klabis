@@ -34,6 +34,7 @@ _shared/
   hal.yaml           HAL and HAL-FORMS building blocks (media-type level, not Klabis-specific)
   problem.yaml       RFC 7807 ProblemDetail
   pagination.yaml    generic PageParam/SizeParam — see note below on why `sort` is not here
+  money.yaml         Money / MoneyInput: an amount as text; its header says what a request property adds
 <module>.yaml        one file per module, added as it is migrated
 ```
 

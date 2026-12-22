@@ -5,7 +5,7 @@ import com.klabis.events.EventTypeId;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.EventType;
 import com.klabis.events.domain.EventTypeRepository;
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.events.application.EventManagementPort;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.ExternalReference;

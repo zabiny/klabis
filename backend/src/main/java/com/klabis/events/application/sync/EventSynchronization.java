@@ -15,7 +15,7 @@ import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.EventSyncFromOrisBuilder;
 import com.klabis.events.domain.EventType;
 import com.klabis.events.domain.EventTypeRepository;
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.ExternalSystem;
@@ -367,7 +367,7 @@ class EventSynchronization implements SynchronizationAdapter {
         if (data.classes() == null || data.classes().isEmpty()) {
             return null;
         }
-        Currency currency = Money.parseCurrency(data.currency());
+        Currency currency = orisCurrency(data.currency());
         return data.classes().stream()
                 .map(OrisEventData.EventClass::fee)
                 .filter(fee -> fee != null && !fee.isBlank())
@@ -382,6 +382,19 @@ class EventSynchronization implements SynchronizationAdapter {
                 .max(BigDecimal::compareTo)
                 .map(maxFee -> Money.of(maxFee, currency))
                 .orElse(null);
+    }
+
+    /** ORIS leaves the currency out or sends values that are no ISO code; its fees are then in CZK. */
+    private static Currency orisCurrency(String code) {
+        Currency czk = Currency.getInstance("CZK");
+        if (code == null || code.isBlank()) {
+            return czk;
+        }
+        try {
+            return Currency.getInstance(code.trim());
+        } catch (IllegalArgumentException e) {
+            return czk;
+        }
     }
 
     private static EventId toEventId(String entityId) {
