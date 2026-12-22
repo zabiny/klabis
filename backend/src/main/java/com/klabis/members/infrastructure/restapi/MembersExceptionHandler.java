@@ -102,7 +102,7 @@ class MembersExceptionHandler {
                 .buildAndExpand(snapshot.memberId().uuid())
                 .toUri();
         return OutstandingDebtWarningBuilder.builder()
-                .balance(conversionService.convert(snapshot.balance(), MonetaryAmount.class))
+                .balance(snapshot.balance().format())
                 .accountLink(accountLink)
                 .build();
     }

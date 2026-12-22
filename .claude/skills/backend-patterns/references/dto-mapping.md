@@ -5,14 +5,14 @@ mapper is the one exception — see `rest-controller.md`, "PATCH endpoints".
 
 ## DTO ↔ Domain Mapping: `Converter<S,T>` + `ConversionService`
 
-**Canonical pattern for any mapper conversion a controller or exception handler needs to call.** Controllers/handlers never inject a concrete `XyzMapper` type directly — they inject Spring's `ConversionService` and call `conversionService.convert(source, Target.class)`. Each externally-called conversion is its own MapStruct-generated `Converter<S,T>` bean, one interface per conversion (not one per mapper). `MonetaryAmountConverter` (`members.infrastructure.restapi`) is the original precedent; `MemberSummaryConverter`/`MemberDetailsConverter`/`DeactivationReasonConverter` and `BulkSyncResultConverter`/`BulkImportResultConverter` (`events.infrastructure.restapi`) follow the same shape:
+**Canonical pattern for any mapper conversion a controller or exception handler needs to call.** Controllers/handlers never inject a concrete `XyzMapper` type directly — they inject Spring's `ConversionService` and call `conversionService.convert(source, Target.class)`. Each externally-called conversion is its own MapStruct-generated `Converter<S,T>` bean, one interface per conversion (not one per mapper). `DeactivationReasonConverter`/`MemberSummaryConverter`/`MemberDetailsConverter` (`members.infrastructure.restapi`) and `BulkSyncResultConverter`/`BulkImportResultConverter` (`events.infrastructure.restapi`) follow this shape:
 
 ```java
 @Mapper(config = MapstructSpringMapperConfig.class)
-interface MonetaryAmountConverter extends Converter<com.klabis.members.MonetaryAmount, MonetaryAmount> {
+interface DeactivationReasonConverter extends Converter<DeactivationReason, com.klabis.members.domain.DeactivationReason> {
 
     @Override
-    MonetaryAmount convert(com.klabis.members.MonetaryAmount source);
+    com.klabis.members.domain.DeactivationReason convert(DeactivationReason source);
 }
 ```
 

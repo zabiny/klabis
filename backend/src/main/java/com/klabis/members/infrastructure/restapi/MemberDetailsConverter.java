@@ -18,7 +18,7 @@ import java.util.Optional;
 /**
  * Implements Spring's {@link Converter} (rather than a plain {@code @Mapper}) so {@code @WebMvcTest}
  * slices pick it up automatically — {@code WebMvcTypeExcludeFilter} always lets {@link Converter}
- * beans through, regardless of the test's {@code controllers} filter. See {@code MonetaryAmountConverter}
+ * beans through, regardless of the test's {@code controllers} filter. See {@code DeactivationReasonConverter}
  * for the precedent.
  * <p>
  * Nested field mapping (address, guardian, identity card, medical course, licenses) is declared

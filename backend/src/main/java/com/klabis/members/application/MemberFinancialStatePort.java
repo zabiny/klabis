@@ -1,7 +1,7 @@
 package com.klabis.members.application;
 
 import com.klabis.members.MemberId;
-import com.klabis.members.MonetaryAmount;
+import com.klabis.common.domain.Money;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /**
@@ -19,6 +19,6 @@ public interface MemberFinancialStatePort {
      */
     MemberFinancialSnapshot getFinancialSnapshot(MemberId memberId);
 
-    record MemberFinancialSnapshot(MemberId memberId, MonetaryAmount balance, boolean hasOutstandingDebt) {
+    record MemberFinancialSnapshot(MemberId memberId, Money balance, boolean hasOutstandingDebt) {
     }
 }

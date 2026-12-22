@@ -1,6 +1,6 @@
 package com.klabis.finance.application;
 
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.finance.domain.TransactionId;
 import com.klabis.finance.domain.TransactionType;

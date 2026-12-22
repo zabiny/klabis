@@ -3,7 +3,7 @@ package com.klabis.membershipfees;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.users.UserId;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.members.AccessTestFixture;
 import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;

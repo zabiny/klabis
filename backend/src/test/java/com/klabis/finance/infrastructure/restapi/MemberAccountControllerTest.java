@@ -1,5 +1,7 @@
 package com.klabis.finance.infrastructure.restapi;
 
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
@@ -12,7 +14,7 @@ import com.klabis.finance.application.TransactionQueryPort;
 import com.klabis.finance.application.TransactionWithReversal;
 import com.klabis.finance.application.ViewableAccountsPort;
 import com.klabis.finance.domain.MemberAccount;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.finance.domain.TransactionAlreadyReversedException;
 import com.klabis.finance.domain.TransactionId;
@@ -150,13 +152,45 @@ class MemberAccountControllerTest {
                     .andExpect(status().isCreated());
             mockMvc.perform(post("/api/members/{id}/account/transactions", MEMBER_UUID)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"amount\": 200.00, \"note\": \"n\"}"))
+                            .content("{\"amount\": \"200 CZK\", \"note\": \"n\"}"))
                     .andExpect(status().isCreated());
 
             verify(depositPort, org.mockito.Mockito.times(2)).deposit(captor.capture());
             org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(0).occurredAt())
                     .isEqualTo(LocalDate.of(2026, 5, 1));
             org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(1).occurredAt()).isNull();
+        }
+
+        @ParameterizedTest(name = "amount {0}")
+        @ValueSource(strings = {"500", "500 CZK"})
+        @DisplayName("accepts the amount as text, in CZK")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void shouldAcceptAmountText(String amount) throws Exception {
+            when(depositPort.deposit(any())).thenReturn(buildDepositTransaction());
+            var captor = org.mockito.ArgumentCaptor.forClass(DepositPort.DepositCommand.class);
+
+            mockMvc.perform(post("/api/members/{id}/account/transactions", MEMBER_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"amount\": \"" + amount + "\"}"))
+                    .andExpect(status().isCreated());
+
+            verify(depositPort).deposit(captor.capture());
+            org.assertj.core.api.Assertions.assertThat(captor.getValue().amount())
+                    .isEqualTo(Money.ofCzk(new BigDecimal("500")));
+        }
+
+        @ParameterizedTest(name = "amount {0}")
+        @ValueSource(strings = {"20 EUR", "0", "-5", "abc"})
+        @DisplayName("refuses an amount the field does not admit and records nothing")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleAmount(String amount) throws Exception {
+            mockMvc.perform(post("/api/members/{id}/account/transactions", MEMBER_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"amount\": \"" + amount + "\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.amount").exists());
+
+            verify(depositPort, never()).deposit(any());
         }
 
         @Test
@@ -204,13 +238,45 @@ class MemberAccountControllerTest {
                     .andExpect(status().isCreated());
             mockMvc.perform(post("/api/members/{id}/account/transactions/charge", MEMBER_UUID)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"amount\": 100.00, \"note\": \"n\"}"))
+                            .content("{\"amount\": \"100 CZK\", \"note\": \"n\"}"))
                     .andExpect(status().isCreated());
 
             verify(chargePort, org.mockito.Mockito.times(2)).charge(captor.capture());
             org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(0).occurredAt())
                     .isEqualTo(LocalDate.of(2026, 5, 1));
             org.assertj.core.api.Assertions.assertThat(captor.getAllValues().get(1).occurredAt()).isNull();
+        }
+
+        @ParameterizedTest(name = "amount {0}")
+        @ValueSource(strings = {"500", "500 CZK"})
+        @DisplayName("accepts the amount as text, in CZK")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void shouldAcceptAmountText(String amount) throws Exception {
+            when(chargePort.charge(any())).thenReturn(buildDepositTransaction());
+            var captor = org.mockito.ArgumentCaptor.forClass(ChargePort.ChargeCommand.class);
+
+            mockMvc.perform(post("/api/members/{id}/account/transactions/charge", MEMBER_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"amount\": \"" + amount + "\"}"))
+                    .andExpect(status().isCreated());
+
+            verify(chargePort).charge(captor.capture());
+            org.assertj.core.api.Assertions.assertThat(captor.getValue().amount())
+                    .isEqualTo(Money.ofCzk(new BigDecimal("500")));
+        }
+
+        @ParameterizedTest(name = "amount {0}")
+        @ValueSource(strings = {"20 EUR", "0", "-5", "abc"})
+        @DisplayName("refuses an amount the field does not admit and records nothing")
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleAmount(String amount) throws Exception {
+            mockMvc.perform(post("/api/members/{id}/account/transactions/charge", MEMBER_UUID)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"amount\": \"" + amount + "\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.amount").exists());
+
+            verify(chargePort, never()).charge(any());
         }
 
         @Test
@@ -342,6 +408,19 @@ class MemberAccountControllerTest {
         }
 
         @Test
+        @DisplayName("carries the balance as text with its currency")
+        @AsAccountOwner
+        void shouldCarryBalanceAsText() throws Exception {
+            when(transactionQueryPort.findBalance(MEMBER_ID)).thenReturn(Money.ofCzk(new BigDecimal("-200.50")));
+
+            mockMvc.perform(get("/api/members/{id}/account", MEMBER_UUID)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.balance").value("-200.5 CZK"))
+                    .andExpect(jsonPath("$.currency").doesNotExist());
+        }
+
+        @Test
         @DisplayName("response includes accountOwner link pointing to the member resource")
         @WithKlabisMockUser(memberId = "11111111-1111-1111-1111-111111111111", authorities = {Authority.MEMBERS_READ}, targetGrants = @TargetGrant(authority = Authority.FINANCE_VIEW, type = TargetType.MEMBER, ids = "11111111-1111-1111-1111-111111111111"))
         void shouldIncludeAccountOwnerLink() throws Exception {
@@ -382,7 +461,7 @@ class MemberAccountControllerTest {
                     .andExpect(jsonPath("$._templates.deposit.properties[?(@.name=='amount')].required")
                             .value(true))
                     .andExpect(jsonPath("$._templates.deposit.properties[?(@.name=='amount')].type")
-                            .value("number"));
+                            .value("Money"));
         }
 
         @Test
@@ -423,7 +502,7 @@ class MemberAccountControllerTest {
                     .andExpect(jsonPath("$._templates.charge.properties[?(@.name=='amount')].required")
                             .value(true))
                     .andExpect(jsonPath("$._templates.charge.properties[?(@.name=='amount')].type")
-                            .value("number"));
+                            .value("Money"));
         }
 
         @Test
@@ -455,6 +534,8 @@ class MemberAccountControllerTest {
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.transactions").isArray())
+                    .andExpect(jsonPath("$._embedded.transactions[0].amount").value("200 CZK"))
+                    .andExpect(jsonPath("$._embedded.transactions[0].currency").doesNotExist())
                     .andExpect(jsonPath("$.page.size").value(20));
         }
 
@@ -817,8 +898,7 @@ class MemberAccountControllerTest {
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.type").value("/errors/transaction-already-reversed"))
                     .andExpect(jsonPath("$.memberName").value("Jan Novák"))
-                    .andExpect(jsonPath("$.amount.amount").value(250))
-                    .andExpect(jsonPath("$.amount.currency").value("CZK"))
+                    .andExpect(jsonPath("$.amount").value("250 CZK"))
                     .andExpect(jsonPath("$.field").doesNotExist())
                     .andExpect(noIdentifiersInParameters());
         }
@@ -837,10 +917,9 @@ class MemberAccountControllerTest {
                     .andExpect(status().is(422))
                     .andExpect(jsonPath("$.type").value("/errors/overdraft-limit-exceeded"))
                     .andExpect(jsonPath("$.memberName").value("Jan Novák"))
-                    .andExpect(jsonPath("$.chargeAmount.amount").value(500))
-                    .andExpect(jsonPath("$.chargeAmount.currency").value("CZK"))
-                    .andExpect(jsonPath("$.currentBalance.amount").value(100))
-                    .andExpect(jsonPath("$.overdraftLimit.amount").value(0))
+                    .andExpect(jsonPath("$.chargeAmount").value("500 CZK"))
+                    .andExpect(jsonPath("$.currentBalance").value("100 CZK"))
+                    .andExpect(jsonPath("$.overdraftLimit").value("0 CZK"))
                     .andExpect(noIdentifiersInParameters());
         }
 
@@ -1053,7 +1132,7 @@ class MemberAccountControllerTest {
     private String validDepositBody() {
         return """
                 {
-                    "amount": 200.00,
+                    "amount": "200",
                     "occurredAt": "2026-05-01",
                     "note": "Test deposit"
                 }
@@ -1063,7 +1142,7 @@ class MemberAccountControllerTest {
     private String validChargeBody() {
         return """
                 {
-                    "amount": 100.00,
+                    "amount": "100",
                     "occurredAt": "2026-05-01",
                     "note": "Test charge"
                 }

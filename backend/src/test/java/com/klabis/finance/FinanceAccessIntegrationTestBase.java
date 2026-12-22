@@ -1,5 +1,6 @@
 package com.klabis.finance;
 
+import com.klabis.common.domain.Money;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.authorization.AuthorizationSnapshotLoader;
 import com.klabis.common.security.JwtParams;
@@ -93,7 +94,7 @@ abstract class FinanceAccessIntegrationTestBase {
 
     protected Transaction depositTo(Member member) {
         return depositPort.deposit(new DepositPort.DepositCommand(
-                member.getId(), new BigDecimal("100"), LocalDate.now(), "deposit", new UserId(UUID.randomUUID())));
+                member.getId(), Money.ofCzk(new BigDecimal("100")), LocalDate.now(), "deposit", new UserId(UUID.randomUUID())));
     }
 
     protected RequestPostProcessor tokenOf(JwtParams params, UserId userId) {

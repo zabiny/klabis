@@ -1,5 +1,6 @@
 package com.klabis.finance.domain;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.common.exceptions.UserFacingError;
 import com.klabis.members.MemberId;
@@ -42,8 +43,8 @@ public class OverdraftLimitExceededException extends BusinessRuleViolationExcept
     @Override
     public Map<String, Object> messageParameters() {
         return Map.of(
-                "currentBalance", currentBalance.asMessageParameter(),
-                "chargeAmount", chargeAmount.asMessageParameter(),
-                "overdraftLimit", overdraftLimit.asMessageParameter());
+                "currentBalance", currentBalance.format(),
+                "chargeAmount", chargeAmount.format(),
+                "overdraftLimit", overdraftLimit.format());
     }
 }

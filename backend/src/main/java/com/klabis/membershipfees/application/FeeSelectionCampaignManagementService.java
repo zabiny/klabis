@@ -3,7 +3,7 @@ package com.klabis.membershipfees.application;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.domain.*;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;

@@ -7,7 +7,7 @@ import org.springframework.core.convert.converter.Converter;
 /**
  * Implements Spring's {@link Converter} (rather than a plain {@code @Mapper}) so {@code @WebMvcTest}
  * slices pick it up automatically — {@code WebMvcTypeExcludeFilter} always lets {@link Converter}
- * beans through, regardless of the test's {@code controllers} filter. See {@code MonetaryAmountConverter}
+ * beans through, regardless of the test's {@code controllers} filter. See {@code DeactivationReasonConverter}
  * for the precedent.
  */
 @Mapper(config = MapstructSpringMapperConfig.class)

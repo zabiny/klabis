@@ -1,6 +1,6 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import org.mapstruct.Named;
 
 import java.math.BigDecimal;

@@ -1,7 +1,7 @@
 package com.klabis.membershipfees.infrastructure.jdbc;
 
 import com.klabis.CleanupTestData;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.domain.*;

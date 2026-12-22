@@ -1,7 +1,7 @@
 package com.klabis.finance.infrastructure.restapi;
 
 import com.klabis.common.mapping.MapstructSpringMapperConfig;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.members.MemberId;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -17,6 +17,5 @@ public interface MemberAccountResourceConverter extends MoneyMapping, Converter<
 
     @Override
     @Mapping(target = "memberId", source = "memberId.value")
-    @Mapping(target = "currency", source = "balance", qualifiedByName = "currencyCode")
     MemberAccountResource convert(MemberBalance source);
 }

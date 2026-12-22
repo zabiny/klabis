@@ -3,7 +3,7 @@ package com.klabis.finance.application;
 import com.klabis.finance.application.ChargePort;
 import com.klabis.finance.domain.MemberAccount;
 import com.klabis.finance.domain.MemberAccountRepository;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.*;
 class ChargeServiceTest {
 
     private static final MemberId MEMBER_ID = new MemberId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
-    private static final BigDecimal FEE_AMOUNT = new BigDecimal("1200.00");
+    private static final Money FEE_AMOUNT = Money.ofCzk(new BigDecimal("1200.00"));
     private static final int YEAR = 2026;
 
     @Mock
@@ -57,7 +57,7 @@ class ChargeServiceTest {
     }
 
     @Test
-    @DisplayName("chargeMembershipFee sets amount to Money.ofCzk of the given BigDecimal")
+    @DisplayName("chargeMembershipFee records the given amount")
     void chargeMembershipFeeUsesCorrectAmount() {
         MemberAccount account = MemberAccount.openFor(MEMBER_ID);
         when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
@@ -65,7 +65,7 @@ class ChargeServiceTest {
 
         service.chargeMembershipFee(MEMBER_ID, FEE_AMOUNT, YEAR);
 
-        assertThat(account.getBalance()).isEqualTo(Money.ofCzk(FEE_AMOUNT).negate());
+        assertThat(account.getBalance()).isEqualTo(FEE_AMOUNT.negate());
     }
 
     @Test
@@ -106,8 +106,8 @@ class ChargeServiceTest {
         when(memberAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         UserId manager = new UserId(UUID.randomUUID());
 
-        pinnedService.charge(new ChargePort.ChargeCommand(MEMBER_ID, new BigDecimal("10"), null, "n", manager));
-        pinnedService.charge(new ChargePort.ChargeCommand(MEMBER_ID, new BigDecimal("10"), LocalDate.of(2030, 1, 5), "n", manager));
+        pinnedService.charge(new ChargePort.ChargeCommand(MEMBER_ID, Money.ofCzk(BigDecimal.TEN), null, "n", manager));
+        pinnedService.charge(new ChargePort.ChargeCommand(MEMBER_ID, Money.ofCzk(BigDecimal.TEN), LocalDate.of(2030, 1, 5), "n", manager));
 
         assertThat(account.getTransactions().get(0).getOccurredAt()).isEqualTo(LocalDate.of(2031, 3, 1));
         assertThat(account.getTransactions().get(1).getOccurredAt()).isEqualTo(LocalDate.of(2030, 1, 5));
@@ -159,7 +159,7 @@ class ChargeServiceTest {
         Transaction result = service.chargeMembershipFee(MEMBER_ID, FEE_AMOUNT, YEAR);
 
         assertThat(result).isNotNull();
-        assertThat(result.getAmount()).isEqualTo(Money.ofCzk(FEE_AMOUNT).negate());
+        assertThat(result.getAmount()).isEqualTo(FEE_AMOUNT.negate());
     }
 
     @Test
@@ -170,7 +170,7 @@ class ChargeServiceTest {
         when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
         when(memberAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        service.chargeMembershipFee(MEMBER_ID, new BigDecimal("300"), YEAR);
+        service.chargeMembershipFee(MEMBER_ID, Money.ofCzk(new BigDecimal("300")), YEAR);
 
         assertThat(account.getBalance()).isEqualTo(Money.ofCzk(new BigDecimal("-100300")));
     }

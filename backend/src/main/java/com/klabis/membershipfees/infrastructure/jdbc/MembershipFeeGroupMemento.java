@@ -1,6 +1,6 @@
 package com.klabis.membershipfees.infrastructure.jdbc;
 
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.domain.FeeGroupMembership;

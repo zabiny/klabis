@@ -9,7 +9,7 @@ import com.klabis.finance.application.ReversePort;
 import com.klabis.finance.application.TransactionQueryPort;
 import com.klabis.finance.application.ViewableAccountsPort;
 import com.klabis.finance.application.TransactionWithReversal;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.finance.domain.TransactionId;
 import com.klabis.finance.domain.TransactionType;
@@ -112,7 +112,7 @@ class MemberAccountController implements FinanceApi {
             DepositRequest request,
             @ActingUser com.klabis.common.users.UserId currentUserId) {
         Transaction tx = depositPort.deposit(new DepositPort.DepositCommand(
-                new MemberId(memberId), request.amount(), request.occurredAt(), request.note(), currentUserId));
+                new MemberId(memberId), Money.parse(request.amount()), request.occurredAt(), request.note(), currentUserId));
         return ResponseEntity.created(buildTransactionUri(memberId, tx.getId().value())).build();
     }
 
@@ -122,7 +122,7 @@ class MemberAccountController implements FinanceApi {
             ChargeRequest request,
             @ActingUser com.klabis.common.users.UserId currentUserId) {
         Transaction tx = chargePort.charge(new ChargePort.ChargeCommand(
-                new MemberId(memberId), request.amount(), request.occurredAt(), request.note(), currentUserId));
+                new MemberId(memberId), Money.parse(request.amount()), request.occurredAt(), request.note(), currentUserId));
         return ResponseEntity.created(buildTransactionUri(memberId, tx.getId().value())).build();
     }
 

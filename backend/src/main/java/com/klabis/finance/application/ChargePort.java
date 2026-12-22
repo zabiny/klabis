@@ -1,5 +1,6 @@
 package com.klabis.finance.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.users.UserId;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.members.MemberId;
@@ -7,7 +8,6 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -19,7 +19,7 @@ public interface ChargePort {
     /**
      * @param occurredAt the day the charge happened, {@code null} for today
      */
-    record ChargeCommand(MemberId memberId, BigDecimal amount, @Nullable LocalDate occurredAt,
+    record ChargeCommand(MemberId memberId, Money amount, @Nullable LocalDate occurredAt,
                          String note, UserId recordedBy) {
         public ChargeCommand {
             Assert.notNull(memberId, "MemberId is required");
@@ -30,5 +30,5 @@ public interface ChargePort {
 
     Transaction charge(ChargeCommand command);
 
-    Transaction chargeMembershipFee(MemberId memberId, BigDecimal amount, int year);
+    Transaction chargeMembershipFee(MemberId memberId, Money amount, int year);
 }

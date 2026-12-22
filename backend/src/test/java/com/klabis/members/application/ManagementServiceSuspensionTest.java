@@ -1,5 +1,6 @@
 package com.klabis.members.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
@@ -48,7 +49,7 @@ class ManagementServiceSuspensionTest {
 
     private final MemberFinancialStatePort memberFinancialStatePort = mock(MemberFinancialStatePort.class,
             invocation -> new MemberFinancialStatePort.MemberFinancialSnapshot(
-                    invocation.getArgument(0), new MonetaryAmount(BigDecimal.ZERO, "CZK"), false));
+                    invocation.getArgument(0), Money.zero(), false));
 
     @Mock
     private MemberOwnedGroupsPort memberOwnedGroupsPort;
@@ -159,7 +160,7 @@ class ManagementServiceSuspensionTest {
                 when(memberRepository.findById(new MemberId(testMemberId))).thenReturn(Optional.of(testActiveMember));
                 var snapshot = new MemberFinancialStatePort.MemberFinancialSnapshot(
                         new MemberId(testMemberId),
-                        new MonetaryAmount(new BigDecimal("-250"), "CZK"),
+                        Money.ofCzk(new BigDecimal("-250")),
                         true);
                 when(memberFinancialStatePort.getFinancialSnapshot(new MemberId(testMemberId))).thenReturn(snapshot);
 
@@ -190,7 +191,7 @@ class ManagementServiceSuspensionTest {
                         new OwnedGroup("group-id-1", "Trail Runners", "FREE")));
                 var snapshot = new MemberFinancialStatePort.MemberFinancialSnapshot(
                         new MemberId(testMemberId),
-                        new MonetaryAmount(new BigDecimal("-250"), "CZK"),
+                        Money.ofCzk(new BigDecimal("-250")),
                         true);
                 when(memberFinancialStatePort.getFinancialSnapshot(new MemberId(testMemberId))).thenReturn(snapshot);
 
@@ -277,7 +278,7 @@ class ManagementServiceSuspensionTest {
             private void minorOwesMoney(MemberId minorId) {
                 when(memberFinancialStatePort.getFinancialSnapshot(minorId)).thenReturn(
                         new MemberFinancialStatePort.MemberFinancialSnapshot(minorId,
-                                new MonetaryAmount(new BigDecimal("-100"), "CZK"), true));
+                                Money.ofCzk(new BigDecimal("-100")), true));
             }
 
             private void assertNobodySuspended() {

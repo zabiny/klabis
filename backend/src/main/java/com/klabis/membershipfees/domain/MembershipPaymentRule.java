@@ -1,6 +1,6 @@
 package com.klabis.membershipfees.domain;
 
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;

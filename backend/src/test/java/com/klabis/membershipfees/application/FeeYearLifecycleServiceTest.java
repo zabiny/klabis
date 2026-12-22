@@ -1,7 +1,7 @@
 package com.klabis.membershipfees.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.finance.application.ChargePort;
-import com.klabis.finance.domain.Money;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.AllMembersPort;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
@@ -350,7 +350,7 @@ class FeeYearLifecycleServiceTest {
 
             verify(chargePort, times(1)).chargeMembershipFee(
                     eq(MEMBER_WITH_CHOICE),
-                    argThat(amount -> amount.compareTo(BigDecimal.valueOf(500)) == 0),
+                    eq(Money.ofCzk(BigDecimal.valueOf(500))),
                     eq(FEE_YEAR));
         }
 
@@ -690,7 +690,7 @@ class FeeYearLifecycleServiceTest {
 
             verify(chargePort).chargeMembershipFee(
                     eq(MEMBER_WITH_CHOICE),
-                    argThat(amount -> amount.compareTo(FEE_AMOUNT) == 0),
+                    argThat(amount -> amount.amount().compareTo(FEE_AMOUNT) == 0),
                     eq(FEE_YEAR));
             verify(markerRepository).markCharged(MEMBER_WITH_CHOICE, FEE_YEAR);
         }

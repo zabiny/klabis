@@ -1388,7 +1388,7 @@ components:
       required: [balance, accountLink]
       properties:
         balance:
-          $ref: '#/components/schemas/MonetaryAmount'
+          $ref: './_shared/money.yaml#/components/schemas/Money'
         accountLink:
           type: string
           format: uri
@@ -1429,17 +1429,6 @@ components:
             `/api/legal-guardian-groups/{id}` by `groupType`). Its HAL-FORMS templates tell the client
             which resolution actions (e.g. `addTrainer`, `addGroupOwner`, `deleteGroup`) the current
             user may perform; a 403 means the user has no authority over the group.
-
-    MonetaryAmount:
-      type: object
-      required: [amount, currency]
-      properties:
-        amount:
-          type: number
-          description: Negative when the member is in debt
-        currency:
-          type: string
-          description: ISO 4217 code
 
     # --- Shared value objects ----------------------------------------------
 

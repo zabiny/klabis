@@ -5,7 +5,7 @@ import com.klabis.common.security.JwtParams;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.common.ui.HalFormsInlineOption;
 import com.klabis.common.users.Authority;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
@@ -491,7 +491,7 @@ class MembershipFeeTypeControllerTest {
             var eventTypeUuid = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
             var type = MembershipFeeType.reconstruct(
                     LEVEL_ID, "Závodní",
-                    com.klabis.finance.domain.Money.ofCzk(new BigDecimal("1200.00")),
+                    com.klabis.common.domain.Money.ofCzk(new BigDecimal("1200.00")),
                     List.of(MembershipPaymentRule.percentage(
                             com.klabis.membershipfees.domain.EventTypeReference.of(eventTypeUuid),
                             "A", 50)),
@@ -513,7 +513,7 @@ class MembershipFeeTypeControllerTest {
             var eventTypeUuid = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
             var type = MembershipFeeType.reconstruct(
                     LEVEL_ID, "Závodní",
-                    com.klabis.finance.domain.Money.ofCzk(new BigDecimal("1200.00")),
+                    com.klabis.common.domain.Money.ofCzk(new BigDecimal("1200.00")),
                     List.of(MembershipPaymentRule.percentage(
                             com.klabis.membershipfees.domain.EventTypeReference.of(eventTypeUuid),
                             "A", 50)),
@@ -538,7 +538,7 @@ class MembershipFeeTypeControllerTest {
             var eventTypeUuid = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
             var type = MembershipFeeType.reconstruct(
                     LEVEL_ID, "Závodní",
-                    com.klabis.finance.domain.Money.ofCzk(new BigDecimal("1200.00")),
+                    com.klabis.common.domain.Money.ofCzk(new BigDecimal("1200.00")),
                     List.of(MembershipPaymentRule.percentage(
                             com.klabis.membershipfees.domain.EventTypeReference.of(eventTypeUuid),
                             "A", 50)),
@@ -560,7 +560,7 @@ class MembershipFeeTypeControllerTest {
             var eventTypeUuid = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
             var type = MembershipFeeType.reconstruct(
                     LEVEL_ID, "Závodní",
-                    com.klabis.finance.domain.Money.ofCzk(new BigDecimal("1200.00")),
+                    com.klabis.common.domain.Money.ofCzk(new BigDecimal("1200.00")),
                     List.of(MembershipPaymentRule.percentage(
                             com.klabis.membershipfees.domain.EventTypeReference.of(eventTypeUuid),
                             "A", 50)),
@@ -657,7 +657,7 @@ class MembershipFeeTypeControllerTest {
         void shouldReturnRuleDetails() throws Exception {
             var type = MembershipFeeType.reconstruct(
                     LEVEL_ID, "Závodní",
-                    com.klabis.finance.domain.Money.ofCzk(new BigDecimal("1200.00")),
+                    com.klabis.common.domain.Money.ofCzk(new BigDecimal("1200.00")),
                     List.of(MembershipPaymentRule.percentage(
                             com.klabis.membershipfees.domain.EventTypeReference.of(EVENT_TYPE_UUID),
                             RANKING, 50)),
@@ -681,7 +681,7 @@ class MembershipFeeTypeControllerTest {
         void shouldIncludeEditRuleAffordance() throws Exception {
             var type = MembershipFeeType.reconstruct(
                     LEVEL_ID, "Závodní",
-                    com.klabis.finance.domain.Money.ofCzk(new BigDecimal("1200.00")),
+                    com.klabis.common.domain.Money.ofCzk(new BigDecimal("1200.00")),
                     List.of(MembershipPaymentRule.percentage(
                             com.klabis.membershipfees.domain.EventTypeReference.of(EVENT_TYPE_UUID),
                             RANKING, 50)),
@@ -703,7 +703,7 @@ class MembershipFeeTypeControllerTest {
         void shouldReturn404WhenRuleNotFound() throws Exception {
             var type = MembershipFeeType.reconstruct(
                     LEVEL_ID, "Závodní",
-                    com.klabis.finance.domain.Money.ofCzk(new BigDecimal("1200.00")),
+                    com.klabis.common.domain.Money.ofCzk(new BigDecimal("1200.00")),
                     List.of(),
                     null);
             when(managementPort.getFeeType(LEVEL_ID)).thenReturn(type);

@@ -1,6 +1,6 @@
 package com.klabis.membershipfees.infrastructure.jdbc;
 
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.domain.EventTypeReference;
 import com.klabis.membershipfees.domain.MembershipPaymentRule;
 import org.springframework.data.annotation.Id;
