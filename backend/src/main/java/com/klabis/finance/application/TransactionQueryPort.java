@@ -1,7 +1,6 @@
 package com.klabis.finance.application;
 
 import com.klabis.common.domain.Money;
-import com.klabis.finance.domain.Transaction;
 import com.klabis.finance.domain.TransactionId;
 import com.klabis.finance.domain.TransactionType;
 import com.klabis.members.MemberId;
@@ -21,11 +20,7 @@ public interface TransactionQueryPort {
             org.springframework.data.domain.Pageable pageable
     ) {}
 
-    Page<Transaction> findTransactions(TransactionQuery query);
-
     Page<TransactionWithReversal> findTransactionsWithReversals(TransactionQuery query);
-
-    Transaction findTransaction(MemberId memberId, TransactionId transactionId);
 
     TransactionWithReversal findTransactionWithReversal(MemberId memberId, TransactionId transactionId);
 

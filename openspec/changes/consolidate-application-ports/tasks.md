@@ -34,9 +34,9 @@
 
 ## 6. finance — transaction queries
 
-- [ ] 6.1 Remove `findTransactions` and `findTransaction` from `TransactionQueryPort`; keep their logic private in `TransactionQueryService`.
-- [ ] 6.2 Point the `findTransaction` cases of `TransactionQueryServiceTest` (found, unknown account, transaction not in the account) at `findTransactionWithReversal`; drop those already covered there.
-- [ ] 6.3 Verify finance tests; `MemberAccountControllerTest` stays unchanged.
+- [x] 6.1 Remove `findTransactions` and `findTransaction` from `TransactionQueryPort`; keep their logic private in `TransactionQueryService`.
+- [x] 6.2 Point the `findTransaction` cases of `TransactionQueryServiceTest` (found, unknown account, transaction not in the account) at `findTransactionWithReversal`; drop those already covered there.
+- [x] 6.3 Verify finance tests; `MemberAccountControllerTest` stays unchanged.
 
 ## 7. dead secondary methods and final verification
 
