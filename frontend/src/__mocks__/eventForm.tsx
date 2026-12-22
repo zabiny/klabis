@@ -70,7 +70,7 @@ export const renderEventField = <V extends Record<string, unknown>>(
 
 /** The input of a labelled field, matched by its exact label with or without the required asterisk. */
 export const input = (label: string) =>
-    screen.getByLabelText(new RegExp(`^${label.replace(/[.()]/g, '\\$&')} ?\\*?$`));
+    screen.getByLabelText(new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ?\\*?$`));
 
 export const section = (title: string) =>
     screen.getByRole('heading', {level: 2, name: title}).closest('section') as HTMLElement;
