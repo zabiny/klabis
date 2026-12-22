@@ -11,7 +11,7 @@ import {authorizedFetch} from '../../api/authorizedFetch.ts';
 import {ApiError} from '../../api/apiError.ts';
 import {halResource, type HalTemplateAction} from '../../api/halResource.ts';
 import type {GetRegistrationManagementResource, GetRegistrationManagementRowsItemResource} from '../../api';
-import {Alert, Button, FilterSelect} from '../../components/UI';
+import {Alert, Button, FilterCheckbox, FilterSelect} from '../../components/UI';
 import {CheckboxField, SelectField, TextField} from '../../components/UI/forms';
 import {describeError, getFieldLabel, labels} from '../../localization';
 import {WANTS_ACCOMMODATION, wantsAccommodation, type AccommodationChoice} from '../../utils/accommodationChoice';
@@ -126,12 +126,15 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
     const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
     const [search, setSearch] = useState('');
     const [groupFilterId, setGroupFilterId] = useState('');
+    const [registeredOnly, setRegisteredOnly] = useState(false);
     const [saving, setSaving] = useState(false);
 
     const rows = resource.rows;
 
     const visibleRows = rows.filter(row =>
-        matchesSearch(row, search) && (groupFilterId === '' || row.groupFilterIds.includes(groupFilterId)));
+        matchesSearch(row, search)
+        && (groupFilterId === '' || row.groupFilterIds.includes(groupFilterId))
+        && (!registeredOnly || row.registration !== undefined));
 
     const allActions = rows.map(writeAction).filter((action): action is HalTemplateAction => action !== undefined);
     const offers = (name: string) => allActions.some(action => hasProperty(action, name));
@@ -251,6 +254,9 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                         {resource.groupFilters.map(({id, name}) => <option key={id} value={id}>{name}</option>)}
                     </FilterSelect>
                 )}
+                <div className="py-2">
+                    <FilterCheckbox label={t.registeredOnly} checked={registeredOnly} onChange={setRegisteredOnly}/>
+                </div>
             </div>
 
             <div className="overflow-x-auto rounded-md border border-border">

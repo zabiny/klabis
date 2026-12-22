@@ -527,6 +527,55 @@ describe('RegistrationManagementPage', () => {
         });
     });
 
+    describe('registered-only filter', () => {
+        const rows = () => [
+            unregisteredRow('m-1', 'Adámek', {groupFilterIds: ['g-1']}),
+            registeredRow('m-2', 'Novák', {groupFilterIds: ['g-1']}),
+            registeredRow('m-3', 'Zelený', {groupFilterIds: ['g-2']}),
+            // an excused registration comes without the write templates
+            registeredRow('m-4', 'Žák', {_templates: {}}),
+        ];
+        const groupFilters = [{id: 'g-1', name: 'Dorost'}, {id: 'g-2', name: 'Žáci'}];
+        const lastNames = () => screen.queryAllByTestId('registration-management-last-name').map(cell => cell.textContent);
+        const registeredOnly = () => screen.getByRole('checkbox', {name: 'Pouze přihlášení'});
+
+        it('is unticked by default and lists registered and unregistered members', () => {
+            renderPage(buildPage(rows()));
+
+            expect(registeredOnly()).not.toBeChecked();
+            expect(lastNames()).toEqual(['Adámek', 'Novák', 'Zelený', 'Žák']);
+        });
+
+        it('lists only registered members, excused included, when ticked', () => {
+            renderPage(buildPage(rows()));
+
+            fireEvent.click(registeredOnly());
+
+            expect(lastNames()).toEqual(['Novák', 'Zelený', 'Žák']);
+        });
+
+        it('combines with the search and the group filter', () => {
+            renderPage(buildPage(rows(), {groupFilters}));
+
+            fireEvent.click(registeredOnly());
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'g-1'}});
+            expect(lastNames()).toEqual(['Novák']);
+
+            fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'zel'}});
+            expect(lastNames()).toEqual([]);
+        });
+
+        it('keeps a row marked for unregistering listed until saved', () => {
+            renderPage(buildPage(rows()));
+
+            fireEvent.click(registeredOnly());
+            fireEvent.click(within(rowOf('Novák')).getByRole('button', {name: 'Odhlásit'}));
+
+            expect(within(rowOf('Novák')).getByText('Bude odhlášen(a)')).toBeInTheDocument();
+            expect(authorizedFetch).not.toHaveBeenCalled();
+        });
+    });
+
     describe('deadline warning', () => {
         it('is shown when the deadline has passed', () => {
             renderPage(buildPage([], {deadlinePassed: true}));

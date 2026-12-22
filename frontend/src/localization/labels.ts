@@ -1363,6 +1363,7 @@ export const labels = {
             searchLabel: 'Hledat člena',
             groupFilter: 'Skupiny',
             allGroups: 'Všechny skupiny',
+            registeredOnly: 'Pouze přihlášení',
             selectRow: (name: string) => `Vybrat ${name}`,
             registeredRow: (name: string) => `${name} je přihlášen`,
             siCardNumber: 'SI čip',

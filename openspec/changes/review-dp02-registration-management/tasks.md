@@ -16,8 +16,8 @@
 
 ## 3. "Pouze přihlášení" filter
 
-- [ ] 3.1 Write failing frontend tests: tick box unticked by default; when ticked only registered rows (excused included) are listed; combines with search and "Skupiny"; a row marked "Odhlásit" stays until saved. Verify: tests fail.
-- [ ] 3.2 Implement the tick box. Verify: tests from 3.1 pass.
+- [x] 3.1 Write failing frontend tests: tick box unticked by default; when ticked only registered rows (excused included) are listed; combines with search and "Skupiny"; a row marked "Odhlásit" stays until saved. Verify: tests fail.
+- [x] 3.2 Implement the tick box. Verify: tests from 3.1 pass.
 
 ## 4. Verification
 
