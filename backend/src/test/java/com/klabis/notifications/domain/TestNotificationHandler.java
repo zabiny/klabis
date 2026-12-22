@@ -8,17 +8,7 @@ public class TestNotificationHandler implements NotificationTypeHandler<TestNoti
     }
 
     @Override
-    public String label() {
-        return "Testovací";
-    }
-
-    @Override
-    public int displayOrder() {
-        return 100;
-    }
-
-    @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, true);
+    public NotificationCategory category() {
+        return NotificationCategory.FINANCE;
     }
 }

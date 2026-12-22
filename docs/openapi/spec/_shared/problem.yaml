@@ -217,6 +217,6 @@ components:
         - /errors/authority-not-grantable-over-all      # 400, parameter authorities (array of authority codes)
         - /errors/invalid-delegated-authority           # 400, parameter authority (authority code)
         - /errors/unknown-sync-entity-type              # 400, parameters entityType (EVENT | DISCIPLINE | MEMBER | EVENT_REGISTRATION), externalSystem (ORIS)
-        - /errors/unknown-notification-type             # 400, parameter notificationType (the submitted type key)
-        - /errors/duplicate-notification-type           # 400, parameter notificationType (the type key listed more than once)
+        - /errors/unknown-notification-category         # 400, parameter notificationCategory (the submitted category key)
+        - /errors/duplicate-notification-category       # 400, parameter notificationCategory (the category key listed more than once)
         - /errors/time-travel-not-active                # 409, no parameters (reset requested while the application runs on real time)

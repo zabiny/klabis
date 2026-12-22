@@ -10,9 +10,5 @@ public interface NotificationTypeHandler<N extends Notification> {
 
     NotificationType type();
 
-    String label();
-
-    int displayOrder();
-
-    ChannelDefaults defaults();
+    NotificationCategory category();
 }

@@ -19,9 +19,9 @@ import com.klabis.notifications.application.NotificationSettingsPort.PreferenceV
 import com.klabis.notifications.application.NotificationSettingsPort.SettingsView;
 import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.domain.Notification;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationDeviceId;
 import com.klabis.notifications.domain.NotificationId;
-import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.domain.PushEndpoint;
 import com.klabis.notifications.domain.PushKeys;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -115,7 +115,7 @@ class NotificationController implements NotificationsApi {
     public ResponseEntity<Void> updateNotificationPreferences(UUID memberId,
                                                               UpdateNotificationPreferencesRequest request) {
         List<PreferenceChange> changes = request.preferences().stream()
-                .map(change -> new PreferenceChange(change.type(), change.push(), change.email()))
+                .map(change -> new PreferenceChange(change.category(), change.push(), change.email()))
                 .toList();
         preferencesPort.changePreferences(new UserId(memberId), changes);
         return ResponseEntity.noContent().build();
@@ -148,9 +148,9 @@ class NotificationController implements NotificationsApi {
 
     @Override
     public ResponseEntity<Page<NotificationFeedItem>> getNotificationFeed(
-            String type, Boolean unread, @PageableDefault(size = 20) Pageable pageable,
+            String category, Boolean unread, @PageableDefault(size = 20) Pageable pageable,
             @ActingUser UserId currentUserId) {
-        NotificationFeed feed = feedPort.listFeed(currentUserId, type, unread, pageable);
+        NotificationFeed feed = feedPort.listFeed(currentUserId, category, unread, pageable);
         Page<Notification> page = feed.page();
 
         HalResponseContext.setContext(new FeedState(feed.hasUnread()));
@@ -169,16 +169,16 @@ class NotificationController implements NotificationsApi {
     }
 
     @Override
-    public ResponseEntity<List<NotificationTypeOption>> getNotificationTypes() {
-        List<NotificationTypeHandler<?>> handlers = preferencesPort.availableTypes();
-        List<NotificationTypeOption> options = handlers.stream()
-                .map(handler -> NotificationTypeOptionBuilder.builder()
-                        .type(handler.type().key())
-                        .label(handler.label())
+    public ResponseEntity<List<NotificationCategoryOption>> getNotificationCategories() {
+        List<NotificationCategory> categories = List.of(NotificationCategory.values());
+        List<NotificationCategoryOption> options = categories.stream()
+                .map(category -> NotificationCategoryOptionBuilder.builder()
+                        .category(category.key())
+                        .label(category.label())
                         .build())
                 .toList();
         // Without a domain list HalResponseBodyAdvice leaves the payload a bare JSON array instead of a HAL collection.
-        HalResponseContext.setDomainList(handlers);
+        HalResponseContext.setDomainList(categories);
         return ResponseEntity.ok(options);
     }
 
@@ -206,8 +206,8 @@ class NotificationController implements NotificationsApi {
     private List<NotificationPreference> preferenceRows(List<PreferenceView> preferences) {
         return preferences.stream()
                 .map(row -> NotificationPreferenceBuilder.builder()
-                        .type(row.type().key())
-                        .label(row.label())
+                        .category(row.category().key())
+                        .label(row.category().label())
                         .push(row.push())
                         .email(row.email())
                         .build())
@@ -257,8 +257,8 @@ class NotificationFeedPostprocessor
         }
         klabisLinkTo(methodOn(NotificationsApi.class).getNotificationSettings(null))
                 .ifPresent(link -> model.add(link.withRel("notificationSettings")));
-        klabisLinkTo(methodOn(NotificationsApi.class).getNotificationTypes())
-                .ifPresent(link -> model.add(link.withRel("notificationTypes")));
+        klabisLinkTo(methodOn(NotificationsApi.class).getNotificationCategories())
+                .ifPresent(link -> model.add(link.withRel("notificationCategories")));
         return model;
     }
 }

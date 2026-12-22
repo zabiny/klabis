@@ -7,12 +7,12 @@ import com.klabis.common.authorization.TargetType;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.notifications.NotificationsWebMvcTest;
-import com.klabis.notifications.application.DuplicateNotificationTypeException;
+import com.klabis.notifications.application.DuplicateNotificationCategoryException;
 import com.klabis.notifications.application.NotificationPreferencesPort;
 import com.klabis.notifications.application.NotificationPreferencesPort.PreferenceChange;
 import com.klabis.notifications.application.NotificationSettingsPort;
 import com.klabis.notifications.application.NotificationSettingsPort.MinorView;
-import com.klabis.notifications.application.UnknownNotificationTypeException;
+import com.klabis.notifications.application.UnknownNotificationCategoryException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,10 +58,10 @@ class NotificationPreferencesControllerTest {
     @Autowired
     private NotificationSettingsPort settingsPort;
 
-    private static String body(String type, boolean push, boolean email) {
+    private static String body(String category, boolean push, boolean email) {
         return """
-                {"preferences": [{"type": "%s", "push": %s, "email": %s}]}
-                """.formatted(type, push, email);
+                {"preferences": [{"category": "%s", "push": %s, "email": %s}]}
+                """.formatted(category, push, email);
     }
 
     @Test
@@ -75,8 +75,8 @@ class NotificationPreferencesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pushAvailable").value(true))
                 .andExpect(jsonPath("$.preferences", hasSize(1)))
-                .andExpect(jsonPath("$.preferences[0].type").value("test-notification"))
-                .andExpect(jsonPath("$.preferences[0].label").value("Testovací"))
+                .andExpect(jsonPath("$.preferences[0].category").value("FINANCE"))
+                .andExpect(jsonPath("$.preferences[0].label").value("Finance"))
                 .andExpect(jsonPath("$.preferences[0].push").value(false))
                 .andExpect(jsonPath("$.preferences[0].email").value(true));
 
@@ -121,18 +121,18 @@ class NotificationPreferencesControllerTest {
         mockMvc.perform(put("/api/notifications/preferences/" + USER_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("test-notification", true, false)))
+                        .content(body("FINANCE", true, false)))
                 .andExpect(status().isNoContent());
 
         verify(preferencesPort).changePreferences(eq(USER),
-                eq(List.of(new PreferenceChange("test-notification", true, false))));
+                eq(List.of(new PreferenceChange("FINANCE", true, false))));
     }
 
     @Test
     @WithKlabisMockUser(userId = USER_ID, selfGrants = SelfGrants.NON_MEMBER)
-    @DisplayName("PUT answers 400 with the unknown-notification-type error when the port rejects the type")
-    void rejectsUnregisteredType() throws Exception {
-        doThrow(new UnknownNotificationTypeException("does-not-exist")).when(preferencesPort)
+    @DisplayName("PUT answers 400 with the unknown-notification-category error when the port rejects the category")
+    void rejectsUnknownCategory() throws Exception {
+        doThrow(new UnknownNotificationCategoryException("does-not-exist")).when(preferencesPort)
                 .changePreferences(eq(USER), any());
 
         mockMvc.perform(put("/api/notifications/preferences/" + USER_ID)
@@ -140,14 +140,14 @@ class NotificationPreferencesControllerTest {
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                         .content(body("does-not-exist", false, true)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("/errors/unknown-notification-type"));
+                .andExpect(jsonPath("$.type").value("/errors/unknown-notification-category"));
     }
 
     @Test
     @WithKlabisMockUser(userId = USER_ID, selfGrants = SelfGrants.NON_MEMBER)
-    @DisplayName("PUT answers 400 with the duplicate-notification-type error when the port rejects a repeated type")
-    void rejectsDuplicateType() throws Exception {
-        doThrow(new DuplicateNotificationTypeException("test-notification")).when(preferencesPort)
+    @DisplayName("PUT answers 400 with the duplicate-notification-category error when the port rejects a repeated category")
+    void rejectsDuplicateCategory() throws Exception {
+        doThrow(new DuplicateNotificationCategoryException("FINANCE")).when(preferencesPort)
                 .changePreferences(eq(USER), any());
 
         mockMvc.perform(put("/api/notifications/preferences/" + USER_ID)
@@ -155,11 +155,11 @@ class NotificationPreferencesControllerTest {
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                         .content("""
                                 {"preferences": [
-                                  {"type": "test-notification", "push": true, "email": true},
-                                  {"type": "test-notification", "push": false, "email": true}]}
+                                  {"category": "FINANCE", "push": true, "email": true},
+                                  {"category": "FINANCE", "push": false, "email": true}]}
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("/errors/duplicate-notification-type"));
+                .andExpect(jsonPath("$.type").value("/errors/duplicate-notification-category"));
     }
 
     @Test
@@ -180,7 +180,7 @@ class NotificationPreferencesControllerTest {
         mockMvc.perform(put("/api/notifications/preferences/" + OTHER_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("test-notification", false, true)))
+                        .content(body("FINANCE", false, true)))
                 .andExpect(status().isForbidden());
 
         verify(preferencesPort, never()).changePreferences(any(), any());
@@ -193,7 +193,7 @@ class NotificationPreferencesControllerTest {
         mockMvc.perform(put("/api/notifications/preferences/" + OTHER_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("test-notification", false, true)))
+                        .content(body("FINANCE", false, true)))
                 .andExpect(status().isForbidden());
 
         verify(preferencesPort, never()).changePreferences(any(), any());
@@ -206,7 +206,7 @@ class NotificationPreferencesControllerTest {
         mockMvc.perform(put("/api/notifications/preferences/" + USER_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("test-notification", false, true)))
+                        .content(body("FINANCE", false, true)))
                 .andExpect(status().isForbidden());
 
         verify(preferencesPort, never()).changePreferences(any(), any());
@@ -218,7 +218,7 @@ class NotificationPreferencesControllerTest {
         mockMvc.perform(put("/api/notifications/preferences/" + USER_ID)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("test-notification", false, true)))
+                        .content(body("FINANCE", false, true)))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -263,11 +263,11 @@ class NotificationPreferencesControllerTest {
         mockMvc.perform(put("/api/notifications/preferences/" + CHILD_ONE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("test-notification", false, true)))
+                        .content(body("FINANCE", false, true)))
                 .andExpect(status().isNoContent());
 
         verify(preferencesPort).changePreferences(eq(new UserId(UUID.fromString(CHILD_ONE))),
-                eq(List.of(new PreferenceChange("test-notification", false, true))));
+                eq(List.of(new PreferenceChange("FINANCE", false, true))));
     }
 
     @Test
@@ -278,7 +278,7 @@ class NotificationPreferencesControllerTest {
         mockMvc.perform(put("/api/notifications/preferences/" + CHILD_TWO)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("test-notification", false, true)))
+                        .content(body("FINANCE", false, true)))
                 .andExpect(status().isForbidden());
 
         verify(preferencesPort, never()).changePreferences(any(), any());
@@ -291,7 +291,7 @@ class NotificationPreferencesControllerTest {
         mockMvc.perform(put("/api/notifications/preferences/" + CHILD_ONE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                        .content(body("test-notification", false, true)))
+                        .content(body("FINANCE", false, true)))
                 .andExpect(status().isForbidden());
 
         verify(preferencesPort, never()).changePreferences(any(), any());

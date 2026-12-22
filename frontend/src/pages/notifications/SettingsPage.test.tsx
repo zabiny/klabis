@@ -15,12 +15,20 @@ vi.mock('../../hooks/useRootNavigation', () => ({useRootLinkHref: vi.fn()}));
 vi.mock('../../hooks/useAuthorizedFetch', () => ({useAuthorizedMutation: vi.fn()}));
 vi.mock('../../pwa/registerServiceWorker', () => ({getServiceWorkerRegistration: vi.fn().mockResolvedValue(null)}));
 
+const fiveCategories = [
+    {category: 'FINANCE', label: 'Finance', push: true, email: true},
+    {category: 'TRAINING_GROUPS', label: 'Tréninkové skupiny', push: true, email: false},
+    {category: 'GROUPS', label: 'Skupiny', push: true, email: true},
+    {category: 'REGISTRATIONS', label: 'Přihlášky', push: true, email: true},
+    {category: 'EVENT_COORDINATION', label: 'Vedoucí akce', push: true, email: true},
+];
+
 const settings = (overrides: Record<string, unknown> = {}) => ({
     pushAvailable: true,
     managedByGuardians: false,
     vapidPublicKey: 'key',
     devices: [],
-    preferences: [{type: 'negative-balance', label: 'Záporný zůstatek', push: true, email: true}],
+    preferences: [{category: 'FINANCE', label: 'Finance', push: true, email: true}],
     _templates: {
         updateNotificationPreferences: {method: 'PUT', target: '/api/notifications/preferences/m1', properties: []},
     },
@@ -43,33 +51,33 @@ describe('SettingsPage', () => {
 
         expect(screen.getByRole('heading', {name: labels.settings.title})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: labels.settings.tabNotifications})).toHaveAttribute('aria-selected', 'true');
-        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: Push'})).toBeInTheDocument();
+        expect(screen.getByRole('switch', {name: 'Finance: Push'})).toBeInTheDocument();
         expect(await screen.findByText(labels.notifications.devicesHeading)).toBeInTheDocument();
     });
 
     it('hides the device part when push is not available', () => {
         renderView(settings({pushAvailable: false, vapidPublicKey: undefined}));
 
-        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: Push'})).toBeInTheDocument();
+        expect(screen.getByRole('switch', {name: 'Finance: Push'})).toBeInTheDocument();
         expect(screen.queryByText(labels.notifications.devicesHeading)).not.toBeInTheDocument();
     });
 
     it('shows refreshed preferences when the server data changes', () => {
         const {rerender} = renderView(settings());
-        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: E-mail'})).toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Finance: E-mail'})).toBeChecked();
 
         vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: settings({
-            preferences: [{type: 'negative-balance', label: 'Záporný zůstatek', push: true, email: false}],
+            preferences: [{category: 'FINANCE', label: 'Finance', push: true, email: false}],
         }) as never}));
         rerender(<MemoryRouter><SettingsView/></MemoryRouter>);
 
-        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: E-mail'})).not.toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Finance: E-mail'})).not.toBeChecked();
     });
 
     it('shows the preferences read-only without the update template', () => {
         renderView(settings({_templates: {}}));
 
-        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: Push'})).toBeDisabled();
+        expect(screen.getByRole('switch', {name: 'Finance: Push'})).toBeDisabled();
         expect(screen.queryByRole('button', {name: labels.buttons.save})).not.toBeInTheDocument();
     });
 });
@@ -80,7 +88,7 @@ describe('SettingsPage minors and managed settings', () => {
         memberId: id,
         firstName,
         lastName,
-        preferences: [{type: 'negative-balance', label: 'Záporný zůstatek', push: true, email: true}],
+        preferences: [{category: 'FINANCE', label: 'Finance', push: true, email: true}],
         _templates: {
             updateNotificationPreferences: {method: 'PUT', target: `/api/notifications/preferences/${id}`, properties: []},
         },
@@ -91,27 +99,36 @@ describe('SettingsPage minors and managed settings', () => {
         vi.mocked(useAuthorizedMutation).mockReturnValue({mutate, isPending: false} as never);
     });
 
+    it('lists every category in the own and in the child section', () => {
+        renderView(settings({preferences: fiveCategories, minors: [{...child('c1', 'Adam', 'Dlouhý'), preferences: fiveCategories}]}));
+
+        [labels.notifications.preferencesHeading, 'Adam Dlouhý'].forEach(name => {
+            const section = screen.getByRole('region', {name});
+            fiveCategories.forEach(({label}) => expect(within(section).getByRole('cell', {name: label})).toBeInTheDocument());
+        });
+    });
+
     it('shows a section per child and saves only the changed child to its own url', async () => {
         renderView(settings({minors: [child('c1', 'Adam', 'Dlouhý'), child('c2', 'Klára', 'Dlouhá')]}));
 
         const adam = screen.getByRole('region', {name: 'Adam Dlouhý'});
         const klara = screen.getByRole('region', {name: 'Klára Dlouhá'});
-        await userEvent.click(within(adam).getByRole('switch', {name: 'Záporný zůstatek: E-mail'}));
+        await userEvent.click(within(adam).getByRole('switch', {name: 'Finance: E-mail'}));
 
-        expect(within(klara).getByRole('switch', {name: 'Záporný zůstatek: E-mail'})).toBeChecked();
+        expect(within(klara).getByRole('switch', {name: 'Finance: E-mail'})).toBeChecked();
         await userEvent.click(within(adam).getByRole('button', {name: labels.buttons.save}));
 
         expect(mutate).toHaveBeenCalledTimes(1);
         expect(mutate.mock.calls[0][0]).toMatchObject({
             url: '/api/notifications/preferences/c1',
-            data: {preferences: [{type: 'negative-balance', push: true, email: false}]},
+            data: {preferences: [{category: 'FINANCE', push: true, email: false}]},
         });
     });
 
     it('keeps the own switches unambiguous when children are shown', () => {
         renderView(settings({minors: [child('c1', 'Adam', 'Dlouhý')]}));
 
-        expect(screen.getAllByRole('switch', {name: 'Záporný zůstatek: Push'})).toHaveLength(2);
+        expect(screen.getAllByRole('switch', {name: 'Finance: Push'})).toHaveLength(2);
         const own = screen.getByRole('region', {name: labels.notifications.preferencesHeading});
         expect(within(own).getAllByRole('switch')).toHaveLength(2);
     });
@@ -121,17 +138,17 @@ describe('SettingsPage minors and managed settings', () => {
         const {rerender} = renderView(settings({minors: [child('c1', 'Adam', 'Dlouhý')]}));
         const adam = () => screen.getByRole('region', {name: 'Adam Dlouhý'});
 
-        await userEvent.click(within(adam()).getByRole('switch', {name: 'Záporný zůstatek: E-mail'}));
+        await userEvent.click(within(adam()).getByRole('switch', {name: 'Finance: E-mail'}));
         await userEvent.click(within(adam()).getByRole('button', {name: labels.buttons.save}));
         expect(within(adam()).getByText(labels.notifications.preferencesSaved)).toBeInTheDocument();
 
         const refetched = {...child('c1', 'Adam', 'Dlouhý'),
-            preferences: [{type: 'negative-balance', label: 'Záporný zůstatek', push: false, email: false}]};
+            preferences: [{category: 'FINANCE', label: 'Finance', push: false, email: false}]};
         vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: settings({minors: [refetched]}) as never}));
         rerender(<MemoryRouter><SettingsView/></MemoryRouter>);
 
         expect(within(adam()).getByText(labels.notifications.preferencesSaved)).toBeInTheDocument();
-        expect(within(adam()).getByRole('switch', {name: 'Záporný zůstatek: Push'})).not.toBeChecked();
+        expect(within(adam()).getByRole('switch', {name: 'Finance: Push'})).not.toBeChecked();
     });
 
     it('shows no child sections for an adult without children', () => {
@@ -145,7 +162,7 @@ describe('SettingsPage minors and managed settings', () => {
         renderView(settings({managedByGuardians: true, _templates: {}}));
 
         expect(screen.getByText(labels.notifications.managedByGuardiansNote)).toBeInTheDocument();
-        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: Push'})).toBeDisabled();
+        expect(screen.getByRole('switch', {name: 'Finance: Push'})).toBeDisabled();
         expect(screen.queryByRole('button', {name: labels.buttons.save})).not.toBeInTheDocument();
     });
 

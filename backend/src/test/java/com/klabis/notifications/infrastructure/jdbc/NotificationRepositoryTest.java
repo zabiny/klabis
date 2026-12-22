@@ -26,6 +26,7 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -121,15 +122,30 @@ class NotificationRepositoryTest {
         Notification saved = repository.save(TestNotification.forSelf(USER_A, NOW));
 
         var matching = repository.findAll(
-                NotificationFilter.all().withRecipient(USER_A).withType(TestNotification.TYPE), PageRequest.of(0, 20));
+                NotificationFilter.all().withRecipient(USER_A).withTypes(Set.of(TestNotification.TYPE)), PageRequest.of(0, 20));
         var other = repository.findAll(
-                NotificationFilter.all().withRecipient(USER_A).withType(new NotificationType("other-type")),
+                NotificationFilter.all().withRecipient(USER_A).withTypes(Set.of(new NotificationType("other-type"))),
                 PageRequest.of(0, 20));
 
         assertThat(matching.getContent()).extracting(Notification::getId).containsExactly(saved.getId());
         assertThat(matching.getTotalElements()).isEqualTo(1);
         assertThat(other.getContent()).isEmpty();
         assertThat(other.getTotalElements()).isZero();
+    }
+
+    @Test
+    @DisplayName("matches any of several types and nothing for an empty set of types")
+    void filtersBySetOfTypes() {
+        Notification saved = repository.save(TestNotification.forSelf(USER_A, NOW));
+
+        var anyOf = repository.findAll(NotificationFilter.all().withRecipient(USER_A)
+                .withTypes(Set.of(new NotificationType("other-type"), TestNotification.TYPE)), PageRequest.of(0, 20));
+        var none = repository.findAll(
+                NotificationFilter.all().withRecipient(USER_A).withTypes(Set.of()), PageRequest.of(0, 20));
+
+        assertThat(anyOf.getContent()).extracting(Notification::getId).containsExactly(saved.getId());
+        assertThat(none.getContent()).isEmpty();
+        assertThat(none.getTotalElements()).isZero();
     }
 
     @Test
@@ -141,7 +157,7 @@ class NotificationRepositoryTest {
         Notification unread = repository.save(TestNotification.forSelf(USER_A, NOW));
 
         var page = repository.findAll(
-                NotificationFilter.all().withRecipient(USER_A).withType(TestNotification.TYPE).withUnread(true),
+                NotificationFilter.all().withRecipient(USER_A).withTypes(Set.of(TestNotification.TYPE)).withUnread(true),
                 PageRequest.of(0, 20));
 
         assertThat(page.getContent()).extracting(Notification::getId).containsExactly(unread.getId());

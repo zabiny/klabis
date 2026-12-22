@@ -24,9 +24,12 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({useAuthorizedMutation: vi.fn()
 
 const mutate = vi.fn();
 
-const TYPES = [
-    {type: 'negative-balance', label: 'Záporný zůstatek'},
-    {type: 'event-created', label: 'Nová akce'},
+const CATEGORIES = [
+    {category: 'FINANCE', label: 'Finance'},
+    {category: 'TRAINING_GROUPS', label: 'Tréninkové skupiny'},
+    {category: 'GROUPS', label: 'Skupiny'},
+    {category: 'REGISTRATIONS', label: 'Přihlášky'},
+    {category: 'EVENT_COORDINATION', label: 'Vedoucí akce'},
 ];
 
 const READ_TARGET = '/api/notifications/feed/n1/read';
@@ -50,7 +53,7 @@ const feed = (
     page = {size: 20, totalElements: items.length, totalPages: 1, number: 0},
 ): GetNotificationFeedResource => ({
     _embedded: {notifications: items},
-    _links: {notificationTypes: {href: '/api/notifications/types'}},
+    _links: {notificationCategories: {href: '/api/notifications/categories'}},
     page,
     _templates: withReadAll
         ? {markAllNotificationsRead: {method: 'POST', target: READ_ALL_TARGET, properties: []}}
@@ -73,7 +76,7 @@ const renderFeed = (resourceData: GetNotificationFeedResource, url = '/notificat
     );
 };
 
-const renderPage = (url: string, feedHref = '/api/notifications/feed{?type,unread}') => {
+const renderPage = (url: string, feedHref = '/api/notifications/feed{?category,unread}') => {
     vi.mocked(useRootLinkHref).mockReturnValue({data: feedHref} as never);
     vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: feed([item()]) as never}));
     render(<MemoryRouter initialEntries={[url]}><NotificationFeedPage/></MemoryRouter>);
@@ -88,7 +91,7 @@ describe('NotificationFeedPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.mocked(useAuthorizedMutation).mockReturnValue({mutate, isPending: false} as never);
-        vi.mocked(useHalCollection).mockReturnValue({items: TYPES} as never);
+        vi.mocked(useHalCollection).mockReturnValue({items: CATEGORIES} as never);
         settle();
     });
 
@@ -154,11 +157,11 @@ describe('NotificationFeedPage', () => {
             expect(searchParams().get('count')).toBe('40');
         });
 
-        it('requests size from the count in the URL, keeping type', () => {
-            renderPage('/notifications?count=40&type=event-created', '/api/notifications/feed{?page,size,type}');
+        it('requests size from the count in the URL, keeping category', () => {
+            renderPage('/notifications?count=40&category=GROUPS&unread=false', '/api/notifications/feed{?page,size,category}');
 
             expect(requestedHref())
-                .toEqual({href: '/api/notifications/feed?page=0&size=40&type=event-created'});
+                .toEqual({href: '/api/notifications/feed?page=0&size=40&category=GROUPS'});
         });
 
         it('raises count from the URL value, not from the number of shown items', async () => {
@@ -170,7 +173,7 @@ describe('NotificationFeedPage', () => {
         });
 
         it('hides count and button on an empty list', () => {
-            renderFeed(feed([], false, {size: 20, totalElements: 0, totalPages: 0, number: 0}));
+            renderFeed(feed([], false, {size: 20, totalElements: 0, totalPages: 0, number: 0}), '/notifications?unread=false');
 
             expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
             expect(screen.queryByText(/^Zobrazeno/)).not.toBeInTheDocument();
@@ -188,7 +191,7 @@ describe('NotificationFeedPage', () => {
         ])('requests the size for %s as %i', (url, expected) => {
             renderPage(url, '/api/notifications/feed{?page,size}');
 
-            expect(requestedHref()).toEqual({href: `/api/notifications/feed?page=0&size=${expected}`});
+            expect(requestedHref()).toEqual({href: `/api/notifications/feed?page=0&size=${expected}&unread=true`});
         });
 
         it.each([
@@ -203,153 +206,165 @@ describe('NotificationFeedPage', () => {
         });
     });
 
-    describe('type filter', () => {
-        const select = () => screen.getByLabelText(labels.notifications.typeFilter);
+    describe('category filter', () => {
+        const select = () => screen.getByLabelText(labels.notifications.categoryFilter);
 
-        it('offers "Vše" first, then the types in server order', () => {
+        it('is labelled "Kategorie" and offers "Vše" and then every category in server order', () => {
             renderFeed(feed([item()]));
 
-            const options = within(select()).getAllByRole('option').map(o => o.textContent);
-            expect(options).toEqual(['Vše', 'Záporný zůstatek', 'Nová akce']);
+            const filter = screen.getByLabelText('Kategorie');
+            const options = within(filter).getAllByRole('option').map(o => o.textContent);
+            expect(options).toEqual(['Vše', 'Finance', 'Tréninkové skupiny', 'Skupiny', 'Přihlášky', 'Vedoucí akce']);
+            expect(filter).toHaveValue('');
+        });
+
+        it('requests the categories through the notificationCategories link', () => {
+            renderFeed(feed([item()]));
+
+            expect(vi.mocked(useHalCollection).mock.calls.at(-1)?.[0]).toBe('/api/notifications/categories');
+        });
+
+        it('ignores the old type parameter', () => {
+            renderPage('/notifications?type=event-created');
+
+            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20&unread=true'});
+        });
+
+        it('shows "Vše" with the old type parameter', () => {
+            renderFeed(feed([item()]), '/notifications?type=event-created');
+
             expect(select()).toHaveValue('');
         });
 
-        it('requests the types through the notificationTypes link', () => {
-            renderFeed(feed([item()]));
-
-            expect(vi.mocked(useHalCollection).mock.calls.at(-1)?.[0]).toBe('/api/notifications/types');
-        });
-
-        it('hides the select when the feed has no notificationTypes link', () => {
+        it('hides the select when the feed has no notificationCategories link', () => {
             renderFeed({...feed([item()]), _links: {}} as unknown as GetNotificationFeedResource);
 
-            expect(screen.queryByLabelText(labels.notifications.typeFilter)).not.toBeInTheDocument();
+            expect(screen.queryByLabelText(labels.notifications.categoryFilter)).not.toBeInTheDocument();
         });
 
         it('keeps the previous feed on screen while a changed filter loads', () => {
-            renderPage('/notifications?type=event-created');
+            renderPage('/notifications?category=GROUPS');
 
             expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].keepPreviousData).toBe(true);
         });
 
-        it('marks all read through the unchanged template while a type filter is active', async () => {
-            renderFeed(feed([item()]), '/notifications?type=event-created');
+        it('marks all read through the unchanged template while a category filter is active', async () => {
+            renderFeed(feed([item()]), '/notifications?category=GROUPS');
 
             await userEvent.click(screen.getByRole('button', {name: labels.notifications.markAllRead}));
 
             expect(mutate).toHaveBeenCalledWith({url: READ_ALL_TARGET});
         });
 
-        it('requests the feed with the type from the URL', () => {
-            renderPage('/notifications?type=event-created');
+        it('requests the feed with the category from the URL', () => {
+            renderPage('/notifications?category=GROUPS&unread=false');
 
             expect(requestedHref())
-                .toEqual({href: '/api/notifications/feed?page=0&size=20&type=event-created'});
+                .toEqual({href: '/api/notifications/feed?page=0&size=20&category=GROUPS'});
         });
 
-        it('puts the chosen type into the URL and resets count', async () => {
+        it('puts the chosen category into the URL and resets count', async () => {
             renderFeed(feed([item()]), '/notifications?count=60');
 
-            await userEvent.selectOptions(select(), 'event-created');
+            await userEvent.selectOptions(select(), 'GROUPS');
 
-            expect(searchParams().get('type')).toBe('event-created');
+            expect(searchParams().get('category')).toBe('GROUPS');
             expect(searchParams().has('count')).toBe(false);
         });
 
-        it('removes the type from the URL when "Vše" is chosen', async () => {
-            renderFeed(feed([item()]), '/notifications?type=event-created');
-            expect(select()).toHaveValue('event-created');
+        it('removes the category from the URL when "Vše" is chosen', async () => {
+            renderFeed(feed([item()]), '/notifications?category=GROUPS');
+            expect(select()).toHaveValue('GROUPS');
 
             await userEvent.selectOptions(select(), '');
 
-            expect(searchParams().has('type')).toBe(false);
+            expect(searchParams().has('category')).toBe(false);
         });
 
-        it('shows "Vše" when the URL type is not offered', () => {
-            renderFeed(feed([]), '/notifications?type=bogus');
+        it('shows "Vše" when the URL category is not offered', () => {
+            renderFeed(feed([]), '/notifications?category=bogus');
 
             expect(select()).toHaveValue('');
-        });
-
-        it('explains an empty filtered feed', () => {
-            renderFeed(feed([]), '/notifications?type=event-created');
-
-            expect(screen.getByText(labels.notifications.feedEmptyForType)).toBeInTheDocument();
-            expect(screen.queryByText(labels.notifications.feedEmpty)).not.toBeInTheDocument();
-        });
-
-        it('keeps the generic empty text without a filter', () => {
-            renderFeed(feed([]));
-
-            expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
         });
     });
 
     describe('unread filter', () => {
         const checkbox = () => screen.getByRole('checkbox', {name: labels.notifications.unreadOnly});
 
-        it('is off by default and not sent to the request', () => {
+        it('is on by default and requests only unread', () => {
             renderPage('/notifications');
-
-            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
-        });
-
-        it('requests unread=true when restored from the URL', () => {
-            renderPage('/notifications?unread=true');
 
             expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20&unread=true'});
         });
 
-        it('combines with the type', () => {
-            renderPage('/notifications?unread=true&type=event-created');
-
-            expect(requestedHref())
-                .toEqual({href: '/api/notifications/feed?page=0&size=20&type=event-created&unread=true'});
-        });
-
-        it('shows the checkbox checked when restored from the URL', () => {
-            renderFeed(feed([item()]), '/notifications?unread=true');
+        it('is checked without a URL parameter', () => {
+            renderFeed(feed([item()]));
 
             expect(checkbox()).toBeChecked();
         });
 
-        it('puts unread into the URL and resets count', async () => {
+        it('lists all when switched off in the URL (reload, back)', () => {
+            renderPage('/notifications?unread=false');
+
+            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
+        });
+
+        it('shows the checkbox unchecked when restored from the URL', () => {
+            renderFeed(feed([item()]), '/notifications?unread=false');
+
+            expect(checkbox()).not.toBeChecked();
+        });
+
+        it('combines with the category', () => {
+            renderPage('/notifications?category=GROUPS');
+
+            expect(requestedHref())
+                .toEqual({href: '/api/notifications/feed?page=0&size=20&category=GROUPS&unread=true'});
+        });
+
+        it('puts unread=false into the URL when switched off and resets count', async () => {
             renderFeed(feed([item()]), '/notifications?count=60');
 
             await userEvent.click(checkbox());
 
-            expect(searchParams().get('unread')).toBe('true');
+            expect(searchParams().get('unread')).toBe('false');
             expect(searchParams().has('count')).toBe(false);
+            expect(checkbox()).not.toBeChecked();
         });
 
-        it('removes unread from the URL when switched off', async () => {
-            renderFeed(feed([item()]), '/notifications?unread=true');
+        it('removes unread from the URL when switched back on', async () => {
+            renderFeed(feed([item()]), '/notifications?unread=false&count=40');
 
             await userEvent.click(checkbox());
 
             expect(searchParams().has('unread')).toBe(false);
+            expect(searchParams().has('count')).toBe(false);
         });
 
-        it('keeps the selected type when toggled', async () => {
-            renderFeed(feed([item()]), '/notifications?type=event-created');
+        it('keeps the selected category when toggled', async () => {
+            renderFeed(feed([item()]), '/notifications?category=GROUPS');
 
             await userEvent.click(checkbox());
 
-            expect(searchParams().get('type')).toBe('event-created');
-            expect(searchParams().get('unread')).toBe('true');
+            expect(searchParams().get('category')).toBe('GROUPS');
+            expect(searchParams().get('unread')).toBe('false');
         });
 
-        it('explains an empty unread feed', () => {
-            renderFeed(feed([]), '/notifications?unread=true');
+        it('counts the matching notifications reported by the server', () => {
+            renderFeed(feed([item()], true, {size: 20, totalElements: 45, totalPages: 3, number: 0}));
 
-            expect(screen.getByText(labels.notifications.feedEmptyUnread)).toBeInTheDocument();
+            expect(screen.getByText('Zobrazeno 1 z 45')).toBeInTheDocument();
         });
 
-        it('shows the unread text when both filters are on', () => {
-            renderFeed(feed([]), '/notifications?unread=true&type=event-created');
+        it.each([
+            ['/notifications', 'Nemáte žádné nepřečtené notifikace.'],
+            ['/notifications?unread=false&category=GROUPS', 'Nemáte žádné notifikace této kategorie.'],
+            ['/notifications?category=GROUPS', 'Nemáte žádné nepřečtené notifikace této kategorie.'],
+            ['/notifications?unread=false', 'Nemáte žádné notifikace.'],
+        ])('states which filters emptied the feed for %s', (url, text) => {
+            renderFeed(feed([]), url);
 
-            expect(screen.getByText(labels.notifications.feedEmptyUnread)).toBeInTheDocument();
-            expect(screen.queryByText(labels.notifications.feedEmptyForType)).not.toBeInTheDocument();
+            expect(screen.getByText(text)).toBeInTheDocument();
         });
     });
 
@@ -408,11 +423,5 @@ describe('NotificationFeedPage', () => {
 
         expect(screen.getByText('Záporný zůstatek: Jan Novák')).toBeInTheDocument();
         expect(within(screen.getByRole('listitem')).queryByRole('button')).not.toBeInTheDocument();
-    });
-
-    it('shows an empty state without notifications', () => {
-        renderFeed(feed([], false));
-
-        expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
     });
 });

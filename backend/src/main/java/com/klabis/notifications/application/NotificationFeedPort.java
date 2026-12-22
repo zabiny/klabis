@@ -14,9 +14,9 @@ public interface NotificationFeedPort {
     /**
      * The feed of {@code recipient}, who must be the acting user. The page size may not exceed 500
      * ({@link IllegalArgumentException}), the feed is always newest first (a client sort is dropped), a blank
-     * {@code type} means all types and a missing {@code unread} means all notifications.
+     * {@code category} means all categories, an unknown one gives an empty page and a missing {@code unread} means all notifications.
      */
-    NotificationFeed listFeed(UserId recipient, @Nullable String type, @Nullable Boolean unread, Pageable pageable);
+    NotificationFeed listFeed(UserId recipient, @Nullable String category, @Nullable Boolean unread, Pageable pageable);
 
     /**
      * Renders one feed item. Fails when the notification cannot be rendered.

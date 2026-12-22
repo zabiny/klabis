@@ -113,11 +113,4 @@ class RegistrationsByOthersHandlerTest {
 
         assertThat(handler.onRegistered(member, guardian, Set.of(ownChild), event, "Žebříček", NOW)).isPresent();
     }
-
-    @Test
-    @DisplayName("is listed in the settings with push and e-mail on")
-    void settingsRow() {
-        assertThat(handler.label()).isEqualTo("Přihlášky někým jiným");
-        assertThat(handler.defaults()).isEqualTo(new ChannelDefaults(true, true));
-    }
 }

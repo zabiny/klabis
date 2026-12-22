@@ -3,8 +3,8 @@ package com.klabis.notifications.infrastructure.jdbc;
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.common.users.UserId;
 import com.klabis.notifications.domain.ChannelSetting;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationPreferences;
-import com.klabis.notifications.domain.NotificationType;
 import org.springframework.data.annotation.*;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
@@ -66,8 +66,8 @@ class NotificationPreferencesMemento implements Persistable<UUID> {
         memento.userId = preferences.getId().uuid();
 
         Map<String, ChannelSettingJson> json = new LinkedHashMap<>();
-        preferences.overrides().forEach((type, setting) ->
-                json.put(type.key(), new ChannelSettingJson(setting.push(), setting.email())));
+        preferences.overrides().forEach((category, setting) ->
+                json.put(category.key(), new ChannelSettingJson(setting.push(), setting.email())));
         memento.overrides = objectMapper.writeValueAsString(json);
 
         memento.createdAt = preferences.getCreatedAt();
@@ -81,9 +81,10 @@ class NotificationPreferencesMemento implements Persistable<UUID> {
     }
 
     NotificationPreferences toNotificationPreferences() {
-        Map<NotificationType, ChannelSetting> restored = new LinkedHashMap<>();
+        Map<NotificationCategory, ChannelSetting> restored = new LinkedHashMap<>();
         objectMapper.readValue(overrides, OVERRIDES_TYPE).forEach((key, setting) ->
-                restored.put(new NotificationType(key), new ChannelSetting(setting.push(), setting.email())));
+                NotificationCategory.findByKey(key).ifPresent(category ->
+                        restored.put(category, new ChannelSetting(setting.push(), setting.email()))));
         return NotificationPreferences.reconstruct(new UserId(userId), restored,
                 new AuditMetadata(createdAt, createdBy, lastModifiedAt, lastModifiedBy, version));
     }

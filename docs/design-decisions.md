@@ -494,6 +494,8 @@ Several modules will want to tell users something (a balance drops below zero, l
 
 **Amendment 2026-12-12:** the mappers moved to `notifications.application` and no longer build links. Per-type link construction lives in `notifications.infrastructure.rendering` (`NotificationLinkBuilder`, one per type) as plain string paths pinned against the generated `*Api` constants by `NotificationLinkPathsTest`, so the module no longer needs the owners' `@NamedInterface` on `infrastructure.restapi`. Handlers are looked up through `NotificationTypes`; `NotificationTypeRegistry` indexes mappers only. The e-mail link prefix is read from configuration (`klabis.notifications.base-url`) by the renderer.
 
+**Amendment 2026-12-22:** every handler declares a `NotificationCategory` (`notifications.domain`), and the push/e-mail settings, their defaults and the feed filter work per category; the label, display order and `ChannelDefaults` moved from the handler to the category. Categories are a closed enum, so a new category is a change of shared code; types stay open, and a new type only picks one of the existing categories (OpenSpec change `review-dp03-notification-settings`, `design.md` D1).
+
 **References:** OpenSpec change `introduce-notification-feed` (`design.md` D1, D3, D4, D8, D12), ADR-001, `backend-patterns` skill (`references/notification-types.md`).
 
 ## ADR-015: Tags are a generic `common.tagging` component; attaching is authorised by `TAGS:ASSIGN`

@@ -24,15 +24,15 @@ type Edits = Record<string, Partial<Preference>>;
 const pruneEdits = (edits: Edits, preferences: Preference[]): Edits => {
     let changed = false;
     const pruned: Edits = {};
-    for (const [type, edit] of Object.entries(edits)) {
-        const server = preferences.find(row => row.type === type);
+    for (const [category, edit] of Object.entries(edits)) {
+        const server = preferences.find(row => row.category === category);
         const remaining = Object.fromEntries(
             Object.entries(edit).filter(([channel, value]) => server?.[channel as Channel] !== value));
         if (Object.keys(remaining).length !== Object.keys(edit).length) {
             changed = true;
         }
         if (Object.keys(remaining).length > 0) {
-            pruned[type] = remaining;
+            pruned[category] = remaining;
         }
     }
     return changed ? pruned : edits;
@@ -48,12 +48,12 @@ export const NotificationPreferencesTable = ({preferences, updateTarget, heading
         setEdits(current => pruneEdits(current, preferences));
     }, [preferences]);
 
-    const rows = preferences.map(row => ({...row, ...edits[row.type]}));
+    const rows = preferences.map(row => ({...row, ...edits[row.category]}));
     const editable = !!updateTarget;
     const dirty = Object.keys(edits).length > 0;
 
-    const toggle = (type: string, channel: Channel, value: boolean) =>
-        setEdits(current => pruneEdits({...current, [type]: {...current[type], [channel]: value}}, preferences));
+    const toggle = (category: string, channel: Channel, value: boolean) =>
+        setEdits(current => pruneEdits({...current, [category]: {...current[category], [channel]: value}}, preferences));
 
     const save = () => {
         if (!updateTarget) {
@@ -62,7 +62,7 @@ export const NotificationPreferencesTable = ({preferences, updateTarget, heading
         setFeedback(null);
         mutate({
             url: updateTarget,
-            data: {preferences: rows.map(({type, push, email}) => ({type, push, email}))},
+            data: {preferences: rows.map(({category, push, email}) => ({category, push, email}))},
         }, {
             onSuccess: () => {
                 setFeedback({severity: 'success', text: labels.notifications.preferencesSaved});
@@ -80,7 +80,7 @@ export const NotificationPreferencesTable = ({preferences, updateTarget, heading
                 <table className="w-full text-sm">
                     <thead>
                     <tr className="border-b border-border text-left text-text-secondary">
-                        <th className="p-4 font-medium">{labels.notifications.typeColumn}</th>
+                        <th className="p-4 font-medium">{labels.notifications.categoryColumn}</th>
                         {CHANNELS.map(({channel, label}) => (
                             <th key={channel} className="p-4 font-medium text-center">{label}</th>
                         ))}
@@ -88,7 +88,7 @@ export const NotificationPreferencesTable = ({preferences, updateTarget, heading
                     </thead>
                     <tbody className="divide-y divide-border">
                     {rows.map(row => (
-                        <tr key={row.type}>
+                        <tr key={row.category}>
                             <td className="p-4 text-text-primary">{row.label}</td>
                             {CHANNELS.map(({channel, label}) => (
                                 <td key={channel} className="p-4 text-center">
@@ -96,7 +96,7 @@ export const NotificationPreferencesTable = ({preferences, updateTarget, heading
                                         label={`${row.label}: ${label}`}
                                         checked={!!row[channel]}
                                         disabled={!editable || isPending}
-                                        onChange={() => toggle(row.type, channel, !row[channel])}
+                                        onChange={() => toggle(row.category, channel, !row[channel])}
                                     />
                                 </td>
                             ))}

@@ -29,6 +29,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -77,7 +78,7 @@ class RegistrationsByOthersListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withType(RegistrationByOthersNotification.TYPE)), stored -> !stored.isEmpty())
+                        NotificationFilter.all().withTypes(Set.of(RegistrationByOthersNotification.TYPE))), stored -> !stored.isEmpty())
                 .andVerify(stored -> assertThat(stored).singleElement()
                         .isInstanceOf(RegistrationByOthersNotification.class));
     }

@@ -85,7 +85,7 @@ class CapacityReachedListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withType(CapacityReachedNotification.TYPE)), stored -> !stored.isEmpty())
+                        NotificationFilter.all().withTypes(Set.of(CapacityReachedNotification.TYPE))), stored -> !stored.isEmpty())
                 .andVerify(stored -> assertThat(stored).singleElement().satisfies(n -> {
                     assertThat(n).isInstanceOf(CapacityReachedNotification.class);
                     assertThat(n.getRecipient()).isEqualTo(COORDINATOR.toUserId());
@@ -102,7 +102,7 @@ class CapacityReachedListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withType(CapacityReachedNotification.TYPE)), stored -> stored.size() == 2)
+                        NotificationFilter.all().withTypes(Set.of(CapacityReachedNotification.TYPE))), stored -> stored.size() == 2)
                 .andVerify(stored -> assertThat(stored).extracting(n -> n.getRecipient())
                         .containsExactlyInAnyOrder(COORDINATOR.toUserId(), GUARDIAN));
     }

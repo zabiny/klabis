@@ -1,5 +1,6 @@
 package com.klabis.notifications.application;
 
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.domain.TestNotification;
@@ -20,12 +21,11 @@ class NotificationTypesTest {
     private final TestNotificationHandler handler = new TestNotificationHandler();
 
     @Test
-    @DisplayName("lists handlers sorted by display order regardless of registration order")
-    void sortsByDisplayOrder() {
-        NotificationTypeHandler<?> early = handlerWithOrder("early", 1);
-        NotificationTypeHandler<?> late = handlerWithOrder("late", 500);
+    @DisplayName("lists every registered handler")
+    void listsAll() {
+        NotificationTypeHandler<?> other = groupsHandler("other");
 
-        assertThat(new NotificationTypes(List.of(late, handler, early)).all()).containsExactly(early, handler, late);
+        assertThat(new NotificationTypes(List.of(other, handler)).all()).containsExactlyInAnyOrder(handler, other);
     }
 
     @Test
@@ -46,10 +46,33 @@ class NotificationTypesTest {
                 .hasMessageContaining("test-notification");
     }
 
-    private static NotificationTypeHandler<?> handlerWithOrder(String key, int order) {
+    @Test
+    @DisplayName("lists the types of a category, none for a category without types")
+    void typesOfCategory() {
+        NotificationTypes types = new NotificationTypes(
+                List.of(handler, groupsHandler("first"), groupsHandler("second")));
+
+        assertThat(types.typesOf(NotificationCategory.GROUPS))
+                .containsExactlyInAnyOrder(new NotificationType("first"), new NotificationType("second"));
+        assertThat(types.typesOf(NotificationCategory.FINANCE)).containsExactly(TestNotification.TYPE);
+        assertThat(types.typesOf(NotificationCategory.REGISTRATIONS)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("fails on a handler without a category")
+    void handlerWithoutCategory() {
+        NotificationTypeHandler<?> uncategorized = mock(NotificationTypeHandler.class);
+        when(uncategorized.type()).thenReturn(new NotificationType("uncategorized"));
+
+        assertThatThrownBy(() -> new NotificationTypes(List.of(uncategorized)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("uncategorized");
+    }
+
+    private static NotificationTypeHandler<?> groupsHandler(String key) {
         NotificationTypeHandler<?> mocked = mock(NotificationTypeHandler.class);
         when(mocked.type()).thenReturn(new NotificationType(key));
-        when(mocked.displayOrder()).thenReturn(order);
+        when(mocked.category()).thenReturn(NotificationCategory.GROUPS);
         return mocked;
     }
 }
