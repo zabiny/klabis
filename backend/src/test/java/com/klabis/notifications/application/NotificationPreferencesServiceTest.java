@@ -6,7 +6,6 @@ import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
-import com.klabis.notifications.domain.TestNotificationHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,8 +35,7 @@ class NotificationPreferencesServiceTest {
     private NotificationPreferencesRepository repository;
 
     private NotificationPreferencesService service() {
-        return new NotificationPreferencesService(repository,
-                new NotificationTypes(List.of(new TestNotificationHandler())));
+        return new NotificationPreferencesService(repository);
     }
 
     @Test

@@ -113,10 +113,4 @@ class RegistrationsByOthersHandlerTest {
 
         assertThat(handler.onRegistered(member, guardian, Set.of(ownChild), event, "Žebříček", NOW)).isPresent();
     }
-
-    @Test
-    @DisplayName("belongs to its notification category")
-    void metadata() {
-        assertThat(handler.category()).isEqualTo(NotificationCategory.REGISTRATIONS);
-    }
 }

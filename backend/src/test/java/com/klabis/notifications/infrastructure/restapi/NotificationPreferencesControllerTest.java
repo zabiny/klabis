@@ -58,10 +58,10 @@ class NotificationPreferencesControllerTest {
     @Autowired
     private NotificationSettingsPort settingsPort;
 
-    private static String body(String type, boolean push, boolean email) {
+    private static String body(String category, boolean push, boolean email) {
         return """
                 {"preferences": [{"category": "%s", "push": %s, "email": %s}]}
-                """.formatted(type, push, email);
+                """.formatted(category, push, email);
     }
 
     @Test

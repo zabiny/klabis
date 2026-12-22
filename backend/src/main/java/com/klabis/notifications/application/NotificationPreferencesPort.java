@@ -17,6 +17,7 @@ public interface NotificationPreferencesPort {
      * changes when any row is rejected.
      */
     void changePreferences(UserId user, List<PreferenceChange> changes);
+
     record PreferenceChange(String category, boolean push, boolean email) {
     }
 }

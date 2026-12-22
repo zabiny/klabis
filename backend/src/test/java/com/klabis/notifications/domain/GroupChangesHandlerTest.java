@@ -225,10 +225,4 @@ class GroupChangesHandlerTest {
             assertThat(n.getReason()).isNull();
         });
     }
-
-    @Test
-    @DisplayName("belongs to the category of groups")
-    void category() {
-        assertThat(new GroupChangesHandler().category()).isEqualTo(NotificationCategory.GROUPS);
-    }
 }

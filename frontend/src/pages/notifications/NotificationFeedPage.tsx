@@ -148,7 +148,7 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
             <div className="flex flex-wrap items-center gap-4">
                 {categoriesLink && (
                     <NotificationCategoryFilter categoriesHref={toHref(categoriesLink)} value={category}
-                                            onChange={newCategory => setFilter({category: newCategory})}/>
+                                                onChange={newCategory => setFilter({category: newCategory})}/>
                 )}
                 <FilterCheckbox label={labels.notifications.unreadOnly} checked={unread}
                                 onChange={checked => setFilter({unread: checked})}/>

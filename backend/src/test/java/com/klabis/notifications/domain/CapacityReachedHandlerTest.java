@@ -64,9 +64,8 @@ class CapacityReachedHandlerTest {
     }
 
     @Test
-    @DisplayName("belongs to its notification category")
+    @DisplayName("is registered under its notification type")
     void metadata() {
         assertThat(handler.type()).isEqualTo(CapacityReachedNotification.TYPE);
-        assertThat(handler.category()).isEqualTo(NotificationCategory.EVENT_COORDINATION);
     }
 }

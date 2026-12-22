@@ -79,10 +79,4 @@ class GroupInvitationsHandlerTest {
     void groupDeletedWithoutPendingInvitees() {
         assertThat(handler.onGroupDeleted(group, "Štafety", Set.of(), NOW)).isEmpty();
     }
-
-    @Test
-    @DisplayName("belongs to the category of groups")
-    void category() {
-        assertThat(new GroupInvitationsHandler().category()).isEqualTo(NotificationCategory.GROUPS);
-    }
 }

@@ -15,11 +15,9 @@ import java.util.Map;
 class NotificationPreferencesService implements NotificationPreferencesPort {
 
     private final NotificationPreferencesRepository repository;
-    private final NotificationTypes types;
 
-    NotificationPreferencesService(NotificationPreferencesRepository repository, NotificationTypes types) {
+    NotificationPreferencesService(NotificationPreferencesRepository repository) {
         this.repository = repository;
-        this.types = types;
     }
 
     @Transactional(readOnly = true)

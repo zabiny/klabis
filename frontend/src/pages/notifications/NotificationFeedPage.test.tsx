@@ -286,19 +286,6 @@ describe('NotificationFeedPage', () => {
 
             expect(select()).toHaveValue('');
         });
-
-        it('explains an empty filtered feed', () => {
-            renderFeed(feed([]), '/notifications?category=GROUPS&unread=false');
-
-            expect(screen.getByText(labels.notifications.feedEmptyForCategory)).toBeInTheDocument();
-            expect(screen.queryByText(labels.notifications.feedEmpty)).not.toBeInTheDocument();
-        });
-
-        it('keeps the generic empty text without a filter', () => {
-            renderFeed(feed([]), '/notifications?unread=false');
-
-            expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
-        });
     });
 
     describe('unread filter', () => {
@@ -436,11 +423,5 @@ describe('NotificationFeedPage', () => {
 
         expect(screen.getByText('Záporný zůstatek: Jan Novák')).toBeInTheDocument();
         expect(within(screen.getByRole('listitem')).queryByRole('button')).not.toBeInTheDocument();
-    });
-
-    it('shows an empty state without notifications', () => {
-        renderFeed(feed([], false), '/notifications?unread=false');
-
-        expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
     });
 });

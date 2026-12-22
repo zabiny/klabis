@@ -14,8 +14,8 @@ Feature: Notification feed
   #   through the notificationCategories link"; `NotificationFeedControllerTest` "GET categories lists every category in
   #   display order with labels and a self link, for any authenticated user" and "GET feed links the notification
   #   category catalogue".
-  # - "No notification of the chosen category": `NotificationFeedPage.test` "explains an empty filtered feed";
-  #   `NotificationFeedControllerTest` "GET feed with an unknown category answers an empty page, not 400".
+  # - "No notification of the chosen category": `NotificationFeedPage.test` "states which filters emptied the
+  #   feed for /notifications?unread=false&category=GROUPS"; `NotificationFeedControllerTest` "GET feed with an unknown category answers an empty page, not 400".
   # - "Changing the filter returns to the first page": `NotificationFeedPage.test`
   #   "puts the chosen category into the URL and resets count" (the category lives in the address, which also
   #   keeps it on reload and back navigation; "removes the category from the URL when "Vše" is chosen").
