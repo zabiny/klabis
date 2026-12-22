@@ -27,4 +27,8 @@ public record AttemptFilter(
     public static AttemptFilter all() {
         return new AttemptFilter(true, null, null, null, null, null);
     }
+
+    public static AttemptFilter ofRecord(SyncRecordId recordId, boolean includeUnchanged) {
+        return new AttemptFilter(includeUnchanged, null, null, null, null, recordId);
+    }
 }

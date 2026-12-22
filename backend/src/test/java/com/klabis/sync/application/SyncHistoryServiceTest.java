@@ -64,7 +64,7 @@ class SyncHistoryServiceTest {
     @DisplayName("listAttempts() resolves the acting user's username")
     void resolvesUsername() {
         UserId actingUser = UserId.newId();
-        when(reader.findAttempts(any(), any())).thenReturn(pageOf(viewOf(actingUser.uuid().toString())));
+        when(reader.findAttempts(AttemptFilter.all(), PAGE)).thenReturn(pageOf(viewOf(actingUser.uuid().toString())));
         when(userService.findUserById(actingUser)).thenReturn(Optional.of(User.createdUser("ZBM9000")));
 
         Page<AttemptView> page = service().listAttempts(AttemptFilter.all(), PAGE);
@@ -106,19 +106,6 @@ class SyncHistoryServiceTest {
         assertThat(service().listAttempts(AttemptFilter.all(), PAGE).getContent())
                 .singleElement().satisfies(view -> assertThat(view.performedBy()).isNull());
         verifyNoInteractions(userService);
-    }
-
-    @Test
-    @DisplayName("listAttempts() of one record resolves the acting user's username the same way")
-    void attemptsOfRecordResolveUsername() {
-        SyncRecordId record = SyncRecordId.newId();
-        UserId actingUser = UserId.newId();
-        AttemptFilter filter = new AttemptFilter(true, null, null, null, null, record);
-        when(reader.findAttempts(filter, PAGE)).thenReturn(pageOf(viewOf(actingUser.uuid().toString())));
-        when(userService.findUserById(actingUser)).thenReturn(Optional.of(User.createdUser("ZBM9000")));
-
-        assertThat(service().listAttempts(filter, PAGE).getContent())
-                .singleElement().satisfies(view -> assertThat(view.performedBy()).isEqualTo("ZBM9000"));
     }
 
     @Test

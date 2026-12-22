@@ -182,8 +182,8 @@ class SyncHistoryReaderAdapterTest {
         attempt(eventRecord, 3, SyncTriggerKind.SCHEDULED, SyncDirection.INWARD, SyncOutcome.SUCCESS);
         attempt(memberRecord, 4, SyncTriggerKind.MANUAL, null, SyncOutcome.SUCCESS);
 
-        Page<AttemptView> changed = reader.findAttempts(new AttemptFilter(false, null, null, null, null, eventRecord), PageRequest.of(0, 10));
-        Page<AttemptView> all = reader.findAttempts(new AttemptFilter(true, null, null, null, null, eventRecord), PageRequest.of(0, 10));
+        Page<AttemptView> changed = reader.findAttempts(AttemptFilter.ofRecord(eventRecord, false), PageRequest.of(0, 10));
+        Page<AttemptView> all = reader.findAttempts(AttemptFilter.ofRecord(eventRecord, true), PageRequest.of(0, 10));
 
         assertThat(startedAts(changed)).containsExactly(BASE.plus(3, ChronoUnit.MINUTES), BASE.plus(1, ChronoUnit.MINUTES));
         assertThat(changed.getTotalElements()).isEqualTo(2);
@@ -201,7 +201,7 @@ class SyncHistoryReaderAdapterTest {
         }
         attempt(memberRecord, 9, SyncTriggerKind.MANUAL, null, SyncOutcome.SUCCESS);
 
-        Page<AttemptView> second = reader.findAttempts(new AttemptFilter(true, null, null, null, null, eventRecord), PageRequest.of(1, 2));
+        Page<AttemptView> second = reader.findAttempts(AttemptFilter.ofRecord(eventRecord, true), PageRequest.of(1, 2));
 
         assertThat(second.getTotalElements()).isEqualTo(5);
         assertThat(startedAts(second)).containsExactly(BASE.plus(2, ChronoUnit.MINUTES), BASE.plus(1, ChronoUnit.MINUTES));

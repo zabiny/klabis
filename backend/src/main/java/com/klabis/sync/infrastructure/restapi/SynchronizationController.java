@@ -138,8 +138,7 @@ public class SynchronizationController implements SyncApi {
             Boolean includeUnchanged,
             @PageableDefault(size = 25) Pageable pageable) {
         SyncRecord record = requireRecord(entityType, id);
-        AttemptFilter filter = new AttemptFilter(
-                Boolean.TRUE.equals(includeUnchanged), null, null, null, null, record.getId());
+        AttemptFilter filter = AttemptFilter.ofRecord(record.getId(), Boolean.TRUE.equals(includeUnchanged));
         Page<AttemptView> page = historyQuery.listAttempts(filter, pageable);
 
         Optional<EntityDescription> description = descriptions.describe(record.getTarget());

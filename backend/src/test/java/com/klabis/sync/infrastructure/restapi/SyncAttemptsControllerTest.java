@@ -235,7 +235,7 @@ class SyncAttemptsControllerTest {
         }
 
         private AttemptFilter attemptsOfRecord(boolean includeUnchanged) {
-            return new AttemptFilter(includeUnchanged, null, null, null, null, record.getId());
+            return AttemptFilter.ofRecord(record.getId(), includeUnchanged);
         }
 
         @Test
