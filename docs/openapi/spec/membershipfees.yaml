@@ -49,8 +49,8 @@ paths:
         - KlabisAuth: [MEMBERS]
       # No x-klabis-authority: readable by any authenticated caller. The activeCampaign/
       # pastCampaigns links and the createFeeType/publishYear affordances are only added for callers
-      # with FINANCE:MANAGE, but that is decided inline in the controller (isAdmin()) rather than
-      # gating the whole operation.
+      # with FINANCE:MANAGE, but that is decided in MembershipFeeTypeListPostprocessor and
+      # PublishYearAffordance rather than gating the whole operation.
       responses:
         '200':
           description: List of membership fee types retrieved successfully

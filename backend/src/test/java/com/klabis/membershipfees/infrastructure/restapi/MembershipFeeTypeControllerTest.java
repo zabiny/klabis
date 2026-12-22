@@ -43,6 +43,7 @@ class MembershipFeeTypeControllerTest {
     private static final UUID LEVEL_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
     private static final MembershipFeeTypeId LEVEL_ID = new MembershipFeeTypeId(LEVEL_UUID);
     private static final UUID CAMPAIGN_UUID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    private static final UUID EVENT_TYPE_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
 
     @Autowired
     private MockMvc mockMvc;
@@ -76,6 +77,15 @@ class MembershipFeeTypeControllerTest {
         return MembershipFeeType.reconstruct(
                 new MembershipFeeTypeId(id), name,
                 Money.ofCzk(new BigDecimal("1200.00")), List.of(), null);
+    }
+
+    private MembershipFeeType typeWithRule() {
+        return MembershipFeeType.reconstruct(
+                LEVEL_ID, "Závodní",
+                Money.ofCzk(new BigDecimal("1200.00")),
+                List.of(MembershipPaymentRule.percentage(
+                        com.klabis.membershipfees.domain.EventTypeReference.of(EVENT_TYPE_UUID), "A", 50)),
+                null);
     }
 
     @Nested
@@ -689,7 +699,6 @@ class MembershipFeeTypeControllerTest {
     @DisplayName("GET /api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}")
     class GetRuleTests {
 
-        private static final UUID EVENT_TYPE_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
         private static final String RANKING = "A";
 
         @Test
@@ -760,8 +769,6 @@ class MembershipFeeTypeControllerTest {
     @Nested
     @DisplayName("POST /api/membership-fee-types/{id}/rules")
     class AddRuleTests {
-
-        private static final UUID EVENT_TYPE_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
 
         @Test
         @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
@@ -863,7 +870,6 @@ class MembershipFeeTypeControllerTest {
     @DisplayName("PATCH /api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}")
     class EditRuleTests {
 
-        private static final UUID EVENT_TYPE_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
         private static final String RANKING = "A";
 
         @Test
@@ -965,7 +971,6 @@ class MembershipFeeTypeControllerTest {
     @DisplayName("DELETE /api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}")
     class DeleteRuleTests {
 
-        private static final UUID EVENT_TYPE_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
         private static final String RANKING = "A";
 
         @Test
@@ -1035,17 +1040,6 @@ class MembershipFeeTypeControllerTest {
         }
     }
 
-    private static final UUID RULE_EVENT_TYPE_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
-
-    private MembershipFeeType typeWithRule() {
-        return MembershipFeeType.reconstruct(
-                LEVEL_ID, "Závodní",
-                Money.ofCzk(new BigDecimal("1200.00")),
-                List.of(MembershipPaymentRule.percentage(
-                        com.klabis.membershipfees.domain.EventTypeReference.of(RULE_EVENT_TYPE_UUID), "A", 50)),
-                null);
-    }
-
     @Nested
     @DisplayName("member administrator without FINANCE:MANAGE")
     @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
@@ -1098,7 +1092,7 @@ class MembershipFeeTypeControllerTest {
         @Test
         @DisplayName("cannot edit a rule")
         void cannotEditRule() throws Exception {
-            mockMvc.perform(patch("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}", LEVEL_UUID, RULE_EVENT_TYPE_UUID, "A")
+            mockMvc.perform(patch("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}", LEVEL_UUID, EVENT_TYPE_UUID, "A")
                             .contentType("application/json")
                             .content("""
                                     {"ruleType":"PERCENTAGE","percentage":75}
@@ -1110,7 +1104,7 @@ class MembershipFeeTypeControllerTest {
         @Test
         @DisplayName("cannot remove a rule")
         void cannotRemoveRule() throws Exception {
-            mockMvc.perform(delete("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}", LEVEL_UUID, RULE_EVENT_TYPE_UUID, "A")
+            mockMvc.perform(delete("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}", LEVEL_UUID, EVENT_TYPE_UUID, "A")
                             .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isForbidden());
         }
@@ -1166,7 +1160,7 @@ class MembershipFeeTypeControllerTest {
         void isOfferedNoRuleAffordances() throws Exception {
             when(managementPort.getFeeType(LEVEL_ID)).thenReturn(typeWithRule());
 
-            mockMvc.perform(get("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}", LEVEL_UUID, RULE_EVENT_TYPE_UUID, "A").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+            mockMvc.perform(get("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}", LEVEL_UUID, EVENT_TYPE_UUID, "A").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates").doesNotExist());
         }
