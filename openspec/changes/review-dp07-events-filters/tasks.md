@@ -5,5 +5,5 @@
 
 ## 2. Verification
 
-- [ ] 2.1 Remove `select(page, 'Rok', '—')` from `openEventList` in `frontend/e2e/support/eventsPages.ts` and run the E2E features that use `openEvent`/`openEventList`. Verify: they pass.
-- [ ] 2.2 Check on http://localhost:3000: event list opens with the year selector on "—", "Doporučeno pro" filters by tag, choosing a past year still allows only "Vše". Verify: matches the spec.
+- [x] 2.1 Remove `select(page, 'Rok', '—')` from `openEventList` in `frontend/e2e/support/eventsPages.ts` and run the E2E features that use `openEvent`/`openEventList`. Verify: they pass.
+- [x] 2.2 Check on http://localhost:3000: event list opens with the year selector on "—", "Doporučeno pro" filters by tag, choosing a past year still allows only "Vše". Verify: matches the spec.
