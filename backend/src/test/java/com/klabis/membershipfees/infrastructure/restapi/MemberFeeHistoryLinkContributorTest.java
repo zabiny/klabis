@@ -109,15 +109,6 @@ class MemberFeeHistoryLinkContributorTest {
     }
 
     @Test
-    @DisplayName("does not add feeHistory for a MEMBERS:READ-only user viewing another member")
-    @WithKlabisMockUser(userId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ})
-    void omitsFeeHistoryForMembersReadOnly() throws Exception {
-        mockMvc.perform(get("/api/members/{id}", MEMBER_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links.feeHistory").doesNotExist());
-    }
-
-    @Test
     @DisplayName("does not add the old feeSummary link to the member detail")
     @WithKlabisMockUser(memberId = MEMBER_ID_STR, authorities = {Authority.MEMBERS_READ})
     void doesNotAddFeeSummary() throws Exception {

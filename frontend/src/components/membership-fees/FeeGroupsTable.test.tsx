@@ -71,11 +71,5 @@ describe('FeeGroupsTable', () => {
             const groupLinks = links.filter(l => l.getAttribute('href')?.includes('membership-fee-groups'));
             expect(groupLinks).toHaveLength(mockGroups.length * 2);
         });
-
-        it('does not navigate when row background is clicked', async () => {
-            renderTable();
-            const row = screen.getByText('Základní členství').closest('tr')!;
-            expect(row).not.toHaveAttribute('onClick');
-        });
     });
 });

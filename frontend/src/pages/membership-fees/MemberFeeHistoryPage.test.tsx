@@ -69,7 +69,7 @@ describe('MemberFeeHistoryPage', () => {
         expect(screen.getByRole('heading', {level: 1, name: 'Členské příspěvky'})).toBeInTheDocument();
     });
 
-    it('lists history rows newest first with year, level and source label', () => {
+    it('lists history rows in the order sent by the backend with year, level and source label', () => {
         renderPage(buildHistory());
 
         const rows = screen.getAllByRole('row').slice(1);

@@ -1,6 +1,7 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
+import com.klabis.common.security.JwtParams;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.common.users.Authority;
 import com.klabis.finance.domain.Money;
@@ -11,6 +12,7 @@ import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
+import com.klabis.membershipfees.application.MoneyInput;
 import com.klabis.membershipfees.domain.AssignmentSource;
 import com.klabis.membershipfees.domain.FeeGroupMembership;
 import com.klabis.membershipfees.domain.EventTypeReference;
@@ -21,9 +23,13 @@ import com.klabis.membershipfees.domain.SnapshotFrozenException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -32,9 +38,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
+import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -206,21 +214,11 @@ class MembershipFeeGroupControllerTest {
                                             """.formatted(MEMBER_UUID)))
                     .andExpect(status().isNoContent());
 
-            verify(feeYearLifecyclePort).assignLevel(any(FeeYearLifecyclePort.AssignFeeLevel.class));
-        }
-
-        @Test
-        @DisplayName("should return 403 when user does not have FINANCE_MANAGE authority")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID)
-        void shouldReturn403WhenNotAdmin() throws Exception {
-            mockMvc.perform(
-                            post("/api/membership-fee-groups/{groupId}/members", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"memberId": "%s", "year": 2026}
-                                            """.formatted(MEMBER_UUID)))
-                    .andExpect(status().isForbidden());
+            verify(feeYearLifecyclePort).assignLevel(new FeeYearLifecyclePort.AssignFeeLevel(
+                    new MemberId(UUID.fromString(ADMIN_MEMBER_ID)),
+                    new MemberId(MEMBER_UUID),
+                    new MembershipFeeGroupId(GROUP_UUID),
+                    2026));
         }
 
         @Test
@@ -249,25 +247,6 @@ class MembershipFeeGroupControllerTest {
                                             {"memberId": "%s"}
                                             """.formatted(MEMBER_UUID)))
                     .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("GET should include admin-assign affordance on group detail with stable URL (no memberId in path)")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldIncludeAdminAssignAffordanceWithStableUrl() throws Exception {
-            MembershipFeeGroup group = buildFrozenGroup();
-            when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(group);
-            when(members.findByIds(any())).thenReturn(Map.of());
-
-            mockMvc.perform(
-                            get("/api/membership-fee-groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.assignMember").exists())
-                    .andExpect(jsonPath("$._templates.assignMember.target").value(
-                            "http://localhost/api/membership-fee-groups/" + GROUP_UUID + "/members"))
-                    .andExpect(jsonPath("$._templates.assignMember.properties[?(@.name=='memberId')]").exists())
-                    .andExpect(jsonPath("$._templates.assignMember.properties[?(@.name=='year')]").exists());
         }
 
         @Test
@@ -311,8 +290,9 @@ class MembershipFeeGroupControllerTest {
                     .andExpect(status().isNoContent());
 
             verify(managementPort).editGroupSnapshot(
-                    eq(new MembershipFeeGroupId(GROUP_UUID)),
-                    any(FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand.class));
+                    new MembershipFeeGroupId(GROUP_UUID),
+                    new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
+                            new MoneyInput(new BigDecimal("1500.00"), "CZK"), List.of()));
         }
 
         @Test
@@ -327,19 +307,8 @@ class MembershipFeeGroupControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content(EDIT_BODY))
-                    .andExpect(status().isBadRequest());
-        }
-
-        @Test
-        @DisplayName("should return 403 when user does not have FINANCE_MANAGE authority")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID)
-        void shouldReturn403WhenNotAdmin() throws Exception {
-            mockMvc.perform(
-                            patch("/api/membership-fee-groups/{id}", GROUP_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content(EDIT_BODY))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/snapshot-frozen"));
         }
 
         @Test
@@ -356,51 +325,44 @@ class MembershipFeeGroupControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.editSnapshot").exists());
         }
+    }
 
-        @Test
-        @DisplayName("GET should NOT include editSnapshot affordance for FROZEN groups")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldNotIncludeEditAffordanceForFrozen() throws Exception {
-            MembershipFeeGroup frozenGroup = buildFrozenGroup();
-            when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(frozenGroup);
-            when(members.findByIds(any())).thenReturn(Map.of());
+    static Stream<Arguments> forbiddenManagementRequests() {
+        var operations = List.of(
+                Map.entry("assign a member", post("/api/membership-fee-groups/{groupId}/members", GROUP_UUID)
+                        .content("""
+                                {"memberId": "%s", "year": 2026}
+                                """.formatted(MEMBER_UUID))),
+                Map.entry("edit a published type", patch("/api/membership-fee-groups/{id}", GROUP_UUID)
+                        .content("""
+                                {"yearlyFeeAmount": 1500.00, "yearlyFeeCurrency": "CZK", "rules": []}
+                                """)));
+        var callers = List.of(
+                Map.entry("plain member", new Authority[0]),
+                Map.entry("member administrator", new Authority[]{Authority.MEMBERS_MANAGE}));
+        return operations.stream().flatMap(operation -> callers.stream().map(caller -> argumentSet(
+                caller.getKey() + " cannot " + operation.getKey(), operation.getValue(), caller.getValue())));
+    }
 
-            mockMvc.perform(
-                            get("/api/membership-fee-groups/{id}", GROUP_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.editSnapshot").doesNotExist());
-        }
+    @ParameterizedTest
+    @MethodSource("forbiddenManagementRequests")
+    @DisplayName("management without FINANCE:MANAGE is answered with 403")
+    void shouldReturn403WhenMissingAuthority(MockHttpServletRequestBuilder request, Authority[] held) throws Exception {
+        UUID memberId = UUID.fromString(ADMIN_MEMBER_ID);
+
+        mockMvc.perform(request
+                        .contentType("application/json")
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                        .with(klabisAuthentication(JwtParams.jwtTokenParams("ZBM8001", memberId)
+                                .withMemberId(memberId)
+                                .withAuthorities(held))))
+                .andExpect(status().isForbidden());
     }
 
     @Nested
     @DisplayName("member administrator without FINANCE:MANAGE")
     @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
     class MemberAdministratorTests {
-
-        @Test
-        @DisplayName("cannot assign a member")
-        void cannotAssignMember() throws Exception {
-            mockMvc.perform(post("/api/membership-fee-groups/{groupId}/members", GROUP_UUID)
-                            .contentType("application/json")
-                            .content("""
-                                    {"memberId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "year": 2026}
-                                    """)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("cannot edit a published type")
-        void cannotEditSnapshot() throws Exception {
-            mockMvc.perform(patch("/api/membership-fee-groups/{id}", GROUP_UUID)
-                            .contentType("application/json")
-                            .content("""
-                                    {"yearlyFeeAmount": 1500.00, "yearlyFeeCurrency": "CZK", "rules": []}
-                                    """)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
 
         @Test
         @DisplayName("is offered no affordances on an editable group")

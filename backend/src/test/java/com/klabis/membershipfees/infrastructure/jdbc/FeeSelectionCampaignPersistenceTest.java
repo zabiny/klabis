@@ -9,6 +9,8 @@ import org.jmolecules.ddd.annotation.Repository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -22,6 +24,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -61,6 +64,12 @@ class FeeSelectionCampaignPersistenceTest {
             groupRepository.save(group);
         }
         return result.publication();
+    }
+
+    static Stream<MembershipPaymentRule.RuleValue> ruleValues() {
+        return Stream.of(
+                new MembershipPaymentRule.RuleValue.Percentage(50),
+                new MembershipPaymentRule.RuleValue.FixedAmount(Money.ofCzk(new BigDecimal("200.00"))));
     }
 
     @Nested
@@ -173,24 +182,19 @@ class FeeSelectionCampaignPersistenceTest {
             assertThat(retrieved.getStatus()).isEqualTo(PublishedLevelStatus.EDITABLE);
         }
 
-        @Test
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.klabis.membershipfees.infrastructure.jdbc.FeeSelectionCampaignPersistenceTest#ruleValues")
         @DisplayName("should persist rule snapshot correctly")
-        void shouldPersistRuleSnapshot() {
+        void shouldPersistRuleSnapshot(MembershipPaymentRule.RuleValue value) {
             MembershipFeeType level = savedLevel("Závodník2");
-            MembershipPaymentRule rule = new MembershipPaymentRule(
-                    EVENT_TYPE, "LOB", new MembershipPaymentRule.RuleValue.FixedAmount(
-                    Money.ofCzk(new BigDecimal("200.00"))));
+            MembershipPaymentRule rule = new MembershipPaymentRule(EVENT_TYPE, "LOB", value);
             MembershipFeeGroup group = MembershipFeeGroup.createSnapshot(
                     level.getId(), "Závodník2", 2026, YEARLY_FEE, List.of(rule));
 
             MembershipFeeGroup saved = groupRepository.save(group);
             MembershipFeeGroup found = groupRepository.findById(saved.getId()).orElseThrow();
 
-            assertThat(found.getRulesSnapshot()).hasSize(1);
-            MembershipPaymentRule retrieved = found.getRulesSnapshot().get(0);
-            assertThat(retrieved.eventTypeId()).isEqualTo(EVENT_TYPE);
-            assertThat(retrieved.rankingShortName()).isEqualTo("LOB");
-            assertThat(retrieved.value()).isInstanceOf(MembershipPaymentRule.RuleValue.FixedAmount.class);
+            assertThat(found.getRulesSnapshot()).containsExactly(rule);
         }
 
         @Test
@@ -221,27 +225,6 @@ class FeeSelectionCampaignPersistenceTest {
             List<MembershipFeeGroup> groups = groupRepository.findByYear(2026);
 
             assertThat(groups).hasSize(2);
-        }
-    }
-
-    @Nested
-    @DisplayName("published group rules snapshot")
-    class RulesSnapshot {
-
-        @Test
-        @DisplayName("should persist rules of the source level into published groups")
-        void shouldPersistRulesSnapshot() {
-            MembershipFeeType level = MembershipFeeType.create("Rules level", YEARLY_FEE);
-            level.addRule(MembershipPaymentRule.percentage(EVENT_TYPE, "A", 50));
-            level = levelRepository.save(level);
-            assertThat(levelRepository.findById(level.getId()).orElseThrow().getRules()).hasSize(1);
-
-            var result = FeeSelectionCampaign.publish(2031, DEADLINE, List.of(level));
-            result.groups().forEach(groupRepository::save);
-
-            MembershipFeeGroup loaded = groupRepository.findById(result.groups().getFirst().getId()).orElseThrow();
-            assertThat(loaded.getRulesSnapshot())
-                    .containsExactly(MembershipPaymentRule.percentage(EVENT_TYPE, "A", 50));
         }
     }
 }

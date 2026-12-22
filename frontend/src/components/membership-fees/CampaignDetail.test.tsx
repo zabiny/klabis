@@ -22,10 +22,6 @@ vi.mock('../../api/klabisUserManager', () => ({
     },
 }));
 
-vi.mock('../../hooks/useRootNavigation', () => ({
-    useRootNavigation: vi.fn().mockReturnValue({data: [], isLoading: false, error: null}),
-}));
-
 const mockGroups = [
     {
         id: 'group-1',
@@ -97,43 +93,24 @@ describe('CampaignDetail', () => {
         expect(screen.getByRole('heading', {name: /skupiny/i})).toBeInTheDocument();
     });
 
-    it('does not render change-deadline button when changeDeadline template is absent', () => {
-        renderComponent(createMockPageData(buildCampaignDetail()));
-        expect(screen.queryByRole('button', {name: /změnit deadline/i})).not.toBeInTheDocument();
-    });
-
-    it('renders change-deadline button when changeDeadline template is present', () => {
+    it.each([
+        ['no', {changeDeadline: false, closeCampaign: false}],
+        ['only the change-deadline', {changeDeadline: true, closeCampaign: false}],
+        ['only the close-campaign', {changeDeadline: false, closeCampaign: true}],
+        ['both', {changeDeadline: true, closeCampaign: true}],
+    ])('renders %s buttons according to the templates', (_title, offered) => {
         renderComponent(createMockPageData(buildCampaignDetail({
             _templates: {
-                changeDeadline: mockHalFormsTemplate({title: 'Změnit deadline', method: 'PATCH'}),
+                ...(offered.changeDeadline && {
+                    changeDeadline: mockHalFormsTemplate({title: 'Změnit deadline', method: 'PATCH'}),
+                }),
+                ...(offered.closeCampaign && {
+                    closeCampaign: mockHalFormsTemplate({title: 'Uzavřít kampaň', method: 'POST', properties: []}),
+                }),
             },
         })));
-        expect(screen.getByRole('button', {name: /změnit deadline/i})).toBeInTheDocument();
-    });
-
-    it('does not render close-campaign button when closeCampaign template is absent', () => {
-        renderComponent(createMockPageData(buildCampaignDetail()));
-        expect(screen.queryByRole('button', {name: /uzavřít kampaň/i})).not.toBeInTheDocument();
-    });
-
-    it('renders close-campaign button when closeCampaign template is present', () => {
-        renderComponent(createMockPageData(buildCampaignDetail({
-            _templates: {
-                closeCampaign: mockHalFormsTemplate({title: 'Uzavřít kampaň', method: 'POST', properties: []}),
-            },
-        })));
-        expect(screen.getByRole('button', {name: /uzavřít kampaň/i})).toBeInTheDocument();
-    });
-
-    it('renders both buttons when both templates are present', () => {
-        renderComponent(createMockPageData(buildCampaignDetail({
-            _templates: {
-                changeDeadline: mockHalFormsTemplate({title: 'Změnit deadline', method: 'PATCH'}),
-                closeCampaign: mockHalFormsTemplate({title: 'Uzavřít kampaň', method: 'POST', properties: []}),
-            },
-        })));
-        expect(screen.getByRole('button', {name: /změnit deadline/i})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /uzavřít kampaň/i})).toBeInTheDocument();
+        expect(screen.queryAllByRole('button', {name: /změnit deadline/i})).toHaveLength(offered.changeDeadline ? 1 : 0);
+        expect(screen.queryAllByRole('button', {name: /uzavřít kampaň/i})).toHaveLength(offered.closeCampaign ? 1 : 0);
     });
 
     it('renders fee groups when groups data is available', async () => {
@@ -161,19 +138,23 @@ describe('CampaignDetail', () => {
         expect(screen.getByTestId('toast')).toHaveTextContent('Změnit deadline — úspěšně uloženo');
     });
 
-    it('opens the close campaign dialog and closes it on cancel without a request', async () => {
+    it('opens the close campaign dialog and submits to the template target on confirm', async () => {
         const user = userEvent.setup();
         renderComponent(createMockPageData(buildCampaignDetail({
             _templates: {
-                closeCampaign: mockHalFormsTemplate({title: 'Uzavřít kampaň', method: 'POST', properties: []}),
+                closeCampaign: mockHalFormsTemplate({
+                    title: 'Uzavřít kampaň', method: 'POST', target: '/api/fee-selection-campaigns/campaign-1/close', properties: [],
+                }),
             },
         })));
 
         await user.click(screen.getByRole('button', {name: /uzavřít kampaň/i}));
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Uzavřít kampaň');
-        await user.click(screen.getByRole('button', {name: /zrušit/i}));
+        await user.click(screen.getByRole('button', {name: /odeslat/i}));
 
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        expect(writeCalls()[0][0]).toBe('/api/fee-selection-campaigns/campaign-1/close');
+        expect((writeCalls()[0][1] as RequestInit).method).toBe('POST');
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(writeCalls()).toHaveLength(0);
     });
 });

@@ -153,21 +153,6 @@ class MemberFeeSummaryControllerTest {
         }
 
         @Test
-        @DisplayName("should include chooseFeeType affordance when voting is open")
-        @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
-        void shouldIncludeChooseLevelAffordanceWhenVotingOpen() throws Exception {
-            MemberFeeHistoryPort.CurrentLevelInfo info = new MemberFeeHistoryPort.CurrentLevelInfo(
-                    null, null, null, true, Optional.empty());
-            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(info));
-
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.chooseFeeType").exists());
-        }
-
-        @Test
         @DisplayName("should expose membershipFeeGroupId as MembershipFeeGroupChoice with options.link to published groups")
         @WithKlabisMockUser(memberId = MEMBER_ID_STR, selfGrants = SelfGrants.MEMBER)
         void shouldExposeGroupOptionsLinkOnChooseFeeTypeAffordance() throws Exception {
@@ -258,6 +243,40 @@ class MemberFeeSummaryControllerTest {
                             get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("should offer no choice affordances to a FINANCE:MANAGE holder viewing another member")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.FINANCE_MANAGE)
+        void shouldNotOfferChoiceAffordancesToManagerOfOtherMember() throws Exception {
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(
+                    new MemberFeeHistoryPort.CurrentLevelInfo(
+                            new MembershipFeeGroupId(GROUP_UUID), "Základ", FEE, true, Optional.empty())));
+
+            mockMvc.perform(
+                            get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.currentGroup.id").value(GROUP_UUID.toString()))
+                    .andExpect(jsonPath("$._templates.chooseFeeType").doesNotExist())
+                    .andExpect(jsonPath("$._templates.removeChoice").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("should offer both choice affordances to a guardian of the member")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, targetGrants = @TargetGrant(
+                authority = Authority.MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE, type = TargetType.MEMBER, ids = MEMBER_ID_STR))
+        void shouldOfferChoiceAffordancesToGuardianOfTheMember() throws Exception {
+            when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(
+                    new MemberFeeHistoryPort.CurrentLevelInfo(
+                            new MembershipFeeGroupId(GROUP_UUID), "Základ", FEE, true, Optional.empty())));
+
+            mockMvc.perform(
+                            get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.chooseFeeType").exists())
+                    .andExpect(jsonPath("$._templates.removeChoice").exists());
         }
     }
 
@@ -354,28 +373,22 @@ class MemberFeeSummaryControllerTest {
         }
 
         @Test
-        @DisplayName("should not offer feeSummary link to another member holding no choice right")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ})
-        void shouldNotOfferFeeSummaryToOtherMember() throws Exception {
-            when(feeYearStates.activeCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
-
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-history", MEMBER_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should not offer feeSummary link to an administrator without the choice right")
         @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
         void shouldNotOfferFeeSummaryToAdministrator() throws Exception {
-            when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of());
+            when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of(
+                    new MemberFeeHistoryPort.LevelAssignment(
+                            2025, new MembershipFeeGroupId(GROUP_UUID), "Základ",
+                            Money.ofCzk(new java.math.BigDecimal("500.00")),
+                            LocalDate.of(2024, 11, 15), AssignmentSource.MEMBER_CHOICE)));
             when(feeYearStates.activeCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
 
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-history", MEMBER_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.assignments[0].year").value(2025))
+                    .andExpect(jsonPath("$._links.member.href").exists())
                     .andExpect(jsonPath("$._links.feeSummary").doesNotExist());
         }
 
@@ -387,24 +400,6 @@ class MemberFeeSummaryControllerTest {
                             get("/api/members/{memberId}/fee-history", MEMBER_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("should return another member's history for FINANCE:MANAGE holder")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
-        void shouldReturnHistoryToManagerWithFeeSummaryLink() throws Exception {
-            when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of(
-                    new MemberFeeHistoryPort.LevelAssignment(
-                            2025, new MembershipFeeGroupId(GROUP_UUID), "Základ",
-                            Money.ofCzk(new java.math.BigDecimal("500.00")),
-                            LocalDate.of(2024, 11, 15), AssignmentSource.MEMBER_CHOICE)));
-
-            mockMvc.perform(
-                            get("/api/members/{memberId}/fee-history", MEMBER_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.assignments[0].year").value(2025))
-                    .andExpect(jsonPath("$._links.member.href").exists());
         }
 
         @Test

@@ -47,14 +47,11 @@ const openAccount = async (page: Page) => {
     await expect(page.getByRole('table').locator('tbody tr').first()).toBeVisible();
 };
 
-// Choosing and changing the type is the same action in the section; the scenarios name it by its business meaning.
-for (const phrase of ['chooses type', 'changes the fee type choice to']) {
-    When(`{persona} ${phrase} {name}`, async ({page, actAs}, persona: Persona, name: string) => {
-        await actAs(persona);
-        await openProfile(page);
-        await submitChoice(page, name);
-    });
-}
+When('{persona} chooses type {name}', async ({page, actAs}, persona: Persona, name: string) => {
+    await actAs(persona);
+    await openProfile(page);
+    await submitChoice(page, name);
+});
 
 When('{persona} chooses type {name} for member {string}',
     async ({page, actAs, minorChoices}, persona: Persona, name: string, fullName: string) => {
@@ -69,20 +66,10 @@ When('{persona} withdraws the fee type choice', async ({page, actAs}, persona: P
     expect((await submitWith(page, feeSection(page).getByRole('button', {name: 'Zrušit volbu'}))).ok()).toBe(true);
 });
 
-When('{persona} opens the fee page', async ({page, actAs}, persona: Persona) => {
-    await actAs(persona);
-    await openProfile(page);
-});
-
 Then('{persona} can choose type {name}', async ({page, actAs}, persona: Persona, name: string) => {
     await actAs(persona);
     await openProfile(page);
     await expect(feeSection(page).getByRole('radio', {name})).toBeVisible();
-});
-
-Then('{persona}\'s fee section offers type {name} for {int} CZK', async ({page, currentRole}, persona: Persona, name: string, amount: number) => {
-    expectActing(currentRole, persona);
-    await expect(feeSection(page).getByRole('radio', {name: new RegExp(`${name}\\s*${amount} Kč`)})).toBeVisible();
 });
 
 Then('{persona}\'s fee section shows fee type {name}', async ({page, currentRole}, persona: Persona, name: string) => {
@@ -96,28 +83,12 @@ Then('{persona}\'s fee section prompts to choose a fee type', async ({page, curr
     await expect(feeSection(page).getByText(CURRENT_TYPE)).toHaveCount(0);
 });
 
-Then('{persona} does not see the fee section', async ({page, currentRole}, persona: Persona) => {
-    expectActing(currentRole, persona);
-    await expect(heading(page, 'Historie příspěvků')).toBeVisible();
-    await expect(heading(page, FEE_SECTION)).toHaveCount(0);
-});
-
-Then('type {name} is pre-selected', async ({page}, name: string) => {
-    await expect(feeSection(page).getByRole('radio', {name})).toHaveAttribute('aria-checked', 'true');
-});
-
 Then('{persona}\'s account shows the yearly membership fee of {int} CZK for the campaign year',
     async ({page, actAs, feeState}, persona: Persona, amount: number) => {
         await actAs(persona);
         await openAccount(page);
         await expect(yearlyFeeRow(page, feeState.year!).getByText(czechAmount(amount))).toBeVisible();
     });
-
-Then('{persona}\'s account shows no yearly membership fee for the campaign year', async ({page, actAs, feeState}, persona: Persona) => {
-    await actAs(persona);
-    await openAccount(page);
-    await expect(yearlyFeeRow(page, feeState.year!)).toHaveCount(0);
-});
 
 Then('{persona} sees fee type {name} in the fee section of member {string}',
     async ({page, actAs}, persona: Persona, name: string, fullName: string) => {

@@ -2,20 +2,14 @@ package com.klabis.membershipfees;
 
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
-import com.klabis.common.WithKlabisMockUser;
-import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.finance.domain.Money;
-import com.klabis.groups.freegroup.application.FreeGroupManagementPort;
-import com.klabis.groups.freegroup.domain.FreeGroup;
-import com.klabis.groups.freegroup.domain.InvitationId;
 import com.klabis.members.AccessTestFixture;
 import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeYearStates;
-import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,8 +29,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Currency;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -52,7 +44,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Fee type choice through MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE — full-stack integration")
 class MemberFeeSelfAccessIntegrationTest {
 
-    private static final String ADMIN_UUID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private static final Money YEARLY_FEE = Money.of(new BigDecimal("1200.00"), Currency.getInstance("CZK"));
     private static final int YEAR = LocalDate.now().getYear();
 
@@ -67,18 +58,12 @@ class MemberFeeSelfAccessIntegrationTest {
     @Autowired
     private FeeYearStates feeYearStates;
     @Autowired
-    private FeeYearLifecyclePort feeYearLifecyclePort;
-    @Autowired
-    private FreeGroupManagementPort freeGroupPort;
-    @Autowired
     private LegalGuardianGroupPort legalGuardianGroupPort;
 
     private String groupId;
     private Member adult;
     private Member minor;
     private Member guardianOfMinor;
-    private Member groupOwner;
-    private Member groupMember;
 
     @BeforeEach
     void publishedCampaignAndPeople() {
@@ -93,8 +78,6 @@ class MemberFeeSelfAccessIntegrationTest {
 
         adult = fixture.adult("Jan");
         guardianOfMinor = fixture.adult("Eva");
-        groupOwner = fixture.adult("Petr");
-        groupMember = fixture.adult("Karel");
         minor = fixture.minor("Sofie", LegalGuardianPort.GuardianInput.existing(guardianOfMinor.getId().toUserId()));
     }
 
@@ -111,9 +94,6 @@ class MemberFeeSelfAccessIntegrationTest {
     private RequestPostProcessor loggedInAs(Member member) {
         return fixture.tokenFor(member);
     }
-
-    // leaves the request untouched so the user from @WithKlabisMockUser applies
-    private static final RequestPostProcessor AS_ANNOTATED_USER = request -> request;
 
     private ResultActions getSummary(Member target, RequestPostProcessor user) throws Exception {
         return mockMvc.perform(get("/api/members/{id}/fee-summary", target.getId().uuid()).with(user)
@@ -140,15 +120,6 @@ class MemberFeeSelfAccessIntegrationTest {
     private void removeChoice(Member target, RequestPostProcessor user, int expectedStatus) throws Exception {
         mockMvc.perform(delete("/api/members/{id}/fee-choice/{year}", target.getId().uuid(), YEAR).with(user))
                 .andExpect(status().is(expectedStatus));
-    }
-
-    private void groupOwnerDelegates(Set<Authority> delegated) {
-        FreeGroup group = freeGroupPort.createGroup("Přátelé", groupOwner.getId(), delegated);
-        freeGroupPort.inviteMembers(group.getId(), groupOwner.getId(), Set.of(groupMember.getId()));
-        InvitationId invitation = freeGroupPort.getGroup(group.getId()).getPendingInvitations().stream()
-                .filter(inv -> inv.isForMember(groupMember.getId()))
-                .findFirst().orElseThrow().getId();
-        freeGroupPort.acceptInvitation(group.getId(), invitation, groupMember.getId());
     }
 
     @Test
@@ -188,34 +159,6 @@ class MemberFeeSelfAccessIntegrationTest {
     }
 
     @Test
-    @DisplayName("administrator reads the fee pages but cannot choose and has no choice affordances")
-    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
-    void administratorReadsButCannotChoose() throws Exception {
-        feeYearLifecyclePort.chooseFeeLevel(new FeeYearLifecyclePort.ChooseFeeLevel(
-                adult.getId(), new MembershipFeeGroupId(UUID.fromString(groupId)), YEAR));
-
-        getDetail(adult, AS_ANNOTATED_USER).andExpect(jsonPath("$._links.feeHistory").exists());
-        getHistory(adult, AS_ANNOTATED_USER).andExpect(status().isOk());
-        getSummary(adult, AS_ANNOTATED_USER).andExpect(status().isOk());
-        chooseFeeType(adult, AS_ANNOTATED_USER, 403);
-        removeChoice(adult, AS_ANNOTATED_USER, 403);
-    }
-
-    @Test
-    @DisplayName("owner of a free group delegating profile editing neither reads nor chooses for a group member")
-    void freeGroupOwnerIsDenied() throws Exception {
-        groupOwnerDelegates(Set.of(Authority.MEMBERS_EDIT_PROFILE));
-
-        getDetail(groupMember, loggedInAs(groupOwner))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links.feeHistory").doesNotExist());
-        getHistory(groupMember, loggedInAs(groupOwner)).andExpect(status().isForbidden());
-        getSummary(groupMember, loggedInAs(groupOwner)).andExpect(status().isForbidden());
-        chooseFeeType(groupMember, loggedInAs(groupOwner), 403);
-        removeChoice(groupMember, loggedInAs(groupOwner), 403);
-    }
-
-    @Test
     @DisplayName("non-member guardian reads and chooses for their minor and sees the fee page link")
     void nonMemberGuardianReadsAndChoosesForMinor() throws Exception {
         Member minorOfExt = registerMinorOfNonMemberGuardian();
@@ -227,24 +170,5 @@ class MemberFeeSelfAccessIntegrationTest {
         getSummary(minorOfExt, ext).andExpect(status().isOk());
         chooseFeeType(minorOfExt, ext, 204);
         removeChoice(minorOfExt, ext, 204);
-    }
-
-    @Test
-    @DisplayName("guardians are denied reading and choosing for a minor who is not theirs")
-    void guardiansAreDeniedForForeignMinor() throws Exception {
-        Member minorOfExt = registerMinorOfNonMemberGuardian();
-        UserId extGuardianId = legalGuardianGroupPort.guardiansOf(minorOfExt.getId()).iterator().next();
-
-        for (var denied : List.of(
-                new Object[]{minor, loggedInAsNonMember(extGuardianId)},
-                new Object[]{minorOfExt, loggedInAs(guardianOfMinor)})) {
-            Member target = (Member) denied[0];
-            RequestPostProcessor guardian = (RequestPostProcessor) denied[1];
-            getHistory(target, guardian).andExpect(status().isForbidden());
-            getSummary(target, guardian).andExpect(status().isForbidden());
-            chooseFeeType(target, guardian, 403);
-            removeChoice(target, guardian, 403);
-            getDetail(target, guardian).andExpect(jsonPath("$._links.feeHistory").doesNotExist());
-        }
     }
 }

@@ -4,6 +4,8 @@ import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.common.users.Authority;
+import com.klabis.members.MemberId;
+import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import com.klabis.membershipfees.domain.VotingClosedException;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("MemberFeeChoiceController API tests")
@@ -55,6 +58,9 @@ class MemberFeeChoiceControllerTest {
                                             {"membershipFeeGroupId": "%s"}
                                             """.formatted(GROUP_UUID)))
                     .andExpect(status().isNoContent());
+
+            verify(feeYearLifecyclePort).chooseFeeLevel(new FeeYearLifecyclePort.ChooseFeeLevel(
+                    new MemberId(MEMBER_UUID), new MembershipFeeGroupId(GROUP_UUID), YEAR));
         }
 
         @Test
@@ -70,7 +76,8 @@ class MemberFeeChoiceControllerTest {
                                     .content("""
                                             {"membershipFeeGroupId": "%s"}
                                             """.formatted(GROUP_UUID)))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/voting-closed"));
         }
 
         @Test
@@ -129,6 +136,8 @@ class MemberFeeChoiceControllerTest {
                             delete("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isNoContent());
+
+            verify(feeYearLifecyclePort).removeFeeChoice(new MemberId(MEMBER_UUID), YEAR);
         }
 
         @Test

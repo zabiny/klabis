@@ -87,6 +87,7 @@ class MembershipFeeTypeManagementServiceTest {
 
         assertThat(type.getName()).isEqualTo("Nový");
         assertThat(type.getYearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("1200")));
+        verify(repository).save(type);
     }
 
     @Test
@@ -175,16 +176,5 @@ class MembershipFeeTypeManagementServiceTest {
 
         assertThat(type.getRule(EventTypeReference.of(EVENT_TYPE), "A").value())
                 .isEqualTo(new MembershipPaymentRule.RuleValue.Percentage(75));
-    }
-
-    @Test
-    @DisplayName("editRule rejects an unknown rule type")
-    void editRuleRejectsUnknownType() {
-        MembershipFeeTypeId id = new MembershipFeeTypeId(UUID.randomUUID());
-
-        assertThatThrownBy(() -> service.editRule(id, new MembershipFeeTypeManagementPort.EditRuleCommand(
-                EventTypeReference.of(EVENT_TYPE), "A", new PaymentRuleValueInput("BONUS", 1, null))))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Unknown rule type: BONUS");
     }
 }

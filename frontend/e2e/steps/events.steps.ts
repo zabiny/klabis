@@ -170,13 +170,6 @@ Then('event {name} takes place in {string}', async ({page}, name: string, locati
     await expect(page.getByText(location, {exact: true}).first()).toBeVisible();
 });
 
-Then('{persona} remains registered for event {name}', async ({page, actAs, apiAs}, persona: Persona, name: string) => {
-    const {firstName, lastName} = await memberIdentity(apiAs(personas[persona]));
-    await actAs(persona);
-    await openEvent(page, name);
-    await expect(registrationRow(page, firstName, lastName)).toBeVisible();
-});
-
 Then('{persona}\'s registration for event {name} is cancelled', async ({page, actAs, apiAs}, persona: Persona, name: string) => {
     const owner = await memberIdentity(apiAs(personas[persona]));
     await actAs(persona);

@@ -1,94 +1,78 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
-import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.membershipfees.application.FeeYearStates;
+import com.klabis.common.WithKlabisMockUser;
+import com.klabis.common.users.Authority;
+import com.klabis.finance.domain.Money;
+import com.klabis.membershipfees.MembershipFeeGroupId;
+import com.klabis.membershipfees.MembershipFeeTypeId;
+import com.klabis.membershipfees.MembershipFeesWebMvcTest;
+import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
-import com.klabis.membershipfees.application.MembershipFeeTypeOptionsPort;
+import com.klabis.membershipfees.domain.MembershipFeeGroup;
+import com.klabis.membershipfees.domain.MembershipFeeType;
+import com.klabis.membershipfees.domain.PublishedLevelStatus;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.core.ResolvableType;
-import org.springframework.hateoas.CollectionModel;
-import org.springframework.hateoas.EntityModel;
-import org.springframework.hateoas.IanaLinkRelations;
-import org.springframework.hateoas.Link;
-import org.springframework.hateoas.server.RepresentationModelProcessor;
-import org.springframework.hateoas.server.mvc.RepresentationModelProcessorInvoker;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.MediaTypes;
+import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@DisplayName("Collection postprocessors of membershipfees only fire for their own DTO type")
+@DisplayName("Collection postprocessors of membershipfees only fire for their own collection")
+@MembershipFeesWebMvcTest
 class CollectionPostprocessorScopingTest {
 
-    record OtherDto(String value) {}
+    private static final int YEAR = 2026;
 
-    private final MembershipFeeTypeManagementPort typePort = mock(MembershipFeeTypeManagementPort.class);
-    private final FeeYearStates feeYearStates = mock(FeeYearStates.class);
-    private final MembershipFeeTypeOptionsPort optionsPort = mock(MembershipFeeTypeOptionsPort.class);
-    private final AuthorizationEvaluator evaluator = mock(AuthorizationEvaluator.class);
+    @Autowired
+    private MockMvc mockMvc;
 
-    private final PublishYearAffordance publishYearAffordance = new PublishYearAffordance(typePort, feeYearStates, evaluator);
+    @Autowired
+    private FeeSelectionCampaignManagementPort campaignManagement;
 
-    private final RepresentationModelProcessorInvoker invoker = new RepresentationModelProcessorInvoker(
-            List.<RepresentationModelProcessor<?>>of(
-                    new FeeSelectionCampaignListPostprocessor(publishYearAffordance),
-                    new MembershipFeeTypeListPostprocessor(evaluator, feeYearStates, publishYearAffordance),
-                    new MembershipFeeTypeListRulesPostprocessor(optionsPort)));
+    @Autowired
+    private MembershipFeeTypeManagementPort typeManagement;
 
-    private void assertUntouchedFor(Object element, ResolvableType elementType) {
-        List<EntityModel<Object>> items = element == null
-                ? List.of()
-                : List.of(EntityModel.of(element));
-        CollectionModel<EntityModel<Object>> model = CollectionModel.<EntityModel<Object>>of(items)
-                .withFallbackType(ResolvableType.forClassWithGenerics(EntityModel.class, elementType));
-        model.add(Link.of("/self", IanaLinkRelations.SELF));
-
-        invoker.invokeProcessorsFor(model, ResolvableType.forClassWithGenerics(CollectionModel.class,
-                ResolvableType.forClassWithGenerics(EntityModel.class, elementType)));
-
-        assertThat(model.getRequiredLink(IanaLinkRelations.SELF).getAffordances()).isEmpty();
-        assertThat(model.getLinks()).hasSize(1);
-        verifyNoInteractions(typePort, feeYearStates, optionsPort, evaluator);
+    private static MembershipFeeGroup group() {
+        return MembershipFeeGroup.reconstruct(
+                new MembershipFeeGroupId(UUID.randomUUID()),
+                new MembershipFeeTypeId(UUID.randomUUID()),
+                "Dospělý", YEAR,
+                Money.ofCzk(new BigDecimal("1200.00")),
+                PublishedLevelStatus.EDITABLE,
+                List.of(), Set.of(), null);
     }
 
-    @Test
-    @DisplayName("non-empty list of another DTO with Object fallback element type")
-    void otherDtoObjectType() {
-        assertUntouchedFor(new OtherDto("a"), ResolvableType.forClass(Object.class));
-    }
+    // FINANCE_MANAGE and no active campaign: a postprocessor leaking onto this collection would offer everything.
+    @ParameterizedTest(name = "with {0} groups")
+    @ValueSource(ints = {0, 1})
+    @DisplayName("fee groups of a year carry no campaign list or type catalog affordances")
+    @WithKlabisMockUser(memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", authorities = {Authority.FINANCE_MANAGE})
+    void groupsOfYearGetNoForeignAffordances(int groupCount) throws Exception {
+        List<MembershipFeeGroup> groups = Stream.generate(CollectionPostprocessorScopingTest::group)
+                .limit(groupCount)
+                .toList();
+        when(campaignManagement.listGroupsForYear(YEAR)).thenReturn(groups);
+        when(typeManagement.listFeeTypes()).thenReturn(List.of(MembershipFeeType.reconstruct(
+                new MembershipFeeTypeId(UUID.randomUUID()), "Závodní",
+                Money.ofCzk(new BigDecimal("1200.00")), List.of(), null)));
 
-    @Test
-    @DisplayName("empty list with Object fallback element type")
-    void emptyObjectType() {
-        assertUntouchedFor(null, ResolvableType.forClass(Object.class));
-    }
-
-    @Test
-    @DisplayName("non-empty list of another DTO with its declared element type")
-    void otherDtoDeclaredType() {
-        assertUntouchedFor(new OtherDto("a"), ResolvableType.forClass(OtherDto.class));
-    }
-
-    @Test
-    @DisplayName("empty list of another DTO with its declared element type")
-    void emptyOtherDtoDeclaredType() {
-        assertUntouchedFor(null, ResolvableType.forClass(OtherDto.class));
-    }
-
-    @Test
-    @DisplayName("control: the same setup does fire the campaign processor for its own DTO type")
-    void ownDtoFires() {
-        org.mockito.Mockito.when(evaluator.has(com.klabis.common.users.Authority.FINANCE_MANAGE)).thenReturn(true);
-        CollectionModel<EntityModel<Object>> model = CollectionModel.<EntityModel<Object>>of(List.of())
-                .withFallbackType(ResolvableType.forClassWithGenerics(EntityModel.class, FeeSelectionCampaignResponse.class));
-        model.add(Link.of("/self", IanaLinkRelations.SELF));
-
-        invoker.invokeProcessorsFor(model, ResolvableType.forClassWithGenerics(CollectionModel.class,
-                ResolvableType.forClassWithGenerics(EntityModel.class, FeeSelectionCampaignResponse.class)));
-
-        org.mockito.Mockito.verify(typePort).listFeeTypes();
+        mockMvc.perform(get("/api/fee-selection-campaigns/{year}/groups", YEAR).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._links.self.href").exists())
+                .andExpect(jsonPath("$._templates.publishYear").doesNotExist())
+                .andExpect(jsonPath("$._templates.createFeeType").doesNotExist())
+                .andExpect(jsonPath("$._links.pastCampaigns").doesNotExist());
     }
 }

@@ -1,11 +1,11 @@
 import {expect} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test} from '../support/fixtures';
-import {addCatalogRule, changeCatalogYearlyFee, ensureCatalogLevel} from '../support/membershipFeesApi';
+import {addCatalogRule, ensureCatalogLevel} from '../support/membershipFeesApi';
 import {catalogTable, openCatalogLevel, openFeesPage, ruleRow} from '../support/membershipFeesPages';
 import type {Contribution} from '../support/parameters';
-import {expectActing, type Persona} from '../support/personas';
-import {action, click, fill, select, submit} from '../support/ui';
+import type {Persona} from '../support/personas';
+import {click, fill, select, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -21,10 +21,6 @@ Given('catalog type {name} includes a {contribution} rule for races of ranking {
     async ({apiAs}, name: string, contribution: Contribution, ranking: string) => {
         await addCatalogRule(apiAs('admin'), name, contribution, ranking);
     });
-
-Given('the catalog price of type {name} is changed to {int} CZK', async ({apiAs}, name: string, yearlyFee: number) => {
-    await changeCatalogYearlyFee(apiAs('admin'), name, yearlyFee);
-});
 
 When('{persona} creates fee type {name} with yearly fee {int} CZK', async ({page, actAs}, persona: Persona, name: string, yearlyFee: number) => {
     await actAs(persona);
@@ -82,29 +78,3 @@ Then('catalog type {name} has a {contribution} rule for races of ranking {name}'
         await openCatalogLevel(page, name);
         await expect(ruleRow(page, contribution, ranking)).toBeVisible();
     });
-
-Then('catalog type {name} has no {contribution} rule for races of ranking {name}',
-    async ({page}, name: string, contribution: Contribution, ranking: string) => {
-        await openCatalogLevel(page, name);
-        await expect(page.getByRole('cell', {name: ranking, exact: true}).first()).toBeVisible();
-        await expect(ruleRow(page, contribution, ranking)).toHaveCount(0);
-    });
-
-Then('the rule for races of ranking {name} is refused as a duplicate of an existing one', async ({page}, ranking: string) => {
-    const message = `Pravidlo pro typ akce „Závod“ a žebříček „${ranking}“ již v tomto typu členského příspěvku existuje.`;
-    await expect(page.getByRole('alert').filter({hasText: message}).first()).toBeVisible();
-});
-
-Then('{persona} is not offered to add a fee type', async ({page, currentRole}, persona: Persona) => {
-    expectActing(currentRole, persona);
-    await openFeesPage(page);
-    await expect(action(page, 'Přidat typ členského příspěvku')).toHaveCount(0);
-});
-
-Then('{persona} is not offered to manage catalog type {name}', async ({page, currentRole}, persona: Persona, name: string) => {
-    expectActing(currentRole, persona);
-    await openCatalogLevel(page, name);
-    for (const label of ['Upravit', 'Smazat typ členského příspěvku', 'Přidat pravidlo…']) {
-        await expect(action(page, label)).toHaveCount(0);
-    }
-});

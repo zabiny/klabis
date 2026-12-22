@@ -6,7 +6,7 @@ import {heading, menuEntry, openAddress, openFromMenu, section} from './ui';
 export const CATALOG = 'Katalog typů členského příspěvku';
 export const ACTIVE_CAMPAIGN = 'Aktivní kampaň';
 export const PAST_CAMPAIGNS = 'Minulé kampaně';
-export const LEVELS = 'Skupiny';
+const LEVELS = 'Skupiny';
 const MEMBERS = 'ČLENOVÉ';
 const LEVEL_DETAIL = 'Základní informace';
 
@@ -28,17 +28,17 @@ export const openCatalogLevel = async (page: Page, name: string) => {
     await expect(heading(page, LEVEL_DETAIL)).toBeVisible();
 };
 
-export const openListedClosedCampaign = async (page: Page, feeState: FeeScenarioState) => {
+const openListedClosedCampaign = async (page: Page, feeState: FeeScenarioState) => {
     await section(page, PAST_CAMPAIGNS).getByRole('link', {name: String(feeState.closedYear), exact: true}).first().click();
     await expect(heading(page, LEVELS)).toBeVisible();
 };
 
-export const openClosedCampaign = async (page: Page, feeState: FeeScenarioState) => {
+const openClosedCampaign = async (page: Page, feeState: FeeScenarioState) => {
     await openFeesPage(page);
     await openListedClosedCampaign(page, feeState);
 };
 
-export const openListedLevel = async (page: Page, name: string) => {
+const openListedLevel = async (page: Page, name: string) => {
     await section(page, LEVELS).getByRole('link', {name, exact: true}).click();
     await expect(heading(page, LEVEL_DETAIL)).toBeVisible();
 };
@@ -70,7 +70,7 @@ export const expectMembersLoaded = (page: Page) =>
 
 const FEE_HISTORY = 'Členské příspěvky';
 
-export const feeHistoryButton = (page: Page) => page.getByRole('button', {name: FEE_HISTORY, exact: true});
+const feeHistoryButton = (page: Page) => page.getByRole('button', {name: FEE_HISTORY, exact: true});
 
 export const openFeeHistoryFromDetail = async (page: Page) => {
     await feeHistoryButton(page).click();

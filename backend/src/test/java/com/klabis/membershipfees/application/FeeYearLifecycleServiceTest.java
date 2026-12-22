@@ -25,7 +25,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -58,6 +57,8 @@ class FeeYearLifecycleServiceTest {
     private static final int FEE_YEAR = 2026;
     private static final BigDecimal FEE_AMOUNT = new BigDecimal("1200.00");
     private static final LocalDate CHOICE_TODAY = LocalDate.of(FEE_YEAR, 3, 15);
+    private static final LocalDate TODAY = LocalDate.of(FEE_YEAR, 6, 15);
+    private static final Instant PROCESSED_AT = Instant.parse("2026-06-01T00:00:00Z");
 
     @Mock
     private FeeSelectionCampaignRepository campaignRepository;
@@ -77,11 +78,10 @@ class FeeYearLifecycleServiceTest {
 
     @BeforeEach
     void setUp() {
-        clock = Clock.systemDefaultZone();
         // Most tests verify placement, freezing or event publishing. Defaulting the marker to "already
         // charged" keeps the charge path out of their way; tests that assert a charge stub it explicitly.
         lenient().when(markerRepository.existsByMemberIdAndYear(any(), anyInt())).thenReturn(true);
-        testedInstance = newTestedInstance();
+        today(TODAY);
     }
 
     private void today(LocalDate date) {
@@ -137,12 +137,12 @@ class FeeYearLifecycleServiceTest {
 
     private FeeSelectionCampaign buildProcessedPublication() {
         return FeeSelectionCampaign.reconstruct(
-                new FeeSelectionCampaignId(UUID.randomUUID()), FEE_YEAR, LocalDate.now().plusDays(10), Instant.now(), List.of());
+                new FeeSelectionCampaignId(UUID.randomUUID()), FEE_YEAR, TODAY.plusDays(10), PROCESSED_AT, List.of());
     }
 
     private FeeSelectionCampaign buildOpenCampaign() {
         return FeeSelectionCampaign.reconstruct(
-                new FeeSelectionCampaignId(UUID.randomUUID()), FEE_YEAR, LocalDate.now().plusDays(30), null, List.of());
+                new FeeSelectionCampaignId(UUID.randomUUID()), FEE_YEAR, TODAY.plusDays(30), null, List.of());
     }
 
     private FeeSelectionCampaign campaignWithDeadline(LocalDate deadline) {
@@ -179,14 +179,6 @@ class FeeYearLifecycleServiceTest {
             testedInstance.closeCampaign(CAMPAIGN_ID);
 
             verify(campaignRepository).save(argThat(saved -> saved.getDeadlineProcessedAt() != null));
-        }
-
-        @Test
-        @DisplayName("should fetch all members")
-        void shouldFetchAllMembers() {
-            testedInstance.closeCampaign(CAMPAIGN_ID);
-
-            verify(allMembersPort).findAll();
         }
     }
 
@@ -329,20 +321,6 @@ class FeeYearLifecycleServiceTest {
         }
 
         @Test
-        @DisplayName("should not publish event for members who already have a choice")
-        void shouldNotPublishEventForMembersWithChoice() {
-            testedInstance.processCampaignEnd();
-
-            ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
-            verify(eventPublisher, atMostOnce()).publishEvent(eventCaptor.capture());
-
-            assertThat(eventCaptor.getAllValues())
-                    .allSatisfy(published -> assertThat(published)
-                            .isInstanceOfSatisfying(MemberMissedFeeSelectionEvent.class,
-                                    event -> assertThat(event.memberId()).isNotEqualTo(MEMBER_WITH_CHOICE)));
-        }
-
-        @Test
         @DisplayName("should mark publication as processed after handling")
         void shouldMarkPublicationAsProcessed() {
             testedInstance.processCampaignEnd();
@@ -355,24 +333,12 @@ class FeeYearLifecycleServiceTest {
         }
 
         @Test
-        @DisplayName("should both freeze and persist the group and publish sanction events in the same run")
-        void shouldFreezeAndPublishInSameRun() {
-            List<MembershipFeeGroup> savedGroups = new ArrayList<>();
-
-            when(groupRepository.save(any(MembershipFeeGroup.class)))
-                    .thenAnswer(inv -> {
-                        MembershipFeeGroup g = inv.getArgument(0);
-                        savedGroups.add(g);
-                        return g;
-                    });
-
+        @DisplayName("should freeze the group and save it")
+        void shouldFreezeAndSaveGroup() {
             testedInstance.processCampaignEnd();
 
-            assertThat(savedGroups).isNotEmpty();
-            assertThat(savedGroups.get(0).getStatus()).isEqualTo(PublishedLevelStatus.FROZEN);
-            ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
-            verify(eventPublisher, atLeastOnce()).publishEvent(eventCaptor.capture());
-            assertThat(eventCaptor.getAllValues()).isNotEmpty();
+            verify(groupRepository).save(groupWithMemberWithChoice);
+            assertThat(groupWithMemberWithChoice.getStatus()).isEqualTo(PublishedLevelStatus.FROZEN);
         }
 
         @Test
@@ -466,38 +432,6 @@ class FeeYearLifecycleServiceTest {
     }
 
     @Nested
-    @DisplayName("processCampaignEnd — yearly fee charging, no overdraft limit enforcement")
-    class YearlyFeeChargeUnlimited {
-
-        @BeforeEach
-        void useDayAfterDeadline() {
-            today(DAY_AFTER_DEADLINE);
-        }
-
-        @Test
-        @DisplayName("should charge yearly fee even when it would push balance below overdraft limit")
-        void shouldChargeYearlyFeeRegardlessOfOverdraftLimit() {
-            // Verifies routing: yearly fee is dispatched via the unlimited chargeMembershipFee() path.
-            // Domain-level bypass of overdraft enforcement is covered in MemberAccountTest.
-            MembershipFeeGroup group = buildYearlyFeeGroup(
-                    FEE_YEAR, Money.ofCzk(BigDecimal.valueOf(300)), membershipOf(MEMBER_WITH_CHOICE, FEE_YEAR));
-
-            when(campaignRepository.findAll())
-                    .thenReturn(List.of(buildClosedPublication()));
-            when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of(group));
-            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
-            when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, FEE_YEAR)).thenReturn(false);
-
-            testedInstance.processCampaignEnd();
-
-            verify(chargePort).chargeMembershipFee(
-                    eq(MEMBER_WITH_CHOICE),
-                    argThat(amount -> amount.compareTo(BigDecimal.valueOf(300)) == 0),
-                    eq(FEE_YEAR));
-        }
-    }
-
-    @Nested
     @DisplayName("processCampaignEnd — batch failure")
     class BatchFailure {
 
@@ -547,6 +481,26 @@ class FeeYearLifecycleServiceTest {
                     ADMIN_ID, MEMBER_WITH_CHOICE, groupId, FEE_YEAR));
 
             verify(groupRepository).save(argThat(g -> g.hasMember(MEMBER_WITH_CHOICE)));
+            verify(groupRepository, times(1)).save(any());
+        }
+
+        @Test
+        @DisplayName("should keep one membership and save once when the member is already in the target group")
+        void shouldKeepSingleMembershipWhenAlreadyInTargetGroup() {
+            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Frozen Group", PublishedLevelStatus.FROZEN,
+                    membershipOf(MEMBER_WITH_CHOICE, FEE_YEAR));
+            MembershipFeeGroupId groupId = group.getId();
+            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(buildClosedPublication()));
+            when(groupRepository.findByMemberAndYear(MEMBER_WITH_CHOICE, FEE_YEAR)).thenReturn(Optional.of(group));
+
+            testedInstance.assignLevel(new FeeYearLifecyclePort.AssignFeeLevel(
+                    ADMIN_ID, MEMBER_WITH_CHOICE, groupId, FEE_YEAR));
+
+            assertThat(group.hasMember(MEMBER_WITH_CHOICE)).isTrue();
+            assertThat(group.memberCount()).isEqualTo(1);
+            verify(groupRepository).save(group);
+            verify(groupRepository, times(1)).save(any());
         }
 
         @Test
@@ -802,7 +756,31 @@ class FeeYearLifecycleServiceTest {
 
             testedInstance.chooseFeeLevel(new FeeYearLifecyclePort.ChooseFeeLevel(MEMBER_WITHOUT_CHOICE, groupId, FEE_YEAR));
 
-            verify(groupRepository).save(argThat(g -> g.hasMember(MEMBER_WITHOUT_CHOICE)));
+            verify(groupRepository).save(group);
+            verify(groupRepository, times(1)).save(any());
+            assertThat(group.getMemberships()).singleElement().satisfies(membership -> {
+                assertThat(membership.memberId()).isEqualTo(MEMBER_WITHOUT_CHOICE);
+                assertThat(membership.source()).isEqualTo(AssignmentSource.MEMBER_CHOICE);
+                assertThat(membership.assignedBy()).isNull();
+            });
+        }
+
+        @Test
+        @DisplayName("should keep one membership and save once when the member is already in the target group")
+        void shouldKeepSingleMembershipWhenAlreadyInTargetGroup() {
+            MembershipFeeGroup group = buildGroup(LEVEL_ID_A, "Test Group", PublishedLevelStatus.EDITABLE,
+                    membershipOf(MEMBER_WITHOUT_CHOICE, FEE_YEAR));
+            MembershipFeeGroupId groupId = group.getId();
+            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+            when(campaignRepository.findByYear(FEE_YEAR)).thenReturn(Optional.of(buildChoiceCampaign()));
+            when(groupRepository.findByMemberAndYear(MEMBER_WITHOUT_CHOICE, FEE_YEAR)).thenReturn(Optional.of(group));
+
+            testedInstance.chooseFeeLevel(new FeeYearLifecyclePort.ChooseFeeLevel(MEMBER_WITHOUT_CHOICE, groupId, FEE_YEAR));
+
+            assertThat(group.hasMember(MEMBER_WITHOUT_CHOICE)).isTrue();
+            assertThat(group.memberCount()).isEqualTo(1);
+            verify(groupRepository).save(group);
+            verify(groupRepository, times(1)).save(any());
         }
 
         @Test

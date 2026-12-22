@@ -1,4 +1,11 @@
 @spec:membership-fees
+# "The day after the voting deadline" is a clock-driven trigger; the scenarios stand in for it with the campaign ending,
+# which runs the same fee posting and sanctions.
+# Not automated here, covered lower (spec scenario -> covering test):
+# - "Member who chose a type is not sanctioned"
+#   -> FeeYearLifecycleServiceTest#shouldPublishEventOnlyForMembersWithoutChoice
+# - "Emergency assignment unblocks future registrations"
+#   -> E2E "Deregistered registrations are not restored automatically" (below)
 Feature: Sanction for a missing fee type choice
   A member who has no fee type when the campaign ends cannot register for events and loses
   the registrations of events that are still open. An emergency assignment lifts the block,
@@ -15,21 +22,7 @@ Feature: Sanction for a missing fee type choice
       Then Eva's registration for event "Sanction" is cancelled
       And Eva is not offered to register for event "Sanction"
 
-    Scenario: Member who chose a type is not sanctioned
-      Given an active fee selection campaign offers type "Basic"
-      And Eva is registered for the open event "No sanction"
-      And Eva has chosen type "Basic"
-      When the fee selection campaign ends
-      Then Eva remains registered for event "No sanction"
-
   Rule: An emergency assignment lifts the block, but cancelled registrations stay cancelled
-
-    Scenario: Emergency assignment unblocks future registrations
-      Given an active fee selection campaign offers type "Basic"
-      And event "Unblock" is open for registration
-      And Eva is blocked for missing the fee type choice
-      When Jan assigns Eva to type "Basic"
-      Then Eva is offered to register for event "Unblock"
 
     Scenario: Deregistered registrations are not restored automatically
       Given an active fee selection campaign offers type "Basic"

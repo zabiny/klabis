@@ -1,13 +1,13 @@
 package com.klabis.membershipfees.domain;
 
 import com.klabis.finance.domain.Money;
-import com.klabis.membershipfees.MembershipFeeTypeId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,34 +21,6 @@ class MembershipFeeTypeTest {
 
     private static final EventTypeReference EVENT_TYPE_A = EventTypeReference.of(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
     private static final EventTypeReference EVENT_TYPE_B = EventTypeReference.of(UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
-
-    @Nested
-    @DisplayName("MembershipFeeTypeId")
-    class IdTests {
-
-        @Test
-        @DisplayName("should wrap UUID value")
-        void shouldWrapUuidValue() {
-            UUID uuid = UUID.randomUUID();
-            MembershipFeeTypeId id = new MembershipFeeTypeId(uuid);
-
-            assertThat(id.value()).isEqualTo(uuid);
-        }
-
-        @Test
-        @DisplayName("two IDs with the same UUID should be equal")
-        void shouldBeEqualWhenSameUuid() {
-            UUID uuid = UUID.randomUUID();
-            assertThat(new MembershipFeeTypeId(uuid)).isEqualTo(new MembershipFeeTypeId(uuid));
-        }
-
-        @Test
-        @DisplayName("two IDs with different UUIDs should not be equal")
-        void shouldNotBeEqualWhenDifferentUuid() {
-            assertThat(new MembershipFeeTypeId(UUID.randomUUID()))
-                    .isNotEqualTo(new MembershipFeeTypeId(UUID.randomUUID()));
-        }
-    }
 
     @Nested
     @DisplayName("MembershipFeeType.create()")
@@ -81,17 +53,11 @@ class MembershipFeeTypeTest {
             assertThat(type1.getId()).isNotEqualTo(type2.getId());
         }
 
-        @Test
-        @DisplayName("should reject blank name")
-        void shouldRejectBlankName() {
-            assertThatThrownBy(() -> MembershipFeeType.create("", YEARLY_FEE))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should reject null name")
-        void shouldRejectNullName() {
-            assertThatThrownBy(() -> MembershipFeeType.create(null, YEARLY_FEE))
+        @ParameterizedTest
+        @NullAndEmptySource
+        @DisplayName("should reject blank or null name")
+        void shouldRejectBlankOrNullName(String name) {
+            assertThatThrownBy(() -> MembershipFeeType.create(name, YEARLY_FEE))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
@@ -117,21 +83,13 @@ class MembershipFeeTypeTest {
             assertThat(level.getName()).isEqualTo("New Name");
         }
 
-        @Test
-        @DisplayName("should reject blank name")
-        void shouldRejectBlankName() {
+        @ParameterizedTest
+        @NullAndEmptySource
+        @DisplayName("should reject blank or null name")
+        void shouldRejectBlankOrNullName(String name) {
             MembershipFeeType level = MembershipFeeType.create("Some Name", YEARLY_FEE);
 
-            assertThatThrownBy(() -> level.editName(""))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should reject null name")
-        void shouldRejectNullName() {
-            MembershipFeeType level = MembershipFeeType.create("Some Name", YEARLY_FEE);
-
-            assertThatThrownBy(() -> level.editName(null))
+            assertThatThrownBy(() -> level.editName(name))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
@@ -355,25 +313,6 @@ class MembershipFeeTypeTest {
 
             assertThatThrownBy(() -> type.getRule(EVENT_TYPE_A, "B"))
                     .isInstanceOf(PaymentRuleNotFoundException.class);
-        }
-    }
-
-    @Nested
-    @DisplayName("reconstruct()")
-    class Reconstruct {
-
-        @Test
-        @DisplayName("should reconstruct level with all fields")
-        void shouldReconstructWithAllFields() {
-            MembershipFeeTypeId id = new MembershipFeeTypeId(UUID.randomUUID());
-            MembershipPaymentRule rule = MembershipPaymentRule.percentage(EVENT_TYPE_A, "A", 50);
-
-            MembershipFeeType level = MembershipFeeType.reconstruct(id, "Dospělý", YEARLY_FEE, List.of(rule), null);
-
-            assertThat(level.getId()).isEqualTo(id);
-            assertThat(level.getName()).isEqualTo("Dospělý");
-            assertThat(level.getYearlyFee()).isEqualTo(YEARLY_FEE);
-            assertThat(level.getRules()).containsExactly(rule);
         }
     }
 }

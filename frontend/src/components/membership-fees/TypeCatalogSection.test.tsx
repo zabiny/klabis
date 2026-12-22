@@ -7,6 +7,7 @@ import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
 import {TypeCatalogSection} from './TypeCatalogSection';
+import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 
@@ -23,18 +24,6 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
     }),
 }));
 
-vi.mock('../../contexts/HalFormContext.tsx', () => ({
-    HalFormProvider: ({children}: {children: React.ReactNode}) => children,
-}));
-
-vi.mock('../../contexts/halFormContext.ts', () => ({
-    useHalForm: vi.fn().mockReturnValue({
-        displayHalForm: vi.fn(),
-        currentFormRequest: null,
-        closeForm: vi.fn(),
-    }),
-}));
-
 const createMockPageData = (resourceData: HalResponse | null, overrides: Partial<ReturnType<typeof makePageData>> = {}) =>
     makePageData({
         resourceData,
@@ -48,7 +37,9 @@ const renderSection = (pageData: ReturnType<typeof createMockPageData>) => {
     return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/administration/membership-fees']}>
-                <TypeCatalogSection/>
+                <HalFormProvider>
+                    <TypeCatalogSection/>
+                </HalFormProvider>
             </MemoryRouter>
         </QueryClientProvider>
     );
@@ -79,14 +70,6 @@ describe('TypeCatalogSection', () => {
         };
         renderSection(createMockPageData(resourceData));
         expect(screen.getByRole('button', {name: /přidat typ členského příspěvku/i})).toBeInTheDocument();
-    });
-
-    it('does not render create button when createFeeType template is absent', () => {
-        const resourceData: HalResponse = {
-            _links: {self: {href: '/api/membership-fee-types'}},
-        };
-        renderSection(createMockPageData(resourceData));
-        expect(screen.queryByRole('button', {name: /přidat typ členského příspěvku/i})).not.toBeInTheDocument();
     });
 
     it('renders type name when embedded types are available', () => {

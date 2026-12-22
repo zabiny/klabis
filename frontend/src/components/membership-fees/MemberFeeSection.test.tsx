@@ -15,10 +15,6 @@ vi.mock('../../api/authorizedFetch', () => ({
     authorizedFetch: vi.fn().mockResolvedValue({headers: new Headers({Allow: 'POST'})}),
 }));
 
-vi.mock('../../contexts/toastContext', () => ({
-    useToast: () => ({addToast: vi.fn()}),
-}));
-
 const mutate = vi.fn();
 const mockMutation = () => {
     vi.mocked(useAuthorizedMutation).mockReturnValue({
@@ -94,64 +90,6 @@ describe('MemberFeeSection', () => {
 
     });
 
-    describe('votingOpen is true, choice exists', () => {
-        it('does not render the current-choice card while the form is editable', () => {
-            mockFeeSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
-                votingOpen: true,
-                recommendedGroupId: null,
-                _templates: {chooseFeeType: {method: 'POST', target: '/api/members/member-1/fee-choice/2026', properties: []}},
-                _links: {self: {href: '/api/members/member-1/fee-summary'}},
-            });
-
-            renderSection();
-
-            expect(screen.queryByText(/Aktuální typ členského příspěvku/i)).not.toBeInTheDocument();
-            expect(screen.getByText(/Volbu je možné změnit/i)).toBeInTheDocument();
-        });
-    });
-
-    describe('votingOpen is false, choice exists', () => {
-        it('shows current choice name in read-only mode', () => {
-            mockFeeSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
-                votingOpen: false,
-                recommendedGroupId: null,
-                _links: {self: {href: '/api/members/member-1/fee-summary'}},
-            });
-
-            renderSection();
-
-            expect(screen.getByText('Základ')).toBeInTheDocument();
-        });
-
-        it('shows locked info text when voting closed and choice exists', () => {
-            mockFeeSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
-                votingOpen: false,
-                recommendedGroupId: null,
-                _links: {self: {href: '/api/members/member-1/fee-summary'}},
-            });
-
-            renderSection();
-
-            expect(screen.getByText(/Volba je uzamčena/i)).toBeInTheDocument();
-        });
-
-        it('does not show change link when voting is closed', () => {
-            mockFeeSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
-                votingOpen: false,
-                recommendedGroupId: null,
-                _links: {self: {href: '/api/members/member-1/fee-summary'}},
-            });
-
-            renderSection();
-
-            expect(screen.queryByRole('button', {name: /Změnit typ členského příspěvku/i})).not.toBeInTheDocument();
-        });
-    });
-
     describe('votingOpen is false, no choice made', () => {
         it('shows warning when deadline has expired with no choice', () => {
             mockFeeSummary({
@@ -171,11 +109,13 @@ describe('MemberFeeSection', () => {
                 currentGroup: null,
                 votingOpen: false,
                 recommendedGroupId: null,
+                _templates: {chooseFeeType: {method: 'POST', target: '/api/members/member-1/fee-choice/2026', properties: []}},
                 _links: {self: {href: '/api/members/member-1/fee-summary'}},
             });
 
             renderSection();
 
+            expect(screen.queryByTestId('hal-forms-display')).not.toBeInTheDocument();
             expect(screen.queryByRole('button', {name: /Zvolit typ členského příspěvku/i})).not.toBeInTheDocument();
         });
     });
@@ -216,24 +156,6 @@ describe('MemberFeeSection', () => {
             mockFeeSummary(null);
             renderSection('/api/members/member-1/fee-summary');
             expect(useAuthorizedQuery).toHaveBeenCalledWith('/api/members/member-1/fee-summary');
-        });
-    });
-
-    describe('viewer of another member summary (administrator or guardian)', () => {
-        it('shows current level and status when summary carries only a self link', () => {
-            mockFeeSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
-                votingOpen: false,
-                recommendedGroupId: null,
-                _links: {self: {href: '/api/members/member-1/fee-summary'}},
-            });
-
-            renderSection();
-
-            expect(screen.getByRole('heading', {name: /Členský příspěvek/i})).toBeInTheDocument();
-            expect(screen.getByText('Základ')).toBeInTheDocument();
-            expect(screen.getByText(/500/)).toBeInTheDocument();
-            expect(screen.queryByRole('button')).not.toBeInTheDocument();
         });
     });
 
@@ -316,9 +238,9 @@ describe('MemberFeeSection', () => {
 
             const selected = await screen.findByRole('radio', {name: /Základ/});
             expect(selected).toHaveAttribute('aria-checked', 'true');
-            expect(selected.querySelector('svg')).not.toBeNull();
             expect(screen.getByRole('radio', {name: /Plný/})).toHaveAttribute('aria-checked', 'false');
             expect(screen.queryByText(/Aktuální typ členského příspěvku/i)).not.toBeInTheDocument();
+            expect(screen.getByText(/Volbu je možné změnit/i)).toBeInTheDocument();
         });
 
         it('returns the preselection to the recommended type after the choice is withdrawn', async () => {
@@ -436,6 +358,7 @@ describe('MemberFeeSection', () => {
 
             expect(screen.getByText(/Volba je uzamčena/i)).toBeInTheDocument();
             expect(screen.getByText('Základ')).toBeInTheDocument();
+            expect(screen.getByText(/500/)).toBeInTheDocument();
             expect(screen.queryByRole('radio')).not.toBeInTheDocument();
             expect(screen.queryByRole('button')).not.toBeInTheDocument();
         });

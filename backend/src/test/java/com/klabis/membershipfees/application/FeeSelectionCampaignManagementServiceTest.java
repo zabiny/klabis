@@ -8,6 +8,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -211,26 +214,18 @@ class FeeSelectionCampaignManagementServiceTest {
                     java.time.Instant.parse("2020-04-01T00:00:00Z"), List.of());
         }
 
-        @Test
-        @DisplayName("should return all campaigns when filter is ALL")
-        void shouldReturnAllCampaignsWhenFilterIsAll() {
+        @ParameterizedTest(name = "filter {0}")
+        @NullSource
+        @EnumSource(value = CampaignStatusFilter.class, names = "ALL")
+        @DisplayName("should return all campaigns when filter is ALL or not given")
+        void shouldReturnAllCampaignsWhenFilterIsAllOrNull(CampaignStatusFilter filter) {
             FeeSelectionCampaign active = anActiveCampaign();
             FeeSelectionCampaign closed = aClosedCampaign();
             when(publicationRepository.findAll()).thenReturn(List.of(active, closed));
 
-            List<FeeSelectionCampaign> result = service.listPublications(CampaignStatusFilter.ALL);
+            List<FeeSelectionCampaign> result = service.listPublications(filter);
 
             assertThat(result).containsExactly(active, closed);
-        }
-
-        @Test
-        @DisplayName("should return all campaigns when no filter is given")
-        void shouldReturnAllCampaignsWhenFilterIsNull() {
-            FeeSelectionCampaign active = anActiveCampaign();
-            FeeSelectionCampaign closed = aClosedCampaign();
-            when(publicationRepository.findAll()).thenReturn(List.of(active, closed));
-
-            assertThat(service.listPublications(null)).containsExactly(active, closed);
         }
 
         @Test

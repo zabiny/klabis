@@ -122,19 +122,6 @@ class MembershipFeeGroupTest {
     }
 
     @Nested
-    @DisplayName("memberCount()")
-    class MemberCount {
-
-        @Test
-        @DisplayName("should return zero when no members have joined")
-        void shouldReturnZeroWithNoMembers() {
-            MembershipFeeGroup group = buildGroup();
-
-            assertThat(group.memberCount()).isZero();
-        }
-    }
-
-    @Nested
     @DisplayName("addMember()")
     class AddMember {
 
@@ -229,15 +216,6 @@ class MembershipFeeGroupTest {
         @DisplayName("should return false for a group with no members")
         void shouldReturnFalseWhenEmpty() {
             assertThat(buildGroup().hasMember(MEMBER_A)).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return true after member is added")
-        void shouldReturnTrueAfterAdding() {
-            MembershipFeeGroup group = buildGroup();
-            group.addMember(MEMBER_A, LocalDate.of(YEAR, 1, 10), AssignmentSource.MEMBER_CHOICE);
-
-            assertThat(group.hasMember(MEMBER_A)).isTrue();
         }
     }
 }

@@ -1,6 +1,27 @@
 @spec:membership-fees
 # Spec scenario intentionally not automated:
 # - "Editing is rejected after the first surcharge": needs a surcharge calculated for a finished event registration.
+# Not automated here, covered lower (spec scenario -> covering test):
+# - "Voting deadline must be in the future"
+#   -> FeeSelectionCampaignManagementServiceTest#shouldThrowWhenDeadlineIsToday,
+#      FeeSelectionCampaignControllerTest#shouldReturn400WhenDeadlineNotInFuture,
+#      HalFormsForm.test "shows the Czech text of a typed error at the field named by field"
+# - "Only one active campaign at a time"
+#   -> FeeSelectionCampaignManagementServiceTest#shouldThrowWhenActiveCampaignExists,
+#      MembershipFeeTypeControllerTest#shouldNotOfferPublishYearWhenCampaignActive,
+#      MembershipFeesAdminPage.test "does not render publishYear button when activeCampaign link exists"
+# - "Voting deadline applies to the whole campaign"
+#   -> FeeSelectionCampaignTest#shouldCreateGroupSnapshotsForEachLevel
+# - "Administrator sets deadline to today"
+#   -> FeeSelectionCampaignTest#shouldAllowDeadlineEqualToToday
+# - "Deadline cannot be moved to the past"
+#   -> FeeSelectionCampaignTest#shouldThrowWhenDeadlineInPast,
+#      FeeSelectionCampaignControllerTest#shouldReturn400WhenDeadlineInPast,
+#      describeError.test "uses the Czech template of the known type %s"
+# - "Closed campaign deadline cannot be changed"
+#   -> FeeSelectionCampaignTest#shouldThrowWhenCampaignClosed,
+#      FeeSelectionCampaignControllerTest#shouldOfferChangeDeadlineOnlyForOpenCampaign,
+#      CampaignDetail.test "renders %s buttons according to the templates"
 Feature: Membership fee selection campaigns
   A fee selection campaign publishes a snapshot of selected catalog types for one calendar year
   and lets members choose among them until a single voting deadline. Only one campaign can be active.
@@ -17,55 +38,12 @@ Feature: Membership fee selection campaigns
       And the published type "Campaign" has a 50 % rule for races of ranking "Rank"
       And Eva can choose type "Campaign"
 
-  Rule: The voting deadline of a new campaign must be in the future
-
-    Scenario: Voting deadline must be in the future
-      Given a catalog fee type "Deadline" exists
-      And no fee selection campaign is active
-      When Jan starts a fee selection campaign offering type "Deadline" with the voting deadline today
-      Then the voting deadline field shows the message "Termín pro výběr musí být v budoucnosti."
-      And the membership fees page shows no active campaign
-
-  Rule: Only one campaign can be active at a time
-
-    Scenario: Only one active campaign at a time
-      Given an active fee selection campaign offers type "Only one"
-      When Jan opens the membership fees page
-      Then Jan is not offered to start a fee selection campaign
-
-  Rule: One voting deadline governs every type of the campaign
-
-    Scenario: Voting deadline applies to the whole campaign
-      Given a catalog fee type "Basic" exists
-      And a catalog fee type "Plus" exists
-      And no fee selection campaign is active
-      When Jan starts a fee selection campaign offering types "Basic" and "Plus" with the voting deadline in 30 days
-      Then the active campaign has the voting deadline in 30 days
-      And the active campaign offers type "Basic"
-      And the active campaign offers type "Plus"
-
   Rule: The voting deadline of an active campaign can be moved, but not into the past
 
     Scenario: Administrator extends the voting deadline
       Given an active fee selection campaign offers type "Extend" with the voting deadline in 30 days
       When Jan changes the voting deadline to 60 days from today
       Then the active campaign has the voting deadline 60 days from today
-
-    Scenario: Administrator sets deadline to today
-      Given an active fee selection campaign offers type "Today" with the voting deadline in 30 days
-      When Jan changes the voting deadline to today
-      Then the active campaign has the voting deadline today
-
-    Scenario: Deadline cannot be moved to the past
-      Given an active fee selection campaign offers type "Past" with the voting deadline in 30 days
-      When Jan changes the voting deadline to yesterday
-      Then the voting deadline field shows the message "Termín pro výběr nesmí být v minulosti."
-      And the active campaign has the voting deadline in 30 days
-
-    Scenario: Closed campaign deadline cannot be changed
-      Given a closed fee selection campaign that offered type "Closed"
-      When Jan opens the closed campaign
-      Then Jan is not offered to change the voting deadline
 
   Rule: A published type can be edited until the first surcharge is calculated
 
