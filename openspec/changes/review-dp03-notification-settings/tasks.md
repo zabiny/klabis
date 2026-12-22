@@ -29,4 +29,4 @@
 
 - [ ] 5.1 Update E2E: `notification-feed.feature` (older notifications need unread ones, type rule → category, default unread step, header links), `notification-settings.feature` ("Záporný zůstatek" → "Finance"), `steps/notifications.steps.ts` (`type=`, "Typ notifikace", `unread=true`); run the E2E suite. Verify: `npm run test:e2e` green.
 - [ ] 5.2 Manually check on http://localhost:3000 as `ZBM9500` and as guardian `EXT0001`. Verify: categories, defaults and filters match the specs.
-- [ ] 5.3 Run `openspec validate review-dp03-notification-settings --strict`. Verify: valid.
+- [x] 5.3 Run `openspec validate review-dp03-notification-settings --strict`. Verify: valid.

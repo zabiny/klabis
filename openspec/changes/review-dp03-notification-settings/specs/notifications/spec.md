@@ -237,7 +237,7 @@ The "Notifikace" page SHALL offer "Označit vše jako přečtené" while the use
 
 ### Requirement: Notification Feed Loads More Notifications
 
-The "Notifikace" page SHALL show the user's 20 newest notifications first and SHALL offer a button "Načíst další" below them that appends the next 20 older notifications to the list. The page SHALL state how many notifications are shown out of how many match the filters. The button SHALL disappear once all notifications are shown. The number of notifications shown SHALL be kept when the user reloads the page or returns to it with the browser's back button, listing the newest notifications that match the filters at that moment.
+The "Notifikace" page SHALL first show the 20 newest notifications and offer "Načíst další" to append the next 20 older ones until all are shown. It SHALL state how many are shown out of how many match the filters. The number shown SHALL be kept on reload and on return with the browser's back button, listing the newest matching notifications at that moment.
 
 #### Scenario: User loads older notifications
 
