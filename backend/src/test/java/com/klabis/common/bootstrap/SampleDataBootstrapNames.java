@@ -6,7 +6,8 @@ final class SampleDataBootstrapNames {
             "MembersDataBootstrap",
             "TrainingGroupDataBootstrap",
             "EventsDataBootstrap",
-            "MembershipFeeTypesDataBootstrap"
+            "MembershipFeeTypesDataBootstrap",
+            "FreeGroupDataBootstrap"
     };
 
     private SampleDataBootstrapNames() {
