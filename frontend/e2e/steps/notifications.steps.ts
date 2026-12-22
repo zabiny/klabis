@@ -1,7 +1,7 @@
 import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test, type ApiClient} from '../support/fixtures';
-import {chargeTo, findMemberIdByName, setBalance, splitName} from '../support/membersApi';
+import {findMemberIdByName, memberAccount, setBalance, splitName} from '../support/membersApi';
 import {expectActing, personas, type Persona} from '../support/personas';
 import type {Linked} from '../support/halApi';
 import {select} from '../support/ui';
@@ -83,9 +83,12 @@ const createNotificationsForTomas = async (admin: ApiClient, tomas: ApiClient, c
     const {firstName, lastName} = splitName(TOMAS_FULL_NAME);
     const memberPath = `/api/members/${await findMemberIdByName(admin, firstName, lastName)}`;
     const before = await totalNotifications(tomas);
+    await setBalance(admin, memberPath, 10);
+    // The account is resolved only once: resolving it for every charge makes the larger set-ups exceed the test timeout.
+    const account = await memberAccount(admin, memberPath);
     for (let created = 0; created < count; created++) {
-        await setBalance(admin, memberPath, 10);
-        await chargeTo(admin, memberPath, 20);
+        await admin.post(admin.templateTarget(account, 'charge'), {amount: 20});
+        await admin.post(admin.templateTarget(account, 'deposit'), {amount: 20});
     }
     await setBalance(admin, memberPath, 0);
     await expect.poll(() => totalNotifications(tomas), {timeout: 60_000}).toBeGreaterThanOrEqual(before + count);
