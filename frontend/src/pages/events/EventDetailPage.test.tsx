@@ -691,13 +691,13 @@ describe('EventDetailPage', () => {
             expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
         });
 
-        it('in edit mode location and date fields are named by the same labels as their detail rows', () => {
+        it('in edit mode location and date fields are inputs with the form labels', () => {
             renderPage(createMockPageData(mockEventDetailData({_templates: {updateEvent: updateEventTemplate}})));
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
-            const location = screen.getByLabelText(labels.fields.location);
-            const eventDate = screen.getByLabelText(labels.fields.eventDate);
+            const location = screen.getByLabelText(labels.eventForm.fields.location);
+            const eventDate = screen.getByLabelText(new RegExp(`^${labels.eventForm.fields.eventDate}`));
             expect(location.tagName).toBe('INPUT');
             expect(location).toHaveValue('Brno - Bystrc');
             expect(eventDate.tagName).toBe('INPUT');
@@ -768,7 +768,7 @@ describe('EventDetailPage', () => {
             ],
         });
 
-        it('5.2.2 shows Startovné row with input in edit mode when baseEntryFee field is in template', () => {
+        it('5.2.2 shows the base entry fee input in edit mode when baseEntryFee field is in template', () => {
             const data = mockEventDetailData({
                 _templates: {updateEvent: updateEventTemplateWithFee},
             });
@@ -776,7 +776,7 @@ describe('EventDetailPage', () => {
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
-            expect(screen.getByText('Startovné')).toBeInTheDocument();
+            expect(screen.getByRole('spinbutton', {name: 'Základní startovné'})).toBeInTheDocument();
         });
 
         it('5.2.4 hides static baseEntryFee display in edit mode (replaced by input)', () => {
@@ -791,7 +791,7 @@ describe('EventDetailPage', () => {
             expect(screen.queryByText('650 CZK')).not.toBeInTheDocument();
         });
 
-        it('5.2.6 does not show Startovné row in edit mode when baseEntryFee field is not in template', () => {
+        it('5.2.6 does not show the base entry fee in edit mode when baseEntryFee field is not in template', () => {
             const templateWithoutFee = mockHalFormsTemplate({
                 method: 'PUT',
                 target: '/api/events/1',
@@ -808,7 +808,7 @@ describe('EventDetailPage', () => {
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
-            expect(screen.queryByText('Startovné')).not.toBeInTheDocument();
+            expect(screen.queryByText('Základní startovné')).not.toBeInTheDocument();
         });
 
         it('selects the stored ranking by its short name in the ranking choice', () => {
@@ -1829,8 +1829,7 @@ describe('EventDetailPage', () => {
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
-            const field = screen.getByLabelText(labels.fields.memberInfo);
-            expect(field.tagName).toBe('TEXTAREA');
+            const field = screen.getByRole('textbox', {name: labels.fields.memberInfo});
             expect(field).toHaveValue('Sraz v 8:00');
         });
 
@@ -1839,7 +1838,7 @@ describe('EventDetailPage', () => {
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
-            expect(screen.getByLabelText(labels.fields.memberInfo)).toBeInTheDocument();
+            expect(screen.getByRole('textbox', {name: labels.fields.memberInfo})).toBeInTheDocument();
         });
     });
 

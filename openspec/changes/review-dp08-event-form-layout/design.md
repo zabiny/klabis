@@ -41,7 +41,7 @@ The page heading is the event name in both cases (create: "Nová akce"), with th
 
 ### D5 — ORIS markers
 
-An event is ORIS-imported when its resource has the `sync` link (present for every non-`NONE` pairing and visible to every signed-in user; `EventDto` has no `orisId`). ORIS-owned fields: name, date, organizer, location, web, ranking, base entry fee, deadlines (section marker). The marker is built on `Badge`; `DetailRow.label` accepts a `ReactNode` and the marker stays out of the input's accessible name (E2E helper `field()` matches the exact label). Categories: the section note says that the list and names come from ORIS and own fee and manual categories are not synchronised; the "pauses synchronisation" note applies to the marked fields only.
+An event is ORIS-imported when its resource has the `sync` link (present for every non-`NONE` pairing and visible to every signed-in user; `EventDto` has no `orisId`). ORIS-owned fields: name, date, organizer, location, web, ranking, base entry fee, deadlines (section marker). The marker is built on `Badge` and placed by the shared layout; it stays out of the input's accessible name (E2E helper `field()` matches the exact label). Categories: the section note says that the list and names come from ORIS and own fee and manual categories are not synchronised; the "pauses synchronisation" note applies to the marked fields only.
 
 ### D6 — Ranking as a choice from ORIS
 

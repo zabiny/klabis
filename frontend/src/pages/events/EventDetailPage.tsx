@@ -24,10 +24,9 @@ import {halResource} from '../../api/halResource.ts';
 import {toRoutePath} from '../../api/apiPath';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
-import {labels, getEnumLabel, getFieldLabel} from '../../localization';
-import {EventAccommodationCapacityFields} from '../../components/events/EventAccommodationCapacityFields.tsx';
-import {EventBusCapacityFields} from '../../components/events/EventBusCapacityFields.tsx';
-import {EventSiPolicyFields} from '../../components/events/EventSiPolicyFields.tsx';
+import {labels, getEnumLabel} from '../../localization';
+import {EventFormLayout} from '../../components/events/EventFormLayout.tsx';
+import {EventCategoryRemovalWarning} from '../../components/events/EventCategoryRemovalWarning.tsx';
 import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
@@ -220,6 +219,8 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const event = resourceData;
     const statusVariant = event.status ? (STATUS_VARIANT[event.status] ?? 'default') : 'default';
     const isCancelled = event.status === 'CANCELLED';
+    // Present for every event paired with ORIS and visible to every signed-in user.
+    const orisImported = !!resourceData._links?.sync;
 
     const transportLink = asLinkArray(resourceData._links?.transport)[0];
     const accommodationLink = asLinkArray(resourceData._links?.accommodation)[0];
@@ -250,15 +251,38 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const {isEditing, enrichedTemplate, enrichedFieldNames, startEditing, cancelEditing, postprocessPayload} =
         useInlineEditing(template, resourceData as Record<string, unknown>, {initialEditing});
 
-    const renderContent = (helpers?: FormRenderHelpers) => {
-        const showOwnRegistration = !isEditing && ownRegistrationLink !== undefined;
-        const ri = (name: string): ReactNode =>
-            isEditing && enrichedFieldNames.has(name) && helpers
-                ? helpers.renderInput(name)
-                : null;
-        const detailRow = (name: string) => (
-            <DetailRow label={getFieldLabel(name)}>{helpers?.renderInput(name)}</DetailRow>
-        );
+    const renderEditForm = (helpers: FormRenderHelpers): ReactElement => (
+        <div className="flex flex-col gap-4">
+            <div>
+                <Link to="/events" className="text-sm text-primary hover:text-primary-light">
+                    {labels.ui.backToList}
+                </Link>
+            </div>
+            <div className="flex flex-col gap-1">
+                <h1 className={`text-3xl font-bold text-text-primary ${isCancelled ? 'line-through opacity-60' : ''}`}>{event.name}</h1>
+                <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-text-secondary">
+                        {labels.eventForm.editSubtitle(event.status ? getEnumLabel('eventStatus', event.status) : '')}
+                    </p>
+                    {orisImported && <Badge variant="info" size="sm">{labels.eventForm.orisBadge}</Badge>}
+                </div>
+            </div>
+            <EventFormLayout
+                {...helpers}
+                hasField={(name) => enrichedFieldNames.has(name)}
+                orisImported={orisImported}
+                categoriesWarning={
+                    <EventCategoryRemovalWarning
+                        originalCategories={event.categories ?? []}
+                        registrations={event._embedded?.registrationDtoList ?? []}
+                    />
+                }
+            />
+        </div>
+    );
+
+    const renderContent = () => {
+        const showOwnRegistration = ownRegistrationLink !== undefined;
 
         return (
             <div className="flex flex-col gap-8">
@@ -272,15 +296,11 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-4 flex-wrap">
                             <h1 className={`text-3xl font-bold text-text-primary ${isCancelled ? 'line-through opacity-60' : ''}`}>{event.name}</h1>
-                            {!isEditing && (
-                                <Badge variant={statusVariant} size="sm">
-                                    {event.status ? getEnumLabel('eventStatus', event.status) : event.status}
-                                </Badge>
-                            )}
-                            {!isEditing && (
-                                <SyncStatusIndicator syncLink={resourceData._links?.sync} mode="icon+date"/>
-                            )}
-                            {!isEditing && event.eventTypeId && (() => {
+                            <Badge variant={statusVariant} size="sm">
+                                {event.status ? getEnumLabel('eventStatus', event.status) : event.status}
+                            </Badge>
+                            <SyncStatusIndicator syncLink={resourceData._links?.sync} mode="icon+date"/>
+                            {event.eventTypeId && (() => {
                                 const eventType = getEventTypeById(event.eventTypeId);
                                 return eventType ? <EventTypeBadge eventType={eventType}/> : null;
                             })()}
@@ -290,32 +310,30 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         )}
                     </div>
 
-                    {!isEditing && (
-                        <div className="flex flex-wrap gap-3 sm:flex-shrink-0">
-                            {hasEditTemplate && (
-                                <Button
-                                    variant="primary"
-                                    onClick={startEditing}
-                                    startIcon={<Pencil className="w-4 h-4"/>}
-                                >
-                                    {labels.templates.updateEvent}
-                                </Button>
-                            )}
-                            <HalFormButton name="publishEvent" modal={true} icon={<Globe className="w-4 h-4"/>}/>
-                            <HalFormButton name="cancelEvent" modal={true} icon={<XCircle className="w-4 h-4"/>}/>
-                            {newRegistrationLink && (
-                                <Button
-                                    variant={getActionVariant('registerForEvent')}
-                                    onClick={() => setNewRegistrationTarget(newRegistrationLink)}
-                                    startIcon={<UserPlus className="w-4 h-4"/>}
-                                >
-                                    {labels.templates.registerForEvent}
-                                </Button>
-                            )}
-                            <HalFormButton name="changeEventTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
-                            <ActionLink link={rollCallLink} label={labels.buttons.rollCall} icon={<ClipboardCheck className="w-4 h-4"/>}/>
-                        </div>
-                    )}
+                    <div className="flex flex-wrap gap-3 sm:flex-shrink-0">
+                        {hasEditTemplate && (
+                            <Button
+                                variant="primary"
+                                onClick={startEditing}
+                                startIcon={<Pencil className="w-4 h-4"/>}
+                            >
+                                {labels.templates.updateEvent}
+                            </Button>
+                        )}
+                        <HalFormButton name="publishEvent" modal={true} icon={<Globe className="w-4 h-4"/>}/>
+                        <HalFormButton name="cancelEvent" modal={true} icon={<XCircle className="w-4 h-4"/>}/>
+                        {newRegistrationLink && (
+                            <Button
+                                variant={getActionVariant('registerForEvent')}
+                                onClick={() => setNewRegistrationTarget(newRegistrationLink)}
+                                startIcon={<UserPlus className="w-4 h-4"/>}
+                            >
+                                {labels.templates.registerForEvent}
+                            </Button>
+                        )}
+                        <HalFormButton name="changeEventTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
+                        <ActionLink link={rollCallLink} label={labels.buttons.rollCall} icon={<ClipboardCheck className="w-4 h-4"/>}/>
+                    </div>
                 </div>
 
                 <hr className="border-border"/>
@@ -325,28 +343,26 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         <Card className="p-6">
                             <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.eventInfo}</h3>
                             <dl>
-                                <DetailRow label={labels.fields.eventDate}>{ri('eventDate') ?? formatDate(event.eventDate)}</DetailRow>
-                                {(isEditing || event.location) && (
-                                    <DetailRow label={labels.fields.location}>{ri('location') ?? event.location}</DetailRow>
+                                <DetailRow label={labels.fields.eventDate}>{formatDate(event.eventDate)}</DetailRow>
+                                {event.location && (
+                                    <DetailRow label={labels.fields.location}>{event.location}</DetailRow>
                                 )}
-                                {(isEditing || event.organizer) && (
-                                    <DetailRow label={labels.fields.organizer}>{ri('organizer') ?? event.organizer}</DetailRow>
+                                {event.organizer && (
+                                    <DetailRow label={labels.fields.organizer}>{event.organizer}</DetailRow>
                                 )}
-                                {(isEditing || event.websiteUrl) && (
+                                {event.websiteUrl && (
                                     <DetailRow label={labels.fields.websiteUrl}>
-                                        {ri('websiteUrl') ?? (event.websiteUrl ? (
-                                            <a
-                                                href={event.websiteUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-primary hover:text-primary-light underline"
-                                            >
-                                                {event.websiteUrl}
-                                            </a>
-                                        ) : null)}
+                                        <a
+                                            href={event.websiteUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-primary hover:text-primary-light underline"
+                                        >
+                                            {event.websiteUrl}
+                                        </a>
                                     </DetailRow>
                                 )}
-                                {!isEditing && event.ranking && (
+                                {event.ranking && (
                                     <DetailRow label={labels.fields.ranking}>
                                         <span className="inline-flex items-center gap-2">
                                             <Badge variant="default" size="sm">{event.ranking.shortName}</Badge>
@@ -354,77 +370,22 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                         </span>
                                     </DetailRow>
                                 )}
-                                {isEditing && enrichedFieldNames.has('ranking') && (
-                                    <DetailRow label={labels.fields.ranking}>
-                                        {ri('ranking')}
-                                    </DetailRow>
-                                )}
-                                {!isEditing && event.baseEntryFee && (
+                                {event.baseEntryFee && (
                                     <DetailRow label={labels.fields.baseEntryFee}>
                                         {`${event.baseEntryFee.amount} ${event.baseEntryFee.currency}`}
                                     </DetailRow>
                                 )}
-                                {isEditing && enrichedFieldNames.has('baseEntryFee') && (
-                                    <DetailRow label={labels.fields.baseEntryFee}>
-                                        {ri('baseEntryFee')}
-                                    </DetailRow>
-                                )}
-                                {isEditing && (
-                                    <DetailRow label={labels.fields.deadlines}>
-                                        {ri('deadlines')}
-                                    </DetailRow>
-                                )}
-                                {isEditing && enrichedFieldNames.has('transportMode') && (
-                                    <DetailRow label={labels.fields.transportMode}>
-                                        {ri('transportMode')}
-                                    </DetailRow>
-                                )}
-                                {isEditing && helpers && (
-                                    <EventBusCapacityFields
-                                        renderRow={detailRow}
-                                        hasField={(name) => enrichedFieldNames.has(name)}
-                                    />
-                                )}
-                                {isEditing && enrichedFieldNames.has('sharedAccommodationEnabled') && (
-                                    <DetailRow label={labels.fields.sharedAccommodationEnabled}>
-                                        {ri('sharedAccommodationEnabled')}
-                                    </DetailRow>
-                                )}
-                                {isEditing && helpers && (
-                                    <EventAccommodationCapacityFields
-                                        renderRow={detailRow}
-                                        hasField={(name) => enrichedFieldNames.has(name)}
-                                    />
-                                )}
-                                {isEditing && helpers && (
-                                    <EventSiPolicyFields
-                                        renderRow={detailRow}
-                                        hasField={(name) => enrichedFieldNames.has(name)}
-                                    />
-                                )}
-                                {(isEditing || (event.categories && event.categories.length > 0)) && (
+                                {event.categories && event.categories.length > 0 && (
                                     <DetailRow label={labels.fields.categories}>
-                                        {ri('categories') ?? (
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {event.categories?.map(category => (
-                                                    <Badge key={category.id} variant="info" size="sm">{category.name}</Badge>
-                                                ))}
-                                            </div>
-                                        )}
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {event.categories.map(category => (
+                                                <Badge key={category.id} variant="info" size="sm">{category.name}</Badge>
+                                            ))}
+                                        </div>
                                     </DetailRow>
                                 )}
-                                {isEditing && (
-                                    <DetailRow label={labels.fields.eventTypeId}>
-                                        {ri('eventTypeId')}
-                                    </DetailRow>
-                                )}
-                                {isEditing && (
-                                    <DetailRow label={labels.fields.coordinators}>
-                                        {ri('coordinators')}
-                                    </DetailRow>
-                                )}
-                                {!isEditing && tagsLink && <AssignedTagsRow tagsLink={tagsLink}/>}
-                                {!isEditing && resourceData._links?.coordinator && (
+                                {tagsLink && <AssignedTagsRow tagsLink={tagsLink}/>}
+                                {resourceData._links?.coordinator && (
                                     <DetailRow label={labels.fields.coordinators}>
                                         <div className="flex flex-col gap-1">
                                             {asLinkArray(resourceData._links.coordinator).map((link) => (
@@ -438,25 +399,14 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                             </dl>
                         </Card>
 
-                        {(isEditing ? enrichedFieldNames.has('memberInfo') : !!event.memberInfo) && (
+                        {event.memberInfo && (
                             <Card className="p-6">
                                 <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.memberInfo}</h3>
-                                {isEditing
-                                    ? <DetailRow label={labels.fields.memberInfo}>{ri('memberInfo')}</DetailRow>
-                                    : <p className="whitespace-pre-line text-text-primary">{event.memberInfo}</p>}
+                                <p className="whitespace-pre-line text-text-primary">{event.memberInfo}</p>
                             </Card>
                         )}
 
-                        {isEditing && (
-                            <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                                <Button variant="secondary" onClick={cancelEditing}>
-                                    {labels.buttons.cancel}
-                                </Button>
-                                {helpers?.renderField('submit')}
-                            </div>
-                        )}
-
-                        {!isEditing && event.deadlines && event.deadlines.length > 0 && (
+                        {event.deadlines && event.deadlines.length > 0 && (
                             <Card className="p-6">
                                 <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.deadlines}</h3>
                                 <ul className="space-y-1">
@@ -479,7 +429,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                             </Card>
                         )}
 
-                        {!isEditing && event.sharedServicesSummary && (
+                        {event.sharedServicesSummary && (
                             <Card className="p-6">
                                 <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.sharedServices}</h3>
                                 <ul className="space-y-1">
@@ -507,7 +457,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     )}
                 </div>
 
-                {!isEditing && availableTabs.length >= 2 && (
+                {availableTabs.length >= 2 && (
                     <div role="tablist" className="flex border-b border-border">
                         {availableTabs.map((tab) => (
                             <TabButton
@@ -520,7 +470,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     </div>
                 )}
 
-                {!isEditing && activeTab === 'registrations' && (
+                {activeTab === 'registrations' && (
                     <div className="flex flex-col gap-4">
                         {availableTabs.length < 2 && (
                             <h2 className="text-xl font-bold text-text-primary">{labels.sections.registrations}</h2>
@@ -540,7 +490,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     </div>
                 )}
 
-                {!isEditing && activeTab === 'transport' && transportLink && (
+                {activeTab === 'transport' && transportLink && (
                     <div className="flex flex-col gap-4">
                         <div className="flex flex-wrap gap-3">
                             <ActionLink link={transportListLink} label={labels.buttons.transportList} icon={<Bus className="w-4 h-4"/>}/>
@@ -549,7 +499,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     </div>
                 )}
 
-                {!isEditing && activeTab === 'accommodation' && accommodationLink && (
+                {activeTab === 'accommodation' && accommodationLink && (
                     <div className="flex flex-col gap-4">
                         <div className="flex flex-wrap gap-3">
                             <ActionLink link={accommodationListLink} label={labels.buttons.accommodationList} icon={<List className="w-4 h-4"/>}/>
@@ -611,7 +561,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     successMessage={labels.ui.savedSuccessfully}
                     submitButtonLabel={labels.buttons.saveChanges}
                     submitIcon={<Check className="w-4 h-4"/>}
-                    customLayout={renderContent}
+                    customLayout={renderEditForm}
                     fieldsFactory={eventFormFieldsFactory}
                 />
                 {registrationEditDialogJsx}
@@ -624,7 +574,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
 
     return (
         <>
-            {renderContent() as ReactElement}
+            {renderContent()}
             {registrationEditDialogJsx}
             {unregisterDialogJsx}
             {newRegistrationDialogJsx}

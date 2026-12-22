@@ -25,7 +25,7 @@ Wireframes: Klabis Wireframes → Event Detail Page Wireframes, section 7 (see d
 ## Impact
 
 - API: `docs/openapi/spec/events.yaml` `CreateEventRequest.baseEntryFee` (`EntryFeeRequest`); `UpdateEventRequest.ranking` becomes the short name chosen from the options endpoint (see design D6); `CreateEventConverter`, `UpdateEventRequestMapper`, a ranking options endpoint with a port and ORIS adapter in the events module; regenerated bundle and frontend types; backend tests.
-- Frontend: `EventsPage` (create), `EventDetailPage` (edit, `renderContent`), `eventFormFieldsFactory`, `EventSiPolicyFields`, `EventBusCapacityFields`, `EventAccommodationCapacityFields`, `DetailRow`, `HalFormButton` / `HalFormRequest` / `HalFormsPageLayout` / `HalFormPanel` (optional submit label), `labels.ts`, tests.
+- Frontend: `EventsPage` (create), `EventDetailPage` (edit, `renderContent`), `eventFormFieldsFactory`, `EventSiPolicyFields`, `EventBusCapacityFields`, `EventAccommodationCapacityFields`, `HalFormButton` / `HalFormRequest` / `HalFormsPageLayout` / `HalFormPanel` (optional submit label), `labels.ts`, tests.
 - Backend `membershipfees`: `OrisRankingOptionsAdapter` (short name), `MembershipFeeTypesDataBootstrap`, a migration only if deployed rules need it (D7).
 - E2E: `events.steps.ts` (create, change location; submit label), `event-coordinators.steps.ts` (category templates).
 - Order: after dp04 if it lands first (both touch `EventDetailPage` and `EventsPage`); the section list is open to additions, `event-registration-pricing` adds fields to the form.

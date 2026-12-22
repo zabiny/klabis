@@ -3,6 +3,7 @@ import {labels} from '../../localization';
 import {EventAccommodationCapacityFields} from './EventAccommodationCapacityFields.tsx';
 import {EventBusCapacityFields} from './EventBusCapacityFields.tsx';
 import {EventSiPolicyFields} from './EventSiPolicyFields.tsx';
+import {OrisMarker} from './OrisMarker.tsx';
 
 export interface EventFormLayoutProps {
     /** Renders a template field with its label; also renders the "cancel" and "submit" buttons. */
@@ -12,13 +13,22 @@ export interface EventFormLayoutProps {
     hasField: (name: string) => boolean;
     /** Shown above the form, under the page heading. */
     intro?: ReactNode;
+    /** The event is imported from ORIS: the values ORIS owns are marked and explained. */
+    orisImported?: boolean;
+    /** Shown under the categories. */
+    categoriesWarning?: ReactNode;
 }
 
-const FormSection = ({title, children}: {title: string; children: ReactNode}): ReactElement => {
+const ORIS_OWNED_FIELDS = new Set(['name', 'eventDate', 'organizer', 'location', 'websiteUrl', 'ranking', 'baseEntryFee']);
+
+const FormSection = ({title, marker, children}: {title: string; marker?: ReactNode; children: ReactNode}): ReactElement => {
     const headingId = useId();
     return (
         <section aria-labelledby={headingId} className="flex flex-col gap-4">
-            <h2 id={headingId} className="text-base font-bold text-text-primary border-b border-border pb-1">{title}</h2>
+            <div className="flex items-center justify-between gap-2 border-b border-border pb-1">
+                <h2 id={headingId} className="text-base font-bold text-text-primary">{title}</h2>
+                {marker}
+            </div>
             {children}
         </section>
     );
@@ -29,8 +39,17 @@ const FieldPair = ({children}: {children: ReactNode}): ReactElement => (
 );
 
 /** Single-column layout shared by the event create and edit forms. */
-export const EventFormLayout = ({renderField, renderInput, hasField, intro}: EventFormLayoutProps): ReactElement => {
-    const field = (name: string): ReactNode => hasField(name) ? <div key={name}>{renderField(name)}</div> : null;
+export const EventFormLayout = ({
+    renderField, renderInput, hasField, intro, orisImported = false, categoriesWarning,
+}: EventFormLayoutProps): ReactElement => {
+    const field = (name: string): ReactNode => hasField(name) ? (
+        <div key={name} data-testid={`event-field-${name}`} className="relative">
+            {orisImported && ORIS_OWNED_FIELDS.has(name) && (
+                <span className="absolute right-0 top-0"><OrisMarker/></span>
+            )}
+            {renderField(name)}
+        </div>
+    ) : null;
     const hasAny = (...names: string[]) => names.some(hasField);
 
     return (
@@ -48,10 +67,16 @@ export const EventFormLayout = ({renderField, renderInput, hasField, intro}: Eve
                     </FormSection>
                 )}
                 {hasField('deadlines') && (
-                    <FormSection title={labels.sections.eventDeadlines}>{renderInput('deadlines')}</FormSection>
+                    <FormSection title={labels.sections.eventDeadlines} marker={orisImported && <OrisMarker/>}>
+                        {renderInput('deadlines')}
+                    </FormSection>
                 )}
                 {hasField('categories') && (
-                    <FormSection title={labels.sections.eventCategories}>{renderInput('categories')}</FormSection>
+                    <FormSection title={labels.sections.eventCategories}>
+                        {orisImported && <p className="text-sm text-text-secondary">{labels.eventForm.orisCategoriesNote}</p>}
+                        {renderInput('categories')}
+                        {categoriesWarning}
+                    </FormSection>
                 )}
                 {hasAny('transportMode', 'sharedAccommodationEnabled') && (
                     <FormSection title={labels.sections.eventTransportAndAccommodation}>
@@ -70,7 +95,10 @@ export const EventFormLayout = ({renderField, renderInput, hasField, intro}: Eve
                     <FormSection title={labels.sections.memberInfo}>{renderInput('memberInfo')}</FormSection>
                 )}
                 <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-border">
-                    <span className="mr-auto text-sm text-text-secondary">{labels.eventForm.requiredHint}</span>
+                    <div className="mr-auto flex flex-col gap-1 text-sm text-text-secondary">
+                        {orisImported && <p>{labels.eventForm.orisSyncNote}</p>}
+                        <span>{labels.eventForm.requiredHint}</span>
+                    </div>
                     {renderField('cancel')}
                     {renderField('submit')}
                 </div>

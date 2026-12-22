@@ -114,6 +114,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/substitutes-without-capacity': () => 'Náhradníky lze zadat jen spolu s kapacitou.',
     '/errors/voting-deadline-not-in-future': () => 'Termín pro výběr musí být v budoucnosti.',
     '/errors/voting-deadline-in-past': () => 'Termín pro výběr nesmí být v minulosti.',
+    '/errors/ranking-not-verified': () => 'Žebříček se nepodařilo ověřit',
     '/errors/duplicate-payment-rule': ({eventTypeName, rankingLabel}) =>
         eventTypeName && rankingLabel
             ? `Pravidlo pro typ akce „${eventTypeName}“ a žebříček „${rankingLabel}“ již v tomto typu členského příspěvku existuje.`
@@ -1587,6 +1588,17 @@ export const labels = {
         addCategory: 'Přidat kategorii',
         removeCategory: 'Odebrat kategorii',
         combinedTransportShort: 'Kombin.',
+        selectPlaceholder: 'Vyberte možnost',
+        editSubtitle: (status: string) => `Úprava akce · ${status}`,
+        orisBadge: 'Importováno z ORIS',
+        orisMarker: 'ORIS',
+        orisCategoriesNote: 'Seznam a názvy kategorií pochází z ORIS; vlastní startovné a ručně přidané kategorie se nesynchronizují.',
+        orisSyncNote: 'Změna pole označeného „ORIS“ pozastaví synchronizaci, dokud správce nerozhodne.',
+        removedCategoriesWarning: (count: number) => {
+            const registrations = count === 1 ? `zůstane ${count} přihláška`
+                : count < 5 ? `zůstanou ${count} přihlášky` : `zůstane ${count} přihlášek`;
+            return `Odebráním kategorie ${registrations} bez kategorie (přihlášky se zachovají).`;
+        },
     },
 } as const;
 

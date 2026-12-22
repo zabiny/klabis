@@ -1,12 +1,13 @@
 import {type ReactElement} from 'react';
 import {expandHalFormsFieldFactory, type CustomFieldFactory, type HalFormFieldFactory, type HalFormsInputProps} from '../HalNavigator2/halforms';
-import {HalFormsTextArea} from '../HalNavigator2/halforms/fields';
+import {HalFormsCollectionField, HalFormsTextArea} from '../HalNavigator2/halforms/fields';
 import {klabisCustomFieldFactory} from '../KlabisFieldsFactory.tsx';
 import {EventTypeSelectField} from './EventTypeSelectField.tsx';
 import {EventDeadlinesField} from './EventDeadlinesField.tsx';
 import {EventCategoriesField} from './EventCategoriesField.tsx';
 import {EventEntryFeeField} from './EventEntryFeeField.tsx';
 import {EventPillGroupField} from './EventPillGroupField.tsx';
+import {EventRankingField} from './EventRankingField.tsx';
 import {labels} from '../../localization';
 
 const MEMBER_INFO_MAX_LENGTH = 2000;
@@ -28,6 +29,11 @@ const EVENT_FIELDS: Record<string, (conf: HalFormsInputProps) => ReactElement> =
     baseEntryFee: (conf) => <EventEntryFeeField {...conf}/>,
     transportMode: (conf) => <EventPillGroupField {...conf}/>,
     siUsage: (conf) => <EventPillGroupField {...conf}/>,
+    ranking: (conf) => <EventRankingField {...conf}/>,
+    // The generic collection labels every member row with its form path ("coordinators.0").
+    coordinators: (conf) => <HalFormsCollectionField {...conf} fieldFactory={(type, row) => eventFieldsFactory(
+        type, {...row, renderMode: 'input', prop: {...row.prop, prompt: conf.prop.prompt}},
+    )}/>,
     memberInfo: (conf) => <HalFormsTextArea {...conf} prop={{...conf.prop, maxLength: conf.prop.maxLength ?? MEMBER_INFO_MAX_LENGTH}}/>,
 };
 
