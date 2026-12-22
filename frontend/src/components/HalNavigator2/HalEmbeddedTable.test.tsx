@@ -185,4 +185,16 @@ describe('HalEmbeddedTable', () => {
         const table = screen.getByTestId('klabis-table-with-query');
         expect(table).toHaveAttribute('data-link', '/api/events?year=2026');
     });
+
+    it('drops the self link query when the current extraParams are empty', () => {
+        mockGetResourceLink.mockReturnValue({href: '/api/events?q=old'});
+
+        render(
+            <HalEmbeddedTable extraParams={{}}>
+                {mockTableCell}
+            </HalEmbeddedTable>
+        );
+
+        expect(screen.getByTestId('klabis-table-with-query')).toHaveAttribute('data-link', '/api/events');
+    });
 });

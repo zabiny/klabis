@@ -37,9 +37,13 @@ export function FulltextSearchInput({
         [],
     );
 
+    // The parent echoing the emitted value back must not replace what the user has typed (trailing
+    // space, text shorter than minChars); only a value coming from elsewhere does.
     useEffect(() => {
+        if (value === lastEmittedRef.current) return;
+        lastEmittedRef.current = null;
+        if (debounceRef.current) clearTimeout(debounceRef.current);
         setInputValue(value);
-        if (value === '') lastEmittedRef.current = null;
     }, [value]);
 
     const handleChange = useCallback(

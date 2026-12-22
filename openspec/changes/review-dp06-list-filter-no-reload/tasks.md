@@ -5,8 +5,8 @@
 
 ## 2. Table and search field
 
-- [ ] 2.1 Write failing tests: after clearing the search or switching the event type no table request contains the old parameter or a union of values; the table does not show the empty-state message while the next rows load; typing "podzim " and pausing keeps the trailing space; deleting down to "n" keeps "n"; an external reset still clears the field (existing "external value prop sync" tests). Verify: tests fail.
-- [ ] 2.2 Implement D2 in `HalEmbeddedTable`, D3 in `useHalTableQuery`/`useHalCollection` and D4 in `FulltextSearchInput`. Verify: tests from 2.1 pass; check that `TransactionsTable` is unaffected.
+- [x] 2.1 Write failing tests: after clearing the search or switching the event type no table request contains the old parameter or a union of values; the table does not show the empty-state message while the next rows load; typing "podzim " and pausing keeps the trailing space; deleting down to "n" keeps "n"; an external reset still clears the field (existing "external value prop sync" tests). Verify: tests fail.
+- [x] 2.2 Implement D2 in `HalEmbeddedTable`, D3 in `useHalTableQuery`/`useHalCollection` and D4 in `FulltextSearchInput`. Verify: tests from 2.1 pass; check that `TransactionsTable` is unaffected.
 
 ## 3. Other pages and verification
 

@@ -24,6 +24,8 @@ Rejected: unconditional keeping (shows another page's data); stripping the query
 
 When `extraParams` are given, `HalEmbeddedTable` takes the path of the self link without its query and appends the current `extraParams`; the href no longer depends on the age of the page resource, so a removed filter parameter does not linger and a changed multi-value parameter does not turn into a union. Callers with `extraParams`: `MembersPage`, `EventsPage`, `SyncOverviewPage`; `TransactionsTable` builds its own href and is checked, not changed.
 
+The callers must therefore pass every URL parameter the list needs. `useEventsFilterState` also passes `status`, `organizer`, `deadlineWithin` and `notRegisteredBy`, which the filter bar does not manage but links into the page use (dashboard "show all deadlines"); until now they reached the table only through the self link.
+
 ### D3 — Table keeps the previous rows
 
 Same-path rule as D1, applied through a new option of `useHalCollection`, so the table shows the last rows instead of the empty-state message while a filter request is pending.
