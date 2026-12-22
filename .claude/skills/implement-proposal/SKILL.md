@@ -3,13 +3,19 @@ name: implement-proposal
 description: This skill should be used when the user runs "/implement-proposal <change>" to take a prepared OpenSpec change all the way to an open pull request — implement it in an isolated worktree through openspec-apply-change, review the whole branch with the developer:code-reviewer agent, fix and commit the findings, archive the change and open the PR.
 argument-hint: "<change-name>"
 disable-model-invocation: true
+hooks:
+    PreToolUse:
+        - matcher: "Bash|Monitor|Read|Edit|Write|NotebookEdit|Grep|Glob|mcp__jetbrains__.*"
+          hooks:
+              - type: command
+                command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/implement-proposal-guard.py"
 ---
 
 # Implement proposal
 
 Run a prepared OpenSpec change end to end: worktree → implementation → code review → fixes → archive → PR.
 
-The main session is the team leader and does not edit code. It runs here, not in a subagent, because the implementation delegates to subagents and a subagent cannot start further ones.
+The main session is the team leader: it reads and writes only `openspec/**` (a hook enforces this; in Bash it allows only `openspec`, `git`, `gh`, `prepare-worktree.sh` and simple file commands over `openspec/**`) and delegates everything else, including implementation of the tasks, to subagents. It runs here, not in a subagent, because the implementation delegates to subagents and a subagent cannot start further ones.
 
 When a step cannot finish, stop and report. To resume, run the skill again with the same change: the worktree is reused, and each step whose result already exists is skipped (all tasks checked, review-fix commit present, change archived, PR open). Give every subagent the absolute worktree path.
 
@@ -49,7 +55,7 @@ Hand the findings to a new `backend-developer` or `frontend-developer` agent per
 
 ### 6. Verify
 
-Run the tests of every part the branch touched; for the frontend also the pre-commit checks from `.claude/rules/frontend-ui.md`. Failures go back to the step 5 agent, then commit.
+Run the tests of every part the branch touched (`run_backend_tests`, `run_frontend_tests`); for the frontend also have a `frontend-developer` agent run the pre-commit checks from `.claude/rules/frontend-ui.md`. Failures go back to the step 5 agent, then commit.
 
 ### 7. Archive the change
 
