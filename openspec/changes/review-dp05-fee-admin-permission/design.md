@@ -8,7 +8,7 @@
 
 Switched to `FINANCE:MANAGE`: `createFeeType`, `editFeeType`, `deleteFeeType`, `addRule`, `editRule`, `removeRule`, `publishYear`, `changeDeadline`, `closeCampaign`, `editSnapshot`, `assignMember`, and the manager alternative of `getFeeSummary` and `getFeeHistory` (`[FINANCE_MANAGE, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE]`). All affordances and links that check `MEMBERS_MANAGE` in `membershipfees` check `FINANCE_MANAGE` instead. `MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE` stays: `chooseFeeType` and `removeChoice` are untouched.
 
-Reading another member's fee summary and history moves too. This deliberately reverses the decision of the archived change `2026-11-14-add-member-fee-history-page`, where a `FINANCE:MANAGE` holder had no access; `MemberFeeSummaryControllerTest` ("403 to a FINANCE:MANAGE holder viewing another member") is inverted: `FINANCE:MANAGE` → allowed, `MEMBERS:MANAGE` alone → forbidden. Needs the product owner's confirmation.
+Reading another member's fee summary and history moves too. This deliberately reverses the decision of the archived change `2026-11-14-add-member-fee-history-page`, where a `FINANCE:MANAGE` holder had no access; `MemberFeeSummaryControllerTest` ("403 to a FINANCE:MANAGE holder viewing another member") is inverted: `FINANCE:MANAGE` → allowed, `MEMBERS:MANAGE` alone → forbidden. Confirmed by the product owner.
 
 ### D2 — Spec: one definition instead of editing many requirements
 
