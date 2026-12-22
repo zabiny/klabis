@@ -15,7 +15,13 @@ import {Alert, Button, FilterSelect} from '../../components/UI';
 import {CheckboxField, SelectField, TextField} from '../../components/UI/forms';
 import {describeError, getFieldLabel, labels} from '../../localization';
 import {WANTS_ACCOMMODATION, wantsAccommodation, type AccommodationChoice} from '../../utils/accommodationChoice';
-import {offersCar, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
+import {
+    offersCar,
+    transportModeOffersTransport,
+    type TransportChoice,
+    WANTS_TRANSPORT,
+    wantsTransport,
+} from '../../utils/transportMode';
 import {AccommodationChoiceValue} from '../../components/events/AccommodationChoiceValue';
 import {TransportChoiceValue, TransportStatusDetail} from '../../components/events/TransportChoiceValue';
 import {asLinkArray} from '../../api/hateoas';
@@ -140,9 +146,10 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
         .find(property => property.name === 'categoryId');
     const {options: categoryOptions} = useHalFormOptions(categoryProperty?.options);
     const showCategory = categoryProperty !== undefined;
-    const showRent = offers('wantsToRentSi');
-    const showTransport = offers('transportChoice');
-    const showAccommodation = offers('accommodationChoice');
+    // The write templates always contain the service fields, so the event settings decide whether the service is offered.
+    const showRent = resource.siRentalAllowed === true && offers('wantsToRentSi');
+    const showTransport = transportModeOffersTransport(resource.transportMode) && offers('transportChoice');
+    const showAccommodation = resource.sharedAccommodationEnabled === true && offers('accommodationChoice');
     const showInternalNote = offers('internalNote');
     const showOrisNote = offers('orisNote');
 

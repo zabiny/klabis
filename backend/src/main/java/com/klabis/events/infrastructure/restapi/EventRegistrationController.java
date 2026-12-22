@@ -284,6 +284,8 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .allowedRegistrationWindow(RegistrationManagementDtoAllowedRegistrationWindow.valueOf(management.window().name()))
                 .deadlinePassed(management.deadlinePassed())
                 .transportMode(TransportMode.valueOf(management.event().getTransportOffer().mode().name()))
+                .sharedAccommodationEnabled(management.event().isSharedAccommodationEnabled())
+                .siRentalAllowed(management.event().getSiPolicy().rentalAllowed())
                 .rows(management.rows().stream()
                         .map(row -> EntityModel.of(toRowDto(row, management.event(), seating, beds)))
                         .toList())

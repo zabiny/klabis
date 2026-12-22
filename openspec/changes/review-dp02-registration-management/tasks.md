@@ -2,8 +2,8 @@
 
 ## 1. Bug: service columns on events without the service (frontend)
 
-- [ ] 1.1 Add `sharedAccommodationEnabled` and `siRentalAllowed` to the registration management resource in `docs/openapi/spec/events.yaml` and fill them in the controller; regenerate bundle and frontend types. Verify: generation succeeds; a backend test asserts both fields.
-- [ ] 1.2 Write failing frontend tests (`RegistrationManagementPage.test.tsx`): no transport column with "Bez dopravy", no accommodation column without the offer, no SI rental column when rental is not allowed (templates still contain the fields); the transport field is the tick box and offering a car is not possible. Verify: tests fail.
+- [x] 1.1 Add `sharedAccommodationEnabled` and `siRentalAllowed` to the registration management resource in `docs/openapi/spec/events.yaml` and fill them in the controller; regenerate bundle and frontend types. Verify: generation succeeds; a backend test asserts both fields.
+- [x] 1.2 Write failing frontend tests (`RegistrationManagementPage.test.tsx`): no transport column with "Bez dopravy", no accommodation column without the offer, no SI rental column when rental is not allowed (templates still contain the fields); the transport field is the tick box and offering a car is not possible. Verify: tests fail.
 - [ ] 1.3 Decide the columns from the event settings plus the template field. Verify: tests from 1.2 pass; on http://localhost:3000 an event without services shows none of the columns.
 
 ## 2. Groups filter (vertical slice API → UI)

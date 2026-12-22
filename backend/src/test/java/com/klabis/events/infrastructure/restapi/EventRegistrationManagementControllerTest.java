@@ -14,6 +14,8 @@ import com.klabis.events.application.EventManagementPort;
 import com.klabis.events.application.MemberRegistrationSanctionPort;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.SiCardNumber;
+import com.klabis.events.domain.SiPolicy;
+import com.klabis.events.domain.SiUsage;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers.TrainingGroupSummary;
@@ -166,6 +168,46 @@ class EventRegistrationManagementControllerTest {
             mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.transportMode").value("COMBINED"));
+        }
+
+        @Test
+        @DisplayName("tells whether the event offers shared accommodation and SI card rental")
+        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void tellsOfferedServices() throws Exception {
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(UUID.fromString(EVENT_ID)))
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withRegistrationDeadline(LocalDate.now().plusDays(10))
+                    .withSharedAccommodationEnabled(true)
+                    .withSiPolicy(SiPolicy.of(SiUsage.REQUIRED, true))
+                    .build();
+            event.publish();
+            when(eventManagementMock.getEvent(any(), anyBoolean())).thenReturn(event);
+            stubAllActiveMembers();
+
+            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.sharedAccommodationEnabled").value(true))
+                    .andExpect(jsonPath("$.siRentalAllowed").value(true));
+        }
+
+        @Test
+        @DisplayName("tells that the event offers neither shared accommodation nor SI card rental")
+        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
+        void tellsServicesNotOffered() throws Exception {
+            Event event = EventTestDataBuilder.anEventWithId(new EventId(UUID.fromString(EVENT_ID)))
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withRegistrationDeadline(LocalDate.now().plusDays(10))
+                    .withSharedAccommodationEnabled(false)
+                    .withSiPolicy(SiPolicy.of(SiUsage.REQUIRED, false))
+                    .build();
+            event.publish();
+            when(eventManagementMock.getEvent(any(), anyBoolean())).thenReturn(event);
+            stubAllActiveMembers();
+
+            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.sharedAccommodationEnabled").value(false))
+                    .andExpect(jsonPath("$.siRentalAllowed").value(false));
         }
 
         @Test

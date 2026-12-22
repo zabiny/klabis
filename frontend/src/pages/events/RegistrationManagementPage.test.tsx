@@ -89,6 +89,9 @@ const registeredRow = (memberId: string, lastName: string, overrides: Record<str
 const buildPage = (rows: unknown[], overrides: Record<string, unknown> = {}): HalResponse => ({
     allowedRegistrationWindow: 'REGULAR',
     deadlinePassed: false,
+    transportMode: 'CLUB_BUS',
+    sharedAccommodationEnabled: true,
+    siRentalAllowed: true,
     rows,
     _links: {self: {href: '/api/events/1/registration-management'}, event: {href: '/api/events/1'}},
     ...overrides,
@@ -296,6 +299,39 @@ describe('RegistrationManagementPage', () => {
 
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
             expect(requestsOf()[0].body).toMatchObject({transportChoice: 'WANTS_TRANSPORT'});
+        });
+
+        const allServices = [
+            {name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'},
+            {name: 'accommodationChoice', prompt: 'Ubytování', type: 'checkbox'},
+            {name: 'wantsToRentSi', prompt: 'Půjčit čip', type: 'checkbox'},
+        ];
+
+        it.each([
+            ['Doprava', 'transport mode is "Bez dopravy"', {transportMode: 'NONE'}],
+            ['Ubytování', 'shared accommodation is not offered', {sharedAccommodationEnabled: false}],
+            ['Půjčit čip', 'SI card rental is not allowed', {siRentalAllowed: false}],
+        ])('hides the %s column when %s although templates contain the field', (column, _, settings) => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, allServices)], settings));
+
+            const expected = ['Doprava', 'Ubytování', 'Půjčit čip'].filter(name => name !== column);
+            expected.forEach(name => expect(screen.getByRole('columnheader', {name})).toBeInTheDocument());
+            expect(screen.queryByRole('columnheader', {name: column})).not.toBeInTheDocument();
+        });
+
+        it('offers only the tick box in a mode with cars, not offering a car', () => {
+            renderPage(buildPage(
+                [unregisteredRow('m-1', 'Novák', {}, [
+                    ...allServices,
+                    {name: 'offeredCarSeats', prompt: 'Místa', type: 'number'},
+                ])],
+                {transportMode: 'COMBINED'},
+            ));
+            const row = rowOf('Novák');
+
+            expect(within(row).getByRole('checkbox', {name: 'Doprava'})).toBeInTheDocument();
+            expect(within(row).queryByRole('radio')).not.toBeInTheDocument();
+            expect(within(row).queryByRole('spinbutton')).not.toBeInTheDocument();
         });
     });
 

@@ -3527,6 +3527,12 @@ components:
           type: boolean
         transportMode:
           $ref: '#/components/schemas/TransportMode'
+        sharedAccommodationEnabled:
+          type: boolean
+          description: Whether the event offers shared accommodation
+        siRentalAllowed:
+          type: boolean
+          description: Whether the event allows renting an SI card
         rows:
           type: array
           x-hal-entity-items: true
