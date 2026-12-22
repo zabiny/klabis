@@ -743,9 +743,12 @@ export const labels = {
 
     bulkSync: {
         progress: 'Synchronizuji...',
+        membersCompleted: 'Synchronizace členů z ORIS byla dokončena.',
         successCount: (n: number) => `${n} úspěšně synchronizováno`,
-        failureCount: (n: number) => `${n} chyb`,
+        failureCount: (n: number) => `${n} ${n === 1 ? 'chyba' : 'chyb'}`,
         failuresHeading: 'Chyby:',
+        awaitingDecisionHeading: 'Čekají na rozhodnutí správce:',
+        stoppedByFailureHeading: 'Zastaveno po opakovaných chybách, vyžaduje ruční zásah:',
     },
 
     syncOverview: {

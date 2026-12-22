@@ -11,8 +11,8 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 
 ## 2. ORIS synchronisation dialogs
 
-- [ ] 2.1 Write failing tests: a failed bulk synchronisation shows a Czech error and a close button; a result with status `FAILED` lists the event name and reason; events waiting for a decision and stopped by failures are listed separately; one click sends one request in StrictMode. Correct the status values in the existing test data. Verify: new tests fail.
-- [ ] 2.2 Introduce `OrisSyncDialog`, start the request in the click handlers of `EventsPage` and `MembersPage`, type the result by the generated schema and remove both old modals (D5). Verify: tests from 2.1 pass, no `exhaustive-deps` suppression remains there.
+- [x] 2.1 Write failing tests: a failed bulk synchronisation shows a Czech error and a close button; a result with status `FAILED` lists the event name and reason; events waiting for a decision and stopped by failures are listed separately; one click sends one request in StrictMode. Correct the status values in the existing test data. Verify: new tests fail.
+- [x] 2.2 Introduce `OrisSyncDialog`, start the request in the click handlers of `EventsPage` and `MembersPage`, type the result by the generated schema and remove both old modals (D5). Verify: tests from 2.1 pass, no `exhaustive-deps` suppression remains there.
 
 ## 3. Tables and accessible names
 

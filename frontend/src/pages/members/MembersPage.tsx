@@ -9,7 +9,8 @@ import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialo
 import {halResource, type HalLinkAction} from "../../api/halResource";
 import {Badge, Button} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
-import {SyncMembersFromOrisModal} from "../../components/members/SyncMembersFromOrisModal.tsx";
+import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
+import {useAuthorizedMutation} from "../../hooks/useAuthorizedFetch.ts";
 import {DisplayContactText} from "./DisplayContactText.tsx";
 import {Banknote, Pencil, RefreshCw, Shield, UserCheck, UserX} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
@@ -40,11 +41,19 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const {navigateToResource, refetch} = useHalPageData();
     const [permissionsDialog, setPermissionsDialog] = useState<MemberPermissionsDialogState | null>(null);
     const [transactionDialogAccount, setTransactionDialogAccount] = useState<Link | null>(null);
-    const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+    const [isSyncDialogOpen, setIsSyncDialogOpen] = useState(false);
+    const orisSync = useAuthorizedMutation({method: 'POST'});
 
     const importFromOrisTemplate = resourceData._templates?.importFromOris;
     const importFromOrisTarget = importFromOrisTemplate?.target;
     const hasImportFromOris = !!importFromOrisTemplate;
+
+    const startOrisSync = () => {
+        setIsSyncDialogOpen(true);
+        if (importFromOrisTarget) {
+            orisSync.mutate({url: importFromOrisTarget}, {onSuccess: () => refetch()});
+        }
+    };
 
     const suspension = useMembershipSuspension();
 
@@ -196,7 +205,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                                 variant="ghost"
                                 startIcon={<RefreshCw className="w-4 h-4"/>}
                                 data-testid="form-template-button-importFromOris"
-                                onClick={() => setIsSyncModalOpen(true)}
+                                onClick={startOrisSync}
                             >
                                 {labels.templates.importFromOris}
                             </Button>
@@ -243,12 +252,15 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                 isOpen={transactionDialogAccount !== null}
                 onClose={() => setTransactionDialogAccount(null)}
             />
-            <SyncMembersFromOrisModal
-                isOpen={isSyncModalOpen}
-                onClose={() => setIsSyncModalOpen(false)}
-                targetUrl={importFromOrisTarget}
-                onSyncComplete={() => refetch()}
-            />
+            {isSyncDialogOpen && (
+                <OrisSyncDialog
+                    title={labels.dialogTitles.importFromOris}
+                    sync={orisSync}
+                    onClose={() => setIsSyncDialogOpen(false)}
+                >
+                    {() => <p className="text-text-primary">{labels.bulkSync.membersCompleted}</p>}
+                </OrisSyncDialog>
+            )}
         </div>
     );
 };

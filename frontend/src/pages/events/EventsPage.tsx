@@ -1,19 +1,21 @@
 import {type ReactElement, useState} from "react";
 import type {HalResponse, Link, ListEventsItemResource} from "../../api";
+import type {components} from "../../api/klabisApi";
 import {TableCell} from "../../components/KlabisTable";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
 import {HalEmbeddedTable} from "../../components/HalNavigator2/HalEmbeddedTable.tsx";
 import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialog.tsx";
 import {halResource} from "../../api/halResource";
 import {asLinkArray, toHref} from "../../api/hateoas.ts";
-import {useAuthorizedQuery} from "../../hooks/useAuthorizedFetch.ts";
+import {useAuthorizedMutation, useAuthorizedQuery} from "../../hooks/useAuthorizedFetch.ts";
 import {formatDate, getFutureDeadlines, getRelevantDeadlineIndex} from "../../utils/dateUtils.ts";
 import {getActionVariant} from "../../utils/actionVariants.ts";
 import {EventRegistrationDialog} from "../../components/events/EventRegistrationDialog.tsx";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
 import {getEnumLabel, labels} from "../../localization";
 import {ImportOrisEventsButton} from "../../components/events/ImportOrisEventsButton.tsx";
-import {BulkSyncOrisModal} from "../../components/events/BulkSyncOrisModal.tsx";
+import {BulkSyncResultSummary} from "../../components/events/BulkSyncResultSummary.tsx";
+import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
 import {eventFormFieldsFactory} from "../../components/events/eventFormFieldsFactory.tsx";
 import {Button, Tooltip} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
@@ -65,7 +67,8 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
     const {navigateToResource, refetch} = useHalPageData();
     const {getUser} = useAuth();
     const {getById: getEventTypeById, eventTypes} = useEventTypes();
-    const [isBulkSyncModalOpen, setIsBulkSyncModalOpen] = useState(false);
+    const [isBulkSyncDialogOpen, setIsBulkSyncDialogOpen] = useState(false);
+    const bulkSync = useAuthorizedMutation({method: 'POST'});
     const actionDialog = useTemplateDialog({size: '2xl'});
     const [registrationTarget, setRegistrationTarget] = useState<Link | null>(null);
     const {filterValue, extraParams, defaultSort, handleFilterChange} = useEventsFilterState();
@@ -85,6 +88,14 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
     // `status` is returned to everyone; `_templates.createEvent` is present exactly for EVENTS:MANAGE.
     const canManageEvents = Boolean(resourceData._templates?.createEvent);
     const showRegisteredByMeToggle = Boolean(getUser()?.memberId);
+
+    const startBulkSync = () => {
+        setIsBulkSyncDialogOpen(true);
+        const url = bulkSyncTemplate?.target;
+        if (url) {
+            bulkSync.mutate({url}, {onSuccess: () => refetch()});
+        }
+    };
 
     const renderActionsCell = ({item: event}: TableCellRenderProps<EventListData>) => {
         const actions = halResource(event);
@@ -138,7 +149,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                 <h2 className="text-xl font-bold text-text-primary">{labels.sections.eventsList}</h2>
                 <div className="flex items-center gap-2">
                     {bulkSyncTemplate && (
-                        <Button variant="secondary" onClick={() => setIsBulkSyncModalOpen(true)}>
+                        <Button variant="secondary" onClick={startBulkSync}>
                             {labels.templates.syncAllUpcomingFromOris}
                         </Button>
                     )}
@@ -250,13 +261,14 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
             </HalEmbeddedTable>
         </div>
 
-        {bulkSyncTemplate && (
-            <BulkSyncOrisModal
-                isOpen={isBulkSyncModalOpen}
-                onClose={() => setIsBulkSyncModalOpen(false)}
-                syncUrl={bulkSyncTemplate.target}
-                onSyncComplete={refetch}
-            />
+        {isBulkSyncDialogOpen && (
+            <OrisSyncDialog
+                title={labels.dialogTitles.syncAllUpcomingFromOris}
+                sync={bulkSync}
+                onClose={() => setIsBulkSyncDialogOpen(false)}
+            >
+                {(result) => <BulkSyncResultSummary result={result as components['schemas']['BulkSyncResult']}/>}
+            </OrisSyncDialog>
         )}
 
         {actionDialog.dialog}
