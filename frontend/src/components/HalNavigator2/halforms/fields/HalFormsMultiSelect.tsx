@@ -7,7 +7,7 @@ import {useHalFormOptions} from '../../../../hooks/useHalFormOptions.ts'
 import type {HalFormsInputProps} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
 import {formErrorText} from '../formErrorText.ts'
-import {ReadOnlyDisplay} from '../HalFormsForm.tsx'
+import {ReadOnlyDisplay} from '../ReadOnlyDisplay.tsx';
 import {normalizeArrayValue} from './normalizeArrayValue.ts'
 import {needsNormalization, toSubmitValue} from './multiValueSubmit.ts'
 

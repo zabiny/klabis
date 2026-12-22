@@ -5,7 +5,7 @@ import {SelectField, TextField} from '../../../UI/forms'
 import {useHalFormOptions} from '../../../../hooks/useHalFormOptions.ts'
 import type {HalFormsInputProps} from '../types.ts'
 import {labels} from '../../../../localization'
-import {ReadOnlyDisplay} from '../HalFormsForm.tsx'
+import {ReadOnlyDisplay} from '../ReadOnlyDisplay.tsx';
 import {ClearSelectionButton} from './ClearSelectionButton.tsx'
 import {fieldLabel} from './fieldLabel.ts'
 import {matchesNameSearch} from '../../../../utils/nameSearch.ts'
