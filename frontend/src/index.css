@@ -189,7 +189,7 @@
 
     /* Body text - Plus Jakarta Sans */
     p {
-        @apply text-base text-[var(--color-text-secondary)] dark:text-[var(--color-text-secondary)];
+        @apply text-base text-[var(--color-text-secondary)];
         line-height: 1.7;
         max-width: 75ch;
     }

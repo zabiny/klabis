@@ -8,6 +8,9 @@ window.ResizeObserver = vi.fn().mockImplementation(() => ({
     disconnect: vi.fn(),
 }))
 
+// jsdom does not implement scrollIntoView
+Element.prototype.scrollIntoView = vi.fn();
+
 // Global matchMedia mock (defaults to desktop)
 Object.defineProperty(window, 'matchMedia', {
     writable: true,

@@ -27,30 +27,31 @@ export interface ErrorDisplayProps {
     subtitle?: string
     /** CSS class name for additional styling */
     className?: string
-    /** Prompts of the form's template properties by name; errors bound to these are shown at their fields, not here */
+    /** Prompts of the form's template properties by name; errors bound to these are introduced by the prompt */
     fieldPrompts?: Record<string, string>
 }
 
 interface FormErrorContent {
     message?: string
     errors: string[]
-    unmatchedFieldErrors: Array<{key: string, text: string}>
+    fieldErrors: Array<{key: string, text: string}>
     hasFieldErrors: boolean
 }
 
 function describeFormError(error: ApiError, fieldPrompts: Record<string, string>): FormErrorContent {
-    const isFormField = (key: string) => Object.hasOwn(fieldPrompts, key.split('.')[0])
-    const isBoundToField = error.field !== undefined && isFormField(error.field)
+    const withPrompt = (key: string, text: string) => {
+        const name = key.split('.')[0]
+        return Object.hasOwn(fieldPrompts, name) ? `${fieldPrompts[name]}: ${text}` : text
+    }
     const hasFieldErrors = Object.keys(error.fieldErrors).length > 0
     const detailsShown = hasFieldErrors || error.errors.length > 0
     const hidesGenericMessage = error.type === VALIDATION_FAILED && detailsShown
-    const unmatchedFieldErrors = Object.entries(error.fieldErrors)
-        .filter(([key]) => !isFormField(key))
-        .map(([key, text]) => ({key, text}))
+    const description = describeError(error)
     return {
-        message: isBoundToField || hidesGenericMessage ? undefined : describeError(error),
+        message: hidesGenericMessage ? undefined
+            : error.field === undefined ? description : withPrompt(error.field, description),
         errors: error.errors,
-        unmatchedFieldErrors,
+        fieldErrors: Object.entries(error.fieldErrors).map(([key, text]) => ({key, text: withPrompt(key, text)})),
         hasFieldErrors,
     }
 }
@@ -105,7 +106,7 @@ export function ErrorDisplay({
     const heading = !errorMessage && content?.hasFieldErrors ? labels.errors.formValidationErrors : undefined
     const hasContent = Boolean(
         title || errorMessage || heading || subtitle || onRetry || onCancel
-        || content?.errors.length || content?.unmatchedFieldErrors.length
+        || content?.errors.length || content?.fieldErrors.length
     )
 
     if (!hasContent) {
@@ -126,12 +127,12 @@ export function ErrorDisplay({
                     </p>
                 )}
 
-                {content && (content.errors.length > 0 || content.unmatchedFieldErrors.length > 0) && (
+                {content && (content.errors.length > 0 || content.fieldErrors.length > 0) && (
                     <ul className={errorStyles.listItem}>
                         {content.errors.map((text, index) => (
                             <li key={`error-${index}`}>{text}</li>
                         ))}
-                        {content.unmatchedFieldErrors.map(({key, text}) => (
+                        {content.fieldErrors.map(({key, text}) => (
                             <li key={key}>{text}</li>
                         ))}
                     </ul>

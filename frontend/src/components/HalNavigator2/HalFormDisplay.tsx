@@ -1,8 +1,9 @@
-import {type ReactElement, type ReactNode, useContext, useMemo} from 'react';
+import {type ReactElement, type ReactNode, useContext, useEffect, useMemo, useRef} from 'react';
 import type * as Yup from 'yup';
 import type {HalFormsTemplate} from '../../api';
 import {ErrorDisplay, Spinner} from '../UI';
 import {type HalFormFieldFactory, HalFormsForm, type RenderFormCallback} from './halforms';
+import {fieldLabel} from './halforms/fields/fieldLabel.ts';
 import {selfHref} from '../../api/hateoas.ts';
 import {UI_MESSAGES} from '../../constants/messages.ts';
 import {klabisFieldsFactory} from '../KlabisFieldsFactory.tsx';
@@ -102,8 +103,14 @@ export const HalFormDisplay = ({
         method: template.method || 'POST',
     });
 
+    // The buttons can be at the very bottom of the screen, with the error under them out of sight
+    const submitErrorRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (rawError) submitErrorRef.current?.scrollIntoView({block: 'nearest'});
+    }, [rawError]);
+
     const fieldPrompts = useMemo(
-        () => Object.fromEntries(template.properties.map(p => [p.name, p.prompt ?? p.name])),
+        () => Object.fromEntries(template.properties.map(p => [p.name, fieldLabel(p)])),
         [template]
     );
 
@@ -161,13 +168,6 @@ export const HalFormDisplay = ({
                 />
             )}
 
-            {rawError && (
-                <ErrorDisplay
-                    error={rawError}
-                    fieldPrompts={fieldPrompts}
-                />
-            )}
-
             {!isLoadingTargetData && !targetFetchError && formData && (
                 <HalFormsForm
                     data={formData}
@@ -186,6 +186,15 @@ export const HalFormDisplay = ({
                             : {children: customLayout as ReactNode})
                         : {})}
                 />
+            )}
+
+            {rawError && (
+                <div ref={submitErrorRef} className="mt-4 scroll-mb-24">
+                    <ErrorDisplay
+                        error={rawError}
+                        fieldPrompts={fieldPrompts}
+                    />
+                </div>
             )}
         </div>
     );

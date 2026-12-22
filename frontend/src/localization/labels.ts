@@ -1616,6 +1616,8 @@ export function getFieldLabel(fieldName: string, formOverrides?: Record<string, 
 }
 
 const templateFieldPrompts: Record<string, Record<string, string>> = {
+    createEvent: labels.eventForm.fields,
+    updateEvent: labels.eventForm.fields,
     suspendMember: {reason: 'Důvod', note: 'Poznámka'},
     rejectInvitation: {reason: 'Důvod odmítnutí (volitelné)'},
     excuseRegistration: {reason: 'Důvod omluvy'},
