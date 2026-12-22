@@ -4,7 +4,7 @@ import {Button, FilterCheckbox, Modal, Spinner} from '../../components/UI';
 import {useNow} from '../../hooks/useNow.ts';
 import {embeddedItems} from '../../hooks/useHalCollection.ts';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
-import {toHref} from '../../api/hateoas.ts';
+import {parseHalHref, serializeHalHref, toHref} from '../../api/hateoas.ts';
 import {toRoutePath} from '../../api/apiPath';
 import type {HalResourceLinks, HalResponse} from '../../api';
 import {labels} from '../../localization';
@@ -120,13 +120,14 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
 
     const goToMonth = (link: HalResourceLinks | undefined) => {
         if (!link) return;
-        // The link may stem from the data shown before the latest toggle, so the URL flags win.
-        const url = new URL(toRoutePath(toHref(link)), 'https://placeholder');
+        // The link may stem from the data shown before the latest toggle, so the URL alone decides the flags.
+        const url = parseHalHref(toRoutePath(toHref(link)));
         SECTIONS.forEach(({param}) => {
             const flag = searchParams.get(param);
-            if (flag !== null) url.searchParams.set(param, flag);
+            if (flag === null) url.searchParams.delete(param);
+            else url.searchParams.set(param, flag);
         });
-        navigate(`${url.pathname}${url.search}`);
+        navigate(serializeHalHref(url));
     };
 
     const handlePrevMonth = () => goToMonth(resourceData._links?.prev);

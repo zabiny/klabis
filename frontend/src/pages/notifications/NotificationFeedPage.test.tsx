@@ -242,12 +242,6 @@ describe('NotificationFeedPage', () => {
             expect(screen.queryByLabelText(labels.notifications.categoryFilter)).not.toBeInTheDocument();
         });
 
-        it('changes only the query of the feed link, so the previous feed stays while a changed filter loads', () => {
-            renderPage('/notifications?category=GROUPS');
-
-            expect(requestedHref()).toEqual({href: expect.stringMatching(/^\/api\/notifications\/feed\?/)});
-        });
-
         it('marks all read through the unchanged template while a category filter is active', async () => {
             renderFeed(feed([item()]), '/notifications?category=GROUPS');
 

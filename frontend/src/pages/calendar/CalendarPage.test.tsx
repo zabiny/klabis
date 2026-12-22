@@ -485,6 +485,25 @@ describe('CalendarPage Component', () => {
             expect(params.get('myGroups')).toBe('false');
             expect(params.get('startDate')).toBe('2025-07-01');
         });
+
+        it('drops a flag from a stale month link when the URL carries none', async () => {
+            const data = {
+                ...mockCalendarData(),
+                _links: {
+                    self: {href: '/api/calendar-items?startDate=2025-06-01&endDate=2025-06-30&myGroups=false'},
+                    next: {href: '/api/calendar-items?startDate=2025-07-01&endDate=2025-07-31&myGroups=false'},
+                },
+            };
+            mockUseHalPageData.mockReturnValue(createMockContext(data));
+            const user = userEvent.setup();
+
+            renderWithRouter(<CalendarPage/>, '/calendar');
+            await user.click(screen.getByRole('button', {name: /následující měsíc/i}));
+
+            const params = new URL(mockNavigate.mock.calls[0][0], 'https://placeholder').searchParams;
+            expect(params.has('myGroups')).toBe(false);
+            expect(params.get('startDate')).toBe('2025-07-01');
+        });
     });
 
     describe('Calendar feed dialog', () => {
