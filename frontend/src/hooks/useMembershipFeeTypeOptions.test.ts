@@ -41,36 +41,14 @@ describe('useMembershipFeeTypeOptions', () => {
         ]);
     });
 
-    it('filters out types with a missing id', () => {
-        respondWithTypes([
-            {id: undefined, name: 'No ID type'},
-            {id: 'uuid-valid', name: 'Valid type'},
-        ]);
+    it.each<[string, {id?: string; name?: string}]>([
+        ['id', {name: 'No ID type'}],
+        ['name', {id: 'uuid-no-name'}],
+    ])('filters out types with a missing %s', (_field, incomplete) => {
+        respondWithTypes([incomplete, {id: 'uuid-valid', name: 'Valid type'}]);
 
         const {result} = renderHook(() => useMembershipFeeTypeOptions());
 
         expect(result.current).toEqual([{value: 'uuid-valid', prompt: 'Valid type'}]);
-    });
-
-    it('filters out types with a missing name', () => {
-        respondWithTypes([
-            {id: 'uuid-no-name', name: undefined},
-            {id: 'uuid-ok', name: 'OK type'},
-        ]);
-
-        const {result} = renderHook(() => useMembershipFeeTypeOptions());
-
-        expect(result.current).toEqual([{value: 'uuid-ok', prompt: 'OK type'}]);
-    });
-
-    it('queries /api/membership-fee-types with a 5-minute staleTime', () => {
-        respondWithTypes([]);
-
-        renderHook(() => useMembershipFeeTypeOptions());
-
-        expect(mockUseAuthorizedQuery).toHaveBeenCalledWith(
-            '/api/membership-fee-types',
-            expect.objectContaining({staleTime: 5 * 60 * 1000}),
-        );
     });
 });

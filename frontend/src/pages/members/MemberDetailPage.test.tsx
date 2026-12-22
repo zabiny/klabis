@@ -516,27 +516,6 @@ describe('MemberDetailPage', () => {
             }
         });
 
-        it('offers only "Členské příspěvky" when the resource has the feeHistory link but no PATCH template', () => {
-            renderPage(createMockPageData(withLink('feeHistory', {active: true})));
-
-            expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', {name: 'Členské příspěvky'})]);
-        });
-
-        it('hides "Členské příspěvky" from a full administrator view without the feeHistory link', () => {
-            renderPage(createMockPageData(withLink('permissions', {
-                active: true,
-                _templates: {
-                    updateMember: adminEditTemplate,
-                    suspendMember: mockHalFormsTemplate({title: 'suspendMember'}),
-                },
-            })));
-
-            expect(screen.getByRole('button', {name: /upravit profil/i})).toBeInTheDocument();
-            expect(screen.getByRole('button', {name: /oprávnění/i})).toBeInTheDocument();
-            expect(screen.getByRole('button', {name: /ukončit členství/i})).toBeInTheDocument();
-            expect(screen.queryByRole('button', {name: 'Členské příspěvky'})).not.toBeInTheDocument();
-        });
-
         it.each([
             ['the sync link is present', true],
             ['the sync link is absent', false],

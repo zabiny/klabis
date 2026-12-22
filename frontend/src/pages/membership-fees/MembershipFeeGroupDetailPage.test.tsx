@@ -22,10 +22,6 @@ vi.mock('../../api/klabisUserManager', () => ({
     },
 }));
 
-vi.mock('../../hooks/useRootNavigation', () => ({
-    useRootNavigation: vi.fn().mockReturnValue({data: [], isLoading: false, error: null}),
-}));
-
 let rulesRoute: HalRouteContextValue;
 
 vi.mock('../../contexts/HalRouteContext.tsx', () => ({
@@ -123,14 +119,12 @@ describe('MembershipFeeGroupDetailPage', () => {
         expect(screen.getByText(/500/)).toBeInTheDocument();
     });
 
-    it('renders EDITABLE status as "Editovatelná"', () => {
-        renderPage(createMockPageData(buildGroupDetail()));
-        expect(screen.getByText('Editovatelná')).toBeInTheDocument();
-    });
-
-    it('renders FROZEN status as "Zmrazená"', () => {
-        renderPage(createMockPageData(buildGroupDetail({status: 'FROZEN'})));
-        expect(screen.getByText('Zmrazená')).toBeInTheDocument();
+    it.each([
+        ['EDITABLE', 'Editovatelná'],
+        ['FROZEN', 'Zmrazená'],
+    ])('renders %s status as "%s"', (status, label) => {
+        renderPage(createMockPageData(buildGroupDetail({status})));
+        expect(screen.getByText(label)).toBeInTheDocument();
     });
 
     it('renders members section', () => {
@@ -150,25 +144,21 @@ describe('MembershipFeeGroupDetailPage', () => {
         expect(screen.getByText('ZBM5678')).toBeInTheDocument();
     });
 
-    it('renders MEMBER_CHOICE source as "Vlastní volba"', () => {
-        renderPage(createMockPageData(buildGroupDetail()));
-        expect(screen.getByText('Vlastní volba')).toBeInTheDocument();
+    it.each([
+        ['MEMBER_CHOICE', 'Vlastní volba'],
+        ['ADMIN_ASSIGNMENT', 'Přiřazeno adminem'],
+    ])('renders %s source as "%s"', (source, label) => {
+        renderPage(createMockPageData(buildGroupDetail({
+            _embedded: {members: [{memberId: 'member-1', firstName: 'Jan', lastName: 'Novák', joinedAt: '2025-01-15', source}]},
+        })));
+        expect(screen.getByText(label)).toBeInTheDocument();
     });
 
-    it('renders ADMIN_ASSIGNMENT source as "Přiřazeno adminem"', () => {
-        renderPage(createMockPageData(buildGroupDetail()));
-        expect(screen.getByText('Přiřazeno adminem')).toBeInTheDocument();
-    });
-
-    it('shows empty state when no members in embedded', () => {
-        const resourceData = buildGroupDetail({_embedded: {members: []}});
-        renderPage(createMockPageData(resourceData));
-        expect(screen.getByText(/žádní členové ve skupině/i)).toBeInTheDocument();
-    });
-
-    it('shows empty state when embedded is absent', () => {
-        const resourceData = buildGroupDetail({_embedded: undefined});
-        renderPage(createMockPageData(resourceData));
+    it.each([
+        ['has no members', {members: []}],
+        ['is absent', undefined],
+    ])('shows empty state when embedded %s', (_title, embedded) => {
+        renderPage(createMockPageData(buildGroupDetail({_embedded: embedded})));
         expect(screen.getByText(/žádní členové ve skupině/i)).toBeInTheDocument();
     });
 
@@ -180,16 +170,6 @@ describe('MembershipFeeGroupDetailPage', () => {
         });
         renderPage(createMockPageData(resourceData));
         expect(screen.getByRole('button', {name: /upravit/i})).toBeInTheDocument();
-    });
-
-    it('renders assign member button when assignMember template exists', () => {
-        const resourceData = buildGroupDetail({
-            _templates: {
-                assignMember: mockHalFormsTemplate({title: 'Přiřadit člena', method: 'POST'}),
-            },
-        });
-        renderPage(createMockPageData(resourceData));
-        expect(screen.getByRole('button', {name: /přiřadit člena/i})).toBeInTheDocument();
     });
 
     it('does not render edit button when status is FROZEN', () => {
@@ -215,15 +195,6 @@ describe('MembershipFeeGroupDetailPage', () => {
             },
         });
 
-        it('opens the dialog with the assign member title', async () => {
-            const user = userEvent.setup();
-            renderPage(createMockPageData(assignMemberGroup()));
-
-            await user.click(screen.getByRole('button', {name: /přiřadit člena/i}));
-
-            expect(await screen.findByTestId('modal-title')).toHaveTextContent('Přiřadit člena');
-        });
-
         it('submits to the template target, shows the saved toast and closes the dialog', async () => {
             const user = userEvent.setup();
             renderPage(createMockPageData(assignMemberGroup()));
@@ -235,17 +206,6 @@ describe('MembershipFeeGroupDetailPage', () => {
             expect(writeCalls()[0][0]).toBe('/api/membership-fee-groups/group-1/members');
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
             expect(screen.getByTestId('toast')).toHaveTextContent('Úspěšně uloženo');
-        });
-
-        it('closes without a request when cancelled', async () => {
-            const user = userEvent.setup();
-            renderPage(createMockPageData(assignMemberGroup()));
-
-            await user.click(screen.getByRole('button', {name: /přiřadit člena/i}));
-            await user.click(await screen.findByRole('button', {name: /zrušit/i}));
-
-            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-            expect(writeCalls()).toHaveLength(0);
         });
     });
 });

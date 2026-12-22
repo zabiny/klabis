@@ -4,10 +4,13 @@ import {describeError} from './describeError';
 import {labels} from './labels';
 
 describe('describeError', () => {
-    it('uses the Czech template of a known type', () => {
-        const error = new ApiError(400, {type: '/errors/voting-deadline-not-in-future', params: {deadline: '2026-10-18'}});
+    it.each([
+        ['/errors/voting-deadline-not-in-future', 'Termín pro výběr musí být v budoucnosti.'],
+        ['/errors/voting-deadline-in-past', 'Termín pro výběr nesmí být v minulosti.'],
+    ])('uses the Czech template of the known type %s', (type, text) => {
+        const error = new ApiError(400, {type, params: {deadline: '2026-10-18'}});
 
-        expect(describeError(error)).toBe('Termín pro výběr musí být v budoucnosti.');
+        expect(describeError(error)).toBe(text);
     });
 
     it('passes params to the template', () => {

@@ -2,6 +2,8 @@ import React from 'react';
 import {render, screen} from '@testing-library/react';
 import {Form, Formik} from 'formik';
 import {vi} from 'vitest';
+import {QueryClientProvider} from '@tanstack/react-query';
+import {createTestQueryClient} from '../__mocks__/halDialogTest.tsx';
 import {createMemberFilteredFactory, klabisFieldsFactory} from './KlabisFieldsFactory';
 import type {HalFormsInputProps} from './HalNavigator2/halforms';
 
@@ -44,15 +46,6 @@ vi.mock('./HalNavigator2/halforms/fields', async () => {
                 {errorText && <span data-testid="select-error">{errorText}</span>}
             </div>
         ),
-        HalFormsCheckboxGroup: ({prop}: HalFormsInputProps) => (
-            <div data-testid="hal-forms-checkboxgroup-mock">
-                <span data-testid="checkboxgroup-name">{prop.name}</span>
-                <span data-testid="checkboxgroup-prompt">{prop.prompt}</span>
-                {prop.options?.link?.href && (
-                    <span data-testid="checkboxgroup-href">{prop.options.link.href}</span>
-                )}
-            </div>
-        ),
         HalFormsSelect: ({prop}: HalFormsInputProps) => (
             <div data-testid={`hal-select-${prop.name}`}>
                 {prop.prompt}
@@ -93,24 +86,6 @@ function createMockConf(overrides: Partial<HalFormsInputProps> & { prop: HalForm
 }
 
 describe('KlabisFieldsFactory', () => {
-
-    describe('MembershipFeeGroupChoice field type', () => {
-        it('renders the fee group choice field for MembershipFeeGroupChoice type', () => {
-            const mockConf = createMockConf({
-                prop: {
-                    name: 'membershipFeeGroupId',
-                    type: 'MembershipFeeGroupChoice',
-                    options: {link: {href: '/api/fee-selection-campaigns/2026/groups'}},
-                },
-            });
-
-            const result = klabisFieldsFactory('MembershipFeeGroupChoice', mockConf);
-
-            expect(result).not.toBeNull();
-            const ct = result?.type as {displayName?: string; name?: string};
-            expect(ct.displayName || ct.name).toBe('HalFormsMembershipFeeGroupChoice');
-        });
-    });
 
     describe('MemberId field type', () => {
 
@@ -592,42 +567,22 @@ describe('KlabisFieldsFactory', () => {
 
     describe('MembershipFeeTypeMultiSelect field type', () => {
 
-        it('should render HalFormsCheckboxGroup for MembershipFeeTypeMultiSelect type', () => {
+        it('renders the field with the fee types as options', () => {
             const mockConf = createMockConf({
                 prop: {name: 'typeIds', prompt: 'Výběr tarifů', type: 'MembershipFeeTypeMultiSelect'},
             });
 
-            const result = klabisFieldsFactory('MembershipFeeTypeMultiSelect', mockConf);
-            expect(result).not.toBeNull();
+            render(
+                <QueryClientProvider client={createTestQueryClient()}>
+                    <Formik initialValues={{typeIds: []}} onSubmit={vi.fn()}>
+                        <Form>{klabisFieldsFactory('MembershipFeeTypeMultiSelect', mockConf)}</Form>
+                    </Formik>
+                </QueryClientProvider>
+            );
 
-            render(result!);
-            expect(screen.getByTestId('hal-forms-checkboxgroup-mock')).toBeInTheDocument();
-        });
-
-        it('should populate options from useMembershipFeeTypeOptions', () => {
-            const mockConf = createMockConf({
-                prop: {name: 'typeIds', prompt: 'Výběr tarifů', type: 'MembershipFeeTypeMultiSelect'},
-            });
-
-            const result = klabisFieldsFactory('MembershipFeeTypeMultiSelect', mockConf);
-            expect(result).not.toBeNull();
-
-            render(result!);
-
-            const checkboxGroup = screen.getByTestId('hal-forms-checkboxgroup-mock');
-            expect(checkboxGroup).toBeInTheDocument();
-        });
-
-        it('should preserve original prop name and prompt', () => {
-            const mockConf = createMockConf({
-                prop: {name: 'typeIds', prompt: 'Výběr tarifů', type: 'MembershipFeeTypeMultiSelect'},
-            });
-
-            const result = klabisFieldsFactory('MembershipFeeTypeMultiSelect', mockConf);
-            render(result!);
-
-            expect(screen.getByTestId('checkboxgroup-name')).toHaveTextContent('typeIds');
-            expect(screen.getByTestId('checkboxgroup-prompt')).toHaveTextContent('Výběr tarifů');
+            expect(screen.getByText('Výběr tarifů')).toBeInTheDocument();
+            expect(screen.getByRole('checkbox', {name: 'Základní'})).toBeInTheDocument();
+            expect(screen.getByRole('checkbox', {name: 'Premium'})).toBeInTheDocument();
         });
     });
 

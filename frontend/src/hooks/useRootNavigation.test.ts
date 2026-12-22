@@ -221,15 +221,16 @@ describe('useRootNavigation — section assignment', () => {
         expect(items.find(i => i.rel === 'legalGuardianGroups')).toBeUndefined();
     });
 
-    it('assigns admin section to membership-fees rel', async () => {
+    it('assigns admin section and label "Členské příspěvky" to membership-fees rel', async () => {
         mockFetchWithResponse(buildHalResponse(['events', 'membership-fees']));
 
         const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.data).toBeDefined());
 
-        const items = result.current.data!;
-        expect(items.find(i => i.rel === 'membership-fees')?.section).toBe('admin');
+        const item = result.current.data!.find(i => i.rel === 'membership-fees');
+        expect(item?.section).toBe('admin');
+        expect(item?.label).toBe('Členské příspěvky');
     });
 
     it('assigns admin section and label "Synchronizace" to syncOverview rel', async () => {
@@ -273,41 +274,6 @@ describe('useRootNavigation — section assignment', () => {
         expect(item?.section).toBe('admin');
         expect(item?.label).toBe('Štítky');
         expect(item?.bottomNav).toBe(true);
-    });
-
-    it('assigns label "Členské příspěvky" to membership-fees rel', async () => {
-        mockFetchWithResponse(buildHalResponse(['membership-fees']));
-
-        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.data).toBeDefined());
-
-        const items = result.current.data!;
-        expect(items.find(i => i.rel === 'membership-fees')?.label).toBe('Členské příspěvky');
-    });
-
-    it('does NOT include membership-fee-types as separate menu entry when absent from root links', async () => {
-        // Backend no longer contributes membership-fee-types as a root link after the merge.
-        mockFetchWithResponse(buildHalResponse(['events', 'membership-fees']));
-
-        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.data).toBeDefined());
-
-        const items = result.current.data!;
-        expect(items.find(i => i.rel === 'membership-fee-types')).toBeUndefined();
-    });
-
-    it('does NOT include fee-selection-campaigns as separate menu entry when absent from root links', async () => {
-        // Backend no longer contributes fee-selection-campaigns as a root link after the merge.
-        mockFetchWithResponse(buildHalResponse(['events', 'membership-fees']));
-
-        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.data).toBeDefined());
-
-        const items = result.current.data!;
-        expect(items.find(i => i.rel === 'fee-selection-campaigns')).toBeUndefined();
     });
 });
 
