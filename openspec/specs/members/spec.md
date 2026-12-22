@@ -579,7 +579,7 @@ The member detail page SHALL use a two-column layout driven by the available PAT
 
 - **WHEN** member detail response has no PATCH template
 - **THEN** only contact section and address section are displayed
-- **AND** no action buttons are shown
+- **AND** no action buttons are shown, except "Účet" and "Členské příspěvky" for a finance manager
 
 #### Scenario: Minor views own detail without edit action
 
@@ -600,7 +600,7 @@ The member detail page SHALL use a two-column layout driven by the available PAT
 
 #### Scenario: Holder of profile editing sees edit button only
 
-- **WHEN** a user holding "Úprava údajů člena" over another member, without MEMBERS:MANAGE, views that member's detail page
+- **WHEN** a user holding "Úprava údajů člena" over another member, without MEMBERS:MANAGE and without FINANCE:MANAGE, views that member's detail page
 - **THEN** the page header shows the "Upravit profil" button
 - **AND** "Členské příspěvky", "Oprávnění" and "Ukončit členství" buttons are NOT shown
 
@@ -632,6 +632,11 @@ The member detail page SHALL use a two-column layout driven by the available PAT
 - **WHEN** the member detail response carries neither link
 - **THEN** neither group navigation button is shown
 - **AND** this rule applies uniformly to every view of the member detail page (admin view, self-profile view, any other variant)
+
+#### Scenario: Finance manager sees the membership fees button
+
+- **WHEN** a user holding FINANCE:MANAGE views the detail of an active member who is not their own profile
+- **THEN** the page header shows the "Členské příspěvky" button
 
 ### Requirement: Member Edit Form Layout
 
