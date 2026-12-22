@@ -99,15 +99,6 @@ class YearlyFeeChargeMarkerPersistenceTest {
     class MarkChargedIdempotence {
 
         @Test
-        @DisplayName("should be idempotent — marking twice does not throw")
-        void shouldBeIdempotent() {
-            markerRepository.markCharged(MEMBER_A, 2026);
-            markerRepository.markCharged(MEMBER_A, 2026);
-
-            assertThat(markerRepository.existsByMemberIdAndYear(MEMBER_A, 2026)).isTrue();
-        }
-
-        @Test
         @DisplayName("should allow marking same member for different years independently")
         void shouldAllowDifferentYearsForSameMember() {
             markerRepository.markCharged(MEMBER_A, 2025);

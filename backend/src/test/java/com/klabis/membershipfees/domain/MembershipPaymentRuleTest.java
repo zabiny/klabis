@@ -4,6 +4,9 @@ import com.klabis.finance.domain.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -21,31 +24,15 @@ class MembershipPaymentRuleTest {
     @DisplayName("Percentage rule")
     class PercentageRule {
 
-        @Test
-        @DisplayName("should create percentage rule with 0 percent")
-        void shouldCreateZeroPercent() {
-            MembershipPaymentRule rule = MembershipPaymentRule.percentage(EVENT_TYPE_A, "A", 0);
+        @ParameterizedTest(name = "{0} %")
+        @ValueSource(ints = {0, 100, 150})
+        @DisplayName("should create percentage rule, also above 100 percent (surcharge above base price)")
+        void shouldCreatePercentageRule(int percent) {
+            MembershipPaymentRule rule = MembershipPaymentRule.percentage(EVENT_TYPE_A, "A", percent);
 
             assertThat(rule.eventTypeId()).isEqualTo(EVENT_TYPE_A);
             assertThat(rule.rankingShortName()).isEqualTo("A");
-            assertThat(rule.value()).isInstanceOf(MembershipPaymentRule.RuleValue.Percentage.class);
-            assertThat(((MembershipPaymentRule.RuleValue.Percentage) rule.value()).percent()).isEqualTo(0);
-        }
-
-        @Test
-        @DisplayName("should create percentage rule with 100 percent")
-        void shouldCreateHundredPercent() {
-            MembershipPaymentRule rule = MembershipPaymentRule.percentage(EVENT_TYPE_A, "A", 100);
-
-            assertThat(((MembershipPaymentRule.RuleValue.Percentage) rule.value()).percent()).isEqualTo(100);
-        }
-
-        @Test
-        @DisplayName("should create percentage rule above 100 percent (surcharge above base price)")
-        void shouldAllowAboveHundredPercent() {
-            MembershipPaymentRule rule = MembershipPaymentRule.percentage(EVENT_TYPE_A, "A", 150);
-
-            assertThat(((MembershipPaymentRule.RuleValue.Percentage) rule.value()).percent()).isEqualTo(150);
+            assertThat(rule.value()).isEqualTo(new MembershipPaymentRule.RuleValue.Percentage(percent));
         }
 
         @Test
@@ -62,17 +49,11 @@ class MembershipPaymentRuleTest {
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
-        @Test
-        @DisplayName("should reject blank rankingShortName")
-        void shouldRejectBlankRankingShortName() {
-            assertThatThrownBy(() -> MembershipPaymentRule.percentage(EVENT_TYPE_A, "", 50))
-                    .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        @DisplayName("should reject null rankingShortName")
-        void shouldRejectNullRankingShortName() {
-            assertThatThrownBy(() -> MembershipPaymentRule.percentage(EVENT_TYPE_A, null, 50))
+        @ParameterizedTest
+        @NullAndEmptySource
+        @DisplayName("should reject blank or null rankingShortName")
+        void shouldRejectBlankOrNullRankingShortName(String rankingShortName) {
+            assertThatThrownBy(() -> MembershipPaymentRule.percentage(EVENT_TYPE_A, rankingShortName, 50))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
@@ -193,28 +174,6 @@ class MembershipPaymentRuleTest {
             assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("BONUS", 10, () -> amount))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("Unknown rule type: BONUS");
-        }
-    }
-
-    @Nested
-    @DisplayName("RuleValue sealed type")
-    class RuleValueTests {
-
-        @Test
-        @DisplayName("Percentage is a RuleValue")
-        void percentageIsRuleValue() {
-            MembershipPaymentRule.RuleValue value = new MembershipPaymentRule.RuleValue.Percentage(50);
-
-            assertThat(value).isInstanceOf(MembershipPaymentRule.RuleValue.class);
-        }
-
-        @Test
-        @DisplayName("FixedAmount is a RuleValue")
-        void fixedAmountIsRuleValue() {
-            MembershipPaymentRule.RuleValue value = new MembershipPaymentRule.RuleValue.FixedAmount(
-                    Money.ofCzk(new BigDecimal("200")));
-
-            assertThat(value).isInstanceOf(MembershipPaymentRule.RuleValue.class);
         }
     }
 }

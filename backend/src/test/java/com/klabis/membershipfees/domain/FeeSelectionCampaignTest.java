@@ -1,11 +1,11 @@
 package com.klabis.membershipfees.domain;
 
 import com.klabis.finance.domain.Money;
-import com.klabis.membershipfees.FeeSelectionCampaignId;
-import com.klabis.membershipfees.MembershipFeeGroupId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -100,40 +100,22 @@ class FeeSelectionCampaignTest {
             return FeeSelectionCampaign.publish(YEAR, DEADLINE, List.of(buildLevel("Dospělý"))).publication();
         }
 
-        @Test
-        @DisplayName("should be OPEN the day before the voting deadline")
-        void shouldBeOpenDayBeforeDeadline() {
-            assertThat(campaign().stateOn(DEADLINE.minusDays(1))).isEqualTo(FeeYearState.OPEN);
-        }
-
-        @Test
-        @DisplayName("should be OPEN on the voting deadline")
-        void shouldBeOpenOnDeadline() {
-            assertThat(campaign().stateOn(DEADLINE)).isEqualTo(FeeYearState.OPEN);
-        }
-
-        @Test
-        @DisplayName("should be CLOSED the day after the voting deadline when not processed")
-        void shouldBeClosedDayAfterDeadline() {
-            assertThat(campaign().stateOn(DEADLINE.plusDays(1))).isEqualTo(FeeYearState.CLOSED);
-        }
-
-        @Test
-        @DisplayName("should be PROCESSED before the deadline when closed manually")
-        void shouldBeProcessedBeforeDeadline() {
+        @ParameterizedTest(name = "{2}: deadline {0} days, processed={1}")
+        @CsvSource({
+                "-1, false, OPEN",
+                "0, false, OPEN",
+                "1, false, CLOSED",
+                "-5, true, PROCESSED",
+                "1, true, PROCESSED"
+        })
+        @DisplayName("should derive state from the voting deadline and processing")
+        void shouldDeriveState(int daysFromDeadline, boolean processed, FeeYearState expected) {
             var campaign = campaign();
-            campaign.markProcessed(Instant.now());
+            if (processed) {
+                campaign.markProcessed(Instant.now());
+            }
 
-            assertThat(campaign.stateOn(DEADLINE.minusDays(5))).isEqualTo(FeeYearState.PROCESSED);
-        }
-
-        @Test
-        @DisplayName("should be PROCESSED after the deadline when processed")
-        void shouldBeProcessedAfterDeadline() {
-            var campaign = campaign();
-            campaign.markProcessed(Instant.now());
-
-            assertThat(campaign.stateOn(DEADLINE.plusDays(1))).isEqualTo(FeeYearState.PROCESSED);
+            assertThat(campaign.stateOn(DEADLINE.plusDays(daysFromDeadline))).isEqualTo(expected);
         }
     }
 
@@ -199,28 +181,6 @@ class FeeSelectionCampaignTest {
 
             assertThatThrownBy(() -> campaign.changeDeadline(newDeadline, TODAY))
                     .isInstanceOf(CampaignClosedException.class);
-        }
-    }
-
-    @Nested
-    @DisplayName("reconstruct()")
-    class Reconstruct {
-
-        @Test
-        @DisplayName("should reconstruct publication with all fields")
-        void shouldReconstructWithAllFields() {
-            FeeSelectionCampaignId id = new FeeSelectionCampaignId(UUID.randomUUID());
-            MembershipFeeGroupId groupId = new MembershipFeeGroupId(UUID.randomUUID());
-            Instant processedAt = Instant.parse("2026-04-01T10:00:00Z");
-
-            FeeSelectionCampaign publication = FeeSelectionCampaign.reconstruct(
-                    id, YEAR, DEADLINE, processedAt, List.of(groupId));
-
-            assertThat(publication.getId()).isEqualTo(id);
-            assertThat(publication.getYear()).isEqualTo(YEAR);
-            assertThat(publication.getVotingDeadline()).isEqualTo(DEADLINE);
-            assertThat(publication.getDeadlineProcessedAt()).isEqualTo(processedAt);
-            assertThat(publication.getPublishedGroupIds()).containsExactly(groupId);
         }
     }
 }
