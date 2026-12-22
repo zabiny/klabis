@@ -126,6 +126,7 @@ describe('getFieldLabel()', () => {
     it('returns label from central mapping when field name matches', () => {
         expect(getFieldLabel('firstName')).toBe('Jméno');
         expect(getFieldLabel('eventDate')).toBe('Datum konání');
+        expect(getFieldLabel('yearlyFee')).toBe('Roční poplatek');
     });
 
     it('falls back to raw field name when no mapping exists', () => {

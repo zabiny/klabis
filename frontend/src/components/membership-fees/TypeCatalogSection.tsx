@@ -6,6 +6,7 @@ import {HalFormButton} from '../HalNavigator2/HalFormButton.tsx';
 import {TableCell} from '../KlabisTable';
 import type {components} from '../../api/klabisApi';
 import {labels} from '../../localization';
+import {formatMoney} from '../../utils/money.ts';
 
 type FeeTypeSummary = components['schemas']['EntityModelMembershipFeeTypeSummaryResponse'];
 
@@ -42,8 +43,12 @@ export const TypeCatalogSection = (): ReactElement => {
                     >
                         {labels.fields.name}
                     </TableCell>
-                    <TableCell sortable column="yearlyFeeAmount">
-                        {labels.fields.yearlyFeeAmount}
+                    <TableCell<FeeTypeSummary>
+                        sortable
+                        column="yearlyFee"
+                        dataRender={({item}) => <span className="whitespace-nowrap">{formatMoney(item.yearlyFee)}</span>}
+                    >
+                        {labels.fields.yearlyFee}
                     </TableCell>
                     <TableCell
                         column="_links"

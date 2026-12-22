@@ -7,6 +7,7 @@ import {halResource} from '../../api/halResource';
 import type {GetFeeGroupResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {getEnumLabel, labels} from '../../localization';
+import {formatMoney} from '../../utils/money.ts';
 import {ChevronRight, Pencil, UserPlus, Users} from 'lucide-react';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
@@ -132,13 +133,13 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div>
                             <label className="block text-xs font-bold mb-1" style={{color: 'var(--color-text-secondary)'}}>
-                                {labels.fields.yearlyFeeAmount}
+                                {labels.fields.yearlyFee}
                             </label>
                             <div
                                 className="h-[38px] flex items-center px-3 rounded-md text-sm border"
                                 style={{borderColor: 'var(--color-border-subtle)', color: 'var(--color-text-primary)'}}
                             >
-                                {resourceData.yearlyFeeAmount} {resourceData.yearlyFeeCurrency ?? labels.finance.currency}
+                                {formatMoney(resourceData.yearlyFee)}
                             </div>
                         </div>
                         <div>

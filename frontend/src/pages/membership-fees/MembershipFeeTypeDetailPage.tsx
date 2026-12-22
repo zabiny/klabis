@@ -5,6 +5,7 @@ import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialo
 import {halResource} from '../../api/halResource';
 import type {GetFeeTypeResource} from '../../api';
 import {labels} from '../../localization';
+import {formatMoney} from '../../utils/money.ts';
 import {ChevronRight, Pencil, Save, Trash2} from 'lucide-react';
 import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
 import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
@@ -50,9 +51,9 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-text-secondary mb-1">Roční poplatek (Kč)</label>
+                                <label className="block text-xs font-bold text-text-secondary mb-1">{labels.fields.yearlyFee}</label>
                                 <div className="h-[38px] flex items-center px-3 border border-border-subtle rounded-md text-sm text-text-primary">
-                                    {resourceData.yearlyFeeAmount} {resourceData.yearlyFeeCurrency ?? labels.finance.currency}
+                                    {formatMoney(resourceData.yearlyFee)}
                                 </div>
                             </div>
                         </div>

@@ -35,7 +35,7 @@ vi.mock('../../contexts/HalRouteContext.tsx', () => ({
 const buildGroupDetail = (overrides?: Partial<HalResponse>): HalResponse => ({
     id: 'group-1',
     name: 'Základní členství',
-    yearlyFeeAmount: 500,
+    yearlyFee: '1200 CZK',
     status: 'EDITABLE',
     _embedded: {
         members: [
@@ -116,7 +116,12 @@ describe('MembershipFeeGroupDetailPage', () => {
 
     it('renders annual fee snapshot', () => {
         renderPage(createMockPageData(buildGroupDetail()));
-        expect(screen.getByText(/500/)).toBeInTheDocument();
+        expect(screen.getByText('1 200 Kč')).toBeInTheDocument();
+    });
+
+    it('renders the yearly fee of the published group', () => {
+        renderPage(createMockPageData(buildGroupDetail()));
+        expect(screen.getByText('Roční poplatek').nextElementSibling).toHaveTextContent('1 200 Kč');
     });
 
     it.each([

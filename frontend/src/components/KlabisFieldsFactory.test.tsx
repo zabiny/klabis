@@ -2,10 +2,12 @@ import React from 'react';
 import {render, screen} from '@testing-library/react';
 import {Form, Formik} from 'formik';
 import {vi} from 'vitest';
+import userEvent from '@testing-library/user-event';
 import {QueryClientProvider} from '@tanstack/react-query';
 import {createTestQueryClient} from '../__mocks__/halDialogTest.tsx';
 import {createMemberFilteredFactory, klabisFieldsFactory} from './KlabisFieldsFactory';
 import type {HalFormsInputProps} from './HalNavigator2/halforms';
+import {HalFormsForm} from './HalNavigator2/halforms/HalFormsForm.tsx';
 
 vi.mock('../hooks/useEventTypes', () => ({
     useEventTypes: () => ({
@@ -515,7 +517,7 @@ describe('KlabisFieldsFactory', () => {
             const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
             expect(result).not.toBeNull();
 
-            render(result!);
+            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
 
             // subElementProps mock returns "parent.<attr>" as the field name
             expect(screen.getByTestId('hal-select-parent.eventTypeId')).toBeInTheDocument();
@@ -529,12 +531,12 @@ describe('KlabisFieldsFactory', () => {
             });
 
             const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            render(result!);
+            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
 
             expect(screen.getByTestId('hal-select-parent.ruleType')).toBeInTheDocument();
         });
 
-        it('should render rankingShortName, percent, fixedAmount, fixedCurrency as inputs', () => {
+        it('should render rankingShortName and percent as inputs and fixedAmount as a money field', () => {
             const mockSubElementProps = createMockSubElementProps();
             const mockConf = createMockConf({
                 prop: {name: 'rules.0', prompt: 'Pravidlo', type: 'PaymentRuleRequest'},
@@ -542,12 +544,11 @@ describe('KlabisFieldsFactory', () => {
             });
 
             const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            render(result!);
+            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
 
             expect(screen.getByTestId('hal-input-parent.rankingShortName')).toBeInTheDocument();
             expect(screen.getByTestId('hal-input-parent.percent')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-input-parent.fixedAmount')).toBeInTheDocument();
-            expect(screen.getByTestId('hal-input-parent.fixedCurrency')).toBeInTheDocument();
+            expect(screen.getByRole('textbox')).toHaveAttribute('name', 'parent.fixedAmount');
         });
 
         it('should populate eventTypeId select with options from event types API', () => {
@@ -558,10 +559,35 @@ describe('KlabisFieldsFactory', () => {
             });
 
             const result = klabisFieldsFactory('PaymentRuleRequest', mockConf);
-            render(result!);
+            render(<Formik initialValues={{}} onSubmit={vi.fn()}><Form>{result}</Form></Formik>);
 
             const eventTypeSelect = screen.getByTestId('hal-select-parent.eventTypeId');
             expect(eventTypeSelect).toBeInTheDocument();
+        });
+    });
+
+    describe('yearly fee', () => {
+
+        it.each([
+            ['another currency', '2 EUR', 'Příspěvky jsou v Kč.'],
+            ['zero', '0', 'Částka musí být větší než 0.'],
+            ['a text that is not an amount', 'hodně', /Neplatná částka/],
+        ])('refuses %s', async (_title, typed, message) => {
+            const user = userEvent.setup();
+            const onSubmit = vi.fn();
+            render(
+                <HalFormsForm
+                    data={{}}
+                    template={{method: 'POST', properties: [{name: 'yearlyFee', prompt: 'Roční poplatek', type: 'Money'}]}}
+                    fieldsFactory={klabisFieldsFactory}
+                    onSubmit={onSubmit}
+                />
+            );
+
+            await user.type(screen.getByRole('textbox', {name: /Roční poplatek/}), `${typed}{Enter}`);
+
+            expect(await screen.findByText(message)).toBeInTheDocument();
+            expect(onSubmit).not.toHaveBeenCalled();
         });
     });
 

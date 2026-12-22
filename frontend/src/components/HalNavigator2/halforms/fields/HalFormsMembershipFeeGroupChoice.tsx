@@ -3,6 +3,7 @@ import {useField} from 'formik'
 import {Check} from 'lucide-react'
 import {useHalCollection} from '../../../../hooks/useHalCollection.ts'
 import {describeError, labels} from '../../../../localization'
+import {formatMoney} from '../../../../utils/money.ts'
 import {Alert} from '../../../UI'
 import type {HalFormsInputProps} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
@@ -10,7 +11,7 @@ import {fieldLabel} from './fieldLabel.ts'
 interface MembershipFeeGroupOption {
     id: string;
     name: string;
-    yearlyFeeAmount?: number;
+    yearlyFee?: string;
 }
 
 interface MembershipFeeGroupRadioCardsProps {
@@ -52,9 +53,9 @@ const RadioCard = ({option, selected, onSelect}: {
             {selected && <Check className="w-3 h-3 text-white" strokeWidth={3}/>}
         </div>
         <span className="flex-1 font-bold text-sm text-text-primary">{option.name}</span>
-        {option.yearlyFeeAmount !== undefined && (
+        {option.yearlyFee !== undefined && (
             <span className="text-sm text-text-secondary">
-                {option.yearlyFeeAmount} {labels.finance.currency} / rok
+                {formatMoney(option.yearlyFee)} / rok
             </span>
         )}
     </button>

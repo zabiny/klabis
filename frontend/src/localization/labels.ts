@@ -816,8 +816,7 @@ export const labels = {
         accommodationChoice: 'Chci využít společné ubytování',
         internalNote: 'Interní poznámka',
         orisNote: 'Poznámka do ORIS',
-        yearlyFeeAmount: 'Roční poplatek',
-        yearlyFeeCurrency: 'Měna',
+        yearlyFee: 'Roční poplatek',
         typeIds: 'Typy členského příspěvku',
         votingDeadline: 'Uzávěrka hlasování',
         year: 'Rok',
@@ -830,7 +829,6 @@ export const labels = {
         percentage: 'Procento spoluúčasti (%)',
         percent: 'Procento (%)',
         fixedAmount: 'Fixní částka',
-        fixedCurrency: 'Měna fixní částky',
         source: 'Zdroj přiřazení',
     },
 
@@ -861,7 +859,6 @@ export const labels = {
         filterDateTo: 'Datum do',
         filterType: 'Typ',
         filterTypeAll: 'Vše',
-        currency: 'Kč',
         openMemberAccount: 'Účet',
         transactionDialogTitle: 'Vložit / Vybrat',
         tabDeposit: 'Připsání vkladu',
@@ -1519,6 +1516,7 @@ export const labels = {
     },
 
     memberFee: {
+        feesInCzkOnly: 'Příspěvky jsou v Kč.',
         choicePageTitle: (year: number) => `Výběr typu členského příspěvku pro rok ${year}`,
         sectionTitle: 'ČLENSKÝ PŘÍSPĚVEK',
         currentTier: 'Aktuální typ členského příspěvku',

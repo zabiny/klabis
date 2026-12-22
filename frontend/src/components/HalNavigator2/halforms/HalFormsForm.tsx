@@ -6,6 +6,7 @@ import {type HalFormFieldFactory, type HalFormsInputProps, type RenderMode, SIMP
 import {fieldLabel} from "./fields/fieldLabel.ts";
 import {halFormsFieldsFactory} from "./HalFormsFieldFactory.tsx";
 import {isMultipleProperty, sanitizeFormValues} from "./utils.ts";
+import {rootFieldName} from "./rootFieldName.ts";
 import {Alert, Button, Spinner} from "../../UI";
 import {Box} from "../../UI/layout";
 import {FieldWrapper} from "../../UI/forms";
@@ -255,7 +256,7 @@ function useApplyServerError(
     useEffect(() => {
         rejectedValues.current = [];
         if (!serverError) return;
-        const isTemplateField = (key: string) => template.properties.some(p => p.name === key.split('.')[0]);
+        const isTemplateField = (key: string) => template.properties.some(p => p.name === rootFieldName(key));
         const fieldErrors: Record<string, string> = {};
         Object.entries(serverError.fieldErrors).forEach(([key, text]) => {
             if (isTemplateField(key)) fieldErrors[key] = text;
