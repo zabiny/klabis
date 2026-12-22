@@ -1,5 +1,6 @@
-import type {ReactNode} from 'react'
+import {type ReactNode, useContext} from 'react'
 import clsx from 'clsx'
+import {FieldLabelAdornmentContext} from './fieldLabelAdornment.ts'
 
 interface FieldWrapperInternalProps {
     label?: string
@@ -27,14 +28,20 @@ export const FieldWrapper = ({
                                  className,
                                  id,
                              }: FieldWrapperInternalProps) => {
+    const adornment = useContext(FieldLabelAdornmentContext)
+
     return (
         <div className={clsx('w-full', className)}>
             {label && (
-                <label htmlFor={id}
-                       className="block text-xs font-semibold text-text-secondary mb-2 uppercase tracking-wider">
-                    {label}
-                    {required && <span className="text-error ml-1">*</span>}
-                </label>
+                <div className="flex items-center gap-2 mb-2">
+                    <label htmlFor={id}
+                           className="block text-xs font-semibold text-text-secondary uppercase tracking-wider">
+                        {label}
+                        {required && <span className="text-error ml-1">*</span>}
+                    </label>
+                    {/* The negative margin keeps the row as high as a label without an adornment. */}
+                    {adornment && <span className="-my-1 inline-flex">{adornment}</span>}
+                </div>
             )}
 
             {/* Field content */}

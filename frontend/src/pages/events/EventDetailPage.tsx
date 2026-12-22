@@ -1,4 +1,4 @@
-import {type ReactElement, type ReactNode, useState} from 'react';
+import {type ReactElement, type ReactNode, useMemo, useState} from 'react';
 import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {Badge, Button, Card, DetailRow, TabButton} from '../../components/UI';
@@ -200,6 +200,9 @@ const RegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionD
     );
 };
 
+// The update is a PATCH, so its template marks nothing required, but the event cannot be saved without these.
+const REQUIRED_EDIT_FIELDS = new Set(['name', 'eventDate', 'organizer', 'siUsage']);
+
 interface EventDetailContentProps {
     resourceData: EventDetail;
 }
@@ -251,6 +254,12 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const {isEditing, enrichedTemplate, enrichedFieldNames, startEditing, cancelEditing, postprocessPayload} =
         useInlineEditing(template, resourceData as Record<string, unknown>, {initialEditing});
 
+    const editTemplate = useMemo(() => enrichedTemplate && {
+        ...enrichedTemplate,
+        properties: enrichedTemplate.properties.map(
+            (property) => REQUIRED_EDIT_FIELDS.has(property.name) ? {...property, required: true} : property),
+    }, [enrichedTemplate]);
+
     const renderEditForm = (helpers: FormRenderHelpers): ReactElement => (
         <div className="flex flex-col gap-4">
             <div>
@@ -258,14 +267,18 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     {labels.ui.backToList}
                 </Link>
             </div>
-            <div className="flex flex-col gap-1">
-                <h1 className={`text-3xl font-bold text-text-primary ${isCancelled ? 'line-through opacity-60' : ''}`}>{event.name}</h1>
-                <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-col gap-1">
+                    <h1 className="text-3xl font-bold text-text-primary">{event.name}</h1>
                     <p className="text-sm text-text-secondary">
                         {labels.eventForm.editSubtitle(event.status ? getEnumLabel('eventStatus', event.status) : '')}
                     </p>
-                    {orisImported && <Badge variant="info" size="sm">{labels.eventForm.orisBadge}</Badge>}
                 </div>
+                {orisImported && (
+                    <Badge variant="info" size="sm" className="self-start !rounded-full border border-info !bg-info-bg">
+                        {labels.eventForm.orisBadge}
+                    </Badge>
+                )}
             </div>
             <EventFormLayout
                 {...helpers}
@@ -547,13 +560,13 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
         />
     );
 
-    if (isEditing && enrichedTemplate) {
+    if (isEditing && editTemplate) {
         // The ranking choice takes the short name, the resource carries the whole ranking.
         const formData = {...resourceData, ranking: resourceData.ranking?.shortName};
         return (
             <>
                 <HalFormDisplay
-                    template={enrichedTemplate}
+                    template={editTemplate}
                     templateName="updateEvent"
                     resourceData={formData as Record<string, unknown>}
                     onClose={cancelEditing}

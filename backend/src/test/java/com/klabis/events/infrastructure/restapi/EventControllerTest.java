@@ -595,7 +595,9 @@ class EventControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("{\"name\":\"Bad Deadlines\",\"eventDate\":\"2026-09-20\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\",\"deadlines\":[\"2026-08-15\",\"2026-08-01\"]}")
                     )
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/validation-failed"))
+                    .andExpect(jsonPath("$.fieldErrors.deadlines").value("Termíny uzávěrek musí jít po sobě"));
         }
 
         @Test

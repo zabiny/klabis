@@ -6,13 +6,14 @@ import {TextField} from '../UI/forms';
 import type {HalFormsInputProps} from '../HalNavigator2/halforms';
 import {labels} from '../../localization';
 import {CategoryPresetPickerButton} from './CategoryPresetPickerButton.tsx';
-
-const DEFAULT_CURRENCY = 'CZK';
+import {EventMoneyInput, type MoneyAmount} from './EventMoneyInput.tsx';
+import {errorsWithoutItem} from '../HalNavigator2/halforms/errorsWithoutItem.ts';
+import {formErrorText} from '../HalNavigator2/halforms/formErrorText.ts';
 
 interface CategoryRowValue {
     id?: string;
     name?: string;
-    fee?: {amount: number | string; currency: string} | null;
+    fee?: MoneyAmount | null;
 }
 
 /**
@@ -21,21 +22,24 @@ interface CategoryRowValue {
  * (matching by id) instead of deleting and recreating it, which would unlink registrations.
  */
 export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): ReactElement => {
-    const [field, , helpers] = useField<CategoryRowValue[] | string>(prop.name);
-    const {errors} = useFormikContext();
+    const [field, meta, helpers] = useField<CategoryRowValue[] | string>(prop.name);
+    const {errors, setFieldError} = useFormikContext();
     const categories = Array.isArray(field.value) ? field.value : [];
 
     const update = (index: number, change: Partial<CategoryRowValue>) =>
         helpers.setValue(categories.map((category, i) => i === index ? {...category, ...change} : category));
 
-    const updateFee = (index: number, amount: string) => update(index, {
-        fee: amount === '' ? null : {amount, currency: categories[index].fee?.currency || DEFAULT_CURRENCY},
-    });
+    // Matched by id: rows move when an earlier one is removed.
+    const originalFee = (id: string | undefined) => id && Array.isArray(meta.initialValue)
+        ? meta.initialValue.find(category => category.id === id)?.fee
+        : undefined;
 
-    const rowError = (path: string): string | undefined => {
-        const error: unknown = getIn(errors, `${prop.name}.${path}`);
-        return typeof error === 'string' ? error : undefined;
+    const remove = (index: number) => {
+        helpers.setValue(categories.filter((_, i) => i !== index));
+        setFieldError(prop.name, errorsWithoutItem(errors, prop.name, index));
     };
+
+    const rowError = (path: string): string | undefined => formErrorText(getIn(errors, `${prop.name}.${path}`));
 
     return (
         <div className="flex flex-col gap-3">
@@ -57,28 +61,23 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                                     aria-label={labels.fields.categories}
                                     required
                                     disabled={prop.readOnly}
-                                    error={rowError(`${index}.name`)}
+                                    error={rowError(`${index}.name`) ?? (typeof getIn(errors, `${prop.name}.${index}`) === 'string' ? rowError(`${index}`) : undefined)}
                                     value={category.name ?? ''}
                                     onChange={(e) => update(index, {name: e.target.value})}
                                     onBlur={field.onBlur}
                                 />
                             </td>
                             <td className="pb-2 pr-2">
-                                <div className="flex items-start gap-2">
-                                    <TextField
-                                        type="number"
-                                        name={`${prop.name}.${index}.fee.amount`}
-                                        aria-label={labels.fields.categoryFee}
-                                        disabled={prop.readOnly}
-                                        error={rowError(`${index}.fee.amount`)}
-                                        value={category.fee?.amount ?? ''}
-                                        onChange={(e) => updateFee(index, e.target.value)}
-                                        onBlur={field.onBlur}
-                                    />
-                                    <span className="py-1.5 text-sm text-text-secondary">
-                                        {(category.fee?.currency ?? DEFAULT_CURRENCY) === DEFAULT_CURRENCY ? 'Kč' : category.fee?.currency}
-                                    </span>
-                                </div>
+                                <EventMoneyInput
+                                    name={`${prop.name}.${index}.fee.amount`}
+                                    ariaLabel={labels.fields.categoryFee}
+                                    disabled={prop.readOnly}
+                                    error={rowError(`${index}.fee`)}
+                                    value={category.fee}
+                                    originalValue={originalFee(category.id)}
+                                    onChange={(fee) => update(index, {fee})}
+                                    onBlur={field.onBlur}
+                                />
                             </td>
                             <td className="pb-2">
                                 {!prop.readOnly && (
@@ -87,7 +86,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                                         variant="danger-ghost"
                                         size="sm"
                                         aria-label={labels.eventForm.removeCategory}
-                                        onClick={() => helpers.setValue(categories.filter((_, i) => i !== index))}
+                                        onClick={() => remove(index)}
                                     >
                                         <X className="w-4 h-4"/>
                                     </Button>

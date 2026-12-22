@@ -25,7 +25,7 @@ export const EventPillGroupField = ({prop, errorText, renderMode = 'field'}: Hal
                 ariaLabel={label}
                 options={pills}
                 selectedValue={field.value}
-                onChange={(value) => helpers.setValue(value)}
+                onChange={(value) => helpers.setValue(value, true)}
                 disabledValues={prop.readOnly ? pills.map(p => p.value) : undefined}
                 className="flex-wrap"
             />

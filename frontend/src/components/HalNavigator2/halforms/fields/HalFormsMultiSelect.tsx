@@ -6,6 +6,7 @@ import type {SelectOption} from '../../../UI/forms'
 import {useHalFormOptions} from '../../../../hooks/useHalFormOptions.ts'
 import type {HalFormsInputProps} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
+import {formErrorText} from '../formErrorText.ts'
 import {ReadOnlyDisplay} from '../HalFormsForm.tsx'
 import {normalizeArrayValue} from './normalizeArrayValue.ts'
 import {needsNormalization, toSubmitValue} from './multiValueSubmit.ts'
@@ -21,7 +22,7 @@ import {needsNormalization, toSubmitValue} from './multiValueSubmit.ts'
  */
 export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: HalFormsInputProps): ReactElement => {
     const {options, isLoading} = useHalFormOptions(prop.options, prop)
-    const [field, , helpers] = useField<unknown>(prop.name)
+    const [field, meta, helpers] = useField<unknown>(prop.name)
     const [query, setQuery] = useState('')
     const [isOpen, setIsOpen] = useState(false)
     const [activeIndex, setActiveIndex] = useState(-1)
@@ -111,7 +112,8 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
     const label = renderMode === 'field' ? fieldLabel(prop) : undefined;
 
     return (
-        <FieldWrapper label={label} error={errorText} required={prop.required}>
+        // A list of errors belongs to single items, which have no place of their own here.
+        <FieldWrapper label={label} error={errorText ?? formErrorText(meta.error)} required={prop.required}>
             <div className="flex flex-col gap-2">
                 {selectedOptions.length > 0 && (
                     <div className="flex flex-wrap gap-1.5" data-testid={`multiselect-chips-${prop.name}`}>

@@ -8,6 +8,9 @@ import {EventCategoriesField} from './EventCategoriesField.tsx';
 import {EventEntryFeeField} from './EventEntryFeeField.tsx';
 import {EventPillGroupField} from './EventPillGroupField.tsx';
 import {EventRankingField} from './EventRankingField.tsx';
+import {EventCheckboxField} from './EventCheckboxField.tsx';
+import {FieldWrapper} from '../UI/forms';
+import {fieldLabel} from '../HalNavigator2/halforms/fields/fieldLabel.ts';
 import {labels} from '../../localization';
 
 const MEMBER_INFO_MAX_LENGTH = 2000;
@@ -30,10 +33,17 @@ const EVENT_FIELDS: Record<string, (conf: HalFormsInputProps) => ReactElement> =
     transportMode: (conf) => <EventPillGroupField {...conf}/>,
     siUsage: (conf) => <EventPillGroupField {...conf}/>,
     ranking: (conf) => <EventRankingField {...conf}/>,
-    // The generic collection labels every member row with its form path ("coordinators.0").
-    coordinators: (conf) => <HalFormsCollectionField {...conf} fieldFactory={(type, row) => eventFieldsFactory(
-        type, {...row, renderMode: 'input', prop: {...row.prop, prompt: conf.prop.prompt}},
-    )}/>,
+    // The generic collection labels every member row with its form path ("coordinators.0"), and its own heading
+    // does not look like the other labels of this form.
+    coordinators: (conf) => (
+        <FieldWrapper label={fieldLabel(conf.prop)} error={conf.errorText}>
+            <HalFormsCollectionField {...conf} renderMode="input" fieldFactory={(type, row) => eventFieldsFactory(
+                type, {...row, renderMode: 'input', prop: {...row.prop, prompt: conf.prop.prompt}},
+            )}/>
+        </FieldWrapper>
+    ),
+    sharedAccommodationEnabled: (conf) => <EventCheckboxField {...conf}/>,
+    siRentalAllowed: (conf) => <EventCheckboxField {...conf}/>,
     memberInfo: (conf) => <HalFormsTextArea {...conf} prop={{...conf.prop, maxLength: conf.prop.maxLength ?? MEMBER_INFO_MAX_LENGTH}}/>,
 };
 

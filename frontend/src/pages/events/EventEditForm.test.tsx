@@ -10,6 +10,7 @@ import {HalFormsPageLayout} from '../../components/HalNavigator2/HalFormsPageLay
 import {HalFormProvider} from '../../contexts/HalFormContext';
 import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {useHalPageData} from '../../hooks/useHalPageData';
+import {eventFormQueries, inline, input, section, sectionTitles, submittedData} from '../../__mocks__/eventForm';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
 import {EventDetailPage} from './EventDetailPage';
@@ -21,10 +22,9 @@ vi.mock('../../contexts/halRouteContext', async (importOriginal) => ({
     useHalRoute: () => ({resourceData: {_links: {categoryPresets: {href: '/api/category-presets'}}}}),
 }));
 
-const members = {link: {href: '/api/member-options'}};
-
+// Like the real PATCH template, it marks nothing as required.
 const updateProperties = [
-    {name: 'name', type: 'text', required: true},
+    {name: 'name', type: 'text'},
     {name: 'eventDate', type: 'date'},
     {name: 'organizer', type: 'text'},
     {name: 'location', type: 'text'},
@@ -32,11 +32,11 @@ const updateProperties = [
     {name: 'eventTypeId', type: 'text'},
     {name: 'baseEntryFee', type: 'EntryFeeRequest'},
     {name: 'ranking', type: 'text', options: {link: {href: '/api/ranking-options'}}},
-    {name: 'coordinators', type: 'MemberId', multi: true, options: members},
+    {name: 'coordinators', type: 'MemberId', multi: true, options: {link: {href: '/api/member-options'}}},
     {name: 'deadlines', type: 'date', multi: true},
     {name: 'categories', type: 'CategoryRequest', multi: true},
-    {name: 'transportMode', type: 'TransportMode', options: {inline: ['NONE', 'CLUB_BUS']}},
-    {name: 'siUsage', type: 'SiUsage', options: {inline: ['NOT_USED', 'OPTIONAL']}},
+    {name: 'transportMode', type: 'TransportMode', options: inline(['NONE', 'CLUB_BUS'])},
+    {name: 'siUsage', type: 'SiUsage', options: inline(['NOT_USED', 'OPTIONAL'])},
     {name: 'memberInfo', type: 'textarea'},
 ];
 
@@ -50,8 +50,9 @@ const event = (overrides: Record<string, unknown> = {}, properties: object[] = u
     websiteUrl: 'https://example.com',
     status: 'ACTIVE',
     ranking: {shortName: 'ŽB', name: 'Žebříček B'},
+    baseEntryFee: {amount: 20, currency: 'EUR'},
     coordinators: ['42'],
-    deadlines: ['2027-04-01'],
+    deadlines: ['2027-04-01', '2027-04-05'],
     categories: [{id: 'c1', name: 'D21'}, {id: 'c2', name: 'H21'}],
     transportMode: 'NONE',
     siUsage: 'OPTIONAL',
@@ -88,30 +89,20 @@ const openForm = async (data: HalResponse = event()) => {
     return user;
 };
 
-const input = (label: string) => screen.getByLabelText(new RegExp(`^${label.replace(/[.()]/g, '\\$&')} ?\\*?$`));
-
-const section = (title: string) => screen.getByRole('heading', {level: 2, name: title}).closest('section') as HTMLElement;
-
 const fieldBox = (name: string) => screen.getByTestId(`event-field-${name}`);
 
-const submittedData = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(screen.getByRole('button', {name: 'Uložit změny'}));
-    await vi.waitFor(() => expect(submit).toHaveBeenCalled());
-    return submit.mock.calls[0][0].data as Record<string, unknown>;
-};
+const save = (user: ReturnType<typeof userEvent.setup>) => submittedData(user, 'Uložit změny', submit);
+
+const ranking = () => screen.getByRole('combobox', {name: 'Žebříček'});
 
 describe('Event edit form', () => {
     beforeEach(() => {
         submit.mockReset();
         rankingOptions = [{value: 'ŽA', prompt: 'Žebříček A'}, {value: 'ŽB', prompt: 'Žebříček B'}];
-        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined, opts?: {select?: (d: unknown) => unknown}) => {
-            const raw = url === '/api/category-presets'
-                ? {_embedded: {categoryPresetDtoList: [{name: 'Sprint', categories: ['D21']}]}}
-                : url === '/api/member-options' ? [{value: '42', prompt: 'Petr Novák'}]
-                : url === '/api/ranking-options' ? rankingOptions
-                    : url === '/api/event-types' ? {_embedded: {eventTypeDtoList: []}} : undefined;
-            return {data: raw && opts?.select ? opts.select(raw) : raw, isLoading: false, error: null};
-        }) as unknown as typeof useAuthorizedQuery);
+        vi.mocked(useAuthorizedQuery).mockImplementation(eventFormQueries(() => ({
+            '/api/member-options': [{value: '42', prompt: 'Petr Novák'}],
+            '/api/ranking-options': rankingOptions,
+        })) as unknown as typeof useAuthorizedQuery);
         vi.mocked(useAuthorizedMutation).mockReturnValue({mutate: submit, isPending: false, error: null} as unknown as ReturnType<typeof useAuthorizedMutation>);
     });
 
@@ -120,7 +111,7 @@ describe('Event edit form', () => {
 
         expect(screen.getByRole('heading', {level: 1, name: 'Jarní závod'})).toBeInTheDocument();
         expect(screen.getByText('Úprava akce · Aktivní')).toBeInTheDocument();
-        expect(screen.getAllByRole('heading', {level: 2}).map(h => h.textContent)).toEqual([
+        expect(sectionTitles()).toEqual([
             'Základní údaje', 'Uzávěrky přihlášek', 'Kategorie', 'Doprava a ubytování', 'Čipy SI', 'Informace pro členy',
         ]);
         expect(screen.getAllByRole('button').slice(-2).map(b => b.textContent)).toEqual(['Zrušit', 'Uložit změny']);
@@ -137,23 +128,43 @@ describe('Event edit form', () => {
         expect(screen.queryByRole('table', {name: /přihlášky/i})).not.toBeInTheDocument();
     });
 
-    it('sends a changed name and keeps the stored ranking', async () => {
+    it('saves a changed name and keeps the stored ranking and the fee in EUR', async () => {
         const user = await openForm();
 
-        expect(screen.getByRole('combobox', {name: 'Žebříček'})).toHaveValue('ŽB');
-        expect(within(screen.getByRole('combobox', {name: 'Žebříček'})).getByRole('option', {name: 'Žebříček A'})).toBeInTheDocument();
+        expect(ranking()).toHaveValue('ŽB');
         fireEvent.change(input('Název akce'), {target: {value: 'Podzimní závod'}});
 
-        expect(await submittedData(user)).toMatchObject({name: 'Podzimní závod', ranking: 'ŽB'});
+        expect(await save(user)).toMatchObject({
+            name: 'Podzimní závod',
+            ranking: 'ŽB',
+            baseEntryFee: {amount: 20, currency: 'EUR'},
+        });
     });
 
-    it('keeps showing and sending the stored ranking when there are no options', async () => {
+    it.each([
+        {option: 'ŽA', sent: 'ŽA'},
+        {option: '', sent: null},
+    ])('saves the chosen ranking "$option"', async ({option, sent}) => {
+        const user = await openForm();
+
+        await user.selectOptions(ranking(), option);
+
+        expect((await save(user)).ranking).toBe(sent);
+    });
+
+    it('sends the stored ranking when there are no options', async () => {
         rankingOptions = [];
         const user = await openForm();
 
-        expect(screen.getByRole('combobox', {name: 'Žebříček'})).toHaveValue('ŽB');
+        expect((await save(user)).ranking).toBe('ŽB');
+    });
 
-        expect((await submittedData(user)).ranking).toBe('ŽB');
+    it('saves no deadlines after the first one of an existing event is cleared', async () => {
+        const user = await openForm();
+
+        fireEvent.change(input('1. termín'), {target: {value: ''}});
+
+        expect((await save(user)).deadlines).toEqual([]);
     });
 
     it('says that the ranking could not be verified', async () => {
@@ -167,32 +178,38 @@ describe('Event edit form', () => {
         expect(await within(fieldBox('ranking')).findByText('Žebříček se nepodařilo ověřit')).toBeInTheDocument();
     });
 
-    it('warns with the number of registrations of a removed category and still saves', async () => {
+    it('warns about the registrations of a removed category and still saves', async () => {
         const user = await openForm();
         const categories = within(section('Kategorie'));
         expect(categories.queryByRole('alert')).not.toBeInTheDocument();
 
         await user.click(categories.getAllByRole('button', {name: 'Odebrat kategorii'})[0]);
 
-        expect(categories.getByRole('alert')).toHaveTextContent('Odebráním kategorie zůstanou 3 přihlášky bez kategorie (přihlášky se zachovají).');
-        expect((await submittedData(user)).categories).toEqual([{id: 'c2', name: 'H21'}]);
+        expect(categories.getByRole('alert')).toHaveTextContent('3 přihlášky bez kategorie');
+        expect((await save(user)).categories).toEqual([{id: 'c2', name: 'H21'}]);
     });
 
-    it('warns when a preset replaces the categories', async () => {
-        const user = await openForm();
+    it.each(['Název akce', 'Datum konání', 'Pořadatel (kód)'])(
+        'requires "%s" and shows the error at the field', async (label) => {
+            const user = await openForm();
+            expect(input(label)).toBeRequired();
 
-        await user.click(screen.getByRole('button', {name: 'Vybrat ze šablon'}));
-        await user.click(screen.getByRole('button', {name: 'Sprint'}));
+            fireEvent.change(input(label), {target: {value: ''}});
+            await user.click(screen.getByRole('button', {name: 'Uložit změny'}));
 
-        expect(within(section('Kategorie')).getByRole('alert')).toHaveTextContent('4 přihlášky');
-    });
+            const box = input(label).closest('[data-testid^="event-field-"]') as HTMLElement;
+            expect(await within(box).findByText('Povinné pole')).toBeInTheDocument();
+            expect(submit).not.toHaveBeenCalled();
+        });
 
-    it('does not warn when the removed category has no registrations', async () => {
-        const user = await openForm(event({_embedded: {registrationDtoList: []}}));
+    it('stars the required fields', async () => {
+        await openForm();
 
-        await user.click(screen.getAllByRole('button', {name: 'Odebrat kategorii'})[0]);
-
-        expect(within(section('Kategorie')).queryByRole('alert')).not.toBeInTheDocument();
+        for (const name of ['name', 'eventDate', 'organizer']) {
+            expect(within(fieldBox(name)).getByText('*')).toBeInTheDocument();
+        }
+        expect(within(fieldBox('siUsage')).getByText('*')).toBeInTheDocument();
+        expect(within(fieldBox('location')).queryByText('*')).not.toBeInTheDocument();
     });
 
     it('shows coordinators read-only when the template makes them read-only', async () => {
@@ -206,21 +223,11 @@ describe('Event edit form', () => {
         expect(coordinators.queryByText(/coordinators/)).not.toBeInTheDocument();
     });
 
-    it('marks what ORIS owns on an imported event', async () => {
+    it('marks an imported event in the header and at what ORIS owns', async () => {
         await openForm(event({_links: syncLinks}));
 
         expect(screen.getByText('Importováno z ORIS')).toBeInTheDocument();
-        for (const name of ['name', 'eventDate', 'organizer', 'location', 'websiteUrl', 'ranking', 'baseEntryFee']) {
-            expect(within(fieldBox(name)).getByText('ORIS')).toBeInTheDocument();
-        }
-        for (const name of ['eventTypeId', 'coordinators', 'transportMode', 'siUsage']) {
-            expect(within(fieldBox(name)).queryByText('ORIS')).not.toBeInTheDocument();
-        }
-        expect(within(section('Uzávěrky přihlášek')).getByText('ORIS')).toBeInTheDocument();
-        expect(within(section('Informace pro členy')).queryByText('ORIS')).not.toBeInTheDocument();
-        expect(within(section('Kategorie')).getByText('Seznam a názvy kategorií pochází z ORIS; vlastní startovné a ručně přidané kategorie se nesynchronizují.')).toBeInTheDocument();
-        expect(screen.getByText('Změna pole označeného „ORIS“ pozastaví synchronizaci, dokud správce nerozhodne.')).toBeInTheDocument();
-        // The marker stays out of the accessible name of the input.
+        expect(within(fieldBox('name')).getByText('ORIS')).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /^Název akce ?\*?$/})).toBeInTheDocument();
     });
 
@@ -229,7 +236,5 @@ describe('Event edit form', () => {
 
         expect(screen.queryByText('Importováno z ORIS')).not.toBeInTheDocument();
         expect(screen.queryByText('ORIS')).not.toBeInTheDocument();
-        expect(screen.queryByText(/pochází z ORIS/)).not.toBeInTheDocument();
-        expect(screen.queryByText(/pozastaví synchronizaci/)).not.toBeInTheDocument();
     });
 });

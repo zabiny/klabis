@@ -6,11 +6,11 @@ import {EventAccommodationCapacityFields} from './EventAccommodationCapacityFiel
 
 const renderRow = (name: string) => <div>{getFieldLabel(name)}<input data-testid={`input-${name}`}/></div>;
 
-const renderFields = (enabled: boolean | undefined, hasField: (name: string) => boolean = () => true) =>
+const renderFields = (enabled: boolean | undefined) =>
     render(
         <Formik initialValues={{sharedAccommodationEnabled: enabled}} onSubmit={() => undefined}>
             <dl>
-                <EventAccommodationCapacityFields renderRow={renderRow} hasField={hasField}/>
+                <EventAccommodationCapacityFields renderRow={renderRow}/>
             </dl>
         </Formik>
     );
@@ -29,13 +29,6 @@ describe('EventAccommodationCapacityFields', () => {
         renderFields(enabled);
 
         expect(screen.queryByTestId('input-accommodationCapacity')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('input-accommodationSubstitutes')).not.toBeInTheDocument();
-    });
-
-    it('renders only fields present in the template', () => {
-        renderFields(true, (name) => name === 'accommodationCapacity');
-
-        expect(screen.getByTestId('input-accommodationCapacity')).toBeInTheDocument();
         expect(screen.queryByTestId('input-accommodationSubstitutes')).not.toBeInTheDocument();
     });
 });

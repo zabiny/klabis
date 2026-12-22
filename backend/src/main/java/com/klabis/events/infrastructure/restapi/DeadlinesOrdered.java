@@ -24,7 +24,7 @@ import static java.lang.annotation.ElementType.TYPE;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface DeadlinesOrdered {
 
-    String message() default "Deadlines must be in non-decreasing order";
+    String message() default "Termíny uzávěrek musí jít po sobě";
 
     Class<?>[] groups() default {};
 

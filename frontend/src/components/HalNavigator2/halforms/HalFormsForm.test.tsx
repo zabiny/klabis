@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type {HalFormsProperty, HalFormsTemplate} from '../../../api';
 import {HalFormsForm} from './HalFormsForm.tsx';
 import {vi} from 'vitest';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {HalFormFieldFactory, HalFormsInputProps} from './types.ts';
 import {ApiError} from '../../../api/authorizedFetch.ts';
 import {labels} from '../../../localization';
@@ -421,5 +422,48 @@ describe('HalFormsForm server errors', () => {
         );
 
         expect(screen.queryAllByText("nesmí být prázdné").length).toBeLessThanOrEqual(1);
+    });
+});
+
+describe('server errors of collection items', () => {
+    const renderWithError = (property: HalFormsProperty, data: Record<string, unknown>, fieldErrors: Record<string, string>) =>
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <HalFormsForm
+                    data={data}
+                    template={createTemplate([property])}
+                    onSubmit={vi.fn()}
+                    serverError={new ApiError(400, {type: '/errors/validation-failed', fieldErrors})}
+                />
+            </QueryClientProvider>
+        );
+
+    it.each([
+        {kind: 'a list of values', property: createProperty({name: 'tags', multi: true}), data: {tags: ['a', 'b']}},
+        {
+            kind: 'a multi select',
+            property: createProperty({name: 'tags', multi: true, options: {inline: ['a', 'b']}}),
+            data: {tags: ['a', 'b']},
+        },
+        {
+            kind: 'a checkbox group',
+            property: createProperty({name: 'tags', multi: true, type: 'checkboxGroup', options: {inline: ['a', 'b']}}),
+            data: {tags: ['a', 'b']},
+        },
+    ])('shows the error of an item of $kind', async ({property, data}) => {
+        renderWithError(property, data, {'tags[1]': 'Neplatný štítek'});
+
+        expect(await screen.findByText('Neplatný štítek')).toBeInTheDocument();
+    });
+
+    it('moves the item errors with their items when an item is removed', async () => {
+        renderWithError(createProperty({name: 'tags', multi: true}), {tags: ['a', 'b', 'c']}, {'tags[2]': 'Neplatný štítek'});
+        await screen.findByText('Neplatný štítek');
+
+        await userEvent.click(screen.getAllByRole('button', {name: labels.buttons.removeItem})[0]);
+
+        const items = screen.getAllByTestId('collection-item');
+        expect(items[1]).toHaveTextContent('Neplatný štítek');
+        expect(items[0]).not.toHaveTextContent('Neplatný štítek');
     });
 });

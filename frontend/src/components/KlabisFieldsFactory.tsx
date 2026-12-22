@@ -221,11 +221,6 @@ export const klabisCustomFieldFactory: CustomFieldFactory = (fieldType: string, 
             // For a single item (inside the collection): render sub-fields with custom select renderers.
             if (isMultipleProperty(conf.prop)) return null;
             return <PaymentRuleFormFields {...conf}/>;
-        case "EntryFeeRequest":
-            return renderCompositeField(conf, [
-                {key: "amount", attr: "amount", prompt: "Částka", type: "number"},
-                {key: "currency", attr: "currency", prompt: "Měna"},
-            ]);
         case "AddressRequest":
             return renderCompositeField(conf, ADDRESS_FIELDS);
         case "AgeRangeRequest":

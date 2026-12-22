@@ -89,6 +89,21 @@ class EventTest {
         }
 
         @Test
+        @DisplayName("should store the base entry fee")
+        void shouldStoreBaseEntryFee() {
+            Money fee = Money.ofCzk(BigDecimal.valueOf(250));
+
+            Event event = Event.create(EventCreateEventBuilder.builder()
+                    .name("Fee Event")
+                    .eventDate(LocalDate.of(2026, 10, 1))
+                    .organizer("OOB")
+                    .baseEntryFee(fee)
+                    .build());
+
+            assertThat(event.getBaseEntryFee()).isEqualTo(fee);
+        }
+
+        @Test
         @DisplayName("should create event with null optional fields (websiteUrl and coordinatorId)")
         void shouldCreateEventWithNullOptionalFields() {
             // Arrange

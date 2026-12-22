@@ -6,11 +6,11 @@ import {EventSiPolicyFields} from './EventSiPolicyFields';
 
 const renderRow = (name: string) => <div>{getFieldLabel(name)}<input data-testid={`input-${name}`}/></div>;
 
-const renderFields = (siUsage: string | undefined, hasField: (name: string) => boolean = () => true) =>
+const renderFields = (siUsage: string | undefined) =>
     render(
         <Formik initialValues={{siUsage}} onSubmit={() => undefined}>
             <dl>
-                <EventSiPolicyFields renderRow={renderRow} hasField={hasField}/>
+                <EventSiPolicyFields renderRow={renderRow}/>
             </dl>
         </Formik>
     );
@@ -33,13 +33,6 @@ describe('EventSiPolicyFields', () => {
 
     it('hides the rental tick box when SI is not used', () => {
         renderFields('NOT_USED');
-
-        expect(screen.getByTestId('input-siUsage')).toBeInTheDocument();
-        expect(screen.queryByTestId('input-siRentalAllowed')).not.toBeInTheDocument();
-    });
-
-    it('renders only fields present in the template', () => {
-        renderFields('REQUIRED', (name) => name === 'siUsage');
 
         expect(screen.getByTestId('input-siUsage')).toBeInTheDocument();
         expect(screen.queryByTestId('input-siRentalAllowed')).not.toBeInTheDocument();

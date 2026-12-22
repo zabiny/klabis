@@ -349,10 +349,11 @@ unknown-type warning instead of the field. `x-hal-input-type` (property-level, f
 overrides it:
 
 ```yaml
-ranking:
-  $ref: '#/components/schemas/UpdateEventRankingRequest'
-  x-klabis-nullable: true
-  x-hal-input-type: RankingRequest     # template property carries type: "RankingRequest"
+categories:
+  type: [array, 'null']
+  items:
+    $ref: '#/components/schemas/UpdateEventCategoryRequest'
+  x-hal-input-type: CategoryRequest     # template property carries type: "CategoryRequest"
 ```
 
 The codegen assembles it with `x-klabis-halforms-access` into a **single** `@HalForms(...)` on the

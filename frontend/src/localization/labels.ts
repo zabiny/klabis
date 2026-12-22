@@ -808,8 +808,6 @@ export const labels = {
         eventTypeId: 'Typ závodu',
         disciplineIds: 'ORIS disciplíny',
         ranking: 'Žebříček',
-        rankingLevelId: 'ID úrovně',
-        rankingName: 'Název žebříčku',
         baseEntryFee: 'Startovné',
         transportMode: 'Doprava',
         busCapacity: 'Kapacita autobusu',

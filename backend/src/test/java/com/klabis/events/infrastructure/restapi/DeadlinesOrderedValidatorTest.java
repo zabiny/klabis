@@ -75,7 +75,7 @@ class DeadlinesOrderedValidatorTest {
             assertThat(orderingViolationPaths(violations)).containsExactly("deadlines");
             assertThat(violations)
                     .extracting(ConstraintViolation::getMessage)
-                    .contains("Deadlines must be in non-decreasing order");
+                    .contains("Termíny uzávěrek musí jít po sobě");
         }
 
         @Test

@@ -4,11 +4,10 @@ import {transportModeHasBus} from '../../utils/transportMode.ts';
 
 interface EventBusCapacityFieldsProps {
     renderRow: (name: string) => ReactNode;
-    hasField: (name: string) => boolean;
 }
 
 // Hidden inputs stay in the form state, so switching the mode away from the bus and back keeps the values.
-export const EventBusCapacityFields = ({renderRow, hasField}: EventBusCapacityFieldsProps): ReactElement | null => {
+export const EventBusCapacityFields = ({renderRow}: EventBusCapacityFieldsProps): ReactElement | null => {
     const {values} = useFormikContext<{ transportMode?: string }>();
     if (!transportModeHasBus(values.transportMode)) {
         return null;
@@ -16,8 +15,8 @@ export const EventBusCapacityFields = ({renderRow, hasField}: EventBusCapacityFi
 
     return (
         <>
-            {hasField('busCapacity') && renderRow('busCapacity')}
-            {hasField('busSubstitutes') && renderRow('busSubstitutes')}
+            {renderRow('busCapacity')}
+            {renderRow('busSubstitutes')}
         </>
     );
 };

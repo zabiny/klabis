@@ -4,6 +4,7 @@ import {EventAccommodationCapacityFields} from './EventAccommodationCapacityFiel
 import {EventBusCapacityFields} from './EventBusCapacityFields.tsx';
 import {EventSiPolicyFields} from './EventSiPolicyFields.tsx';
 import {OrisMarker} from './OrisMarker.tsx';
+import {FieldLabelAdornmentContext} from '../UI/forms/fieldLabelAdornment.ts';
 
 export interface EventFormLayoutProps {
     /** Renders a template field with its label; also renders the "cancel" and "submit" buttons. */
@@ -25,7 +26,7 @@ const FormSection = ({title, marker, children}: {title: string; marker?: ReactNo
     const headingId = useId();
     return (
         <section aria-labelledby={headingId} className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-2 border-b border-border pb-1">
+            <div className="flex items-center gap-2 border-b border-border pb-1">
                 <h2 id={headingId} className="text-base font-bold text-text-primary">{title}</h2>
                 {marker}
             </div>
@@ -43,11 +44,10 @@ export const EventFormLayout = ({
     renderField, renderInput, hasField, intro, orisImported = false, categoriesWarning,
 }: EventFormLayoutProps): ReactElement => {
     const field = (name: string): ReactNode => hasField(name) ? (
-        <div key={name} data-testid={`event-field-${name}`} className="relative">
-            {orisImported && ORIS_OWNED_FIELDS.has(name) && (
-                <span className="absolute right-0 top-0"><OrisMarker/></span>
-            )}
-            {renderField(name)}
+        <div key={name} data-testid={`event-field-${name}`}>
+            <FieldLabelAdornmentContext value={orisImported && ORIS_OWNED_FIELDS.has(name) ? <OrisMarker/> : null}>
+                {renderField(name)}
+            </FieldLabelAdornmentContext>
         </div>
     ) : null;
     const hasAny = (...names: string[]) => names.some(hasField);
@@ -81,14 +81,14 @@ export const EventFormLayout = ({
                 {hasAny('transportMode', 'sharedAccommodationEnabled') && (
                     <FormSection title={labels.sections.eventTransportAndAccommodation}>
                         {field('transportMode')}
-                        <FieldPair><EventBusCapacityFields renderRow={field} hasField={hasField}/></FieldPair>
+                        <FieldPair><EventBusCapacityFields renderRow={field}/></FieldPair>
                         {field('sharedAccommodationEnabled')}
-                        <FieldPair><EventAccommodationCapacityFields renderRow={field} hasField={hasField}/></FieldPair>
+                        <FieldPair><EventAccommodationCapacityFields renderRow={field}/></FieldPair>
                     </FormSection>
                 )}
                 {hasAny('siUsage', 'siRentalAllowed') && (
                     <FormSection title={labels.sections.siPolicy}>
-                        <EventSiPolicyFields renderRow={field} hasField={hasField}/>
+                        <EventSiPolicyFields renderRow={field}/>
                     </FormSection>
                 )}
                 {hasField('memberInfo') && (
@@ -96,7 +96,9 @@ export const EventFormLayout = ({
                 )}
                 <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-border">
                     <div className="mr-auto flex flex-col gap-1 text-sm text-text-secondary">
-                        {orisImported && <p>{labels.eventForm.orisSyncNote}</p>}
+                        {orisImported && (
+                            <p className="flex items-center gap-2"><OrisMarker/>{labels.eventForm.orisSyncNote}</p>
+                        )}
                         <span>{labels.eventForm.requiredHint}</span>
                     </div>
                     {renderField('cancel')}

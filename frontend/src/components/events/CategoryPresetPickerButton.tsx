@@ -13,7 +13,7 @@ interface CategoryPreset {
 }
 
 export const CategoryPresetPickerButton = (): ReactElement | null => {
-    const {setFieldValue} = useFormikContext<Record<string, unknown>>();
+    const {setFieldValue, setFieldError} = useFormikContext<Record<string, unknown>>();
     const [isOpen, setIsOpen] = useState(false);
 
     const {resourceData} = useHalRoute();
@@ -30,6 +30,8 @@ export const CategoryPresetPickerButton = (): ReactElement | null => {
     const handleSelect = (preset: CategoryPreset) => {
         const categories = (preset.categories ?? []).map(name => ({name}));
         setFieldValue('categories', categories);
+        // Errors of the replaced rows are stored by index and would show at the new ones.
+        setFieldError('categories', undefined);
         setIsOpen(false);
     };
 

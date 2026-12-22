@@ -4,6 +4,7 @@ import {CheckboxGroup} from '../../../UI/forms'
 import {useHalFormOptions} from '../../../../hooks/useHalFormOptions.ts'
 import type {HalFormsInputProps} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
+import {formErrorText} from '../formErrorText.ts'
 import {normalizeArrayValue} from './normalizeArrayValue.ts'
 import {needsNormalization, toSubmitValue} from './multiValueSubmit.ts'
 
@@ -16,7 +17,7 @@ interface CheckboxGroupFieldProps {
 }
 
 const CheckboxGroupField = ({prop, errorText, renderMode, options, isLoading}: CheckboxGroupFieldProps): ReactElement => {
-    const {values, setFieldValue} = useFormikContext<Record<string, unknown>>();
+    const {values, errors, setFieldValue} = useFormikContext<Record<string, unknown>>();
     const rawValue = values[prop.name];
     const valueArray = Array.isArray(rawValue) ? rawValue : [];
 
@@ -38,7 +39,8 @@ const CheckboxGroupField = ({prop, errorText, renderMode, options, isLoading}: C
             name={prop.name}
             required={prop.required}
             disabled={prop.readOnly || isLoading || false}
-            error={errorText}
+            // A list of errors belongs to single items, which have no place of their own here.
+            error={errorText ?? formErrorText(errors[prop.name])}
             options={options}
             value={normalizedValue}
             onChange={(value: (string | number)[]) =>

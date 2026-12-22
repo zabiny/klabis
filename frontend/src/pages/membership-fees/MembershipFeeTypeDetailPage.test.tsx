@@ -172,8 +172,8 @@ describe('MembershipFeeTypeDetailPage', () => {
                     type: 'text',
                     options: {
                         inline: [
-                            {value: '2', prompt: 'Žebříček A'},
-                            {value: '3', prompt: 'Žebříček B'},
+                            {value: 'ŽA', prompt: 'Žebříček A'},
+                            {value: 'ŽB', prompt: 'Žebříček B'},
                         ],
                     },
                 },
@@ -181,7 +181,7 @@ describe('MembershipFeeTypeDetailPage', () => {
         });
         const rules: PaymentRuleItem[] = [{
             eventTypeId: 'sprint',
-            rankingShortName: '2',
+            rankingShortName: 'ŽA',
             ruleType: 'PERCENTAGE',
             percentage: 50,
         }];
@@ -192,7 +192,7 @@ describe('MembershipFeeTypeDetailPage', () => {
             createMockRulesPageData(rulesCollectionWithTemplate),
         );
         expect(screen.getByText('Žebříček A')).toBeInTheDocument();
-        expect(screen.queryByText('2')).not.toBeInTheDocument();
+        expect(screen.queryByText('ŽA')).not.toBeInTheDocument();
     });
 
     it('falls back to raw rankingShortName code when no matching option exists', () => {
@@ -208,7 +208,7 @@ describe('MembershipFeeTypeDetailPage', () => {
                             type: 'text',
                             options: {
                                 inline: [
-                                    {value: '2', prompt: 'Žebříček A'},
+                                    {value: 'ŽA', prompt: 'Žebříček A'},
                                 ],
                             },
                         },
