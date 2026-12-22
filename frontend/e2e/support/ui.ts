@@ -78,15 +78,14 @@ export const section = (page: Page, name: string) => heading(page, name).locator
 
 export const displayedDate = (scope: Page | Locator, iso: string) => scope.getByText(toDisplayDate(iso), {exact: true});
 
-// Matches an amount rendered by Intl.NumberFormat('cs-CZ'), which groups thousands with a (narrow) no-break space
-// and writes a negative amount with a minus sign (hyphen-minus or U+2212); a positive pattern also matches the
-// absolute value of a negative amount, which transaction history rows (a charge shows as a negative amount) rely on.
-export const czechAmount = (amount: number) => {
-    const grouped = String(Math.abs(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '[\\s\\u00a0\\u202f]?');
-    return amount < 0
-        ? new RegExp(`[-\\u2212]\\s?${grouped},00`)
-        : new RegExp(`(^|[^\\d\\s\\u00a0\\u202f])${grouped},00`);
-};
+// A CZK amount as the app prints it: whole amounts without decimals, a space as the thousands separator.
+export const displayedCzk = (amount: number) =>
+    `${String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} Kč`;
+
+// Finds a CZK amount inside a longer text. A positive pattern also matches the absolute value of a negative amount,
+// which transaction history rows (a charge shows as a negative amount) rely on, but never the tail of a larger one.
+export const czechAmount = (amount: number) =>
+    new RegExp(amount < 0 ? displayedCzk(amount) : `(?<!\\d ?)${displayedCzk(amount)}`);
 
 // Closes every open modal (warnings stay open over the page they belong to).
 export const dismissDialogs = async (page: Page) => {

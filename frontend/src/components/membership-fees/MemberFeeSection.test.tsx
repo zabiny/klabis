@@ -137,7 +137,7 @@ describe('MemberFeeSection', () => {
 
         it('shows current level read-only without change link or prompt', () => {
             mockFeeSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
+                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: '500 CZK'},
                 votingOpen: true,
                 recommendedGroupId: null,
                 _links: {self: {href: '/api/members/member-1/fee-summary'}},
@@ -164,8 +164,8 @@ describe('MemberFeeSection', () => {
         const groups = {
             _embedded: {
                 membershipFeeGroupResponseList: [
-                    {id: 'group-1', name: 'Základ', yearlyFeeAmount: 500},
-                    {id: 'group-2', name: 'Plný', yearlyFeeAmount: 1200},
+                    {id: 'group-1', name: 'Základ', yearlyFee: '500 CZK'},
+                    {id: 'group-2', name: 'Plný', yearlyFee: '1200 CZK'},
                 ],
             },
         };
@@ -204,8 +204,8 @@ describe('MemberFeeSection', () => {
             mockSummaryAndGroups(openSummary());
             renderSection();
 
-            expect(await screen.findByRole('radio', {name: /Základ.*500/})).toBeInTheDocument();
-            expect(screen.getByRole('radio', {name: /Plný.*1200/})).toBeInTheDocument();
+            expect(await screen.findByRole('radio', {name: /Základ.*500 Kč \/ rok/})).toBeInTheDocument();
+            expect(screen.getByRole('radio', {name: /Plný.*1 200 Kč/})).toBeInTheDocument();
         });
 
         it('pre-selects the recommended fee type', async () => {
@@ -231,7 +231,7 @@ describe('MemberFeeSection', () => {
 
         it('pre-selects the currently chosen type instead of the recommended one and hides the current-choice card', async () => {
             mockSummaryAndGroups(openSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
+                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: '500 CZK'},
                 recommendedGroupId: 'group-2',
             }));
             renderSection();
@@ -245,7 +245,7 @@ describe('MemberFeeSection', () => {
 
         it('returns the preselection to the recommended type after the choice is withdrawn', async () => {
             const chosen = openSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
+                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: '500 CZK'},
                 _templates: {chooseFeeType: chooseTemplate, removeChoice: removeTemplate},
             });
             mockSummaryAndGroups(chosen);
@@ -267,7 +267,7 @@ describe('MemberFeeSection', () => {
 
         it('submits a change to the same template target when a choice already exists', async () => {
             mockSummaryAndGroups(openSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
+                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: '500 CZK'},
                 recommendedGroupId: null,
                 _templates: {chooseFeeType: chooseTemplate, removeChoice: removeTemplate},
             }));
@@ -284,7 +284,7 @@ describe('MemberFeeSection', () => {
 
         it('withdraws the choice via the removeChoice template target', async () => {
             mockSummaryAndGroups(openSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
+                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: '500 CZK'},
                 _templates: {chooseFeeType: chooseTemplate, removeChoice: removeTemplate},
             }));
             renderSection();
@@ -296,7 +296,7 @@ describe('MemberFeeSection', () => {
 
         it('does not offer withdraw without a removeChoice template', async () => {
             mockSummaryAndGroups(openSummary({
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
+                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: '500 CZK'},
             }));
             renderSection();
 
@@ -351,14 +351,14 @@ describe('MemberFeeSection', () => {
         it('shows a locked card without radio options after the deadline', () => {
             mockSummaryAndGroups(openSummary({
                 votingOpen: false,
-                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: 500},
+                currentGroup: {id: 'group-1', name: 'Základ', yearlyFee: '500 CZK'},
                 _templates: undefined,
             }));
             renderSection();
 
             expect(screen.getByText(/Volba je uzamčena/i)).toBeInTheDocument();
             expect(screen.getByText('Základ')).toBeInTheDocument();
-            expect(screen.getByText(/500/)).toBeInTheDocument();
+            expect(screen.getByText('500 Kč / rok')).toBeInTheDocument();
             expect(screen.queryByRole('radio')).not.toBeInTheDocument();
             expect(screen.queryByRole('button')).not.toBeInTheDocument();
         });

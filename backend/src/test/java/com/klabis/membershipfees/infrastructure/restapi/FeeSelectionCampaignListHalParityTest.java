@@ -3,7 +3,7 @@ package com.klabis.membershipfees.infrastructure.restapi;
 import com.klabis.common.HalShape;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;

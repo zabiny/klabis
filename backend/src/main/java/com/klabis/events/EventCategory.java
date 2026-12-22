@@ -1,6 +1,6 @@
 package com.klabis.events;
 
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import org.jmolecules.ddd.annotation.Entity;
 import org.jmolecules.ddd.annotation.Identity;
 import org.springframework.util.Assert;

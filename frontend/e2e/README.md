@@ -41,6 +41,7 @@ Generated/ignored: `.features-gen/`, `e2e/.auth/`, `playwright-report/`, `test-r
 - **`Given` via API, `When`/`Then` via UI.** Set-up steps call the API (`apiAs`, HAL links/templates from `/api`); UI-driven set-up only where no API exists. `When` is a user action through the UI, or a time-driven event (`the fee selection campaign ends`) triggered through the API. `Then` observes through the UI and navigates to the place where the outcome is visible; it may switch to the persona that observes it (`Eva's account shows …`).
 - **Unique names.** Entity names are `{name}` parameters: the parameter type prefixes them with `E2E-<runId>-<scenario>-`, so feature files contain plain names and no scenario reuses another scenario's entity. Only seeded users are assumed and nothing is cleaned up.
 - **Traceability.** Tag each feature `@spec:<capability>` (OpenSpec capability name), copy each `Scenario:` title verbatim from the spec and group scenarios under a `Rule:` stating the spec requirement. An extra example of the same rule gets its own descriptive title. Spec scenarios that are not automated are listed in a comment at the top of the feature.
+- **Amounts.** Steps say `{int} CZK`; the API takes and returns text (`czkText` in `support/membersApi.ts`), the UI prints `1 200 Kč` (`displayedCzk` / `czechAmount` in `support/ui.ts`).
 - **No generated OpenAPI types** in E2E code — `test:e2e` does not trigger the `openapi` pre-hook.
 - **Access tokens expire after ~5 minutes**, shorter than a full run: `sessionOf` transparently re-logs in (`support/session.ts`) when the token is about to expire.
 - **Deep links.** Pages not linked from the menu are opened by address (`openAddress` in `support/ui.ts`: `page.goto` then wait for the app); the sign-in redirect returns to the requested page. Never drive the SPA router directly.
@@ -49,7 +50,7 @@ Generated/ignored: `.features-gen/`, `e2e/.auth/`, `playwright-report/`, `test-r
 - **Training-group placement.** Training groups count age by birth year and the example groups cover ages 0-100, so a random adult is placed into "Hobby" (or "Dorost+") when registered, and a new group gets its initial trainees asynchronously a moment after creation. Adults that must stay in no training group are registered with `registerUnplacedMember` (retries another birth year when the two-digit-year registration number collides with a member born a century later) (`support/membersApi.ts`, born 1900-1925); the paths of the groups a scenario creates are kept in the `trainingGroups` fixture. Groups created by `createTrainingGroup` use an age range nobody reaches and get no trainees.
 - Reuse existing steps before adding new ones; new steps go to the matching `steps/*.ts` file.
 
-**Parameter types** (`support/parameters.ts`): `{persona}` (`Jan`, `Eva`, `Tomáš`, `Ivana`), `{name}` (quoted entity name, prefixed), `{day}` (`today`, `yesterday`, `in N days`, `N days from today`), `{contribution}` (`50 %`, `300 CZK`), plus the built-in `{string}` and `{int}`.
+**Parameter types** (`support/parameters.ts`): `{persona}` (`Jan`, `Eva`, `Tomáš`, `Ivana`), `{name}` (quoted entity name, prefixed), `{day}` (`today`, `yesterday`, `in N days`, `N days from today`), `{contribution}` (`50 %`), plus the built-in `{string}` and `{int}`.
 
 **Step vocabulary:**
 

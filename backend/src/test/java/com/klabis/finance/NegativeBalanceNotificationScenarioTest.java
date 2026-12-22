@@ -1,5 +1,6 @@
 package com.klabis.finance;
 
+import com.klabis.common.domain.Money;
 import com.klabis.CleanupTestData;
 import com.klabis.common.email.EmailService;
 import com.klabis.common.users.UserId;
@@ -58,7 +59,7 @@ class NegativeBalanceNotificationScenarioTest extends FinanceAccessIntegrationTe
     }
 
     private void charge(Member member, String amount) {
-        chargePort.charge(new ChargeCommand(member.getId(), new BigDecimal(amount), LocalDate.now(), "charge",
+        chargePort.charge(new ChargeCommand(member.getId(), Money.ofCzk(new BigDecimal(amount)), LocalDate.now(), "charge",
                 new UserId(UUID.randomUUID())));
     }
 

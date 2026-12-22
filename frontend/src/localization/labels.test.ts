@@ -126,6 +126,7 @@ describe('getFieldLabel()', () => {
     it('returns label from central mapping when field name matches', () => {
         expect(getFieldLabel('firstName')).toBe('Jméno');
         expect(getFieldLabel('eventDate')).toBe('Datum konání');
+        expect(getFieldLabel('yearlyFee')).toBe('Roční poplatek');
     });
 
     it('falls back to raw field name when no mapping exists', () => {
@@ -417,7 +418,7 @@ describe('labels.errorTypes members, events and calendar', () => {
 describe('labels.errorTypes finance, groups, users, sync and notifications', () => {
     const text = (type: keyof typeof labels.errorTypes, params: Record<string, unknown> = {}) =>
         labels.errorTypes[type](params).replace(/\s/g, ' ');
-    const czk = (amount: number) => ({amount, currency: 'CZK'});
+    const czk = (amount: number) => `${amount} CZK`;
 
     it.each([
         ['/errors/group-not-found', 'Skupina nebyla nalezena.'],
@@ -450,14 +451,15 @@ describe('labels.errorTypes finance, groups, users, sync and notifications', () 
 
     it.each([
         ['/errors/overdraft-limit-exceeded', {memberName: 'Jan Novák', chargeAmount: czk(500), currentBalance: czk(-200), overdraftLimit: czk(1000)},
-            'Částku 500,00 Kč nelze strhnout z účtu člena Jan Novák, protože by byl překročen povolený debet 1 000,00 Kč (aktuální zůstatek -200,00 Kč).'],
+            'Částku 500 Kč nelze strhnout z účtu člena Jan Novák, protože by byl překročen povolený debet 1 000 Kč (aktuální zůstatek -200 Kč).'],
         ['/errors/overdraft-limit-exceeded', {chargeAmount: czk(500), currentBalance: czk(-200), overdraftLimit: czk(1000)},
-            'Částku 500,00 Kč nelze strhnout z účtu, protože by byl překročen povolený debet 1 000,00 Kč (aktuální zůstatek -200,00 Kč).'],
-        ['/errors/overdraft-limit-exceeded', {overdraftLimit: czk(1000)}, 'Částku nelze strhnout z účtu, protože by byl překročen povolený debet 1 000,00 Kč.'],
+            'Částku 500 Kč nelze strhnout z účtu, protože by byl překročen povolený debet 1 000 Kč (aktuální zůstatek -200 Kč).'],
+        ['/errors/overdraft-limit-exceeded', {overdraftLimit: czk(1000)}, 'Částku nelze strhnout z účtu, protože by byl překročen povolený debet 1 000 Kč.'],
         ['/errors/overdraft-limit-exceeded', {chargeAmount: 'x'}, 'Částku nelze strhnout z účtu, protože by byl překročen povolený debet.'],
-        ['/errors/transaction-already-reversed', {memberName: 'Jan Novák', amount: czk(250)}, 'Transakce ve výši 250,00 Kč na účtu člena Jan Novák již byla stornována.'],
-        ['/errors/transaction-already-reversed', {amount: czk(250)}, 'Transakce ve výši 250,00 Kč již byla stornována.'],
+        ['/errors/transaction-already-reversed', {memberName: 'Jan Novák', amount: czk(250)}, 'Transakce ve výši 250 Kč na účtu člena Jan Novák již byla stornována.'],
+        ['/errors/transaction-already-reversed', {amount: czk(250)}, 'Transakce ve výši 250 Kč již byla stornována.'],
         ['/errors/transaction-already-reversed', {}, 'Transakce již byla stornována.'],
+        ['/errors/transaction-already-reversed', {amount: 'x'}, 'Transakce již byla stornována.'],
         ['/errors/member-account-not-found', {memberName: 'Jan Novák'}, 'Účet člena Jan Novák nebyl nalezen.'],
         ['/errors/member-account-not-found', {}, 'Účet člena nebyl nalezen.'],
         ['/errors/transaction-not-found', {memberName: 'Jan Novák'}, 'Transakce na účtu člena Jan Novák nebyla nalezena.'],

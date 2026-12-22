@@ -1,7 +1,7 @@
 package com.klabis.membershipfees.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.finance.application.ChargePort;
-import com.klabis.finance.domain.Money;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.AllMembersPort;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
+import java.util.Currency;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -238,6 +239,22 @@ class FeeYearLifecycleServiceTest {
             verifyNoInteractions(chargePort);
             verify(markerRepository, never()).markCharged(any(), anyInt());
         }
+
+        @Test
+        @DisplayName("should charge the yearly fee in the currency of the group")
+        void shouldChargeInCurrencyOfGroup() {
+            Money fee = Money.of(BigDecimal.valueOf(20), Currency.getInstance("EUR"));
+            MembershipFeeGroup group = buildYearlyFeeGroup(2099, fee, membershipOf(MEMBER_WITH_CHOICE, 2099));
+
+            when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(buildClosedPublication(2099)));
+            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
+            when(groupRepository.findByYear(2099)).thenReturn(List.of(group));
+            when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, 2099)).thenReturn(false);
+
+            testedInstance.closeCampaign(CAMPAIGN_ID);
+
+            verify(chargePort).chargeMembershipFee(MEMBER_WITH_CHOICE, fee, 2099);
+        }
     }
 
     @Nested
@@ -350,7 +367,7 @@ class FeeYearLifecycleServiceTest {
 
             verify(chargePort, times(1)).chargeMembershipFee(
                     eq(MEMBER_WITH_CHOICE),
-                    argThat(amount -> amount.compareTo(BigDecimal.valueOf(500)) == 0),
+                    eq(Money.ofCzk(BigDecimal.valueOf(500))),
                     eq(FEE_YEAR));
         }
 
@@ -690,7 +707,7 @@ class FeeYearLifecycleServiceTest {
 
             verify(chargePort).chargeMembershipFee(
                     eq(MEMBER_WITH_CHOICE),
-                    argThat(amount -> amount.compareTo(FEE_AMOUNT) == 0),
+                    eq(Money.ofCzk(FEE_AMOUNT)),
                     eq(FEE_YEAR));
             verify(markerRepository).markCharged(MEMBER_WITH_CHOICE, FEE_YEAR);
         }

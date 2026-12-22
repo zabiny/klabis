@@ -1,11 +1,11 @@
 import type {ReactElement} from 'react'
 import {getIn, useField, useFormikContext} from 'formik'
-import {useRef} from 'react'
 import {Button} from '../../../UI'
 import {type HalFormFieldFactory, type HalFormsInputProps, SIMPLE_FIELD_TYPES, type SubElementConfiguration} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
 import {labels} from '../../../../localization/labels.ts'
 import {errorsWithoutItem} from '../errorsWithoutItem.ts'
+import {useStableItemKeys} from '../../../../hooks/useStableItemKeys.ts'
 
 function emptyValueForType(type: string): unknown {
     return SIMPLE_FIELD_TYPES.has(type) ? '' : {}
@@ -13,11 +13,6 @@ function emptyValueForType(type: string): unknown {
 
 function isCompositeType(type: string): boolean {
     return !SIMPLE_FIELD_TYPES.has(type)
-}
-
-let nextId = 0
-function newKey(): number {
-    return nextId++
 }
 
 export interface HalFormsCollectionFieldProps extends HalFormsInputProps {
@@ -37,23 +32,18 @@ export const HalFormsCollectionField = ({
         return typeof error === 'string' && error ? error : undefined
     }
 
-    // Stable keys that survive mid-list removal — avoids index-as-key reconciliation bugs
-    const keysRef = useRef<number[]>([])
-    while (keysRef.current.length < items.length) {
-        keysRef.current.push(newKey())
-    }
+    const {keys, removeKey} = useStableItemKeys(items.length)
 
     const atMax = prop.max !== undefined && items.length >= prop.max
     const atMin = prop.min !== undefined && items.length <= prop.min
     const composite = isCompositeType(prop.type)
 
     const handleAdd = () => {
-        keysRef.current.push(newKey())
         helpers.setValue([...items, emptyValueForType(prop.type)])
     }
 
     const handleRemove = (index: number) => {
-        keysRef.current.splice(index, 1)
+        removeKey(index)
         helpers.setValue(items.filter((_, i) => i !== index))
         setFieldError(prop.name, errorsWithoutItem(errors, prop.name, index))
     }
@@ -105,7 +95,7 @@ export const HalFormsCollectionField = ({
 
             {items.map((_, index) => (
                 <div
-                    key={keysRef.current[index]}
+                    key={keys[index]}
                     data-testid="collection-item"
                     className={composite ? 'border border-border rounded-md p-3 space-y-2' : 'flex items-start gap-2'}
                 >

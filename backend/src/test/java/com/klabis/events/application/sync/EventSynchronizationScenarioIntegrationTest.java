@@ -16,7 +16,7 @@ import com.klabis.events.application.OrisBulkSyncPort;
 import com.klabis.events.application.OrisEventImportPort;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventUpdateEventBuilder;
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncRecord;

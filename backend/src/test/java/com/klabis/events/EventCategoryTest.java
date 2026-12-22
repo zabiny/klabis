@@ -1,6 +1,6 @@
 package com.klabis.events;
 
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

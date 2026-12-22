@@ -1,9 +1,9 @@
 package com.klabis.finance.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.finance.domain.MemberAccountRepository;
 import com.klabis.common.users.UserId;
-import com.klabis.finance.domain.Money;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.ManagementPort;
 import com.klabis.members.application.RegistrationPort;
@@ -97,7 +97,7 @@ class MemberAccountCreationIntegrationTest {
                 new Member.SuspendMembership(manager, DeactivationReason.ODHLASKA, null), Set.of());
 
         depositPort.deposit(new DepositPort.DepositCommand(
-                memberId, new BigDecimal("100"), LocalDate.now(), "after suspension", manager));
+                memberId, Money.ofCzk(new BigDecimal("100")), LocalDate.now(), "after suspension", manager));
 
         var account = memberAccountRepository.findById(memberId);
         assertThat(account).isPresent();

@@ -21,8 +21,8 @@ const memberId = '123e4567-e89b-12d3-a456-426614174000';
 
 const buildHistory = (overrides: Partial<GetFeeHistoryResource> = {}): GetFeeHistoryResource => ({
     assignments: [
-        {year: 2026, groupId: 'g2', groupName: 'Základní', yearlyFee: 1200, joinedAt: '2026-01-10', source: 'MEMBER_CHOICE'},
-        {year: 2025, groupId: 'g1', groupName: 'Snížený', yearlyFee: 600, joinedAt: '2025-01-05', source: 'ADMIN_ASSIGNMENT'},
+        {year: 2026, groupId: 'g2', groupName: 'Základní', yearlyFee: '1200 CZK', joinedAt: '2026-01-10', source: 'MEMBER_CHOICE'},
+        {year: 2025, groupId: 'g1', groupName: 'Snížený', yearlyFee: '600 CZK', joinedAt: '2025-01-05', source: 'ADMIN_ASSIGNMENT'},
     ],
     _links: {
         self: {href: `/api/members/${memberId}/fee-history`},
@@ -87,7 +87,7 @@ describe('MemberFeeHistoryPage', () => {
 
         expect(screen.getByRole('columnheader', {name: 'Cena'})).toBeInTheDocument();
         const rows = screen.getAllByRole('row').slice(1);
-        expect(within(rows[0]).getByText('1200 Kč')).toBeInTheDocument();
+        expect(within(rows[0]).getByText('1 200 Kč')).toBeInTheDocument();
         expect(within(rows[1]).getByText('600 Kč')).toBeInTheDocument();
     });
 

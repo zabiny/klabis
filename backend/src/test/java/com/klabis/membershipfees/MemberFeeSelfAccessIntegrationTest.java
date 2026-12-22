@@ -3,7 +3,7 @@ package com.klabis.membershipfees;
 import com.klabis.CleanupTestData;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.users.UserId;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.members.AccessTestFixture;
 import com.klabis.members.domain.Member;
 import com.klabis.members.legalguardian.application.LegalGuardianPort;
@@ -70,7 +70,7 @@ class MemberFeeSelfAccessIntegrationTest {
         if (feeYearStates.activeCampaign().isEmpty()) {
             var typeId = typeManagementPort.createFeeType(
                     new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní",
-                            new com.klabis.membershipfees.application.MoneyInput(YEARLY_FEE.amount(), "CZK")));
+                            YEARLY_FEE));
             campaignManagementPort.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
                     YEAR, LocalDate.now().plusDays(30), List.of(typeId)));
         }

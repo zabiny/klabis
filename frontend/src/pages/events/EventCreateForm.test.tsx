@@ -33,7 +33,7 @@ const createProperties = [
     {name: 'location', type: 'text'},
     {name: 'websiteUrl', type: 'url'},
     {name: 'eventTypeId', type: 'text'},
-    {name: 'baseEntryFee', type: 'EntryFeeRequest'},
+    {name: 'baseEntryFee', type: 'Money'},
     {name: 'coordinators', type: 'MemberId', multi: true},
     {name: 'deadlines', type: 'date', multi: true},
     {name: 'categories', type: 'CategoryRequest', multi: true},
@@ -121,7 +121,7 @@ describe('Event creation form', () => {
 
         expect(await submittedData(user, 'Vytvořit akci', submit)).toMatchObject({
             deadlines: ['2027-02-01'],
-            baseEntryFee: {amount: '250', currency: 'CZK'},
+            baseEntryFee: '250 CZK',
             siUsage: 'OPTIONAL',
             transportMode: 'CLUB_BUS',
         });
@@ -167,5 +167,20 @@ describe('Event creation form', () => {
         const row = screen.getByRole('textbox', {name: /^Kategorie/}).closest('tr') as HTMLElement;
         expect(within(row).getByText('Název kategorie je povinný')).toBeInTheDocument();
         expect(screen.getAllByText('Název kategorie je povinný')).toHaveLength(1);
+    });
+
+    it('shows the error of a category fee, sent as "categories[1].fee", at its row only', async () => {
+        failWith(new ApiError(400, {
+            type: '/errors/validation-failed',
+            fieldErrors: {'categories[1].fee': 'Neplatná částka'},
+        }));
+        const user = await openForm();
+
+        await user.click(screen.getByRole('button', {name: 'Přidat kategorii'}));
+        await user.click(screen.getByRole('button', {name: 'Přidat kategorii'}));
+
+        const rows = screen.getAllByTestId('collection-item');
+        expect(within(rows[1]).getByText('Neplatná částka')).toBeInTheDocument();
+        expect(screen.getAllByText('Neplatná částka')).toHaveLength(1);
     });
 });

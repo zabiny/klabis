@@ -1,11 +1,11 @@
 package com.klabis.members.infrastructure.restapi;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.members.MemberId;
 import com.klabis.members.MembersWebMvcTest;
-import com.klabis.members.MonetaryAmount;
 import com.klabis.members.OwnedGroup;
 import com.klabis.members.application.MemberFinancialStatePort;
 import com.klabis.members.application.NotSoleGuardianGroupException;
@@ -149,7 +149,7 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
         UUID memberId = UUID.randomUUID();
         var snapshot = new MemberFinancialStatePort.MemberFinancialSnapshot(
                 new MemberId(memberId),
-                new MonetaryAmount(new BigDecimal("-250"), "CZK"),
+                Money.ofCzk(new BigDecimal("-250")),
                 true);
 
         when(managementService.suspendMember(eq(new MemberId(memberId)), any(Member.SuspendMembership.class), any()))
@@ -162,8 +162,7 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
                         """))
                 .andExpect(status().is(409))
                 .andExpect(jsonPath("$.type").value("/errors/suspension-blocked"))
-                .andExpect(jsonPath("$.debt.balance.amount").value(-250))
-                .andExpect(jsonPath("$.debt.balance.currency").value("CZK"))
+                .andExpect(jsonPath("$.debt.balance").value("-250 CZK"))
                 .andExpect(jsonPath("$.debt.accountLink").value(
                         "http://localhost/api/members/%s/account".formatted(memberId)))
                 .andExpect(jsonPath("$.groups").doesNotExist());
@@ -215,7 +214,7 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
         UUID memberId = UUID.randomUUID();
         UUID minorId = UUID.randomUUID();
         var debt = new MemberFinancialStatePort.MemberFinancialSnapshot(
-                new MemberId(minorId), new MonetaryAmount(new BigDecimal("-100"), "CZK"), true);
+                new MemberId(minorId), Money.ofCzk(new BigDecimal("-100")), true);
         var freeGroup = new OwnedGroup("cccccccc-cccc-cccc-cccc-cccccccccccc", "Kids", "FREE");
         when(managementService.suspendMember(eq(new MemberId(memberId)), any(Member.SuspendMembership.class), any()))
                 .thenThrow(new SuspensionBlockedException(List.of(), null, List.of(
@@ -233,7 +232,7 @@ class MemberSuspendResumeApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$.groups").doesNotExist())
                 .andExpect(jsonPath("$.dependentMembers[0].memberId").value(minorId.toString()))
                 .andExpect(jsonPath("$.dependentMembers[0].memberName").value("Anna Smith"))
-                .andExpect(jsonPath("$.dependentMembers[0].debt.balance.amount").value(-100))
+                .andExpect(jsonPath("$.dependentMembers[0].debt.balance").value("-100 CZK"))
                 .andExpect(jsonPath("$.dependentMembers[0].debt.accountLink").value(
                         "http://localhost/api/members/%s/account".formatted(minorId)))
                 .andExpect(jsonPath("$.dependentMembers[0].groups.affectedGroups[0].groupName").value("Kids"));

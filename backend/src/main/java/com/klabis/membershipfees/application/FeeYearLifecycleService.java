@@ -1,5 +1,6 @@
 package com.klabis.membershipfees.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.finance.application.ChargePort;
 import com.klabis.members.MemberId;
 import com.klabis.members.application.AllMembersPort;
@@ -24,7 +25,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -115,7 +115,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
                 command.adminId());
 
         if (feeYearStates.of(campaign) != FeeYearState.OPEN) {
-            chargeOnce(command.targetMemberId(), command.year(), targetGroup.getYearlyFeeSnapshot().amount());
+            chargeOnce(command.targetMemberId(), command.year(), targetGroup.getYearlyFeeSnapshot());
         }
 
         // Always publish — the listener's unblockMember() is a no-op when the member is not blocked
@@ -165,7 +165,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
                 "Requested year " + year + " does not match the year " + group.getYear() + " of the fee group");
     }
 
-    private void chargeOnce(MemberId memberId, int year, BigDecimal amount) {
+    private void chargeOnce(MemberId memberId, int year, Money amount) {
         if (markerRepository.existsByMemberIdAndYear(memberId, year)) {
             log.debug("Skipping yearly fee charge for member {} year {} — already charged", memberId, year);
             return;
@@ -216,7 +216,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
     private void chargeYearlyFees(int year, List<MembershipFeeGroup> groups) {
         for (MembershipFeeGroup group : groups) {
             for (FeeGroupMembership membership : group.getMemberships()) {
-                chargeOnce(membership.memberId(), year, group.getYearlyFeeSnapshot().amount());
+                chargeOnce(membership.memberId(), year, group.getYearlyFeeSnapshot());
             }
         }
     }

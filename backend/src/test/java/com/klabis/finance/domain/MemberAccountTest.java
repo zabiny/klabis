@@ -1,5 +1,6 @@
 package com.klabis.finance.domain;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.users.UserId;
 import com.klabis.finance.MemberAccountBalanceChanged;
 import com.klabis.members.MemberId;

@@ -4,7 +4,7 @@ import com.klabis.common.pagination.TranslatedPageable;
 import com.klabis.common.users.UserId;
 import com.klabis.finance.domain.MemberAccount;
 import com.klabis.finance.domain.MemberAccountRepository;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.finance.domain.TransactionId;
 import com.klabis.finance.domain.TransactionType;

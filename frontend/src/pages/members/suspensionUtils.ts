@@ -1,12 +1,10 @@
 import {ApiError} from "../../api/apiError.ts";
 import type {components} from "../../api/klabisApi";
+import {parseMoney} from "../../utils/money.ts";
 
 export type AffectedGroup = components["schemas"]["AffectedGroup"];
 
-export interface NegativeBalanceWarning {
-    balance: { amount: number; currency: string };
-    accountLink: string;
-}
+export type NegativeBalanceWarning = components["schemas"]["OutstandingDebtWarning"];
 
 export type DependentMemberWarning = Omit<components["schemas"]["DependentMemberWarning"], 'debt' | 'groups'> & {
     debt?: NegativeBalanceWarning;
@@ -24,7 +22,7 @@ export const parseSuspensionBlockedWarning409 = (error: unknown): SuspensionBloc
     const {groups: rawGroups, debt: rawDebt, dependentMembers: rawDependents} = error.params as {
         dependentMembers?: unknown;
         groups?: {affectedGroups?: unknown};
-        debt?: {balance?: {amount?: unknown}; accountLink?: unknown};
+        debt?: {balance?: unknown; accountLink?: unknown};
     };
 
     const groups = Array.isArray(rawGroups?.affectedGroups)
@@ -32,7 +30,7 @@ export const parseSuspensionBlockedWarning409 = (error: unknown): SuspensionBloc
         : null;
 
     const debt =
-        rawDebt && typeof rawDebt.balance?.amount === 'number' && typeof rawDebt.accountLink === 'string'
+        rawDebt && parseMoney(rawDebt.balance) && typeof rawDebt.accountLink === 'string'
             ? (rawDebt as NegativeBalanceWarning)
             : null;
 

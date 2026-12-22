@@ -6,7 +6,7 @@ import {assignLevel, chooseLevel, closeActiveCampaign, withdrawChoice} from '../
 import {expectMembersLoaded, levelDetail, memberRow, openPublishedLevel, ruleRow} from '../support/membershipFeesPages';
 import type {Contribution} from '../support/parameters';
 import {personas, type Persona} from '../support/personas';
-import {click, fill, select, submit} from '../support/ui';
+import {click, displayedCzk, fill, select, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -49,7 +49,7 @@ When('{persona} assigns {persona} to type {name}',
 
 Then('the published type {name} has yearly fee {int} CZK', async ({page, feeState}, name: string, yearlyFee: number) => {
     await openPublishedLevel(page, feeState, name);
-    await expect(levelDetail(page).getByText(`${yearlyFee} CZK`, {exact: true})).toBeVisible();
+    await expect(levelDetail(page).getByText(displayedCzk(yearlyFee), {exact: true})).toBeVisible();
 });
 
 Then('the published type {name} has a {contribution} rule for races of ranking {name}',

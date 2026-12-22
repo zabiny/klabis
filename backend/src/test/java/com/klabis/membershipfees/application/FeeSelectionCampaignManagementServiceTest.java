@@ -1,5 +1,6 @@
 package com.klabis.membershipfees.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.domain.*;
@@ -23,7 +24,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static com.klabis.finance.domain.Money.ofCzk;
+import static com.klabis.common.domain.Money.ofCzk;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -143,13 +144,13 @@ class FeeSelectionCampaignManagementServiceTest {
         }
 
         @Test
-        @DisplayName("should default the currency to CZK and turn the given rules into domain rules")
-        void shouldDefaultCurrencyAndConvertRules() {
+        @DisplayName("should turn the given rules into domain rules")
+        void shouldConvertRules() {
             MembershipFeeGroup group = anEditableGroup();
             when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
 
             service.editGroupSnapshot(groupId, new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
-                    new MoneyInput(new BigDecimal("1500"), null), List.of(percentageRule("A", 50))));
+                    Money.ofCzk(new BigDecimal("1500")), List.of(percentageRule("A", 50))));
 
             assertThat(group.getYearlyFeeSnapshot()).isEqualTo(ofCzk(new BigDecimal("1500")));
             assertThat(group.getRulesSnapshot()).hasSize(1);
@@ -159,25 +160,13 @@ class FeeSelectionCampaignManagementServiceTest {
         }
 
         @Test
-        @DisplayName("should keep a given currency")
-        void shouldKeepGivenCurrency() {
-            MembershipFeeGroup group = anEditableGroup();
-            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
-
-            service.editGroupSnapshot(groupId, new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
-                    new MoneyInput(new BigDecimal("60"), "EUR"), List.of()));
-
-            assertThat(group.getYearlyFeeSnapshot().currency().getCurrencyCode()).isEqualTo("EUR");
-        }
-
-        @Test
         @DisplayName("absent rules mean no rules")
         void absentRulesMeanNoRules() {
             MembershipFeeGroup group = anEditableGroup();
             when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
 
             service.editGroupSnapshot(groupId, new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
-                    new MoneyInput(new BigDecimal("1500"), null), null));
+                    Money.ofCzk(new BigDecimal("1500")), null));
 
             assertThat(group.getRulesSnapshot()).isEmpty();
         }
@@ -190,7 +179,7 @@ class FeeSelectionCampaignManagementServiceTest {
 
             assertThatThrownBy(() -> service.editGroupSnapshot(groupId,
                     new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
-                            new MoneyInput(new BigDecimal("1500"), null), List.of(invalid))))
+                            Money.ofCzk(new BigDecimal("1500")), List.of(invalid))))
                     .isInstanceOf(PaymentRuleValueMissingException.class);
             verifyNoInteractions(groupRepository);
         }

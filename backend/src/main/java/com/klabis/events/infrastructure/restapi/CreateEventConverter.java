@@ -6,7 +6,7 @@ import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventTypeId;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;
@@ -87,7 +87,7 @@ interface CreateEventConverter extends Converter<CreateEventRequest, Event.Creat
                 .toList();
     }
 
-    default Money toMoney(EntryFeeRequest fee) {
+    default Money toMoney(String fee) {
         return EventRequestConversions.toMoney(fee);
     }
 }

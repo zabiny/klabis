@@ -1,5 +1,6 @@
 package com.klabis.membershipfees.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
@@ -31,7 +32,7 @@ public interface FeeSelectionCampaignManagementPort {
     /**
      * @param rules {@code null} means no rules
      */
-    record EditGroupSnapshotCommand(MoneyInput yearlyFee, @Nullable List<PaymentRuleInput> rules) {
+    record EditGroupSnapshotCommand(Money yearlyFee, @Nullable List<PaymentRuleInput> rules) {
         public EditGroupSnapshotCommand {
             Assert.notNull(yearlyFee, "YearlyFee is required");
             if (rules == null) {

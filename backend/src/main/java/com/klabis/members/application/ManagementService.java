@@ -8,7 +8,7 @@ import com.klabis.common.users.UserId;
 import com.klabis.common.users.UserService;
 import com.klabis.members.BirthNumberAccessedEvent;
 import com.klabis.members.MemberId;
-import com.klabis.members.MonetaryAmount;
+import com.klabis.common.domain.Money;
 import com.klabis.members.OwnedGroup;
 import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberFilter;
@@ -22,7 +22,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -225,7 +224,7 @@ public class ManagementService implements ManagementPort {
     private static class NoOpMemberFinancialStatePort implements MemberFinancialStatePort {
         @Override
         public MemberFinancialSnapshot getFinancialSnapshot(MemberId memberId) {
-            return new MemberFinancialSnapshot(memberId, new MonetaryAmount(BigDecimal.ZERO, "CZK"), false);
+            return new MemberFinancialSnapshot(memberId, Money.zero(), false);
         }
     }
 }

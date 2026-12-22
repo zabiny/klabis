@@ -3,7 +3,7 @@ package com.klabis.finance.application;
 import com.klabis.common.users.UserId;
 import com.klabis.finance.domain.MemberAccount;
 import com.klabis.finance.domain.MemberAccountRepository;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;

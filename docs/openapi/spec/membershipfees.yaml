@@ -1179,10 +1179,8 @@ components:
           format: uuid
         name:
           type: string
-        yearlyFeeAmount:
-          type: number
-        yearlyFeeCurrency:
-          type: string
+        yearlyFee:
+          $ref: './_shared/money.yaml#/components/schemas/Money'
         ruleCount:
           type: integer
           format: int32
@@ -1196,24 +1194,20 @@ components:
           format: uuid
         name:
           type: string
-        yearlyFeeAmount:
-          type: number
-        yearlyFeeCurrency:
-          type: string
+        yearlyFee:
+          $ref: './_shared/money.yaml#/components/schemas/Money'
 
     CreateMembershipFeeTypeRequest:
       type: object
-      required: [name, yearlyFeeAmount]
+      required: [name, yearlyFee]
       properties:
         name:
           type: string
           x-klabis-not-blank: true
-        yearlyFeeAmount:
-          type: number
-          exclusiveMinimum: 0
-        yearlyFeeCurrency:
-          type: string
-          description: Defaults to CZK when omitted.
+        yearlyFee:
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
 
     EditMembershipFeeTypeRequest:
       type: object
@@ -1223,10 +1217,10 @@ components:
       properties:
         name:
           type: string
-        yearlyFeeAmount:
-          type: number
-        yearlyFeeCurrency:
-          type: string
+        yearlyFee:
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
         rules:
           type: array
           items:
@@ -1255,17 +1249,16 @@ components:
           format: int32
           description: Required when ruleType is PERCENTAGE.
         fixedAmount:
-          type: number
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
           description: Required when ruleType is FIXED_AMOUNT.
-        fixedCurrency:
-          type: string
-          description: Defaults to CZK when omitted.
 
     PaymentRuleResponse:
       type: object
       description: |
-        A single payment rule. percentage is present when ruleType is PERCENTAGE; fixedAmount/
-        fixedCurrency are present when ruleType is FIXED_AMOUNT.
+        A single payment rule. percentage is present when ruleType is PERCENTAGE; fixedAmount
+        is present when ruleType is FIXED_AMOUNT.
       properties:
         eventTypeId:
           type: string
@@ -1279,9 +1272,7 @@ components:
           type: integer
           format: int32
         fixedAmount:
-          type: number
-        fixedCurrency:
-          type: string
+          $ref: './_shared/money.yaml#/components/schemas/Money'
 
     AddPaymentRuleRequest:
       type: object
@@ -1302,11 +1293,10 @@ components:
           format: int32
           description: Required when ruleType is PERCENTAGE.
         fixedAmount:
-          type: number
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
           description: Required when ruleType is FIXED_AMOUNT.
-        fixedCurrency:
-          type: string
-          description: Defaults to CZK when omitted.
 
     EditPaymentRuleRequest:
       type: object
@@ -1321,11 +1311,10 @@ components:
           format: int32
           description: Required when ruleType is PERCENTAGE.
         fixedAmount:
-          type: number
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
           description: Required when ruleType is FIXED_AMOUNT.
-        fixedCurrency:
-          type: string
-          description: Defaults to CZK when omitted.
 
     FeeSelectionCampaignResponse:
       type: object
@@ -1385,10 +1374,8 @@ components:
         year:
           type: integer
           format: int32
-        yearlyFeeAmount:
-          type: number
-        yearlyFeeCurrency:
-          type: string
+        yearlyFee:
+          $ref: './_shared/money.yaml#/components/schemas/Money'
         status:
           type: string
           enum: [EDITABLE, FROZEN]
@@ -1424,14 +1411,12 @@ components:
 
     EditGroupSnapshotRequest:
       type: object
-      required: [yearlyFeeAmount]
+      required: [yearlyFee]
       properties:
-        yearlyFeeAmount:
-          type: number
-          exclusiveMinimum: 0
-        yearlyFeeCurrency:
-          type: string
-          description: Defaults to CZK when omitted.
+        yearlyFee:
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
         rules:
           type: array
           items:
@@ -1486,7 +1471,7 @@ components:
         name:
           type: string
         yearlyFee:
-          type: number
+          $ref: './_shared/money.yaml#/components/schemas/Money'
 
     MemberFeeHistoryResponse:
       type: object
@@ -1509,7 +1494,7 @@ components:
         groupName:
           type: string
         yearlyFee:
-          type: number
+          $ref: './_shared/money.yaml#/components/schemas/Money'
           description: Yearly fee of the published group (snapshot), so it does not change with later catalog edits.
         joinedAt:
           type: string

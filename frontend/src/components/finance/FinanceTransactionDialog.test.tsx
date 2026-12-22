@@ -7,13 +7,13 @@ import {FinanceTransactionDialog} from './FinanceTransactionDialog.tsx';
 import {createMockResponse, createDelayedMockResponse} from '../../__mocks__/mockFetch.ts';
 import {type Mock, vi} from 'vitest';
 import type {Link} from '../../api/types.ts';
+import {labels} from '../../localization';
 
 const ACCOUNT_LINK: Link = {href: 'https://test.com/api/members/456/account'};
 const ACCOUNT_OWNER_HREF = 'https://test.com/api/members/456';
 
 const mockAccountBothTemplates = {
-    balance: 750,
-    currency: 'CZK',
+    balance: '750 CZK',
     _links: {
         self: {href: ACCOUNT_LINK.href},
         transactions: {href: 'https://test.com/api/members/456/account/transactions'},
@@ -25,7 +25,7 @@ const mockAccountBothTemplates = {
             target: 'https://test.com/api/members/456/account/transactions',
             title: 'Vložit',
             properties: [
-                {name: 'amount', type: 'number', required: true},
+                {name: 'amount', type: 'Money', required: true},
                 {name: 'occurredAt', type: 'date'},
                 {name: 'note', type: 'text'},
             ],
@@ -35,7 +35,7 @@ const mockAccountBothTemplates = {
             target: 'https://test.com/api/members/456/account/transactions/charge',
             title: 'Strhnout',
             properties: [
-                {name: 'amount', type: 'number', required: true},
+                {name: 'amount', type: 'Money', required: true},
                 {name: 'occurredAt', type: 'date'},
                 {name: 'note', type: 'text'},
             ],
@@ -51,8 +51,7 @@ const mockAccountDepositOnly = {
 };
 
 const mockAccountNoTemplates = {
-    balance: 750,
-    currency: 'CZK',
+    balance: '750 CZK',
     _links: {
         self: {href: ACCOUNT_LINK.href},
         accountOwner: {href: ACCOUNT_OWNER_HREF},
@@ -129,7 +128,7 @@ describe('FinanceTransactionDialog', () => {
         expect(screen.getByText(/Jan/)).toBeInTheDocument();
         expect(screen.getByText(/Novák/)).toBeInTheDocument();
         expect(screen.getByText(/ZBM8102/)).toBeInTheDocument();
-        expect(screen.getByText(/750/)).toBeInTheDocument();
+        expect(screen.getByText('750 Kč')).toBeInTheDocument();
     });
 
     // 3.1c: Both templates → both tabs shown
@@ -190,7 +189,7 @@ describe('FinanceTransactionDialog', () => {
         await userEvent.click(screen.getByRole('tab', {name: /Stržení částky/i}));
 
         // Values should be preserved
-        expect(screen.getByLabelText(/Částka/i)).toHaveValue(500);
+        expect(screen.getByLabelText(/Částka/i)).toHaveValue('500 Kč');
         expect(screen.getByLabelText(/Poznámka/i)).toHaveValue('Test note');
     });
 
@@ -232,6 +231,50 @@ describe('FinanceTransactionDialog', () => {
             await userEvent.click(confirmButton());
 
             expect(fetchSpy.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+        });
+
+        it.each([
+            ['another currency', '20 EUR', 'Účet je veden v Kč.'],
+            ['not an amount', 'abc', labels.moneyInput.invalid],
+        ])('refuses %s at the field and sends nothing, also on Enter', async (_label, value, message) => {
+            setupFetch(mockAccountDepositOnly);
+            renderDialog();
+            const amountInput = await screen.findByLabelText(/Částka/i);
+
+            await userEvent.type(amountInput, `${value}{Enter}`);
+            expect(confirmButton()).toBeDisabled();
+            await userEvent.tab();
+
+            expect(screen.getByText(message)).toBeInTheDocument();
+            expect(fetchSpy.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+        });
+
+        it('shows the server error of the amount at the field until the amount is edited', async () => {
+            fetchSpy.mockImplementation((url: string, options?: RequestInit) => {
+                if (options?.method === 'POST') {
+                    return Promise.resolve(createMockResponse({
+                        type: '/errors/validation-failed',
+                        fieldErrors: {amount: 'Částka je příliš vysoká.'},
+                    }, 400, {'Content-Type': 'application/problem+json'}));
+                }
+                if (url.includes('/members/456/account')) {
+                    return Promise.resolve(createMockResponse(mockAccountDepositOnly));
+                }
+                return Promise.resolve(createMockResponse(mockMember));
+            });
+            renderDialog();
+            const amountInput = await screen.findByLabelText(/Částka/i);
+            await userEvent.type(amountInput, '100');
+
+            await userEvent.click(confirmButton());
+
+            expect(await screen.findByText('Částka je příliš vysoká.')).toBeInTheDocument();
+            expect(amountInput).toHaveAttribute('aria-invalid', 'true');
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+            await userEvent.type(amountInput, '0');
+
+            expect(screen.queryByText('Částka je příliš vysoká.')).not.toBeInTheDocument();
         });
     });
 
@@ -316,6 +359,7 @@ describe('FinanceTransactionDialog', () => {
         );
         expect(postCalls.length).toBeGreaterThan(0);
         expect(postCalls[0][0]).toContain('/transactions');
+        expect(JSON.parse(postCalls[0][1]!.body as string)).toEqual({amount: '100 CZK'});
     });
 
     it('3.4b: submits POST to charge template target when charge tab is active', async () => {
@@ -366,9 +410,9 @@ describe('FinanceTransactionDialog', () => {
                 return Promise.resolve(createMockResponse({
                     type: '/errors/overdraft-limit-exceeded',
                     detail: 'Overdraft limit exceeded',
-                    chargeAmount: {amount: 5000, currency: 'CZK'},
-                    currentBalance: {amount: 750, currency: 'CZK'},
-                    overdraftLimit: {amount: 1000, currency: 'CZK'},
+                    chargeAmount: '5000 CZK',
+                    currentBalance: '750 CZK',
+                    overdraftLimit: '1000 CZK',
                     memberName: 'Jan Novák',
                 }, 422, {'Content-Type': 'application/problem+json'}));
             }
@@ -389,7 +433,7 @@ describe('FinanceTransactionDialog', () => {
 
         const alert = await screen.findByRole('alert');
         expect(alert.textContent?.replace(/\s/g, ' ')).toBe(
-            'Částku 5 000,00 Kč nelze strhnout z účtu člena Jan Novák, protože by byl překročen povolený debet 1 000,00 Kč (aktuální zůstatek 750,00 Kč).');
+            'Částku 5 000 Kč nelze strhnout z účtu člena Jan Novák, protože by byl překročen povolený debet 1 000 Kč (aktuální zůstatek 750 Kč).');
         expect(alert).not.toHaveTextContent('HTTP');
     });
 

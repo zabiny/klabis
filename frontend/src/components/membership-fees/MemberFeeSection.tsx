@@ -3,6 +3,7 @@ import {Section} from '../../pages/members/MemberSection';
 import {Alert, Button} from '../UI';
 import {HalFormDisplay} from '../HalNavigator2/HalFormDisplay';
 import {describeError, labels} from '../../localization';
+import {formatMoney} from '../../utils/money.ts';
 import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {halResource} from '../../api/halResource';
 import type {GetFeeSummaryResource} from '../../api';
@@ -27,13 +28,13 @@ export const MemberFeeSection = ({feeSummaryHref}: MemberFeeSectionProps): React
     );
 };
 
-const CurrentChoiceCard = ({name, yearlyFee}: {name?: string; yearlyFee?: number}): ReactElement => (
+const CurrentChoiceCard = ({name, yearlyFee}: {name?: string; yearlyFee?: string}): ReactElement => (
     <div className="p-4 rounded-lg border border-border-subtle bg-bg-subtle">
         <p className="text-sm font-medium mb-1 text-text-secondary">{l.currentTier}</p>
         <p className="text-lg font-semibold text-text-primary">{name}</p>
         {yearlyFee !== undefined && (
             <p className="text-sm mt-1 text-text-secondary">
-                {yearlyFee} {labels.finance.currency} / rok
+                {formatMoney(yearlyFee)} / rok
             </p>
         )}
     </div>

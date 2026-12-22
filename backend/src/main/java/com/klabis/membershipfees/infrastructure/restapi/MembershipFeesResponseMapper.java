@@ -28,7 +28,6 @@ final class MembershipFeesResponseMapper {
                             .ruleType(PaymentRuleResponseRuleType.PERCENTAGE)
                             .percentage(p.percent())
                             .fixedAmount(null)
-                            .fixedCurrency(null)
                             .build();
             case MembershipPaymentRule.RuleValue.FixedAmount f ->
                     PaymentRuleResponseBuilder.builder()
@@ -36,8 +35,7 @@ final class MembershipFeesResponseMapper {
                             .rankingShortName(rule.rankingShortName())
                             .ruleType(PaymentRuleResponseRuleType.FIXED_AMOUNT)
                             .percentage(null)
-                            .fixedAmount(f.amount().amount())
-                            .fixedCurrency(f.amount().currency().getCurrencyCode())
+                            .fixedAmount(f.amount().format())
                             .build();
         };
     }
@@ -49,7 +47,7 @@ final class MembershipFeesResponseMapper {
                                 .year(a.year())
                                 .groupId(a.groupId().value())
                                 .groupName(a.groupName())
-                                .yearlyFee(a.yearlyFee().amount())
+                                .yearlyFee(a.yearlyFee().format())
                                 .joinedAt(a.joinedAt())
                                 .source(MemberInGroupResponseSource.valueOf(a.source().name()))
                                 .build())
@@ -62,7 +60,7 @@ final class MembershipFeesResponseMapper {
                 ? CurrentGroupResponseBuilder.builder()
                         .id(info.groupId().value())
                         .name(info.name())
-                        .yearlyFee(info.yearlyFee().amount())
+                        .yearlyFee(info.yearlyFee().format())
                         .build()
                 : null;
         UUID recommendedGroupId = info.recommendedGroupId()

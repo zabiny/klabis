@@ -1,5 +1,6 @@
 package com.klabis.finance.domain;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.exceptions.ConflictException;
 import com.klabis.common.exceptions.UserFacingError;
 import com.klabis.members.MemberId;
@@ -29,6 +30,6 @@ public class TransactionAlreadyReversedException extends ConflictException imple
 
     @Override
     public Map<String, Object> messageParameters() {
-        return Map.of("amount", amount.asMessageParameter());
+        return Map.of("amount", amount.format());
     }
 }

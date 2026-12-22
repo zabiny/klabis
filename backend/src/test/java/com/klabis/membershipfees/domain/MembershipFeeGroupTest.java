@@ -1,6 +1,6 @@
 package com.klabis.membershipfees.domain;
 
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.members.MemberId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import org.junit.jupiter.api.DisplayName;

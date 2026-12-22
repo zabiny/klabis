@@ -18,8 +18,7 @@ import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 const transaction = {
     reverseTarget: 'https://test.com/api/members/1/account/transactions/9/reverse',
     txId: '9',
-    amount: 250,
-    currency: 'CZK',
+    amount: '250 CZK',
     occurredAt: '2026-01-05',
     note: null,
     type: 'DEPOSIT',
@@ -41,7 +40,7 @@ describe('ReverseConfirmModal', () => {
         failWith(new ApiError(409, {
             type: '/errors/transaction-already-reversed',
             detail: 'Transaction already reversed',
-            params: {memberName: 'Jan Novák', amount: {amount: 250, currency: 'CZK'}},
+            params: {memberName: 'Jan Novák', amount: '250 CZK'},
         }));
         render(<ReverseConfirmModal isOpen transaction={transaction} onClose={vi.fn()}/>);
 
@@ -49,7 +48,14 @@ describe('ReverseConfirmModal', () => {
 
         const message = await screen.findByText(/již byla stornována/);
         expect(message.textContent?.replace(/\s/g, ' '))
-            .toBe('Transakce ve výši 250,00 Kč na účtu člena Jan Novák již byla stornována.');
+            .toBe('Transakce ve výši 250 Kč na účtu člena Jan Novák již byla stornována.');
+    });
+
+    it('shows the amount of the reversed transaction without its sign', () => {
+        failWith(new ApiError(409));
+        render(<ReverseConfirmModal isOpen transaction={{...transaction, amount: '-250 CZK'}} onClose={vi.fn()}/>);
+
+        expect(screen.getByText('250 Kč')).toBeInTheDocument();
     });
 
     it('shows the generic Czech text instead of the HTTP status for an untyped error', async () => {

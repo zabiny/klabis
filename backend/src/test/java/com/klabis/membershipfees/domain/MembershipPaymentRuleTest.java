@@ -1,6 +1,6 @@
 package com.klabis.membershipfees.domain;
 
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -139,14 +139,14 @@ class MembershipPaymentRuleTest {
         @Test
         @DisplayName("FIXED_AMOUNT with an amount yields a FixedAmount")
         void fixedAmount() {
-            assertThat(MembershipPaymentRule.RuleValue.of("FIXED_AMOUNT", null, () -> amount))
+            assertThat(MembershipPaymentRule.RuleValue.of("FIXED_AMOUNT", null, amount))
                     .isEqualTo(new MembershipPaymentRule.RuleValue.FixedAmount(amount));
         }
 
         @Test
         @DisplayName("PERCENTAGE without a percentage throws PaymentRuleValueMissingException")
         void percentageMissing() {
-            assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("PERCENTAGE", null, () -> amount))
+            assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("PERCENTAGE", null, amount))
                     .isInstanceOf(PaymentRuleValueMissingException.class)
                     .satisfies(e -> assertThat(((PaymentRuleValueMissingException) e).messageParameters())
                             .containsEntry("ruleType", "PERCENTAGE"));
@@ -171,7 +171,7 @@ class MembershipPaymentRuleTest {
         @Test
         @DisplayName("an unknown rule type throws IllegalArgumentException")
         void unknownRuleType() {
-            assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("BONUS", 10, () -> amount))
+            assertThatThrownBy(() -> MembershipPaymentRule.RuleValue.of("BONUS", 10, amount))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("Unknown rule type: BONUS");
         }

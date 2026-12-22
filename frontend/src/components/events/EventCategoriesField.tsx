@@ -1,19 +1,21 @@
-import type {ReactElement} from 'react';
+import {type ReactElement, useCallback} from 'react';
 import {getIn, useField, useFormikContext} from 'formik';
 import {Plus, X} from 'lucide-react';
 import {Button} from '../UI';
 import {TextField} from '../UI/forms';
 import type {HalFormsInputProps} from '../HalNavigator2/halforms';
 import {labels} from '../../localization';
+import {useStableItemKeys} from '../../hooks/useStableItemKeys.ts';
 import {CategoryPresetPickerButton} from './CategoryPresetPickerButton.tsx';
-import {EventMoneyInput, type MoneyAmount} from './EventMoneyInput.tsx';
+import {MoneyInput} from '../money/MoneyInput.tsx';
+import {moneyInputError} from '../money/moneyInputError.ts';
 import {errorsWithoutItem} from '../HalNavigator2/halforms/errorsWithoutItem.ts';
 import {formErrorText} from '../HalNavigator2/halforms/formErrorText.ts';
 
 interface CategoryRowValue {
     id?: string;
     name?: string;
-    fee?: MoneyAmount | null;
+    fee?: string | null;
 }
 
 /**
@@ -22,19 +24,26 @@ interface CategoryRowValue {
  * (matching by id) instead of deleting and recreating it, which would unlink registrations.
  */
 export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): ReactElement => {
-    const [field, meta, helpers] = useField<CategoryRowValue[] | string>(prop.name);
+    const validate = useCallback((value: CategoryRowValue[] | string) => {
+        if (!Array.isArray(value)) return undefined;
+        const errors = value.map(category => {
+            const fee = moneyInputError(category.fee, {});
+            return fee ? {fee} : undefined;
+        });
+        // Formik's validator is typed for a message only, but stores whatever it gets at the path.
+        return errors.some(Boolean) ? errors as unknown as string : undefined;
+    }, []);
+    const [field, , helpers] = useField<CategoryRowValue[] | string>({name: prop.name, validate});
     const {errors, setFieldError} = useFormikContext();
     const categories = Array.isArray(field.value) ? field.value : [];
+
+    const {keys, removeKey} = useStableItemKeys(categories.length);
 
     const update = (index: number, change: Partial<CategoryRowValue>) =>
         helpers.setValue(categories.map((category, i) => i === index ? {...category, ...change} : category));
 
-    // Matched by id: rows move when an earlier one is removed.
-    const originalFee = (id: string | undefined) => id && Array.isArray(meta.initialValue)
-        ? meta.initialValue.find(category => category.id === id)?.fee
-        : undefined;
-
     const remove = (index: number) => {
+        removeKey(index);
         helpers.setValue(categories.filter((_, i) => i !== index));
         setFieldError(prop.name, errorsWithoutItem(errors, prop.name, index));
     };
@@ -54,7 +63,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                     </thead>
                     <tbody>
                     {categories.map((category, index) => (
-                        <tr key={index} data-testid="collection-item" className="align-top">
+                        <tr key={keys[index]} data-testid="collection-item" className="align-top">
                             <td className="pb-2 pr-2">
                                 <TextField
                                     name={`${prop.name}.${index}.name`}
@@ -68,13 +77,13 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                                 />
                             </td>
                             <td className="pb-2 pr-2">
-                                <EventMoneyInput
-                                    name={`${prop.name}.${index}.fee.amount`}
+                                <MoneyInput
+                                    name={`${prop.name}.${index}.fee`}
                                     ariaLabel={labels.fields.categoryFee}
+                                    placeholder={labels.eventForm.categoryFeePlaceholder}
                                     disabled={prop.readOnly}
                                     error={rowError(`${index}.fee`)}
                                     value={category.fee}
-                                    originalValue={originalFee(category.id)}
                                     onChange={(fee) => update(index, {fee})}
                                     onBlur={field.onBlur}
                                 />

@@ -1,5 +1,6 @@
 package com.klabis.finance.domain;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.exceptions.ConflictException;
 import com.klabis.common.exceptions.ResourceNotFoundException;
 import com.klabis.common.exceptions.UserFacingError;
@@ -22,7 +23,7 @@ class FinanceErrorTypesTest {
     private static final TransactionId TRANSACTION_ID = new TransactionId(UUID.randomUUID());
 
     @Test
-    @DisplayName("an overdraft is reported with the amounts as number plus currency")
+    @DisplayName("an overdraft is reported with the amounts as text with currency")
     void overdraftLimitExceeded() {
         OverdraftLimitExceededException ex = new OverdraftLimitExceededException(MEMBER_ID,
                 Money.ofCzk(BigDecimal.valueOf(100)), Money.ofCzk(BigDecimal.valueOf(500)),
@@ -31,9 +32,9 @@ class FinanceErrorTypesTest {
         assertThat(ex.errorType()).isEqualTo("overdraft-limit-exceeded");
         assertThat(ex.messageParameters()).containsOnlyKeys("currentBalance", "chargeAmount", "overdraftLimit");
         assertThat(ex.messageParameters().get("chargeAmount"))
-                .isEqualTo(Map.of("amount", new BigDecimal("500"), "currency", "CZK"));
+                .isEqualTo("500 CZK");
         assertThat(ex.messageParameters().get("overdraftLimit"))
-                .isEqualTo(Map.of("amount", new BigDecimal("-200"), "currency", "CZK"));
+                .isEqualTo("-200 CZK");
         assertThat(ex.memberId()).isEqualTo(MEMBER_ID);
     }
 
@@ -47,7 +48,7 @@ class FinanceErrorTypesTest {
         assertThat(ex.errorType()).isEqualTo("transaction-already-reversed");
         assertThat(ex.messageParameters()).containsOnlyKeys("amount");
         assertThat(ex.messageParameters().get("amount"))
-                .isEqualTo(Map.of("amount", new BigDecimal("250"), "currency", "CZK"));
+                .isEqualTo("250 CZK");
         assertThat(ex.memberId()).isEqualTo(MEMBER_ID);
     }
 

@@ -24,8 +24,7 @@ import java.util.UUID;
 interface MembershipFeeGroupResponseConverter extends MoneyMapping, Converter<MembershipFeeGroup, MembershipFeeGroupResponse> {
 
     @Override
-    @Mapping(target = "yearlyFeeAmount", source = "yearlyFeeSnapshot")
-    @Mapping(target = "yearlyFeeCurrency", source = "yearlyFeeSnapshot", qualifiedByName = "currencyCode")
+    @Mapping(target = "yearlyFee", source = "yearlyFeeSnapshot")
     @Mapping(target = "memberCount", source = ".", qualifiedByName = "memberCount")
     MembershipFeeGroupResponse convert(MembershipFeeGroup group);
 

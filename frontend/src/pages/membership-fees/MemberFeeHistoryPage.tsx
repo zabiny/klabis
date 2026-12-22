@@ -5,6 +5,7 @@ import {HalPageGate} from '../HalPageGate.tsx';
 import {toHref} from '../../api/hateoas.ts';
 import {toRoutePath} from '../../api/apiPath.ts';
 import {getEnumLabel, labels} from '../../localization';
+import {formatMoney} from '../../utils/money.ts';
 import type {GetFeeHistoryResource} from '../../api';
 import {MemberFeeSection} from '../../components/membership-fees/MemberFeeSection';
 
@@ -43,7 +44,7 @@ const MemberFeeHistoryContent = ({resourceData}: {resourceData: GetFeeHistoryRes
                     <TableCell column="groupName">{l.historyLevel}</TableCell>
                     <TableCell
                         column="yearlyFee"
-                        dataRender={({value}) => `${value} ${labels.finance.currency}`}
+                        dataRender={({value}) => <span className="whitespace-nowrap">{formatMoney(value)}</span>}
                     >
                         {l.historyFee}
                     </TableCell>

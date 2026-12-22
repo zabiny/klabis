@@ -1,3 +1,4 @@
+import {rootFieldName} from '../HalNavigator2/halforms/rootFieldName.ts'
 import type {ReactElement} from 'react'
 import {Alert} from './Alert'
 import {Button} from './Button'
@@ -40,7 +41,7 @@ interface FormErrorContent {
 
 function describeFormError(error: ApiError, fieldPrompts: Record<string, string>): FormErrorContent {
     const withPrompt = (key: string, text: string) => {
-        const name = key.split('.')[0]
+        const name = rootFieldName(key)
         return Object.hasOwn(fieldPrompts, name) ? `${fieldPrompts[name]}: ${text}` : text
     }
     const hasFieldErrors = Object.keys(error.fieldErrors).length > 0

@@ -1,5 +1,6 @@
 package com.klabis.events.application.sync;
 
+import com.klabis.common.domain.Money;
 import com.klabis.sync.domain.SyncTransient;
 import com.klabis.events.EventTypeId;
 import com.klabis.sync.domain.SyncEntityType;

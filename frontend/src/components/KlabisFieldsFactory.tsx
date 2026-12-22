@@ -5,11 +5,12 @@ import {
     type HalFormsInputProps
 } from "./HalNavigator2/halforms";
 import {isMultipleProperty} from "./HalNavigator2/halforms/utils";
-import {type ReactElement} from "react";
-import {HalFormsCheckboxGroup, HalFormsCountry, HalFormsInput, HalFormsMemberId, HalFormsMembershipFeeGroupChoice, HalFormsSelect} from "./HalNavigator2/halforms/fields";
+import {type ReactElement, useEffect} from "react";
+import {getIn, useFormikContext} from "formik";
+import {HalFormsCheckboxGroup, HalFormsCountry, HalFormsInput, HalFormsMemberId, HalFormsMembershipFeeGroupChoice, HalFormsMoney, HalFormsSelect} from "./HalNavigator2/halforms/fields";
 import {DetailRow} from "./UI";
 import {FormGroupWrapper} from "./FormGroupWrapper";
-import {getFieldLabel} from "../localization";
+import {getFieldLabel, labels} from "../localization";
 import {LegalGuardianInputField} from "./legal-guardians/LegalGuardianInputField";
 import {useEventTypes} from "../hooks/useEventTypes";
 import {useMembershipFeeTypeOptions} from "../hooks/useMembershipFeeTypeOptions";
@@ -102,8 +103,27 @@ const renderLicenseField = (conf: HalFormsInputProps, levelOptions: {value: stri
 
 const RULE_TYPE_OPTIONS = [
     {value: "PERCENTAGE", prompt: "Procentuální (% ze startovného)"},
-    {value: "FIXED_AMOUNT", prompt: "Fixní částka (Kč)"},
+    {value: "FIXED_AMOUNT", prompt: "Fixní částka"},
 ];
+
+const FEE_AMOUNT_RULES = {czkOnly: true, positive: true, czkOnlyMessage: labels.memberFee.feesInCzkOnly};
+
+/** A percentage rule has no fixed amount, so whatever was typed there is dropped instead of being validated and sent. */
+// eslint-disable-next-line react-refresh/only-export-components
+const FixedAmountField = ({detailLabel, ...conf}: HalFormsInputProps & {detailLabel?: string}): ReactElement | null => {
+    const {values, setFieldValue} = useFormikContext();
+    const name = conf.prop.name;
+    const isPercentage = getIn(values, name.replace(/fixedAmount$/, "ruleType")) === "PERCENTAGE";
+    const hasValue = getIn(values, name) !== null;
+
+    useEffect(() => {
+        if (isPercentage && hasValue) void setFieldValue(name, null);
+    }, [isPercentage, hasValue, name, setFieldValue]);
+
+    if (isPercentage) return null;
+    const field = <HalFormsMoney {...conf} {...FEE_AMOUNT_RULES}/>;
+    return detailLabel ? <DetailRow label={detailLabel}>{field}</DetailRow> : field;
+};
 
 // eslint-disable-next-line react-refresh/only-export-components
 const PaymentRuleFormFields = (conf: HalFormsInputProps): ReactElement => {
@@ -118,8 +138,7 @@ const PaymentRuleFormFields = (conf: HalFormsInputProps): ReactElement => {
 
     const rankingSubProps = conf.subElementProps("rankingShortName", {prompt: "Zkratka žebříčku"});
     const percentSubProps = conf.subElementProps("percent", {prompt: "Procento (%)", type: "number"});
-    const fixedAmountSubProps = conf.subElementProps("fixedAmount", {prompt: "Fixní částka", type: "number"});
-    const fixedCurrencySubProps = conf.subElementProps("fixedCurrency", {prompt: "Měna fixní částky"});
+    const fixedAmountSubProps = conf.subElementProps("fixedAmount", {prompt: "Fixní částka", type: "Money"});
 
     if (conf.renderMode === 'input') {
         return <>
@@ -135,12 +154,7 @@ const PaymentRuleFormFields = (conf: HalFormsInputProps): ReactElement => {
             <DetailRow label="Procento (%)">
                 <HalFormsInput {...percentSubProps}/>
             </DetailRow>
-            <DetailRow label="Fixní částka">
-                <HalFormsInput {...fixedAmountSubProps}/>
-            </DetailRow>
-            <DetailRow label="Měna fixní částky">
-                <HalFormsInput {...fixedCurrencySubProps}/>
-            </DetailRow>
+            <FixedAmountField {...fixedAmountSubProps} detailLabel="Fixní částka"/>
         </>;
     }
 
@@ -150,8 +164,7 @@ const PaymentRuleFormFields = (conf: HalFormsInputProps): ReactElement => {
         <HalFormsInput {...rankingSubProps}/>
         <HalFormsSelect {...ruleTypeSubProps} prop={ruleTypePropWithOptions}/>
         <HalFormsInput {...percentSubProps}/>
-        <HalFormsInput {...fixedAmountSubProps}/>
-        <HalFormsInput {...fixedCurrencySubProps}/>
+        <FixedAmountField {...fixedAmountSubProps}/>
     </FormGroupWrapper>;
 };
 
@@ -204,6 +217,11 @@ export const klabisCustomFieldFactory: CustomFieldFactory = (fieldType: string, 
     switch (fieldType) {
         case "Country":
             return <HalFormsCountry {...conf}/>;
+        case "Money":
+            // Membership fee amounts; every other money field keeps the generic rules.
+            if (conf.prop.name === "yearlyFee") return <HalFormsMoney {...conf} {...FEE_AMOUNT_RULES}/>;
+            if (conf.prop.name.endsWith("fixedAmount")) return <FixedAmountField {...conf}/>;
+            return null;
         case "range": return <HalFormsInput {...changeTypeOfProperty(conf, 'text')}/>;
         case "MemberId":
         case "UserId": {

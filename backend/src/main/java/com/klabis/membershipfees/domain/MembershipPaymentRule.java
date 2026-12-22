@@ -1,11 +1,9 @@
 package com.klabis.membershipfees.domain;
 
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
-
-import java.util.function.Supplier;
 
 @ValueObject
 public record MembershipPaymentRule(
@@ -38,13 +36,12 @@ public record MembershipPaymentRule(
 
         /**
          * Builds a rule value from its raw shape: {@code PERCENTAGE} needs {@code percentage},
-         * {@code FIXED_AMOUNT} needs {@code fixedAmount}, which is only resolved for that rule type.
+         * {@code FIXED_AMOUNT} needs {@code fixedAmount}; a value the rule type does not use is ignored.
          *
          * @throws PaymentRuleValueMissingException when the value the rule type requires is missing
          * @throws IllegalArgumentException         when the rule type is unknown
          */
-        static RuleValue of(String ruleType, @Nullable Integer percentage,
-                            @Nullable Supplier<Money> fixedAmount) {
+        static RuleValue of(String ruleType, @Nullable Integer percentage, @Nullable Money fixedAmount) {
             return switch (ruleType) {
                 case "PERCENTAGE" -> {
                     if (percentage == null) {
@@ -56,7 +53,7 @@ public record MembershipPaymentRule(
                     if (fixedAmount == null) {
                         throw new PaymentRuleValueMissingException(ruleType);
                     }
-                    yield new FixedAmount(fixedAmount.get());
+                    yield new FixedAmount(fixedAmount);
                 }
                 default -> throw new IllegalArgumentException("Unknown rule type: " + ruleType);
             };

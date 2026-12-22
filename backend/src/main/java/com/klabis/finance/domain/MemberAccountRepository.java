@@ -1,5 +1,6 @@
 package com.klabis.finance.domain;
 
+import com.klabis.common.domain.Money;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import com.klabis.members.MemberId;
 import org.springframework.data.domain.Page;

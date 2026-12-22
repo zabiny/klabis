@@ -6,7 +6,7 @@ import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.common.users.Authority;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.application.ManagementPort;
@@ -130,7 +130,7 @@ class MemberFeeSummaryControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.currentGroup.id").value(GROUP_UUID.toString()))
                     .andExpect(jsonPath("$.currentGroup.name").value("Základ"))
-                    .andExpect(jsonPath("$.currentGroup.yearlyFee").value(500.00))
+                    .andExpect(jsonPath("$.currentGroup.yearlyFee").value("500 CZK"))
                     .andExpect(jsonPath("$.votingOpen").value(false));
         }
 
@@ -307,8 +307,8 @@ class MemberFeeSummaryControllerTest {
                     .andExpect(jsonPath("$.assignments").isArray())
                     .andExpect(jsonPath("$.assignments[0].year").value(2025))
                     .andExpect(jsonPath("$.assignments[0].groupName").value("Základ"))
-                    .andExpect(jsonPath("$.assignments[0].yearlyFee").value(500.00))
-                    .andExpect(jsonPath("$.assignments[1].yearlyFee").value(400.00))
+                    .andExpect(jsonPath("$.assignments[0].yearlyFee").value("500 CZK"))
+                    .andExpect(jsonPath("$.assignments[1].yearlyFee").value("400 CZK"))
                     .andExpect(jsonPath("$.assignments[0].joinedAt").value("2024-11-15"))
                     .andExpect(jsonPath("$.assignments[0].source").value("MEMBER_CHOICE"))
                     .andExpect(jsonPath("$.assignments[1].year").value(2024))

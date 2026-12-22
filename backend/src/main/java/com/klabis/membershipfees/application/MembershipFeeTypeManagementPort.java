@@ -1,5 +1,6 @@
 package com.klabis.membershipfees.application;
 
+import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.domain.EventTypeReference;
 import com.klabis.membershipfees.domain.MembershipFeeType;
@@ -12,7 +13,7 @@ import java.util.List;
 @PrimaryPort
 public interface MembershipFeeTypeManagementPort {
 
-    record CreateTypeCommand(String name, MoneyInput yearlyFee) {
+    record CreateTypeCommand(String name, Money yearlyFee) {
         public CreateTypeCommand {
             Assert.hasText(name, "Name is required");
             Assert.notNull(yearlyFee, "YearlyFee is required");
@@ -23,7 +24,7 @@ public interface MembershipFeeTypeManagementPort {
      * @param yearlyFee {@code null} leaves the fee unchanged
      * @param rules     validated like any rule; {@code null} when not given
      */
-    record EditTypeCommand(@Nullable String name, @Nullable MoneyInput yearlyFee,
+    record EditTypeCommand(@Nullable String name, @Nullable Money yearlyFee,
                            @Nullable List<PaymentRuleInput> rules) {
     }
 

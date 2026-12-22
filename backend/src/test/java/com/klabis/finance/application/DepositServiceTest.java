@@ -3,7 +3,7 @@ package com.klabis.finance.application;
 import com.klabis.common.users.UserId;
 import com.klabis.finance.domain.MemberAccount;
 import com.klabis.finance.domain.MemberAccountRepository;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.members.MemberId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +41,7 @@ class DepositServiceTest {
     }
 
     private DepositPort.DepositCommand deposit(String amount) {
-        return new DepositPort.DepositCommand(MEMBER_ID, new BigDecimal(amount), LocalDate.now(), "note", MANAGER);
+        return new DepositPort.DepositCommand(MEMBER_ID, Money.ofCzk(new BigDecimal(amount)), LocalDate.now(), "note", MANAGER);
     }
 
     @Test
@@ -64,8 +64,8 @@ class DepositServiceTest {
         MemberAccount account = MemberAccount.openFor(MEMBER_ID);
         when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
 
-        pinnedService.deposit(new DepositPort.DepositCommand(MEMBER_ID, new BigDecimal("10"), null, "n", MANAGER));
-        pinnedService.deposit(new DepositPort.DepositCommand(MEMBER_ID, new BigDecimal("10"), LocalDate.of(2030, 1, 5), "n", MANAGER));
+        pinnedService.deposit(new DepositPort.DepositCommand(MEMBER_ID, Money.ofCzk(BigDecimal.TEN), null, "n", MANAGER));
+        pinnedService.deposit(new DepositPort.DepositCommand(MEMBER_ID, Money.ofCzk(BigDecimal.TEN), LocalDate.of(2030, 1, 5), "n", MANAGER));
 
         assertThat(account.getTransactions().get(0).getOccurredAt()).isEqualTo(LocalDate.of(2031, 3, 1));
         assertThat(account.getTransactions().get(1).getOccurredAt()).isEqualTo(LocalDate.of(2030, 1, 5));

@@ -43,9 +43,6 @@ const MemberAccountManageContent = ({resourceData}: {resourceData: GetAccountRes
         setReverseTarget(tx);
     }, []);
 
-    const balance = resourceData.balance;
-    const currency = resourceData.currency;
-
     const hasDepositTemplate = !!resourceData._templates?.deposit;
     const hasChargeTemplate = !!resourceData._templates?.charge;
     const hasAnyManagerAffordance = hasDepositTemplate || hasChargeTemplate;
@@ -80,7 +77,7 @@ const MemberAccountManageContent = ({resourceData}: {resourceData: GetAccountRes
 
                 <AccountOwnerHeader />
 
-                <BalanceCard balance={balance} currency={currency} />
+                <BalanceCard balance={resourceData.balance} />
 
                 <div className="flex flex-col gap-4">
                     <h2 className="text-xl font-bold text-text-primary">{labels.finance.transactionHistory}</h2>

@@ -5,6 +5,7 @@ import {useTemplateDialog} from '../HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import type {HalFormsTemplate, ListGroupRulesResource, ListRulesItemResource, ListRulesResource, OptionItem} from '../../api';
 import {labels} from '../../localization';
+import {formatMoney} from '../../utils/money.ts';
 import {Pencil, Plus, X} from 'lucide-react';
 import {useEventTypes, type EventTypeCatalogItem} from '../../hooks/useEventTypes.ts';
 import {CoParticipationRuleTypeBadge} from './CoParticipationRuleTypeBadge.tsx';
@@ -30,7 +31,7 @@ const RuleRow = ({rule, getRankingLabel, getEventTypeById, onEdit, onRemove}: {
             <td className="px-5 text-text-primary">
                 {rule.ruleType === 'PERCENTAGE'
                     ? `${rule.percentage} %`
-                    : `${rule.fixedAmount} ${rule.fixedCurrency ?? labels.finance.currency}`}
+                    : <span className="whitespace-nowrap">{formatMoney(rule.fixedAmount)}</span>}
             </td>
             <td className="px-3">
                 <div className="flex items-center gap-1">

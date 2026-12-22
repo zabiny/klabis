@@ -4,6 +4,7 @@ import {
     HalFormsCollectionField,
     HalFormsDateTime,
     HalFormsInput,
+    HalFormsMoney,
     HalFormsMultiSelect,
     HalFormsRadio,
     HalFormsSelect,
@@ -97,6 +98,8 @@ export const halFormsFieldsFactory = (
             return <HalFormsSelect {...conf} />
         case 'textarea':
             return <HalFormsTextArea {...conf} />
+        case 'Money':
+            return <HalFormsMoney {...conf} />
         case 'datetime':
             return <HalFormsDateTime {...conf} />
         case 'text':

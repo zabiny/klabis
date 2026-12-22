@@ -1,5 +1,6 @@
 package com.klabis.finance.domain;
 
+import com.klabis.common.domain.Money;
 import com.klabis.common.users.UserId;
 import org.jmolecules.ddd.annotation.Entity;
 import org.jmolecules.ddd.annotation.Identity;
@@ -41,7 +42,7 @@ public class Transaction {
 
     static Transaction charge(Money positiveChargeAmount, String note, LocalDate occurredAt,
                               Instant recordedAt, UserId recordedBy) {
-        Money negativeAmount = Money.ofCzk(positiveChargeAmount.amount().negate());
+        Money negativeAmount = positiveChargeAmount.negate();
         return new Transaction(TransactionId.newId(), TransactionType.OTHER, negativeAmount, note,
                 recordedAt, occurredAt, recordedBy, null);
     }

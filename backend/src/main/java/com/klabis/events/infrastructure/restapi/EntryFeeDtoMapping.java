@@ -1,16 +1,10 @@
 package com.klabis.events.infrastructure.restapi;
 
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 
 interface EntryFeeDtoMapping {
 
-    default EntryFeeDto toEntryFeeDto(Money fee) {
-        if (fee == null) {
-            return null;
-        }
-        return EntryFeeDtoBuilder.builder()
-                .amount(fee.amount())
-                .currency(fee.currency().getCurrencyCode())
-                .build();
+    default String toMoneyText(Money fee) {
+        return fee == null ? null : fee.format();
     }
 }

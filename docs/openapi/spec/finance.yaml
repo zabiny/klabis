@@ -423,9 +423,7 @@ components:
           type: string
           format: uuid
         balance:
-          type: number
-        currency:
-          type: string
+          $ref: './_shared/money.yaml#/components/schemas/Money'
 
     TransactionResource:
       type: object
@@ -441,9 +439,7 @@ components:
           type: string
           description: 'DEPOSIT, CHARGE or OTHER'
         amount:
-          type: number
-        currency:
-          type: string
+          $ref: './_shared/money.yaml#/components/schemas/Money'
         note:
           type: string
         recordedAt:
@@ -465,13 +461,9 @@ components:
       required: [amount]
       properties:
         amount:
-          type: number
-          # exclusiveMinimum generates no Jakarta annotation with this generator config, so the
-          # spec cannot express "strictly positive" — MemberAccount.deposit() already asserts
-          # amount.isPositive() and rejects zero/negative with 400, just without a fieldErrors
-          # entry naming the field. See klabis-api-spec skill: validation gaps already covered by
-          # the domain guard degrade the error body only, not the enforcement.
-          minimum: 0
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
         occurredAt:
           type: string
           format: date
@@ -485,8 +477,9 @@ components:
       required: [amount]
       properties:
         amount:
-          type: number
-          minimum: 0
+          $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
+          x-hal-input-type: Money
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
         occurredAt:
           type: string
           format: date

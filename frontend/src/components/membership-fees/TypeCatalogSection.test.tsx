@@ -79,7 +79,7 @@ describe('TypeCatalogSection', () => {
                 membershipFeeTypeSummaryResponseList: [{
                     id: 'type-1',
                     name: 'Základní členství',
-                    yearlyFeeAmount: 500,
+                    yearlyFee: '1500 CZK',
                     _links: {self: {href: '/api/membership-fee-types/type-1'}},
                 }],
             },
@@ -91,6 +91,7 @@ describe('TypeCatalogSection', () => {
         } as unknown as ReturnType<typeof useAuthorizedQuery>);
         renderSection(createMockPageData(resourceData));
         expect(screen.getByText('Základní členství')).toBeInTheDocument();
+        expect(screen.getByText('1 500 Kč')).toHaveClass('whitespace-nowrap');
     });
 
     it('navigates to type detail when a table row is clicked', () => {
@@ -101,7 +102,7 @@ describe('TypeCatalogSection', () => {
                 membershipFeeTypeSummaryResponseList: [{
                     id: 'type-1',
                     name: 'Základní členství',
-                    yearlyFeeAmount: 500,
+                    yearlyFee: '1500 CZK',
                     _links: {self: {href: '/api/membership-fee-types/type-1'}},
                 }],
             },

@@ -1,5 +1,6 @@
 package com.klabis.finance.domain;
 
+import com.klabis.common.domain.Money;
 import org.jmolecules.ddd.annotation.ValueObject;
 import org.springframework.util.Assert;
 

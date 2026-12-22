@@ -2,7 +2,7 @@ package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.events.EventTypeId;
 import com.klabis.events.domain.Capacity;
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
@@ -50,8 +50,9 @@ final class EventRequestConversions {
         return eventTypeId == null ? null : new EventTypeId(eventTypeId);
     }
 
-    static Money toMoney(EntryFeeRequest fee) {
-        return fee == null ? null : Money.of(fee.amount(), Money.parseCurrency(fee.currency()));
+    /** The text has passed {@code @MoneyText} validation by the time it gets here. */
+    static Money toMoney(@Nullable String fee) {
+        return fee == null ? null : Money.parse(fee);
     }
 
     /**

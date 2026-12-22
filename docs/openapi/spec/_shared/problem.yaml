@@ -91,7 +91,7 @@ components:
         - /errors/medical-course-validity-not-after-completion  # 400, field medicalCourse, no parameters
         - /errors/member-already-suspended              # 400, no parameters
         - /errors/member-already-active                 # 400, no parameters
-        - /errors/suspension-blocked                    # 409, parameters groups (object with affectedGroups[groupId, groupName, groupType]) and debt (object with balance{amount, currency} and accountLink); each present only when it blocks
+        - /errors/suspension-blocked                    # 409, parameters groups (object with affectedGroups[groupId, groupName, groupType]) and debt (object with balance (money text, e.g. "-250 CZK") and accountLink); each present only when it blocks
         - /errors/adult-member-cannot-have-guardians    # 400, field legalGuardians, no parameters
         - /errors/minor-cannot-take-over-guardian       # 400, field legalGuardianUserId, no parameters
         - /errors/registration-number-already-in-use    # 400, parameter registrationNumber (string)
@@ -167,8 +167,8 @@ components:
         - /errors/calendar-item-end-before-start        # 400, field endDate, no parameters
         - /errors/date-range-too-long                   # 400, parameter maxDays (integer)
         # finance
-        - /errors/overdraft-limit-exceeded              # 422, parameters memberName (string, left out when unknown), chargeAmount, currentBalance, overdraftLimit (each {amount: number, currency: string})
-        - /errors/transaction-already-reversed          # 409, parameters memberName (string, left out when unknown), amount ({amount: number, currency: string}, the reversed transaction)
+        - /errors/overdraft-limit-exceeded              # 422, parameters memberName (string, left out when unknown), chargeAmount, currentBalance, overdraftLimit (each money text, e.g. "500 CZK")
+        - /errors/transaction-already-reversed          # 409, parameters memberName (string, left out when unknown), amount (money text, e.g. "250 CZK", the reversed transaction)
         - /errors/member-account-not-found              # 404, parameter memberName (string, left out when unknown)
         - /errors/transaction-not-found                 # 404, parameter memberName (string, left out when unknown)
         # groups

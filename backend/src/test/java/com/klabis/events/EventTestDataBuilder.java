@@ -7,7 +7,7 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRanking;
 import com.klabis.events.domain.EventRegisterCommandBuilder;
 import com.klabis.events.domain.EventRegistrationCreateEventRegistrationBuilder;
-import com.klabis.events.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.members.MemberId;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.domain.EventRegistration;

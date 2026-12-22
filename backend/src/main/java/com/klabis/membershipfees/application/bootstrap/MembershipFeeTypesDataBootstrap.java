@@ -1,12 +1,12 @@
 package com.klabis.membershipfees.application.bootstrap;
 
 import com.klabis.common.bootstrap.BootstrapDataInitializer;
+import com.klabis.common.domain.Money;
 import com.klabis.events.application.EventTypeManagementPort;
 import com.klabis.events.domain.EventType;
 import com.klabis.events.application.bootstrap.EventTypeDataBootstrap;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
-import com.klabis.membershipfees.application.MoneyInput;
 import com.klabis.membershipfees.application.PaymentRuleInput;
 import com.klabis.membershipfees.application.PaymentRuleValueInput;
 import com.klabis.membershipfees.domain.EventTypeReference;
@@ -74,8 +74,8 @@ public class MembershipFeeTypesDataBootstrap implements BootstrapDataInitializer
         LOG.info("Created 3 bootstrap membership fee types (Základ, Jen Oblz, All inclusive)");
     }
 
-    private static MoneyInput czk(long amount) {
-        return new MoneyInput(BigDecimal.valueOf(amount), null);
+    private static Money czk(long amount) {
+        return Money.ofCzk(BigDecimal.valueOf(amount));
     }
 
     private static PaymentRuleInput percentageRule(EventTypeReference eventType, String ranking, int percentage) {

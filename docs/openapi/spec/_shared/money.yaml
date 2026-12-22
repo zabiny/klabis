@@ -1,0 +1,17 @@
+# Amounts of money travel as one text value: number and ISO 4217 code. See design D1/D3 of
+# review-dp09-money-input-with-currency. A request property adds, as siblings of the $ref:
+# x-hal-input-type: Money and x-field-extra-annotation: com.klabis.common.validation.MoneyText(...).
+components:
+  schemas:
+    Money:
+      type: string
+      description: |
+        Amount with its currency in canonical form: decimal number with a dot, one space, ISO 4217 code.
+      example: "100 CZK"
+
+    MoneyInput:
+      type: string
+      description: |
+        Amount with an optional currency. The number may use a decimal comma (at most two decimals) and
+        spaces as thousands separators; the code may be omitted or written "Kč" (both mean CZK).
+      example: "12,50 EUR"

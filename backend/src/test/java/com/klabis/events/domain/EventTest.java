@@ -1,5 +1,6 @@
 package com.klabis.events.domain;
 
+import com.klabis.common.domain.Money;
 import com.klabis.events.EventTestDataBuilder;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
 import com.klabis.events.*;

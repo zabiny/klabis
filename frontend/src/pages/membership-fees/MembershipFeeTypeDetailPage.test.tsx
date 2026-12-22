@@ -43,8 +43,7 @@ const rulesCollection: HalResponse = {
 const buildFeeTypeDetail = (overrides?: Partial<HalResponse>): HalResponse => ({
     id: 'type-1',
     name: 'Základní členství',
-    yearlyFeeAmount: 500,
-    yearlyFeeCurrency: 'CZK',
+    yearlyFee: '1200 CZK',
     _links: {
         self: {href: '/api/membership-fee-types/type-1'},
         rules: {href: '/api/membership-fee-types/type-1/rules'},
@@ -102,12 +101,12 @@ describe('MembershipFeeTypeDetailPage', () => {
 
     it('renders annual fee value', () => {
         renderPage(createMockPageData(buildFeeTypeDetail()));
-        expect(screen.getByText(/500/)).toBeInTheDocument();
+        expect(screen.getByText('1 200 Kč')).toBeInTheDocument();
     });
 
     it('renders "Roční poplatek" label', () => {
         renderPage(createMockPageData(buildFeeTypeDetail()));
-        expect(screen.getByText('Roční poplatek (Kč)')).toBeInTheDocument();
+        expect(screen.getByText('Roční poplatek')).toBeInTheDocument();
     });
 
     it('renders breadcrumb with link back to merged fees page', () => {

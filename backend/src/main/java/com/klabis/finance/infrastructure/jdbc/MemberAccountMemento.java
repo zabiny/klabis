@@ -2,7 +2,7 @@ package com.klabis.finance.infrastructure.jdbc;
 
 import com.klabis.common.domain.AuditMetadata;
 import com.klabis.finance.domain.MemberAccount;
-import com.klabis.finance.domain.Money;
+import com.klabis.common.domain.Money;
 import com.klabis.finance.domain.Transaction;
 import com.klabis.members.MemberId;
 import org.springframework.data.annotation.CreatedDate;
