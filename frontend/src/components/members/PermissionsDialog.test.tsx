@@ -75,7 +75,7 @@ describe('PermissionsDialog', () => {
             ['GROUPS:TRAINING', 'Správa tréninkových skupin', 'Umožňuje vytvářet a spravovat tréninkové skupiny a jejich členy.'],
             ['EVENTS:REGISTER_MEMBER', 'Správa přihlášek člena', 'Přihlašování, úprava a odhlašování člena z akcí'],
             ['TAGS:ASSIGN', 'Přiřazování štítků', 'Umožňuje přiřazovat libovolné štítky k akcím a položkám kalendáře'],
-            ['FINANCE:MANAGE', 'Správa financí', 'Vklady, strhávání a storno transakcí na účtech členů'],
+            ['FINANCE:MANAGE', 'Správa financí', 'Vklady, strhávání a storno transakcí na účtech členů a správa členských příspěvků'],
             ['SYNC:MANAGE', 'Správa synchronizace', 'Řešení konfliktů a řízení synchronizace s externími systémy'],
         ])('shows %s as "%s" with its description and reflects assigned and unassigned state', (authority, label, description) => {
             const {unmount} = renderDialog({assignableAuthorities: [authority], permissions: [authority]});

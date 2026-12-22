@@ -1295,7 +1295,7 @@ export const labels = {
         'EVENTS:REGISTER_MEMBER': {label: 'Správa přihlášek člena', description: 'Přihlašování, úprava a odhlašování člena z akcí'},
         'FINANCE:VIEW': {label: 'Zobrazení financí člena', description: 'Zobrazení zůstatku a historie transakcí finančního účtu konkrétního člena'},
         'NOTIFICATIONS:MANAGE_SETTINGS': {label: 'Nastavení notifikací člena', description: 'Změna nastavení notifikací konkrétního člena'},
-        'FINANCE:MANAGE': {label: 'Správa financí', description: 'Vklady, strhávání a storno transakcí na účtech členů'},
+        'FINANCE:MANAGE': {label: 'Správa financí', description: 'Vklady, strhávání a storno transakcí na účtech členů a správa členských příspěvků'},
         'TAGS:ASSIGN': {label: 'Přiřazování štítků', description: 'Umožňuje přiřazovat libovolné štítky k akcím a položkám kalendáře'},
         'SYNC:MANAGE': {label: 'Správa synchronizace', description: 'Řešení konfliktů a řízení synchronizace s externími systémy'},
     },

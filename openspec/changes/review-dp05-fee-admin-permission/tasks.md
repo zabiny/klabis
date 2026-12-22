@@ -7,9 +7,9 @@
 
 ## 2. Member detail, permissions dialog, docs, example data
 
-- [ ] 2.1 Member detail: the "Členské příspěvky" button is shown to a finance manager without a PATCH template (`MemberDetailPage`), and hidden for a member administrator without `FINANCE:MANAGE`; test it. Verify: tests pass.
-- [ ] 2.2 Extend the description of "Správa financí" in `labels.ts` ("… a správa členských příspěvků") and the assertion in `PermissionsDialog.test.tsx`. Verify: test passes.
-- [ ] 2.3 Reword `GLOSSARY.md` ("membership administrator" in the suspension entry → "member administrator") and add the finance manager term for fee administration. Verify: no term clash.
+- [x] 2.1 Member detail: the "Členské příspěvky" button is shown to a finance manager without a PATCH template (`MemberDetailPage`), and hidden for a member administrator without `FINANCE:MANAGE`; test it. Verify: tests pass.
+- [x] 2.2 Extend the description of "Správa financí" in `labels.ts` ("… a správa členských příspěvků") and the assertion in `PermissionsDialog.test.tsx`. Verify: test passes.
+- [x] 2.3 Reword `GLOSSARY.md` ("membership administrator" in the suspension entry → "member administrator") and add the finance manager term for fee administration. Verify: no term clash.
 - [ ] 2.4 Example data: give one standard member (not `ZBM9500`/`ZBM9501`) only `FINANCE_MANAGE` in `MembersDataBootstrap`; keep Tomáš Král with `MEMBERS_MANAGE` only. Verify: the application starts with the example data profile.
 - [ ] 2.5 E2E: rename the scenario "Close action requires MEMBERS:MANAGE authority" in `frontend/e2e/features/membership-fee-campaign-manual-close.feature` to "Close action is offered only to a finance manager". Verify: the fee E2E features pass.
 

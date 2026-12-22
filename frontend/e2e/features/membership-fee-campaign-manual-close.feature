@@ -25,7 +25,7 @@ Feature: Membership fee campaign manual close
       When Jan opens the closed campaign
       Then Jan is not offered to close the campaign
 
-    Scenario: Close action requires MEMBERS:MANAGE authority
+    Scenario: Close action is offered only to a finance manager
       Given an active fee selection campaign offers type "Authority"
       When Eva opens the active campaign
       Then Eva is not offered to close the campaign
