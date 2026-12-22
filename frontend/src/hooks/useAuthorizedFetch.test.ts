@@ -113,10 +113,10 @@ describe('useAuthorizedQuery', () => {
             expect(fetchSpy).not.toHaveBeenCalled();
         });
 
-        it('keeps the previous data while a new url loads when keepPreviousData is set', async () => {
+        it('keeps the previous data while a new url loads of the same path when keepPreviousDataOnSamePath is set', async () => {
             fetchSpy.mockResolvedValueOnce(createMockResponse({page: 1}));
             const {result, rerender} = renderHook(
-                ({url}) => useAuthorizedQuery<{page: number}>(url, {keepPreviousData: true}),
+                ({url}) => useAuthorizedQuery<{page: number}>(url, {keepPreviousDataOnSamePath: true}),
                 {wrapper: createWrapper(), initialProps: {url: '/members?page=1'}}
             );
             await waitFor(() => expect(result.current.data).toEqual({page: 1}));

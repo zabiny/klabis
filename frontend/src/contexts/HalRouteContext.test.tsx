@@ -148,6 +148,66 @@ describe('useHalRoute Hook', () => {
         });
     });
 
+    describe('Previous data while a new url loads', () => {
+        const renderRoute = (href: string) => {
+            fetchSpy
+                .mockResolvedValueOnce(createMockResponse(mockHalResponse({name: 'First'})))
+                .mockReturnValue(new Promise(() => {}));
+            let routeLink = {href};
+            const hook = renderHook(() => useHalRoute(), {
+                wrapper: ({children}: { children: React.ReactNode }) => (
+                    <QueryClientProvider client={queryClient}>
+                        <BrowserRouter>
+                            <HalRouteProvider routeLink={routeLink}>{children}</HalRouteProvider>
+                        </BrowserRouter>
+                    </QueryClientProvider>
+                ),
+            });
+            const open = (nextHref: string) => {
+                routeLink = {href: nextHref};
+                hook.rerender();
+            };
+            const awaitFirst = () => waitFor(() => expect(hook.result.current.resourceData).toMatchObject({name: 'First'}));
+            return {result: hook.result, open, awaitFirst};
+        };
+
+        it.each([
+            ['only the query changes', '/api/items?page=2'],
+            ['the same path is written without the /api prefix', '/items?page=2'],
+            ['the same path is written as an absolute url', 'https://localhost:8443/api/items?page=2#top'],
+        ])('keeps the previous data when %s', async (_, nextHref) => {
+            const {result, open, awaitFirst} = renderRoute('/api/items?page=1');
+            await awaitFirst();
+
+            open(nextHref);
+
+            expect(result.current.isLoading).toBe(false);
+            expect(result.current.queryState).toBe('success');
+            expect(result.current.resourceData).toMatchObject({name: 'First'});
+        });
+
+        it('shows the loading state when the path changes', async () => {
+            const {result, open, awaitFirst} = renderRoute('/api/items?page=1');
+            await awaitFirst();
+
+            open('/api/others?page=1');
+
+            expect(result.current.isLoading).toBe(true);
+            expect(result.current.resourceData).toBeNull();
+        });
+
+        it('shows the loading state when the path changes while a query change is pending', async () => {
+            const {result, open, awaitFirst} = renderRoute('/api/items?page=1');
+            await awaitFirst();
+
+            open('/api/items?page=2');
+            open('/api/others');
+
+            expect(result.current.isLoading).toBe(true);
+            expect(result.current.resourceData).toBeNull();
+        });
+    });
+
     describe('Resource Data', () => {
         it('should provide resourceData after successful fetch', async () => {
             const mockData = mockHalResponse({name: 'Test Item'});

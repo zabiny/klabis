@@ -1,7 +1,7 @@
 ## 1. Page keeps its content while the query changes
 
-- [ ] 1.1 Write failing tests in a new test file with a real `HalRouteProvider`, `MemoryRouter`, `QueryClientProvider` and a mock only at `fetch` level (the second response stays pending): the page content and the filter input stay mounted and keep value and focus while the new query loads; navigating to another path while a filter request is pending shows the loading state, not the previous page's data; the same-path rule itself in `HalRouteContext.test.tsx`. Verify: tests fail.
-- [ ] 1.2 Apply the same-path rule (D1) in `HalRouteProvider` and remove its `keepPreviousData` prop; update `NotificationFeedPage` and the assertion in `NotificationFeedPage.test.tsx:232`; drop the boolean option of `useAuthorizedQuery` if nothing else uses it. Verify: tests from 1.1 and `useAuthorizedFetch.test.ts` pass.
+- [x] 1.1 Write failing tests in a new test file with a real `HalRouteProvider`, `MemoryRouter`, `QueryClientProvider` and a mock only at `fetch` level (the second response stays pending): the page content and the filter input stay mounted and keep value and focus while the new query loads; navigating to another path while a filter request is pending shows the loading state, not the previous page's data; the same-path rule itself in `HalRouteContext.test.tsx`. Verify: tests fail.
+- [x] 1.2 Apply the same-path rule (D1) in `HalRouteProvider` and remove its `keepPreviousData` prop; update `NotificationFeedPage` and the assertion in `NotificationFeedPage.test.tsx:232`; drop the boolean option of `useAuthorizedQuery` if nothing else uses it. Verify: tests from 1.1 and `useAuthorizedFetch.test.ts` pass.
 
 ## 2. Table and search field
 

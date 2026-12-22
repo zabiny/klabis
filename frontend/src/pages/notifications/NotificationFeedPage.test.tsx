@@ -242,10 +242,10 @@ describe('NotificationFeedPage', () => {
             expect(screen.queryByLabelText(labels.notifications.categoryFilter)).not.toBeInTheDocument();
         });
 
-        it('keeps the previous feed on screen while a changed filter loads', () => {
+        it('changes only the query of the feed link, so the previous feed stays while a changed filter loads', () => {
             renderPage('/notifications?category=GROUPS');
 
-            expect(vi.mocked(HalRouteProvider).mock.calls.at(-1)?.[0].keepPreviousData).toBe(true);
+            expect(requestedHref()).toEqual({href: expect.stringMatching(/^\/api\/notifications\/feed\?/)});
         });
 
         it('marks all read through the unchanged template while a category filter is active', async () => {
