@@ -125,6 +125,19 @@ describe('EventsPage — bulk synchronisation from ORIS', () => {
         expect(await within(dialog()).findByText('5 úspěšně synchronizováno, 0 chyb')).toBeInTheDocument();
     });
 
+    it.each([
+        [2, '0 úspěšně synchronizováno, 2 chyby'],
+        [4, '0 úspěšně synchronizováno, 4 chyby'],
+        [5, '0 úspěšně synchronizováno, 5 chyb'],
+    ])('declines the failure count %i', async (failureCount, summary) => {
+        respondWith({...emptyResult, totalProcessed: failureCount, failureCount});
+        renderPage();
+
+        await startSync();
+
+        expect(await within(dialog()).findByText(summary)).toBeInTheDocument();
+    });
+
     it('lists the name and reason of a failed event', async () => {
         respondWith({
             ...emptyResult,

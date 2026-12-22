@@ -1,4 +1,5 @@
 import {useEffect} from 'react'
+import {labels} from '../../localization'
 
 export interface ToastMessage {
     id: string
@@ -104,7 +105,7 @@ export const Toast = ({toast, onClose}: ToastProps) => {
             <button
                 onClick={() => onClose(toast.id)}
                 className={`flex-shrink-0 ${textClass} hover:opacity-75 transition-opacity`}
-                aria-label="Close"
+                aria-label={labels.ui.closeNotification}
             >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                     <path

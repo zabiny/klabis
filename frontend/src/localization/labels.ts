@@ -745,7 +745,7 @@ export const labels = {
         progress: 'Synchronizuji...',
         membersCompleted: 'Synchronizace členů z ORIS byla dokončena.',
         successCount: (n: number) => `${n} úspěšně synchronizováno`,
-        failureCount: (n: number) => `${n} ${n === 1 ? 'chyba' : 'chyb'}`,
+        failureCount: (n: number) => `${n} ${czechPlural(n, 'chyba', 'chyby', 'chyb')}`,
         failuresHeading: 'Chyby:',
         awaitingDecisionHeading: 'Čekají na rozhodnutí správce:',
         stoppedByFailureHeading: 'Zastaveno po opakovaných chybách, vyžaduje ruční zásah:',
@@ -1125,6 +1125,8 @@ export const labels = {
     },
 
     ui: {
+        closeDialog: 'Zavřít dialog',
+        closeNotification: 'Zavřít oznámení',
         guardianContact: (guardianName?: string) =>
             guardianName ? `kontakt zákonného zástupce (${guardianName})` : 'kontakt zákonného zástupce',
         hide: 'Skrýt',

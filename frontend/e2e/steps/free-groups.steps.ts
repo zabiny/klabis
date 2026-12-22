@@ -12,7 +12,7 @@ const {Given, When, Then} = createBdd(test);
 const GROUPS_MENU = 'Skupiny';
 
 const listedGroup = (page: Page, groupName: string) =>
-    page.getByRole('button', {name: /^Row \d+$/}).filter({hasText: groupName});
+    page.getByRole('button').filter({has: page.getByRole('cell')}).filter({hasText: groupName});
 
 const ownersSection = (page: Page) => heading(page, 'SPRÁVCI').locator('xpath=../..');
 const membersSection = (page: Page) => heading(page, 'ČLENOVÉ').locator('xpath=../..');

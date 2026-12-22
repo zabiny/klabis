@@ -16,8 +16,8 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 
 ## 3. Tables and accessible names
 
-- [ ] 3.1 Write failing tests for `aria-sort` on the column header and for the accessible names of sort buttons, rows, and the modal and toast close buttons (D11). Verify: tests fail.
-- [ ] 3.2 Implement D11 and update the selectors in `TransactionHistory.test.tsx`, `Modal.test.tsx` and `e2e/support/ui.ts`. Verify: tests from 3.1 pass.
+- [x] 3.1 Write failing tests for `aria-sort` on the column header and for the accessible names of sort buttons, rows, and the modal and toast close buttons (D11). Verify: tests fail.
+- [x] 3.2 Implement D11 and update the selectors in `TransactionHistory.test.tsx`, `Modal.test.tsx` and `e2e/support/ui.ts`. Verify: tests from 3.1 pass.
 - [ ] 3.3 Simplify `KlabisTable`: remove memoisation over `children`, pass-through handlers and unused props; extract header cell and row. Verify: its tests pass.
 - [ ] 3.4 Merge the variants in `KlabisTableWithQuery` by an optional `tableId` in `useTableSort`. Verify: sort persistence tests pass.
 - [ ] 3.5 Add `RowActionButton` (D3) and use it in the action columns of events, members, event detail, disciplines, event types and category presets. Verify: tests pass, clicking an action does not open the row.

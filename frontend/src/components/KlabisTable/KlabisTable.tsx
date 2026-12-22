@@ -192,14 +192,13 @@ export const KlabisTable = <T extends object>({
                                     <th
                                         key={col.name}
                                         className="px-4 py-3 text-left text-sm font-semibold text-text-primary"
+                                        aria-sort={!col.sortable ? undefined : currentSort?.by !== col.name ? 'none' : currentSort.direction === 'asc' ? 'ascending' : 'descending'}
                                     >
                                         {col.sortable ? (
                                             <span className="inline-flex items-center gap-1">
                                                 <button
                                                     className="inline-flex items-center gap-2 cursor-pointer hover:text-text-secondary"
                                                     onClick={() => handleSort(col.name)}
-                                                    aria-sort={currentSort?.by === col.name ? (currentSort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                                    aria-label={`Sort by ${String(col.label)}${currentSort?.by === col.name ? ` (${currentSort.direction})` : ''}`}
                                                 >
                                                     {col.label}
                                                     {currentSort?.by === col.name && (
@@ -260,7 +259,6 @@ export const KlabisTable = <T extends object>({
                                             }}
                                             tabIndex={onRowClick ? 0 : -1}
                                             role={onRowClick ? 'button' : undefined}
-                                            aria-label={`Row ${rowIndex + 1}`}
                                         >
                                             {effectiveColumns.map((col) => {
                                                 const value = cellValue(item, col.name)

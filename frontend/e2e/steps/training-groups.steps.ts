@@ -13,7 +13,7 @@ const TRAINEES = 'ČLENOVÉ';
 const traineeRow = (page: Page, lastName: string) => page.getByRole('row').filter({hasText: lastName});
 
 const listedGroup = (page: Page, groupName: string) =>
-    page.getByRole('button', {name: /^Row \d+$/}).filter({hasText: groupName});
+    page.getByRole('button').filter({has: page.getByRole('cell')}).filter({hasText: groupName});
 
 const openGroupFromMenu = async (page: Page, groupName: string) => {
     await openFromMenu(page, 'Tréninkové skupiny');

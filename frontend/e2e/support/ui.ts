@@ -65,7 +65,7 @@ export const menuEntry = (page: Page, item: string) =>
 
 // A refused form stays open in its modal, which would block the menu.
 export const openFromMenu = async (page: Page, item: string) => {
-    const closeDialog = page.getByRole('dialog').getByRole('button', {name: 'Close modal'});
+    const closeDialog = page.getByRole('dialog').getByRole('button', {name: 'Zavřít dialog', exact: true});
     if (await closeDialog.count()) {
         await closeDialog.click();
     }
@@ -91,7 +91,7 @@ export const czechAmount = (amount: number) =>
 export const dismissDialogs = async (page: Page) => {
     const dialog = page.getByRole('dialog');
     for (let open = await dialog.count(); open > 0; open = await dialog.count()) {
-        await dialog.last().getByRole('button', {name: /^(Close modal|Zavřít)$/}).first().click();
+        await dialog.last().getByRole('button', {name: /^(Zavřít dialog|Zavřít)$/}).first().click();
         await expect.poll(() => dialog.count()).toBeLessThan(open);
     }
 };

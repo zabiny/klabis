@@ -500,6 +500,42 @@ describe('KlabisTable - Pure UI Component', () => {
         })
     })
 
+    describe('Accessible names', () => {
+        const renderSorted = () => render(
+            <KlabisTable
+                data={mockStaticData}
+                page={mockPageData}
+                currentSort={{by: 'name', direction: 'desc'}}
+                onRowClick={vi.fn()}
+            >
+                <TableCell column="name" sortable>Name</TableCell>
+                <TableCell column="email" sortable>Email</TableCell>
+                <TableCell column="id">Id</TableCell>
+            </KlabisTable>
+        )
+
+        it('announces the sort direction on the column header', () => {
+            renderSorted()
+
+            expect(screen.getByRole('columnheader', {name: /Name/})).toHaveAttribute('aria-sort', 'descending')
+            expect(screen.getByRole('columnheader', {name: 'Email'})).toHaveAttribute('aria-sort', 'none')
+            expect(screen.getByRole('columnheader', {name: 'Id'})).not.toHaveAttribute('aria-sort')
+        })
+
+        it('names a sort button by the visible column label', () => {
+            renderSorted()
+
+            expect(screen.getByRole('button', {name: 'Name'})).not.toHaveAttribute('aria-sort')
+            expect(screen.getByRole('button', {name: 'Email'})).toBeInTheDocument()
+        })
+
+        it('names a clickable row by its content', () => {
+            renderSorted()
+
+            expect(screen.getByRole('button', {name: /Alice.*alice@example\.com/})).not.toHaveAttribute('aria-label')
+        })
+    })
+
     describe('Pagination Options', () => {
         it('adds current page size if not in options list', () => {
             render(

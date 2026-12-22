@@ -806,12 +806,12 @@ describe('EventDetailPage', () => {
         describe('sortable column headers (N10)', () => {
             it('firstName column header is sortable', () => {
                 renderPageWithRegistrationRows([buildRegistrationRow()]);
-                expect(screen.getByRole('button', {name: /sort by jméno/i})).toBeInTheDocument();
+                expect(screen.getByRole('button', {name: 'Jméno'})).toBeInTheDocument();
             });
 
             it('lastName column header is sortable', () => {
                 renderPageWithRegistrationRows([buildRegistrationRow()]);
-                expect(screen.getByRole('button', {name: /sort by příjmení/i})).toBeInTheDocument();
+                expect(screen.getByRole('button', {name: 'Příjmení'})).toBeInTheDocument();
             });
 
             it('category column header is sortable when event has categories', () => {
@@ -819,7 +819,7 @@ describe('EventDetailPage', () => {
                 renderPageWithRegistrationRows([rowWithCategory], {
                     categories: [{id: 'cat-1', name: 'H21'}, {id: 'cat-2', name: 'D21'}],
                 });
-                expect(screen.getByRole('button', {name: /sort by kategorie/i})).toBeInTheDocument();
+                expect(screen.getByRole('button', {name: 'Kategorie'})).toBeInTheDocument();
             });
 
             it('registrationTime column header is sortable when column is visible (authorized user)', () => {
@@ -832,7 +832,7 @@ describe('EventDetailPage', () => {
                 mockQueryData(registrationsListData);
                 renderPage(createMockPageData(mockEventWithRegistrationsLink()));
 
-                expect(screen.getByRole('button', {name: /sort by datum přihlášení/i})).toBeInTheDocument();
+                expect(screen.getByRole('button', {name: 'Datum přihlášení'})).toBeInTheDocument();
             });
 
             it('registrationTime sort button is absent when column is hidden (non-authorized user)', () => {
@@ -845,7 +845,7 @@ describe('EventDetailPage', () => {
                 mockQueryData(registrationsListData);
                 renderPage(createMockPageData(mockEventWithRegistrationsLink()));
 
-                expect(screen.queryByRole('button', {name: /sort by datum přihlášení/i})).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Datum přihlášení'})).not.toBeInTheDocument();
             });
 
             it('clicking firstName sort button sends sort=firstName,asc query param', () => {
@@ -856,7 +856,7 @@ describe('EventDetailPage', () => {
                 });
                 renderPage(createMockPageData(mockEventWithRegistrationsLink()));
 
-                fireEvent.click(screen.getByRole('button', {name: /sort by jméno/i}));
+                fireEvent.click(screen.getByRole('button', {name: 'Jméno'}));
 
                 const lastCall = vi.mocked(useAuthorizedQuery).mock.calls.at(-1);
                 expect(lastCall?.[0]).toContain('sort=firstName%2Casc');
