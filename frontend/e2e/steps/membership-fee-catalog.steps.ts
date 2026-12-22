@@ -5,7 +5,7 @@ import {addCatalogRule, ensureCatalogLevel} from '../support/membershipFeesApi';
 import {catalogTable, openCatalogLevel, openFeesPage, ruleRow} from '../support/membershipFeesPages';
 import type {Contribution} from '../support/parameters';
 import type {Persona} from '../support/personas';
-import {click, fill, select, submit} from '../support/ui';
+import {click, displayedCzk, fill, select, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -46,21 +46,15 @@ When('{persona} adds a {contribution} rule for races of ranking {name} to catalo
         await click(page, 'Přidat pravidlo…');
         await select(page, 'Typ závodu', 'Závod');
         await fill(page, 'Žebříček', ranking);
-        if (contribution.ruleType === 'PERCENTAGE') {
-            await select(page, 'Typ pravidla', 'Procento');
-            await fill(page, 'Procento spoluúčasti (%)', String(contribution.value));
-        } else {
-            await select(page, 'Typ pravidla', 'Fixní částka');
-            await fill(page, 'Fixní částka', String(contribution.value));
-            await fill(page, 'Měna fixní částky', 'CZK');
-        }
+        await select(page, 'Typ pravidla', 'Procento');
+        await fill(page, 'Procento spoluúčasti (%)', String(contribution.value));
         await submit(page);
     });
 
 Then('the catalog lists type {name} with yearly fee {int} CZK', async ({page}, name: string, yearlyFee: number) => {
     await openFeesPage(page);
     const yearlyFeeCell = catalogTable(page).getByRole('cell', {name, exact: true}).locator('xpath=following-sibling::*[1]');
-    await expect(yearlyFeeCell).toHaveText(String(yearlyFee));
+    await expect(yearlyFeeCell).toHaveText(displayedCzk(yearlyFee));
 });
 
 Then('the membership fees page lists catalog type {name}', async ({page}, name: string) => {

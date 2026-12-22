@@ -1,6 +1,7 @@
 import {localIsoDate} from './dates';
 import type {ApiClient, FeeScenarioState} from './fixtures';
 import {embeddedList, type Linked, type MemberIdentity, templateOptions} from './halApi';
+import {czkText} from './membersApi';
 import type {Contribution} from './parameters';
 
 export type CampaignLevel = {name: string; yearlyFee?: number};
@@ -43,14 +44,14 @@ export const reserveCampaignYear = async (admin: ApiClient, feeState: FeeScenari
     return root;
 };
 
-const ensureLevel = async (admin: ApiClient, root: Linked, name: string, yearlyFeeAmount = DEFAULT_YEARLY_FEE) => {
+const ensureLevel = async (admin: ApiClient, root: Linked, name: string, yearlyFee = DEFAULT_YEARLY_FEE) => {
     const existing = embeddedList(root).find((feeType) => feeType.name === name);
     if (existing) return existing.id as string;
-    return (await admin.create(admin.templateTarget(root, 'createFeeType'), {name, yearlyFeeAmount})).split('/').pop()!;
+    return (await admin.create(admin.templateTarget(root, 'createFeeType'), {name, yearlyFee: czkText(yearlyFee)})).split('/').pop()!;
 };
 
-export const ensureCatalogLevel = async (admin: ApiClient, name: string, yearlyFeeAmount?: number) =>
-    ensureLevel(admin, await feeRoot(admin), name, yearlyFeeAmount);
+export const ensureCatalogLevel = async (admin: ApiClient, name: string, yearlyFee?: number) =>
+    ensureLevel(admin, await feeRoot(admin), name, yearlyFee);
 
 export const addCatalogRule = async (admin: ApiClient, levelName: string, contribution: Contribution, ranking: string) => {
     const feeType = await admin.get(`/api/membership-fee-types/${await ensureCatalogLevel(admin, levelName)}`);
@@ -58,10 +59,8 @@ export const addCatalogRule = async (admin: ApiClient, levelName: string, contri
     await admin.post(admin.templateTarget(rules, 'addRule'), {
         eventTypeId: templateOptions(rules, 'addRule', 'eventTypeId')[0].value,
         rankingShortName: ranking,
-        ruleType: contribution.ruleType,
-        ...(contribution.ruleType === 'PERCENTAGE'
-            ? {percentage: contribution.value}
-            : {fixedAmount: contribution.value, fixedCurrency: 'CZK'}),
+        ruleType: 'PERCENTAGE',
+        percentage: contribution.value,
     });
 };
 

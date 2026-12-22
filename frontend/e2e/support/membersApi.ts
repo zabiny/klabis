@@ -79,22 +79,27 @@ export const registerMinorWithGuardians = async (admin: ApiClient, lastName: str
 export const memberAccount = async (admin: ApiClient, memberPath: string) =>
     admin.follow(await admin.get(memberPath), 'account') as Promise<Linked>;
 
+// API amounts are text "<number> <currency>"; the accounts are kept in CZK only.
+export const czkText = (amount: number) => `${amount} CZK`;
+
+const numericAmount = (text: string) => Number(text.split(' ')[0]);
+
 export const depositTo = async (admin: ApiClient, memberPath: string, amount: number) => {
     const account = await memberAccount(admin, memberPath);
-    await admin.post(admin.templateTarget(account, 'deposit'), {amount});
+    await admin.post(admin.templateTarget(account, 'deposit'), {amount: czkText(amount)});
 };
 
 // Deposits or charges the difference; a charge down to a non-negative target never crosses zero, so it notifies nobody.
 export const setBalance = async (admin: ApiClient, memberPath: string, target: number) => {
     const account = await memberAccount(admin, memberPath);
-    const difference = target - (account.balance as number);
-    if (difference > 0) await admin.post(admin.templateTarget(account, 'deposit'), {amount: difference});
-    if (difference < 0) await admin.post(admin.templateTarget(account, 'charge'), {amount: -difference});
+    const difference = target - numericAmount(account.balance as string);
+    if (difference > 0) await admin.post(admin.templateTarget(account, 'deposit'), {amount: czkText(difference)});
+    if (difference < 0) await admin.post(admin.templateTarget(account, 'charge'), {amount: czkText(-difference)});
 };
 
 export const chargeTo = async (admin: ApiClient, memberPath: string, amount: number) => {
     const account = await memberAccount(admin, memberPath);
-    await admin.post(admin.templateTarget(account, 'charge'), {amount});
+    await admin.post(admin.templateTarget(account, 'charge'), {amount: czkText(amount)});
 };
 
 // Age ranges of training groups must not overlap and nothing is cleaned up, so every group gets a one-year range
@@ -125,7 +130,7 @@ export const addTrainee = async (admin: ApiClient, groupPath: string, memberPath
     admin.post(admin.templateTarget(await admin.get(groupPath), 'addTrainingGroupMember'), {memberId: memberPath.split('/').pop()});
 
 export const memberBalance = async (admin: ApiClient, memberPath: string) =>
-    (await memberAccount(admin, memberPath)).balance as number;
+    numericAmount((await memberAccount(admin, memberPath)).balance as string);
 
 const findListedMember = async (admin: ApiClient, lastName: string, firstName?: string) => {
     const members = await admin.follow(await admin.root(), 'members');

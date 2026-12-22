@@ -5,6 +5,7 @@ import {findMemberIdByName, splitName} from '../support/membersApi';
 import {assignLevel} from '../support/membershipFeesApi';
 import {historyEntry, openFeeHistoryFromDetail} from '../support/membershipFeesPages';
 import {personas, type Persona} from '../support/personas';
+import {displayedCzk} from '../support/ui';
 import {openDetailAs, openOwnProfile} from './members.steps';
 
 const {Given, When, Then} = createBdd(test);
@@ -37,5 +38,5 @@ Then('the history shows type {name} for the campaign year as the member\'s own c
 });
 
 Then('the history shows the price {int} CZK for the campaign year', async ({page, feeState}, amount: number) => {
-    await expect(page.getByRole('row').filter({hasText: String(feeState.year)}).getByText(`${amount} Kč`)).toBeVisible();
+    await expect(page.getByRole('row').filter({hasText: String(feeState.year)}).getByText(displayedCzk(amount), {exact: true})).toBeVisible();
 });

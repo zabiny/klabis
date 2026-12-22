@@ -3,7 +3,7 @@ import {defineParameterType} from 'playwright-bdd';
 import {localIsoDate} from './dates';
 import {personas, type Persona} from './personas';
 
-export type Contribution = {ruleType: 'PERCENTAGE' | 'FIXED_AMOUNT'; value: number; display: string};
+export type Contribution = {value: number; display: string};
 
 // Entities are never cleaned up and catalog types are found by name, so every name is unique per run and scenario;
 // otherwise a scenario would silently reuse a type another scenario created with a different yearly fee.
@@ -34,11 +34,9 @@ defineParameterType({
 
 defineParameterType({
     name: 'contribution',
-    regexp: /\d+ %|\d+ CZK/,
+    regexp: /\d+ %/,
     transformer: (contribution: string): Contribution => {
         const value = Number(contribution.match(/\d+/)![0]);
-        return contribution.endsWith('%')
-            ? {ruleType: 'PERCENTAGE', value, display: `${value} %`}
-            : {ruleType: 'FIXED_AMOUNT', value, display: `${value} CZK`};
+        return {value, display: `${value} %`};
     },
 });
