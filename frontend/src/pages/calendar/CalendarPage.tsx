@@ -1,4 +1,4 @@
-import {useMemo, useState} from 'react';
+import {useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import {Button, FilterCheckbox, Modal, Spinner} from '../../components/UI';
 import {useNow} from '../../hooks/useNow.ts';
@@ -10,20 +10,9 @@ import type {HalResourceLinks, HalResponse} from '../../api';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {CalendarFeedSection} from './CalendarFeedSection.tsx';
-
-interface CalendarItem {
-    id: string;
-    name: string;
-    description: string | null;
-    startDate: string;
-    endDate: string;
-    eventId: string | null;
-    tags?: {id?: string; name?: string}[];
-    _links: {
-        event?: { href: string };
-        self: { href: string };
-    };
-}
+import {CalendarMonthGrid} from './CalendarMonthGrid.tsx';
+import {parseDate, parseMonthStart} from './calendarDate.ts';
+import type {CalendarItem} from './calendarItem.ts';
 
 const SECTIONS = [
     {param: 'mySchedule', label: labels.ui.mySchedule},
@@ -53,42 +42,10 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
     };
 
     const now = useNow();
-    const explicitDate = useMemo(() => {
-        // Primary: use startDate from self link (reflects actual fetched month)
-        if (resourceData._links?.self) {
-            const selfHref = toHref(resourceData._links.self);
-            const url = new URL(selfHref, 'https://placeholder');
-            const startDate = url.searchParams.get('startDate');
-            if (startDate) {
-                const parts = startDate.split('-');
-                if (parts.length === 3) {
-                    const year = parseInt(parts[0], 10);
-                    const month = parseInt(parts[1], 10);
-                    if (!isNaN(year) && !isNaN(month) && month >= 1 && month <= 12) {
-                        return new Date(year, month - 1, 1);
-                    }
-                }
-            }
-        }
-        // Fallback: referenceDate URL param or today
-        const referenceDate = searchParams.get('referenceDate');
-        if (referenceDate) {
-            const parts = referenceDate.split('-');
-            if (parts.length === 3) {
-                const year = parseInt(parts[0], 10);
-                const month = parseInt(parts[1], 10);
-                const day = parseInt(parts[2], 10);
-                if (!isNaN(year) && !isNaN(month) && !isNaN(day) &&
-                    month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-                    const parsed = new Date(year, month - 1, day);
-                    if (parsed.getMonth() === month - 1) {
-                        return parsed;
-                    }
-                }
-            }
-        }
-        return undefined;
-    }, [resourceData, searchParams]);
+    // The self link reflects the month actually fetched, the referenceDate parameter is only a fallback
+    const selfLink = resourceData._links?.self;
+    const explicitDate = (selfLink && parseMonthStart(parseHalHref(toHref(selfLink)).searchParams.get('startDate')))
+        ?? parseDate(searchParams.get('referenceDate'));
     const currentDate = explicitDate ?? now;
 
     const calendarItems = embeddedItems<CalendarItem>(resourceData);
@@ -97,26 +54,6 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
     const todayDay = (now.getFullYear() === year && now.getMonth() === month) ? now.getDate() : null;
-
-    // First day of the month and total days in month
-    const firstDayOfMonth = new Date(year, month, 1);
-    const lastDayOfMonth = new Date(year, month + 1, 0);
-    const daysInMonth = lastDayOfMonth.getDate();
-    const startingDayOfWeek = firstDayOfMonth.getDay();
-
-    // Create array of day objects for the calendar grid
-    const calendarDays = [];
-    const weekdayOffset = startingDayOfWeek === 0 ? 6 : startingDayOfWeek - 1; // Monday = 0
-
-    // Add empty cells for days before month starts
-    for (let i = 0; i < weekdayOffset; i++) {
-        calendarDays.push(null);
-    }
-
-    // Add days of the month
-    for (let day = 1; day <= daysInMonth; day++) {
-        calendarDays.push(day);
-    }
 
     const goToMonth = (link: HalResourceLinks | undefined) => {
         if (!link) return;
@@ -140,20 +77,6 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
         const itemPath = toRoutePath(href);
         navigate(itemPath);
     };
-
-    // Helper function to check if a calendar item falls on a specific day
-    const getItemsForDay = (day: number): CalendarItem[] => {
-        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        return calendarItems.filter(item => {
-            const startDate = new Date(item.startDate);
-            const endDate = new Date(item.endDate);
-            const currentDay = new Date(dateStr);
-            return currentDay >= startDate && currentDay <= endDate;
-        });
-    };
-
-    // Weekday headers (Czech)
-    const weekdayHeaders = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'];
 
     const monthName = new Intl.DateTimeFormat('cs-CZ', {month: 'long', year: 'numeric'}).format(
         new Date(year, month)
@@ -224,72 +147,13 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                 </Modal>
             )}
 
-            {/* Calendar */}
-            <div className="bg-surface-raised rounded-md border border-border shadow-sm p-6">
-                {/* Weekday Headers */}
-                <div className="grid grid-cols-7 gap-2 mb-4">
-                    {weekdayHeaders.map((day) => (
-                        <div
-                            key={day}
-                            className="text-center font-semibold text-text-primary py-2 border-b border-border"
-                        >
-                            {day}
-                        </div>
-                    ))}
-                </div>
-
-                {/* Calendar Grid */}
-                <div className="grid grid-cols-7 gap-2">
-                    {calendarDays.map((day, index) => (
-                        <div
-                            key={index}
-                            className={`
-                                min-h-24 p-2 rounded-md border
-                                ${day === null ? 'bg-surface-base border-border' : ''}
-                                ${day !== null ? 'bg-surface-raised border-border' : ''}
-                                ${day === todayDay ? 'ring-2 ring-primary ring-opacity-50 border-primary' : ''}
-                            `}
-                        >
-                            {day && (
-                                <>
-                                    <div
-                                        className={`
-                                            font-semibold mb-1 inline-block px-2 py-1 rounded
-                                            ${day === todayDay ? 'bg-primary text-white' : 'text-text-primary'}
-                                        `}
-                                    >
-                                        {day}
-                                    </div>
-
-                                    {/* Calendar Items for this day */}
-                                    <div className="space-y-1 mt-2">
-                                        {getItemsForDay(day).map((item, itemIndex) => (
-                                            <div
-                                                key={itemIndex}
-                                                onClick={() => handleItemClick(item)}
-                                                className="text-xs bg-accent/15 text-accent p-1 rounded cursor-pointer hover:bg-accent/25 transition-colors"
-                                            >
-                                                <div
-                                                    className="truncate"
-                                                    title={item.description ? `${item.name}\n${item.description}` : item.name}
-                                                >
-                                                    {item.name}
-                                                </div>
-                                                {item.tags && item.tags.length > 0 && (
-                                                    <div data-testid="calendar-item-tags"
-                                                         className="mt-0.5 break-words text-text-secondary">
-                                                        {item.tags.map(tag => tag.name).join(', ')}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    ))}
-                </div>
-            </div>
+            <CalendarMonthGrid
+                year={year}
+                month={month}
+                todayDay={todayDay}
+                items={calendarItems}
+                onItemClick={handleItemClick}
+            />
         </div>
     );
 };
