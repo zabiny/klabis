@@ -46,7 +46,10 @@ export function useHalTableQuery<T>(
         return serializeHalHref(url);
     }, [link.href, currentPage, rowsPerPage, sort]);
 
-    const {items, pageMetadata, error} = useHalCollection<T>(queryUrl, {staleTime: 30000});
+    const {items, pageMetadata, error} = useHalCollection<T>(queryUrl, {
+        staleTime: 30000,
+        keepPreviousDataOnSamePath: true,
+    });
 
     const setRowsPerPage = (size: number) => {
         setRowsPerPageState(size);

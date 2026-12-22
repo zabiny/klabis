@@ -51,7 +51,10 @@ describe('transaction history table', () => {
     };
 
     const requested = () => fetchSpy.mock.calls.map(([url]) => new URL(String(url), 'https://test.com'));
-    const lastRequest = () => requested().filter(u => u.pathname.endsWith('/transactions')).at(-1)!;
+    // The page resource lives on the same path as the table rows; only the table asks for a page size.
+    const lastRequest = () => requested()
+        .filter(u => u.pathname.endsWith('/transactions') && u.searchParams.has('size'))
+        .at(-1)!;
 
     const renderTable = (props: React.ComponentProps<typeof TransactionsTable> = {}) => {
         const queryClient = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}});

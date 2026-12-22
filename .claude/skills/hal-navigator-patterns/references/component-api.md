@@ -89,7 +89,7 @@ interface HalEmbeddedTableProps<T> {
   emptyMessage?: string
   hideEmptyColumns?: boolean       // hide columns where every value is empty
   tableId?: string                 // enables sort persistence in localStorage
-  extraParams?: Record<string, string | string[]>  // appended to the self-link URL before fetching
+  extraParams?: Record<string, string | string[]>  // replaces the whole query of the self link, even when {} — pass every parameter the list needs; string[] = multi-value
   children: ReactNode              // TableCell definitions
 }
 ```

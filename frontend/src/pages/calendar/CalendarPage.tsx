@@ -4,9 +4,9 @@ import {Button, FilterCheckbox, Modal, Spinner} from '../../components/UI';
 import {useNow} from '../../hooks/useNow.ts';
 import {embeddedItems} from '../../hooks/useHalCollection.ts';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
-import {toHref} from '../../api/hateoas.ts';
+import {parseHalHref, serializeHalHref, toHref} from '../../api/hateoas.ts';
 import {toRoutePath} from '../../api/apiPath';
-import type {HalResponse} from '../../api';
+import type {HalResourceLinks, HalResponse} from '../../api';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {CalendarFeedSection} from './CalendarFeedSection.tsx';
@@ -118,15 +118,21 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
         calendarDays.push(day);
     }
 
-    const handlePrevMonth = () => {
-        const prevLink = resourceData._links?.prev;
-        if (prevLink) navigate(toRoutePath(toHref(prevLink)));
+    const goToMonth = (link: HalResourceLinks | undefined) => {
+        if (!link) return;
+        // The link may stem from the data shown before the latest toggle, so the URL alone decides the flags.
+        const url = parseHalHref(toRoutePath(toHref(link)));
+        SECTIONS.forEach(({param}) => {
+            const flag = searchParams.get(param);
+            if (flag === null) url.searchParams.delete(param);
+            else url.searchParams.set(param, flag);
+        });
+        navigate(serializeHalHref(url));
     };
 
-    const handleNextMonth = () => {
-        const nextLink = resourceData._links?.next;
-        if (nextLink) navigate(toRoutePath(toHref(nextLink)));
-    };
+    const handlePrevMonth = () => goToMonth(resourceData._links?.prev);
+
+    const handleNextMonth = () => goToMonth(resourceData._links?.next);
 
     const handleItemClick = (item: CalendarItem) => {
         // Prefer event link if available, otherwise navigate to calendar-item details

@@ -34,7 +34,7 @@ export interface HalEmbeddedTableProps<T = Record<string, unknown>> {
     /** Stable identifier for this table — enables sort persistence in localStorage */
     tableId?: string
 
-    /** Extra query parameters appended to the self-link URL before fetching. String values use set(); string[] values use append() for multi-value params. */
+    /** Query of the table request: replaces the whole query of the self link, even when empty. string[] values are sent as multi-value params. */
     extraParams?: Record<string, string | string[]>
 
     /** Column definitions (TableCell components) */
@@ -96,8 +96,10 @@ export function HalEmbeddedTable<T extends object = Record<string, unknown>>({
     }
 
     const tableLinkHref = (() => {
-        if (!extraParams || Object.keys(extraParams).length === 0) return selfLink.href;
+        if (!extraParams) return selfLink.href;
         const url = parseHalHref(selfLink.href);
+        // The self link may still carry the previous filter while the page resource reloads.
+        url.search = '';
         Object.entries(extraParams).forEach(([key, value]) => {
             if (Array.isArray(value)) {
                 value.forEach((v) => url.searchParams.append(key, v));

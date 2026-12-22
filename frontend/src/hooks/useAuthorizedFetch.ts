@@ -1,5 +1,5 @@
 import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
-import {type QueryClient, keepPreviousData as keepPreviousDataFn, skipToken, useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import {type QueryClient, type QueryKey, skipToken, useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {authorizedFetch} from '../api/authorizedFetch';
 import {toApiHref} from '../api/apiPath';
 import type {ApiError} from '../api/apiError';
@@ -33,9 +33,9 @@ export interface UseAuthorizedQueryOptions<T = unknown> {
     retry?: number | boolean,
 
     /**
-     * Keep showing the data of the previous url while a new url loads
+     * Keep showing the data of the previous url while a new url of the same path loads
      */
-    keepPreviousData?: boolean,
+    keepPreviousDataOnSamePath?: boolean,
 
     /**
      * Transform function to process fetched data
@@ -45,6 +45,15 @@ export interface UseAuthorizedQueryOptions<T = unknown> {
 
 const AUTHORIZED_QUERY_KEY = ['authorized'] as const;
 const NO_URL_KEY = '__no-url__';
+
+const pathOfKey = (queryKey: QueryKey): string => String(queryKey[1]).split(/[?#]/)[0];
+
+// Must return a new function per call: TanStack reuses the previous placeholder for an identical
+// function, which would leak another path's data after navigating while a request is pending.
+function keepDataOfSamePath(queryKey: QueryKey) {
+    return <T>(previousData: T | undefined, previousQuery: {queryKey: QueryKey} | undefined): T | undefined =>
+        previousQuery && pathOfKey(previousQuery.queryKey) === pathOfKey(queryKey) ? previousData : undefined;
+}
 
 /**
  * Marks every authorized query stale and refetches the active ones.
@@ -78,8 +87,10 @@ export function useAuthorizedQuery<T = unknown>(
 ): UseQueryResult<T | undefined, ApiError> {
     // TODO: find way how to put there actual type from OpenApi generated schemas. Check useKlabisQuery (url: Path<API> => Result<API>?)
 
+    const queryKey = [...AUTHORIZED_QUERY_KEY, url === undefined ? NO_URL_KEY : toApiHref(url)];
+
     return useQuery<unknown, ApiError, T | undefined>({
-        queryKey: [...AUTHORIZED_QUERY_KEY, url === undefined ? NO_URL_KEY : toApiHref(url)],
+        queryKey,
         queryFn: url === undefined
             ? skipToken
             : async () => {
@@ -91,7 +102,7 @@ export function useAuthorizedQuery<T = unknown>(
                 return await response.json();
             },
         select: options?.select,
-        placeholderData: options?.keepPreviousData ? keepPreviousDataFn : undefined,
+        placeholderData: options?.keepPreviousDataOnSamePath ? keepDataOfSamePath(queryKey) : undefined,
         gcTime: options?.gcTime,
         ...(options?.retry !== undefined && {retry: options.retry}),
         enabled: options?.enabled !== false,

@@ -104,4 +104,18 @@ describe('useHalTableQuery', () => {
         expect(result.current.rowsPerPage).toBe(25);
         expect(localStorage.getItem('klabis-table-rows-per-page')).toBe('25');
     });
+
+    it.each([
+        ['keeps the previous rows while another query of the same path loads', '/api/things?q=ab', rows],
+        ['drops the previous rows when the path changes', '/api/others', []],
+    ])('%s', async (_label, nextHref, expected) => {
+        respond({_embedded: {thingList: rows}, page});
+        const {result, rerender} = render({href: '/api/things?q=a'});
+        await waitFor(() => expect(result.current.items).toEqual(rows));
+        vi.mocked(authorizedFetch).mockReturnValue(new Promise(() => {}));
+
+        rerender({link: {href: nextHref}});
+
+        expect(result.current.items).toEqual(expected);
+    });
 });

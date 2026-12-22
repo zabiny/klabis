@@ -285,4 +285,71 @@ describe('FulltextSearchInput', () => {
             expect(screen.getByRole('textbox')).toHaveValue('');
         });
     });
+
+    describe('echo of the emitted value', () => {
+        const props = {placeholder: 'Hledat...', ariaLabel: 'Fulltext hledání'};
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        const pause = () => act(() => { vi.advanceTimersByTime(300); });
+
+        const renderControlled = (initialValue = '') => {
+            const onChange = vi.fn();
+            const view = render(<FulltextSearchInput value={initialValue} onChange={onChange} {...props} />);
+            const setValue = (value: string) =>
+                view.rerender(<FulltextSearchInput value={value} onChange={onChange} {...props} />);
+            return {onChange, setValue, input: screen.getByRole('textbox')};
+        };
+
+        it('keeps the typed trailing space', () => {
+            const {onChange, setValue, input} = renderControlled();
+
+            typeInto(input, 'podzim ');
+            pause();
+            setValue(onChange.mock.lastCall?.[0]);
+
+            expect(input).toHaveValue('podzim ');
+        });
+
+        it('keeps the single remaining character after deleting below min-chars', () => {
+            const {onChange, setValue, input} = renderControlled('nov');
+
+            typeInto(input, 'n');
+            pause();
+            setValue(onChange.mock.lastCall?.[0]);
+
+            expect(input).toHaveValue('n');
+        });
+
+        it('emits again when earlier text is retyped after an external change to another value', () => {
+            const {onChange, setValue, input} = renderControlled();
+            typeInto(input, 'abc');
+            pause();
+            setValue('abc');
+
+            setValue('xyz');
+            typeInto(input, 'abc');
+            pause();
+
+            expect(onChange).toHaveBeenCalledTimes(2);
+            expect(onChange).toHaveBeenLastCalledWith('abc');
+        });
+
+        it('drops the pending text when the value is reset externally', () => {
+            const {onChange, setValue, input} = renderControlled('abc');
+
+            typeInto(input, 'abcd');
+            setValue('');
+            pause();
+
+            expect(input).toHaveValue('');
+            expect(onChange).not.toHaveBeenCalled();
+        });
+    });
 });

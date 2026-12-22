@@ -201,7 +201,7 @@ export const NotificationFeedPage = (): ReactElement | null => {
     const pagedHref = expandHref(feedHref, {page: 0, size: count, category, unread});
 
     return (
-        <HalRouteProvider routeLink={{href: pagedHref}} keepPreviousData>
+        <HalRouteProvider routeLink={{href: pagedHref}}>
             <NotificationFeedView/>
         </HalRouteProvider>
     );

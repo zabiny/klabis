@@ -34,6 +34,11 @@ export function useEventsFilterState(): EventsFilterState {
         eventTypeIds: {type: 'string[]', param: 'eventTypeId'},
         coordinator: {type: 'string'},
         tag: {type: 'string'},
+        // Set only by links into this page (e.g. dashboard), not editable in the filter bar.
+        status: {type: 'string'},
+        organizer: {type: 'string'},
+        deadlineWithin: {type: 'string'},
+        notRegisteredBy: {type: 'string'},
     });
 
     const parsedYear = values.year === '' ? NaN : parseInt(values.year, 10);
@@ -46,7 +51,7 @@ export function useEventsFilterState(): EventsFilterState {
             ? 'vse'
             : requestedTimeWindow;
 
-    const {q, registeredByMe, eventTypeIds, coordinator, tag} = values;
+    const {q, registeredByMe, eventTypeIds, coordinator, tag, status, organizer, deadlineWithin, notRegisteredBy} = values;
 
     const filterValue: EventsFilterValue = useMemo(() => ({
         q,
@@ -81,8 +86,12 @@ export function useEventsFilterState(): EventsFilterState {
         if (eventTypeIds.length > 0) params.eventTypeId = eventTypeIds;
         if (coordinator) params.coordinator = coordinator;
         if (tag) params.tag = tag;
+        if (status) params.status = status;
+        if (organizer) params.organizer = organizer;
+        if (deadlineWithin) params.deadlineWithin = deadlineWithin;
+        if (notRegisteredBy) params.notRegisteredBy = notRegisteredBy;
         return params;
-    }, [dateFrom, dateTo, q, registeredByMe, eventTypeIds, coordinator, tag]);
+    }, [dateFrom, dateTo, q, registeredByMe, eventTypeIds, coordinator, tag, status, organizer, deadlineWithin, notRegisteredBy]);
 
     const defaultSort = getDefaultSortForTimeWindow(effectiveTimeWindow);
 
