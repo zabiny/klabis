@@ -28,7 +28,7 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 - [x] 4.2 Type `HalFormDisplay.resourceData` as `object` and remove the `as unknown as Record` casts of resources. Verify: type check passes.
 - [x] 4.3 Add `fieldsFactory` to the overrides of `useTemplateDialog` with a test (D4); reduce `GroupDetailPage` and `TrainingGroupDetailPage` to one dialog each, remove their id-list memo chains and extract the parts they share. Verify: tests of both pages pass.
 - [x] 4.4 `Layout`: read the user directly instead of through state and effect; extract `SidebarLink`, the sidebar and the bottom navigation. Verify: `Layout` tests pass.
-- [ ] 4.5 `MembershipFeeGroupDetailPage` and `MembershipFeeTypeDetailPage`: replace inline styles and hand-made buttons and badges by Tailwind tokens, `Button` and `Badge`. Verify: visual comparison in light and dark mode.
+- [x] 4.5 `MembershipFeeGroupDetailPage` and `MembershipFeeTypeDetailPage`: replace inline styles and hand-made buttons and badges by Tailwind tokens, `Button` and `Badge`. Verify: visual comparison in light and dark mode.
 - [ ] 4.6 `HalRouteContext`: use `selfHref`, `parseHalHref`, `serializeHalHref` and the shared `isLink`; add a test for a URL with a hash. Simplify value conversion in `useHalFormOptions`. Verify: tests pass.
 - [ ] 4.7 `CalendarPage`: extract date parsing and the month grid. Verify: its tests pass.
 

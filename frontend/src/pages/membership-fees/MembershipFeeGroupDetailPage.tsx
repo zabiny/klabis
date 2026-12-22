@@ -11,6 +11,7 @@ import {formatMoney} from '../../utils/money.ts';
 import {ChevronRight, Pencil, UserPlus, Users} from 'lucide-react';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
+import {Badge, Button} from '../../components/UI';
 import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
@@ -18,47 +19,26 @@ import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
 type MembershipFeeGroupDetail = GetFeeGroupResource;
 type MembershipFeeGroupMember = components['schemas']['MemberInGroupResponse'];
 
-const MemberSourceBadge = ({source}: {source: 'MEMBER_CHOICE' | 'ADMIN_ASSIGNMENT'}): ReactElement => {
-    if (source === 'MEMBER_CHOICE') {
-        return (
-            <span
-                className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-                style={{background: 'var(--color-success-bg)', color: 'var(--color-success)'}}
-            >
-                {getEnumLabel('feeMemberSource', source)}
-            </span>
-        );
-    }
-    return (
-        <span
-            className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-            style={{background: 'var(--color-primary-subtle)', color: 'var(--color-primary)'}}
-        >
-            {getEnumLabel('feeMemberSource', source)}
-        </span>
-    );
-};
+// `!` is needed where the class competes with one of the Badge variant.
+const MemberSourceBadge = ({source}: {source: 'MEMBER_CHOICE' | 'ADMIN_ASSIGNMENT'}): ReactElement => (
+    <Badge
+        size="sm"
+        variant={source === 'MEMBER_CHOICE' ? 'success' : 'primary'}
+        className={source === 'MEMBER_CHOICE' ? '!py-0.5 !bg-success-bg' : '!py-0.5 !bg-primary-subtle !text-primary'}
+    >
+        {getEnumLabel('feeMemberSource', source)}
+    </Badge>
+);
 
-const StatusBadge = ({status}: {status: 'EDITABLE' | 'FROZEN'}): ReactElement => {
-    if (status === 'EDITABLE') {
-        return (
-            <span
-                className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-                style={{background: 'var(--color-success-bg)', color: 'var(--color-success)'}}
-            >
-                {getEnumLabel('feeGroupStatus', status)}
-            </span>
-        );
-    }
-    return (
-        <span
-            className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-            style={{background: 'var(--color-secondary-subtle)', color: 'var(--color-text-secondary)'}}
-        >
-            {getEnumLabel('feeGroupStatus', status)}
-        </span>
-    );
-};
+const StatusBadge = ({status}: {status: 'EDITABLE' | 'FROZEN'}): ReactElement => (
+    <Badge
+        size="sm"
+        variant={status === 'EDITABLE' ? 'success' : 'default'}
+        className={status === 'EDITABLE' ? '!py-0.5 !bg-success-bg' : '!py-0.5 !border-0 !bg-secondary-subtle !text-text-secondary'}
+    >
+        {getEnumLabel('feeGroupStatus', status)}
+    </Badge>
+);
 
 const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: MembershipFeeGroupDetail}): ReactElement => {
     const [isEditing, setIsEditing] = useState(false);
@@ -73,52 +53,48 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
 
     return (
         <div className="flex flex-col gap-6">
-            <nav className="flex items-center gap-1 text-sm" style={{color: 'var(--color-text-secondary)'}}>
+            <nav className="flex items-center gap-1 text-sm text-text-secondary">
                 <Link to="/membership-fee-types" className="hover:text-text-primary transition-colors">
                     {labels.ui.backToList}
                 </Link>
-                <ChevronRight className="w-4 h-4" style={{color: 'var(--color-text-tertiary)'}}/>
-                <span className="font-medium" style={{color: 'var(--color-text-primary)'}}>{resourceData.name}</span>
+                <ChevronRight className="w-4 h-4 text-text-tertiary"/>
+                <span className="font-medium text-text-primary">{resourceData.name}</span>
             </nav>
 
             <h1 className="sr-only">{resourceData.name}</h1>
 
-            <div
-                className="rounded-xl border p-6"
-                style={{background: 'var(--color-bg-elevated)', borderColor: 'var(--color-border-subtle)', borderRadius: '12px'}}
-            >
+            <div className="rounded-lg border border-border-subtle bg-surface p-6">
                 <div className="flex items-center justify-between mb-4">
-                    <h2 className="font-bold" style={{fontSize: '16px', color: 'var(--color-text-primary)'}}>
+                    <h2 className="text-base font-bold text-text-primary">
                         Základní informace
                     </h2>
                     <div className="flex gap-3">
                         {canEdit && !isEditing && (
-                            <button
+                            <Button
                                 type="button"
+                                variant="secondary"
+                                size="sm"
                                 onClick={() => setIsEditing(true)}
-                                className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium border transition-colors hover:bg-bg-subtle"
-                                style={{borderColor: 'var(--color-border-subtle)', color: 'var(--color-text-secondary)'}}
+                                startIcon={<Pencil className="w-4 h-4"/>}
                             >
-                                <Pencil className="w-4 h-4"/>
                                 {labels.buttons.edit}
-                            </button>
+                            </Button>
                         )}
                         {assignMemberAction && (
-                            <button
+                            <Button
                                 type="button"
+                                size="sm"
                                 onClick={() => assignMemberDialog.open(assignMemberAction, {
                                     successMessage: labels.ui.savedSuccessfully,
                                 })}
-                                className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-white transition-colors hover:opacity-90"
-                                style={{background: 'var(--color-primary)'}}
+                                startIcon={<UserPlus className="w-4 h-4"/>}
                             >
-                                <UserPlus className="w-4 h-4"/>
                                 {labels.templates.assignMember}
-                            </button>
+                            </Button>
                         )}
                     </div>
                 </div>
-                <hr style={{borderColor: 'var(--color-border-subtle)'}} className="mb-5"/>
+                <hr className="border-border-subtle mb-5"/>
 
                 {isEditing && editTemplate ? (
                     <HalFormDisplay
@@ -132,18 +108,15 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div>
-                            <label className="block text-xs font-bold mb-1" style={{color: 'var(--color-text-secondary)'}}>
+                            <label className="block text-xs font-bold text-text-secondary mb-1">
                                 {labels.fields.yearlyFee}
                             </label>
-                            <div
-                                className="h-[38px] flex items-center px-3 rounded-md text-sm border"
-                                style={{borderColor: 'var(--color-border-subtle)', color: 'var(--color-text-primary)'}}
-                            >
+                            <div className="h-[38px] flex items-center px-3 border border-border-subtle rounded-md text-sm text-text-primary">
                                 {formatMoney(resourceData.yearlyFee)}
                             </div>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold mb-1" style={{color: 'var(--color-text-secondary)'}}>
+                            <label className="block text-xs font-bold text-text-secondary mb-1">
                                 Status
                             </label>
                             <div className="h-[38px] flex items-center">
@@ -158,48 +131,45 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
                 <RulesTable/>
             </HalSubresourceProvider>
 
-            <div
-                className="rounded-xl border overflow-hidden"
-                style={{background: 'var(--color-bg-elevated)', borderColor: 'var(--color-border-subtle)', borderRadius: '12px'}}
-            >
+            <div className="rounded-lg border border-border-subtle bg-surface overflow-hidden">
                 <div className="px-6 py-4">
-                    <h2 className="font-bold" style={{fontSize: '16px', color: 'var(--color-text-primary)'}}>
+                    <h2 className="text-base font-bold text-text-primary">
                         {labels.sections.membershipFeeGroupMembers}
                     </h2>
                 </div>
-                <hr style={{borderColor: 'var(--color-border-subtle)'}}/>
+                <hr className="border-border-subtle"/>
 
                 {members.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-12 gap-3">
-                        <Users className="w-7 h-7" style={{color: 'var(--color-text-tertiary)'}}/>
-                        <p className="text-sm" style={{color: 'var(--color-text-secondary)'}}>Žádní členové ve skupině.</p>
+                        <Users className="w-7 h-7 text-text-tertiary"/>
+                        <p className="text-sm text-text-secondary">Žádní členové ve skupině.</p>
                     </div>
                 ) : (
                     <table className="w-full text-sm">
                         <thead>
-                            <tr style={{background: 'var(--color-bg-subtle)', height: '44px'}}>
-                                <th className="px-5 text-left text-xs font-semibold" style={{color: 'var(--color-text-secondary)'}}>
+                            <tr className="bg-bg-subtle h-11">
+                                <th className="px-5 text-left text-xs font-semibold text-text-secondary">
                                     {labels.fields.memberId}
                                 </th>
-                                <th className="px-5 text-left text-xs font-semibold" style={{color: 'var(--color-text-secondary)'}}>
+                                <th className="px-5 text-left text-xs font-semibold text-text-secondary">
                                     {labels.fields.registrationNumber}
                                 </th>
-                                <th className="px-5 text-left text-xs font-semibold" style={{color: 'var(--color-text-secondary)'}}>
+                                <th className="px-5 text-left text-xs font-semibold text-text-secondary">
                                     {labels.tables.joinedAt}
                                 </th>
-                                <th className="px-5 text-left text-xs font-semibold" style={{color: 'var(--color-text-secondary)'}}>
+                                <th className="px-5 text-left text-xs font-semibold text-text-secondary">
                                     {labels.fields.source}
                                 </th>
                             </tr>
                         </thead>
                         <tbody>
                             {members.map((member) => (
-                                <tr key={member.memberId} className="border-t" style={{borderColor: 'var(--color-border-subtle)', height: '60px'}}>
-                                    <td className="px-5 font-medium" style={{color: 'var(--color-text-primary)'}}>
+                                <tr key={member.memberId} className="border-t border-border-subtle h-[60px]">
+                                    <td className="px-5 font-medium text-text-primary">
                                         <MemberDisplay member={member}/>
                                     </td>
-                                    <td className="px-5" style={{color: 'var(--color-text-primary)'}}>{member.registrationNumber ?? '—'}</td>
-                                    <td className="px-5" style={{color: 'var(--color-text-primary)'}}>{formatDate(member.joinedAt)}</td>
+                                    <td className="px-5 text-text-primary">{member.registrationNumber ?? '—'}</td>
+                                    <td className="px-5 text-text-primary">{formatDate(member.joinedAt)}</td>
                                     <td className="px-5">
                                         {member.source && <MemberSourceBadge source={member.source}/>}
                                     </td>

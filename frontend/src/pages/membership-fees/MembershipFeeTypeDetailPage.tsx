@@ -8,6 +8,7 @@ import {labels} from '../../localization';
 import {formatMoney} from '../../utils/money.ts';
 import {ChevronRight, Pencil, Save, Trash2} from 'lucide-react';
 import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
+import {Button} from '../../components/UI';
 import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 
@@ -59,25 +60,28 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
                         </div>
                         <div className="flex gap-3">
                             {editTemplate && (
-                                <button
+                                <Button
                                     type="button"
+                                    variant="secondary"
+                                    size="sm"
                                     onClick={() => setIsEditing(true)}
-                                    className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-text-secondary bg-surface border border-border-subtle hover:bg-bg-subtle transition-colors"
+                                    startIcon={<Pencil className="w-[15px] h-[15px]"/>}
                                 >
-                                    <Pencil className="w-[15px] h-[15px]"/>
                                     {labels.buttons.edit}
-                                </button>
+                                </Button>
                             )}
                             {deleteFeeTypeAction && (
-                                <button
+                                <Button
                                     type="button"
+                                    variant="danger-ghost"
+                                    size="sm"
                                     onClick={() => deleteDialog.open(deleteFeeTypeAction, {
                                         title: (template) => template.title ?? labels.templates.deleteMembershipFeeType,
-                                    })}                                    className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-error bg-error-bg border border-error hover:opacity-80 transition-colors"
+                                    })}
+                                    startIcon={<Trash2 className="w-[15px] h-[15px]"/>}
                                 >
-                                    <Trash2 className="w-[15px] h-[15px]"/>
                                     {labels.templates.deleteMembershipFeeType}
-                                </button>
+                                </Button>
                             )}
                         </div>
                     </>
