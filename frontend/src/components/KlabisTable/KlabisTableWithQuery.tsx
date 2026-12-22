@@ -5,7 +5,7 @@
  * building query parameters, and passing everything to the pure UI component.
  */
 
-import {type ReactElement, useState} from 'react'
+import type {ReactElement} from 'react'
 import type {SortDirection} from '../../api'
 import {useHalTableQuery} from '../../hooks/useHalTableQuery'
 import {useTableSort, type SortState} from '../../hooks/useTableSort'
@@ -41,126 +41,6 @@ export interface KlabisTableWithQueryProps<T extends object = Record<string, unk
     children: React.ReactNode
 }
 
-interface KlabisTableCoreProps<T extends object = Record<string, unknown>> {
-    link: Link
-    onRowClick?: (item: T) => void
-    defaultOrderBy?: string
-    defaultOrderDirection?: SortDirection
-    emptyMessage?: string
-    hideEmptyColumns?: boolean
-    rowsPerPageOptions?: number[]
-    defaultRowsPerPage?: number
-    children: React.ReactNode
-    sort: SortState | undefined
-    onSortChange: (column: string, direction: SortDirection) => void
-    onSortReset?: () => void
-}
-
-/**
- * Shared rendering logic for KlabisTableWithQuery.
- * Receives sort state from the caller so it can be backed by either useState or useTableSort.
- */
-function KlabisTableCore<T extends object = Record<string, unknown>>({
-    link,
-    onRowClick,
-    defaultOrderBy,
-    defaultOrderDirection = 'asc',
-    emptyMessage,
-    hideEmptyColumns,
-    rowsPerPageOptions,
-    defaultRowsPerPage = 10,
-    children,
-    sort,
-    onSortChange,
-    onSortReset,
-}: KlabisTableCoreProps<T>): ReactElement {
-    const {items, pageMetadata, error, currentPage, setPage, rowsPerPage, setRowsPerPage} =
-        useHalTableQuery<T>(link, sort, defaultRowsPerPage)
-
-    const handleSortChange = (column: string, direction: SortDirection) => {
-        onSortChange(column, direction)
-        setPage(0)
-    }
-
-    return (
-        <KlabisTable<T>
-            data={items}
-            page={pageMetadata}
-            error={error}
-            onSortChange={handleSortChange}
-            onSortReset={onSortReset}
-            onPageChange={setPage}
-            onRowsPerPageChange={setRowsPerPage}
-            onRowClick={onRowClick}
-            currentPage={currentPage}
-            rowsPerPage={rowsPerPage}
-            currentSort={sort}
-            defaultOrderBy={defaultOrderBy}
-            defaultOrderDirection={defaultOrderDirection}
-            emptyMessage={emptyMessage}
-            hideEmptyColumns={hideEmptyColumns}
-            rowsPerPageOptions={rowsPerPageOptions}
-        >
-            {children}
-        </KlabisTable>
-    )
-}
-
-/**
- * Variant that persists sort to localStorage via useTableSort.
- * Only rendered when tableId AND defaultOrderBy are provided.
- */
-interface KlabisTableWithSortPersistenceProps<T extends object = Record<string, unknown>>
-    extends Omit<KlabisTableWithQueryProps<T>, 'defaultOrderBy'> {
-    tableId: string
-    defaultOrderBy: string
-}
-
-function KlabisTableWithSortPersistence<T extends object = Record<string, unknown>>({
-    tableId,
-    defaultOrderBy,
-    defaultOrderDirection = 'asc',
-    ...rest
-}: KlabisTableWithSortPersistenceProps<T>): ReactElement {
-    const defaultSort: SortState = {by: defaultOrderBy, direction: defaultOrderDirection}
-    const {sort, setSort, reset} = useTableSort(tableId, defaultSort)
-
-    return (
-        <KlabisTableCore<T>
-            {...rest}
-            defaultOrderBy={defaultOrderBy}
-            defaultOrderDirection={defaultOrderDirection}
-            sort={sort}
-            onSortChange={(column, direction) => setSort({by: column, direction})}
-            onSortReset={reset}
-        />
-    )
-}
-
-/**
- * Variant that uses plain useState for sort — no localStorage persistence.
- * Used for tables without a tableId, or when defaultOrderBy is absent.
- */
-function KlabisTableWithLocalSort<T extends object = Record<string, unknown>>({
-    defaultOrderBy,
-    defaultOrderDirection = 'asc',
-    ...rest
-}: KlabisTableWithQueryProps<T>): ReactElement {
-    const [sort, setSort] = useState<SortState | undefined>(
-        defaultOrderBy ? {by: defaultOrderBy, direction: defaultOrderDirection} : undefined
-    )
-
-    return (
-        <KlabisTableCore<T>
-            {...rest}
-            defaultOrderBy={defaultOrderBy}
-            defaultOrderDirection={defaultOrderDirection}
-            sort={sort}
-            onSortChange={(column, direction) => setSort({by: column, direction})}
-        />
-    )
-}
-
 /**
  * Data loading wrapper for KlabisTable
  *
@@ -180,14 +60,43 @@ function KlabisTableWithLocalSort<T extends object = Record<string, unknown>>({
  *   <TableCell column="lastName" sortable>Příjmení</TableCell>
  * </KlabisTableWithQuery>
  */
-export function KlabisTableWithQuery<T extends object = Record<string, unknown>>(
-    props: KlabisTableWithQueryProps<T>
-): ReactElement {
-    const {tableId, defaultOrderBy} = props
+export function KlabisTableWithQuery<T extends object = Record<string, unknown>>({
+    link,
+    tableId,
+    defaultOrderBy,
+    defaultOrderDirection = 'asc',
+    defaultRowsPerPage = 10,
+    children,
+    ...tableProps
+}: KlabisTableWithQueryProps<T>): ReactElement {
+    const persistedTableId = defaultOrderBy ? tableId : undefined
+    const {sort, setSort, reset} = useTableSort<SortState | undefined>(
+        persistedTableId,
+        defaultOrderBy ? {by: defaultOrderBy, direction: defaultOrderDirection} : undefined,
+    )
+    const {items, pageMetadata, error, currentPage, setPage, rowsPerPage, setRowsPerPage} =
+        useHalTableQuery<T>(link, sort, defaultRowsPerPage)
 
-    if (tableId && defaultOrderBy) {
-        return <KlabisTableWithSortPersistence<T> {...props} tableId={tableId} defaultOrderBy={defaultOrderBy} />
+    const handleSortChange = (column: string, direction: SortDirection) => {
+        setSort({by: column, direction})
+        setPage(0)
     }
 
-    return <KlabisTableWithLocalSort<T> {...props} />
+    return (
+        <KlabisTable<T>
+            {...tableProps}
+            data={items}
+            page={pageMetadata}
+            error={error}
+            onSortChange={handleSortChange}
+            onSortReset={persistedTableId ? reset : undefined}
+            onPageChange={setPage}
+            onRowsPerPageChange={setRowsPerPage}
+            currentPage={currentPage}
+            rowsPerPage={rowsPerPage}
+            currentSort={sort}
+        >
+            {children}
+        </KlabisTable>
+    )
 }

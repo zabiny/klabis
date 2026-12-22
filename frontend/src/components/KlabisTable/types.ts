@@ -57,8 +57,6 @@ export interface KlabisTableProps<T extends object> {
 
     // UI configuration
     children: React.ReactNode;
-    defaultOrderBy?: string;
-    defaultOrderDirection?: SortDirection;
     emptyMessage?: string;
     hideEmptyColumns?: boolean;
     rowsPerPageOptions?: number[];

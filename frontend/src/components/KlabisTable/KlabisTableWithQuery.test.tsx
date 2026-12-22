@@ -56,11 +56,15 @@ describe('KlabisTableWithQuery - Data Loading Wrapper', () => {
     }
 
     const renderWithQuery = (component: React.ReactElement) => {
-        return render(
-            <QueryClientProvider client={queryClient}>
-                {component}
-            </QueryClientProvider>
-        )
+        return render(component, {
+            wrapper: ({children}) => (
+                <MemoryRouter>
+                    <QueryClientProvider client={queryClient}>
+                        {children}
+                    </QueryClientProvider>
+                </MemoryRouter>
+            ),
+        })
     }
 
     describe('Data Fetching', () => {

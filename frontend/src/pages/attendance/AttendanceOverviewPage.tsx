@@ -79,8 +79,6 @@ const AttendanceOverviewContent = ({resourceData}: {resourceData: GetAttendanceO
                 data={items}
                 error={error}
                 currentSort={sort}
-                defaultOrderBy="lastName"
-                defaultOrderDirection="asc"
                 onSortChange={(by, direction) => setSort({by, direction})}
                 onSortReset={reset}
             >

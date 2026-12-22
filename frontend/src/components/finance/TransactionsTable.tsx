@@ -173,8 +173,6 @@ const TransactionsTableContent = ({
             currentPage={currentPage}
             rowsPerPage={rowsPerPage}
             currentSort={sort}
-            defaultOrderBy="occurredAt"
-            defaultOrderDirection="desc"
             emptyMessage={labels.finance.noTransactions}
         >
             <TableCell sortable column="occurredAt" dataRender={renderDateCell}>

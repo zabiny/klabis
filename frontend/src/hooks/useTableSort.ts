@@ -25,29 +25,30 @@ function readLocalStorage(tableId: string): SortState | null {
     }
 }
 
-function resolveInitialSort(
+function resolveInitialSort<S extends SortState | undefined>(
     urlSortParam: string | null,
-    tableId: string,
-    defaultSort: SortState,
-): SortState {
-    const fromUrl = parseSortString(urlSortParam);
-    if (fromUrl) return fromUrl;
-    const fromStorage = readLocalStorage(tableId);
-    if (fromStorage) return fromStorage;
-    return defaultSort;
+    tableId: string | undefined,
+    defaultSort: S,
+): SortState | S {
+    if (!tableId) return defaultSort;
+    return parseSortString(urlSortParam) ?? readLocalStorage(tableId) ?? defaultSort;
 }
 
-export function useTableSort(
-    tableId: string,
-    defaultSort: SortState,
+/**
+ * Sort state of a table. With a `tableId` it is persisted in the URL and localStorage
+ * (the URL wins); without one it lives only in the component.
+ */
+export function useTableSort<S extends SortState | undefined>(
+    tableId: string | undefined,
+    defaultSort: S,
 ): {
-    sort: SortState;
+    sort: SortState | S;
     setSort: (next: SortState) => void;
     reset: () => void;
 } {
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const [sort, setSortState] = useState<SortState>(() =>
+    const [sort, setSortState] = useState<SortState | S>(() =>
         resolveInitialSort(searchParams.get('sort'), tableId, defaultSort),
     );
     const [previousTableId, setPreviousTableId] = useState(tableId);
@@ -60,6 +61,8 @@ export function useTableSort(
     }
 
     const setSort = (next: SortState) => {
+        setSortState(next);
+        if (!tableId) return;
         const sortValue = `${next.by},${next.direction}`;
         localStorage.setItem(storageKey(tableId), sortValue);
         setSearchParams(
@@ -70,10 +73,11 @@ export function useTableSort(
             },
             { replace: true },
         );
-        setSortState(next);
     };
 
     const reset = () => {
+        setSortState(defaultSort);
+        if (!tableId) return;
         localStorage.removeItem(storageKey(tableId));
         setSearchParams(
             (prev) => {
@@ -83,7 +87,6 @@ export function useTableSort(
             },
             { replace: true },
         );
-        setSortState(defaultSort);
     };
 
     return { sort: currentSort, setSort, reset };
