@@ -45,7 +45,7 @@ The error text is `describeError(error)`. The event result is typed by `componen
 
 ### D6: Dialogs mount on open
 
-`EventRegistrationDialog`, `FinanceTransactionDialog`, `PermissionsDialog`, `ReverseConfirmModal` and the ORIS import dialog lose `isOpen`/nullable target props. The caller renders `{target && <Dialog key={target.href} …/>}` and state starts from `useState` initialisers. `PermissionsDialog` splits into the loading shell and a form mounted once permissions are loaded.
+`EventRegistrationDialog`, `FinanceTransactionDialog`, `PermissionsDialog`, `ReverseConfirmModal` and the ORIS import dialog lose `isOpen`/nullable target props. The caller renders `{target && <Dialog key={target.href} …/>}` and state starts from `useState` initialisers. `PermissionsDialog` derives its toggles from the loaded permissions until the user changes one, so it needs neither an effect nor a remount when the data arrive.
 
 ### D7: Splitting `EventRegistrationDialog`
 
