@@ -62,6 +62,7 @@ const unregisteredRow = (memberId: string, lastName: string, overrides: Record<s
     firstName: 'Jan',
     lastName,
     profileSiCardNumber: '123456',
+    groupFilterIds: [],
     _links: {self: {href: rowUrl(memberId)}},
     _templates: {registerForEvent: registerTemplate(memberId, extra)},
     ...overrides,
@@ -71,6 +72,7 @@ const registeredRow = (memberId: string, lastName: string, overrides: Record<str
     memberId,
     firstName: 'Petr',
     lastName,
+    groupFilterIds: [],
     registration: {
         siCardNumber: '999888',
         categoryId: 'cat-h12',
@@ -92,6 +94,7 @@ const buildPage = (rows: unknown[], overrides: Record<string, unknown> = {}): Ha
     transportMode: 'CLUB_BUS',
     sharedAccommodationEnabled: true,
     siRentalAllowed: true,
+    groupFilters: [],
     rows,
     _links: {self: {href: '/api/events/1/registration-management'}, event: {href: '/api/events/1'}},
     ...overrides,
@@ -471,26 +474,56 @@ describe('RegistrationManagementPage', () => {
 
     describe('search and filter', () => {
         const rows = () => [
-            unregisteredRow('m-1', 'Novák', {trainingGroup: {id: 'g-1', name: 'Žáci'}}),
-            unregisteredRow('m-2', 'Svoboda', {firstName: 'Eva', trainingGroup: {id: 'g-2', name: 'Dorost'}}),
+            unregisteredRow('m-1', 'Novák', {groupFilterIds: ['g-1']}),
+            unregisteredRow('m-2', 'Svoboda', {firstName: 'Eva', groupFilterIds: ['g-2', 'children']}),
+            unregisteredRow('m-3', 'Zelený'),
         ];
+        const groupFilters = [
+            {id: 'g-2', name: 'Žáci'},
+            {id: 'children', name: 'Děti'},
+            {id: 'g-1', name: 'Dorost'},
+        ];
+        const lastNames = () => screen.queryAllByTestId('registration-management-last-name').map(cell => cell.textContent);
 
         it('filters by name', () => {
             renderPage(buildPage(rows()));
 
             fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'nov'}});
 
-            expect(screen.getByText('Novák')).toBeInTheDocument();
-            expect(screen.queryByText('Svoboda')).not.toBeInTheDocument();
+            expect(lastNames()).toEqual(['Novák']);
         });
 
-        it('filters by training group', () => {
+        it('offers the groups of the resource in the server order', () => {
+            renderPage(buildPage(rows(), {groupFilters}));
+
+            const options = within(screen.getByLabelText('Skupiny')).getAllByRole('option');
+
+            expect(options.map(option => option.textContent)).toEqual(['Všechny skupiny', 'Žáci', 'Děti', 'Dorost']);
+        });
+
+        it('lists only the members of the chosen group', () => {
+            renderPage(buildPage(rows(), {groupFilters}));
+
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'children'}});
+            expect(lastNames()).toEqual(['Svoboda']);
+
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: ''}});
+            expect(lastNames()).toEqual(['Novák', 'Svoboda', 'Zelený']);
+        });
+
+        it('combines the group filter with the search', () => {
+            renderPage(buildPage(rows(), {groupFilters}));
+
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'g-1'}});
+            fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'svo'}});
+
+            expect(lastNames()).toEqual([]);
+        });
+
+        it('shows no group filter when the user has no group', () => {
             renderPage(buildPage(rows()));
 
-            fireEvent.change(screen.getByLabelText('Tréninková skupina'), {target: {value: 'g-2'}});
-
-            expect(screen.queryByText('Novák')).not.toBeInTheDocument();
-            expect(screen.getByText('Svoboda')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Skupiny')).not.toBeInTheDocument();
         });
     });
 

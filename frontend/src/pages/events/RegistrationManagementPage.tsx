@@ -1,4 +1,4 @@
-import {type ReactElement, type ReactNode, useMemo, useState} from 'react';
+import {type ReactElement, type ReactNode, useState} from 'react';
 import clsx from 'clsx';
 import {useQueryClient} from '@tanstack/react-query';
 import {Check} from 'lucide-react';
@@ -125,19 +125,13 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
     const [drafts, setDrafts] = useState<Record<string, RowDraft>>({});
     const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
     const [search, setSearch] = useState('');
-    const [trainingGroupId, setTrainingGroupId] = useState('');
+    const [groupFilterId, setGroupFilterId] = useState('');
     const [saving, setSaving] = useState(false);
 
     const rows = resource.rows;
 
-    const trainingGroups = useMemo(() => {
-        const byId = new Map<string, string>();
-        rows.forEach(row => row.trainingGroup && byId.set(row.trainingGroup.id, row.trainingGroup.name));
-        return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1], 'cs'));
-    }, [rows]);
-
     const visibleRows = rows.filter(row =>
-        matchesSearch(row, search) && (trainingGroupId === '' || row.trainingGroup?.id === trainingGroupId));
+        matchesSearch(row, search) && (groupFilterId === '' || row.groupFilterIds.includes(groupFilterId)));
 
     const allActions = rows.map(writeAction).filter((action): action is HalTemplateAction => action !== undefined);
     const offers = (name: string) => allActions.some(action => hasProperty(action, name));
@@ -246,15 +240,15 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                         onChange={(event) => setSearch(event.target.value)}
                     />
                 </div>
-                {trainingGroups.length > 0 && (
+                {resource.groupFilters.length > 0 && (
                     <FilterSelect
-                        id="registration-management-training-group"
-                        label={t.trainingGroupFilter}
-                        value={trainingGroupId}
-                        onChange={setTrainingGroupId}
+                        id="registration-management-group"
+                        label={t.groupFilter}
+                        value={groupFilterId}
+                        onChange={setGroupFilterId}
                     >
-                        <option value="">{t.allTrainingGroups}</option>
-                        {trainingGroups.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                        <option value="">{t.allGroups}</option>
+                        {resource.groupFilters.map(({id, name}) => <option key={id} value={id}>{name}</option>)}
                     </FilterSelect>
                 )}
             </div>

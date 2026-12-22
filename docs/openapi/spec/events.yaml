@@ -3551,9 +3551,6 @@ components:
               description: |
                 Present on the registration of a passenger seated in a car: the driver's name; resolve it to
                 show the driver
-            trainingGroup:
-              operation: getTrainingGroup
-              description: Present only when the member is in a training group
           x-hal-item-templates:
             registerForEvent:
               operation: registerForEvent
@@ -3573,7 +3570,16 @@ components:
                 legal guardian.
           items:
             $ref: '#/components/schemas/RegistrationManagementRowDto'
-      required: [allowedRegistrationWindow, deadlinePassed, transportMode, rows]
+        groupFilters:
+          type: array
+          description: |
+            Items of the "Skupiny" filter: the groups through which the caller manages members. Training
+            groups the caller trains that have a listed member, then "Děti" (the caller's wards), then the free
+            groups the caller leads that delegate EVENTS:REGISTER_MEMBER; each block sorted by name (Czech
+            collation). Empty when the caller has none.
+          items:
+            $ref: '#/components/schemas/RegistrationManagementGroupFilterDto'
+      required: [allowedRegistrationWindow, deadlinePassed, transportMode, rows, groupFilters]
 
     RegistrationManagementRowDto:
       type: object
@@ -3588,8 +3594,11 @@ components:
         profileSiCardNumber:
           type: string
           description: SI card number from the member's profile; absent when the profile has none.
-        trainingGroup:
-          $ref: '#/components/schemas/RegistrationManagementTrainingGroupDto'
+        groupFilterIds:
+          type: array
+          description: Ids of the groupFilters items the member belongs to.
+          items:
+            type: string
         blockedReason:
           type: string
           description: |
@@ -3597,14 +3606,14 @@ components:
             MEMBERSHIP_FEE_SELECTION_MISSED.
         registration:
           $ref: '#/components/schemas/RegistrationManagementRegistrationDto'
-      required: [memberId, firstName, lastName]
+      required: [memberId, firstName, lastName, groupFilterIds]
 
-    RegistrationManagementTrainingGroupDto:
+    RegistrationManagementGroupFilterDto:
       type: object
       properties:
         id:
           type: string
-          format: uuid
+          description: Group id, or "children" for the item of the caller's wards.
         name:
           type: string
       required: [id, name]

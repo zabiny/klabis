@@ -8,11 +8,11 @@
 
 ## 2. Groups filter (vertical slice API → UI)
 
-- [ ] 2.1 Replace row `trainingGroup` (field, HAL link, schema) by `groupFilterIds` and add `groupFilters` in `docs/openapi/spec/events.yaml`; first grep that nothing else uses `trainingGroup` of the row. Regenerate bundle and frontend types. Verify: generation succeeds.
-- [ ] 2.2 Write failing backend tests: trainer gets only trained groups that have managed members; guardian gets "Děti"; free group leader gets delegating groups only; roles combine; registrations manager and coordinator without personal groups get an empty list; rows carry the right ids. Verify: tests fail.
-- [ ] 2.3 Add the small primary port (named interface) in `groups.freegroup` for the free groups a member leads that delegate the authority; implement `groupFilters`/`groupFilterIds` in `RegistrationManagementQuery`. Verify: tests from 2.2 pass; module architecture tests pass.
-- [ ] 2.4 Write failing frontend tests: filter labelled "Skupiny", options from `groupFilters`, hidden when empty, filters rows by `groupFilterIds`. Verify: tests fail.
-- [ ] 2.5 Implement in `RegistrationManagementPage.tsx` with labels. Verify: tests from 2.4 pass.
+- [x] 2.1 Replace row `trainingGroup` (field, HAL link, schema) by `groupFilterIds` and add `groupFilters` in `docs/openapi/spec/events.yaml`; first grep that nothing else uses `trainingGroup` of the row. Regenerate bundle and frontend types. Verify: generation succeeds.
+- [x] 2.2 Write failing backend tests: trainer gets only trained groups that have managed members; guardian gets "Děti"; free group leader gets delegating groups only; roles combine; registrations manager and coordinator without personal groups get an empty list; rows carry the right ids. Verify: tests fail.
+- [x] 2.3 Add the small primary port (named interface) in `groups.freegroup` for the free groups a member leads that delegate the authority; implement `groupFilters`/`groupFilterIds` in `RegistrationManagementQuery`. Verify: tests from 2.2 pass; module architecture tests pass.
+- [x] 2.4 Write failing frontend tests: filter labelled "Skupiny", options from `groupFilters`, hidden when empty, filters rows by `groupFilterIds`. Verify: tests fail.
+- [x] 2.5 Implement in `RegistrationManagementPage.tsx` with labels. Verify: tests from 2.4 pass.
 
 ## 3. "Pouze přihlášení" filter
 

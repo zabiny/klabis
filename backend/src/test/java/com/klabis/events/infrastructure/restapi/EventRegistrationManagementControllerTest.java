@@ -16,6 +16,9 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.SiCardNumber;
 import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;
+import com.klabis.groups.freegroup.FreeGroupId;
+import com.klabis.groups.freegroup.application.LedFreeGroups;
+import com.klabis.groups.freegroup.application.LedFreeGroups.LedFreeGroup;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers.TrainingGroupSummary;
@@ -63,6 +66,7 @@ class EventRegistrationManagementControllerTest {
     private static final String WARD_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final String TRAINEE_1_ID = "cccccccc-cccc-cccc-cccc-cccccccccc01";
     private static final String TRAINEE_2_ID = "cccccccc-cccc-cccc-cccc-cccccccccc02";
+    private static final String TRAINING_GROUP_ID = "dddddddd-dddd-dddd-dddd-dddddddddd01";
     private static final String URL = "/api/events/{eventId}/registration-management";
 
     @Autowired
@@ -83,10 +87,13 @@ class EventRegistrationManagementControllerTest {
     @Autowired
     private TrainingGroupOfMembers trainingGroupOfMembersMock;
 
+    @Autowired
+    private LedFreeGroups ledFreeGroupsMock;
+
     @BeforeEach
     void resetStubs() {
         com.klabis.events.EventDetailStubs.delegateToGetEvent(eventManagementMock);
-        reset(membersMock, sanctionMock, legalGuardiansMock, trainingGroupOfMembersMock);
+        reset(membersMock, sanctionMock, legalGuardiansMock, trainingGroupOfMembersMock, ledFreeGroupsMock);
         when(trainingGroupOfMembersMock.trainingGroupsOf(any())).thenReturn(Map.of());
         when(legalGuardiansMock.wardsOf(any())).thenReturn(Set.of());
     }
@@ -271,25 +278,6 @@ class EventRegistrationManagementControllerTest {
         }
 
         @Test
-        @DisplayName("a row in a training group carries the group and its link, a row without one carries neither")
-        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void trainingGroupLinkOnlyWhenInGroup() throws Exception {
-            stubOpenEvent();
-            stubAllActiveMembers();
-            UUID groupId = UUID.randomUUID();
-            when(trainingGroupOfMembersMock.trainingGroupsOf(any())).thenReturn(Map.of(
-                    id(NOVAK_ID), new TrainingGroupSummary(new TrainingGroupId(groupId), "Žáci")));
-
-            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.rows[2].trainingGroup.id").value(groupId.toString()))
-                    .andExpect(jsonPath("$.rows[2].trainingGroup.name").value("Žáci"))
-                    .andExpect(jsonPath("$.rows[2]._links.trainingGroup.href", containsString("/" + groupId)))
-                    .andExpect(jsonPath("$.rows[0].trainingGroup").doesNotExist())
-                    .andExpect(jsonPath("$.rows[0]._links.trainingGroup").doesNotExist());
-        }
-
-        @Test
         @DisplayName("is still offered registration after the deadline and the page says so")
         @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
         void changesAfterDeadline() throws Exception {
@@ -388,17 +376,21 @@ class EventRegistrationManagementControllerTest {
     class DelegatedManager {
 
         @Test
-        @DisplayName("sees themself and the members they manage, each with their training group")
-        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = @TargetGrant(
-                authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER,
-                ids = {ACTOR_ID, TRAINEE_1_ID, TRAINEE_2_ID}))
+        @DisplayName("sees themself and the members they manage, filterable by their groups")
+        @WithKlabisMockUser(userId = ACTOR_ID, memberId = ACTOR_ID, authorities = {Authority.EVENTS_READ}, targetGrants = {
+                @TargetGrant(authority = Authority.EVENTS_REGISTER_MEMBER, type = TargetType.MEMBER,
+                        ids = {ACTOR_ID, TRAINEE_1_ID, TRAINEE_2_ID}),
+                @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP, ids = TRAINING_GROUP_ID)})
         void listsSelfAndManagedMembers() throws Exception {
             stubOpenEvent(id(TRAINEE_1_ID));
             when(membersMock.findActiveByIds(any())).thenReturn(Map.of(
                     id(ACTOR_ID), member(ACTOR_ID, "Tomáš", "Trenér"),
                     id(TRAINEE_1_ID), member(TRAINEE_1_ID, "Anna", "Žák"),
                     id(TRAINEE_2_ID), member(TRAINEE_2_ID, "Boris", "Žák")));
-            UUID groupId = UUID.randomUUID();
+            UUID groupId = UUID.fromString(TRAINING_GROUP_ID);
+            UUID freeGroupId = UUID.randomUUID();
+            when(ledFreeGroupsMock.ledBy(id(ACTOR_ID), Authority.EVENTS_REGISTER_MEMBER)).thenReturn(List.of(
+                    new LedFreeGroup(new FreeGroupId(freeGroupId), "Rodiče", Set.of(id(TRAINEE_2_ID)))));
             when(trainingGroupOfMembersMock.trainingGroupsOf(any())).thenReturn(Map.of(
                     id(TRAINEE_1_ID), new TrainingGroupSummary(new TrainingGroupId(groupId), "Žáci"),
                     id(TRAINEE_2_ID), new TrainingGroupSummary(new TrainingGroupId(groupId), "Žáci")));
@@ -408,9 +400,15 @@ class EventRegistrationManagementControllerTest {
                     .andExpect(jsonPath("$.allowedRegistrationWindow").value("REGULAR"))
                     .andExpect(jsonPath("$.rows", hasSize(3)))
                     .andExpect(jsonPath("$.rows[0].memberId").value(ACTOR_ID))
-                    .andExpect(jsonPath("$.rows[0].trainingGroup").doesNotExist())
+                    .andExpect(jsonPath("$.groupFilters", hasSize(2)))
+                    .andExpect(jsonPath("$.groupFilters[0].id").value(TRAINING_GROUP_ID))
+                    .andExpect(jsonPath("$.groupFilters[0].name").value("Žáci"))
+                    .andExpect(jsonPath("$.groupFilters[1].id").value(freeGroupId.toString()))
+                    .andExpect(jsonPath("$.groupFilters[1].name").value("Rodiče"))
+                    .andExpect(jsonPath("$.rows[0].groupFilterIds", hasSize(0)))
+                    .andExpect(jsonPath("$.rows[2].groupFilterIds", hasSize(2)))
                     .andExpect(jsonPath("$.rows[1].memberId").value(TRAINEE_1_ID))
-                    .andExpect(jsonPath("$.rows[1].trainingGroup.name").value("Žáci"))
+                    .andExpect(jsonPath("$.rows[1].groupFilterIds[0]").value(TRAINING_GROUP_ID))
                     .andExpect(jsonPath("$.rows[1]._templates.editRegistration").exists())
                     .andExpect(jsonPath("$.rows[2].memberId").value(TRAINEE_2_ID))
                     .andExpect(jsonPath("$.rows[2]._templates.registerForEvent").exists());
