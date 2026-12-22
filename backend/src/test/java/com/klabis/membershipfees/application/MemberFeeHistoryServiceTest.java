@@ -96,33 +96,13 @@ class MemberFeeHistoryServiceTest {
     class GetCurrentLevelInfo {
 
         @Test
-        @DisplayName("should return group info with yearlyFee when member has chosen a level")
-        void shouldReturnGroupInfoWhenMemberHasChosen() {
-            MembershipFeeGroup group = buildGroupWithMember(
-                    GROUP_ID, YEAR, MEMBER_ID, LocalDate.of(YEAR, 1, 15), AssignmentSource.MEMBER_CHOICE);
-            FeeSelectionCampaign publication = buildOpenPublication(YEAR);
-
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
-                    .thenReturn(Optional.of(group));
-            org.mockito.Mockito.when(publicationRepository.findByYear(YEAR))
-                    .thenReturn(Optional.of(publication));
-
-            MemberFeeHistoryPort.CurrentLevelInfo result = service.getCurrentLevelInfo(MEMBER_ID, YEAR);
-
-            assertThat(result.groupId()).isEqualTo(GROUP_ID);
-            assertThat(result.name()).isEqualTo("Základ");
-            assertThat(result.yearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("500.00")));
-            assertThat(result.votingOpen()).isTrue();
-            assertThat(result.recommendedGroupId()).isEmpty();
-        }
-
-        @Test
         @DisplayName("should return null groupId with votingOpen=true and recommendedGroupId (published group of last year's type) when no choice and voting is open")
         void shouldReturnVotingOpenWithRecommendedWhenNoChoice() {
             FeeSelectionCampaign publication = buildOpenPublication(YEAR);
 
             org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
                     .thenReturn(Optional.empty());
+            org.mockito.Mockito.when(publicationRepository.findAll()).thenReturn(List.of(publication));
             org.mockito.Mockito.when(publicationRepository.findByYear(YEAR))
                     .thenReturn(Optional.of(publication));
             org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
@@ -134,7 +114,7 @@ class MemberFeeHistoryServiceTest {
                     .thenReturn(List.of(buildGroupWithMember(
                             GROUP_ID, YEAR, new MemberId(UUID.randomUUID()), TODAY, AssignmentSource.MEMBER_CHOICE)));
 
-            MemberFeeHistoryPort.CurrentLevelInfo result = service.getCurrentLevelInfo(MEMBER_ID, YEAR);
+            MemberFeeHistoryPort.CurrentLevelInfo result = service.getFeeSummary(MEMBER_ID).level();
 
             assertThat(result.groupId()).isNull();
             assertThat(result.votingOpen()).isTrue();
@@ -146,15 +126,16 @@ class MemberFeeHistoryServiceTest {
         void shouldNotRecommendWhenTypeNotPublished() {
             org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
                     .thenReturn(Optional.empty());
-            org.mockito.Mockito.when(publicationRepository.findByYear(YEAR))
-                    .thenReturn(Optional.of(buildOpenPublication(YEAR)));
+            FeeSelectionCampaign publication = buildOpenPublication(YEAR);
+            org.mockito.Mockito.when(publicationRepository.findAll()).thenReturn(List.of(publication));
+            org.mockito.Mockito.when(publicationRepository.findByYear(YEAR)).thenReturn(Optional.of(publication));
             org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
                     .thenReturn(Optional.of(buildGroupWithMember(
                             new MembershipFeeGroupId(UUID.randomUUID()), YEAR - 1, MEMBER_ID,
                             LocalDate.of(YEAR - 1, 1, 15), AssignmentSource.MEMBER_CHOICE)));
             org.mockito.Mockito.when(groupRepository.existsByYearAndSourceTypeId(YEAR, LEVEL_ID)).thenReturn(false);
 
-            assertThat(service.getCurrentLevelInfo(MEMBER_ID, YEAR).recommendedGroupId()).isEmpty();
+            assertThat(service.getFeeSummary(MEMBER_ID).level().recommendedGroupId()).isEmpty();
         }
 
         @Test
@@ -206,7 +187,10 @@ class MemberFeeHistoryServiceTest {
 
             assertThat(summary.year()).isEqualTo(YEAR);
             assertThat(summary.level().groupId()).isEqualTo(GROUP_ID);
+            assertThat(summary.level().name()).isEqualTo("Základ");
+            assertThat(summary.level().yearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("500.00")));
             assertThat(summary.level().votingOpen()).isTrue();
+            assertThat(summary.level().recommendedGroupId()).isEmpty();
         }
 
         @Test
