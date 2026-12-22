@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import {vi} from 'vitest';
 import type {HalFormsTemplate, HalResponse} from '../../api';
 import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {labels} from '../../localization';
+import {authorizedFetch} from '../../api/authorizedFetch';
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -31,6 +32,10 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
         isLoading: false,
         error: null,
     })),
+}));
+
+vi.mock('../../api/authorizedFetch', () => ({
+    authorizedFetch: vi.fn(),
 }));
 
 vi.mock('../../hooks/useHalFormGetAvailability', () => ({
@@ -471,6 +476,42 @@ describe('MemberDetailPage', () => {
 
             expect(screen.getByRole('dialog')).toBeInTheDocument();
             expect(screen.getByText('Reaktivace člena')).toBeInTheDocument();
+        });
+    });
+
+    describe('permissions dialog', () => {
+        const mockedQuery = vi.mocked(useAuthorizedQuery).getMockImplementation()!;
+        const mockedMutation = vi.mocked(useAuthorizedMutation).getMockImplementation()!;
+
+        afterEach(() => {
+            vi.mocked(useAuthorizedQuery).mockImplementation(mockedQuery);
+            vi.mocked(useAuthorizedMutation).mockImplementation(mockedMutation);
+        });
+
+        it('reopening the permissions dialog does not show the error of the previous attempt to save', async () => {
+            const permissionsUrl = '/api/members/123e4567-e89b-12d3-a456-426614174000/permissions';
+            vi.mocked(useAuthorizedQuery).mockImplementation((() => ({
+                data: {authorities: [], _links: {self: {href: permissionsUrl}}},
+                isLoading: false,
+                error: null,
+            })) as unknown as typeof useAuthorizedQuery);
+            const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
+            vi.mocked(useAuthorizedMutation).mockImplementation(actualFetchHooks.useAuthorizedMutation);
+            vi.mocked(authorizedFetch).mockRejectedValue(new Error('boom'));
+            renderPage(createMockPageData(mockMemberDetailData({
+                _links: {self: {href: '/api/members/123e4567-e89b-12d3-a456-426614174000'}, permissions: {href: permissionsUrl}},
+                _templates: {updateMember: adminEditTemplate},
+            }), {getResourceLink: vi.fn().mockReturnValue({href: permissionsUrl})}));
+            const openButton = screen.getByRole('button', {name: /oprávnění/i});
+            fireEvent.click(openButton);
+            fireEvent.click(screen.getByRole('button', {name: labels.buttons.savePermissions}));
+            await screen.findByText(labels.errors.savePermissionsFailed);
+            fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.cancel}));
+
+            fireEvent.click(openButton);
+
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+            await waitFor(() => expect(screen.queryByText(labels.errors.savePermissionsFailed)).not.toBeInTheDocument());
         });
     });
 

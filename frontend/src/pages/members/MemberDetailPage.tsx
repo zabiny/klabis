@@ -74,6 +74,15 @@ interface MemberDetailContentProps {
 const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetailContentProps) => {
     const {navigateToResource, getResourceLink} = useHalPageData();
     const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
+    const permissionsUrl = getResourceLink(memberRel('permissions'))?.href;
+    const permissionsEditor = usePermissionsEditor(
+        permissionsUrl,
+        {enabled: isPermissionsDialogOpen, onSaved: () => setIsPermissionsDialogOpen(false)},
+    );
+    const openPermissionsDialog = () => {
+        permissionsEditor.resetError();
+        setIsPermissionsDialogOpen(true);
+    };
     const memberActions = halResource(resourceData);
     const accountActivationAction = memberActions.template('sendMemberAccountActivation');
     const suspendAction = memberActions.template('suspendMember');
@@ -322,7 +331,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                             {hasEditTemplate && resourceData._links?.[memberRel('permissions')] && (
                                 <Button
                                     variant="secondary"
-                                    onClick={() => setIsPermissionsDialogOpen(true)}
+                                    onClick={openPermissionsDialog}
                                     startIcon={<Shield className="w-4 h-4"/>}
                                 >
                                     {labels.permissions['MEMBERS:PERMISSIONS'].label}
@@ -411,14 +420,6 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
             </div>
         );
     };
-
-    const permissionsUrl = getResourceLink(memberRel('permissions'))?.href;
-
-    const permissionsEditor = usePermissionsEditor(
-        permissionsUrl,
-        {enabled: isPermissionsDialogOpen, onSaved: () => setIsPermissionsDialogOpen(false)},
-    );
-
 
     return (
         <>
