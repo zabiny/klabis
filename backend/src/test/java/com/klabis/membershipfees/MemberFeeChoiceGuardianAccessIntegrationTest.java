@@ -212,7 +212,7 @@ class MemberFeeChoiceGuardianAccessIntegrationTest {
 
     @Test
     @DisplayName("administrator cannot choose or withdraw and sees no choice affordances")
-    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
     void administratorCannotChooseAndSeesNoAffordances() throws Exception {
         feeYearLifecyclePort.chooseFeeLevel(new FeeYearLifecyclePort.ChooseFeeLevel(
                 minor.getId(), new MembershipFeeGroupId(UUID.fromString(groupId)), YEAR));

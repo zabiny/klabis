@@ -114,7 +114,7 @@ class FeeSelectionCampaignControllerTest {
     class PublishYearTests {
 
         @Test
-        @DisplayName("should return 403 when user lacks MEMBERS:MANAGE authority")
+        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn403WhenMissingAuthority() throws Exception {
             when(managementPort.publishYear(any())).thenReturn(PUBLICATION_ID);
@@ -130,8 +130,8 @@ class FeeSelectionCampaignControllerTest {
         }
 
         @Test
-        @DisplayName("should return 201 with Location header when user has MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @DisplayName("should return 201 with Location header when user has FINANCE:MANAGE")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldPublishYearAndReturn201() throws Exception {
             when(managementPort.publishYear(any())).thenReturn(PUBLICATION_ID);
 
@@ -149,7 +149,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should return 400 with type, deadline and field when deadline is not in the future")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn400WhenDeadlineNotInFuture() throws Exception {
             when(managementPort.publishYear(any()))
                     .thenThrow(DeadlineNotInFutureException.onStart(LocalDate.of(2026, 10, 18)));
@@ -170,7 +170,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should return 400 when typeIds is empty")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn400WhenTypeIdsIsEmpty() throws Exception {
             mockMvc.perform(
                             post("/api/fee-selection-campaigns")
@@ -206,8 +206,8 @@ class FeeSelectionCampaignControllerTest {
         }
 
         @Test
-        @DisplayName("should include publishYear affordance for MEMBERS:MANAGE user")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @DisplayName("should include publishYear affordance for FINANCE:MANAGE user")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldIncludePublishAffordance() throws Exception {
             when(managementPort.listPublications(null)).thenReturn(List.of());
 
@@ -220,7 +220,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should not offer publishYear template while a campaign is active")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldNotOfferPublishYearWhenCampaignActive() throws Exception {
             when(managementPort.listPublications(null)).thenReturn(List.of());
             when(feeYearStates.activeCampaign()).thenReturn(Optional.of(buildActiveCampaign(UUID.randomUUID())));
@@ -342,7 +342,7 @@ class FeeSelectionCampaignControllerTest {
     class ChangeDeadlineTests {
 
         @Test
-        @DisplayName("should return 403 when user lacks MEMBERS:MANAGE authority")
+        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn403WhenMissingAuthority() throws Exception {
             when(managementPort.changeDeadline(any(), any())).thenReturn(buildActiveCampaign(PUBLICATION_UUID));
@@ -359,7 +359,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should return 200 with updated campaign when deadline changed successfully")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn200WithUpdatedCampaign() throws Exception {
             FeeSelectionCampaign activeCampaign = buildActiveCampaign(PUBLICATION_UUID);
             when(managementPort.changeDeadline(eq(PUBLICATION_ID), any())).thenReturn(activeCampaign);
@@ -378,7 +378,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should return 400 when deadline is in the past (DeadlineNotInFutureException)")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn400WhenDeadlineInPast() throws Exception {
             doThrow(DeadlineNotInFutureException.onChange(LocalDate.of(2020, 1, 1)))
                     .when(managementPort).changeDeadline(eq(PUBLICATION_ID), any());
@@ -398,7 +398,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should return 409 when campaign is closed (CampaignClosedException)")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn409WhenCampaignClosed() throws Exception {
             doThrow(new CampaignClosedException())
                     .when(managementPort).changeDeadline(eq(PUBLICATION_ID), any());
@@ -415,7 +415,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should include changeDeadline affordance for active campaign")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldIncludeChangeDeadlineAffordanceForActiveCampaign() throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildActiveCampaign(PUBLICATION_UUID));
@@ -431,7 +431,7 @@ class FeeSelectionCampaignControllerTest {
         @ParameterizedTest
         @EnumSource(value = FeeYearState.class, names = {"CLOSED", "PROCESSED"})
         @DisplayName("should NOT include changeDeadline affordance for closed or processed campaign")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldNotIncludeChangeDeadlineAffordanceForClosedCampaign(FeeYearState state) throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildClosedCampaign(PUBLICATION_UUID));
@@ -451,7 +451,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should include close affordance for active unprocessed campaign")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldIncludeCloseAffordanceForActiveCampaign() throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildActiveCampaign(PUBLICATION_UUID));
@@ -467,7 +467,7 @@ class FeeSelectionCampaignControllerTest {
         @ParameterizedTest
         @EnumSource(value = FeeYearState.class, names = {"CLOSED", "PROCESSED"})
         @DisplayName("should NOT include close affordance for closed or processed campaign")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldNotIncludeCloseAffordanceForClosedCampaign(FeeYearState state) throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildClosedCampaign(PUBLICATION_UUID));
@@ -486,8 +486,8 @@ class FeeSelectionCampaignControllerTest {
     class CloseCampaignTests {
 
         @Test
-        @DisplayName("should return 204 when campaign closed successfully with MEMBERS:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @DisplayName("should return 204 when campaign closed successfully with FINANCE:MANAGE authority")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn204WhenClosedSuccessfully() throws Exception {
             mockMvc.perform(
                             post("/api/fee-selection-campaigns/{id}/close", PUBLICATION_UUID)
@@ -497,7 +497,7 @@ class FeeSelectionCampaignControllerTest {
 
         @Test
         @DisplayName("should return 409 when campaign was already processed (CampaignAlreadyProcessedException)")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn409WhenAlreadyProcessed() throws Exception {
             doThrow(new CampaignAlreadyProcessedException())
                     .when(feeYearLifecyclePort).closeCampaign(PUBLICATION_ID);
@@ -509,13 +509,72 @@ class FeeSelectionCampaignControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user lacks MEMBERS:MANAGE authority")
+        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn403WhenMissingAuthority() throws Exception {
             mockMvc.perform(
                             post("/api/fee-selection-campaigns/{id}/close", PUBLICATION_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isForbidden());
+        }
+    }
+
+    @Nested
+    @DisplayName("member administrator without FINANCE:MANAGE")
+    @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+    class MemberAdministratorTests {
+
+        @Test
+        @DisplayName("cannot publish a year")
+        void cannotPublishYear() throws Exception {
+            mockMvc.perform(post("/api/fee-selection-campaigns")
+                            .contentType("application/json")
+                            .content("""
+                                    {"year": 2026, "votingDeadline": "2099-03-31", "typeIds": ["cccccccc-cccc-cccc-cccc-cccccccccccc"]}
+                                    """)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("cannot change the deadline")
+        void cannotChangeDeadline() throws Exception {
+            mockMvc.perform(patch("/api/fee-selection-campaigns/{id}/deadline", PUBLICATION_UUID)
+                            .contentType("application/json")
+                            .content("""
+                                    {"votingDeadline": "2099-12-31"}
+                                    """)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("cannot close a campaign")
+        void cannotCloseCampaign() throws Exception {
+            mockMvc.perform(post("/api/fee-selection-campaigns/{id}/close", PUBLICATION_UUID)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("is offered no publishYear while no campaign is active")
+        void isOfferedNoPublishYear() throws Exception {
+            when(managementPort.listPublications(null)).thenReturn(List.of());
+
+            mockMvc.perform(get("/api/fee-selection-campaigns").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("is offered no affordances on an active campaign")
+        void isOfferedNoCampaignAffordances() throws Exception {
+            when(managementPort.getPublication(PUBLICATION_ID)).thenReturn(buildActiveCampaign(PUBLICATION_UUID));
+            when(feeYearStates.of(any())).thenReturn(FeeYearState.OPEN);
+
+            mockMvc.perform(get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates").doesNotExist());
         }
     }
 }

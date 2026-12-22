@@ -1,13 +1,13 @@
 @spec:membership-fee-campaign-manual-close
 Feature: Membership fee campaign manual close
-  A membership administrator can close an active fee selection campaign before its voting deadline.
+  A finance manager can close an active fee selection campaign before its voting deadline.
   Closing runs the same processing as the end of the deadline: yearly fees are posted and members
   without a choice are sanctioned.
-  Jan is a membership administrator, Eva a club member without administration permissions.
+  Jan is a finance manager, Eva a club member without administration permissions.
 
-  Rule: Only a membership administrator can close a campaign, and only while it is active
+  Rule: Only a finance manager can close a campaign, and only while it is active
 
-    Scenario: Administrator closes an active campaign
+    Scenario: Finance manager closes an active campaign
       Given an active fee selection campaign offers type "Close"
       When Jan opens the active campaign
       Then Jan is offered to close the campaign
@@ -25,7 +25,7 @@ Feature: Membership fee campaign manual close
       When Jan opens the closed campaign
       Then Jan is not offered to close the campaign
 
-    Scenario: Close action requires MEMBERS:MANAGE authority
+    Scenario: Close action is offered only to a finance manager
       Given an active fee selection campaign offers type "Authority"
       When Eva opens the active campaign
       Then Eva is not offered to close the campaign

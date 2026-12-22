@@ -13,8 +13,8 @@
 # Same precedent as events.yaml's getEvent.
 #
 # MemberFeeChoice and MemberFeeSummary operations: getFeeSummary and getFeeHistory
-# admit MEMBERS:MANAGE and MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE held over the member. chooseFeeType
-# and removeChoice admit only MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE: MEMBERS:MANAGE is deliberately
+# admit FINANCE:MANAGE and MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE held over the member. chooseFeeType
+# and removeChoice admit only MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE: FINANCE:MANAGE is deliberately
 # not an alternative, so administrators cannot choose on a member's behalf. The grant is
 # SPECIFIC-only: an adult member holds it over themself, a legal guardian over their minors; a
 # minor holds it over nobody.
@@ -49,8 +49,8 @@ paths:
         - KlabisAuth: [MEMBERS]
       # No x-klabis-authority: readable by any authenticated caller. The activeCampaign/
       # pastCampaigns links and the createFeeType/publishYear affordances are only added for callers
-      # with MEMBERS:MANAGE, but that is decided inline in the controller (isAdmin()) rather than
-      # gating the whole operation.
+      # with FINANCE:MANAGE, but that is decided in MembershipFeeTypeListPostprocessor and
+      # PublishYearAffordance rather than gating the whole operation.
       responses:
         '200':
           description: List of membership fee types retrieved successfully
@@ -65,17 +65,17 @@ paths:
               description: This collection
             activeCampaign:
               operation: getPublication
-              description: Present only for callers with MEMBERS:MANAGE, when a campaign is active
+              description: Present only for callers with FINANCE:MANAGE, when a campaign is active
             pastCampaigns:
               operation: listPublications
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
           x-hal-templates:
             createFeeType:
               operation: createFeeType
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
             publishYear:
               operation: publishYear
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -96,7 +96,7 @@ paths:
       description: Creates a new membership fee type in the catalog.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       requestBody:
         required: true
         x-codegen-request-body-name: request
@@ -137,7 +137,7 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       # No x-klabis-authority: readable by any authenticated caller. editFeeType/deleteFeeType
-      # affordances still require MEMBERS:MANAGE via klabisAfford's own authorization check.
+      # affordances still require FINANCE:MANAGE via klabisAfford's own authorization check.
       parameters:
         - $ref: '#/components/parameters/TypeIdParam'
       responses:
@@ -159,10 +159,10 @@ paths:
           x-hal-templates:
             editFeeType:
               operation: editFeeType
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
             deleteFeeType:
               operation: deleteFeeType
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -185,7 +185,7 @@ paths:
         request are left unchanged.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       parameters:
         - $ref: '#/components/parameters/TypeIdParam'
       requestBody:
@@ -220,7 +220,7 @@ paths:
       description: Deletes a membership fee type from the catalog.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       parameters:
         - $ref: '#/components/parameters/TypeIdParam'
       responses:
@@ -250,7 +250,7 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       # No x-klabis-authority: readable by any authenticated caller. addRule affordance still
-      # requires MEMBERS:MANAGE via klabisAfford's own authorization check.
+      # requires FINANCE:MANAGE via klabisAfford's own authorization check.
       parameters:
         - $ref: '#/components/parameters/TypeIdParam'
       responses:
@@ -268,7 +268,7 @@ paths:
           x-hal-templates:
             addRule:
               operation: addRule
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
           x-hal-item-links:
             self:
               operation: getRule
@@ -279,10 +279,10 @@ paths:
           x-hal-item-templates:
             editRule:
               operation: editRule
-              description: Present only for callers with MEMBERS:MANAGE. The ruleType property carries its options inline.
+              description: Present only for callers with FINANCE:MANAGE. The ruleType property carries its options inline.
             removeRule:
               operation: removeRule
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -305,7 +305,7 @@ paths:
         Returns Location header pointing to the created rule.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       parameters:
         - $ref: '#/components/parameters/TypeIdParam'
       requestBody:
@@ -348,7 +348,7 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       # No x-klabis-authority: readable by any authenticated caller. editRule/removeRule
-      # affordances still require MEMBERS:MANAGE via klabisAfford's own authorization check.
+      # affordances still require FINANCE:MANAGE via klabisAfford's own authorization check.
       parameters:
         - $ref: '#/components/parameters/TypeIdParam'
         - $ref: '#/components/parameters/RuleEventTypeIdParam'
@@ -368,10 +368,10 @@ paths:
           x-hal-templates:
             editRule:
               operation: editRule
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
             removeRule:
               operation: removeRule
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -392,7 +392,7 @@ paths:
       description: Updates the rule type and value (percentage or fixed amount) of an existing rule.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       parameters:
         - $ref: '#/components/parameters/TypeIdParam'
         - $ref: '#/components/parameters/RuleEventTypeIdParam'
@@ -429,7 +429,7 @@ paths:
       description: Removes a payment rule identified by event type and ranking.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       parameters:
         - $ref: '#/components/parameters/TypeIdParam'
         - $ref: '#/components/parameters/RuleEventTypeIdParam'
@@ -463,7 +463,7 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       # No x-klabis-authority: readable by any authenticated caller. publishYear affordance still
-      # requires MEMBERS:MANAGE via klabisAfford's own authorization check.
+      # requires FINANCE:MANAGE via klabisAfford's own authorization check.
       parameters:
         - name: status
           in: query
@@ -494,7 +494,7 @@ paths:
           x-hal-templates:
             publishYear:
               operation: publishYear
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -517,7 +517,7 @@ paths:
         membership fee types as fee groups members can choose from.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       requestBody:
         required: true
         x-codegen-request-body-name: request
@@ -558,7 +558,7 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       # No x-klabis-authority: readable by any authenticated caller. changeDeadline/closeCampaign
-      # affordances still require MEMBERS:MANAGE via klabisAfford's own authorization check, and are
+      # affordances still require FINANCE:MANAGE via klabisAfford's own authorization check, and are
       # additionally state-gated (not closed / not processed) in the postprocessor.
       parameters:
         - $ref: '#/components/parameters/CampaignIdParam'
@@ -581,11 +581,11 @@ paths:
           x-hal-templates:
             changeDeadline:
               operation: changeDeadline
-              description: Present for callers with MEMBERS:MANAGE, while the campaign is not closed
+              description: Present for callers with FINANCE:MANAGE, while the campaign is not closed
             closeCampaign:
               operation: closeCampaign
               description: |
-                Present for callers with MEMBERS:MANAGE, while the campaign is not closed and not
+                Present for callers with FINANCE:MANAGE, while the campaign is not closed and not
                 yet processed
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
@@ -608,7 +608,7 @@ paths:
       description: Updates the voting deadline of a campaign that is not yet closed.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       parameters:
         - $ref: '#/components/parameters/CampaignIdParam'
       requestBody:
@@ -651,7 +651,7 @@ paths:
         assignments to fee groups for the campaign's year.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       parameters:
         - $ref: '#/components/parameters/CampaignIdParam'
       responses:
@@ -725,7 +725,7 @@ paths:
       security:
         - KlabisAuth: [MEMBERS]
       # No x-klabis-authority: readable by any authenticated caller. assignMember/editSnapshot
-      # affordances still require MEMBERS:MANAGE via klabisAfford's own authorization check.
+      # affordances still require FINANCE:MANAGE via klabisAfford's own authorization check.
       parameters:
         - $ref: '#/components/parameters/GroupIdParam'
       responses:
@@ -754,10 +754,10 @@ paths:
           x-hal-templates:
             editSnapshot:
               operation: editSnapshot
-              description: Present for callers with MEMBERS:MANAGE, only while the group is EDITABLE
+              description: Present for callers with FINANCE:MANAGE, only while the group is EDITABLE
             assignMember:
               operation: assignMember
-              description: Present only for callers with MEMBERS:MANAGE
+              description: Present only for callers with FINANCE:MANAGE
         '400':
           $ref: './_shared/responses.yaml#/components/responses/BadRequest'
         '401':
@@ -780,7 +780,7 @@ paths:
         allowed while the group's status is EDITABLE.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       parameters:
         - $ref: '#/components/parameters/GroupIdParam'
       requestBody:
@@ -854,7 +854,7 @@ paths:
         year, bypassing the normal self-service choice flow.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: MEMBERS_MANAGE
+      x-klabis-authority: FINANCE_MANAGE
       x-spring-provide-args:
         - '@com.klabis.members.ActingMember com.klabis.members.MemberId actingAdmin'
       parameters:
@@ -968,7 +968,7 @@ paths:
         voting is currently open, for the year of the active campaign. Answers 404 when no campaign is active.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: [MEMBERS_MANAGE, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE]
+      x-klabis-authority: [FINANCE_MANAGE, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE]
       parameters:
         - $ref: '#/components/parameters/FeeSummaryMemberIdParam'
       responses:
@@ -996,7 +996,7 @@ paths:
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
-          description: Forbidden - only the member, a MEMBERS:MANAGE holder or a legal guardian of the member can access the fee summary
+          description: Forbidden - only the member, a FINANCE:MANAGE holder or a legal guardian of the member can access the fee summary
           content:
             application/problem+json:
               schema:
@@ -1016,7 +1016,7 @@ paths:
       description: Returns the full history of the member's fee group assignments across years.
       security:
         - KlabisAuth: [MEMBERS]
-      x-klabis-authority: [MEMBERS_MANAGE, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE]
+      x-klabis-authority: [FINANCE_MANAGE, MEMBERS_SELECT_MEMBERSHIP_FEE_TYPE]
       parameters:
         - $ref: '#/components/parameters/FeeSummaryMemberIdParam'
       responses:
@@ -1040,7 +1040,7 @@ paths:
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
-          description: Forbidden - only the member themselves, a MEMBERS:MANAGE holder or a legal guardian of the member can access the fee history
+          description: Forbidden - only the member themselves, a FINANCE:MANAGE holder or a legal guardian of the member can access the fee history
           content:
             application/problem+json:
               schema:

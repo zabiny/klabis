@@ -81,7 +81,7 @@ class CollectionPostprocessorScopingTest {
     @Test
     @DisplayName("control: the same setup does fire the campaign processor for its own DTO type")
     void ownDtoFires() {
-        org.mockito.Mockito.when(evaluator.has(com.klabis.common.users.Authority.MEMBERS_MANAGE)).thenReturn(true);
+        org.mockito.Mockito.when(evaluator.has(com.klabis.common.users.Authority.FINANCE_MANAGE)).thenReturn(true);
         CollectionModel<EntityModel<Object>> model = CollectionModel.<EntityModel<Object>>of(List.of())
                 .withFallbackType(ResolvableType.forClassWithGenerics(EntityModel.class, FeeSelectionCampaignResponse.class));
         model.add(Link.of("/self", IanaLinkRelations.SELF));

@@ -14,7 +14,7 @@ The member detail page SHALL use a two-column layout driven by the available PAT
 
 - **WHEN** member detail response has no PATCH template
 - **THEN** only contact section and address section are displayed
-- **AND** no action buttons are shown, except "Členské příspěvky" for a finance manager
+- **AND** no action buttons are shown, except "Účet" and "Členské příspěvky" for a finance manager
 
 #### Scenario: Minor views own detail without edit action
 

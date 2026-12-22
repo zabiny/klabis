@@ -152,7 +152,7 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
         createMember("Alžběta", "Čermáková", LocalDate.of(1993, 9, 2),
                 "alzbeta.cermakova@example.com", "+420 603 014 014",
                 "Nákladní 3", "Karviná", "73301",
-                passwordHash, Authority.getStandardUserAuthorities(), Gender.FEMALE,
+                passwordHash, Authority.withStandard(Set.of(Authority.FINANCE_MANAGE)), Gender.FEMALE,
                 BirthNumber.of("935902/1414"), null);
 
         createMember("Michal", "Pospíšil", LocalDate.of(1987, 6, 21),

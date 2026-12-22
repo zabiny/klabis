@@ -248,8 +248,8 @@ class MemberFeeSummaryControllerTest {
         }
 
         @Test
-        @DisplayName("should return another member's summary for MEMBERS:MANAGE holder")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.MEMBERS_MANAGE)
+        @DisplayName("should return another member's summary for FINANCE:MANAGE holder")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.FINANCE_MANAGE)
         void shouldReturnSummaryToManagerOfOtherMember() throws Exception {
             when(memberFeeHistoryPort.getFeeSummary(any())).thenReturn(summaryOf(
                     new MemberFeeHistoryPort.CurrentLevelInfo(null, null, null, false, Optional.empty())));
@@ -367,7 +367,7 @@ class MemberFeeSummaryControllerTest {
 
         @Test
         @DisplayName("should not offer feeSummary link to an administrator without the choice right")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
         void shouldNotOfferFeeSummaryToAdministrator() throws Exception {
             when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of());
             when(feeYearStates.activeCampaign()).thenReturn(Optional.of(activeCampaign(YEAR)));
@@ -390,8 +390,8 @@ class MemberFeeSummaryControllerTest {
         }
 
         @Test
-        @DisplayName("should return another member's history for MEMBERS:MANAGE holder")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+        @DisplayName("should return another member's history for FINANCE:MANAGE holder")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
         void shouldReturnHistoryToManagerWithFeeSummaryLink() throws Exception {
             when(memberFeeHistoryPort.getLevelHistory(any())).thenReturn(List.of(
                     new MemberFeeHistoryPort.LevelAssignment(
@@ -458,9 +458,19 @@ class MemberFeeSummaryControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 to a FINANCE:MANAGE holder viewing another member")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldReturn403ToFinanceManageHolder() throws Exception {
+        @DisplayName("should return 403 to a MEMBERS:MANAGE holder viewing another member's summary")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+        void shouldReturn403ToMembersManageHolderForSummary() throws Exception {
+            mockMvc.perform(
+                            get("/api/members/{memberId}/fee-summary", MEMBER_UUID)
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("should return 403 to a MEMBERS:MANAGE holder viewing another member's history")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+        void shouldReturn403ToMembersManageHolderForHistory() throws Exception {
             mockMvc.perform(
                             get("/api/members/{memberId}/fee-history", MEMBER_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))

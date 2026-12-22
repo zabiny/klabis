@@ -100,8 +100,8 @@ class MemberFeeChoiceControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 choosing for another member even with MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.MEMBERS_MANAGE)
+        @DisplayName("should return 403 choosing for another member even with FINANCE:MANAGE")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.FINANCE_MANAGE)
         void shouldReturn403WhenManagerActsAsOtherMember() throws Exception {
             mockMvc.perform(
                             post("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)
@@ -154,8 +154,8 @@ class MemberFeeChoiceControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 removing another member's choice even with MEMBERS:MANAGE")
-        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.MEMBERS_MANAGE)
+        @DisplayName("should return 403 removing another member's choice even with FINANCE:MANAGE")
+        @WithKlabisMockUser(memberId = OTHER_MEMBER_ID, authorities = Authority.FINANCE_MANAGE)
         void shouldReturn403WhenManagerActsAsOtherMember() throws Exception {
             mockMvc.perform(
                             delete("/api/members/{memberId}/fee-choice/{year}", MEMBER_UUID, YEAR)

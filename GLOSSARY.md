@@ -25,7 +25,7 @@ _Avoid_: registration permission, can-register check
 ### Members
 
 **Membership suspension** (ukončení členství):
-Ending a member's membership with a reason, done by a membership administrator. It goes through only when no suspension blocker stands in its way; the administrator resolves the blockers from the warning dialog without leaving the suspension.
+Ending a member's membership with a reason, done by a member administrator. It goes through only when no suspension blocker stands in its way; the administrator resolves the blockers from the warning dialog without leaving the suspension.
 _Avoid_: deactivation, member termination
 
 **Suspension blocker** (překážka ukončení členství):
@@ -37,6 +37,10 @@ Suspending the last legal guardian of a group together with all the group's mino
 _Avoid_: cascade suspension
 
 ### Membership fees
+
+**Finance manager** (správce financí):
+A user holding the finance management permission, who handles club money including the whole membership fee administration; specifications also call them a membership administrator. A member administrator cannot administer fees.
+_Avoid_: member administrator, fee administrator
 
 **Fee year** (příspěvkový rok):
 One year of membership fees: the fee selection campaign for that year, the fee groups published from its levels, and the yearly charge raised once the campaign closes. A member belongs to at most one fee group per fee year.

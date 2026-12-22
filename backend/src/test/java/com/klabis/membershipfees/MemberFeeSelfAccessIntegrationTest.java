@@ -189,7 +189,7 @@ class MemberFeeSelfAccessIntegrationTest {
 
     @Test
     @DisplayName("administrator reads the fee pages but cannot choose and has no choice affordances")
-    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
     void administratorReadsButCannotChoose() throws Exception {
         feeYearLifecyclePort.chooseFeeLevel(new FeeYearLifecyclePort.ChooseFeeLevel(
                 adult.getId(), new MembershipFeeGroupId(UUID.fromString(groupId)), YEAR));

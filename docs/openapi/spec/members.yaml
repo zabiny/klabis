@@ -282,7 +282,7 @@ paths:
               description: Member's finance account (requires FINANCE:MANAGE or ownership)
             feeHistory:
               operation: getFeeHistory
-              description: Fee level history page, present for the member themselves, MEMBERS:MANAGE or a legal guardian
+              description: Fee level history page, present for the member themselves, FINANCE:MANAGE or a legal guardian
             legalGuardianGroup:
               description: Legal guardian group of a minor member, present only for callers with MEMBERS:MANAGE
             legalGuardians:
