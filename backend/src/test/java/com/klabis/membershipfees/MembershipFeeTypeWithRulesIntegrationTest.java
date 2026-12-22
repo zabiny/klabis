@@ -39,7 +39,7 @@ class MembershipFeeTypeWithRulesIntegrationTest {
     private MembershipFeeTypeManagementPort managementPort;
 
     @Test
-    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_MANAGE})
+    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.FINANCE_MANAGE})
     @DisplayName("POST /api/membership-fee-types should create type with empty rules list")
     void shouldCreateTypeWithEmptyRulesAndReturn201() throws Exception {
         var createResult = mockMvc.perform(post("/api/membership-fee-types")
@@ -60,7 +60,7 @@ class MembershipFeeTypeWithRulesIntegrationTest {
     }
 
     @Test
-    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_MANAGE})
+    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.FINANCE_MANAGE})
     @DisplayName("PATCH /api/membership-fee-types/{id} should update name and yearlyFee")
     void shouldEditTypeNameAndReturn204() throws Exception {
         var createResult = mockMvc.perform(post("/api/membership-fee-types")

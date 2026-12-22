@@ -73,7 +73,7 @@ class MembershipFeeGroupDetailHalParityTest {
 
     @Test
     @DisplayName("members port is not called when a plain JSON response is rendered")
-    @WithKlabisMockUser(memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ})
+    @WithKlabisMockUser(memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.FINANCE_MANAGE, Authority.MEMBERS_READ})
     void plainJsonDoesNotLoadMembers() throws Exception {
         FeeGroupMembership membership = new FeeGroupMembership(new MemberId(MEMBER_UUID), LocalDate.of(2026, 1, 15),
                 AssignmentSource.MEMBER_CHOICE, null);
@@ -90,7 +90,7 @@ class MembershipFeeGroupDetailHalParityTest {
 
     @Test
     @DisplayName("members port is called exactly once when a HAL response is rendered")
-    @WithKlabisMockUser(memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ})
+    @WithKlabisMockUser(memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.FINANCE_MANAGE, Authority.MEMBERS_READ})
     void halLoadsMembersOnce() throws Exception {
         getGroupBody();
 
@@ -99,7 +99,7 @@ class MembershipFeeGroupDetailHalParityTest {
 
     @Test
     @DisplayName("admin: group links/templates and embedded member rows")
-    @WithKlabisMockUser(memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.MEMBERS_MANAGE, Authority.MEMBERS_READ})
+    @WithKlabisMockUser(memberId = "00000000-0000-0000-0000-000000000001", authorities = {Authority.FINANCE_MANAGE, Authority.MEMBERS_READ})
     void adminView() throws Exception {
         String body = getGroupBody();
 

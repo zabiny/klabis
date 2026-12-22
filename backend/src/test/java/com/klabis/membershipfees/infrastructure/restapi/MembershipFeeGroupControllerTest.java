@@ -99,7 +99,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("should return the rules snapshot as a HAL collection without type rule management templates")
-        @WithKlabisMockUser(authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(authorities = {Authority.FINANCE_MANAGE})
         void shouldReturnRulesSnapshotAsHalCollection() throws Exception {
             UUID eventTypeUuid = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
             MembershipFeeGroup group = MembershipFeeGroup.reconstruct(
@@ -193,7 +193,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("should return 204 when admin assigns a member to a group")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn204WhenAdminAssigns() throws Exception {
             doNothing().when(feeYearLifecyclePort).assignLevel(any());
 
@@ -210,7 +210,7 @@ class MembershipFeeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user does not have MEMBERS_MANAGE authority")
+        @DisplayName("should return 403 when user does not have FINANCE_MANAGE authority")
         @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID)
         void shouldReturn403WhenNotAdmin() throws Exception {
             mockMvc.perform(
@@ -225,7 +225,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("should return 400 when memberId is missing from request body")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn400WhenMemberIdMissing() throws Exception {
             mockMvc.perform(
                             post("/api/membership-fee-groups/{groupId}/members", GROUP_UUID)
@@ -239,7 +239,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("should return 400 when year is missing from request body")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn400WhenYearMissing() throws Exception {
             mockMvc.perform(
                             post("/api/membership-fee-groups/{groupId}/members", GROUP_UUID)
@@ -253,7 +253,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("GET should include admin-assign affordance on group detail with stable URL (no memberId in path)")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldIncludeAdminAssignAffordanceWithStableUrl() throws Exception {
             MembershipFeeGroup group = buildFrozenGroup();
             when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(group);
@@ -272,7 +272,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("assignMember template should expose memberId property with an options.link pointing at the member options endpoint")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldExposeMemberIdOptionsLinkOnAssignMemberTemplate() throws Exception {
             MembershipFeeGroup group = buildFrozenGroup();
             when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(group);
@@ -299,7 +299,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("should return 204 when admin edits an EDITABLE group")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn204WhenEditable() throws Exception {
             doNothing().when(managementPort).editGroupSnapshot(any(), any());
 
@@ -317,7 +317,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("should return 400 when group is FROZEN (SnapshotFrozenException)")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn400WhenFrozen() throws Exception {
             doThrow(new SnapshotFrozenException())
                     .when(managementPort).editGroupSnapshot(any(), any());
@@ -331,7 +331,7 @@ class MembershipFeeGroupControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user does not have MEMBERS_MANAGE authority")
+        @DisplayName("should return 403 when user does not have FINANCE_MANAGE authority")
         @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID)
         void shouldReturn403WhenNotAdmin() throws Exception {
             mockMvc.perform(
@@ -344,7 +344,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("GET should include editSnapshot affordance only for EDITABLE groups")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldIncludeEditAffordanceOnlyForEditable() throws Exception {
             MembershipFeeGroup editableGroup = buildEditableGroup();
             when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(editableGroup);
@@ -359,7 +359,7 @@ class MembershipFeeGroupControllerTest {
 
         @Test
         @DisplayName("GET should NOT include editSnapshot affordance for FROZEN groups")
-        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldNotIncludeEditAffordanceForFrozen() throws Exception {
             MembershipFeeGroup frozenGroup = buildFrozenGroup();
             when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(frozenGroup);
@@ -370,6 +370,47 @@ class MembershipFeeGroupControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.editSnapshot").doesNotExist());
+        }
+    }
+
+    @Nested
+    @DisplayName("member administrator without FINANCE:MANAGE")
+    @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
+    class MemberAdministratorTests {
+
+        @Test
+        @DisplayName("cannot assign a member")
+        void cannotAssignMember() throws Exception {
+            mockMvc.perform(post("/api/membership-fee-groups/{groupId}/members", GROUP_UUID)
+                            .contentType("application/json")
+                            .content("""
+                                    {"memberId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "year": 2026}
+                                    """)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("cannot edit a published type")
+        void cannotEditSnapshot() throws Exception {
+            mockMvc.perform(patch("/api/membership-fee-groups/{id}", GROUP_UUID)
+                            .contentType("application/json")
+                            .content("""
+                                    {"yearlyFeeAmount": 1500.00, "yearlyFeeCurrency": "CZK", "rules": []}
+                                    """)
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("is offered no affordances on an editable group")
+        void isOfferedNoGroupAffordances() throws Exception {
+            when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(buildEditableGroup());
+            when(members.findByIds(any())).thenReturn(Map.of());
+
+            mockMvc.perform(get("/api/membership-fee-groups/{id}", GROUP_UUID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates").doesNotExist());
         }
     }
 }

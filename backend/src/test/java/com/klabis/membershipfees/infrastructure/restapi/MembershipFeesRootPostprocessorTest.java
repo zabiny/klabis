@@ -35,11 +35,11 @@ class MembershipFeesRootPostprocessorTest {
     class NavLinkVisibility {
 
         @Test
-        @DisplayName("should add membership-fees link for admin user with MEMBERS:MANAGE authority")
-        void shouldAddLinkForMembersManageUser() {
+        @DisplayName("should add membership-fees link for admin user with FINANCE:MANAGE authority")
+        void shouldAddLinkForFinanceManageUser() {
             SecurityContextHolder.getContext().setAuthentication(
                     new TestingAuthenticationToken("admin", "pw",
-                            List.of(new SimpleGrantedAuthority(Authority.MEMBERS_MANAGE.getValue()))));
+                            List.of(new SimpleGrantedAuthority(Authority.FINANCE_MANAGE.getValue()))));
 
             EntityModel<RootModel> result = new MembershipFeesRootPostprocessor(SecurityContextAuthorizationEvaluator.create()).process(EntityModel.of(new RootModel()));
 
@@ -48,11 +48,23 @@ class MembershipFeesRootPostprocessorTest {
         }
 
         @Test
-        @DisplayName("should NOT add membership-fees link for non-admin user without MEMBERS:MANAGE authority")
+        @DisplayName("should NOT add membership-fees link for non-admin user without FINANCE:MANAGE authority")
         void shouldNotAddLinkForNonAdminUser() {
             SecurityContextHolder.getContext().setAuthentication(
                     new TestingAuthenticationToken("member", "pw",
                             List.of(new SimpleGrantedAuthority(Authority.MEMBERS_READ.getValue()))));
+
+            EntityModel<RootModel> result = new MembershipFeesRootPostprocessor(SecurityContextAuthorizationEvaluator.create()).process(EntityModel.of(new RootModel()));
+
+            assertThat(result.getLink("membership-fees")).isEmpty();
+        }
+
+        @Test
+        @DisplayName("should NOT add membership-fees link for a member administrator without FINANCE:MANAGE")
+        void shouldNotAddLinkForMemberAdministrator() {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new TestingAuthenticationToken("admin", "pw",
+                            List.of(new SimpleGrantedAuthority(Authority.MEMBERS_MANAGE.getValue()))));
 
             EntityModel<RootModel> result = new MembershipFeesRootPostprocessor(SecurityContextAuthorizationEvaluator.create()).process(EntityModel.of(new RootModel()));
 

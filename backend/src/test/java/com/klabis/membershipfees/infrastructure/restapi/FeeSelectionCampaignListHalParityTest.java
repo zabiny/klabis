@@ -49,7 +49,7 @@ class FeeSelectionCampaignListHalParityTest {
 
     @Test
     @DisplayName("admin gets self link carrying publishYear with one inline option per type, and nothing else")
-    @WithKlabisMockUser(memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", authorities = {Authority.MEMBERS_MANAGE})
+    @WithKlabisMockUser(memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", authorities = {Authority.FINANCE_MANAGE})
     void adminSeesPublishYearWithTypeOptions() throws Exception {
         when(campaignManagement.listPublications(any())).thenReturn(List.of());
         when(typeManagement.listFeeTypes()).thenReturn(List.of(type(TYPE_A, "Závodní"), type(TYPE_B, "Rekreační")));
@@ -72,7 +72,7 @@ class FeeSelectionCampaignListHalParityTest {
     }
 
     @Test
-    @DisplayName("user without MEMBERS:MANAGE gets no publishYear template")
+    @DisplayName("user without FINANCE:MANAGE gets no publishYear template")
     @WithKlabisMockUser(memberId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
     void nonAdminSeesNoPublishYear() throws Exception {
         when(campaignManagement.listPublications(any())).thenReturn(List.of());

@@ -193,7 +193,7 @@ class MemberFeeHistoryAccessIntegrationTest {
     }
 
     @Test
-    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
     @DisplayName("administrator sees feeHistory on the member detail and follows it to the assignment")
     void administratorFollowsFeeHistoryLink() throws Exception {
         mockMvc.perform(get("/api/members/{id}", member.getId().uuid()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -214,7 +214,7 @@ class MemberFeeHistoryAccessIntegrationTest {
     }
 
     @Test
-    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE})
+    @WithKlabisMockUser(memberId = ADMIN_UUID, authorities = {Authority.MEMBERS_READ, Authority.FINANCE_MANAGE})
     @DisplayName("administrator reads the current level of a member")
     void administratorReadsCurrentLevel() throws Exception {
         getSummary(member, CURRENT_USER)

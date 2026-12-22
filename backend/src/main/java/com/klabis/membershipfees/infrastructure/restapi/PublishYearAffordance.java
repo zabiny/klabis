@@ -35,13 +35,13 @@ class PublishYearAffordance {
     }
 
     List<Affordance> affordances() {
-        if (!authorizationEvaluator.has(Authority.MEMBERS_MANAGE)) {
+        if (!authorizationEvaluator.has(Authority.FINANCE_MANAGE)) {
             return List.of();
         }
         return affordances(feeYearStates.activeCampaign().isPresent());
     }
 
-    /** For callers that already looked up the active campaign. The caller must have checked MEMBERS_MANAGE. */
+    /** For callers that already looked up the active campaign. The caller must have checked FINANCE_MANAGE. */
     List<Affordance> affordances(boolean campaignActive) {
         if (campaignActive) {
             return List.of();

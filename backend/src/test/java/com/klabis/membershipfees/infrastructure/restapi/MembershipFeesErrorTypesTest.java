@@ -107,7 +107,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("names the event type and the ranking and carries no identifier in any parameter")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void namesEventTypeAndRanking() throws Exception {
             doThrow(new DuplicatePaymentRuleException(EventTypeReference.of(EVENT_TYPE_UUID), "A"))
                     .when(typePort).addRule(any(), any());
@@ -124,7 +124,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("leaves a parameter out when its name cannot be resolved, never replacing it with the identifier")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void leavesOutUnresolvedParameters() throws Exception {
             when(optionsPort.listEventTypeOptions()).thenThrow(new IllegalStateException("events unavailable"));
             when(optionsPort.listRankingOptions()).thenThrow(new IllegalStateException("oris unavailable"));
@@ -142,7 +142,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("names a ranking that is not among the known options by its short name, which the user entered")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void unknownRankingFallsBackToShortName() throws Exception {
             when(optionsPort.listRankingOptions()).thenReturn(List.of());
             doThrow(new DuplicatePaymentRuleException(EventTypeReference.of(EVENT_TYPE_UUID), "A"))
@@ -154,7 +154,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("keeps the resolved parameter when only the other lookup fails")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void keepsResolvedParameter() throws Exception {
             when(optionsPort.listRankingOptions()).thenThrow(new IllegalStateException("oris unavailable"));
             doThrow(new DuplicatePaymentRuleException(EventTypeReference.of(EVENT_TYPE_UUID), "A"))
@@ -172,7 +172,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("names the event type and the ranking")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void namesEventTypeAndRanking() throws Exception {
             doThrow(new PaymentRuleNotFoundException(EventTypeReference.of(EVENT_TYPE_UUID), "A"))
                     .when(typePort).removeRule(any(), any());
@@ -192,7 +192,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("leaves out names that cannot be resolved")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void leavesOutUnresolved() throws Exception {
             when(optionsPort.listEventTypeOptions()).thenReturn(List.of());
             when(optionsPort.listRankingOptions()).thenThrow(new IllegalStateException("oris unavailable"));
@@ -215,7 +215,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("percentage rule without a percentage names the rule type")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void missingPercentage() throws Exception {
             doThrow(new PaymentRuleValueMissingException("PERCENTAGE")).when(typePort).addRule(any(), any());
 
@@ -229,7 +229,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("fixed amount rule without an amount names the rule type")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void missingFixedAmount() throws Exception {
             doThrow(new PaymentRuleValueMissingException("FIXED_AMOUNT")).when(typePort).addRule(any(), any());
 
@@ -243,7 +243,7 @@ class MembershipFeesErrorTypesTest {
 
         @Test
         @DisplayName("negative percentage carries the entered percentage")
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         void negativePercentage() throws Exception {
             doThrow(new NegativePaymentRulePercentageException(-5)).when(typePort).addRule(any(), any());
 
@@ -261,7 +261,7 @@ class MembershipFeesErrorTypesTest {
     class CampaignRules {
 
         @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         @DisplayName("another campaign is active")
         void activeCampaignExists() throws Exception {
             when(campaignPort.publishYear(any())).thenThrow(new ActiveCampaignExistsException());
@@ -277,7 +277,7 @@ class MembershipFeesErrorTypesTest {
         }
 
         @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         @DisplayName("campaign is closed")
         void campaignClosed() throws Exception {
             doThrow(new CampaignClosedException()).when(campaignPort).changeDeadline(any(), any());
@@ -293,7 +293,7 @@ class MembershipFeesErrorTypesTest {
         }
 
         @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         @DisplayName("campaign already processed")
         void campaignAlreadyProcessed() throws Exception {
             doThrow(new CampaignAlreadyProcessedException()).when(lifecyclePort).closeCampaign(any());
@@ -305,7 +305,7 @@ class MembershipFeesErrorTypesTest {
         }
 
         @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.MEMBERS_MANAGE})
+        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
         @DisplayName("snapshot of a frozen group")
         void snapshotFrozen() throws Exception {
             doThrow(new SnapshotFrozenException()).when(campaignPort).editGroupSnapshot(any(), any());

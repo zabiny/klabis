@@ -228,7 +228,7 @@ class MembershipFeeTypeListPostprocessor
     @Override
     public org.springframework.hateoas.CollectionModel<EntityModel<MembershipFeeTypeSummaryResponse>> process(
             org.springframework.hateoas.CollectionModel<EntityModel<MembershipFeeTypeSummaryResponse>> model) {
-        boolean manager = authorizationEvaluator.has(Authority.MEMBERS_MANAGE);
+        boolean manager = authorizationEvaluator.has(Authority.FINANCE_MANAGE);
         // getPublication/listPublications are readable by any authenticated caller; the campaign
         // lookup and the publishYear template are management concerns, so both are skipped for
         // everyone else.
@@ -336,7 +336,7 @@ class MembershipFeesRootPostprocessor implements RepresentationModelProcessor<En
     public EntityModel<RootModel> process(EntityModel<RootModel> model) {
         // listFeeTypes is readable by any authenticated caller, but the navigation entry is an
         // administration screen, so it is offered to managers only.
-        if (!authorizationEvaluator.has(Authority.MEMBERS_MANAGE)) {
+        if (!authorizationEvaluator.has(Authority.FINANCE_MANAGE)) {
             return model;
         }
         klabisLinkTo(methodOn(MembershipFeeTypesApi.class).listFeeTypes())
