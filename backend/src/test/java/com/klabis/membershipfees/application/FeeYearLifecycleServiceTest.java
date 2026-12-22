@@ -3,7 +3,7 @@ package com.klabis.membershipfees.application;
 import com.klabis.common.domain.Money;
 import com.klabis.finance.application.ChargePort;
 import com.klabis.members.MemberId;
-import com.klabis.members.application.AllMembersPort;
+import com.klabis.members.Members;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MemberFeeSelectionResolvedEvent;
 import com.klabis.membershipfees.MemberMissedFeeSelectionEvent;
@@ -64,7 +64,7 @@ class FeeYearLifecycleServiceTest {
     @Mock
     private FeeSelectionCampaignRepository campaignRepository;
     @Mock
-    private AllMembersPort allMembersPort;
+    private Members members;
     @Mock
     private MembershipFeeGroupRepository groupRepository;
     @Mock
@@ -92,7 +92,7 @@ class FeeYearLifecycleServiceTest {
 
     private FeeYearLifecycleService newTestedInstance() {
         return new FeeYearLifecycleService(
-                campaignRepository, allMembersPort, groupRepository, eventPublisher, chargePort, markerRepository,
+                campaignRepository, members, groupRepository, eventPublisher, chargePort, markerRepository,
                 new FeeYearStates(campaignRepository, clock), clock);
     }
 
@@ -170,7 +170,7 @@ class FeeYearLifecycleServiceTest {
                     null,
                     List.of());
             when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(activeCampaign));
-            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_ID));
+            when(members.findAllIds()).thenReturn(Set.of(MEMBER_ID));
             when(groupRepository.findByYear(2099)).thenReturn(List.of());
         }
 
@@ -215,7 +215,7 @@ class FeeYearLifecycleServiceTest {
             assertThatThrownBy(() -> testedInstance.closeCampaign(CAMPAIGN_ID))
                     .isInstanceOf(CampaignAlreadyProcessedException.class);
 
-            verify(allMembersPort, never()).findAll();
+            verify(members, never()).findAllIds();
         }
     }
 
@@ -230,7 +230,7 @@ class FeeYearLifecycleServiceTest {
                     2099, Money.ofCzk(BigDecimal.valueOf(500)), membershipOf(MEMBER_WITH_CHOICE, 2099));
 
             when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(buildClosedPublication(2099)));
-            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
+            when(members.findAllIds()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
             when(groupRepository.findByYear(2099)).thenReturn(List.of(group));
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, 2099)).thenReturn(true);
 
@@ -247,7 +247,7 @@ class FeeYearLifecycleServiceTest {
             MembershipFeeGroup group = buildYearlyFeeGroup(2099, fee, membershipOf(MEMBER_WITH_CHOICE, 2099));
 
             when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(buildClosedPublication(2099)));
-            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
+            when(members.findAllIds()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
             when(groupRepository.findByYear(2099)).thenReturn(List.of(group));
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, 2099)).thenReturn(false);
 
@@ -265,7 +265,7 @@ class FeeYearLifecycleServiceTest {
         @DisplayName("should publish MemberMissedFeeSelectionEvent for a member without a choice")
         void shouldPublishSanctionEventForMemberWithoutChoice() {
             when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(buildClosedPublication(2099)));
-            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITHOUT_CHOICE));
+            when(members.findAllIds()).thenReturn(Set.of(MEMBER_WITHOUT_CHOICE));
             when(groupRepository.findByYear(2099)).thenReturn(List.of());
 
             testedInstance.closeCampaign(CAMPAIGN_ID);
@@ -298,7 +298,7 @@ class FeeYearLifecycleServiceTest {
 
             testedInstance.processCampaignEnd();
 
-            verifyNoInteractions(allMembersPort, eventPublisher, chargePort, markerRepository);
+            verifyNoInteractions(members, eventPublisher, chargePort, markerRepository);
         }
     }
 
@@ -318,7 +318,7 @@ class FeeYearLifecycleServiceTest {
                     .thenReturn(List.of(buildClosedPublication()));
             when(groupRepository.findByYear(FEE_YEAR))
                     .thenReturn(List.of(groupWithMemberWithChoice));
-            when(allMembersPort.findAll())
+            when(members.findAllIds())
                     .thenReturn(Set.of(MEMBER_WITHOUT_CHOICE, MEMBER_WITH_CHOICE));
         }
 
@@ -411,7 +411,7 @@ class FeeYearLifecycleServiceTest {
             when(campaignRepository.findAll())
                     .thenReturn(List.of(buildClosedPublication()));
             when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of(group));
-            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
+            when(members.findAllIds()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, FEE_YEAR)).thenReturn(false);
 
             testedInstance.processCampaignEnd();
@@ -440,7 +440,7 @@ class FeeYearLifecycleServiceTest {
             when(campaignRepository.findAll())
                     .thenReturn(List.of(buildClosedPublication()));
             when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of(emptyGroup));
-            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITHOUT_CHOICE));
+            when(members.findAllIds()).thenReturn(Set.of(MEMBER_WITHOUT_CHOICE));
 
             testedInstance.processCampaignEnd();
 
@@ -465,7 +465,7 @@ class FeeYearLifecycleServiceTest {
 
             when(campaignRepository.findAll())
                     .thenReturn(List.of(buildClosedPublication(2026), buildClosedPublication(2027)));
-            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
+            when(members.findAllIds()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
             when(groupRepository.findByYear(2026)).thenReturn(List.of(group));
             when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, 2026)).thenReturn(false);
             doThrow(new IllegalStateException("charge failed"))
@@ -1011,7 +1011,7 @@ class FeeYearLifecycleServiceTest {
             FeeSelectionCampaign processed = FeeSelectionCampaign.reconstruct(
                     new FeeSelectionCampaignId(UUID.randomUUID()), 2025, DEADLINE.minusYears(1), Instant.now(), List.of());
             when(campaignRepository.findAll()).thenReturn(List.of(closed, open, processed));
-            when(allMembersPort.findAll()).thenReturn(Set.of());
+            when(members.findAllIds()).thenReturn(Set.of());
             when(groupRepository.findByYear(FEE_YEAR)).thenReturn(List.of());
 
             testedInstance.processCampaignEnd();

@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -70,6 +71,13 @@ class MembersImpl implements Members {
     @Override
     public Map<MemberId, MemberDto> findAllActive() {
         return toDtoIndex(memberRepository.findAll(MemberFilter.activeOnly()));
+    }
+
+    @Override
+    public Set<MemberId> findAllIds() {
+        return memberRepository.findAll().stream()
+                .map(Member::getId)
+                .collect(Collectors.toSet());
     }
 
     @Override

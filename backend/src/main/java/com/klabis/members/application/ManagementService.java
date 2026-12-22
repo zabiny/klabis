@@ -18,8 +18,6 @@ import org.jmolecules.ddd.annotation.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -56,12 +54,6 @@ public class ManagementService implements ManagementPort {
         this.memberCompletenessPort = memberCompletenessPort;
         this.legalGuardianCascadePort = legalGuardianCascadePort;
         this.authorizationEvaluator = authorizationEvaluator;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Page<Member> listMembers(MemberFilter filter, Pageable pageable) {
-        return memberRepository.findAll(filter, pageable);
     }
 
     @Transactional(readOnly = true)

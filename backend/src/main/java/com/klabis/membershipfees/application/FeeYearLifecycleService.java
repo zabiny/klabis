@@ -3,7 +3,7 @@ package com.klabis.membershipfees.application;
 import com.klabis.common.domain.Money;
 import com.klabis.finance.application.ChargePort;
 import com.klabis.members.MemberId;
-import com.klabis.members.application.AllMembersPort;
+import com.klabis.members.Members;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MemberFeeSelectionResolvedEvent;
 import com.klabis.membershipfees.MemberMissedFeeSelectionEvent;
@@ -37,7 +37,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
     private static final Logger log = LoggerFactory.getLogger(FeeYearLifecycleService.class);
 
     private final FeeSelectionCampaignRepository campaignRepository;
-    private final AllMembersPort allMembersPort;
+    private final Members members;
     private final MembershipFeeGroupRepository groupRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final ChargePort chargePort;
@@ -47,7 +47,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
     private final Clock clock;
 
     FeeYearLifecycleService(FeeSelectionCampaignRepository campaignRepository,
-                            AllMembersPort allMembersPort,
+                            Members members,
                             MembershipFeeGroupRepository groupRepository,
                             ApplicationEventPublisher eventPublisher,
                             ChargePort chargePort,
@@ -55,7 +55,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
                             FeeYearStates feeYearStates,
                             Clock clock) {
         this.campaignRepository = campaignRepository;
-        this.allMembersPort = allMembersPort;
+        this.members = members;
         this.groupRepository = groupRepository;
         this.eventPublisher = eventPublisher;
         this.chargePort = chargePort;
@@ -75,7 +75,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
             throw new CampaignAlreadyProcessedException();
         }
 
-        Set<MemberId> allMembers = allMembersPort.findAll();
+        Set<MemberId> allMembers = members.findAllIds();
         processCampaign(campaign, allMembers);
         campaignRepository.save(campaign);
     }
@@ -92,7 +92,7 @@ class FeeYearLifecycleService implements FeeYearLifecyclePort {
         }
         log.info("Processing missed fee selections for {} closed campaign(s)", unprocessed.size());
 
-        Set<MemberId> allMembers = allMembersPort.findAll();
+        Set<MemberId> allMembers = members.findAllIds();
 
         for (FeeSelectionCampaign campaign : unprocessed) {
             processCampaign(campaign, allMembers);

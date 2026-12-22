@@ -7,6 +7,7 @@ import com.klabis.members.MemberId;
 import com.klabis.members.MemberTestDataBuilder;
 import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberFilter;
+import com.klabis.members.domain.MemberRepository;
 import com.klabis.members.domain.MissingDataItem;
 import com.klabis.members.legalguardiangroup.application.LegalGuardianGroupPort;
 import com.klabis.members.legalguardiangroup.domain.LegalGuardianGroup;
@@ -45,6 +46,8 @@ class MemberViewServiceTest {
     @Mock
     private ManagementPort managementPort;
     @Mock
+    private MemberRepository memberRepository;
+    @Mock
     private LegalGuardianGroupPort legalGuardianGroupPort;
     @Mock
     private MemberCompletenessPort memberCompletenessPort;
@@ -57,8 +60,8 @@ class MemberViewServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new MemberViewService(managementPort, legalGuardianGroupPort, memberCompletenessPort,
-                memberContactPort, authorizationEvaluator);
+        service = new MemberViewService(managementPort, memberRepository, legalGuardianGroupPort,
+                memberCompletenessPort, memberContactPort, authorizationEvaluator);
     }
 
     @Nested
@@ -66,11 +69,11 @@ class MemberViewServiceTest {
     class ListMembers {
 
         private MemberFilter listedWith(MemberListQuery query) {
-            when(managementPort.listMembers(any(MemberFilter.class), any(Pageable.class)))
+            when(memberRepository.findAll(any(MemberFilter.class), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of()));
             service.listMembers(query, PAGE);
             ArgumentCaptor<MemberFilter> filter = ArgumentCaptor.forClass(MemberFilter.class);
-            verify(managementPort).listMembers(filter.capture(), any(Pageable.class));
+            verify(memberRepository).findAll(filter.capture(), any(Pageable.class));
             return filter.getValue();
         }
 
@@ -112,7 +115,7 @@ class MemberViewServiceTest {
             EffectiveContact contact = new EffectiveContact(
                     new EffectiveContact.Value("jan@example.com", "Jan Novák"), EffectiveContact.Value.EMPTY);
             when(authorizationEvaluator.has(Authority.MEMBERS_MANAGE)).thenReturn(true);
-            when(managementPort.listMembers(any(MemberFilter.class), any(Pageable.class)))
+            when(memberRepository.findAll(any(MemberFilter.class), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(member)));
             when(memberContactPort.effectiveContactOf(member)).thenReturn(contact);
 
@@ -126,7 +129,7 @@ class MemberViewServiceTest {
         void skipsContactWhenNotAsked() {
             Member member = MemberTestDataBuilder.aMemberWithId(UUID.randomUUID()).build();
             when(authorizationEvaluator.has(Authority.MEMBERS_MANAGE)).thenReturn(false);
-            when(managementPort.listMembers(any(MemberFilter.class), any(Pageable.class)))
+            when(memberRepository.findAll(any(MemberFilter.class), any(Pageable.class)))
                     .thenReturn(new PageImpl<>(List.of(member)));
 
             Page<MemberListItem> result = service.listMembers(new MemberListQuery(null, null, false, false), PAGE);

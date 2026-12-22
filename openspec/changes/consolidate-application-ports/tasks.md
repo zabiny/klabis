@@ -21,10 +21,10 @@
 
 ## 4. members — port cleanup
 
-- [ ] 4.1 Remove `listMembers` from `ManagementPort`/`ManagementService`; `MemberViewService.listMembers` reads `MemberRepository` directly in a read-only transaction.
-- [ ] 4.2 Add `Members.findAllIds()` with the javadoc about suspended members; delete `AllMembersPort`/`AllMembersService` and update `FeeYearLifecycleService`.
-- [ ] 4.3 Update tests using `AllMembersPort` (`FeeYearLifecycleServiceTest`, `MembershipFeesEventFlowIntegrationTest`, `TimeTravelResetIntegrationTest`).
-- [ ] 4.4 Verify members, membership-fees and time-travel tests.
+- [x] 4.1 Remove `listMembers` from `ManagementPort`/`ManagementService`; `MemberViewService.listMembers` reads `MemberRepository` directly in a read-only transaction.
+- [x] 4.2 Add `Members.findAllIds()` with the javadoc about suspended members; delete `AllMembersPort`/`AllMembersService` and update `FeeYearLifecycleService`.
+- [x] 4.3 Update tests using `AllMembersPort` (`FeeYearLifecycleServiceTest`, `MembershipFeesEventFlowIntegrationTest`, `TimeTravelResetIntegrationTest`).
+- [x] 4.4 Verify members, membership-fees and time-travel tests.
 
 ## 5. groups — training-group listing
 
