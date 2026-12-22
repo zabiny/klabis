@@ -7,7 +7,6 @@ import jakarta.validation.ConstraintValidatorContext;
 
 import java.math.BigDecimal;
 import java.util.Currency;
-import java.util.Optional;
 
 public class MoneyTextValidator implements ConstraintValidator<MoneyText, String> {
 
@@ -36,28 +35,19 @@ public class MoneyTextValidator implements ConstraintValidator<MoneyText, String
         } catch (InvalidMoneyTextException e) {
             return false;
         }
-        Optional<String> refusal = refusal(money, czkOnly, sign);
-        if (refusal.isPresent()) {
-            return refuse(context, refusal.get());
+        if (czkOnly && !money.currency().equals(CZK)) {
+            return refuse(context, "Částku lze zadat jen v Kč");
+        }
+        if (sign == MoneyText.Sign.NOT_NEGATIVE && money.isNegative()) {
+            return refuse(context, "Částka nesmí být záporná");
+        }
+        if (sign == MoneyText.Sign.POSITIVE && !money.isPositive()) {
+            return refuse(context, "Částka musí být větší než 0");
         }
         if (money.amount().abs().compareTo(MAX_AMOUNT) > 0) {
             return refuse(context, "Částka je příliš velká, nejvýše 99 999 999,99");
         }
         return true;
-    }
-
-    /** The message why a field with these rules does not admit the amount, empty when it does. */
-    public static Optional<String> refusal(Money money, boolean czkOnly, MoneyText.Sign sign) {
-        if (czkOnly && !money.currency().equals(CZK)) {
-            return Optional.of("Částku lze zadat jen v Kč");
-        }
-        if (sign == MoneyText.Sign.NOT_NEGATIVE && money.isNegative()) {
-            return Optional.of("Částka nesmí být záporná");
-        }
-        if (sign == MoneyText.Sign.POSITIVE && !money.isPositive()) {
-            return Optional.of("Částka musí být větší než 0");
-        }
-        return Optional.empty();
     }
 
     private static boolean refuse(ConstraintValidatorContext context, String message) {

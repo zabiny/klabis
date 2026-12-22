@@ -153,6 +153,18 @@ describe('EventCategoriesField', () => {
         expect(names()[1].closest('tr')).toHaveTextContent('Vyplňte název');
     });
 
+    it('does not keep the typed fee of a row replaced by a preset', async () => {
+        const {user} = render([{id: 'c1', name: 'H21'}]);
+        await user.type(fees()[0], 'abc');
+        await user.tab();
+
+        await user.click(screen.getByRole('button', {name: 'Vybrat ze šablon'}));
+        await user.click(screen.getByRole('button', {name: 'Sprint'}));
+
+        expect(fees()[0]).toHaveValue('');
+        expect(fees()[0]).not.toHaveAttribute('aria-invalid', 'true');
+    });
+
     it('replaces the list by a preset and forgets the errors of the old rows', async () => {
         const {user, values} = render([{name: ''}], {
             initialErrors: {categories: [{name: 'Vyplňte název'}] as never},

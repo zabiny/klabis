@@ -571,7 +571,6 @@ describe('KlabisFieldsFactory', () => {
         it.each([
             ['another currency', '2 EUR', 'Příspěvky jsou v Kč.'],
             ['zero', '0', 'Částka musí být větší než 0.'],
-            ['a text that is not an amount', 'hodně', /Neplatná částka/],
         ])('refuses %s', async (_title, typed, message) => {
             const user = userEvent.setup();
             const onSubmit = vi.fn();

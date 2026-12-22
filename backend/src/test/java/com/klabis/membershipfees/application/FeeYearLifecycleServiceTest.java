@@ -707,7 +707,7 @@ class FeeYearLifecycleServiceTest {
 
             verify(chargePort).chargeMembershipFee(
                     eq(MEMBER_WITH_CHOICE),
-                    argThat(amount -> amount.amount().compareTo(FEE_AMOUNT) == 0),
+                    eq(Money.ofCzk(FEE_AMOUNT)),
                     eq(FEE_YEAR));
             verify(markerRepository).markCharged(MEMBER_WITH_CHOICE, FEE_YEAR);
         }

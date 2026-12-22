@@ -8,7 +8,6 @@ import com.klabis.members.application.MemberFinancialStatePort;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
-
 /**
  * Implements the members module's MemberFinancialStatePort by reading from the MemberAccount aggregate.
  * Dependency direction: finance → members (correct — finance knows about members, not vice versa).

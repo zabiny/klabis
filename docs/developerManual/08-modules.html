@@ -170,7 +170,7 @@ public class UserCreatedEventHandler {
 public interface MemberFinancialStatePort {
     MemberFinancialSnapshot getFinancialSnapshot(MemberId memberId);
 
-    record MemberFinancialSnapshot(MemberId memberId, MonetaryAmount balance, boolean hasOutstandingDebt) {}
+    record MemberFinancialSnapshot(MemberId memberId, Money balance, boolean hasOutstandingDebt) {}
 }
 
 // V finance.application (provider)

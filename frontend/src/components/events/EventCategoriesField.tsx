@@ -5,6 +5,7 @@ import {Button} from '../UI';
 import {TextField} from '../UI/forms';
 import type {HalFormsInputProps} from '../HalNavigator2/halforms';
 import {labels} from '../../localization';
+import {useStableItemKeys} from '../../hooks/useStableItemKeys.ts';
 import {CategoryPresetPickerButton} from './CategoryPresetPickerButton.tsx';
 import {MoneyInput} from '../money/MoneyInput.tsx';
 import {moneyInputError} from '../money/moneyInputError.ts';
@@ -16,22 +17,6 @@ interface CategoryRowValue {
     name?: string;
     fee?: string | null;
 }
-
-/**
- * Key of a row that follows it when earlier rows are removed: new rows have no id, and the money field
- * holds the typed text and currency of its own row. An edited row is a new object, so `update` hands the key over.
- */
-const rowKeys = new WeakMap<CategoryRowValue, number>();
-let lastRowKey = 0;
-
-const rowKey = (category: CategoryRowValue): number => {
-    let key = rowKeys.get(category);
-    if (key === undefined) {
-        key = ++lastRowKey;
-        rowKeys.set(category, key);
-    }
-    return key;
-};
 
 /**
  * The category's `id` is carried in Formik state but never surfaced as an input —
@@ -52,15 +37,13 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
     const {errors, setFieldError} = useFormikContext();
     const categories = Array.isArray(field.value) ? field.value : [];
 
+    const {keys, removeKey} = useStableItemKeys(categories.length);
+
     const update = (index: number, change: Partial<CategoryRowValue>) =>
-        helpers.setValue(categories.map((category, i) => {
-            if (i !== index) return category;
-            const changed = {...category, ...change};
-            rowKeys.set(changed, rowKey(category));
-            return changed;
-        }));
+        helpers.setValue(categories.map((category, i) => i === index ? {...category, ...change} : category));
 
     const remove = (index: number) => {
+        removeKey(index);
         helpers.setValue(categories.filter((_, i) => i !== index));
         setFieldError(prop.name, errorsWithoutItem(errors, prop.name, index));
     };
@@ -80,7 +63,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                     </thead>
                     <tbody>
                     {categories.map((category, index) => (
-                        <tr key={rowKey(category)} data-testid="collection-item" className="align-top">
+                        <tr key={keys[index]} data-testid="collection-item" className="align-top">
                             <td className="pb-2 pr-2">
                                 <TextField
                                     name={`${prop.name}.${index}.name`}

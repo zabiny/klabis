@@ -27,7 +27,7 @@ interface HalFormsTemplate {
 interface HalFormsProperty {
   name: string
   prompt?: string        // field label
-  type: string           // text, number, email, textarea, select, radioGroup, checkboxGroup, checkbox, boolean, datetime, date, url, tel
+  type: string           // text, number, email, textarea, select, radioGroup, checkboxGroup, checkbox, boolean, datetime, date, url, tel, Money
   value?: string | number
   required?: boolean
   regex?: string
@@ -219,6 +219,7 @@ Maps HAL-FORMS property types to React components:
 | select | HalFormsSelect |
 | boolean | HalFormsBoolean |
 | datetime | HalFormsDateTime |
+| Money | HalFormsMoney (one field for amount and currency, value is text such as `250 CZK`; the template does not say what the field admits, so a `CustomFieldFactory` passes `czkOnly` / `positive`) |
 
 **Signature:** `halFormsFieldsFactory(fieldType: string, conf: HalFormsInputProps, customFactory?: CustomFieldFactory): ReactElement | null`
 
