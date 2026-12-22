@@ -52,11 +52,6 @@ const ensureLevel = async (admin: ApiClient, root: Linked, name: string, yearlyF
 export const ensureCatalogLevel = async (admin: ApiClient, name: string, yearlyFeeAmount?: number) =>
     ensureLevel(admin, await feeRoot(admin), name, yearlyFeeAmount);
 
-export const changeCatalogYearlyFee = async (admin: ApiClient, typeName: string, yearlyFeeAmount: number) => {
-    const feeType = await admin.get(`/api/membership-fee-types/${await ensureCatalogLevel(admin, typeName)}`);
-    await admin.patch(admin.templateTarget(feeType, 'updateMembershipFeeType'), {yearlyFeeAmount});
-};
-
 export const addCatalogRule = async (admin: ApiClient, levelName: string, contribution: Contribution, ranking: string) => {
     const feeType = await admin.get(`/api/membership-fee-types/${await ensureCatalogLevel(admin, levelName)}`);
     const rules = await admin.follow(feeType, 'rules') as Linked;

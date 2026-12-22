@@ -10,11 +10,6 @@ When('{persona} opens the application', async ({actAs}, persona: Persona) => {
     await actAs(persona);
 });
 
-When('{persona} navigates back', async ({page, actAs}, persona: Persona) => {
-    await actAs(persona);
-    await page.goBack();
-});
-
 Then('the main menu offers:', async ({page}, items: DataTable) => {
     for (const [item] of items.raw()) {
         await expect(menuEntry(page, item)).toBeVisible();

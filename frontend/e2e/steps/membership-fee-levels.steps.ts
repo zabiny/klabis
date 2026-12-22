@@ -2,7 +2,7 @@ import {expect} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test} from '../support/fixtures';
 import {memberIdentity} from '../support/halApi';
-import {assignLevel, chooseLevel, closeActiveCampaign, publishCampaign, withdrawChoice} from '../support/membershipFeesApi';
+import {assignLevel, chooseLevel, closeActiveCampaign, withdrawChoice} from '../support/membershipFeesApi';
 import {expectMembersLoaded, levelDetail, memberRow, openPublishedLevel, ruleRow} from '../support/membershipFeesPages';
 import type {Contribution} from '../support/parameters';
 import {personas, type Persona} from '../support/personas';
@@ -20,13 +20,6 @@ Given('{persona} has not chosen a fee type', async ({apiAs}, persona: Persona) =
 
 Given('{persona} has assigned {persona} to type {name}', async ({apiAs, feeState}, administrator: Persona, member: Persona, name: string) => {
     await assignLevel(apiAs(personas[administrator]), await memberIdentity(apiAs(personas[member])), feeState, name);
-});
-
-Given('{persona} had type {name} in the previous fee selection campaign', async ({apiAs, feeState}, persona: Persona, name: string) => {
-    const admin = apiAs('admin');
-    await publishCampaign(admin, feeState, [{name}]);
-    await chooseLevel(apiAs(personas[persona]), name);
-    await closeActiveCampaign(admin, feeState);
 });
 
 Given('{persona} is blocked for missing the fee type choice', async ({apiAs, feeState}, persona: Persona) => {
