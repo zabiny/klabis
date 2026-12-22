@@ -9,6 +9,7 @@ import com.klabis.events.DisciplineId;
 import com.klabis.events.application.DisciplineDiscoveryPort;
 import com.klabis.events.domain.Discipline;
 import com.klabis.events.domain.DisciplineRepository;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.ExternalSystem;
 import com.klabis.sync.domain.SyncEntityType;
@@ -52,6 +53,9 @@ class DisciplineDiscoverySyncScenarioIntegrationTest {
 
     @Autowired
     private SynchronizationPort synchronizationPort;
+
+    @Autowired
+    private SyncPairingLookup pairingLookup;
 
     @Autowired
     private DisciplineRepository disciplineRepository;
@@ -113,7 +117,7 @@ class DisciplineDiscoverySyncScenarioIntegrationTest {
     }
 
     private Discipline disciplineByOrisId(String orisId) {
-        SyncedEntityReference reference = synchronizationPort
+        SyncedEntityReference reference = pairingLookup
                 .findByExternalReferences(SyncEntityType.DISCIPLINE, ExternalSystem.ORIS, List.of(orisId))
                 .stream()
                 .findFirst()

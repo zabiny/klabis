@@ -1,7 +1,7 @@
 package com.klabis.events.application;
 
 import com.klabis.oris.application.ImportedOrisEventsPort;
-import com.klabis.sync.application.SynchronizationPort;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.ExternalSystem;
 import com.klabis.sync.domain.SyncEntityType;
 import org.slf4j.Logger;
@@ -18,10 +18,10 @@ class ImportedOrisEventsService implements ImportedOrisEventsPort {
 
     private static final Logger log = LoggerFactory.getLogger(ImportedOrisEventsService.class);
 
-    private final SynchronizationPort synchronizationPort;
+    private final SyncPairingLookup pairingLookup;
 
-    ImportedOrisEventsService(SynchronizationPort synchronizationPort) {
-        this.synchronizationPort = synchronizationPort;
+    ImportedOrisEventsService(SyncPairingLookup pairingLookup) {
+        this.pairingLookup = pairingLookup;
     }
 
     @Override
@@ -32,7 +32,7 @@ class ImportedOrisEventsService implements ImportedOrisEventsPort {
         Set<String> externalIds = candidateOrisIds.stream()
                 .map(String::valueOf)
                 .collect(Collectors.toSet());
-        return synchronizationPort.findByExternalReferences(SyncEntityType.EVENT, ExternalSystem.ORIS, externalIds)
+        return pairingLookup.findByExternalReferences(SyncEntityType.EVENT, ExternalSystem.ORIS, externalIds)
                 .stream()
                 .flatMap(reference -> {
                     String externalId = reference.externalReference().externalId();

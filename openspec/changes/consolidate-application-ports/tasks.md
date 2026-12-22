@@ -15,9 +15,9 @@
 
 ## 3. sync — lookup interface split
 
-- [ ] 3.1 Inject `SyncPairingLookup` alongside `SynchronizationPort` in `OrisBulkSyncService`, `MemberDiscoveryService` and `DisciplineDiscoveryService`; switch `ImportedOrisEventsService` to `SyncPairingLookup` only.
-- [ ] 3.2 Remove `findActiveByEntityType` and `findByExternalReferences` from `SynchronizationPort` and `SynchronizationService` (with the `pairingLookup` field if nothing else uses it); fix javadoc links to them.
-- [ ] 3.3 Verify sync, events and members tests.
+- [x] 3.1 Inject `SyncPairingLookup` alongside `SynchronizationPort` in `OrisBulkSyncService`, `MemberDiscoveryService` and `DisciplineDiscoveryService`; switch `ImportedOrisEventsService` to `SyncPairingLookup` only.
+- [x] 3.2 Remove `findActiveByEntityType` and `findByExternalReferences` from `SynchronizationPort` and `SynchronizationService` (with the `pairingLookup` field if nothing else uses it); fix javadoc links to them.
+- [x] 3.3 Verify sync, events and members tests.
 
 ## 4. members — port cleanup
 

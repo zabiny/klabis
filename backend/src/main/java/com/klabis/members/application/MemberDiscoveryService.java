@@ -3,6 +3,7 @@ package com.klabis.members.application;
 import com.klabis.common.OrisIntegrationComponent;
 import com.klabis.members.application.sync.OrisClubMembership;
 import com.klabis.members.application.sync.OrisMemberSource;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.ExternalReference;
 import com.klabis.sync.domain.ExternalSystem;
@@ -18,7 +19,7 @@ import java.util.stream.Collectors;
 /**
  * Discovers ORIS club members Klabis has never seen and enrols them for synchronisation, mirroring
  * {@code DisciplineDiscoveryService}: read the whole club once, subtract already-paired external ids via
- * {@link SynchronizationPort#findByExternalReferences}, call {@code pullAndEnroll} per new id, catching
+ * {@link SyncPairingLookup#findByExternalReferences}, call {@code pullAndEnroll} per new id, catching
  * per-member failures so one bad record cannot stop the run.
  * <p>
  * Two differences from the discipline discovery:
@@ -41,10 +42,13 @@ class MemberDiscoveryService implements MemberDiscoveryPort {
 
     private final OrisMemberSource orisMemberSource;
     private final SynchronizationPort synchronizationPort;
+    private final SyncPairingLookup pairingLookup;
 
-    MemberDiscoveryService(OrisMemberSource orisMemberSource, SynchronizationPort synchronizationPort) {
+    MemberDiscoveryService(OrisMemberSource orisMemberSource, SynchronizationPort synchronizationPort,
+                           SyncPairingLookup pairingLookup) {
         this.orisMemberSource = orisMemberSource;
         this.synchronizationPort = synchronizationPort;
+        this.pairingLookup = pairingLookup;
     }
 
     @Override
@@ -68,7 +72,7 @@ class MemberDiscoveryService implements MemberDiscoveryPort {
             return;
         }
 
-        Set<String> alreadyPaired = synchronizationPort
+        Set<String> alreadyPaired = pairingLookup
                 .findByExternalReferences(SyncEntityType.MEMBER, ExternalSystem.ORIS, validExternalIds)
                 .stream()
                 .map(reference -> reference.externalReference().externalId())

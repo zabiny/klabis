@@ -2,6 +2,7 @@ package com.klabis.members.application;
 
 import com.klabis.members.application.sync.OrisClubMembership;
 import com.klabis.members.application.sync.OrisMemberSource;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,18 +28,21 @@ class MemberDiscoveryServiceTest {
     @Mock
     private SynchronizationPort synchronizationPort;
 
+    @Mock
+    private SyncPairingLookup pairingLookup;
+
     private MemberDiscoveryService service;
 
     @BeforeEach
     void setUp() {
-        service = new MemberDiscoveryService(orisMemberSource, synchronizationPort);
+        service = new MemberDiscoveryService(orisMemberSource, synchronizationPort, pairingLookup);
     }
 
     @Test
     @DisplayName("enrols only ORIS members not already paired, leaving already-discovered ones untouched")
     void enrolsOnlyUndiscoveredMembers() {
         stubOrisMembers(membership(1, true), membership(2, true), membership(3, true));
-        when(synchronizationPort.findByExternalReferences(
+        when(pairingLookup.findByExternalReferences(
                 eq(SyncEntityType.MEMBER), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of(new SyncedEntityReference(
                         new SyncTarget(SyncEntityType.MEMBER, "existing-member-id"),
@@ -59,7 +63,7 @@ class MemberDiscoveryServiceTest {
     @DisplayName("enrols nothing when every ORIS member is already paired")
     void enrolsNothingWhenAllMembersAlreadyPaired() {
         stubOrisMembers(membership(1, true));
-        when(synchronizationPort.findByExternalReferences(
+        when(pairingLookup.findByExternalReferences(
                 eq(SyncEntityType.MEMBER), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of(new SyncedEntityReference(
                         new SyncTarget(SyncEntityType.MEMBER, "existing-member-id"),
@@ -77,7 +81,7 @@ class MemberDiscoveryServiceTest {
 
         service.discoverNewMembers();
 
-        verify(synchronizationPort, never()).findByExternalReferences(any(), any(), any());
+        verify(pairingLookup, never()).findByExternalReferences(any(), any(), any());
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
     }
 
@@ -85,7 +89,7 @@ class MemberDiscoveryServiceTest {
     @DisplayName("never enrols a new member whose ORIS club membership has lapsed")
     void skipsNewMemberWithLapsedMembership() {
         stubOrisMembers(membership(1, false), membership(2, true));
-        when(synchronizationPort.findByExternalReferences(
+        when(pairingLookup.findByExternalReferences(
                 eq(SyncEntityType.MEMBER), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of());
 
@@ -104,7 +108,7 @@ class MemberDiscoveryServiceTest {
 
         service.discoverNewMembers();
 
-        verify(synchronizationPort, never()).findByExternalReferences(any(), any(), any());
+        verify(pairingLookup, never()).findByExternalReferences(any(), any(), any());
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
     }
 
@@ -115,7 +119,7 @@ class MemberDiscoveryServiceTest {
 
         service.discoverNewMembers();
 
-        verify(synchronizationPort, never()).findByExternalReferences(any(), any(), any());
+        verify(pairingLookup, never()).findByExternalReferences(any(), any(), any());
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
     }
 
@@ -123,7 +127,7 @@ class MemberDiscoveryServiceTest {
     @DisplayName("one member's enrolment failure does not stop the rest of the run")
     void oneMemberFailureDoesNotStopTheRest() {
         stubOrisMembers(membership(1, true), membership(2, true));
-        when(synchronizationPort.findByExternalReferences(
+        when(pairingLookup.findByExternalReferences(
                 eq(SyncEntityType.MEMBER), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of());
         when(synchronizationPort.pullAndEnroll(
