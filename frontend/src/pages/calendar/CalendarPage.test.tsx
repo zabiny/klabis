@@ -464,6 +464,27 @@ describe('CalendarPage Component', () => {
             const navigatedPath: string = mockNavigate.mock.calls[0][0];
             expect(navigatedPath).toContain('myGroups=false');
         });
+
+        it('keeps a section toggled while the month links are still those of the previous data', async () => {
+            const staleFlags = 'mySchedule=true&myGroups=true&otherItems=true';
+            const data = {
+                ...mockCalendarData(),
+                _links: {
+                    self: {href: `/api/calendar-items?startDate=2025-06-01&endDate=2025-06-30&${staleFlags}`},
+                    next: {href: `/api/calendar-items?startDate=2025-07-01&endDate=2025-07-31&${staleFlags}`},
+                },
+            };
+            mockUseHalPageData.mockReturnValue(createMockContext(data));
+            const user = userEvent.setup();
+
+            renderWithRouter(<CalendarPage/>, `/calendar?${staleFlags}`);
+            await user.click(screen.getByRole('checkbox', {name: 'Moje skupiny'}));
+            await user.click(screen.getByRole('button', {name: /následující měsíc/i}));
+
+            const params = new URL(mockNavigate.mock.calls[0][0], 'https://placeholder').searchParams;
+            expect(params.get('myGroups')).toBe('false');
+            expect(params.get('startDate')).toBe('2025-07-01');
+        });
     });
 
     describe('Calendar feed dialog', () => {

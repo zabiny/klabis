@@ -10,7 +10,7 @@
 
 ## 3. Other pages and verification
 
-- [ ] 3.1 Check the remaining pages that keep state in the URL — `NotificationFeedPage`, `MemberAccountManagePage`, `SyncOverviewPage`, `CalendarPage` (month, section toggles), `EventDetailPage` (`?tab=`) and the sorting of tables with `tableId` — for dependence on the loading state. Verify: their tests pass; adjust only what breaks.
-- [ ] 3.2 Remove the retry in `frontend/e2e/steps/member-accounts.steps.ts` (`recordTransaction`) if no longer needed. Verify: member list E2E features pass without it.
-- [ ] 3.3 Run frontend tests (test-runner) and the member/event list E2E features. Verify: green.
-- [ ] 3.4 Check on http://localhost:3000: type a multi-word text slowly into the member and event filter (focus, spaces and text stay, the list updates, no "no results" flash), delete the text, switch the event type, move through calendar months, sort a table. Verify: no flicker to a skeleton.
+- [x] 3.1 Check the remaining pages that keep state in the URL — `NotificationFeedPage`, `MemberAccountManagePage`, `SyncOverviewPage`, `CalendarPage` (month, section toggles), `EventDetailPage` (`?tab=`) and the sorting of tables with `tableId` — for dependence on the loading state. Verify: their tests pass; adjust only what breaks.
+- [x] 3.2 Remove the retry in `frontend/e2e/steps/member-accounts.steps.ts` (`recordTransaction`) if no longer needed. Verify: member list E2E features pass without it.
+- [x] 3.3 Run frontend tests (test-runner) and the member/event list E2E features. Verify: green.
+- [x] 3.4 Check on http://localhost:3000: type a multi-word text slowly into the member and event filter (focus, spaces and text stay, the list updates, no "no results" flash), delete the text, switch the event type, move through calendar months, sort a table. Verify: no flicker to a skeleton.

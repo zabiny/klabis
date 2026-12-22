@@ -42,5 +42,6 @@ With placeholder data the query reports `status: 'success'` and `isLoading: fals
 
 - [Previous list visible for a moment after changing the filter] → expected UX; a subtle loading indicator is out of scope.
 - [Calendar: `prev`/`next` links stay old until the new month loads, a quick double click moves one month] → acceptable for 10–20 concurrent users.
+- [Calendar: those old links also carry the section flags from before a toggle] → `CalendarPage` lets the section flags in the URL override the flags of the link.
 - [Different-path navigation while a filter request is pending] → covered by a test (D1).
 - [Page and table both load, as before] → no change in request count.
