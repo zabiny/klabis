@@ -5,10 +5,8 @@
 ## Goals / Non-Goals
 
 **Goals:**
-- One inline event form, shared by creation and edit, with the sections, labels and controls of wireframes 7a–7c.
-- The base entry fee on creation and the ranking as a choice of ORIS levels on edit.
-- Fields owned by ORIS are recognisable in the edit form of an imported event.
-- Fee rule ranking options match the ranking stored on events.
+- The create and edit event forms look like wireframes 7a–7c (inline, one shared layout).
+- What the wireframes need and the application lacks follows from that: the base entry fee on creation, the ranking as a choice of ORIS levels, ORIS markers, button rows, the category removal warning, and fee rule rankings that match event rankings.
 
 **Non-Goals:**
 - No overlay form and no drag handles for categories (no persisted order).
