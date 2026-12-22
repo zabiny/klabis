@@ -15,16 +15,13 @@ import {getEnumLabel, labels} from "../../localization";
 import {ImportOrisEventsButton} from "../../components/events/ImportOrisEventsButton.tsx";
 import {BulkSyncOrisModal} from "../../components/events/BulkSyncOrisModal.tsx";
 import {eventFormFieldsFactory} from "../../components/events/eventFormFieldsFactory.tsx";
-import {Button, DetailRow, Tooltip} from "../../components/UI";
+import {Button, Tooltip} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
-import {Section} from "../members/MemberSection.tsx";
 import type {HalFormPanelRenderHelpers} from "../../components/HalNavigator2/HalFormPanel.tsx";
 import {MemberDisplay} from "../../components/members/MemberDisplay.tsx";
 import {ExternalLink, Globe, Pencil, UserMinus, UserPen, UserPlus, XCircle} from "lucide-react";
 import {type CoordinatorOption, EventsFilterBar, type TagOption} from "../../components/events/EventsFilterBar.tsx";
-import {EventAccommodationCapacityFields} from "../../components/events/EventAccommodationCapacityFields.tsx";
-import {EventBusCapacityFields} from "../../components/events/EventBusCapacityFields.tsx";
-import {EventSiPolicyFields} from "../../components/events/EventSiPolicyFields.tsx";
+import {EventFormLayout} from "../../components/events/EventFormLayout.tsx";
 import {EventTypeBadge} from "../../components/events/EventTypeBadge.tsx";
 import {SyncStatusIndicator} from "../../components/sync/SyncStatusIndicator.tsx";
 import {useAuth} from "../../contexts/authContext";
@@ -62,11 +59,6 @@ const CoordinatorCellContent = ({coordinatorLinks}: CoordinatorCellProps): React
         </span>
     );
 };
-
-const CREATE_FORM_BASIC_FIELDS = ['name', 'eventDate', 'location', 'organizer', 'websiteUrl'];
-const CREATE_FORM_COORDINATION_FIELDS = ['coordinators', 'eventTypeId'];
-const CREATE_FORM_SI_POLICY_FIELDS = ['siUsage', 'siRentalAllowed'];
-const CREATE_FORM_SHARED_SERVICE_FIELDS = ['transportMode', 'sharedAccommodationEnabled'];
 
 const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
     const today = useTodayIso();
@@ -151,83 +143,11 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                         </Button>
                     )}
                     <ImportOrisEventsButton resource={resourceData}/>
-                    <HalFormButton name="createEvent" modal={false} fieldsFactory={eventFormFieldsFactory}>
-                        {({renderInput, renderField, hasField}: HalFormPanelRenderHelpers) => {
-                            const hasFields = (fieldNames: string[]) => fieldNames.some(f => hasField(f));
-                            return (
-                                <div className="flex flex-col gap-8">
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                                        <div className="flex flex-col gap-6">
-                                            {hasFields(CREATE_FORM_BASIC_FIELDS) && (
-                                                <Section title={labels.sections.eventBasicInfo}>
-                                                    {hasField('name') && <DetailRow label={labels.fields.name}>{renderInput('name')}</DetailRow>}
-                                                    {hasField('eventDate') && <DetailRow label={labels.fields.eventDate}>{renderInput('eventDate')}</DetailRow>}
-                                                    {hasField('location') && <DetailRow label={labels.fields.location}>{renderInput('location')}</DetailRow>}
-                                                    {hasField('organizer') && <DetailRow label={labels.fields.organizer}>{renderInput('organizer')}</DetailRow>}
-                                                    {hasField('websiteUrl') && <DetailRow label={labels.fields.websiteUrl}>{renderInput('websiteUrl')}</DetailRow>}
-                                                </Section>
-                                            )}
-                                        </div>
-                                        <div className="flex flex-col gap-6">
-                                            {hasFields(CREATE_FORM_COORDINATION_FIELDS) && (
-                                                <Section title={labels.sections.eventCoordination}>
-                                                    {hasField('coordinators') && (
-                                                        <DetailRow label={labels.fields.coordinators}>
-                                                            {renderInput('coordinators')}
-                                                        </DetailRow>
-                                                    )}
-                                                    {hasField('eventTypeId') && (
-                                                        <DetailRow label={labels.fields.eventTypeId}>
-                                                            {renderInput('eventTypeId')}
-                                                        </DetailRow>
-                                                    )}
-                                                </Section>
-                                            )}
-                                        </div>
-                                    </div>
-                                    {hasField('deadlines') && (
-                                        <Section title={labels.sections.eventDeadlines}>
-                                            {renderInput('deadlines')}
-                                        </Section>
-                                    )}
-                                    {hasField('memberInfo') && (
-                                        <Section title={labels.sections.memberInfo}>
-                                            <DetailRow label={labels.fields.memberInfo}>{renderInput('memberInfo')}</DetailRow>
-                                        </Section>
-                                    )}
-                                    {hasField('categories') && (
-                                        <Section title={labels.sections.eventCategories}>
-                                            {renderInput('categories')}
-                                        </Section>
-                                    )}
-                                    {hasFields(CREATE_FORM_SI_POLICY_FIELDS) && (
-                                        <Section title={labels.sections.siPolicy}>
-                                            <EventSiPolicyFields renderInput={renderInput} hasField={hasField}/>
-                                        </Section>
-                                    )}
-                                    {hasFields(CREATE_FORM_SHARED_SERVICE_FIELDS) && (
-                                        <Section title={labels.sections.sharedServices}>
-                                            {hasField('transportMode') && (
-                                                <DetailRow label={labels.fields.transportMode}>
-                                                    {renderInput('transportMode')}
-                                                </DetailRow>
-                                            )}
-                                            <EventBusCapacityFields renderInput={renderInput} hasField={hasField}/>
-                                            {hasField('sharedAccommodationEnabled') && (
-                                                <DetailRow label={labels.fields.sharedAccommodationEnabled}>
-                                                    {renderInput('sharedAccommodationEnabled')}
-                                                </DetailRow>
-                                            )}
-                                            <EventAccommodationCapacityFields renderInput={renderInput} hasField={hasField}/>
-                                        </Section>
-                                    )}
-                                    <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-border">
-                                        {renderField('cancel')}
-                                        {renderField('submit')}
-                                    </div>
-                                </div>
-                            );
-                        }}
+                    <HalFormButton name="createEvent" modal={false} fieldsFactory={eventFormFieldsFactory}
+                                   submitButtonLabel={labels.eventForm.createSubmit}>
+                        {(helpers: HalFormPanelRenderHelpers) => (
+                            <EventFormLayout {...helpers} intro={labels.eventForm.draftNotice}/>
+                        )}
                     </HalFormButton>
                 </div>
             </div>

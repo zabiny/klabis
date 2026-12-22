@@ -209,12 +209,6 @@ export const klabisCustomFieldFactory: CustomFieldFactory = (fieldType: string, 
         case "UserId": {
             return memberIdFieldRenderer(conf);
         }
-        case "RankingRequest":
-            return renderCompositeField(conf, [
-                {key: "levelId", attr: "levelId", prompt: "ID žebříčku", type: "number"},
-                {key: "shortName", attr: "shortName", prompt: "Zkratka"},
-                {key: "name", attr: "name", prompt: "Název"},
-            ]);
         case "MembershipFeeGroupChoice":
             return <HalFormsMembershipFeeGroupChoice {...conf}/>;
         case "MembershipFeeTypeMultiSelect":

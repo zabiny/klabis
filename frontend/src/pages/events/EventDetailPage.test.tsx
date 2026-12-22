@@ -756,33 +756,21 @@ describe('EventDetailPage', () => {
         });
     });
 
-    describe('inline editing — ranking and baseEntryFee (task 5.2)', () => {
-        const updateEventTemplateWithRankingAndFee = mockHalFormsTemplate({
+    describe('inline editing — baseEntryFee (task 5.2)', () => {
+        const updateEventTemplateWithFee = mockHalFormsTemplate({
             method: 'PUT',
             target: '/api/events/1',
             title: 'Upravit závod',
             properties: [
                 {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
                 {name: 'eventDate', prompt: 'Datum konání', type: 'date', required: true, value: '2025-04-15'},
-                {name: 'ranking', prompt: 'Žebříček', type: 'RankingRequest', value: undefined},
                 {name: 'baseEntryFee', prompt: 'Startovné', type: 'EntryFeeRequest', value: undefined},
             ],
         });
 
-        it('5.2.1 shows Žebříček row with input in edit mode when ranking field is in template', () => {
-            const data = mockEventDetailData({
-                _templates: {updateEvent: updateEventTemplateWithRankingAndFee},
-            });
-            renderPage(createMockPageData(data));
-
-            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
-
-            expect(screen.getByText('Žebříček')).toBeInTheDocument();
-        });
-
         it('5.2.2 shows Startovné row with input in edit mode when baseEntryFee field is in template', () => {
             const data = mockEventDetailData({
-                _templates: {updateEvent: updateEventTemplateWithRankingAndFee},
+                _templates: {updateEvent: updateEventTemplateWithFee},
             });
             renderPage(createMockPageData(data));
 
@@ -791,48 +779,16 @@ describe('EventDetailPage', () => {
             expect(screen.getByText('Startovné')).toBeInTheDocument();
         });
 
-        it('5.2.3 hides static ranking display in edit mode (replaced by input)', () => {
-            const data = mockEventDetailData({
-                ranking: {shortName: 'ČŽ', name: 'Český žebříček'},
-                _templates: {updateEvent: updateEventTemplateWithRankingAndFee},
-            });
-            renderPage(createMockPageData(data));
-
-            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
-
-            expect(screen.queryByText('Český žebříček')).not.toBeInTheDocument();
-        });
-
         it('5.2.4 hides static baseEntryFee display in edit mode (replaced by input)', () => {
             const data = mockEventDetailData({
                 baseEntryFee: {amount: 650, currency: 'CZK'},
-                _templates: {updateEvent: updateEventTemplateWithRankingAndFee},
+                _templates: {updateEvent: updateEventTemplateWithFee},
             });
             renderPage(createMockPageData(data));
 
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
             expect(screen.queryByText('650 CZK')).not.toBeInTheDocument();
-        });
-
-        it('5.2.5 does not show Žebříček row in edit mode when ranking field is not in template', () => {
-            const templateWithoutRanking = mockHalFormsTemplate({
-                method: 'PUT',
-                target: '/api/events/1',
-                title: 'Upravit závod',
-                properties: [
-                    {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
-                    {name: 'eventDate', prompt: 'Datum konání', type: 'date', required: true, value: '2025-04-15'},
-                ],
-            });
-            const data = mockEventDetailData({
-                _templates: {updateEvent: templateWithoutRanking},
-            });
-            renderPage(createMockPageData(data));
-
-            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
-
-            expect(screen.queryByText('Žebříček')).not.toBeInTheDocument();
         });
 
         it('5.2.6 does not show Startovné row in edit mode when baseEntryFee field is not in template', () => {
@@ -853,6 +809,25 @@ describe('EventDetailPage', () => {
             fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
 
             expect(screen.queryByText('Startovné')).not.toBeInTheDocument();
+        });
+
+        it('selects the stored ranking by its short name in the ranking choice', () => {
+            const data = mockEventDetailData({
+                ranking: {shortName: 'ŽB', name: 'Žebříček B'},
+                _templates: {
+                    updateEvent: mockHalFormsTemplate({
+                        method: 'PUT',
+                        target: '/api/events/1',
+                        title: 'Upravit závod',
+                        properties: [{name: 'ranking', type: 'text', options: {inline: ['ŽA', 'ŽB']}}],
+                    }),
+                },
+            });
+            renderPage(createMockPageData(data));
+
+            fireEvent.click(screen.getByRole('button', {name: /upravit/i}));
+
+            expect(screen.getByRole('combobox', {name: 'Žebříček'})).toHaveValue('ŽB');
         });
     });
 

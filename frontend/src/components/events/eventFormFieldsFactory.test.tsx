@@ -59,29 +59,18 @@ describe('eventFormFieldsFactory', () => {
 
     describe('categories field', () => {
         it('renders CategoryPresetPickerButton alongside categories field', () => {
-            const result = eventFormFieldsFactory('text', createConf('categories'));
-            render(<div>{result}</div>);
+            render(
+                <Formik initialValues={{categories: []}} onSubmit={vi.fn()}>
+                    <Form>{eventFormFieldsFactory('CategoryRequest', createConf('categories', 'CategoryRequest'))}</Form>
+                </Formik>
+            );
             expect(screen.getByTestId('category-preset-picker')).toBeInTheDocument();
         });
     });
 
-    describe('categories collection field (full integration, real HalFormsCollectionField)', () => {
-        // Regression coverage for a bug where eventFormFieldsFactory intercepted the
-        // *array* "categories" property itself (fieldType is the element type
-        // "CategoryRequest", not "array") and rendered a single CategoryRowField
-        // directly instead of letting HalFormsCollectionField iterate the array.
-        // That collapsed the field to one row with no add/remove, corrupted the
-        // submitted shape (an object instead of an array), and dropped existing
-        // categories on edit. Only testing CategoryRowField in isolation (as the
-        // earlier tests in this file do) could not catch this — the bug lived
-        // entirely in how the two are wired together.
-        //
-        // conf here mirrors the real live HAL-FORMS template returned by the backend
-        // for the `categories` property: {"multi": true, "name": "categories", "type": "CategoryRequest"}
-        // Row recursion goes through halFormsFieldsFactory's 3rd `customFactory` param
-        // (see HalFormsFieldFactory.tsx D1-D3): eventFormFieldsFactory is a plain
-        // HalFormFieldFactory that composes its row logic via expandHalFormsFieldFactory,
-        // so calling it directly at the top level exercises the real production wiring.
+    describe('categories table (full integration)', () => {
+        // The factory gets the *array* "categories" property (fieldType is the element type "CategoryRequest"),
+        // so one row per item and the array shape of the submitted value must be preserved.
         const categoriesConf = (): HalFormsInputProps => ({
             prop: {name: 'categories', type: 'CategoryRequest', multi: true, prompt: 'Kategorie'},
             errorText: undefined,
@@ -175,39 +164,31 @@ describe('eventFormFieldsFactory', () => {
         });
     });
 
-    describe('category row (CategoryRequest field type)', () => {
-        const renderCategoryRow = (initialValue: Record<string, unknown>) => {
-            const conf = createConf('categories.0', 'CategoryRequest');
-            return render(
-                <Formik initialValues={{'categories': [initialValue]}} onSubmit={vi.fn()}>
+    describe('base entry fee', () => {
+        const renderFee = (initial: unknown) => {
+            const onSubmit = vi.fn();
+            render(
+                <Formik initialValues={{baseEntryFee: initial}} onSubmit={onSubmit}>
                     <Form>
-                        {eventFormFieldsFactory('CategoryRequest', {...conf, prop: {...conf.prop, name: 'categories.0'}})}
+                        {eventFormFieldsFactory('EntryFeeRequest', createConf('baseEntryFee', 'EntryFeeRequest'))}
+                        <button type="submit">ok</button>
                     </Form>
                 </Formik>
             );
+            return onSubmit;
         };
 
-        it('renders name and fee inputs for a category row', () => {
-            renderCategoryRow({id: 'cat-1', name: 'H21', fee: null});
-            expect(screen.getByDisplayValue('H21')).toBeInTheDocument();
-        });
+        it('keeps the currency of an existing fee, also after the amount was cleared', async () => {
+            const user = userEvent.setup();
+            const onSubmit = renderFee({amount: 20, currency: 'EUR'});
+            const amount = screen.getByRole('spinbutton');
 
-        it('does not render a visible input for the category id', () => {
-            const {container} = renderCategoryRow({id: 'cat-1', name: 'H21', fee: null});
-            // id is not rendered as a visible input — it is carried in Formik state only,
-            // and must round-trip unchanged on submit so the backend updates in place
-            expect(container.querySelector('input[name="categories.0.id"]')).not.toBeInTheDocument();
-        });
+            await user.clear(amount);
+            await user.type(amount, '30');
+            await user.click(screen.getByRole('button', {name: 'ok'}));
 
-        it('renders a category row without id for a newly added category', () => {
-            const {container} = renderCategoryRow({name: ''});
-            expect(container.querySelector('input[name="categories.0.name"]')).toBeInTheDocument();
-            expect(container.querySelector('input[name="categories.0.id"]')).not.toBeInTheDocument();
-        });
-
-        it('renders fee amount input when category has a fee', () => {
-            renderCategoryRow({id: 'cat-1', name: 'H21', fee: {amount: 200, currency: 'CZK'}});
-            expect(screen.getByDisplayValue('200')).toBeInTheDocument();
+            expect(onSubmit.mock.calls[0][0]).toEqual({baseEntryFee: {amount: '30', currency: 'EUR'}});
+            expect(screen.getByText('EUR')).toBeInTheDocument();
         });
     });
 

@@ -24,7 +24,7 @@ import {halResource} from '../../api/halResource.ts';
 import {toRoutePath} from '../../api/apiPath';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
-import {labels, getEnumLabel} from '../../localization';
+import {labels, getEnumLabel, getFieldLabel} from '../../localization';
 import {EventAccommodationCapacityFields} from '../../components/events/EventAccommodationCapacityFields.tsx';
 import {EventBusCapacityFields} from '../../components/events/EventBusCapacityFields.tsx';
 import {EventSiPolicyFields} from '../../components/events/EventSiPolicyFields.tsx';
@@ -256,6 +256,9 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
             isEditing && enrichedFieldNames.has(name) && helpers
                 ? helpers.renderInput(name)
                 : null;
+        const detailRow = (name: string) => (
+            <DetailRow label={getFieldLabel(name)}>{helpers?.renderInput(name)}</DetailRow>
+        );
 
         return (
             <div className="flex flex-col gap-8">
@@ -378,7 +381,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 )}
                                 {isEditing && helpers && (
                                     <EventBusCapacityFields
-                                        renderInput={helpers.renderInput}
+                                        renderRow={detailRow}
                                         hasField={(name) => enrichedFieldNames.has(name)}
                                     />
                                 )}
@@ -389,13 +392,13 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 )}
                                 {isEditing && helpers && (
                                     <EventAccommodationCapacityFields
-                                        renderInput={helpers.renderInput}
+                                        renderRow={detailRow}
                                         hasField={(name) => enrichedFieldNames.has(name)}
                                     />
                                 )}
                                 {isEditing && helpers && (
                                     <EventSiPolicyFields
-                                        renderInput={helpers.renderInput}
+                                        renderRow={detailRow}
                                         hasField={(name) => enrichedFieldNames.has(name)}
                                     />
                                 )}
@@ -595,12 +598,14 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     );
 
     if (isEditing && enrichedTemplate) {
+        // The ranking choice takes the short name, the resource carries the whole ranking.
+        const formData = {...resourceData, ranking: resourceData.ranking?.shortName};
         return (
             <>
                 <HalFormDisplay
                     template={enrichedTemplate}
                     templateName="updateEvent"
-                    resourceData={resourceData as Record<string, unknown>}
+                    resourceData={formData as Record<string, unknown>}
                     onClose={cancelEditing}
                     postprocessPayload={postprocessPayload}
                     successMessage={labels.ui.savedSuccessfully}

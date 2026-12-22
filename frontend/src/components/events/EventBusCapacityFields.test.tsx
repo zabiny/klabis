@@ -1,15 +1,16 @@
 import '@testing-library/jest-dom';
 import {render, screen} from '@testing-library/react';
 import {Formik} from 'formik';
+import {getFieldLabel} from '../../localization';
 import {EventBusCapacityFields} from './EventBusCapacityFields';
 
-const renderInput = (name: string) => <input data-testid={`input-${name}`}/>;
+const renderRow = (name: string) => <div>{getFieldLabel(name)}<input data-testid={`input-${name}`}/></div>;
 
 const renderFields = (transportMode: string | undefined, hasField: (name: string) => boolean = () => true) =>
     render(
         <Formik initialValues={{transportMode}} onSubmit={() => undefined}>
             <dl>
-                <EventBusCapacityFields renderInput={renderInput} hasField={hasField}/>
+                <EventBusCapacityFields renderRow={renderRow} hasField={hasField}/>
             </dl>
         </Formik>
     );

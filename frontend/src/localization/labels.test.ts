@@ -110,7 +110,7 @@ describe('labels', () => {
     });
 
     it('has section labels', () => {
-        expect(labels.sections.eventCoordination).toBe('VEDENÍ AKCE');
+        expect(labels.sections.eventTransportAndAccommodation).toBe('Doprava a ubytování');
     });
 });
 

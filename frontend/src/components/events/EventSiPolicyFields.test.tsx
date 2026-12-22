@@ -1,15 +1,16 @@
 import '@testing-library/jest-dom';
 import {render, screen} from '@testing-library/react';
 import {Formik} from 'formik';
+import {getFieldLabel} from '../../localization';
 import {EventSiPolicyFields} from './EventSiPolicyFields';
 
-const renderInput = (name: string) => <input data-testid={`input-${name}`}/>;
+const renderRow = (name: string) => <div>{getFieldLabel(name)}<input data-testid={`input-${name}`}/></div>;
 
 const renderFields = (siUsage: string | undefined, hasField: (name: string) => boolean = () => true) =>
     render(
         <Formik initialValues={{siUsage}} onSubmit={() => undefined}>
             <dl>
-                <EventSiPolicyFields renderInput={renderInput} hasField={hasField}/>
+                <EventSiPolicyFields renderRow={renderRow} hasField={hasField}/>
             </dl>
         </Formik>
     );
