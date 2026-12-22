@@ -9,6 +9,7 @@ import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate';
 import {NotificationDevices} from './NotificationDevices';
 import {NotificationPreferencesTable} from './NotificationPreferencesTable';
+import {formatPersonName} from '../../components/members/formatPersonName.ts';
 
 type TabId = 'notifications';
 
@@ -24,7 +25,7 @@ const NotificationSettingsTab = ({settings}: {settings: GetNotificationSettingsR
         {(settings.minors ?? []).map(minor => (
             <NotificationPreferencesTable
                 key={minor.memberId}
-                heading={`${minor.firstName} ${minor.lastName}`}
+                heading={formatPersonName(minor)}
                 preferences={minor.preferences ?? []}
                 updateTarget={halResource(minor).template('updateNotificationPreferences')?.href}
             />

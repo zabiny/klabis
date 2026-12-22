@@ -1,7 +1,6 @@
 import {type ReactElement} from "react";
-import {HalSubresourceProvider} from "../../contexts/HalRouteContext.tsx";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
-import {MemberNameWithRegNumber} from "../../components/members/MemberNameWithRegNumber.tsx";
+import {MemberDisplay} from "../../components/members/MemberDisplay.tsx";
 
 export const AccountOwnerHeader = (): ReactElement | null => {
     const {resourceData} = useHalPageData();
@@ -13,9 +12,7 @@ export const AccountOwnerHeader = (): ReactElement | null => {
 
     return (
         <div data-testid="account-owner-header">
-            <HalSubresourceProvider subresourceLinkName="accountOwner">
-                <MemberNameWithRegNumber />
-            </HalSubresourceProvider>
+            <MemberDisplay link={accountOwnerLink} variant="fullNameWithRegNumber" />
         </div>
     );
 };
