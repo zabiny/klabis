@@ -509,6 +509,18 @@ describe('useTemplateDialog', () => {
             await user.click(screen.getByText('open'));
             expect(await screen.findByTestId('custom-field')).toBeInTheDocument();
         });
+
+        it('per-open fieldsFactory override wins over the option', async () => {
+            const user = userEvent.setup();
+            renderHarness({
+                action: actionFor({publishEvent: template()}, 'publishEvent'),
+                options: {fieldsFactory: () => <span data-testid="option-field">option</span>},
+                overrides: {fieldsFactory: () => <span data-testid="override-field">override</span>},
+            });
+            await user.click(screen.getByText('open'));
+            expect(await screen.findByTestId('override-field')).toBeInTheDocument();
+            expect(screen.queryByTestId('option-field')).not.toBeInTheDocument();
+        });
     });
 
     describe('portal', () => {

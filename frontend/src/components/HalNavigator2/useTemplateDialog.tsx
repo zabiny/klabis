@@ -24,7 +24,7 @@ export interface TemplateDialogOptions {
 
 export type TemplateDialogOverrides = Pick<
     TemplateDialogOptions,
-    'title' | 'note' | 'onSubmitSuccess' | 'successMessage' | 'navigateOnSuccess' | 'initialData'
+    'title' | 'note' | 'onSubmitSuccess' | 'successMessage' | 'navigateOnSuccess' | 'initialData' | 'fieldsFactory'
 > & {
     /** Renders a variant of the action's template (e.g. a client-injected property) without touching the resource. */
     template?: HalFormsTemplate;
