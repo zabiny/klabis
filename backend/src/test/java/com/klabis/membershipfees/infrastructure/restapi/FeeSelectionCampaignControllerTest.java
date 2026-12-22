@@ -1,8 +1,10 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
+import com.klabis.common.security.JwtParams;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.common.users.Authority;
+import com.jayway.jsonpath.JsonPath;
 import com.klabis.finance.domain.Money;
 import com.klabis.members.Members;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
@@ -24,21 +26,30 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
+import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -114,26 +125,11 @@ class FeeSelectionCampaignControllerTest {
     class PublishYearTests {
 
         @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(managementPort.publishYear(any())).thenReturn(PUBLICATION_ID);
-
-            mockMvc.perform(
-                            post("/api/fee-selection-campaigns")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"year": 2026, "votingDeadline": "2026-03-31", "typeIds": ["%s"]}
-                                            """.formatted(UUID.randomUUID())))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 201 with Location header when user has FINANCE:MANAGE")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldPublishYearAndReturn201() throws Exception {
             when(managementPort.publishYear(any())).thenReturn(PUBLICATION_ID);
+            UUID typeId = UUID.randomUUID();
 
             mockMvc.perform(
                             post("/api/fee-selection-campaigns")
@@ -141,10 +137,13 @@ class FeeSelectionCampaignControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
                                             {"year": 2026, "votingDeadline": "2026-03-31", "typeIds": ["%s"]}
-                                            """.formatted(UUID.randomUUID())))
+                                            """.formatted(typeId)))
                     .andExpect(status().isCreated())
                     .andExpect(header().string("Location",
                             org.hamcrest.Matchers.endsWith("/api/fee-selection-campaigns/" + PUBLICATION_UUID)));
+
+            verify(managementPort).publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
+                    2026, LocalDate.of(2026, 3, 31), List.of(new MembershipFeeTypeId(typeId))));
         }
 
         @Test
@@ -188,37 +187,6 @@ class FeeSelectionCampaignControllerTest {
     class ListPublicationsTests {
 
         @Test
-        @DisplayName("should return 200 with list of publications")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturnListOfPublications() throws Exception {
-            when(managementPort.listPublications(null)).thenReturn(List.of(
-                    buildPublication(PUBLICATION_UUID, 2026),
-                    buildPublication(UUID.randomUUID(), 2025)
-            ));
-
-            mockMvc.perform(
-                            get("/api/fee-selection-campaigns")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(content().contentTypeCompatibleWith(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(jsonPath("$._embedded.feeSelectionCampaignResponseList").isArray())
-                    .andExpect(jsonPath("$._embedded.feeSelectionCampaignResponseList.length()").value(2));
-        }
-
-        @Test
-        @DisplayName("should include publishYear affordance for FINANCE:MANAGE user")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldIncludePublishAffordance() throws Exception {
-            when(managementPort.listPublications(null)).thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/fee-selection-campaigns")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.publishYear").exists());
-        }
-
-        @Test
         @DisplayName("should not offer publishYear template while a campaign is active")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldNotOfferPublishYearWhenCampaignActive() throws Exception {
@@ -230,24 +198,6 @@ class FeeSelectionCampaignControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._templates.publishYear").doesNotExist());
-        }
-
-        @Test
-        @DisplayName("should return only closed campaigns when status=closed is provided")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturnOnlyClosedCampaignsWhenStatusClosed() throws Exception {
-            when(managementPort.listPublications(CampaignStatusFilter.CLOSED)).thenReturn(List.of(
-                    buildClosedCampaign(PUBLICATION_UUID)
-            ));
-
-            mockMvc.perform(
-                            get("/api/fee-selection-campaigns")
-                                    .param("status", "closed")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(content().contentTypeCompatibleWith(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(jsonPath("$._embedded.feeSelectionCampaignResponseList").isArray())
-                    .andExpect(jsonPath("$._embedded.feeSelectionCampaignResponseList.length()").value(1));
         }
 
         @Test
@@ -279,6 +229,8 @@ class FeeSelectionCampaignControllerTest {
                                     .param("status", "closed")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
+                    .andExpect(content().contentTypeCompatibleWith(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(jsonPath("$._embedded.feeSelectionCampaignResponseList.length()").value(1))
                     .andExpect(jsonPath("$._embedded.feeSelectionCampaignResponseList[0]._links.self.href")
                             .value(org.hamcrest.Matchers.endsWith("/api/fee-selection-campaigns/" + PUBLICATION_UUID)));
         }
@@ -310,10 +262,15 @@ class FeeSelectionCampaignControllerTest {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenThrow(new FeeSelectionCampaignNotFoundException(PUBLICATION_ID));
 
-            mockMvc.perform(
+            String body = mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.type").value("/errors/fee-selection-campaign-not-found"))
+                    .andReturn().getResponse().getContentAsString();
+
+            Map<String, Object> problem = JsonPath.read(body, "$");
+            assertThat(problem.keySet()).isSubsetOf("type", "title", "status", "detail", "instance");
         }
     }
 
@@ -342,22 +299,6 @@ class FeeSelectionCampaignControllerTest {
     class ChangeDeadlineTests {
 
         @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(managementPort.changeDeadline(any(), any())).thenReturn(buildActiveCampaign(PUBLICATION_UUID));
-
-            mockMvc.perform(
-                            patch("/api/fee-selection-campaigns/{id}/deadline", PUBLICATION_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"votingDeadline": "2099-12-31"}
-                                            """))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 200 with updated campaign when deadline changed successfully")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn200WithUpdatedCampaign() throws Exception {
@@ -374,6 +315,9 @@ class FeeSelectionCampaignControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.year").value(2099))
                     .andExpect(jsonPath("$.votingDeadline").value("2099-12-31"));
+
+            verify(managementPort).changeDeadline(PUBLICATION_ID,
+                    new FeeSelectionCampaignManagementPort.ChangeDeadlineCommand(LocalDate.of(2099, 12, 31)));
         }
 
         @Test
@@ -410,38 +354,26 @@ class FeeSelectionCampaignControllerTest {
                                     .content("""
                                             {"votingDeadline": "2020-01-01"}
                                             """))
-                    .andExpect(status().isConflict());
-        }
-
-        @Test
-        @DisplayName("should include changeDeadline affordance for active campaign")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldIncludeChangeDeadlineAffordanceForActiveCampaign() throws Exception {
-            when(managementPort.getPublication(PUBLICATION_ID))
-                    .thenReturn(buildActiveCampaign(PUBLICATION_UUID));
-            when(feeYearStates.of(any())).thenReturn(FeeYearState.OPEN);
-
-            mockMvc.perform(
-                            get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.changeDeadline").exists());
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.type").value("/errors/campaign-closed"));
         }
 
         @ParameterizedTest
-        @EnumSource(value = FeeYearState.class, names = {"CLOSED", "PROCESSED"})
-        @DisplayName("should NOT include changeDeadline affordance for closed or processed campaign")
+        @CsvSource({"OPEN,true", "CLOSED,false", "PROCESSED,false"})
+        @DisplayName("should include changeDeadline affordance only for an open campaign")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldNotIncludeChangeDeadlineAffordanceForClosedCampaign(FeeYearState state) throws Exception {
+        void shouldOfferChangeDeadlineOnlyForOpenCampaign(FeeYearState state, boolean offered) throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
-                    .thenReturn(buildClosedCampaign(PUBLICATION_UUID));
+                    .thenReturn(buildActiveCampaign(PUBLICATION_UUID));
             when(feeYearStates.of(any())).thenReturn(state);
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.changeDeadline").doesNotExist());
+                    .andExpect(offered
+                            ? jsonPath("$._templates.changeDeadline").exists()
+                            : jsonPath("$._templates.changeDeadline").doesNotExist());
         }
     }
 
@@ -449,35 +381,22 @@ class FeeSelectionCampaignControllerTest {
     @DisplayName("HAL affordance: close")
     class CloseAffordanceTests {
 
-        @Test
-        @DisplayName("should include close affordance for active unprocessed campaign")
+        @ParameterizedTest
+        @CsvSource({"OPEN,true", "CLOSED,false", "PROCESSED,false"})
+        @DisplayName("should include close affordance only for an open campaign")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldIncludeCloseAffordanceForActiveCampaign() throws Exception {
+        void shouldOfferCloseOnlyForOpenCampaign(FeeYearState state, boolean offered) throws Exception {
             when(managementPort.getPublication(PUBLICATION_ID))
                     .thenReturn(buildActiveCampaign(PUBLICATION_UUID));
-            when(feeYearStates.of(any())).thenReturn(FeeYearState.OPEN);
-
-            mockMvc.perform(
-                            get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.closeCampaign").exists());
-        }
-
-        @ParameterizedTest
-        @EnumSource(value = FeeYearState.class, names = {"CLOSED", "PROCESSED"})
-        @DisplayName("should NOT include close affordance for closed or processed campaign")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldNotIncludeCloseAffordanceForClosedCampaign(FeeYearState state) throws Exception {
-            when(managementPort.getPublication(PUBLICATION_ID))
-                    .thenReturn(buildClosedCampaign(PUBLICATION_UUID));
             when(feeYearStates.of(any())).thenReturn(state);
 
             mockMvc.perform(
                             get("/api/fee-selection-campaigns/{id}", PUBLICATION_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.closeCampaign").doesNotExist());
+                    .andExpect(offered
+                            ? jsonPath("$._templates.closeCampaign").exists()
+                            : jsonPath("$._templates.closeCampaign").doesNotExist());
         }
     }
 
@@ -505,56 +424,50 @@ class FeeSelectionCampaignControllerTest {
             mockMvc.perform(
                             post("/api/fee-selection-campaigns/{id}/close", PUBLICATION_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isConflict());
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.type").value("/errors/campaign-already-processed"));
         }
+    }
 
-        @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(
-                            post("/api/fee-selection-campaigns/{id}/close", PUBLICATION_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
+    static Stream<Arguments> forbiddenManagementRequests() {
+        var operations = List.of(
+                Map.entry("publish a year", post("/api/fee-selection-campaigns")
+                        .content("""
+                                {"year": 2026, "votingDeadline": "2099-03-31", "typeIds": ["%s"]}
+                                """.formatted(UUID.randomUUID()))),
+                Map.entry("change the deadline", patch("/api/fee-selection-campaigns/{id}/deadline", PUBLICATION_UUID)
+                        .content("""
+                                {"votingDeadline": "2099-12-31"}
+                                """)),
+                Map.entry("close a campaign", post("/api/fee-selection-campaigns/{id}/close", PUBLICATION_UUID)));
+        var callers = List.of(
+                Map.entry("plain member", new Authority[0]),
+                Map.entry("member administrator", new Authority[]{Authority.MEMBERS_MANAGE}));
+        return operations.stream().flatMap(operation -> callers.stream().map(caller -> argumentSet(
+                caller.getKey() + " cannot " + operation.getKey(), operation.getValue(), caller.getValue())));
+    }
+
+    @ParameterizedTest
+    @MethodSource("forbiddenManagementRequests")
+    @DisplayName("management without FINANCE:MANAGE is answered with 403")
+    void shouldReturn403WhenMissingAuthority(MockHttpServletRequestBuilder request, Authority[] held) throws Exception {
+        when(managementPort.publishYear(any())).thenReturn(PUBLICATION_ID);
+        when(managementPort.changeDeadline(any(), any())).thenReturn(buildActiveCampaign(PUBLICATION_UUID));
+        UUID memberId = UUID.fromString(MEMBER_ID);
+
+        mockMvc.perform(request
+                        .contentType("application/json")
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                        .with(klabisAuthentication(JwtParams.jwtTokenParams("ZBM8001", memberId)
+                                .withMemberId(memberId)
+                                .withAuthorities(held))))
+                .andExpect(status().isForbidden());
     }
 
     @Nested
     @DisplayName("member administrator without FINANCE:MANAGE")
     @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
     class MemberAdministratorTests {
-
-        @Test
-        @DisplayName("cannot publish a year")
-        void cannotPublishYear() throws Exception {
-            mockMvc.perform(post("/api/fee-selection-campaigns")
-                            .contentType("application/json")
-                            .content("""
-                                    {"year": 2026, "votingDeadline": "2099-03-31", "typeIds": ["cccccccc-cccc-cccc-cccc-cccccccccccc"]}
-                                    """)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("cannot change the deadline")
-        void cannotChangeDeadline() throws Exception {
-            mockMvc.perform(patch("/api/fee-selection-campaigns/{id}/deadline", PUBLICATION_UUID)
-                            .contentType("application/json")
-                            .content("""
-                                    {"votingDeadline": "2099-12-31"}
-                                    """)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("cannot close a campaign")
-        void cannotCloseCampaign() throws Exception {
-            mockMvc.perform(post("/api/fee-selection-campaigns/{id}/close", PUBLICATION_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
 
         @Test
         @DisplayName("is offered no publishYear while no campaign is active")

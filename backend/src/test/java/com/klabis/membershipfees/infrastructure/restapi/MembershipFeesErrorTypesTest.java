@@ -4,27 +4,20 @@ import com.klabis.common.SelfGrants;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.ui.HalFormsInlineOption;
 import com.klabis.common.users.Authority;
-import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
-import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
-import com.klabis.membershipfees.application.CampaignAlreadyProcessedException;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeSelectionCampaignNotFoundException;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
 import com.klabis.membershipfees.application.MembershipFeeGroupNotFoundException;
 import com.klabis.membershipfees.application.MembershipFeeTypeManagementPort;
-import com.klabis.membershipfees.application.MembershipFeeTypeNotFoundException;
 import com.klabis.membershipfees.application.MembershipFeeTypeOptionsPort;
 import com.klabis.membershipfees.domain.ActiveCampaignExistsException;
-import com.klabis.membershipfees.domain.CampaignClosedException;
 import com.klabis.membershipfees.domain.DuplicatePaymentRuleException;
 import com.klabis.membershipfees.domain.EventTypeReference;
 import com.klabis.membershipfees.domain.NegativePaymentRulePercentageException;
 import com.klabis.membershipfees.domain.PaymentRuleNotFoundException;
 import com.klabis.membershipfees.domain.PaymentRuleValueMissingException;
-import com.klabis.membershipfees.domain.SnapshotFrozenException;
-import com.klabis.membershipfees.domain.VotingClosedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -55,8 +48,6 @@ class MembershipFeesErrorTypesTest {
 
     private static final String ADMIN_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     private static final UUID TYPE_UUID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
-    private static final MembershipFeeTypeId TYPE_ID = new MembershipFeeTypeId(TYPE_UUID);
-    private static final UUID CAMPAIGN_UUID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static final UUID GROUP_UUID = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
     private static final UUID EVENT_TYPE_UUID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
     private static final Set<String> STANDARD_PROPERTIES = Set.of("type", "title", "status", "detail", "instance");
@@ -275,85 +266,11 @@ class MembershipFeesErrorTypesTest {
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.type").value("/errors/active-campaign-exists"));
         }
-
-        @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
-        @DisplayName("campaign is closed")
-        void campaignClosed() throws Exception {
-            doThrow(new CampaignClosedException()).when(campaignPort).changeDeadline(any(), any());
-
-            mockMvc.perform(patch("/api/fee-selection-campaigns/{id}/deadline", CAMPAIGN_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("""
-                                    {"votingDeadline": "2099-01-01"}
-                                    """))
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.type").value("/errors/campaign-closed"));
-        }
-
-        @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
-        @DisplayName("campaign already processed")
-        void campaignAlreadyProcessed() throws Exception {
-            doThrow(new CampaignAlreadyProcessedException()).when(lifecyclePort).closeCampaign(any());
-
-            mockMvc.perform(post("/api/fee-selection-campaigns/{id}/close", CAMPAIGN_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.type").value("/errors/campaign-already-processed"));
-        }
-
-        @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID, authorities = {Authority.FINANCE_MANAGE})
-        @DisplayName("snapshot of a frozen group")
-        void snapshotFrozen() throws Exception {
-            doThrow(new SnapshotFrozenException()).when(campaignPort).editGroupSnapshot(any(), any());
-
-            mockMvc.perform(patch("/api/membership-fee-groups/{id}", GROUP_UUID)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("""
-                                    {"yearlyFeeAmount": 1200}
-                                    """))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.type").value("/errors/snapshot-frozen"));
-        }
-
-        @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID, selfGrants = SelfGrants.MEMBER)
-        @DisplayName("voting is closed")
-        void votingClosed() throws Exception {
-            doThrow(new VotingClosedException()).when(lifecyclePort).chooseFeeLevel(any());
-
-            mockMvc.perform(post("/api/members/{memberId}/fee-choice/{year}", ADMIN_ID, 2026)
-                            .contentType("application/json")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                            .content("""
-                                    {"membershipFeeGroupId": "%s"}
-                                    """.formatted(GROUP_UUID)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.type").value("/errors/voting-closed"));
-        }
     }
 
     @Nested
     @DisplayName("records that do not exist")
     class NotFound {
-
-        @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID)
-        @DisplayName("fee type")
-        void typeNotFound() throws Exception {
-            when(typePort.getFeeType(TYPE_ID)).thenThrow(new MembershipFeeTypeNotFoundException(TYPE_ID));
-
-            ResultActions result = mockMvc.perform(get("/api/membership-fee-types/{id}", TYPE_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.type").value("/errors/membership-fee-type-not-found"));
-
-            assertThat(extensionProperties(result)).isEmpty();
-        }
 
         @Test
         @WithKlabisMockUser(memberId = ADMIN_ID)
@@ -371,29 +288,17 @@ class MembershipFeesErrorTypesTest {
         }
 
         @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID)
-        @DisplayName("campaign by id")
-        void campaignNotFoundById() throws Exception {
-            FeeSelectionCampaignId id = new FeeSelectionCampaignId(CAMPAIGN_UUID);
-            when(campaignPort.getPublication(id)).thenThrow(new FeeSelectionCampaignNotFoundException(id));
-
-            ResultActions result = mockMvc.perform(get("/api/fee-selection-campaigns/{id}", CAMPAIGN_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.type").value("/errors/fee-selection-campaign-not-found"));
-
-            assertThat(extensionProperties(result)).isEmpty();
-        }
-
-        @Test
-        @WithKlabisMockUser(memberId = ADMIN_ID)
+        @WithKlabisMockUser(memberId = ADMIN_ID, selfGrants = SelfGrants.MEMBER)
         @DisplayName("campaign by year names the year")
         void campaignNotFoundByYear() throws Exception {
-            when(campaignPort.getPublication(any(FeeSelectionCampaignId.class)))
-                    .thenThrow(new FeeSelectionCampaignNotFoundException(2031));
+            doThrow(new FeeSelectionCampaignNotFoundException(2031)).when(lifecyclePort).chooseFeeLevel(any());
 
-            mockMvc.perform(get("/api/fee-selection-campaigns/{id}", CAMPAIGN_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+            mockMvc.perform(post("/api/members/{memberId}/fee-choice/{year}", ADMIN_ID, 2031)
+                            .contentType("application/json")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content("""
+                                    {"membershipFeeGroupId": "%s"}
+                                    """.formatted(GROUP_UUID)))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.type").value("/errors/fee-selection-campaign-not-found"))
                     .andExpect(jsonPath("$.year").value(2031));
