@@ -123,8 +123,9 @@ Wherever the application relies on today's date or the current time — deadline
 #### Scenario: Default year follows the application time
 
 - **GIVEN** the application time was moved into the next year
-- **WHEN** a member opens the event list or the attendance overview
+- **WHEN** a member opens the attendance overview
 - **THEN** the year preselected in the filter is the application's current year
+- **AND** the year selector of the event list offers years around the application's current year, with no year preselected
 
 #### Scenario: Users stay signed in after a shift
 

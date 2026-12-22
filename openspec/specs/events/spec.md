@@ -1048,25 +1048,33 @@ The ORIS import SHALL look up an event type from the catalog using a case-insens
 - **WHEN** the manager imports the event
 - **THEN** the imported event has type "Trénink" assigned
 
-### Requirement: Filter Events by Year
+### Requirement: Events Can Be Filtered By Year
 
-The events list filter bar SHALL include a year selector that allows the user to restrict the list to a single calendar year. The selector exposes the past ten years and the next two years relative to the current year, plus an explicit "no year" option. The default value of the year selector is the **current year**.
+The events list filter bar SHALL include a year selector that restricts the list to a single calendar year. It offers the past ten years, the current year, the next two years and an explicit "no year" option. The selector is **not set by default** (it shows "no year") and the list is then not restricted by year.
 
-The year selector and the time-window selector (Budoucí / Proběhlé / Vše) SHALL combine with AND semantics. When both are set, the list shows only events whose date falls within the selected year AND matches the selected time window. Selecting or changing one selector SHALL NOT modify the other.
+#### Scenario: Year selector is not set by default
 
-The availability of the time-window options SHALL depend on the selected year:
-
-- When **"no year"** or the **current year** is selected, all three time-window options (Budoucí, Proběhlé, Vše) are available.
-- When a **year other than the current year** is selected, only "Vše" is available; "Budoucí" and "Proběhlé" SHALL be disabled in the UI. If the time-window selector was previously set to "Budoucí" or "Proběhlé", it SHALL be coerced to "Vše" at the moment the non-current year is selected.
-
-When a non-current year is later replaced by "no year" or the current year, the disabled time-window options become available again. The coerced "Vše" value remains in effect until the user changes it; the previous time-window value is not restored.
-
-#### Scenario: Default year selector value is the current year
-
-- **GIVEN** the current year is 2026
 - **WHEN** a user opens the events list page without any explicit filter
-- **THEN** the year selector shows "2026" as the active value
-- **AND** the list shows only events whose date is in 2026 combined with the default time-window selector value
+- **THEN** the year selector shows "no year"
+- **AND** the list is not restricted by year and uses only the default time-window selector value
+
+#### Scenario: User clears the year filter
+
+- **GIVEN** the year filter is set to "2024" and the time-window selector is "Vše" (disabled options "Budoucí" and "Proběhlé")
+- **WHEN** the user changes the year selector to "no year"
+- **THEN** the year-based date constraint is removed
+- **AND** all three time-window options become enabled
+- **AND** the time-window selector remains set to "Vše"
+
+#### Scenario: Year filter persists in the URL
+
+- **WHEN** the user has selected a year and a time window and reloads the page
+- **THEN** the same year and time window remain in effect
+- **AND** the list shows only events matching both filters
+
+### Requirement: Year And Time Window Filters Combine
+
+The year selector and the time-window selector (Budoucí / Proběhlé / Vše) SHALL combine with AND semantics and SHALL NOT modify each other, except that for a year other than the current one only "Vše" is available; a previously selected "Budoucí" or "Proběhlé" is then changed to "Vše" and stays so when the year changes back.
 
 #### Scenario: User filters by current year and "Budoucí"
 
@@ -1105,26 +1113,12 @@ When a non-current year is later replaced by "no year" or the current year, the 
 - **THEN** the year selector remains set to "2026"
 - **AND** the list shows only events whose date is in 2026 AND is today or later
 
-#### Scenario: User clears the year filter
-
-- **GIVEN** the year filter is set to "2024" and the time-window selector is "Vše" (disabled options "Budoucí" and "Proběhlé")
-- **WHEN** the user changes the year selector to "no year"
-- **THEN** the year-based date constraint is removed
-- **AND** all three time-window options become enabled
-- **AND** the time-window selector remains set to "Vše"
-
 #### Scenario: User switches from past year back to current year
 
 - **GIVEN** the current year is 2026, the year selector is set to "2024", and the time-window selector is "Vše"
 - **WHEN** the user changes the year selector to "2026"
 - **THEN** the "Budoucí" and "Proběhlé" options become enabled
 - **AND** the time-window selector remains set to "Vše" until the user changes it
-
-#### Scenario: Year filter persists in the URL
-
-- **WHEN** the user has selected a year and a time window and reloads the page
-- **THEN** the same year and time window remain in effect
-- **AND** the list shows only events matching both filters
 
 ### Requirement: Event Coordinator Label Reads as "Vedoucí"
 
@@ -1811,25 +1805,25 @@ Importing an event from ORIS and synchronising an imported event SHALL neither a
 - **WHEN** a manager imports an event from ORIS
 - **THEN** the new event has no tags
 
-### Requirement: Filter Events by Tag
+### Requirement: Filter Events By Recommended Audience
 
-The events list filter bar SHALL include a filter "Štítek" offering every tag that can be attached to events, with at most one tag selected at a time. When a tag is selected, the list SHALL show only events with that tag. The filter combines with the other filters.
+The events list filter bar SHALL include a filter labelled "Doporučeno pro" offering every tag that can be attached to events (the same tags the event detail shows as "Štítky"), with at most one tag selected at a time. When a tag is selected, the list SHALL show only events with that tag. The filter combines with the other filters.
 
-#### Scenario: Member filters events by tag
+#### Scenario: Member filters events by recommended audience
 
 - **GIVEN** the events list contains 2 events tagged with "Dorost" and 5 events without that tag
-- **WHEN** a member selects "Dorost" in the "Štítek" filter
+- **WHEN** a member selects "Dorost" in the "Doporučeno pro" filter
 - **THEN** the list shows only the 2 events tagged with "Dorost"
 
 #### Scenario: Selecting another tag replaces the selection
 
-- **GIVEN** the member has selected "Dorost" in the "Štítek" filter
+- **GIVEN** the member has selected "Dorost" in the "Doporučeno pro" filter
 - **WHEN** the member selects "Žáci"
 - **THEN** the list shows only events tagged with "Žáci"
 
-#### Scenario: Member clears the tag filter
+#### Scenario: Member clears the recommended audience filter
 
-- **GIVEN** the member has selected a tag in the "Štítek" filter
+- **GIVEN** the member has selected a tag in the "Doporučeno pro" filter
 - **WHEN** the member clears the filter
 - **THEN** the list shows events regardless of their tags again
 
