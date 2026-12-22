@@ -28,9 +28,9 @@
 
 ## 5. groups — training-group listing
 
-- [ ] 5.1 Remove `TrainingGroupManagementPort.listTrainingGroups()` and its implementation; rewire `TimeTravelResetIntegrationTest` without changing what it asserts.
-- [ ] 5.2 Rename `TrainingGroupViewPort.listTrainingGroupsForViewer()` to `listTrainingGroups()` (port, service, controller, tests).
-- [ ] 5.3 Verify groups and time-travel tests.
+- [x] 5.1 Remove `TrainingGroupManagementPort.listTrainingGroups()` and its implementation; rewire `TimeTravelResetIntegrationTest` without changing what it asserts.
+- [x] 5.2 Rename `TrainingGroupViewPort.listTrainingGroupsForViewer()` to `listTrainingGroups()` (port, service, controller, tests).
+- [x] 5.3 Verify groups and time-travel tests.
 
 ## 6. finance — transaction queries
 

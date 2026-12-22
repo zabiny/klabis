@@ -52,7 +52,7 @@ class TrainingGroupViewService implements TrainingGroupViewPort {
 
     @Transactional(readOnly = true)
     @Override
-    public List<TrainingGroup> listTrainingGroupsForViewer() {
+    public List<TrainingGroup> listTrainingGroups() {
         List<TrainingGroup> all = trainingGroupRepository.findAll(TrainingGroupFilter.all());
         if (authorizationEvaluator.has(Authority.GROUPS_TRAINING)) {
             return all;
