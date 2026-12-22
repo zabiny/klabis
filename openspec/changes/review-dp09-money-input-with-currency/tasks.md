@@ -13,7 +13,7 @@
 
 - [x] 2.1 Write failing controller tests (scope per design D7): event base entry fee and category fee are sent and returned as text; "20 EUR" is stored as euro; "100" as CZK; a negative amount, an invalid text and a nested category fee error are field errors with the field path; `JsonNullable` `baseEntryFee` stays absent / null / set as before. Verify: tests fail.
 - [x] 2.2 Remove `events.domain.Money`; `Event`, `EventCategory`, `EventCategoryUpdate`, mementos, sync (`EventSynchronization`, `OrisEventProjection`) use the common type; `EntryFeeDto` / `EntryFeeRequest` pairs → shared schemas in `events.yaml`; adapt `EntryFeeDtoMapping`, `EventRequestConversions` (no `parseCurrency` for requests), `CreateEventConverter`, `UpdateEventRequestMapper`; regenerate bundle and frontend types. Verify: events backend tests green.
-- [ ] 2.3 Frontend: `MoneyInput` in `eventFormFieldsFactory` / `EventEntryFeeField` and in `EventCategoriesField`, remove `EventMoneyInput`, display in `EventDetailPage` and the tables; tests first. Verify: events frontend tests green.
+- [x] 2.3 Frontend: `MoneyInput` in `eventFormFieldsFactory` / `EventEntryFeeField` and in `EventCategoriesField`, remove `EventMoneyInput`, display in `EventDetailPage` and the tables; tests first. Verify: events frontend tests green.
 
 ## 3. Finance and members (backend and frontend, vertical slice)
 

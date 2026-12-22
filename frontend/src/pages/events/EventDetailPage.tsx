@@ -26,6 +26,7 @@ import {getActionVariant} from '../../utils/actionVariants.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {labels, getEnumLabel} from '../../localization';
 import {EventFormLayout} from '../../components/events/EventFormLayout.tsx';
+import {formatMoney} from '../../utils/money.ts';
 import {EventCategoryRemovalWarning} from '../../components/events/EventCategoryRemovalWarning.tsx';
 import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
@@ -385,7 +386,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                 )}
                                 {event.baseEntryFee && (
                                     <DetailRow label={labels.fields.baseEntryFee}>
-                                        {`${event.baseEntryFee.amount} ${event.baseEntryFee.currency}`}
+                                        {formatMoney(event.baseEntryFee)}
                                     </DetailRow>
                                 )}
                                 {event.categories && event.categories.length > 0 && (

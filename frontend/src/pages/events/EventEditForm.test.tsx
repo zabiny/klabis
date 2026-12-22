@@ -30,7 +30,7 @@ const updateProperties = [
     {name: 'location', type: 'text'},
     {name: 'websiteUrl', type: 'url'},
     {name: 'eventTypeId', type: 'text'},
-    {name: 'baseEntryFee', type: 'EntryFeeRequest'},
+    {name: 'baseEntryFee', type: 'Money'},
     {name: 'ranking', type: 'text', options: {link: {href: '/api/ranking-options'}}},
     {name: 'coordinators', type: 'MemberId', multi: true, options: {link: {href: '/api/member-options'}}},
     {name: 'deadlines', type: 'date', multi: true},
@@ -50,7 +50,7 @@ const event = (overrides: Record<string, unknown> = {}, properties: object[] = u
     websiteUrl: 'https://example.com',
     status: 'ACTIVE',
     ranking: {shortName: 'ŽB', name: 'Žebříček B'},
-    baseEntryFee: {amount: 20, currency: 'EUR'},
+    baseEntryFee: '20 EUR',
     coordinators: ['42'],
     deadlines: ['2027-04-01', '2027-04-05'],
     categories: [{id: 'c1', name: 'D21'}, {id: 'c2', name: 'H21'}],
@@ -137,7 +137,7 @@ describe('Event edit form', () => {
         expect(await save(user)).toMatchObject({
             name: 'Podzimní závod',
             ranking: 'ŽB',
-            baseEntryFee: {amount: 20, currency: 'EUR'},
+            baseEntryFee: '20 EUR',
         });
     });
 
@@ -228,6 +228,7 @@ describe('Event edit form', () => {
 
         expect(screen.getByText('Importováno z ORIS')).toBeInTheDocument();
         expect(within(fieldBox('name')).getByText('ORIS')).toBeInTheDocument();
+        expect(within(fieldBox('baseEntryFee')).getByText('ORIS')).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /^Název akce ?\*?$/})).toBeInTheDocument();
     });
 

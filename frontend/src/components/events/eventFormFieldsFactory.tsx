@@ -5,7 +5,6 @@ import {klabisCustomFieldFactory} from '../KlabisFieldsFactory.tsx';
 import {EventTypeSelectField} from './EventTypeSelectField.tsx';
 import {EventDeadlinesField} from './EventDeadlinesField.tsx';
 import {EventCategoriesField} from './EventCategoriesField.tsx';
-import {EventEntryFeeField} from './EventEntryFeeField.tsx';
 import {EventPillGroupField} from './EventPillGroupField.tsx';
 import {EventRankingField} from './EventRankingField.tsx';
 import {EventCheckboxField} from './EventCheckboxField.tsx';
@@ -29,7 +28,6 @@ const eventFieldsFactory = expandHalFormsFieldFactory(eventCustomFieldFactory);
 const EVENT_FIELDS: Record<string, (conf: HalFormsInputProps) => ReactElement> = {
     deadlines: (conf) => <EventDeadlinesField {...conf}/>,
     categories: (conf) => <EventCategoriesField {...conf}/>,
-    baseEntryFee: (conf) => <EventEntryFeeField {...conf}/>,
     transportMode: (conf) => <EventPillGroupField {...conf}/>,
     siUsage: (conf) => <EventPillGroupField {...conf}/>,
     ranking: (conf) => <EventRankingField {...conf}/>,

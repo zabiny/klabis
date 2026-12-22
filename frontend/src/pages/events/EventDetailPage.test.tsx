@@ -1692,14 +1692,14 @@ describe('EventDetailPage', () => {
     describe('baseEntryFee display (task 5.1)', () => {
         it('shows formatted entry fee with amount and currency when baseEntryFee is present', () => {
             renderPage(createMockPageData(mockEventDetailData({
-                baseEntryFee: {amount: 650, currency: 'CZK'},
+                baseEntryFee: '1650 CZK',
             })));
-            expect(screen.getByText('650 CZK')).toBeInTheDocument();
+            expect(screen.getByText('1 650 Kč')).toBeInTheDocument();
         });
 
         it('shows entry fee row label when baseEntryFee is present', () => {
             renderPage(createMockPageData(mockEventDetailData({
-                baseEntryFee: {amount: 100, currency: 'CZK'},
+                baseEntryFee: '100 CZK',
             })));
             expect(screen.getByText('Startovné')).toBeInTheDocument();
         });
@@ -1786,10 +1786,10 @@ describe('EventDetailPage', () => {
 
         it('does not display category fee in read mode even when category has a fee', () => {
             renderPage(createMockPageData(mockEventDetailData({
-                categories: [{id: 'cat-1', name: 'H21', fee: {amount: 200, currency: 'CZK'}}],
+                categories: [{id: 'cat-1', name: 'H21', fee: '200 CZK'}],
             })));
             expect(screen.getByText('H21')).toBeInTheDocument();
-            expect(screen.queryByText('200 CZK')).not.toBeInTheDocument();
+            expect(screen.queryByText('200 Kč')).not.toBeInTheDocument();
         });
     });
 
