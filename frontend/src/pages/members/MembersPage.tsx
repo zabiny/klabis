@@ -212,11 +212,13 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
 
             {actionDialog.dialog}
             {suspension.dialog}
-            <FinanceTransactionDialog
-                accountLink={transactionDialogAccount ?? {href: ''}}
-                isOpen={transactionDialogAccount !== null}
-                onClose={() => setTransactionDialogAccount(null)}
-            />
+            {transactionDialogAccount && (
+                <FinanceTransactionDialog
+                    key={transactionDialogAccount.href}
+                    accountLink={transactionDialogAccount}
+                    onClose={() => setTransactionDialogAccount(null)}
+                />
+            )}
             {isSyncDialogOpen && (
                 <OrisSyncDialog
                     title={labels.dialogTitles.importFromOris}

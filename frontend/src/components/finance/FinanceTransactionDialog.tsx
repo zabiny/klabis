@@ -1,11 +1,11 @@
-import {type ReactElement, useEffect, useState} from 'react';
-import {useQuery} from '@tanstack/react-query';
+import {type ReactElement, useState} from 'react';
+import {Field, Formik, useFormikContext} from 'formik';
 import {Banknote, Check, CircleArrowDown, CircleArrowUp} from 'lucide-react';
 import {describeError, labels} from '../../localization';
 import {Alert, Button, Modal, Skeleton, TabButton} from '../UI';
-import {authorizedFetch} from '../../api/authorizedFetch';
-import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
+import {useAuthorizedMutation, useAuthorizedQuery, type UseAuthorizedQueryOptions} from '../../hooks/useAuthorizedFetch';
 import type {HalFormsTemplate, Link} from '../../api/types';
+import {toHref} from '../../api/hateoas';
 import type {GetAccountResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {formatMoney} from '../../utils/money';
@@ -16,75 +16,65 @@ import {formatPersonName, hasPersonName} from '../members/formatPersonName.ts';
 
 export interface FinanceTransactionDialogProps {
     accountLink: Link;
-    isOpen: boolean;
     onClose: () => void;
     defaultNote?: string;
 }
 
 type TabId = 'deposit' | 'charge';
 
+interface TransactionValues {
+    amount: string | null;
+    occurredAt: string;
+    note: string;
+}
+
+interface ServerErrors {
+    amount?: string;
+    submit?: string;
+}
+
 const LAST_TAB_KEY = 'klabis.financeDialog.lastTab';
 
 const AMOUNT_RULES: MoneyRules = {positive: true, czkOnly: true, czkOnlyMessage: labels.finance.accountInCzkOnly};
 
-type AccountData = GetAccountResource;
+/** Balance and member are read anew on every opening and not kept afterwards. */
+const FRESH_QUERY: UseAuthorizedQueryOptions<never> = {staleTime: 0, gcTime: 0, retry: false};
 
 type MemberData = components['schemas']['MemberSummaryResponse'];
 
-function resolveInitialTab(
-    storedTab: string | null,
+const INPUT_CLASS = 'px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500';
+
+const validate = ({amount}: TransactionValues) => {
+    const error = amount ? moneyInputError(amount, AMOUNT_RULES) : labels.validation.requiredField;
+    return error ? {amount: error} : {};
+};
+
+function resolveTab(
+    preferred: string | null,
     hasDeposit: boolean,
     hasCharge: boolean
 ): TabId {
-    if (storedTab === 'charge' && hasCharge) return 'charge';
-    if (storedTab === 'deposit' && hasDeposit) return 'deposit';
+    if (preferred === 'charge' && hasCharge) return 'charge';
+    if (preferred === 'deposit' && hasDeposit) return 'deposit';
     return hasDeposit ? 'deposit' : 'charge';
 }
 
+/** Mounted only while open. */
 export const FinanceTransactionDialog = ({
     accountLink,
-    isOpen,
     onClose,
     defaultNote,
-}: FinanceTransactionDialogProps): ReactElement | null => {
+}: FinanceTransactionDialogProps): ReactElement => {
+    const [preferredTab, setPreferredTab] = useState(() => localStorage.getItem(LAST_TAB_KEY));
 
-    const [activeTab, setActiveTab] = useState<TabId>('deposit');
-    const [amount, setAmount] = useState<string | null>(null);
-    const [amountServerError, setAmountServerError] = useState<string>();
-    const [note, setNote] = useState(defaultNote ?? '');
-    const [occurredAt, setOccurredAt] = useState('');
-    const [submitError, setSubmitError] = useState<string | null>(null);
-
-    const {data: accountData, isLoading: isAccountLoading} = useQuery<AccountData>({
-        queryKey: ['member-account', accountLink.href],
-        queryFn: async () => {
-            // accountLink.href is guaranteed by the parent passing a valid account self-link
-            const response = await authorizedFetch(accountLink.href!);
-            return response.json();
-        },
-        enabled: isOpen,
-        staleTime: 0,
-        gcTime: 0,
-        retry: false,
-    });
+    const {data: accountData, isLoading: isAccountLoading, error: accountError} =
+        useAuthorizedQuery<GetAccountResource>(accountLink.href, FRESH_QUERY);
 
     const accountOwnerLink = accountData?._links?.accountOwner;
-    const accountOwnerHref =
-        accountOwnerLink && !Array.isArray(accountOwnerLink)
-            ? (accountOwnerLink as Link).href
-            : undefined;
+    const accountOwnerHref = accountOwnerLink ? toHref(accountOwnerLink) : undefined;
 
-    const {data: memberData, isLoading: isMemberLoading} = useQuery<MemberData>({
-        queryKey: ['member', accountOwnerHref ?? ''],
-        queryFn: async () => {
-            const response = await authorizedFetch(accountOwnerHref!);
-            return response.json();
-        },
-        enabled: isOpen && !!accountOwnerHref,
-        staleTime: 0,
-        gcTime: 0,
-        retry: false,
-    });
+    const {data: memberData, isLoading: isMemberLoading} =
+        useAuthorizedQuery<MemberData>(accountOwnerHref, FRESH_QUERY);
 
     const depositTemplate = accountData?._templates?.deposit as HalFormsTemplate | undefined;
     const chargeTemplate = accountData?._templates?.charge as HalFormsTemplate | undefined;
@@ -92,49 +82,26 @@ export const FinanceTransactionDialog = ({
     const hasCharge = !!chargeTemplate;
     const hasBothTemplates = hasDeposit && hasCharge;
     const hasAnyTemplate = hasDeposit || hasCharge;
-
-    useEffect(() => {
-        if (isOpen && hasAnyTemplate) {
-            const stored = localStorage.getItem(LAST_TAB_KEY);
-            setActiveTab(resolveInitialTab(stored, hasDeposit, hasCharge));
-        }
-    }, [isOpen, hasDeposit, hasCharge, hasAnyTemplate]);
-
-    useEffect(() => {
-        if (isOpen) {
-            setNote(defaultNote ?? '');
-        }
-    }, [isOpen, defaultNote]);
+    const activeTab = resolveTab(preferredTab, hasDeposit, hasCharge);
 
     const {mutate: submitTransaction, isPending} = useAuthorizedMutation({method: 'POST'});
 
-    const isLoading = isAccountLoading || (!!accountOwnerHref && isMemberLoading);
+    const isLoading = isAccountLoading || isMemberLoading;
+    const loadError = accountData ? null : accountError;
 
     const handleTabChange = (tab: TabId) => {
-        setActiveTab(tab);
+        setPreferredTab(tab);
         localStorage.setItem(LAST_TAB_KEY, tab);
     };
 
-    const handleClose = () => {
-        setAmount(null);
-        setAmountServerError(undefined);
-        setNote(defaultNote ?? '');
-        setOccurredAt('');
-        setSubmitError(null);
-        onClose();
-    };
-
-    const handleAmountChange = (value: string | null) => {
-        setAmount(value);
-        setAmountServerError(undefined);
-    };
-
-    const handleSubmit = () => {
+    const handleSubmit = (
+        {amount, occurredAt, note}: TransactionValues,
+        {setStatus}: {setStatus: (errors: ServerErrors) => void},
+    ) => {
         const template = activeTab === 'deposit' ? depositTemplate : chargeTemplate;
         if (!template?.target) return;
 
-        setSubmitError(null);
-        setAmountServerError(undefined);
+        setStatus({});
         const data: Record<string, unknown> = {amount};
         if (occurredAt) data.occurredAt = occurredAt;
         if (note.trim()) data.note = note.trim();
@@ -143,94 +110,93 @@ export const FinanceTransactionDialog = ({
             {url: template.target, data},
             {
                 onSuccess: () => {
-                    handleClose();
+                    onClose();
                 },
                 onError: (error: unknown) => {
                     const fieldErrors = error instanceof ApiError ? error.fieldErrors : {};
-                    setAmountServerError(fieldErrors.amount);
                     // The amount's own error is at the field; the alert is for everything else.
-                    if (!fieldErrors.amount || Object.keys(fieldErrors).length > 1) {
-                        setSubmitError(describeError(error));
-                    }
+                    const showAlert = !fieldErrors.amount || Object.keys(fieldErrors).length > 1;
+                    setStatus({amount: fieldErrors.amount, submit: showAlert ? describeError(error) : undefined});
                 },
             }
         );
     };
 
-    const isSubmitDisabled = !amount || !!moneyInputError(amount, AMOUNT_RULES) || isPending || !hasAnyTemplate;
-
     const memberFullName = hasPersonName(memberData) ? formatPersonName(memberData) : '';
 
-    const footer = (
-        <>
-            <Button variant="secondary" onClick={handleClose} disabled={isPending}>
-                {labels.buttons.cancel}
-            </Button>
-            {hasAnyTemplate && (
-                <CtaButton
-                    activeTab={activeTab}
-                    disabled={isSubmitDisabled}
-                    onClick={handleSubmit}
-                />
-            )}
-        </>
-    );
-
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={handleClose}
-            size="md"
-            closeButton={false}
-            footer={isLoading ? undefined : footer}
+        <Formik<TransactionValues>
+            initialValues={{amount: null, occurredAt: '', note: defaultNote ?? ''}}
+            validate={validate}
+            onSubmit={handleSubmit}
         >
-            {isLoading ? (
-                <DialogSkeleton />
-            ) : (
-                <>
-                    <DialogHeader
-                        memberName={memberFullName}
-                        registrationNumber={memberData?.registrationNumber}
-                        onClose={handleClose}
-                    />
-                    <BalanceStrip balance={accountData?.balance}/>
-                    {hasBothTemplates && (
-                        <div role="tablist" className="flex border-b border-border">
-                            <TabButton
-                                active={activeTab === 'deposit'}
-                                label={labels.finance.tabDeposit}
-                                icon={<CircleArrowDown className="w-4 h-4" />}
-                                onClick={() => handleTabChange('deposit')}
-                            />
-                            <TabButton
-                                active={activeTab === 'charge'}
-                                label={labels.finance.tabCharge}
-                                icon={<CircleArrowUp className="w-4 h-4" />}
-                                onClick={() => handleTabChange('charge')}
-                            />
-                        </div>
+            {({values, submitForm}) => (
+                <Modal
+                    isOpen
+                    onClose={onClose}
+                    size="md"
+                    closeButton={false}
+                    footer={isLoading ? undefined : (
+                        <>
+                            <Button variant="secondary" onClick={onClose} disabled={isPending}>
+                                {labels.buttons.cancel}
+                            </Button>
+                            {hasAnyTemplate && (
+                                <CtaButton
+                                    activeTab={activeTab}
+                                    disabled={'amount' in validate(values) || isPending}
+                                    onClick={submitForm}
+                                />
+                            )}
+                        </>
                     )}
-                    <div className="pt-4">
-                        {hasAnyTemplate ? (
-                            <TransactionForm
-                                amount={amount}
-                                amountError={amountServerError}
-                                note={note}
-                                occurredAt={occurredAt}
-                                onAmountChange={handleAmountChange}
-                                onNoteChange={setNote}
-                                onOccurredAtChange={setOccurredAt}
-                                submitError={submitError}
+                >
+                    {isLoading ? (
+                        <DialogSkeleton />
+                    ) : (
+                        <>
+                            <DialogHeader
+                                memberName={memberFullName}
+                                registrationNumber={memberData?.registrationNumber}
+                                onClose={onClose}
                             />
-                        ) : (
-                            <p className="text-sm text-text-secondary">
-                                {labels.finance.noOperationAllowed}
-                            </p>
-                        )}
-                    </div>
-                </>
+                            {loadError ? (
+                                <Alert severity="error">{describeError(loadError)}</Alert>
+                            ) : (
+                                <>
+                                    <BalanceStrip balance={accountData?.balance}/>
+                                    {hasBothTemplates && (
+                                        <div role="tablist" className="flex border-b border-border">
+                                            <TabButton
+                                                active={activeTab === 'deposit'}
+                                                label={labels.finance.tabDeposit}
+                                                icon={<CircleArrowDown className="w-4 h-4" />}
+                                                onClick={() => handleTabChange('deposit')}
+                                            />
+                                            <TabButton
+                                                active={activeTab === 'charge'}
+                                                label={labels.finance.tabCharge}
+                                                icon={<CircleArrowUp className="w-4 h-4" />}
+                                                onClick={() => handleTabChange('charge')}
+                                            />
+                                        </div>
+                                    )}
+                                    <div className="pt-4">
+                                        {hasAnyTemplate ? (
+                                            <TransactionForm/>
+                                        ) : (
+                                            <p className="text-sm text-text-secondary">
+                                                {labels.finance.noOperationAllowed}
+                                            </p>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+                        </>
+                    )}
+                </Modal>
             )}
-        </Modal>
+        </Formik>
     );
 };
 
@@ -300,61 +266,47 @@ function BalanceStrip({balance}: {balance?: string}) {
     );
 }
 
-function TransactionForm({
-    amount,
-    amountError,
-    note,
-    occurredAt,
-    onAmountChange,
-    onNoteChange,
-    onOccurredAtChange,
-    submitError,
-}: {
-    amount: string | null;
-    amountError?: string;
-    note: string;
-    occurredAt: string;
-    onAmountChange: (v: string | null) => void;
-    onNoteChange: (v: string) => void;
-    onOccurredAtChange: (v: string) => void;
-    submitError: string | null;
-}) {
+function TransactionForm() {
+    const {values, setFieldValue, status, setStatus} = useFormikContext<TransactionValues>();
+    const serverErrors: ServerErrors = status ?? {};
+
     return (
         <div className="flex flex-col gap-4">
             <MoneyInput
                 label={labels.finance.amountRequired}
-                value={amount}
-                onChange={onAmountChange}
-                error={amountError}
+                value={values.amount}
+                onChange={(amount) => {
+                    void setFieldValue('amount', amount);
+                    setStatus({...serverErrors, amount: undefined});
+                }}
+                error={serverErrors.amount}
                 {...AMOUNT_RULES}
             />
             <div className="flex flex-col gap-1">
                 <label htmlFor="finance-occurredAt" className="text-sm font-medium text-text-primary">
                     {labels.finance.date}
                 </label>
-                <input
+                <Field
                     id="finance-occurredAt"
+                    name="occurredAt"
                     type="date"
-                    value={occurredAt}
-                    onChange={(e) => onOccurredAtChange(e.target.value)}
-                    className="px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className={INPUT_CLASS}
                 />
             </div>
             <div className="flex flex-col gap-1">
                 <label htmlFor="finance-note" className="text-sm font-medium text-text-primary">
                     {labels.finance.note}
                 </label>
-                <input
+                <Field
                     id="finance-note"
+                    name="note"
                     type="text"
-                    value={note}
-                    onChange={(e) => onNoteChange(e.target.value)}
                     placeholder={labels.finance.notePlaceholder}
-                    className="px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className={INPUT_CLASS}
                 />
             </div>
-            {submitError && (
-                <Alert severity="error">{submitError}</Alert>
+            {serverErrors.submit && (
+                <Alert severity="error">{serverErrors.submit}</Alert>
             )}
         </div>
     );

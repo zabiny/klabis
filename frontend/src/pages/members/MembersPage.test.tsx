@@ -396,9 +396,15 @@ describe('MembersPage — row data rendering', () => {
                 },
             })
             : respond({firstName: 'Jan', lastName: 'Novák', registrationNumber: 'REG-001'}));
-        renderPageWithMembers([buildMemberRow({
+        const memberResource = membersCollection([buildMemberRow({
             _links: {self: {href: '/api/members/member-1'}, account: {href: accountUrl}},
         })]);
+        const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
+        // Only the dialog's queries, the ones that keep nothing cached, really fetch; choosing by option keeps the hook order stable.
+        vi.mocked(useAuthorizedQuery).mockImplementation(((url, options) => options?.gcTime === 0
+            ? actualFetchHooks.useAuthorizedQuery(url, options)
+            : {data: memberResource, error: null}) as typeof useAuthorizedQuery);
+        renderPage(createMockPageData(memberResource));
 
         fireEvent.click(screen.getByRole('button', {name: labels.finance.openTransactionDialogAriaLabel}));
 

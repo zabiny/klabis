@@ -232,12 +232,11 @@ vi.mock('../../contexts/halRouteContext.ts', async (importOriginal) => ({
 }));
 
 vi.mock('../../components/finance/FinanceTransactionDialog', () => ({
-    FinanceTransactionDialog: ({isOpen, accountLink, onClose, defaultNote}: {isOpen: boolean; accountLink: {href: string}; onClose: () => void; defaultNote?: string}) =>
-        isOpen ? (
-            <div data-testid="finance-transaction-dialog" data-account-href={accountLink.href} data-default-note={defaultNote ?? ''}>
-                <button onClick={onClose}>close-dialog</button>
-            </div>
-        ) : null,
+    FinanceTransactionDialog: ({accountLink, onClose, defaultNote}: {accountLink: {href: string}; onClose: () => void; defaultNote?: string}) => (
+        <div data-testid="finance-transaction-dialog" data-account-href={accountLink.href} data-default-note={defaultNote ?? ''}>
+            <button onClick={onClose}>close-dialog</button>
+        </div>
+    ),
 }));
 
 

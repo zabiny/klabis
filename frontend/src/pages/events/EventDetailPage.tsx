@@ -502,8 +502,8 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
 
     const financeTransactionDialogJsx = transactionDialogAccount && (
         <FinanceTransactionDialog
+            key={transactionDialogAccount.href}
             accountLink={transactionDialogAccount}
-            isOpen={true}
             onClose={() => setTransactionDialogAccount(null)}
             defaultNote={event.name}
         />

@@ -108,10 +108,10 @@ const MemberAccountManageContent = ({resourceData}: {resourceData: GetAccountRes
                 />
             )}
 
-            {accountLink && (
+            {isTransactionDialogOpen && accountLink && (
                 <FinanceTransactionDialog
+                    key={accountLink.href}
                     accountLink={accountLink}
-                    isOpen={isTransactionDialogOpen}
                     onClose={() => setIsTransactionDialogOpen(false)}
                 />
             )}
