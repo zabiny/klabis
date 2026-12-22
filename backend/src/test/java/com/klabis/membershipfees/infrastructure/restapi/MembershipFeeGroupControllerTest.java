@@ -12,7 +12,6 @@ import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.application.FeeSelectionCampaignManagementPort;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
-import com.klabis.membershipfees.application.MoneyInput;
 import com.klabis.membershipfees.domain.AssignmentSource;
 import com.klabis.membershipfees.domain.FeeGroupMembership;
 import com.klabis.membershipfees.domain.EventTypeReference;
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +41,9 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -273,7 +275,7 @@ class MembershipFeeGroupControllerTest {
     class EditSnapshotTests {
 
         private static final String EDIT_BODY = """
-                {"yearlyFeeAmount": 1500.00, "yearlyFeeCurrency": "CZK", "rules": []}
+                {"yearlyFee": "1500 CZK", "rules": []}
                 """;
 
         @Test
@@ -289,10 +291,63 @@ class MembershipFeeGroupControllerTest {
                                     .content(EDIT_BODY))
                     .andExpect(status().isNoContent());
 
-            verify(managementPort).editGroupSnapshot(
-                    new MembershipFeeGroupId(GROUP_UUID),
-                    new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
-                            new MoneyInput(new BigDecimal("1500.00"), "CZK"), List.of()));
+            var captor = org.mockito.ArgumentCaptor.forClass(FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand.class);
+            verify(managementPort).editGroupSnapshot(eq(new MembershipFeeGroupId(GROUP_UUID)), captor.capture());
+            assertThat(captor.getValue().yearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("1500")));
+            assertThat(captor.getValue().rules()).isEmpty();
+        }
+
+        @ParameterizedTest(name = "yearlyFee {0}")
+        @ValueSource(strings = {"2 EUR", "0", "-5", "abc"})
+        @DisplayName("should refuse a yearly fee the field does not admit")
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleYearlyFee(String yearlyFee) throws Exception {
+            mockMvc.perform(
+                            patch("/api/membership-fee-groups/{id}", GROUP_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"yearlyFee": "%s", "rules": []}
+                                            """.formatted(yearlyFee)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.yearlyFee").exists());
+            verifyNoInteractions(managementPort);
+        }
+
+        @Test
+        @DisplayName("should refuse a fixed amount of a rule with the path of that rule")
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleFixedAmountOfRule() throws Exception {
+            mockMvc.perform(
+                            patch("/api/membership-fee-groups/{id}", GROUP_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"yearlyFee": "1500", "rules": [{"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":"2 EUR"}]}
+                                            """.formatted(MEMBER_UUID)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors['rules[0].fixedAmount']").exists());
+            verifyNoInteractions(managementPort);
+        }
+
+        @Test
+        @DisplayName("GET should carry the yearly fee and the fixed amounts of the snapshot as text")
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldReturnAmountsAsText() throws Exception {
+            when(managementPort.getGroup(new MembershipFeeGroupId(GROUP_UUID))).thenReturn(MembershipFeeGroup.reconstruct(
+                    new MembershipFeeGroupId(GROUP_UUID), new MembershipFeeTypeId(UUID.randomUUID()),
+                    "Dospělý", 2026, Money.ofCzk(new BigDecimal("1200.00")), PublishedLevelStatus.EDITABLE,
+                    List.of(MembershipPaymentRule.fixedAmount(EventTypeReference.of(MEMBER_UUID), "B",
+                            Money.ofCzk(new BigDecimal("300.00")))),
+                    Set.of(), null));
+            when(members.findByIds(any())).thenReturn(Map.of());
+
+            mockMvc.perform(
+                            get("/api/membership-fee-groups/{id}", GROUP_UUID)
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.yearlyFee").value("1200 CZK"))
+                    .andExpect(jsonPath("$.rulesSnapshot[0].fixedAmount").value("300 CZK"));
         }
 
         @Test
@@ -335,7 +390,7 @@ class MembershipFeeGroupControllerTest {
                                 """.formatted(MEMBER_UUID))),
                 Map.entry("edit a published type", patch("/api/membership-fee-groups/{id}", GROUP_UUID)
                         .content("""
-                                {"yearlyFeeAmount": 1500.00, "yearlyFeeCurrency": "CZK", "rules": []}
+                                {"yearlyFee": "1500 CZK", "rules": []}
                                 """)));
         var callers = List.of(
                 Map.entry("plain member", new Authority[0]),

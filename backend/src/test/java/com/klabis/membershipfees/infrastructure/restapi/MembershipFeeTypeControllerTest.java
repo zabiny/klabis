@@ -1,5 +1,6 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
+import org.junit.jupiter.params.provider.ValueSource;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.security.JwtParams;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
@@ -114,7 +115,7 @@ class MembershipFeeTypeControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"name": "Dospělý", "yearlyFeeAmount": 1200}
+                                            {"name": "Dospělý", "yearlyFee": "1200 CZK"}
                                             """))
                     .andExpect(status().isCreated())
                     .andExpect(header().string("Location",
@@ -131,17 +132,18 @@ class MembershipFeeTypeControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .header("Accept-Language", "en")
                                     .content("""
-                                            {"name": "", "yearlyFeeAmount": 1200}
+                                            {"name": "", "yearlyFee": "1200 CZK"}
                                             """))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.type").value("/errors/validation-failed"))
                     .andExpect(jsonPath("$.fieldErrors.name").value("nesmí být prázdná"));
         }
 
-        @Test
-        @DisplayName("should map name and yearlyFee to CreateTypeCommand without rules")
+        @ParameterizedTest(name = "yearlyFee {0}")
+        @ValueSource(strings = {"1200", "1200 CZK"})
+        @DisplayName("should map name and yearlyFee text to CreateTypeCommand in CZK")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldMapRequestToCommandWithoutRules() throws Exception {
+        void shouldMapRequestToCommandWithoutRules(String yearlyFee) throws Exception {
             when(managementPort.createFeeType(any())).thenReturn(LEVEL_ID);
 
             mockMvc.perform(
@@ -149,17 +151,31 @@ class MembershipFeeTypeControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"name":"Závodní","yearlyFeeAmount":1200,"yearlyFeeCurrency":"CZK"}
-                                            """))
+                                            {"name":"Závodní","yearlyFee":"%s"}
+                                            """.formatted(yearlyFee)))
                     .andExpect(status().isCreated());
 
             var captor = forClass(MembershipFeeTypeManagementPort.CreateTypeCommand.class);
             verify(managementPort).createFeeType(captor.capture());
-            MembershipFeeTypeManagementPort.CreateTypeCommand command = captor.getValue();
+            assertThat(captor.getValue().name()).isEqualTo("Závodní");
+            assertThat(captor.getValue().yearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("1200")));
+        }
 
-            assertThat(command.name()).isEqualTo("Závodní");
-            assertThat(command.yearlyFee().amount()).isEqualByComparingTo("1200");
-            assertThat(command.yearlyFee().currencyCode()).isEqualTo("CZK");
+        @ParameterizedTest(name = "yearlyFee {0}")
+        @ValueSource(strings = {"2 EUR", "0", "-5", "abc"})
+        @DisplayName("should refuse a yearly fee the field does not admit")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleYearlyFee(String yearlyFee) throws Exception {
+            mockMvc.perform(
+                            post("/api/membership-fee-types")
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"name":"Závodní","yearlyFee":"%s"}
+                                            """.formatted(yearlyFee)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.yearlyFee").exists());
+            verifyNoInteractions(managementPort);
         }
     }
 
@@ -182,7 +198,8 @@ class MembershipFeeTypeControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(content().contentTypeCompatibleWith(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(jsonPath("$._embedded.membershipFeeTypeSummaryResponseList").isArray())
-                    .andExpect(jsonPath("$._embedded.membershipFeeTypeSummaryResponseList.length()").value(2));
+                    .andExpect(jsonPath("$._embedded.membershipFeeTypeSummaryResponseList.length()").value(2))
+                    .andExpect(jsonPath("$._embedded.membershipFeeTypeSummaryResponseList[0].yearlyFee").value("1200 CZK"));
         }
 
         @Test
@@ -356,8 +373,7 @@ class MembershipFeeTypeControllerTest {
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.name").value("Dospělý"))
-                    .andExpect(jsonPath("$.yearlyFeeAmount").value(1200))
-                    .andExpect(jsonPath("$.yearlyFeeCurrency").value("CZK"));
+                    .andExpect(jsonPath("$.yearlyFee").value("1200 CZK"));
         }
 
         @Test
@@ -448,7 +464,7 @@ class MembershipFeeTypeControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"rules":[{"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":200,"fixedCurrency":"CZK"}]}
+                                            {"rules":[{"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":"200 CZK"}]}
                                             """.formatted(eventTypeUuid)))
                     .andExpect(status().isNoContent());
 
@@ -460,8 +476,41 @@ class MembershipFeeTypeControllerTest {
             PaymentRuleInput rule = command.rules().get(0);
             assertThat(rule.rankingShortName()).isEqualTo("B");
             assertThat(rule.value().ruleType()).isEqualTo("FIXED_AMOUNT");
-            assertThat(rule.value().fixedAmount().amount()).isEqualByComparingTo("200");
-            assertThat(rule.value().fixedAmount().currencyCode()).isEqualTo("CZK");
+            assertThat(rule.value().fixedAmount()).isEqualTo(Money.ofCzk(new BigDecimal("200")));
+        }
+
+        @ParameterizedTest(name = "yearlyFee {0}")
+        @ValueSource(strings = {"2 EUR", "0", "-5", "abc"})
+        @DisplayName("should refuse a yearly fee the field does not admit")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleYearlyFee(String yearlyFee) throws Exception {
+            mockMvc.perform(
+                            patch("/api/membership-fee-types/{id}", LEVEL_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"yearlyFee":"%s"}
+                                            """.formatted(yearlyFee)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.yearlyFee").exists());
+            verifyNoInteractions(managementPort);
+        }
+
+        @ParameterizedTest(name = "fixedAmount {0}")
+        @ValueSource(strings = {"2 EUR", "0", "-5", "abc"})
+        @DisplayName("should refuse a fixed amount of a rule with the path of that rule")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleFixedAmountOfNestedRule(String fixedAmount) throws Exception {
+            mockMvc.perform(
+                            patch("/api/membership-fee-types/{id}", LEVEL_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"rules":[{"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":"%s"}]}
+                                            """.formatted(EVENT_TYPE_UUID, fixedAmount)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors['rules[0].fixedAmount']").exists());
+            verifyNoInteractions(managementPort);
         }
     }
 
@@ -750,7 +799,7 @@ class MembershipFeeTypeControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":300,"fixedCurrency":"CZK"}
+                                            {"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":"300"}
                                             """.formatted(EVENT_TYPE_UUID)))
                     .andExpect(status().isCreated())
                     .andExpect(header().string("Location",
@@ -764,8 +813,54 @@ class MembershipFeeTypeControllerTest {
             assertThat(command.rule().rankingShortName()).isEqualTo("B");
             assertThat(command.rule().eventTypeId()).isEqualTo(EVENT_TYPE_UUID);
             assertThat(command.rule().value().ruleType()).isEqualTo("FIXED_AMOUNT");
-            assertThat(command.rule().value().fixedAmount().amount()).isEqualByComparingTo("300");
-            assertThat(command.rule().value().fixedAmount().currencyCode()).isEqualTo("CZK");
+            assertThat(command.rule().value().fixedAmount()).isEqualTo(Money.ofCzk(new BigDecimal("300")));
+        }
+
+        @ParameterizedTest(name = "fixedAmount {0}")
+        @ValueSource(strings = {"2 EUR", "0", "-5", "abc"})
+        @DisplayName("should refuse a fixed amount the field does not admit")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleFixedAmount(String fixedAmount) throws Exception {
+            mockMvc.perform(
+                            post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":"%s"}
+                                            """.formatted(EVENT_TYPE_UUID, fixedAmount)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.fixedAmount").exists());
+            verifyNoInteractions(managementPort);
+        }
+
+        @ParameterizedTest(name = "unused fixedAmount {0}")
+        @ValueSource(strings = {"2 EUR", "0", "-5"})
+        @DisplayName("should ignore the value of the unused fixed amount of a percentage rule")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldAcceptUnusedFixedAmountOfPercentageRule(String fixedAmount) throws Exception {
+            mockMvc.perform(
+                            post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":50,"fixedAmount":"%s"}
+                                            """.formatted(EVENT_TYPE_UUID, fixedAmount)))
+                    .andExpect(status().isCreated());
+        }
+
+        @Test
+        @DisplayName("should refuse a malformed unused fixed amount of a percentage rule")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseMalformedUnusedFixedAmount() throws Exception {
+            mockMvc.perform(
+                            post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":50,"fixedAmount":"abc"}
+                                            """.formatted(EVENT_TYPE_UUID)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.fixedAmount").exists());
         }
 
         @Test
@@ -831,7 +926,7 @@ class MembershipFeeTypeControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"ruleType":"FIXED_AMOUNT","fixedAmount":300,"fixedCurrency":"CZK"}
+                                            {"ruleType":"FIXED_AMOUNT","fixedAmount":"300 CZK"}
                                             """))
                     .andExpect(status().isNoContent());
 
@@ -842,8 +937,25 @@ class MembershipFeeTypeControllerTest {
             assertThat(command.eventTypeId().value()).isEqualTo(EVENT_TYPE_UUID);
             assertThat(command.rankingShortName()).isEqualTo(RANKING);
             assertThat(command.newValue().ruleType()).isEqualTo("FIXED_AMOUNT");
-            assertThat(command.newValue().fixedAmount().amount()).isEqualByComparingTo("300");
-            assertThat(command.newValue().fixedAmount().currencyCode()).isEqualTo("CZK");
+            assertThat(command.newValue().fixedAmount()).isEqualTo(Money.ofCzk(new BigDecimal("300")));
+        }
+
+        @ParameterizedTest(name = "fixedAmount {0}")
+        @ValueSource(strings = {"2 EUR", "0", "-5", "abc"})
+        @DisplayName("should refuse a fixed amount the field does not admit")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldRefuseInadmissibleFixedAmount(String fixedAmount) throws Exception {
+            mockMvc.perform(
+                            patch("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}",
+                                    LEVEL_UUID, EVENT_TYPE_UUID, RANKING)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("""
+                                            {"ruleType":"FIXED_AMOUNT","fixedAmount":"%s"}
+                                            """.formatted(fixedAmount)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.fixedAmount").exists());
+            verifyNoInteractions(managementPort);
         }
 
         @Test
@@ -922,11 +1034,11 @@ class MembershipFeeTypeControllerTest {
         var operations = List.of(
                 Map.entry("create a type", post("/api/membership-fee-types")
                         .content("""
-                                {"name": "Dospělý", "yearlyFeeAmount": 1200}
+                                {"name": "Dospělý", "yearlyFee": "1200 CZK"}
                                 """)),
                 Map.entry("edit a type", patch("/api/membership-fee-types/{id}", LEVEL_UUID)
                         .content("""
-                                {"name": "Dospělý", "yearlyFeeAmount": 1200}
+                                {"name": "Dospělý", "yearlyFee": "1200 CZK"}
                                 """)),
                 Map.entry("delete a type", delete("/api/membership-fee-types/{id}", LEVEL_UUID)),
                 Map.entry("add a rule", post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)

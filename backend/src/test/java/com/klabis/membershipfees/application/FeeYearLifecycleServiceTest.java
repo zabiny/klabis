@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
+import java.util.Currency;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -237,6 +238,22 @@ class FeeYearLifecycleServiceTest {
 
             verifyNoInteractions(chargePort);
             verify(markerRepository, never()).markCharged(any(), anyInt());
+        }
+
+        @Test
+        @DisplayName("should charge the yearly fee in the currency of the group")
+        void shouldChargeInCurrencyOfGroup() {
+            Money fee = Money.of(BigDecimal.valueOf(20), Currency.getInstance("EUR"));
+            MembershipFeeGroup group = buildYearlyFeeGroup(2099, fee, membershipOf(MEMBER_WITH_CHOICE, 2099));
+
+            when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(buildClosedPublication(2099)));
+            when(allMembersPort.findAll()).thenReturn(Set.of(MEMBER_WITH_CHOICE));
+            when(groupRepository.findByYear(2099)).thenReturn(List.of(group));
+            when(markerRepository.existsByMemberIdAndYear(MEMBER_WITH_CHOICE, 2099)).thenReturn(false);
+
+            testedInstance.closeCampaign(CAMPAIGN_ID);
+
+            verify(chargePort).chargeMembershipFee(MEMBER_WITH_CHOICE, fee, 2099);
         }
     }
 

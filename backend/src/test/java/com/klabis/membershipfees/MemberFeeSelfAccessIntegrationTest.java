@@ -70,7 +70,7 @@ class MemberFeeSelfAccessIntegrationTest {
         if (feeYearStates.activeCampaign().isEmpty()) {
             var typeId = typeManagementPort.createFeeType(
                     new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní",
-                            new com.klabis.membershipfees.application.MoneyInput(YEARLY_FEE.amount(), "CZK")));
+                            YEARLY_FEE));
             campaignManagementPort.publishYear(new FeeSelectionCampaignManagementPort.PublishYearCommand(
                     YEAR, LocalDate.now().plusDays(30), List.of(typeId)));
         }

@@ -3,7 +3,6 @@ package com.klabis.membershipfees.application;
 import com.klabis.membershipfees.FeeSelectionCampaignId;
 import com.klabis.membershipfees.MembershipFeeGroupId;
 import com.klabis.membershipfees.domain.*;
-import com.klabis.common.domain.Money;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,11 +102,10 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
     @Transactional
     @Override
     public void editGroupSnapshot(MembershipFeeGroupId id, EditGroupSnapshotCommand command) {
-        Money yearlyFee = command.yearlyFee().toMoney();
         List<MembershipPaymentRule> rules = command.rules().stream().map(PaymentRuleInput::toRule).toList();
         MembershipFeeGroup group = groupRepository.findById(id)
                 .orElseThrow(() -> new MembershipFeeGroupNotFoundException(id));
-        group.editSnapshot(yearlyFee, rules);
+        group.editSnapshot(command.yearlyFee(), rules);
         groupRepository.save(group);
     }
 }

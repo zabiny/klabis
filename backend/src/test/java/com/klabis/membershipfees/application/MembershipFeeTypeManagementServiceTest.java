@@ -52,32 +52,6 @@ class MembershipFeeTypeManagementServiceTest {
     }
 
     @Test
-    @DisplayName("createFeeType defaults the currency to CZK")
-    void createDefaultsCurrencyToCzk() {
-        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        service.createFeeType(new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní",
-                new MoneyInput(new BigDecimal("1200"), null)));
-
-        ArgumentCaptor<MembershipFeeType> saved = ArgumentCaptor.forClass(MembershipFeeType.class);
-        verify(repository).save(saved.capture());
-        assertThat(saved.getValue().getYearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("1200")));
-    }
-
-    @Test
-    @DisplayName("createFeeType keeps a given currency")
-    void createKeepsGivenCurrency() {
-        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        service.createFeeType(new MembershipFeeTypeManagementPort.CreateTypeCommand("Závodní",
-                new MoneyInput(new BigDecimal("50"), "EUR")));
-
-        ArgumentCaptor<MembershipFeeType> saved = ArgumentCaptor.forClass(MembershipFeeType.class);
-        verify(repository).save(saved.capture());
-        assertThat(saved.getValue().getYearlyFee().currency().getCurrencyCode()).isEqualTo("EUR");
-    }
-
-    @Test
     @DisplayName("editFeeType without a yearly fee leaves the fee unchanged")
     void editWithoutFeeLeavesFee() {
         MembershipFeeType type = aType();
@@ -88,18 +62,6 @@ class MembershipFeeTypeManagementServiceTest {
         assertThat(type.getName()).isEqualTo("Nový");
         assertThat(type.getYearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("1200")));
         verify(repository).save(type);
-    }
-
-    @Test
-    @DisplayName("editFeeType defaults the currency of a given fee to CZK")
-    void editDefaultsCurrency() {
-        MembershipFeeType type = aType();
-        when(repository.findById(type.getId())).thenReturn(Optional.of(type));
-
-        service.editFeeType(type.getId(), new MembershipFeeTypeManagementPort.EditTypeCommand(
-                null, new MoneyInput(new BigDecimal("900"), null), null));
-
-        assertThat(type.getYearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("900")));
     }
 
     @Test
@@ -114,14 +76,14 @@ class MembershipFeeTypeManagementServiceTest {
     }
 
     @Test
-    @DisplayName("addRule builds the rule with the CZK default and adds it to the type")
+    @DisplayName("addRule builds the rule and adds it to the type")
     void addRuleBuildsRule() {
         MembershipFeeType type = aType();
         when(repository.findById(type.getId())).thenReturn(Optional.of(type));
 
         service.addRule(type.getId(), new MembershipFeeTypeManagementPort.AddRuleCommand(
                 new PaymentRuleInput(EVENT_TYPE, "B",
-                        new PaymentRuleValueInput("FIXED_AMOUNT", null, new MoneyInput(new BigDecimal("300"), null)))));
+                        new PaymentRuleValueInput("FIXED_AMOUNT", null, Money.ofCzk(new BigDecimal("300"))))));
 
         assertThat(type.getRules()).containsExactly(MembershipPaymentRule.fixedAmount(
                 EventTypeReference.of(EVENT_TYPE), "B", Money.ofCzk(new BigDecimal("300"))));
@@ -137,31 +99,6 @@ class MembershipFeeTypeManagementServiceTest {
                 new PaymentRuleInput(EVENT_TYPE, "B", new PaymentRuleValueInput("FIXED_AMOUNT", null, null)))))
                 .isInstanceOf(PaymentRuleValueMissingException.class);
         verifyNoInteractions(repository);
-    }
-
-    @Test
-    @DisplayName("addRule ignores an invalid currency on the unused fixed amount of a PERCENTAGE rule")
-    void addPercentageRuleIgnoresUnusedInvalidCurrency() {
-        MembershipFeeType type = aType();
-        when(repository.findById(type.getId())).thenReturn(Optional.of(type));
-
-        service.addRule(type.getId(), new MembershipFeeTypeManagementPort.AddRuleCommand(
-                new PaymentRuleInput(EVENT_TYPE, "A",
-                        new PaymentRuleValueInput("PERCENTAGE", 50, new MoneyInput(new BigDecimal("10"), "XXX-INVALID")))));
-
-        assertThat(type.getRule(EventTypeReference.of(EVENT_TYPE), "A").value())
-                .isEqualTo(new MembershipPaymentRule.RuleValue.Percentage(50));
-    }
-
-    @Test
-    @DisplayName("addRule rejects an invalid currency on a FIXED_AMOUNT rule")
-    void addFixedRuleRejectsInvalidCurrency() {
-        MembershipFeeTypeId id = new MembershipFeeTypeId(UUID.randomUUID());
-
-        assertThatThrownBy(() -> service.addRule(id, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                new PaymentRuleInput(EVENT_TYPE, "A",
-                        new PaymentRuleValueInput("FIXED_AMOUNT", null, new MoneyInput(new BigDecimal("10"), "XXX-INVALID"))))))
-                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

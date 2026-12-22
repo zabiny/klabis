@@ -1,6 +1,5 @@
 package com.klabis.membershipfees.application;
 
-import com.klabis.common.domain.Money;
 import com.klabis.membershipfees.MembershipFeeTypeId;
 import com.klabis.membershipfees.domain.MembershipPaymentRule;
 import com.klabis.membershipfees.domain.MembershipFeeType;
@@ -22,14 +21,13 @@ class MembershipFeeTypeManagementService implements MembershipFeeTypeManagementP
     @Transactional
     @Override
     public MembershipFeeTypeId createFeeType(CreateTypeCommand command) {
-        MembershipFeeType type = MembershipFeeType.create(command.name(), command.yearlyFee().toMoney());
+        MembershipFeeType type = MembershipFeeType.create(command.name(), command.yearlyFee());
         return repository.save(type).getId();
     }
 
     @Transactional
     @Override
     public void editFeeType(MembershipFeeTypeId id, EditTypeCommand command) {
-        Money yearlyFee = command.yearlyFee() != null ? command.yearlyFee().toMoney() : null;
         // the rules of the request are validated although editing the type leaves its rules alone
         if (command.rules() != null) {
             command.rules().forEach(PaymentRuleInput::toRule);
@@ -38,8 +36,8 @@ class MembershipFeeTypeManagementService implements MembershipFeeTypeManagementP
         if (command.name() != null) {
             type.editName(command.name());
         }
-        if (yearlyFee != null) {
-            type.editYearlyFee(yearlyFee);
+        if (command.yearlyFee() != null) {
+            type.editYearlyFee(command.yearlyFee());
         }
         repository.save(type);
     }
