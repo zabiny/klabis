@@ -23,7 +23,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 Amend ADR-014 in `docs/design-decisions.md` and update `.claude/skills/backend-patterns/references/notification-types.md`; run `scripts/check-refs.sh` of `backend-patterns`. Verify: script passes.
+- [x] 4.1 Amend ADR-014 in `docs/design-decisions.md` and update `.claude/skills/backend-patterns/references/notification-types.md`; run `scripts/check-refs.sh` of `backend-patterns`. Verify: script passes.
 
 ## 5. Verification
 
