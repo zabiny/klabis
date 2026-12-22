@@ -1,6 +1,6 @@
 import {useEffect} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
-import {ArrowRightEndOnRectangleIcon, HashtagIcon, LockClosedIcon} from '@heroicons/react/24/outline';
+import {Hash, Lock, LogIn} from 'lucide-react';
 import {useAuth} from '../contexts/authContext';
 import {Alert} from '../components/UI/Alert';
 import {Button} from '../components/UI/Button';
@@ -55,7 +55,7 @@ const LoginPage = () => {
                 {/* Form POSTs directly to Spring Security's /login endpoint */}
                 <form method="post" action="/login" className="w-full flex flex-col gap-6">
                     <div className="relative">
-                        <HashtagIcon className="absolute left-3 top-[2.1rem] w-4 h-4 text-zinc-400 dark:text-zinc-500 pointer-events-none z-10"/>
+                        <Hash className="absolute left-3 top-[2.1rem] w-4 h-4 text-zinc-400 dark:text-zinc-500 pointer-events-none z-10"/>
                         <TextField
                             name="username"
                             label="Registrační číslo"
@@ -67,7 +67,7 @@ const LoginPage = () => {
                     </div>
 
                     <div className="relative">
-                        <LockClosedIcon className="absolute left-3 top-[2.1rem] w-4 h-4 text-zinc-400 dark:text-zinc-500 pointer-events-none z-10"/>
+                        <Lock className="absolute left-3 top-[2.1rem] w-4 h-4 text-zinc-400 dark:text-zinc-500 pointer-events-none z-10"/>
                         <TextField
                             name="password"
                             type="password"
@@ -81,7 +81,7 @@ const LoginPage = () => {
                     <Button
                         type="submit"
                         fullWidth
-                        startIcon={<ArrowRightEndOnRectangleIcon className="w-[18px] h-[18px]"/>}
+                        startIcon={<LogIn className="w-[18px] h-[18px]"/>}
                     >
                         Přihlásit se
                     </Button>

@@ -2,7 +2,6 @@ import {useEffect, useState} from 'react'
 import {NavLink, Outlet, useNavigate} from 'react-router-dom'
 import {useMediaQuery} from '../hooks'
 import {Alert, Button, Spinner, Toast} from '../components/UI'
-import {LogoutIcon} from '../components/UI/icons'
 import {ThemeToggle} from '../components/ThemeToggle/ThemeToggle'
 import {RawDataViewToggle} from '../components/AdminToggle/RawDataViewToggle.tsx'
 import type {AuthUserDetails} from '../contexts/authContext'
@@ -30,7 +29,8 @@ import {
     Tag,
     Users,
     UsersRound,
-    Wrench
+    Wrench,
+    LogOut
 } from 'lucide-react'
 
 const navIcons: Record<string, LucideIcon> = {
@@ -180,7 +180,7 @@ const Layout = () => {
                             onClick={handleLogout}
                             title={labels.buttons.logout}
                             className="hidden sm:inline-flex"
-                            startIcon={<LogoutIcon size={16}/>}
+                            startIcon={<LogOut size={16}/>}
                         >
                             <span className="hidden lg:inline">{labels.buttons.logout}</span>
                         </Button>
@@ -193,7 +193,7 @@ const Layout = () => {
                                 onClick={handleLogout}
                                 aria-label={labels.buttons.logout}
                             >
-                                <LogoutIcon size={18}/>
+                                <LogOut size={18}/>
                             </Button>
                         </div>
                     </div>

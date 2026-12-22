@@ -482,11 +482,6 @@ export const HalFormsFormField: React.FC<{ fieldName: string }> = ({fieldName}) 
     return renderField(fieldName);
 }
 
-export const HalFormsFormInput: React.FC<{ fieldName: string }> = ({fieldName}) => {
-    const {renderInput} = useContext(HalFormsFormContext);
-    return renderInput(fieldName);
-}
-
 type HalFormsFormContextType = FormRenderHelpers;
 
 export type {HalFormsFormProps};

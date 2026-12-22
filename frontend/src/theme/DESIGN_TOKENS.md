@@ -71,25 +71,6 @@ className = {buttonStyles.secondaryButton} > Cancel < /button>
 className = {buttonStyles.closeButton} >✕</button>
 ```
 
-### Text Styles (`textStyles`)
-
-```typescript
-import {textStyles} from '../../theme/designTokens'
-
-// Section heading with margin
-<h3 className = {textStyles.sectionHeading} > Available
-Actions < /h3>
-
-// Form display title
-< h4
-className = {textStyles.formTitle} > Form
-Title < /h4>
-
-// Secondary text color
-< p
-className = {textStyles.secondaryText} > Subtitle < /p>
-```
-
 ### Layout Styles (`layoutStyles`)
 
 ```typescript
@@ -185,23 +166,6 @@ Forms < /h3>
 // Button container
 < div
 className = {formsSectionStyles.buttonContainer} >
-...
-</div>
-```
-
-### Modal Styles (`modalStyles`)
-
-Used by `ModalOverlay` component:
-
-```typescript
-// Modal backdrop overlay
-<div className = {modalStyles.backdrop} >
-...
-</div>
-
-// Modal content container
-< div
-className = {modalStyles.content} >
 ...
 </div>
 ```

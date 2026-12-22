@@ -25,20 +25,6 @@ export const containerStyles = {
 
 
 /**
- * Heading and Text Styles
- */
-export const textStyles = {
-    /** Section heading with margin */
-    sectionHeading: 'font-semibold mb-2',
-
-    /** Form display title */
-    formTitle: 'font-semibold',
-
-    /** Secondary text color */
-    secondaryText: 'text-sm text-text-secondary',
-}
-
-/**
  * Layout and Spacing Styles
  */
 export const layoutStyles = {
@@ -82,17 +68,6 @@ export const formsSectionStyles = {
 
     /** Button container */
     buttonContainer: 'flex flex-wrap gap-2',
-}
-
-/**
- * Modal Styles
- */
-export const modalStyles = {
-    /** Modal backdrop overlay - blurred background behind modal */
-    backdrop: 'fixed inset-0 bg-black/40 flex items-center justify-center z-50 animate-in fade-in duration-300 backdrop-blur-md',
-
-    /** Modal content container - solid color background, no blur */
-    content: 'bg-surface w-full max-h-[90vh] overflow-y-auto p-6 rounded-lg shadow-2xl border border-border animate-in fade-in zoom-in-95 duration-300 relative z-51',
 }
 
 /**

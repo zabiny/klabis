@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {czechPlural, getPermissionInfo, getEnumLabel, getFieldLabel, getNavLabel, getTemplateLabel, labels, t,} from './labels';
+import {czechPlural, getPermissionInfo, getEnumLabel, getFieldLabel, getTemplateLabel, labels, t,} from './labels';
 
 describe('labels', () => {
     it('has nav labels', () => {
@@ -153,18 +153,6 @@ describe('getTemplateLabel()', () => {
 
     it('returns undefined when no mapping exists to allow caller fallback chain', () => {
         expect(getTemplateLabel('unknownTemplate')).toBeUndefined();
-    });
-});
-
-describe('getNavLabel()', () => {
-    it('returns Czech label for known nav rels', () => {
-        expect(getNavLabel('calendar')).toBe('Kalendář');
-        expect(getNavLabel('events')).toBe('Akce');
-        expect(getNavLabel('members')).toBe('Členové');
-    });
-
-    it('falls back to raw rel name when no mapping exists', () => {
-        expect(getNavLabel('unknownRel')).toBe('unknownRel');
     });
 });
 

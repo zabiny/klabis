@@ -1751,11 +1751,6 @@ export function getLinkLabel(rel: string): string | undefined {
     return linkLabels[rel];
 }
 
-export function getNavLabel(rel: string): string {
-    const navLabels = labels.nav as Record<string, string>;
-    return navLabels[rel] ?? rel;
-}
-
 export function getPermissionInfo(authority: string): { label: string; description: string } | undefined {
     return (labels.permissions as Record<string, { label: string; description: string } | undefined>)[authority];
 }

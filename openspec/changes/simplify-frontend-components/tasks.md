@@ -2,11 +2,11 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 
 ## 1. Unused code and packages
 
-- [ ] 1.1 Delete `MultiStepFormModal.tsx`, `MULTI_STEP_FORM.md`, `components/events/EventType.tsx` and `theme/index.ts`. Verify: no reference remains, type check passes.
-- [ ] 1.2 Delete `api/setup.ts` with its test, the client hooks and unused type aliases in `api/index.ts`, `KlabisAction*`, `KlabisHateoasObject` and `EntityModel` in `api/types.ts`, and `OrisRegionKey` (D1). Verify: type check passes.
-- [ ] 1.3 Delete unused exports: `ToastContainer`, `HalFormsFormInput`, `textStyles`, `modalStyles`, `HAL_CONTENT_TYPES`, `HAL_PROPERTY_FILTERS`, `HAL_PROPERTIES`, `getSelfLink`, `getDefaultTemplate`, `isKlabisFormResponse`; and those used only by tests, together with their tests: `getNavLabel`, `getTimeWindowFromParams`, `yearToDateParams`, `getYearFromParams`. Verify: grep each name.
-- [ ] 1.4 Replace `@heroicons/react` in `LoginPage` and `Layout` by `lucide-react` and delete `components/UI/icons/`. Verify: login page and logout button look right in the browser.
-- [ ] 1.5 Uninstall `formik-mui`, `formik-mui-x-date-pickers`, `openapi-fetch`, `openapi-react-query`, `@heroicons/react`. Verify: `npm ci`, build and tests pass.
+- [x] 1.1 Delete `MultiStepFormModal.tsx`, `MULTI_STEP_FORM.md`, `components/events/EventType.tsx` and `theme/index.ts`. Verify: no reference remains, type check passes.
+- [x] 1.2 Delete `api/setup.ts` with its test, the client hooks and unused type aliases in `api/index.ts`, `KlabisAction*`, `KlabisHateoasObject` and `EntityModel` in `api/types.ts`, and `OrisRegionKey` (D1). Verify: type check passes.
+- [x] 1.3 Delete unused exports: `ToastContainer`, `HalFormsFormInput`, `textStyles`, `modalStyles`, `HAL_CONTENT_TYPES`, `HAL_PROPERTY_FILTERS`, `HAL_PROPERTIES`, `getSelfLink`, `getDefaultTemplate`, `isKlabisFormResponse`; and those used only by tests, together with their tests: `getNavLabel`, `getTimeWindowFromParams`, `yearToDateParams`, `getYearFromParams`. Verify: grep each name.
+- [x] 1.4 Replace `@heroicons/react` in `LoginPage` and `Layout` by `lucide-react` and delete `components/UI/icons/`. Verify: login page and logout button look right in the browser.
+- [x] 1.5 Uninstall `formik-mui`, `formik-mui-x-date-pickers`, `openapi-fetch`, `openapi-react-query`, `@heroicons/react`. Verify: `npm ci`, build and tests pass.
 - [ ] 1.6 Update `.claude/rules/frontend-ui.md`, `DESIGN_TOKENS.md` and `page-inventory.md` of the developer manual. Verify: no mention of removed items.
 
 ## 2. ORIS synchronisation dialogs

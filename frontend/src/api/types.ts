@@ -14,14 +14,6 @@ export type PageMetadata = {
 };
 export type SortDirection = 'asc' | 'desc';
 
-export type KlabisActionName = string;
-export type KlabisAction = KlabisActionName | Link;
-export type KlabisActions = Array<KlabisActionName> | Record<string, Link>;
-
-export interface KlabisHateoasObject {
-    _actions?: KlabisActions
-}
-
 // Specific embedded resource type - allows typed access to known embedded structures
 export interface HalEmbeddedResources {
     [key: string]: unknown | unknown[];
@@ -111,5 +103,3 @@ export interface HalFormsTemplate {
     title?: string;
     properties: Array<HalFormsProperty>
 }
-
-export type EntityModel<T> = T & { _links: { [rel: string]: Link | Link[] } };

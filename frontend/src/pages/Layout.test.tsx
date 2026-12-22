@@ -45,11 +45,6 @@ vi.mock('../theme/ThemeContext', () => ({
     useTheme: () => ({theme: 'light', toggleTheme: vi.fn()}),
 }))
 
-// Mock LogoutIcon component
-vi.mock('../components/Icons', () => ({
-    LogoutIcon: () => <div data-testid="logout-icon">Logout Icon</div>,
-}))
-
 const mockMatchMedia = (isLargeScreen: boolean) => {
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
         matches: query === '(min-width: 768px)' ? isLargeScreen : false,

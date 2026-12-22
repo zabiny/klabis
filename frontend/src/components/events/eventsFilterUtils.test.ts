@@ -3,14 +3,11 @@ import {
     combineYearAndTimeWindowToDateParams,
     DEFAULT_TIME_WINDOW,
     getDefaultSortForTimeWindow,
-    getTimeWindowFromParams,
     getTimeWindowFromWhenParam,
-    getYearFromParams,
     getYearRange,
     isCurrentYear,
     timeWindowToDateParams,
     type TimeWindow,
-    yearToDateParams,
 } from './eventsFilterUtils';
 
 describe('eventsFilterUtils', () => {
@@ -60,64 +57,10 @@ describe('eventsFilterUtils', () => {
         });
     });
 
-    describe('getTimeWindowFromParams', () => {
-        it('detects Budoucí when dateFrom is set and dateTo is absent', () => {
-            expect(getTimeWindowFromParams('2024-06-15', undefined)).toBe('budouci');
-        });
-
-        it('detects Proběhlé when dateTo is set and dateFrom is absent', () => {
-            expect(getTimeWindowFromParams(undefined, '2024-06-14')).toBe('probehle');
-        });
-
-        it('detects Vše when neither dateFrom nor dateTo is set', () => {
-            expect(getTimeWindowFromParams(undefined, undefined)).toBe('vse');
-        });
-
-        it('returns vse when neither param is set', () => {
-            expect(getTimeWindowFromParams(null, null)).toBe('vse');
-        });
-    });
-
     describe('DEFAULT_TIME_WINDOW', () => {
         it('is budouci', () => {
             const expected: TimeWindow = 'budouci';
             expect(DEFAULT_TIME_WINDOW).toBe(expected);
-        });
-    });
-
-    describe('yearToDateParams', () => {
-        it('returns dateFrom=YYYY-01-01 and dateTo=YYYY-12-31 for a given year', () => {
-            expect(yearToDateParams(2024)).toEqual({dateFrom: '2024-01-01', dateTo: '2024-12-31'});
-        });
-
-        it('handles the current century years correctly', () => {
-            expect(yearToDateParams(2000)).toEqual({dateFrom: '2000-01-01', dateTo: '2000-12-31'});
-            expect(yearToDateParams(2099)).toEqual({dateFrom: '2099-01-01', dateTo: '2099-12-31'});
-        });
-    });
-
-    describe('getYearFromParams', () => {
-        it('returns the year when dateFrom=YYYY-01-01 and dateTo=YYYY-12-31 match the same year', () => {
-            expect(getYearFromParams('2024-01-01', '2024-12-31')).toBe(2024);
-        });
-
-        it('returns null when dateFrom and dateTo cover different years', () => {
-            expect(getYearFromParams('2024-01-01', '2025-12-31')).toBeNull();
-        });
-
-        it('returns null when dateFrom is not YYYY-01-01', () => {
-            expect(getYearFromParams('2024-03-01', '2024-12-31')).toBeNull();
-        });
-
-        it('returns null when dateTo is not YYYY-12-31', () => {
-            expect(getYearFromParams('2024-01-01', '2024-11-30')).toBeNull();
-        });
-
-        it('returns null when either param is null/undefined', () => {
-            expect(getYearFromParams(null, '2024-12-31')).toBeNull();
-            expect(getYearFromParams('2024-01-01', null)).toBeNull();
-            expect(getYearFromParams(null, null)).toBeNull();
-            expect(getYearFromParams(undefined, undefined)).toBeNull();
         });
     });
 
