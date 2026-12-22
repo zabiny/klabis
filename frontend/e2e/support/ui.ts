@@ -57,7 +57,7 @@ export const submit = (page: Page, label = 'Odeslat') => submitWith(page, action
 export const expectRefused = (page: Page) => expect(page.getByRole('alert').first()).toBeVisible();
 
 export const expectFieldError = (page: Page, label: string, message: string) => {
-    const wrapper = page.locator('label', {hasText: new RegExp(`^${escapeRegExp(label)}\\*?$`)}).locator('xpath=..');
+    const wrapper = page.locator('label', {hasText: new RegExp(`^${escapeRegExp(label)}\\*?$`)}).locator('xpath=../..');
     return expect(wrapper.getByText(message, {exact: true})).toBeVisible();
 };
 

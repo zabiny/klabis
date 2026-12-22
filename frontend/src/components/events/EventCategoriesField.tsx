@@ -105,7 +105,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                         variant="secondary"
                         size="sm"
                         startIcon={<Plus className="w-4 h-4"/>}
-                        onClick={() => helpers.setValue([...categories, {}])}
+                        onClick={() => helpers.setValue([...categories, {name: ''}])}
                     >
                         {labels.eventForm.addCategory}
                     </Button>

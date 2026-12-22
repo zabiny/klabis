@@ -60,6 +60,14 @@ describe('EventFormLayout', () => {
         expect(screen.getAllByRole('button').slice(-3, -1).map(b => b.textContent)).toEqual(['cancel', 'submit']);
     });
 
+    it('keeps the cancel and submit buttons together, apart from the notes', () => {
+        render({orisImported: true});
+
+        const buttons = screen.getByRole('button', {name: 'submit'}).parentElement as HTMLElement;
+        expect(within(buttons).getAllByRole('button').map(b => b.textContent)).toEqual(['cancel', 'submit']);
+        expect(buttons).not.toHaveTextContent('povinné pole');
+    });
+
     it('marks what ORIS owns, keeping the marker out of the accessible name', () => {
         render({orisImported: true});
 

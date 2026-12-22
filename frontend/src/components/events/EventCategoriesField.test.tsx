@@ -34,6 +34,17 @@ describe('EventCategoriesField', () => {
         expect(values().categories).toEqual([]);
     });
 
+    it('starts a new row with an empty name, the same as a name typed and deleted', async () => {
+        const {user, values} = render();
+
+        await user.click(screen.getByRole('button', {name: 'Přidat kategorii'}));
+        expect(values().categories).toEqual([{name: ''}]);
+
+        await user.type(names()[0], 'H21');
+        await user.clear(names()[0]);
+        expect(values().categories).toEqual([{name: ''}]);
+    });
+
     it('removes only the chosen row, keeping the ids of the others', async () => {
         const {user, values} = render([{id: 'c1', name: 'D21'}, {id: 'c2', name: 'H21'}]);
 

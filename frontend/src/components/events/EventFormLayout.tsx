@@ -94,15 +94,17 @@ export const EventFormLayout = ({
                 {hasField('memberInfo') && (
                     <FormSection title={labels.sections.memberInfo}>{renderInput('memberInfo')}</FormSection>
                 )}
-                <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-border">
-                    <div className="mr-auto flex flex-col gap-1 text-sm text-text-secondary">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center pt-4 border-t border-border">
+                    <div className="min-w-0 sm:flex-1 flex flex-col gap-1 text-sm text-text-secondary">
                         {orisImported && (
                             <p className="flex items-center gap-2"><OrisMarker/>{labels.eventForm.orisSyncNote}</p>
                         )}
                         <span>{labels.eventForm.requiredHint}</span>
                     </div>
-                    {renderField('cancel')}
-                    {renderField('submit')}
+                    <div className="flex shrink-0 justify-end gap-3">
+                        {renderField('cancel')}
+                        {renderField('submit')}
+                    </div>
                 </div>
             </div>
         </div>
