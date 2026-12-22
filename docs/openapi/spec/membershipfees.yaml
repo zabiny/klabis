@@ -1228,7 +1228,6 @@ components:
 
     PaymentRuleRequest:
       type: object
-      x-klabis-class-constraint: com.klabis.membershipfees.infrastructure.restapi.FixedAmountAdmitted
       required: [eventTypeId, rankingShortName, ruleType]
       properties:
         eventTypeId:
@@ -1252,8 +1251,8 @@ components:
         fixedAmount:
           $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
           x-hal-input-type: Money
-          x-field-extra-annotation: com.klabis.common.validation.MoneyText
-          description: Required when ruleType is FIXED_AMOUNT, then in CZK and greater than 0.
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
+          description: Required when ruleType is FIXED_AMOUNT.
 
     PaymentRuleResponse:
       type: object
@@ -1277,7 +1276,6 @@ components:
 
     AddPaymentRuleRequest:
       type: object
-      x-klabis-class-constraint: com.klabis.membershipfees.infrastructure.restapi.FixedAmountAdmitted
       required: [eventTypeId, rankingShortName, ruleType]
       properties:
         eventTypeId:
@@ -1297,12 +1295,11 @@ components:
         fixedAmount:
           $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
           x-hal-input-type: Money
-          x-field-extra-annotation: com.klabis.common.validation.MoneyText
-          description: Required when ruleType is FIXED_AMOUNT, then in CZK and greater than 0.
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
+          description: Required when ruleType is FIXED_AMOUNT.
 
     EditPaymentRuleRequest:
       type: object
-      x-klabis-class-constraint: com.klabis.membershipfees.infrastructure.restapi.FixedAmountAdmitted
       required: [ruleType]
       properties:
         ruleType:
@@ -1316,8 +1313,8 @@ components:
         fixedAmount:
           $ref: './_shared/money.yaml#/components/schemas/MoneyInput'
           x-hal-input-type: Money
-          x-field-extra-annotation: com.klabis.common.validation.MoneyText
-          description: Required when ruleType is FIXED_AMOUNT, then in CZK and greater than 0.
+          x-field-extra-annotation: com.klabis.common.validation.MoneyText(czkOnly = true, sign = com.klabis.common.validation.MoneyText.Sign.POSITIVE)
+          description: Required when ruleType is FIXED_AMOUNT.
 
     FeeSelectionCampaignResponse:
       type: object

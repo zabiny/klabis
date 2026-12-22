@@ -10,5 +10,3 @@ Request amounts are `$ref: './_shared/money.yaml#/components/schemas/MoneyInput'
 **Why:** no `pattern` on the schema on purpose: it would add a second, non-Czech error and a HAL-FORMS `regex`. `Money.parse` refuses a third written decimal even if zero, so Czech "1.200" is never read as 1.2.
 
 **How to apply:** finance, members and membershipfees slices of review-dp09 reuse this; `com.klabis.common.domain.Money` replaces their own types.
-
-A czkOnly/sign rule that depends on another field (payment rule `fixedAmount` only for FIXED_AMOUNT): plain `@MoneyText` on the property plus a class constraint via `x-klabis-class-constraint` (`FixedAmountAdmitted`, reuses `MoneyTextValidator.refusal`); nested path works.

@@ -833,34 +833,18 @@ class MembershipFeeTypeControllerTest {
             verifyNoInteractions(managementPort);
         }
 
-        @ParameterizedTest(name = "unused fixedAmount {0}")
-        @ValueSource(strings = {"2 EUR", "0", "-5"})
-        @DisplayName("should ignore the value of the unused fixed amount of a percentage rule")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldAcceptUnusedFixedAmountOfPercentageRule(String fixedAmount) throws Exception {
-            mockMvc.perform(
-                            post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":50,"fixedAmount":"%s"}
-                                            """.formatted(EVENT_TYPE_UUID, fixedAmount)))
-                    .andExpect(status().isCreated());
-        }
-
         @Test
-        @DisplayName("should refuse a malformed unused fixed amount of a percentage rule")
+        @DisplayName("should accept a percentage rule with a null fixed amount")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldRefuseMalformedUnusedFixedAmount() throws Exception {
+        void shouldAcceptNullFixedAmountOfPercentageRule() throws Exception {
             mockMvc.perform(
                             post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":50,"fixedAmount":"abc"}
+                                            {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":50,"fixedAmount":null}
                                             """.formatted(EVENT_TYPE_UUID)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.fieldErrors.fixedAmount").exists());
+                    .andExpect(status().isCreated());
         }
 
         @Test
