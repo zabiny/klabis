@@ -4,6 +4,7 @@ import com.klabis.common.users.UserId;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationRepository;
+import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.application.NotificationTypeMapper;
 import com.klabis.notifications.application.NotificationTypeRegistry;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
@@ -113,8 +114,8 @@ class NotificationRepositoryAdapter implements NotificationRepository {
         if (filter.unread() != null) {
             criteria = filter.unread() ? criteria.and("read_at").isNull() : criteria.and("read_at").isNotNull();
         }
-        if (filter.type() != null) {
-            criteria = criteria.and("type").is(filter.type().key());
+        if (filter.types() != null) {
+            criteria = criteria.and("type").in(filter.types().stream().map(NotificationType::key).toList());
         }
         return Query.query(criteria);
     }

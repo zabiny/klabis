@@ -2,6 +2,8 @@
 
 A notification type is a domain subtype, a domain handler, an application mapper, a link builder, a listener of the producer's event and six templates. Feed, settings page, delivery, persistence and REST pick it up through `NotificationTypes` (handlers) and `NotificationTypeRegistry` (mappers): no shared code to touch, no schema change. Design: ADR-014.
 
+Settings and the feed filter work per `NotificationCategory` (enum in `notifications.domain`: label, order, `ChannelDefaults`). A new type picks an existing category; a new category is a change of that shared enum.
+
 The examples use a made-up type `training-cancelled` (a member's training was cancelled).
 
 ## What to create
@@ -9,7 +11,7 @@ The examples use a made-up type `training-cancelled` (a member's training was ca
 | Class | Package | Role |
 |---|---|---|
 | `TrainingCancelledNotification extends Notification` | `notifications.domain` | data for texts and link |
-| `TrainingCancelledHandler implements NotificationTypeHandler<…>` | `notifications.domain` | metadata + rule "when is it due" |
+| `TrainingCancelledHandler implements NotificationTypeHandler<…>` | `notifications.domain` | type, category + rule "when is it due" |
 | `TrainingCancelledMapper implements NotificationTypeMapper<…, A>` | `notifications.application` | persistence, template variables (resolved names) |
 | `TrainingCancelledLinkBuilder implements NotificationLinkBuilder<…>` | `notifications.infrastructure.rendering` | page the notification links to |
 | `TrainingCancelledListener` | `notifications.infrastructure.types` | producer event → handler → `NotificationPort` |
@@ -32,7 +34,7 @@ Carries what the texts and the link need, nothing rendered; no Spring, JSON or U
 
 ## Domain handler
 
-Plain public class, no Spring or producer event types. Implements `type()`, `label()` (Czech name on the settings page), `displayOrder()` and `defaults()` (`ChannelDefaults(push, email)`), and holds the rule as a method over plain values returning `Optional<TrainingCancelledNotification>`.
+Plain public class, no Spring or producer event types. Implements `type()` and `category()` (required: `NotificationTypes` fails the start without it), and holds the rule as a method over plain values returning `Optional<TrainingCancelledNotification>`.
 
 Pass the addressee as recipient; `NotificationService` adds guardian copies for a minor. Other recipients (trainers, managers) get one notification each.
 

@@ -73,17 +73,7 @@ public class TrainingGroupPlacementHandler implements NotificationTypeHandler<Tr
     }
 
     @Override
-    public String label() {
-        return "Zařazení do tréninkové skupiny";
-    }
-
-    @Override
-    public int displayOrder() {
-        return 20;
-    }
-
-    @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, false);
+    public NotificationCategory category() {
+        return NotificationCategory.TRAINING_GROUPS;
     }
 }

@@ -64,10 +64,8 @@ class CapacityReachedHandlerTest {
     }
 
     @Test
-    @DisplayName("is listed in the settings with push and e-mail on")
-    void settingsRow() {
+    @DisplayName("is registered under its notification type")
+    void metadata() {
         assertThat(handler.type()).isEqualTo(CapacityReachedNotification.TYPE);
-        assertThat(handler.label()).isEqualTo("Naplněná kapacita akce");
-        assertThat(handler.defaults()).isEqualTo(new ChannelDefaults(true, true));
     }
 }

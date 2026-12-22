@@ -49,17 +49,7 @@ public class GroupInvitationsHandler implements NotificationTypeHandler<GroupInv
     }
 
     @Override
-    public String label() {
-        return "Pozvánky do skupin";
-    }
-
-    @Override
-    public int displayOrder() {
-        return 30;
-    }
-
-    @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, true);
+    public NotificationCategory category() {
+        return NotificationCategory.GROUPS;
     }
 }

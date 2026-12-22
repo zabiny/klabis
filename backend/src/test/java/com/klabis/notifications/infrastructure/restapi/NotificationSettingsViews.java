@@ -4,7 +4,7 @@ import com.klabis.notifications.application.NotificationSettingsPort.MinorView;
 import com.klabis.notifications.application.NotificationSettingsPort.PreferenceView;
 import com.klabis.notifications.application.NotificationSettingsPort.SettingsView;
 import com.klabis.notifications.domain.NotificationDevice;
-import com.klabis.notifications.domain.TestNotification;
+import com.klabis.notifications.domain.NotificationCategory;
 
 import java.util.List;
 
@@ -14,7 +14,7 @@ final class NotificationSettingsViews {
     }
 
     static PreferenceView testPreference(boolean push, boolean email) {
-        return new PreferenceView(TestNotification.TYPE, "Testovací", push, email);
+        return new PreferenceView(NotificationCategory.FINANCE, push, email);
     }
 
     static SettingsView of(List<NotificationDevice> devices) {

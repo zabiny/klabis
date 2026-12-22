@@ -1,7 +1,7 @@
 import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {test, type ApiClient} from '../support/fixtures';
-import {chargeTo, findMemberIdByName, setBalance, splitName} from '../support/membersApi';
+import {findMemberIdByName, memberAccount, setBalance, splitName} from '../support/membersApi';
 import {expectActing, personas, type Persona} from '../support/personas';
 import type {Linked} from '../support/halApi';
 import {select} from '../support/ui';
@@ -66,6 +66,11 @@ Then('{persona}\'s newest notification is {string} saying {string}', async ({pag
 
 const TOMAS_FULL_NAME = 'Tomáš Testovací';
 
+const unreadNotifications = async (member: ApiClient) => {
+    const count = await member.follow(await member.root(), 'unreadNotificationCount');
+    return (count as {unreadCount: number}).unreadCount;
+};
+
 const totalNotifications = async (member: ApiClient) => {
     const feed = await member.follow(await member.root(), 'notificationFeed');
     return ((feed as {page?: {totalElements: number}}).page?.totalElements) ?? 0;
@@ -78,17 +83,20 @@ const createNotificationsForTomas = async (admin: ApiClient, tomas: ApiClient, c
     const {firstName, lastName} = splitName(TOMAS_FULL_NAME);
     const memberPath = `/api/members/${await findMemberIdByName(admin, firstName, lastName)}`;
     const before = await totalNotifications(tomas);
+    await setBalance(admin, memberPath, 10);
+    // The account is resolved only once: resolving it for every charge makes the larger set-ups exceed the test timeout.
+    const account = await memberAccount(admin, memberPath);
     for (let created = 0; created < count; created++) {
-        await setBalance(admin, memberPath, 10);
-        await chargeTo(admin, memberPath, 20);
+        await admin.post(admin.templateTarget(account, 'charge'), {amount: 20});
+        await admin.post(admin.templateTarget(account, 'deposit'), {amount: 20});
     }
     await setBalance(admin, memberPath, 0);
     await expect.poll(() => totalNotifications(tomas), {timeout: 60_000}).toBeGreaterThanOrEqual(before + count);
 };
 
-Given('Tomáš has at least {int} notifications', async ({apiAs}, count: number) => {
+Given('Tomáš has at least {int} unread notifications', async ({apiAs}, count: number) => {
     const tomas = apiAs(personas.Tomáš);
-    const existing = await totalNotifications(tomas);
+    const existing = await unreadNotifications(tomas);
     if (existing < count) await createNotificationsForTomas(apiAs('admin'), tomas, count - existing);
 });
 
@@ -97,7 +105,7 @@ Given('Tomáš receives {int} new notifications', async ({apiAs}, count: number)
 });
 
 const expectNewestNotifications = async (page: Page, member: ApiClient, shown: number) => {
-    const total = await totalNotifications(member);
+    const total = await unreadNotifications(member);
     await expect(page.getByText(`Zobrazeno ${shown} z ${total}`)).toBeVisible();
     await expect(page.getByRole('listitem')).toHaveCount(shown);
 };
@@ -111,27 +119,47 @@ Given('{persona} has the notification feed open', async ({actAs, page}, persona:
     await openFeedAs(actAs, page, persona);
 });
 
-When('{persona} shows only notifications of the type {string}', async ({page, currentRole}, persona: Persona, type: string) => {
-    expectActing(currentRole, persona);
-    await afterFeedResponse(page, 'type=', () => select(page, 'Typ notifikace', type));
-});
-
-Then('{persona} sees only notifications of the type {string}', async ({page, currentRole}, persona: Persona, type: string) => {
-    expectActing(currentRole, persona);
-    await expectEveryItemContains(page, type);
-});
-
-const showOnlyUnread = (page: Page) =>
-    afterFeedResponse(page, 'unread=true', () => page.getByLabel('Jen nepřečtené').check());
-
-When('{persona} shows only unread notifications', async ({page, currentRole}, persona: Persona) => {
-    expectActing(currentRole, persona);
-    await showOnlyUnread(page);
-});
-
-Given('{persona} has the notification feed open showing only unread notifications', async ({page, actAs}, persona: Persona) => {
+When('{persona} opens the notification feed', async ({page, actAs}, persona: Persona) => {
     await openFeedAs(actAs, page, persona);
-    await showOnlyUnread(page);
+});
+
+When('{persona} shows only notifications of the category {string}', async ({page, currentRole}, persona: Persona, category: string) => {
+    expectActing(currentRole, persona);
+    await afterFeedResponse(page, 'category=', () => select(page, 'Kategorie', category));
+});
+
+Then('{persona} finds the invitation to the free group {name} in the listed notifications', async ({page, currentRole}, persona: Persona, name: string) => {
+    expectActing(currentRole, persona);
+    await eventually(page, () => expect(feedItem(page, `Pozvánka do skupiny ${name}`)).toBeVisible());
+});
+
+Then('{persona} finds no {string} notification in the listed notifications', async ({page, currentRole}, persona: Persona, title: string) => {
+    expectActing(currentRole, persona);
+    await expect(page.getByRole('listitem').filter({hasText: title})).toHaveCount(0);
+});
+
+const unreadOnly = (page: Page) => page.getByLabel('Jen nepřečtené');
+
+When('{persona} shows read notifications too', async ({page, currentRole}, persona: Persona) => {
+    expectActing(currentRole, persona);
+    await expect(unreadOnly(page)).toBeChecked();
+    // The request omits the unread parameter altogether when read notifications are wanted too.
+    const answered = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return response.request().method() === 'GET' && url.pathname.endsWith('/api/notifications/feed') && !url.searchParams.has('unread');
+    });
+    await unreadOnly(page).uncheck();
+    expect((await answered).ok(), 'feed request without the unread restriction was not answered successfully').toBe(true);
+});
+
+Then('{persona} sees read notifications along with the {int} unread ones', async ({page, currentRole, apiAs}, persona: Persona, unread: number) => {
+    expectActing(currentRole, persona);
+    await expect(unreadOnly(page)).not.toBeChecked();
+    const total = await totalNotifications(apiAs(personas[persona]));
+    expect(total, 'there is no read notification to show').toBeGreaterThan(unread);
+    const items = page.getByRole('listitem');
+    await expect(items).toHaveCount(Math.min(total, 20));
+    await expect(items.filter({hasText: 'Nepřečtené'})).toHaveCount(unread);
 });
 
 When('{persona} opens a listed notification and returns with the back button', async ({page, currentRole}, persona: Persona) => {
@@ -144,12 +172,13 @@ When('{persona} opens a listed notification and returns with the back button', a
 
 Then('{persona} still sees only unread notifications, now {int} of them', async ({page, currentRole}, persona: Persona, count: number) => {
     expectActing(currentRole, persona);
-    await expect(page.getByLabel('Jen nepřečtené')).toBeChecked();
+    await expect(unreadOnly(page)).toBeChecked();
     await expectEveryItemContains(page, 'Nepřečtené', count);
 });
 
 Then('{persona} sees only the {int} unread notifications', async ({page, currentRole}, persona: Persona, count: number) => {
     expectActing(currentRole, persona);
+    await expect(unreadOnly(page)).toBeChecked();
     await expectEveryItemContains(page, 'Nepřečtené', count);
 });
 

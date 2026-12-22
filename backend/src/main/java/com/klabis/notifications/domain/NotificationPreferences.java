@@ -16,9 +16,9 @@ public class NotificationPreferences extends KlabisAggregateRoot<NotificationPre
 
     @Identity
     private final UserId id;
-    private final Map<NotificationType, ChannelSetting> overrides;
+    private final Map<NotificationCategory, ChannelSetting> overrides;
 
-    private NotificationPreferences(UserId id, Map<NotificationType, ChannelSetting> overrides,
+    private NotificationPreferences(UserId id, Map<NotificationCategory, ChannelSetting> overrides,
                                     AuditMetadata auditMetadata) {
         Assert.notNull(id, "User is required");
         this.id = id;
@@ -30,47 +30,46 @@ public class NotificationPreferences extends KlabisAggregateRoot<NotificationPre
         return new NotificationPreferences(user, Map.of(), null);
     }
 
-    public static NotificationPreferences reconstruct(UserId user, Map<NotificationType, ChannelSetting> overrides,
+    public static NotificationPreferences reconstruct(UserId user, Map<NotificationCategory, ChannelSetting> overrides,
                                                       AuditMetadata auditMetadata) {
         return new NotificationPreferences(user, overrides, auditMetadata);
     }
 
-    public boolean isEnabled(NotificationType type, NotificationChannel channel, ChannelDefaults defaults) {
+    public boolean isEnabled(NotificationCategory category, NotificationChannel channel) {
         if (channel == NotificationChannel.FEED) {
             return true;
         }
-        Boolean override = overrides.getOrDefault(type, ChannelSetting.UNSET).valueFor(channel);
+        Boolean override = overrides.getOrDefault(category, ChannelSetting.UNSET).valueFor(channel);
         if (override != null) {
             return override;
         }
-        return channel == NotificationChannel.PUSH ? defaults.push() : defaults.email();
+        return channel == NotificationChannel.PUSH ? category.defaults().push() : category.defaults().email();
     }
 
     /**
-     * Applies a full row of the settings table. A value equal to the type's default is stored as "no override",
-     * so a later change of that default still reaches the user.
+     * Applies a full row of the settings table. A value equal to the category's default is stored as "no
+     * override", so a later change of that default still reaches the user.
      *
      * @return whether the stored overrides changed
      */
-    public boolean apply(NotificationType type, ChannelDefaults defaults, boolean push, boolean email) {
-        Assert.notNull(type, "Notification type is required");
-        Assert.notNull(defaults, "Defaults are required");
-        ChannelSetting before = overrides.getOrDefault(type, ChannelSetting.UNSET);
+    public boolean apply(NotificationCategory category, boolean push, boolean email) {
+        Assert.notNull(category, "Notification category is required");
+        ChannelSetting before = overrides.getOrDefault(category, ChannelSetting.UNSET);
         ChannelSetting after = new ChannelSetting(
-                push == defaults.push() ? null : push,
-                email == defaults.email() ? null : email);
+                push == category.defaults().push() ? null : push,
+                email == category.defaults().email() ? null : email);
         if (after.equals(before)) {
             return false;
         }
         if (after.equals(ChannelSetting.UNSET)) {
-            overrides.remove(type);
+            overrides.remove(category);
         } else {
-            overrides.put(type, after);
+            overrides.put(category, after);
         }
         return true;
     }
 
-    public Map<NotificationType, ChannelSetting> overrides() {
+    public Map<NotificationCategory, ChannelSetting> overrides() {
         return Collections.unmodifiableMap(overrides);
     }
 

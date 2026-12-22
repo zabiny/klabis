@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  *   <li>{@code *.infrastructure.restapi} packages are module-private. No module references another module's
  *       controllers, generated {@code *Api} interfaces or response DTOs.</li>
  *   <li>Cross-module HAL links and HAL-FORMS options go through ports in the target module's root package
- *       ({@code MemberLinks}, {@code EventLinks}, {@code TrainingGroupLinks}, {@code SyncLinks}), implemented by an
+ *       ({@code MemberLinks}, {@code EventLinks}, {@code SyncLinks}), implemented by an
  *       adapter in the target module's {@code restapi}.</li>
  *   <li>Links on member resources owned by other modules are added through {@code MemberLinkContributor}
  *       implementations instead of processors on the members response DTOs.</li>

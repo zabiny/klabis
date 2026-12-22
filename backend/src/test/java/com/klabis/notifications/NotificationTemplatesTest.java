@@ -3,7 +3,7 @@ package com.klabis.notifications;
 import com.klabis.KlabisModuleTest;
 import com.klabis.events.application.EventDataProvider;
 import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
-import com.klabis.notifications.domain.ChannelDefaults;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.application.NotificationTypes;
 import org.junit.jupiter.api.DisplayName;
@@ -35,16 +35,16 @@ class NotificationTemplatesTest {
     }
 
     @Test
-    @DisplayName("registry holds exactly the notification types of the settings spec, with their default channels")
+    @DisplayName("registry holds exactly the notification types of the settings spec, with their categories")
     void registryMatchesSpecTable() {
         assertThat(registry.all())
-                .extracting(NotificationTypeHandler::label, NotificationTypeHandler::defaults)
+                .extracting(handler -> handler.type().key(), NotificationTypeHandler::category)
                 .containsExactlyInAnyOrder(
-                        tuple("Záporný zůstatek", new ChannelDefaults(true, true)),
-                        tuple("Zařazení do tréninkové skupiny", new ChannelDefaults(true, false)),
-                        tuple("Pozvánky do skupin", new ChannelDefaults(true, true)),
-                        tuple("Změny ve skupinách", new ChannelDefaults(true, false)),
-                        tuple("Přihlášky někým jiným", new ChannelDefaults(true, true)),
-                        tuple("Naplněná kapacita akce", new ChannelDefaults(true, true)));
+                        tuple("negative-balance", NotificationCategory.FINANCE),
+                        tuple("training-group-placement", NotificationCategory.TRAINING_GROUPS),
+                        tuple("group-invitations", NotificationCategory.GROUPS),
+                        tuple("group-changes", NotificationCategory.GROUPS),
+                        tuple("registrations-by-others", NotificationCategory.REGISTRATIONS),
+                        tuple("capacity-reached", NotificationCategory.EVENT_COORDINATION));
     }
 }

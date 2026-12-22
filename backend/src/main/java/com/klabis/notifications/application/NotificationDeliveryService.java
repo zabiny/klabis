@@ -123,7 +123,7 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
         }
         NotificationPreferences preferences = preferencesRepository.findByUser(notification.addressee())
                 .orElseGet(() -> NotificationPreferences.forUser(notification.addressee()));
-        return preferences.isEnabled(notification.getType(), channel, handler.defaults());
+        return preferences.isEnabled(handler.category(), channel);
     }
 
     private boolean isPushToMinor(Notification notification, NotificationChannel channel) {

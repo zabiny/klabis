@@ -1,13 +1,13 @@
-import {type Page} from '@playwright/test';
+import {expect, type Page} from '@playwright/test';
 import {createBdd} from 'playwright-bdd';
 import {createOpenEvent} from '../support/eventsApi';
 import {openEvent} from '../support/eventsPages';
 import {test} from '../support/fixtures';
 import {memberIdentity} from '../support/halApi';
-import {personas, type Persona} from '../support/personas';
+import {expectActing, personas, type Persona} from '../support/personas';
 import {click, submit} from '../support/ui';
 
-const {Given, When} = createBdd(test);
+const {Given, When, Then} = createBdd(test);
 
 const managedRow = (page: Page, fullName: string) =>
     page.getByRole('row').filter({has: page.getByRole('checkbox', {name: new RegExp(`^(Vybrat ${fullName}|${fullName} je přihlášen)$`)})});
@@ -43,3 +43,18 @@ When('{persona} registers {persona} for event {name} in category {string} throug
         await registerThroughManagement(page, `${firstName} ${lastName}`, category);
     });
 
+When('{persona} narrows the registration management of event {name} to the group {name}',
+    async ({page, actAs}, persona: Persona, name: string, group: string) => {
+        await actAs(persona);
+        await openEvent(page, name);
+        await click(page, 'Správa přihlášek');
+        await page.getByLabel('Skupiny', {exact: true}).selectOption({label: group});
+    });
+
+Then('the registration management of {persona} lists {persona} but not minor {string}',
+    async ({page, apiAs, currentRole}, manager: Persona, member: Persona, minor: string) => {
+        expectActing(currentRole, manager);
+        const {firstName, lastName} = await memberIdentity(apiAs(personas[member]));
+        await expect(managedRow(page, `${firstName} ${lastName}`)).toBeVisible();
+        await expect(managedRow(page, minor)).toHaveCount(0);
+    });

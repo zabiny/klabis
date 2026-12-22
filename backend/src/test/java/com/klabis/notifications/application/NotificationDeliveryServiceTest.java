@@ -10,7 +10,10 @@ import com.klabis.members.MemberDtoBuilder;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.NotificationDeviceTestDataBuilder;
-import com.klabis.notifications.domain.ChannelDefaults;
+import com.klabis.notifications.domain.GroupChangesHandler;
+import com.klabis.notifications.domain.GroupInvitationsHandler;
+import com.klabis.notifications.domain.Notification;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationDevice;
 import com.klabis.notifications.domain.NotificationFilter;
@@ -89,7 +92,7 @@ class NotificationDeliveryServiceTest {
 
     private void switchOff(UserId owner, boolean pushOff, boolean emailOff) {
         NotificationPreferences preferences = NotificationPreferences.forUser(owner);
-        preferences.apply(TestNotification.TYPE, new ChannelDefaults(true, true), !pushOff, !emailOff);
+        preferences.apply(NotificationCategory.FINANCE, !pushOff, !emailOff);
         lenient().when(preferencesRepository.findByUser(owner)).thenReturn(Optional.of(preferences));
     }
 
@@ -106,6 +109,62 @@ class NotificationDeliveryServiceTest {
                 .hasMessageContaining("feed");
 
         verifyNoInteractions(notificationRepository, emailService, pushNotifications);
+    }
+
+    @Nested
+    @DisplayName("category settings")
+    class CategorySettings {
+
+        private final MemberId member = MemberId.fromUserId(USER);
+        private final Notification invitation = new GroupInvitationsHandler()
+                .onInvitationCreated(UUID.randomUUID(), "Skupina", member, NOW).getFirst();
+        private final Notification change = new GroupChangesHandler()
+                .onOwnerPromoted(UUID.randomUUID(), "Skupina", member, null, NOW).getFirst();
+
+        private void deliver(Notification delivered, NotificationChannel channel) {
+            when(notificationRepository.findOne(any(NotificationFilter.class))).thenReturn(Optional.of(delivered));
+            serviceWith(List.of(new GroupInvitationsHandler(), new GroupChangesHandler(), new TestNotificationHandler()))
+                    .deliver(delivered.getId(), channel);
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = NotificationChannel.class, names = "FEED", mode = EnumSource.Mode.EXCLUDE)
+        @DisplayName("one switch of Skupiny covers invitations and group changes")
+        void oneSwitchCoversGroupNotifications(NotificationChannel channel) {
+            NotificationPreferences preferences = NotificationPreferences.forUser(USER);
+            preferences.apply(NotificationCategory.GROUPS, false, false);
+            when(preferencesRepository.findByUser(USER)).thenReturn(Optional.of(preferences));
+
+            deliver(invitation, channel);
+            deliver(change, channel);
+
+            verifyNoInteractions(emailService, pushNotifications, rendering);
+        }
+
+        @Test
+        @DisplayName("switching Skupiny off leaves other categories alone")
+        void otherCategoriesUnaffected() {
+            NotificationPreferences preferences = NotificationPreferences.forUser(USER);
+            preferences.apply(NotificationCategory.GROUPS, false, false);
+            when(preferencesRepository.findByUser(USER)).thenReturn(Optional.of(preferences));
+            memberWithEmail("jan@example.org");
+            when(rendering.render(notification, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+
+            deliver(notification, NotificationChannel.EMAIL);
+
+            verify(emailService).send(any());
+        }
+
+        @Test
+        @DisplayName("a group change is e-mailed by default, as the category Skupiny has e-mail on")
+        void groupChangeEmailedByDefault() {
+            memberWithEmail("jan@example.org");
+            when(rendering.render(change, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+
+            deliver(change, NotificationChannel.EMAIL);
+
+            verify(emailService).send(any());
+        }
     }
 
     @Nested

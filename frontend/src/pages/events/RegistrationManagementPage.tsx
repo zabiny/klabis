@@ -1,4 +1,4 @@
-import {type ReactElement, type ReactNode, useMemo, useState} from 'react';
+import {type ReactElement, type ReactNode, useState} from 'react';
 import clsx from 'clsx';
 import {useQueryClient} from '@tanstack/react-query';
 import {Check} from 'lucide-react';
@@ -11,11 +11,17 @@ import {authorizedFetch} from '../../api/authorizedFetch.ts';
 import {ApiError} from '../../api/apiError.ts';
 import {halResource, type HalTemplateAction} from '../../api/halResource.ts';
 import type {GetRegistrationManagementResource, GetRegistrationManagementRowsItemResource} from '../../api';
-import {Alert, Button, FilterSelect} from '../../components/UI';
+import {Alert, Button, FilterCheckbox, FilterSelect} from '../../components/UI';
 import {CheckboxField, SelectField, TextField} from '../../components/UI/forms';
 import {describeError, getFieldLabel, labels} from '../../localization';
 import {WANTS_ACCOMMODATION, wantsAccommodation, type AccommodationChoice} from '../../utils/accommodationChoice';
-import {offersCar, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
+import {
+    offersCar,
+    transportModeOffersTransport,
+    type TransportChoice,
+    WANTS_TRANSPORT,
+    wantsTransport,
+} from '../../utils/transportMode';
 import {AccommodationChoiceValue} from '../../components/events/AccommodationChoiceValue';
 import {TransportChoiceValue, TransportStatusDetail} from '../../components/events/TransportChoiceValue';
 import {asLinkArray} from '../../api/hateoas';
@@ -119,19 +125,18 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
     const [drafts, setDrafts] = useState<Record<string, RowDraft>>({});
     const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
     const [search, setSearch] = useState('');
-    const [trainingGroupId, setTrainingGroupId] = useState('');
+    const [groupFilterId, setGroupFilterId] = useState('');
+    const [registeredOnly, setRegisteredOnly] = useState(false);
     const [saving, setSaving] = useState(false);
 
     const rows = resource.rows;
 
-    const trainingGroups = useMemo(() => {
-        const byId = new Map<string, string>();
-        rows.forEach(row => row.trainingGroup && byId.set(row.trainingGroup.id, row.trainingGroup.name));
-        return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1], 'cs'));
-    }, [rows]);
-
-    const visibleRows = rows.filter(row =>
-        matchesSearch(row, search) && (trainingGroupId === '' || row.trainingGroup?.id === trainingGroupId));
+    const activeGroupFilterId = resource.groupFilters.some(({id}) => id === groupFilterId) ? groupFilterId : '';
+    // A row with a save error stays listed whatever the filters say, so the failure cannot go unnoticed.
+    const visibleRows = rows.filter(row => rowErrors[row.memberId] !== undefined || (
+        matchesSearch(row, search)
+        && (activeGroupFilterId === '' || row.groupFilterIds.includes(activeGroupFilterId))
+        && (!registeredOnly || row.registration !== undefined)));
 
     const allActions = rows.map(writeAction).filter((action): action is HalTemplateAction => action !== undefined);
     const offers = (name: string) => allActions.some(action => hasProperty(action, name));
@@ -140,9 +145,10 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
         .find(property => property.name === 'categoryId');
     const {options: categoryOptions} = useHalFormOptions(categoryProperty?.options);
     const showCategory = categoryProperty !== undefined;
-    const showRent = offers('wantsToRentSi');
-    const showTransport = offers('transportChoice');
-    const showAccommodation = offers('accommodationChoice');
+    // The write templates always contain the service fields, so the event settings decide whether the service is offered.
+    const showRent = resource.siRentalAllowed && offers('wantsToRentSi');
+    const showTransport = transportModeOffersTransport(resource.transportMode) && offers('transportChoice');
+    const showAccommodation = resource.sharedAccommodationEnabled && offers('accommodationChoice');
     const showInternalNote = offers('internalNote');
     const showOrisNote = offers('orisNote');
 
@@ -239,17 +245,20 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                         onChange={(event) => setSearch(event.target.value)}
                     />
                 </div>
-                {trainingGroups.length > 0 && (
+                {resource.groupFilters.length > 0 && (
                     <FilterSelect
-                        id="registration-management-training-group"
-                        label={t.trainingGroupFilter}
-                        value={trainingGroupId}
-                        onChange={setTrainingGroupId}
+                        id="registration-management-group"
+                        label={t.groupFilter}
+                        value={activeGroupFilterId}
+                        onChange={setGroupFilterId}
                     >
-                        <option value="">{t.allTrainingGroups}</option>
-                        {trainingGroups.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                        <option value="">{t.allGroups}</option>
+                        {resource.groupFilters.map(({id, name}) => <option key={id} value={id}>{name}</option>)}
                     </FilterSelect>
                 )}
+                <div className="py-2">
+                    <FilterCheckbox label={t.registeredOnly} checked={registeredOnly} onChange={setRegisteredOnly}/>
+                </div>
             </div>
 
             <div className="overflow-x-auto rounded-md border border-border">
@@ -337,7 +346,8 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                                             <span className="inline-flex items-center gap-2">
                                                 {hasProperty(action, 'transportChoice') && (
                                                     <CheckboxField
-                                                        aria-label={t.sharedTransport}
+                                                        aria-label={t.sharedTransportCheckbox}
+                                                        title={t.sharedTransportCheckbox}
                                                         checked={wantsTransport(draft.transportChoice)}
                                                         disabled={!editable}
                                                         onChange={(checked) => update(row, {transportChoice: checked ? WANTS_TRANSPORT : 'NONE'})}

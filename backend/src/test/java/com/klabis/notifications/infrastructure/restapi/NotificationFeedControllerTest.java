@@ -6,12 +6,9 @@ import com.klabis.notifications.NotificationsWebMvcTest;
 import com.klabis.notifications.application.NotificationFeedPort;
 import com.klabis.notifications.application.NotificationFeedPort.NotificationFeed;
 import com.klabis.notifications.application.NotificationNotFoundException;
-import com.klabis.notifications.application.NotificationPreferencesPort;
 import com.klabis.notifications.application.RenderedNotification;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationId;
-import com.klabis.notifications.domain.NotificationType;
-import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.domain.TestNotification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,6 +23,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
@@ -34,7 +32,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -56,12 +53,9 @@ class NotificationFeedControllerTest {
     @Autowired
     private NotificationFeedPort feedPort;
 
-    @Autowired
-    private NotificationPreferencesPort preferencesPort;
-
     @BeforeEach
     void stubRendering() {
-        reset(feedPort, preferencesPort);
+        reset(feedPort);
         when(feedPort.renderForFeed(any()))
                 .thenReturn(new RenderedNotification("Titulek", "Text", "/members/1/account"));
     }
@@ -108,38 +102,38 @@ class NotificationFeedControllerTest {
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET feed with type lists only that type and its paging links keep the type")
-    void filtersByType() throws Exception {
+    @DisplayName("GET feed with category passes it on and its paging links keep the category")
+    void filtersByCategory() throws Exception {
         TestNotification item = unread(Instant.parse("2026-03-02T10:00:00Z"));
-        when(feedPort.listFeed(eq(USER), eq("test-notification"), isNull(), eq(PageRequest.of(0, 1))))
+        when(feedPort.listFeed(eq(USER), eq("FINANCE"), isNull(), eq(PageRequest.of(0, 1))))
                 .thenReturn(feed(List.of(item), PageRequest.of(0, 1), 3, true));
 
-        mockMvc.perform(get("/api/notifications/feed?type=test-notification&size=1")
+        mockMvc.perform(get("/api/notifications/feed?category=FINANCE&size=1")
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.notifications", hasSize(1)))
                 .andExpect(jsonPath("$.page.totalElements").value(3))
-                .andExpect(jsonPath("$._links.self.href", containsString("type=test-notification")))
-                .andExpect(jsonPath("$._links.next.href", containsString("type=test-notification")))
-                .andExpect(jsonPath("$._links.last.href", containsString("type=test-notification")));
+                .andExpect(jsonPath("$._links.self.href", containsString("category=FINANCE")))
+                .andExpect(jsonPath("$._links.next.href", containsString("category=FINANCE")))
+                .andExpect(jsonPath("$._links.last.href", containsString("category=FINANCE")));
     }
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET feed with unread=true lists only unread, combines with type and its paging links keep both")
-    void filtersUnreadCombinedWithType() throws Exception {
+    @DisplayName("GET feed with unread=true lists only unread, combines with category and its paging links keep both")
+    void filtersUnreadCombinedWithCategory() throws Exception {
         TestNotification item = unread(Instant.parse("2026-03-02T10:00:00Z"));
-        when(feedPort.listFeed(eq(USER), eq("test-notification"), eq(true), eq(PageRequest.of(0, 1))))
+        when(feedPort.listFeed(eq(USER), eq("FINANCE"), eq(true), eq(PageRequest.of(0, 1))))
                 .thenReturn(feed(List.of(item), PageRequest.of(0, 1), 3, true));
 
-        mockMvc.perform(get("/api/notifications/feed?type=test-notification&unread=true&size=1")
+        mockMvc.perform(get("/api/notifications/feed?category=FINANCE&unread=true&size=1")
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.notifications", hasSize(1)))
                 .andExpect(jsonPath("$.page.totalElements").value(3))
                 .andExpect(jsonPath("$._links.self.href", containsString("unread=true")))
                 .andExpect(jsonPath("$._links.next.href", containsString("unread=true")))
-                .andExpect(jsonPath("$._links.next.href", containsString("type=test-notification")))
+                .andExpect(jsonPath("$._links.next.href", containsString("category=FINANCE")))
                 .andExpect(jsonPath("$._links.last.href", containsString("unread=true")));
     }
 
@@ -159,12 +153,12 @@ class NotificationFeedControllerTest {
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET feed with an unknown type answers an empty page, not 400")
-    void unknownTypeGivesEmptyPage() throws Exception {
-        when(feedPort.listFeed(eq(USER), eq("removed-type"), isNull(), eq(PageRequest.of(0, 20))))
+    @DisplayName("GET feed with an unknown category answers an empty page, not 400")
+    void unknownCategoryGivesEmptyPage() throws Exception {
+        when(feedPort.listFeed(eq(USER), eq("REMOVED"), isNull(), eq(PageRequest.of(0, 20))))
                 .thenReturn(feed(List.of(), PageRequest.of(0, 20), 0, false));
 
-        mockMvc.perform(get("/api/notifications/feed").param("type", "removed-type")
+        mockMvc.perform(get("/api/notifications/feed").param("category", "REMOVED")
                         .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded").doesNotExist());
@@ -172,46 +166,34 @@ class NotificationFeedControllerTest {
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET feed links the notification type catalogue")
-    void linksTypeCatalogue() throws Exception {
+    @DisplayName("GET feed links the notification category catalogue")
+    void linksCategoryCatalogue() throws Exception {
         when(feedPort.listFeed(eq(USER), isNull(), isNull(), eq(PageRequest.of(0, 20))))
                 .thenReturn(feed(List.of(), PageRequest.of(0, 20), 0, false));
 
         mockMvc.perform(get("/api/notifications/feed").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                .andExpect(jsonPath("$._links.notificationTypes.href", endsWith("/api/notifications/types")));
+                .andExpect(jsonPath("$._links.notificationCategories.href",
+                        endsWith("/api/notifications/categories")));
     }
 
     @Test
     @WithKlabisMockUser(userId = USER_ID)
-    @DisplayName("GET types lists registered types in display order with labels and a self link, for any authenticated user")
-    void listsTypes() throws Exception {
-        NotificationTypeHandler<?> first = handler("first", "První", 1);
-        NotificationTypeHandler<?> second = handler("second", "Druhý", 2);
-        when(preferencesPort.availableTypes()).thenReturn(List.of(first, second));
-
-        mockMvc.perform(get("/api/notifications/types").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+    @DisplayName("GET categories lists every category in display order with labels and a self link, for any authenticated user")
+    void listsCategories() throws Exception {
+        mockMvc.perform(get("/api/notifications/categories").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$._embedded.notificationTypes", hasSize(2)))
-                .andExpect(jsonPath("$._embedded.notificationTypes[0].type").value("first"))
-                .andExpect(jsonPath("$._embedded.notificationTypes[0].label").value("První"))
-                .andExpect(jsonPath("$._embedded.notificationTypes[1].type").value("second"))
-                .andExpect(jsonPath("$._embedded.notificationTypes[1].label").value("Druhý"))
-                .andExpect(jsonPath("$._links.self.href", endsWith("/api/notifications/types")));
+                .andExpect(jsonPath("$._embedded.notificationCategories[*].category",
+                        contains("FINANCE", "TRAINING_GROUPS", "GROUPS", "REGISTRATIONS", "EVENT_COORDINATION")))
+                .andExpect(jsonPath("$._embedded.notificationCategories[*].label",
+                        contains("Finance", "Tréninkové skupiny", "Skupiny", "Přihlášky", "Vedoucí akce")))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/notifications/categories")));
     }
 
     @Test
-    @DisplayName("GET types requires authentication")
-    void typesRequireAuthentication() throws Exception {
-        mockMvc.perform(get("/api/notifications/types").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+    @DisplayName("GET categories requires authentication")
+    void categoriesRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/notifications/categories").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                 .andExpect(status().isUnauthorized());
-    }
-
-    private static NotificationTypeHandler<?> handler(String key, String label, int order) {
-        NotificationTypeHandler<?> handler = mock(NotificationTypeHandler.class);
-        when(handler.type()).thenReturn(new NotificationType(key));
-        when(handler.label()).thenReturn(label);
-        when(handler.displayOrder()).thenReturn(order);
-        return handler;
     }
 
     @Test
@@ -337,7 +319,7 @@ class NotificationFeedControllerTest {
     void rootLinksFeed() throws Exception {
         mockMvc.perform(get("/api").accept(MediaTypes.HAL_JSON_VALUE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$._links.notificationFeed.href").value("http://localhost/api/notifications/feed{?type,unread}"))
+                .andExpect(jsonPath("$._links.notificationFeed.href").value("http://localhost/api/notifications/feed{?category,unread}"))
                 .andExpect(jsonPath("$._links.unreadNotificationCount.href",
                         endsWith("/api/notifications/feed/unread-count")));
     }

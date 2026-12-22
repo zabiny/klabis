@@ -1,4 +1,9 @@
 @spec:event-registrations
+# Not automated:
+# - "Groups Filter On The Registration Management Page": which items are offered (trainer, guardian, free group leader,
+#   combined roles, no personal groups) is covered by RegistrationManagementQueryTest, hiding and applying the filter by
+#   RegistrationManagementPage.test.tsx.
+# - "Registered-Only Filter On The Registration Management Page": covered by RegistrationManagementPage.test.tsx.
 Feature: Event registrations
   Members register for open events and cancel their registration again. Event registration managers
   can cancel the registration of any member. Eva is a club member, Jan a registration manager, Tomáš a club member who is registered by a coordinator,
@@ -50,6 +55,16 @@ Feature: Event registrations
       And Jan has assigned member "Adam Dlouhý" to type "Basic"
       When Ivana registers minor "Adam Dlouhý" for event "Family trail" in category "M10" through the registration management
       Then Ivana sees minor "Adam Dlouhý" registered for event "Family trail" in category "M10"
+
+  Rule: The registration management offers a group filter with the groups through which the user manages members
+
+    Scenario: Free group leader narrows the list to the members of a delegating free group
+      Given event "Family cup" is open for registration
+      And Eva owns the free group "Parents" delegating registrations
+      And Eva has invited Tomáš to the free group "Parents"
+      And Tomáš has accepted the invitation to the free group "Parents"
+      When Eva narrows the registration management of event "Family cup" to the group "Parents"
+      Then the registration management of Eva lists Tomáš but not minor "Sofie Svobodová"
 
   Rule: After the registration deadline only the coordinator of the event registers members
 

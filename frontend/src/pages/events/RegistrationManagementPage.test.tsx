@@ -29,6 +29,8 @@ vi.mock('../../api/authorizedFetch', () => ({
 
 const CATEGORY_OPTIONS = {inline: [{value: 'cat-h12', prompt: 'H12'}, {value: 'cat-h14', prompt: 'H14'}]};
 
+const TRANSPORT_CHECKBOX = 'Chci využít společnou dopravu';
+
 const rowUrl = (memberId: string) => `/api/events/1/registrations/${memberId}`;
 
 const writeProperties = (extra: Array<Record<string, unknown>> = []) => [
@@ -62,6 +64,7 @@ const unregisteredRow = (memberId: string, lastName: string, overrides: Record<s
     firstName: 'Jan',
     lastName,
     profileSiCardNumber: '123456',
+    groupFilterIds: [],
     _links: {self: {href: rowUrl(memberId)}},
     _templates: {registerForEvent: registerTemplate(memberId, extra)},
     ...overrides,
@@ -71,6 +74,7 @@ const registeredRow = (memberId: string, lastName: string, overrides: Record<str
     memberId,
     firstName: 'Petr',
     lastName,
+    groupFilterIds: [],
     registration: {
         siCardNumber: '999888',
         categoryId: 'cat-h12',
@@ -89,6 +93,10 @@ const registeredRow = (memberId: string, lastName: string, overrides: Record<str
 const buildPage = (rows: unknown[], overrides: Record<string, unknown> = {}): HalResponse => ({
     allowedRegistrationWindow: 'REGULAR',
     deadlinePassed: false,
+    transportMode: 'CLUB_BUS',
+    sharedAccommodationEnabled: true,
+    siRentalAllowed: true,
+    groupFilters: [],
     rows,
     _links: {self: {href: '/api/events/1/registration-management'}, event: {href: '/api/events/1'}},
     ...overrides,
@@ -99,15 +107,21 @@ const refetch = vi.fn();
 const renderPage = (resource: HalResponse) => {
     vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resource, refetch}));
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
-    return render(
+    const page = () => (
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/events/1/registration-management']}>
                 <ToastProvider>
                     <RegistrationManagementPage/>
                 </ToastProvider>
             </MemoryRouter>
-        </QueryClientProvider>,
+        </QueryClientProvider>
     );
+    const view = render(page());
+    const reload = (next: HalResponse) => {
+        vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: next, refetch}));
+        view.rerender(page());
+    };
+    return {...view, reload};
 };
 
 const okResponse = (body: unknown = {}) => ({ok: true, status: 200, headers: new Headers(), json: async () => body}) as unknown as Response;
@@ -271,6 +285,28 @@ describe('RegistrationManagementPage', () => {
             expect(within(rowOf('Adámek')).getByRole('checkbox')).toBeChecked();
             await waitFor(() => expect(refetch).toHaveBeenCalled());
         });
+
+        it('keeps the failing row visible whatever the search and filters say', async () => {
+            vi.mocked(authorizedFetch).mockRejectedValue(new ApiError(400, {
+                type: '/errors/validation-failed',
+                fieldErrors: {categoryId: 'Kategorie je povinná'},
+            }));
+            renderPage(buildPage(
+                [unregisteredRow('m-1', 'Adámek'), unregisteredRow('m-2', 'Novák', {groupFilterIds: ['g-1']})],
+                {groupFilters: [{id: 'g-1', name: 'Dorost'}]},
+            ));
+            fireEvent.click(within(rowOf('Adámek')).getByRole('checkbox'));
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+            await screen.findByText('Kategorie je povinná');
+
+            fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'Novák'}});
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'g-1'}});
+            fireEvent.click(screen.getByRole('checkbox', {name: 'Pouze přihlášení'}));
+
+            expect(screen.getAllByTestId('registration-management-last-name').map(cell => cell.textContent))
+                .toEqual(['Adámek']);
+            expect(screen.getByText('Kategorie je povinná')).toBeInTheDocument();
+        });
     });
 
     describe('service columns', () => {
@@ -291,11 +327,45 @@ describe('RegistrationManagementPage', () => {
 
             const row = rowOf('Novák');
             fireEvent.click(within(row).getByRole('checkbox', {name: /Vybrat/}));
-            fireEvent.click(within(row).getByRole('checkbox', {name: 'Doprava'}));
+            fireEvent.click(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX}));
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
 
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
             expect(requestsOf()[0].body).toMatchObject({transportChoice: 'WANTS_TRANSPORT'});
+            expect(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX})).toHaveAttribute('title', TRANSPORT_CHECKBOX);
+        });
+
+        const allServices = [
+            {name: 'transportChoice', prompt: 'Doprava', type: 'checkbox'},
+            {name: 'accommodationChoice', prompt: 'Ubytování', type: 'checkbox'},
+            {name: 'wantsToRentSi', prompt: 'Půjčit čip', type: 'checkbox'},
+        ];
+
+        it.each([
+            ['Doprava', 'transport mode is "Bez dopravy"', {transportMode: 'NONE'}],
+            ['Ubytování', 'shared accommodation is not offered', {sharedAccommodationEnabled: false}],
+            ['Půjčit čip', 'SI card rental is not allowed', {siRentalAllowed: false}],
+        ])('hides the %s column when %s although templates contain the field', (column, _, settings) => {
+            renderPage(buildPage([unregisteredRow('m-1', 'Novák', {}, allServices)], settings));
+
+            const expected = ['Doprava', 'Ubytování', 'Půjčit čip'].filter(name => name !== column);
+            expected.forEach(name => expect(screen.getByRole('columnheader', {name})).toBeInTheDocument());
+            expect(screen.queryByRole('columnheader', {name: column})).not.toBeInTheDocument();
+        });
+
+        it('offers only the tick box in a mode with cars, not offering a car', () => {
+            renderPage(buildPage(
+                [unregisteredRow('m-1', 'Novák', {}, [
+                    ...allServices,
+                    {name: 'offeredCarSeats', prompt: 'Místa', type: 'number'},
+                ])],
+                {transportMode: 'COMBINED'},
+            ));
+            const row = rowOf('Novák');
+
+            expect(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX})).toBeInTheDocument();
+            expect(within(row).queryByRole('radio')).not.toBeInTheDocument();
+            expect(within(row).queryByRole('spinbutton')).not.toBeInTheDocument();
         });
     });
 
@@ -357,7 +427,7 @@ describe('RegistrationManagementPage', () => {
 
             const row = rowOf('Novák');
             expect(within(row).getByText('nabízí auto')).toBeInTheDocument();
-            expect(within(row).queryByRole('checkbox', {name: 'Doprava'})).not.toBeInTheDocument();
+            expect(within(row).queryByRole('checkbox', {name: TRANSPORT_CHECKBOX})).not.toBeInTheDocument();
 
             fireEvent.change(within(row).getByLabelText('Interní poznámka'), {target: {value: 'změna'}});
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
@@ -435,26 +505,115 @@ describe('RegistrationManagementPage', () => {
 
     describe('search and filter', () => {
         const rows = () => [
-            unregisteredRow('m-1', 'Novák', {trainingGroup: {id: 'g-1', name: 'Žáci'}}),
-            unregisteredRow('m-2', 'Svoboda', {firstName: 'Eva', trainingGroup: {id: 'g-2', name: 'Dorost'}}),
+            unregisteredRow('m-1', 'Novák', {groupFilterIds: ['g-1']}),
+            unregisteredRow('m-2', 'Svoboda', {firstName: 'Eva', groupFilterIds: ['g-2', 'children']}),
+            unregisteredRow('m-3', 'Zelený'),
         ];
+        const groupFilters = [
+            {id: 'g-2', name: 'Žáci'},
+            {id: 'children', name: 'Děti'},
+            {id: 'g-1', name: 'Dorost'},
+        ];
+        const lastNames = () => screen.queryAllByTestId('registration-management-last-name').map(cell => cell.textContent);
 
         it('filters by name', () => {
             renderPage(buildPage(rows()));
 
             fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'nov'}});
 
-            expect(screen.getByText('Novák')).toBeInTheDocument();
-            expect(screen.queryByText('Svoboda')).not.toBeInTheDocument();
+            expect(lastNames()).toEqual(['Novák']);
         });
 
-        it('filters by training group', () => {
+        it('offers the groups of the resource in the server order', () => {
+            renderPage(buildPage(rows(), {groupFilters}));
+
+            const options = within(screen.getByLabelText('Skupiny')).getAllByRole('option');
+
+            expect(options.map(option => option.textContent)).toEqual(['Všechny skupiny', 'Žáci', 'Děti', 'Dorost']);
+        });
+
+        it('lists only the members of the chosen group', () => {
+            renderPage(buildPage(rows(), {groupFilters}));
+
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'children'}});
+            expect(lastNames()).toEqual(['Svoboda']);
+
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: ''}});
+            expect(lastNames()).toEqual(['Novák', 'Svoboda', 'Zelený']);
+        });
+
+        it('combines the group filter with the search', () => {
+            renderPage(buildPage(rows(), {groupFilters}));
+
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'g-1'}});
+            fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'svo'}});
+
+            expect(lastNames()).toEqual([]);
+        });
+
+        it('drops a chosen group that the reloaded resource no longer offers', () => {
+            const {reload} = renderPage(buildPage(rows(), {groupFilters}));
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'children'}});
+
+            reload(buildPage(rows(), {groupFilters: groupFilters.filter(group => group.id !== 'children')}));
+
+            expect(screen.getByLabelText('Skupiny')).toHaveValue('');
+            expect(lastNames()).toEqual(['Novák', 'Svoboda', 'Zelený']);
+        });
+
+        it('shows no group filter when the user has no group', () => {
             renderPage(buildPage(rows()));
 
-            fireEvent.change(screen.getByLabelText('Tréninková skupina'), {target: {value: 'g-2'}});
+            expect(screen.queryByLabelText('Skupiny')).not.toBeInTheDocument();
+        });
+    });
 
-            expect(screen.queryByText('Novák')).not.toBeInTheDocument();
-            expect(screen.getByText('Svoboda')).toBeInTheDocument();
+    describe('registered-only filter', () => {
+        const rows = () => [
+            unregisteredRow('m-1', 'Adámek', {groupFilterIds: ['g-1']}),
+            registeredRow('m-2', 'Novák', {groupFilterIds: ['g-1']}),
+            registeredRow('m-3', 'Zelený', {groupFilterIds: ['g-2']}),
+            // an excused registration comes without the write templates
+            registeredRow('m-4', 'Žák', {_templates: {}}),
+        ];
+        const groupFilters = [{id: 'g-1', name: 'Dorost'}, {id: 'g-2', name: 'Žáci'}];
+        const lastNames = () => screen.queryAllByTestId('registration-management-last-name').map(cell => cell.textContent);
+        const registeredOnly = () => screen.getByRole('checkbox', {name: 'Pouze přihlášení'});
+
+        it('is unticked by default and lists registered and unregistered members', () => {
+            renderPage(buildPage(rows()));
+
+            expect(registeredOnly()).not.toBeChecked();
+            expect(lastNames()).toEqual(['Adámek', 'Novák', 'Zelený', 'Žák']);
+        });
+
+        it('lists only registered members, excused included, when ticked', () => {
+            renderPage(buildPage(rows()));
+
+            fireEvent.click(registeredOnly());
+
+            expect(lastNames()).toEqual(['Novák', 'Zelený', 'Žák']);
+        });
+
+        it('combines with the search and the group filter', () => {
+            renderPage(buildPage(rows(), {groupFilters}));
+
+            fireEvent.click(registeredOnly());
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'g-1'}});
+            expect(lastNames()).toEqual(['Novák']);
+
+            fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'zel'}});
+            expect(lastNames()).toEqual([]);
+        });
+
+        it('keeps a row marked for unregistering listed until saved', () => {
+            renderPage(buildPage(rows()));
+
+            fireEvent.click(registeredOnly());
+            fireEvent.click(within(rowOf('Novák')).getByRole('button', {name: 'Odhlásit'}));
+
+            expect(within(rowOf('Novák')).getByText('Bude odhlášen(a)')).toBeInTheDocument();
+            expect(authorizedFetch).not.toHaveBeenCalled();
         });
     });
 
