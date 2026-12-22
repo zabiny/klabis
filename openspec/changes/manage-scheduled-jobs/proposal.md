@@ -52,7 +52,7 @@ The three discovery jobs exist only when the ORIS integration is active; otherwi
 
 ### Behaviour that must stay the same
 
-- **Schedules.** Every job keeps its current default time and its run after start.
+- **Schedules.** Every job keeps its current default time and its run after start. Only on the two days a year when the clocks change can a run differ: a daily job then runs exactly once instead of being skipped or run twice.
 - **Missed runs.** A run missed because the application was down is skipped. A run delayed by another job still takes place.
 - **Synchronisation scan.** The circuit-breaker check and the handling of errors per record stay in `SyncScheduler`; JobRunr's automatic retries are turned off. Scheduling of individual records (`sync_schedule`) is untouched.
 - **Time travel.** Moving time forward keeps calling the module ports directly and synchronously, so these runs are not shown as job runs. JobRunr itself runs on real time.
@@ -75,13 +75,14 @@ The three discovery jobs exist only when the ORIS integration is active; otherwi
 ### Modified Capabilities
 
 - `application-navigation`: the Administrace section offers a "Správa aplikace" entry to system administrators.
+- `time-travel`: schedules and run times of scheduled jobs are added to the exceptions that keep running on real time.
 
 ## Impact
 
 - **Backend, common:** JobRunr configuration, job registration (name, description, schedule), recording of the last run, and REST endpoints for the list and for running a job.
 - **Backend, modules:** the jobs listed above in `common.users`, `members`, `events`, `membershipfees`, `sync` and `notifications`. `@EnableScheduling` is removed once no `@Scheduled` method is left.
 - **Failure reporting:** `SyncHistoryRetentionJob` and the token clean-up behind `TokenCleanupJob` currently swallow their exceptions and would look successful; they must let the failure through. For jobs that isolate errors per item, a successful result means only that the run completed.
-- **Tracing:** `ObservationTracingConfiguration` starts new traces only for API requests and Spring scheduled tasks. It must recognise JobRunr runs too, otherwise jobs lose their traces.
+- **Tracing:** `ObservationTracingConfiguration` starts new traces only for API requests and Spring scheduled tasks. Job runs use the same Spring observation, so they keep their traces and the configuration does not change.
 - **Concurrency:** Spring runs the jobs one after another on a single thread, while JobRunr sizes its worker pool by the number of CPUs. JobRunr is limited to one worker to keep today's behaviour.
 - **API:** new endpoints in the OpenAPI specification; no change to existing ones.
 - **Frontend:** new "Správa aplikace" page with the "Naplánované úlohy" tab, and its menu entry.

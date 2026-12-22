@@ -115,32 +115,39 @@ A system administrator SHALL be able to start any listed job immediately with th
 
 ### Requirement: A Job Never Runs Twice At The Same Time
 
-The system SHALL NOT run the same job more than once at the same time, regardless of whether a run is started by the schedule or by an administrator.
+The system SHALL NOT run the same job more than once at the same time, regardless of whether a run is started by the schedule or by an administrator. While a job is running, or was started by hand and waits for its turn, it SHALL NOT be possible to start it again.
 
 #### Scenario: Running job cannot be started again
 
-- **GIVEN** a job is running or waiting to start
+- **GIVEN** a job is running, or was started by hand and waits to start
 - **WHEN** a system administrator views the "Naplánované úlohy" tab
 - **THEN** the "Spustit nyní" action is not offered for that job
 
 #### Scenario: Job started meanwhile by someone else
 
 - **GIVEN** a system administrator has the "Naplánované úlohy" tab open
-- **AND** a job has started since the tab was loaded
+- **AND** another administrator has started a job since the tab was loaded, and it has not finished
 - **WHEN** the administrator clicks "Spustit nyní" on that job
 - **THEN** they are told that the job is already running or waiting to start
 - **AND** the job is not started a second time
 
 ### Requirement: Missed Runs Are Skipped
 
-A planned run that could not take place because the application was not running SHALL be skipped. The job SHALL wait for its next planned time.
+A planned run that could not take place because the application was not running SHALL be skipped. The job SHALL wait for its next planned time. The jobs that bring data from ORIS and the regular check for records due for synchronisation additionally run once shortly after every start of the application.
 
 #### Scenario: Application was down at the planned time
 
-- **GIVEN** the application was not running at the planned time of a daily job
+- **GIVEN** the application was not running at the planned time of a daily job that does not run after the start
 - **WHEN** the application starts again
 - **THEN** the missed run is not made up for
 - **AND** the job shows its next planned run on the following scheduled time
+
+#### Scenario: Job that also runs after the start
+
+- **GIVEN** the application runs with the ORIS integration
+- **WHEN** the application starts
+- **THEN** the job that brings members from ORIS runs shortly afterwards
+- **AND** its next planned run is then shown on its regular scheduled time
 
 ### Requirement: Configurable Job Schedules
 
