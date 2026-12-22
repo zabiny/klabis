@@ -3579,7 +3579,7 @@ components:
             collation). Empty when the caller has none.
           items:
             $ref: '#/components/schemas/RegistrationManagementGroupFilterDto'
-      required: [allowedRegistrationWindow, deadlinePassed, transportMode, rows, groupFilters]
+      required: [allowedRegistrationWindow, deadlinePassed, transportMode, sharedAccommodationEnabled, siRentalAllowed, rows, groupFilters]
 
     RegistrationManagementRowDto:
       type: object

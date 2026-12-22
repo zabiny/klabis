@@ -43,7 +43,6 @@ When('{persona} registers {persona} for event {name} in category {string} throug
         await registerThroughManagement(page, `${firstName} ${lastName}`, category);
     });
 
-
 When('{persona} narrows the registration management of event {name} to the group {name}',
     async ({page, actAs}, persona: Persona, name: string, group: string) => {
         await actAs(persona);

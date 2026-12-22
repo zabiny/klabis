@@ -29,6 +29,8 @@ vi.mock('../../api/authorizedFetch', () => ({
 
 const CATEGORY_OPTIONS = {inline: [{value: 'cat-h12', prompt: 'H12'}, {value: 'cat-h14', prompt: 'H14'}]};
 
+const TRANSPORT_CHECKBOX = 'Chci využít společnou dopravu';
+
 const rowUrl = (memberId: string) => `/api/events/1/registrations/${memberId}`;
 
 const writeProperties = (extra: Array<Record<string, unknown>> = []) => [
@@ -105,15 +107,21 @@ const refetch = vi.fn();
 const renderPage = (resource: HalResponse) => {
     vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resource, refetch}));
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
-    return render(
+    const page = () => (
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/events/1/registration-management']}>
                 <ToastProvider>
                     <RegistrationManagementPage/>
                 </ToastProvider>
             </MemoryRouter>
-        </QueryClientProvider>,
+        </QueryClientProvider>
     );
+    const view = render(page());
+    const reload = (next: HalResponse) => {
+        vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: next, refetch}));
+        view.rerender(page());
+    };
+    return {...view, reload};
 };
 
 const okResponse = (body: unknown = {}) => ({ok: true, status: 200, headers: new Headers(), json: async () => body}) as unknown as Response;
@@ -277,6 +285,28 @@ describe('RegistrationManagementPage', () => {
             expect(within(rowOf('Adámek')).getByRole('checkbox')).toBeChecked();
             await waitFor(() => expect(refetch).toHaveBeenCalled());
         });
+
+        it('keeps the failing row visible whatever the search and filters say', async () => {
+            vi.mocked(authorizedFetch).mockRejectedValue(new ApiError(400, {
+                type: '/errors/validation-failed',
+                fieldErrors: {categoryId: 'Kategorie je povinná'},
+            }));
+            renderPage(buildPage(
+                [unregisteredRow('m-1', 'Adámek'), unregisteredRow('m-2', 'Novák', {groupFilterIds: ['g-1']})],
+                {groupFilters: [{id: 'g-1', name: 'Dorost'}]},
+            ));
+            fireEvent.click(within(rowOf('Adámek')).getByRole('checkbox'));
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+            await screen.findByText('Kategorie je povinná');
+
+            fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'Novák'}});
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'g-1'}});
+            fireEvent.click(screen.getByRole('checkbox', {name: 'Pouze přihlášení'}));
+
+            expect(screen.getAllByTestId('registration-management-last-name').map(cell => cell.textContent))
+                .toEqual(['Adámek']);
+            expect(screen.getByText('Kategorie je povinná')).toBeInTheDocument();
+        });
     });
 
     describe('service columns', () => {
@@ -297,11 +327,12 @@ describe('RegistrationManagementPage', () => {
 
             const row = rowOf('Novák');
             fireEvent.click(within(row).getByRole('checkbox', {name: /Vybrat/}));
-            fireEvent.click(within(row).getByRole('checkbox', {name: 'Doprava'}));
+            fireEvent.click(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX}));
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
 
             await waitFor(() => expect(authorizedFetch).toHaveBeenCalledTimes(1));
             expect(requestsOf()[0].body).toMatchObject({transportChoice: 'WANTS_TRANSPORT'});
+            expect(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX})).toHaveAttribute('title', TRANSPORT_CHECKBOX);
         });
 
         const allServices = [
@@ -332,7 +363,7 @@ describe('RegistrationManagementPage', () => {
             ));
             const row = rowOf('Novák');
 
-            expect(within(row).getByRole('checkbox', {name: 'Doprava'})).toBeInTheDocument();
+            expect(within(row).getByRole('checkbox', {name: TRANSPORT_CHECKBOX})).toBeInTheDocument();
             expect(within(row).queryByRole('radio')).not.toBeInTheDocument();
             expect(within(row).queryByRole('spinbutton')).not.toBeInTheDocument();
         });
@@ -396,7 +427,7 @@ describe('RegistrationManagementPage', () => {
 
             const row = rowOf('Novák');
             expect(within(row).getByText('nabízí auto')).toBeInTheDocument();
-            expect(within(row).queryByRole('checkbox', {name: 'Doprava'})).not.toBeInTheDocument();
+            expect(within(row).queryByRole('checkbox', {name: TRANSPORT_CHECKBOX})).not.toBeInTheDocument();
 
             fireEvent.change(within(row).getByLabelText('Interní poznámka'), {target: {value: 'změna'}});
             fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
@@ -518,6 +549,16 @@ describe('RegistrationManagementPage', () => {
             fireEvent.change(screen.getByLabelText('Hledat člena'), {target: {value: 'svo'}});
 
             expect(lastNames()).toEqual([]);
+        });
+
+        it('drops a chosen group that the reloaded resource no longer offers', () => {
+            const {reload} = renderPage(buildPage(rows(), {groupFilters}));
+            fireEvent.change(screen.getByLabelText('Skupiny'), {target: {value: 'children'}});
+
+            reload(buildPage(rows(), {groupFilters: groupFilters.filter(group => group.id !== 'children')}));
+
+            expect(screen.getByLabelText('Skupiny')).toHaveValue('');
+            expect(lastNames()).toEqual(['Novák', 'Svoboda', 'Zelený']);
         });
 
         it('shows no group filter when the user has no group', () => {

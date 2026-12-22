@@ -30,6 +30,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
@@ -177,15 +179,16 @@ class EventRegistrationManagementControllerTest {
                     .andExpect(jsonPath("$.transportMode").value("COMBINED"));
         }
 
-        @Test
+        @ParameterizedTest(name = "shared accommodation {0}, SI card rental {1}")
+        @CsvSource({"true, false", "false, true"})
         @DisplayName("tells whether the event offers shared accommodation and SI card rental")
         @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void tellsOfferedServices() throws Exception {
+        void tellsOfferedServices(boolean sharedAccommodation, boolean siRental) throws Exception {
             Event event = EventTestDataBuilder.anEventWithId(new EventId(UUID.fromString(EVENT_ID)))
                     .withDate(LocalDate.now().plusDays(30))
                     .withRegistrationDeadline(LocalDate.now().plusDays(10))
-                    .withSharedAccommodationEnabled(true)
-                    .withSiPolicy(SiPolicy.of(SiUsage.REQUIRED, true))
+                    .withSharedAccommodationEnabled(sharedAccommodation)
+                    .withSiPolicy(SiPolicy.of(SiUsage.REQUIRED, siRental))
                     .build();
             event.publish();
             when(eventManagementMock.getEvent(any(), anyBoolean())).thenReturn(event);
@@ -193,28 +196,8 @@ class EventRegistrationManagementControllerTest {
 
             mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedAccommodationEnabled").value(true))
-                    .andExpect(jsonPath("$.siRentalAllowed").value(true));
-        }
-
-        @Test
-        @DisplayName("tells that the event offers neither shared accommodation nor SI card rental")
-        @WithKlabisMockUser(memberId = ACTOR_ID, authorities = {Authority.EVENTS_REGISTER_MEMBER})
-        void tellsServicesNotOffered() throws Exception {
-            Event event = EventTestDataBuilder.anEventWithId(new EventId(UUID.fromString(EVENT_ID)))
-                    .withDate(LocalDate.now().plusDays(30))
-                    .withRegistrationDeadline(LocalDate.now().plusDays(10))
-                    .withSharedAccommodationEnabled(false)
-                    .withSiPolicy(SiPolicy.of(SiUsage.REQUIRED, false))
-                    .build();
-            event.publish();
-            when(eventManagementMock.getEvent(any(), anyBoolean())).thenReturn(event);
-            stubAllActiveMembers();
-
-            mockMvc.perform(get(URL, EVENT_ID).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sharedAccommodationEnabled").value(false))
-                    .andExpect(jsonPath("$.siRentalAllowed").value(false));
+                    .andExpect(jsonPath("$.sharedAccommodationEnabled").value(sharedAccommodation))
+                    .andExpect(jsonPath("$.siRentalAllowed").value(siRental));
         }
 
         @Test

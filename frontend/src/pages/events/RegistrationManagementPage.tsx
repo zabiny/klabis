@@ -131,10 +131,12 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
 
     const rows = resource.rows;
 
-    const visibleRows = rows.filter(row =>
+    const activeGroupFilterId = resource.groupFilters.some(({id}) => id === groupFilterId) ? groupFilterId : '';
+    // A row with a save error stays listed whatever the filters say, so the failure cannot go unnoticed.
+    const visibleRows = rows.filter(row => rowErrors[row.memberId] !== undefined || (
         matchesSearch(row, search)
-        && (groupFilterId === '' || row.groupFilterIds.includes(groupFilterId))
-        && (!registeredOnly || row.registration !== undefined));
+        && (activeGroupFilterId === '' || row.groupFilterIds.includes(activeGroupFilterId))
+        && (!registeredOnly || row.registration !== undefined)));
 
     const allActions = rows.map(writeAction).filter((action): action is HalTemplateAction => action !== undefined);
     const offers = (name: string) => allActions.some(action => hasProperty(action, name));
@@ -144,9 +146,9 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
     const {options: categoryOptions} = useHalFormOptions(categoryProperty?.options);
     const showCategory = categoryProperty !== undefined;
     // The write templates always contain the service fields, so the event settings decide whether the service is offered.
-    const showRent = resource.siRentalAllowed === true && offers('wantsToRentSi');
+    const showRent = resource.siRentalAllowed && offers('wantsToRentSi');
     const showTransport = transportModeOffersTransport(resource.transportMode) && offers('transportChoice');
-    const showAccommodation = resource.sharedAccommodationEnabled === true && offers('accommodationChoice');
+    const showAccommodation = resource.sharedAccommodationEnabled && offers('accommodationChoice');
     const showInternalNote = offers('internalNote');
     const showOrisNote = offers('orisNote');
 
@@ -247,7 +249,7 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                     <FilterSelect
                         id="registration-management-group"
                         label={t.groupFilter}
-                        value={groupFilterId}
+                        value={activeGroupFilterId}
                         onChange={setGroupFilterId}
                     >
                         <option value="">{t.allGroups}</option>
@@ -344,7 +346,8 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                                             <span className="inline-flex items-center gap-2">
                                                 {hasProperty(action, 'transportChoice') && (
                                                     <CheckboxField
-                                                        aria-label={t.sharedTransport}
+                                                        aria-label={t.sharedTransportCheckbox}
+                                                        title={t.sharedTransportCheckbox}
                                                         checked={wantsTransport(draft.transportChoice)}
                                                         disabled={!editable}
                                                         onChange={(checked) => update(row, {transportChoice: checked ? WANTS_TRANSPORT : 'NONE'})}

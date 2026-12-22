@@ -1370,6 +1370,7 @@ export const labels = {
             category: 'Kategorie',
             rentSi: 'Půjčit čip',
             sharedTransport: 'Doprava',
+            sharedTransportCheckbox: 'Chci využít společnou dopravu',
             sharedAccommodation: 'Ubytování',
             internalNote: 'Interní poznámka',
             orisNote: 'Poznámka do ORIS',

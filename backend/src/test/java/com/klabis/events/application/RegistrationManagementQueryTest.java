@@ -28,6 +28,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -62,6 +63,8 @@ class RegistrationManagementQueryTest {
     private final MemberId ward = newMember();
     private final MemberId freeMember = newMember();
 
+    private final Map<MemberId, TrainingGroupSummary> stubbedTrainingGroups = new HashMap<>();
+
     private RegistrationManagementQuery query;
 
     @BeforeEach
@@ -89,8 +92,6 @@ class RegistrationManagementQueryTest {
         when(trainingGroups.trainingGroupsOf(any())).thenReturn(stubbedTrainingGroups);
         return summary;
     }
-
-    private final Map<MemberId, TrainingGroupSummary> stubbedTrainingGroups = new java.util.HashMap<>();
 
     private void actorOwns(TrainingGroupSummary... groups) {
         when(authorization.targetIdsOf(Authority.GROUPS_OWNER, TargetType.GROUP))
@@ -124,20 +125,20 @@ class RegistrationManagementQueryTest {
     @Test
     @DisplayName("offers only the trained training groups that have a listed member, sorted by Czech collation")
     void offersTrainedGroupsWithManagedMembers() {
-        TrainingGroupSummary dorost = trainingGroup("Žáci", trainee);
-        TrainingGroupSummary cechy = trainingGroup("Čápi", ward);
-        TrainingGroupSummary foreign = trainingGroup("Dospělí", freeMember);
+        TrainingGroupSummary zaci = trainingGroup("Žáci", trainee);
+        TrainingGroupSummary capi = trainingGroup("Čápi", ward);
+        trainingGroup("Dospělí", freeMember);
         TrainingGroupSummary empty = new TrainingGroupSummary(new TrainingGroupId(UUID.randomUUID()), "Prázdní");
-        actorOwns(dorost, cechy, empty);
+        actorOwns(zaci, capi, empty);
 
         RegistrationManagement result = forActor();
 
         assertThat(result.groupFilters()).containsExactly(
-                new GroupFilter(idOf(cechy), "Čápi"),
-                new GroupFilter(idOf(dorost), "Žáci"));
-        assertThat(filterIdsOf(result, trainee)).containsExactly(idOf(dorost));
-        assertThat(filterIdsOf(result, ward)).containsExactly(idOf(cechy));
-        assertThat(filterIdsOf(result, freeMember)).doesNotContain(idOf(foreign)).isEmpty();
+                new GroupFilter(idOf(capi), "Čápi"),
+                new GroupFilter(idOf(zaci), "Žáci"));
+        assertThat(filterIdsOf(result, trainee)).containsExactly(idOf(zaci));
+        assertThat(filterIdsOf(result, ward)).containsExactly(idOf(capi));
+        assertThat(filterIdsOf(result, freeMember)).isEmpty();
     }
 
     @Test
