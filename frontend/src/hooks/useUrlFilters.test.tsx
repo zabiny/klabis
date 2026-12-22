@@ -119,6 +119,29 @@ describe('useUrlFilters', () => {
         });
     });
 
+    describe('boolean with default true', () => {
+        const defaultTrue = {unread: {type: 'boolean', default: true}} as const;
+        const setupDefault = (url: string) => renderHook(
+            () => ({filters: useUrlFilters(defaultTrue), location: useLocation()}),
+            {wrapper: ({children}: {children: ReactNode}) => <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>},
+        );
+
+        it('is true without the param and false with "false" in the URL', () => {
+            expect(setupDefault('/p').result.current.filters.values.unread).toBe(true);
+            expect(setupDefault('/p?unread=false').result.current.filters.values.unread).toBe(false);
+        });
+
+        it('writes false explicitly and removes the param when back on the default', () => {
+            const {result} = setupDefault('/p');
+
+            act(() => result.current.filters.setValues({unread: false}));
+            expect(result.current.location.search).toBe('?unread=false');
+
+            act(() => result.current.filters.setValues({unread: true}));
+            expect(result.current.location.search).toBe('');
+        });
+    });
+
     describe('identity', () => {
         it('keeps values identity when unrelated params change', () => {
             const {result} = setup('/p?q=a&tab=one');

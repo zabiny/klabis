@@ -155,7 +155,7 @@ describe('NotificationFeedPage', () => {
         });
 
         it('requests size from the count in the URL, keeping type', () => {
-            renderPage('/notifications?count=40&type=event-created', '/api/notifications/feed{?page,size,type}');
+            renderPage('/notifications?count=40&type=event-created&unread=false', '/api/notifications/feed{?page,size,type}');
 
             expect(requestedHref())
                 .toEqual({href: '/api/notifications/feed?page=0&size=40&type=event-created'});
@@ -170,7 +170,7 @@ describe('NotificationFeedPage', () => {
         });
 
         it('hides count and button on an empty list', () => {
-            renderFeed(feed([], false, {size: 20, totalElements: 0, totalPages: 0, number: 0}));
+            renderFeed(feed([], false, {size: 20, totalElements: 0, totalPages: 0, number: 0}), '/notifications?unread=false');
 
             expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
             expect(screen.queryByText(/^Zobrazeno/)).not.toBeInTheDocument();
@@ -188,7 +188,7 @@ describe('NotificationFeedPage', () => {
         ])('requests the size for %s as %i', (url, expected) => {
             renderPage(url, '/api/notifications/feed{?page,size}');
 
-            expect(requestedHref()).toEqual({href: `/api/notifications/feed?page=0&size=${expected}`});
+            expect(requestedHref()).toEqual({href: `/api/notifications/feed?page=0&size=${expected}&unread=true`});
         });
 
         it.each([
@@ -241,7 +241,7 @@ describe('NotificationFeedPage', () => {
         });
 
         it('requests the feed with the type from the URL', () => {
-            renderPage('/notifications?type=event-created');
+            renderPage('/notifications?type=event-created&unread=false');
 
             expect(requestedHref())
                 .toEqual({href: '/api/notifications/feed?page=0&size=20&type=event-created'});
@@ -272,14 +272,14 @@ describe('NotificationFeedPage', () => {
         });
 
         it('explains an empty filtered feed', () => {
-            renderFeed(feed([]), '/notifications?type=event-created');
+            renderFeed(feed([]), '/notifications?type=event-created&unread=false');
 
             expect(screen.getByText(labels.notifications.feedEmptyForType)).toBeInTheDocument();
             expect(screen.queryByText(labels.notifications.feedEmpty)).not.toBeInTheDocument();
         });
 
         it('keeps the generic empty text without a filter', () => {
-            renderFeed(feed([]));
+            renderFeed(feed([]), '/notifications?unread=false');
 
             expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
         });
@@ -288,46 +288,54 @@ describe('NotificationFeedPage', () => {
     describe('unread filter', () => {
         const checkbox = () => screen.getByRole('checkbox', {name: labels.notifications.unreadOnly});
 
-        it('is off by default and not sent to the request', () => {
+        it('is on by default and requests only unread', () => {
             renderPage('/notifications');
-
-            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
-        });
-
-        it('requests unread=true when restored from the URL', () => {
-            renderPage('/notifications?unread=true');
 
             expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20&unread=true'});
         });
 
+        it('is checked without a URL parameter', () => {
+            renderFeed(feed([item()]));
+
+            expect(checkbox()).toBeChecked();
+        });
+
+        it('lists all when switched off in the URL (reload, back)', () => {
+            renderPage('/notifications?unread=false');
+
+            expect(requestedHref()).toEqual({href: '/api/notifications/feed?page=0&size=20'});
+        });
+
+        it('shows the checkbox unchecked when restored from the URL', () => {
+            renderFeed(feed([item()]), '/notifications?unread=false');
+
+            expect(checkbox()).not.toBeChecked();
+        });
+
         it('combines with the type', () => {
-            renderPage('/notifications?unread=true&type=event-created');
+            renderPage('/notifications?type=event-created');
 
             expect(requestedHref())
                 .toEqual({href: '/api/notifications/feed?page=0&size=20&type=event-created&unread=true'});
         });
 
-        it('shows the checkbox checked when restored from the URL', () => {
-            renderFeed(feed([item()]), '/notifications?unread=true');
-
-            expect(checkbox()).toBeChecked();
-        });
-
-        it('puts unread into the URL and resets count', async () => {
+        it('puts unread=false into the URL when switched off and resets count', async () => {
             renderFeed(feed([item()]), '/notifications?count=60');
 
             await userEvent.click(checkbox());
 
-            expect(searchParams().get('unread')).toBe('true');
+            expect(searchParams().get('unread')).toBe('false');
             expect(searchParams().has('count')).toBe(false);
+            expect(checkbox()).not.toBeChecked();
         });
 
-        it('removes unread from the URL when switched off', async () => {
-            renderFeed(feed([item()]), '/notifications?unread=true');
+        it('removes unread from the URL when switched back on', async () => {
+            renderFeed(feed([item()]), '/notifications?unread=false&count=40');
 
             await userEvent.click(checkbox());
 
             expect(searchParams().has('unread')).toBe(false);
+            expect(searchParams().has('count')).toBe(false);
         });
 
         it('keeps the selected type when toggled', async () => {
@@ -336,20 +344,24 @@ describe('NotificationFeedPage', () => {
             await userEvent.click(checkbox());
 
             expect(searchParams().get('type')).toBe('event-created');
-            expect(searchParams().get('unread')).toBe('true');
+            expect(searchParams().get('unread')).toBe('false');
         });
 
-        it('explains an empty unread feed', () => {
-            renderFeed(feed([]), '/notifications?unread=true');
+        it('counts the matching notifications reported by the server', () => {
+            renderFeed(feed([item()], true, {size: 20, totalElements: 45, totalPages: 3, number: 0}));
 
-            expect(screen.getByText(labels.notifications.feedEmptyUnread)).toBeInTheDocument();
+            expect(screen.getByText('Zobrazeno 1 z 45')).toBeInTheDocument();
         });
 
-        it('shows the unread text when both filters are on', () => {
-            renderFeed(feed([]), '/notifications?unread=true&type=event-created');
+        it.each([
+            ['/notifications', 'Nemáte žádné nepřečtené notifikace.'],
+            ['/notifications?unread=false&type=event-created', 'Nemáte žádné notifikace tohoto typu.'],
+            ['/notifications?type=event-created', 'Nemáte žádné nepřečtené notifikace tohoto typu.'],
+            ['/notifications?unread=false', 'Nemáte žádné notifikace.'],
+        ])('states which filters emptied the feed for %s', (url, text) => {
+            renderFeed(feed([]), url);
 
-            expect(screen.getByText(labels.notifications.feedEmptyUnread)).toBeInTheDocument();
-            expect(screen.queryByText(labels.notifications.feedEmptyForType)).not.toBeInTheDocument();
+            expect(screen.getByText(text)).toBeInTheDocument();
         });
     });
 
@@ -411,7 +423,7 @@ describe('NotificationFeedPage', () => {
     });
 
     it('shows an empty state without notifications', () => {
-        renderFeed(feed([], false));
+        renderFeed(feed([], false), '/notifications?unread=false');
 
         expect(screen.getByText(labels.notifications.feedEmpty)).toBeInTheDocument();
     });

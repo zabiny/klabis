@@ -1225,6 +1225,7 @@ export const labels = {
         feedEmpty: 'Nemáte žádné notifikace.',
         feedEmptyForType: 'Nemáte žádné notifikace tohoto typu.',
         feedEmptyUnread: 'Nemáte žádné nepřečtené notifikace.',
+        feedEmptyUnreadForType: 'Nemáte žádné nepřečtené notifikace tohoto typu.',
         unreadOnly: 'Jen nepřečtené',
         typeFilter: 'Typ notifikace',
         typeFilterAll: 'Vše',

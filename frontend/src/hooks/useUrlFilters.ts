@@ -2,7 +2,7 @@ import {useCallback, useMemo, useRef} from 'react';
 import {useSearchParams} from 'react-router-dom';
 
 type StringFilter = {type: 'string'; default?: string; param?: string};
-type BooleanFilter = {type: 'boolean'; param?: string; trueValue?: string};
+type BooleanFilter = {type: 'boolean'; default?: boolean; param?: string; trueValue?: string};
 type StringArrayFilter = {type: 'string[]'; param?: string};
 
 export type UrlFilterDefinition = StringFilter | BooleanFilter | StringArrayFilter;
@@ -20,8 +20,10 @@ function readValue(params: URLSearchParams, key: string, def: UrlFilterDefinitio
     switch (def.type) {
         case 'string':
             return params.get(param) ?? def.default ?? '';
-        case 'boolean':
-            return params.get(param) === (def.trueValue ?? 'true');
+        case 'boolean': {
+            const raw = params.get(param);
+            return raw === null ? def.default ?? false : raw === (def.trueValue ?? 'true');
+        }
         case 'string[]':
             return params.getAll(param);
     }
@@ -37,8 +39,8 @@ function writeValue(params: URLSearchParams, key: string, def: UrlFilterDefiniti
             return;
         }
         case 'boolean':
-            if (value) params.set(param, def.trueValue ?? 'true');
-            else params.delete(param);
+            if (value === (def.default ?? false)) params.delete(param);
+            else params.set(param, value ? def.trueValue ?? 'true' : 'false');
             return;
         case 'string[]':
             params.delete(param);

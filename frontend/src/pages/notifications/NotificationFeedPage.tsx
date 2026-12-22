@@ -22,7 +22,7 @@ const MAX_COUNT = 500;
 const feedFilterSchema = {
     count: {type: 'string'},
     type: {type: 'string'},
-    unread: {type: 'boolean'},
+    unread: {type: 'boolean', default: true},
 } as const;
 
 const toCount = (value: string): number => {
@@ -120,11 +120,11 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
         }
     };
 
-    let emptyText: string = labels.notifications.feedEmpty;
+    let emptyText: string;
     if (unread) {
-        emptyText = labels.notifications.feedEmptyUnread;
-    } else if (type) {
-        emptyText = labels.notifications.feedEmptyForType;
+        emptyText = type ? labels.notifications.feedEmptyUnreadForType : labels.notifications.feedEmptyUnread;
+    } else {
+        emptyText = type ? labels.notifications.feedEmptyForType : labels.notifications.feedEmpty;
     }
 
     return (

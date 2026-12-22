@@ -2,8 +2,8 @@
 
 ## 1. Feed opens with unread only (frontend only)
 
-- [ ] 1.1 Write failing frontend tests: "Notifikace" without URL parameter has "Jen nepřečtené" on and lists only unread; switching off lists all and survives reload/back; empty-state texts for unread, category and both; "Zobrazeno X z Y" counts matching notifications. Verify: tests fail.
-- [ ] 1.2 Add `default?: boolean` to `BooleanFilter` in `useUrlFilters` and use it for the unread filter; follow the active filters in the empty state text. Verify: tests from 1.1 pass.
+- [x] 1.1 Write failing frontend tests: "Notifikace" without URL parameter has "Jen nepřečtené" on and lists only unread; switching off lists all and survives reload/back; empty-state texts for unread, category and both; "Zobrazeno X z Y" counts matching notifications. Verify: tests fail.
+- [x] 1.2 Add `default?: boolean` to `BooleanFilter` in `useUrlFilters` and use it for the unread filter; follow the active filters in the empty state text. Verify: tests from 1.1 pass.
 
 ## 2. Categories in the domain, delivery and settings API (one vertical slice)
 
