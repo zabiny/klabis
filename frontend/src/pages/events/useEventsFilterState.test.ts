@@ -19,12 +19,12 @@ describe('useEventsFilterState — basic URL load (legacy)', () => {
     });
 
     describe('URL load: no year or when params means null/default', () => {
-        it('defaults selectedYear to current year when no ?year= in URL', () => {
+        it('leaves selectedYear unset when no ?year= in URL', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/'),
             });
             act(() => { vi.advanceTimersByTime(0); });
-            expect(result.current.filterValue.selectedYear).toBe(2024);
+            expect(result.current.filterValue.selectedYear).toBeNull();
         });
 
         it('defaults timeWindow to DEFAULT_TIME_WINDOW (budouci) when no ?when= in URL', () => {
@@ -36,16 +36,8 @@ describe('useEventsFilterState — basic URL load (legacy)', () => {
         });
     });
 
-    describe('default year — URL param semantics', () => {
-        it('defaults selectedYear to the year of the application time', () => {
-            vi.setSystemTime(new Date(2031, 0, 5));
-            const {result} = renderHook(() => useEventsFilterState(), {
-                wrapper: wrapper('/'),
-            });
-            expect(result.current.filterValue.selectedYear).toBe(2031);
-        });
-
-        it('keeps selectedYear=2024 when ?year=2024 is present (explicit param overrides default)', () => {
+    describe('year — URL param semantics', () => {
+        it('keeps selectedYear=2024 when ?year=2024 is present (explicit param)', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/?year=2024&when=budouci'),
             });
@@ -190,11 +182,12 @@ describe('useEventsFilterState — AND semantics (year + time window independent
             expect(result.current.filterValue.timeWindow).toBe('vse');
         });
 
-        it('year defaults to current year when no ?year= param', () => {
+        it('no ?year= param + budouci: dateFrom=today and no upper bound', () => {
             const {result} = renderHook(() => useEventsFilterState(), {
                 wrapper: wrapper('/?when=budouci'),
             });
-            expect(result.current.filterValue.selectedYear).toBe(2024);
+            expect(result.current.extraParams.dateFrom).toBe('2024-06-15');
+            expect(result.current.extraParams.dateTo).toBeUndefined();
         });
     });
 
