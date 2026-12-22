@@ -54,22 +54,22 @@ public class MembershipFeeTypesDataBootstrap implements BootstrapDataInitializer
         MembershipFeeTypeId zakladId = typeManagement.createFeeType(
                 new MembershipFeeTypeManagementPort.CreateTypeCommand("Základ", czk(1000)));
         typeManagement.addRule(zakladId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                new PaymentRuleInput(trainingType.value(), "Others",
+                new PaymentRuleInput(trainingType.value(), "OST",
                         new PaymentRuleValueInput("FIXED_AMOUNT", null, czk(100)))));
 
         MembershipFeeTypeId jenOblzId = typeManagement.createFeeType(
                 new MembershipFeeTypeManagementPort.CreateTypeCommand("Jen Oblz", czk(3500)));
         typeManagement.addRule(jenOblzId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                percentageRule(raceType, "Oblastni zebricek", 0)));
+                percentageRule(raceType, "OŽ", 0)));
 
         MembershipFeeTypeId allInclusiveId = typeManagement.createFeeType(
                 new MembershipFeeTypeManagementPort.CreateTypeCommand("All inclusive", czk(5500)));
         typeManagement.addRule(allInclusiveId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                percentageRule(raceType, "Oblastni zebricek", 0)));
+                percentageRule(raceType, "OŽ", 0)));
         typeManagement.addRule(allInclusiveId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                percentageRule(raceType, "Zebricek B", 0)));
+                percentageRule(raceType, "ŽB", 0)));
         typeManagement.addRule(allInclusiveId, new MembershipFeeTypeManagementPort.AddRuleCommand(
-                percentageRule(raceType, "Zebricek A", 0)));
+                percentageRule(raceType, "ŽA", 0)));
 
         LOG.info("Created 3 bootstrap membership fee types (Základ, Jen Oblz, All inclusive)");
     }

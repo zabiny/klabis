@@ -49,6 +49,6 @@ class OrisRankingOptionsAdapter implements RankingOptionsPort {
         String prompt = (entry.descriptionCZ() != null && !entry.descriptionCZ().isBlank())
                 ? entry.descriptionCZ()
                 : entry.name();
-        return new HalFormsInlineOption(entry.id(), prompt);
+        return new HalFormsInlineOption(entry.name(), prompt);
     }
 }
