@@ -49,16 +49,6 @@ public class RegistrationsByOthersHandler implements NotificationTypeHandler<Reg
     }
 
     @Override
-    public String label() {
-        return "Přihlášky někým jiným";
-    }
-
-    @Override
-    public int displayOrder() {
-        return 50;
-    }
-
-    @Override
     public NotificationCategory category() {
         return NotificationCategory.REGISTRATIONS;
     }

@@ -4,7 +4,6 @@ import com.klabis.common.users.UserId;
 import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
-import com.klabis.notifications.domain.NotificationTypeHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,10 +48,5 @@ class NotificationPreferencesService implements NotificationPreferencesPort {
         if (changed) {
             repository.save(preferences);
         }
-    }
-
-    @Override
-    public List<NotificationTypeHandler<?>> availableTypes() {
-        return types.all();
     }
 }

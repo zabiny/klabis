@@ -38,13 +38,13 @@ class NotificationTemplatesTest {
     @DisplayName("registry holds exactly the notification types of the settings spec, with their categories")
     void registryMatchesSpecTable() {
         assertThat(registry.all())
-                .extracting(NotificationTypeHandler::label, NotificationTypeHandler::category)
+                .extracting(handler -> handler.type().key(), NotificationTypeHandler::category)
                 .containsExactlyInAnyOrder(
-                        tuple("Záporný zůstatek", NotificationCategory.FINANCE),
-                        tuple("Zařazení do tréninkové skupiny", NotificationCategory.TRAINING_GROUPS),
-                        tuple("Pozvánky do skupin", NotificationCategory.GROUPS),
-                        tuple("Změny ve skupinách", NotificationCategory.GROUPS),
-                        tuple("Přihlášky někým jiným", NotificationCategory.REGISTRATIONS),
-                        tuple("Naplněná kapacita akce", NotificationCategory.EVENT_COORDINATION));
+                        tuple("negative-balance", NotificationCategory.FINANCE),
+                        tuple("training-group-placement", NotificationCategory.TRAINING_GROUPS),
+                        tuple("group-invitations", NotificationCategory.GROUPS),
+                        tuple("group-changes", NotificationCategory.GROUPS),
+                        tuple("registrations-by-others", NotificationCategory.REGISTRATIONS),
+                        tuple("capacity-reached", NotificationCategory.EVENT_COORDINATION));
     }
 }

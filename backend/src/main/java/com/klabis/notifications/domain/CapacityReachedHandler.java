@@ -28,16 +28,6 @@ public class CapacityReachedHandler implements NotificationTypeHandler<CapacityR
     }
 
     @Override
-    public String label() {
-        return "Naplněná kapacita akce";
-    }
-
-    @Override
-    public int displayOrder() {
-        return 60;
-    }
-
-    @Override
     public NotificationCategory category() {
         return NotificationCategory.EVENT_COORDINATION;
     }

@@ -1,7 +1,7 @@
 import type {ReactElement} from 'react';
 import {Settings} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
-import type {GetNotificationFeedItemResource, GetNotificationFeedResource, GetNotificationTypesResource} from '../../api';
+import type {GetNotificationCategoriesResource, GetNotificationFeedItemResource, GetNotificationFeedResource} from '../../api';
 import {expandHref, toHref} from '../../api/hateoas';
 import {halResource} from '../../api/halResource';
 import {Button, Card, FilterCheckbox, FilterSelect} from '../../components/UI';
@@ -15,13 +15,13 @@ import {formatDateTime} from '../../utils/dateUtils';
 import {HalPageGate} from '../HalPageGate';
 import {NOTIFICATION_SETTINGS_ROUTE} from './settingsRoutes';
 
-const TYPES_STALE_TIME = Infinity;
+const CATEGORIES_STALE_TIME = Infinity;
 const COUNT_STEP = 20;
 const MAX_COUNT = 500;
 
 const feedFilterSchema = {
     count: {type: 'string'},
-    type: {type: 'string'},
+    category: {type: 'string'},
     unread: {type: 'boolean', default: true},
 } as const;
 
@@ -35,27 +35,27 @@ const toCount = (value: string): number => {
 
 const useFeedFilters = () => {
     const {values, setValues} = useUrlFilters(feedFilterSchema);
-    const setFilter = (patch: {type?: string; unread?: boolean}) => setValues({...patch, count: ''});
+    const setFilter = (patch: {category?: string; unread?: boolean}) => setValues({...patch, count: ''});
     const loadMore = (count: number) => setValues({count: String(count + COUNT_STEP)});
-    return {count: toCount(values.count), type: values.type, unread: values.unread, setFilter, loadMore};
+    return {count: toCount(values.count), category: values.category, unread: values.unread, setFilter, loadMore};
 };
 
-type NotificationTypeOption = NonNullable<NonNullable<GetNotificationTypesResource['_embedded']>['notificationTypes']>[number];
+type NotificationCategoryOption = NonNullable<NonNullable<GetNotificationCategoriesResource['_embedded']>['notificationCategories']>[number];
 
-const NotificationTypeFilter = ({typesHref, value, onChange}: {
-    typesHref: string;
+const NotificationCategoryFilter = ({categoriesHref, value, onChange}: {
+    categoriesHref: string;
     value: string;
-    onChange: (type: string) => void;
+    onChange: (category: string) => void;
 }): ReactElement => {
-    const {items: options} = useHalCollection<NotificationTypeOption>(typesHref, {staleTime: TYPES_STALE_TIME});
-    const selected = options.some(option => option.type === value) ? value : '';
+    const {items: options} = useHalCollection<NotificationCategoryOption>(categoriesHref, {staleTime: CATEGORIES_STALE_TIME});
+    const selected = options.some(option => option.category === value) ? value : '';
 
     return (
-        <FilterSelect id="notification-type-filter" label={labels.notifications.typeFilter}
+        <FilterSelect id="notification-category-filter" label={labels.notifications.categoryFilter}
                       value={selected} onChange={onChange}>
-            <option value="">{labels.notifications.typeFilterAll}</option>
+            <option value="">{labels.notifications.categoryFilterAll}</option>
             {options.map(option => (
-                <option key={option.type} value={option.type}>{option.label}</option>
+                <option key={option.category} value={option.category}>{option.label}</option>
             ))}
         </FilterSelect>
     );
@@ -101,10 +101,10 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
     const navigate = useNavigate();
     const {mutate} = useAuthorizedMutation({method: 'POST'});
     const notifications = embeddedItems<GetNotificationFeedItemResource>(feed);
-    const {count, type, unread, setFilter, loadMore} = useFeedFilters();
+    const {count, category, unread, setFilter, loadMore} = useFeedFilters();
     const totalElements = feed.page?.totalElements ?? notifications.length;
     const canLoadMore = notifications.length < totalElements && count < MAX_COUNT;
-    const typesLink = feed._links?.notificationTypes;
+    const categoriesLink = feed._links?.notificationCategories;
     const markAllReadTarget = halResource(feed).template('markAllNotificationsRead')?.href;
 
     const open = (notification: GetNotificationFeedItemResource, markReadTarget: string | undefined) => {
@@ -122,9 +122,9 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
 
     let emptyText: string;
     if (unread) {
-        emptyText = type ? labels.notifications.feedEmptyUnreadForType : labels.notifications.feedEmptyUnread;
+        emptyText = category ? labels.notifications.feedEmptyUnreadForCategory : labels.notifications.feedEmptyUnread;
     } else {
-        emptyText = type ? labels.notifications.feedEmptyForType : labels.notifications.feedEmpty;
+        emptyText = category ? labels.notifications.feedEmptyForCategory : labels.notifications.feedEmpty;
     }
 
     return (
@@ -146,9 +146,9 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-                {typesLink && (
-                    <NotificationTypeFilter typesHref={toHref(typesLink)} value={type}
-                                            onChange={newType => setFilter({type: newType})}/>
+                {categoriesLink && (
+                    <NotificationCategoryFilter categoriesHref={toHref(categoriesLink)} value={category}
+                                            onChange={newCategory => setFilter({category: newCategory})}/>
                 )}
                 <FilterCheckbox label={labels.notifications.unreadOnly} checked={unread}
                                 onChange={checked => setFilter({unread: checked})}/>
@@ -192,13 +192,13 @@ export const NotificationFeedView = (): ReactElement => (
 
 export const NotificationFeedPage = (): ReactElement | null => {
     const {data: feedHref} = useRootLinkHref('notificationFeed');
-    const {count, type, unread} = useFeedFilters();
+    const {count, category, unread} = useFeedFilters();
 
     if (!feedHref) {
         return null;
     }
 
-    const pagedHref = expandHref(feedHref, {page: 0, size: count, type, unread});
+    const pagedHref = expandHref(feedHref, {page: 0, size: count, category, unread});
 
     return (
         <HalRouteProvider routeLink={{href: pagedHref}} keepPreviousData>

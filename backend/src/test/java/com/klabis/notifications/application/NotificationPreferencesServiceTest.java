@@ -6,8 +6,6 @@ import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
-import com.klabis.notifications.domain.NotificationType;
-import com.klabis.notifications.domain.NotificationTypeHandler;
 import com.klabis.notifications.domain.TestNotificationHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +20,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -129,18 +126,5 @@ class NotificationPreferencesServiceTest {
                 .isInstanceOf(UnknownNotificationCategoryException.class);
 
         verifyNoInteractions(repository);
-    }
-
-    @Test
-    @DisplayName("availableTypes lists the registered types in display order")
-    void availableTypes() {
-        NotificationTypeHandler<?> early = mock(NotificationTypeHandler.class);
-        when(early.type()).thenReturn(new NotificationType("early"));
-        when(early.displayOrder()).thenReturn(1);
-        when(early.category()).thenReturn(CATEGORY);
-        TestNotificationHandler handler = new TestNotificationHandler();
-        var service = new NotificationPreferencesService(repository, new NotificationTypes(List.of(handler, early)));
-
-        assertThat(service.availableTypes()).containsExactly(early, handler);
     }
 }

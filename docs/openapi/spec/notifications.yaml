@@ -219,11 +219,12 @@ paths:
             default: 20
             minimum: 1
             maximum: 500
-        - name: type
+        - name: category
           in: query
           description: |
-            Restricts the feed to one notification type (the key from the type catalogue). Combines with
-            the paging parameters, which the paging links keep. An unknown key gives an empty page.
+            Restricts the feed to the notifications of all types of one notification category (the key
+            from the category catalogue). Combines with the paging parameters, which the paging links keep.
+            An unknown key gives an empty page.
           required: false
           schema:
             type: string
@@ -231,7 +232,7 @@ paths:
           in: query
           description: |
             `true` restricts the feed to unread notifications. `false` or absent does not restrict it
-            (it does not mean "read only"). Combines with `type` and the paging parameters, which the
+            (it does not mean "read only"). Combines with `category` and the paging parameters, which the
             paging links keep.
           required: false
           schema:
@@ -259,9 +260,9 @@ paths:
             notificationSettings:
               operation: getNotificationSettings
               description: Notification settings of the current user
-            notificationTypes:
-              operation: getNotificationTypes
-              description: Catalogue of notification types offered by the type filter
+            notificationCategories:
+              operation: getNotificationCategories
+              description: Catalogue of notification categories offered by the category filter
           x-hal-templates:
             markAllNotificationsRead:
               operation: markAllNotificationsRead
@@ -351,25 +352,26 @@ paths:
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
 
-  /api/notifications/types:
+  /api/notifications/categories:
     get:
-      operationId: getNotificationTypes
+      operationId: getNotificationCategories
       tags: [Notifications]
-      summary: List the notification types
+      summary: List the notification categories
       description: |
-        The registered notification types in display order, with the same labels as the settings page.
-        Any authenticated user may read it; it reveals only type names.
+        All notification categories in display order, with the same labels as the settings page, also
+        categories the user has no notification of. Any authenticated user may read it; it reveals only
+        category names.
       security:
         - KlabisAuth: [openid]
       responses:
         '200':
-          description: Notification types in display order
+          description: Notification categories in display order
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/NotificationTypeOption'
+                  $ref: '#/components/schemas/NotificationCategoryOption'
           x-hal-links:
             self:
               description: This collection
@@ -561,20 +563,20 @@ components:
           type: string
           description: Application page the notification refers to; absent when it has none.
 
-    NotificationTypeOption:
+    NotificationCategoryOption:
       type: object
-      description: One notification type offered by the feed type filter.
+      description: One notification category offered by the feed category filter.
       x-klabis-relation:
-        collectionRelation: notificationTypes
-        itemRelation: notificationType
-      required: [type, label]
+        collectionRelation: notificationCategories
+        itemRelation: notificationCategory
+      required: [category, label]
       properties:
-        type:
+        category:
           type: string
-          description: Notification type key, e.g. negative-balance.
+          description: Notification category key, e.g. FINANCE.
         label:
           type: string
-          description: Czech name of the type.
+          description: Czech name of the category.
 
     UnreadNotificationCount:
       type: object

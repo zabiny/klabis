@@ -15,11 +15,11 @@
 
 ## 3. Feed filter by category (vertical slice API → UI)
 
-- [ ] 3.1 Replace `/api/notifications/types` with `/api/notifications/categories`, the link `notificationTypes` with `notificationCategories` and the feed parameter `type` with `category` in the spec; regenerate. Verify: generation succeeds.
-- [ ] 3.2 Write failing backend tests: categories in display order; feed filtered by category returns notifications of all its types; combines with `unread`; unknown category → empty page. Verify: tests fail.
-- [ ] 3.3 Implement (`NotificationFilter` with a set of types, repository `in(...)`); remove `label()` and `displayOrder()` from the handlers together with `/api/notifications/types`. Verify: tests from 3.2 pass.
-- [ ] 3.4 Write failing frontend tests: filter "Kategorie" with "Vše" + five categories, kept in the URL, combines with "Jen nepřečtené", old `?type=` ignored. Verify: tests fail.
-- [ ] 3.5 Implement. Verify: tests from 3.4 pass.
+- [x] 3.1 Replace `/api/notifications/types` with `/api/notifications/categories`, the link `notificationTypes` with `notificationCategories` and the feed parameter `type` with `category` in the spec; regenerate. Verify: generation succeeds.
+- [x] 3.2 Write failing backend tests: categories in display order; feed filtered by category returns notifications of all its types; combines with `unread`; unknown category → empty page. Verify: tests fail.
+- [x] 3.3 Implement (`NotificationFilter` with a set of types, repository `in(...)`); remove `label()` and `displayOrder()` from the handlers together with `/api/notifications/types`. Verify: tests from 3.2 pass.
+- [x] 3.4 Write failing frontend tests: filter "Kategorie" with "Vše" + five categories, kept in the URL, combines with "Jen nepřečtené", old `?type=` ignored. Verify: tests fail.
+- [x] 3.5 Implement. Verify: tests from 3.4 pass.
 
 ## 4. Documentation
 

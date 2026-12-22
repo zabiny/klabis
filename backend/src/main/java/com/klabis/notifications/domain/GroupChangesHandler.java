@@ -106,16 +106,6 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
     }
 
     @Override
-    public String label() {
-        return "Změny ve skupinách";
-    }
-
-    @Override
-    public int displayOrder() {
-        return 40;
-    }
-
-    @Override
     public NotificationCategory category() {
         return NotificationCategory.GROUPS;
     }

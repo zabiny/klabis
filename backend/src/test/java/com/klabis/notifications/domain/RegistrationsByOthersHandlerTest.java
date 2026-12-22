@@ -115,9 +115,8 @@ class RegistrationsByOthersHandlerTest {
     }
 
     @Test
-    @DisplayName("is listed in the settings with push and e-mail on")
-    void settingsRow() {
-        assertThat(handler.label()).isEqualTo("Přihlášky někým jiným");
+    @DisplayName("belongs to its notification category")
+    void metadata() {
         assertThat(handler.category()).isEqualTo(NotificationCategory.REGISTRATIONS);
     }
 }

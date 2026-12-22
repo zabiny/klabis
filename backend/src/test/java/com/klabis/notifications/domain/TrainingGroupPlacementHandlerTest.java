@@ -150,10 +150,9 @@ class TrainingGroupPlacementHandlerTest {
     }
 
     @Test
-    @DisplayName("is registered under the training-group-placement key with push on and e-mail off by default")
+    @DisplayName("is registered under the training-group-placement key in its notification category")
     void metadata() {
         assertThat(handler.type().key()).isEqualTo("training-group-placement");
-        assertThat(handler.label()).isEqualTo("Zařazení do tréninkové skupiny");
         assertThat(handler.category()).isEqualTo(NotificationCategory.TRAINING_GROUPS);
     }
 }

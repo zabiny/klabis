@@ -51,10 +51,9 @@ class NegativeBalanceHandlerTest {
     }
 
     @Test
-    @DisplayName("is registered under the negative-balance key with push and e-mail on by default")
+    @DisplayName("is registered under the negative-balance key in its notification category")
     void metadata() {
         assertThat(handler.type().key()).isEqualTo("negative-balance");
-        assertThat(handler.label()).isEqualTo("Záporný zůstatek");
         assertThat(handler.category()).isEqualTo(NotificationCategory.FINANCE);
     }
 }

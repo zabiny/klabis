@@ -2,12 +2,17 @@ package com.klabis.notifications.application;
 
 import com.klabis.common.users.UserId;
 import com.klabis.notifications.application.NotificationFeedPort.NotificationFeed;
+import com.klabis.notifications.domain.GroupChangeNotification;
+import com.klabis.notifications.domain.GroupChangesHandler;
+import com.klabis.notifications.domain.GroupInvitationNotification;
+import com.klabis.notifications.domain.GroupInvitationsHandler;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationFilter;
 import com.klabis.notifications.domain.NotificationId;
 import com.klabis.notifications.domain.NotificationRepository;
 import com.klabis.notifications.domain.TestNotification;
+import com.klabis.notifications.domain.TestNotificationHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +27,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,7 +51,9 @@ class NotificationFeedServiceTest {
     private NotificationRendering rendering;
 
     private NotificationFeedService service() {
-        return new NotificationFeedService(repository, rendering, Clock.fixed(NOW, ZoneOffset.UTC));
+        NotificationTypes types = new NotificationTypes(List.of(
+                new TestNotificationHandler(), new GroupInvitationsHandler(), new GroupChangesHandler()));
+        return new NotificationFeedService(repository, types, rendering, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private void noUnread() {
@@ -53,11 +61,37 @@ class NotificationFeedServiceTest {
     }
 
     @Test
-    @DisplayName("listFeed restricts the page to the recipient and the requested type")
-    void listsFeedOfType() {
+    @DisplayName("listFeed restricts the page to the recipient and all types of the requested category")
+    void listsFeedOfCategory() {
         var pageable = PageRequest.of(0, 20);
         var expected = new PageImpl<Notification>(List.of(), pageable, 0);
-        when(repository.findAll(NotificationFilter.all().withRecipient(USER).withType(TestNotification.TYPE), pageable))
+        when(repository.findAll(NotificationFilter.all().withRecipient(USER).withTypes(
+                Set.of(GroupInvitationNotification.TYPE, GroupChangeNotification.TYPE)), pageable))
+                .thenReturn(expected);
+        noUnread();
+
+        assertThat(service().listFeed(USER, "GROUPS", false, pageable).page()).isSameAs(expected);
+    }
+
+    @Test
+    @DisplayName("listFeed with unread restricts to unread notifications, combined with the category")
+    void listsUnreadFeedOfCategory() {
+        var pageable = PageRequest.of(0, 20);
+        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
+        when(repository.findAll(NotificationFilter.all().withRecipient(USER)
+                .withTypes(Set.of(TestNotification.TYPE)).withUnread(true), pageable))
+                .thenReturn(expected);
+        noUnread();
+
+        assertThat(service().listFeed(USER, "FINANCE", true, pageable).page()).isSameAs(expected);
+    }
+
+    @Test
+    @DisplayName("listFeed with an unknown category matches no type")
+    void unknownCategoryMatchesNothing() {
+        var pageable = PageRequest.of(0, 20);
+        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
+        when(repository.findAll(NotificationFilter.all().withRecipient(USER).withTypes(Set.of()), pageable))
                 .thenReturn(expected);
         noUnread();
 
@@ -65,21 +99,8 @@ class NotificationFeedServiceTest {
     }
 
     @Test
-    @DisplayName("listFeed with unread restricts to unread notifications, combined with the type")
-    void listsUnreadFeedOfType() {
-        var pageable = PageRequest.of(0, 20);
-        var expected = new PageImpl<Notification>(List.of(), pageable, 0);
-        when(repository.findAll(
-                NotificationFilter.all().withRecipient(USER).withType(TestNotification.TYPE).withUnread(true), pageable))
-                .thenReturn(expected);
-        noUnread();
-
-        assertThat(service().listFeed(USER, "test-notification", true, pageable).page()).isSameAs(expected);
-    }
-
-    @Test
-    @DisplayName("listFeed without a type, or with a blank one, does not restrict the type")
-    void listsFeedOfAllTypes() {
+    @DisplayName("listFeed without a category, or with a blank one, does not restrict the type")
+    void listsFeedOfAllCategories() {
         var pageable = PageRequest.of(0, 20);
         var expected = new PageImpl<Notification>(List.of(), pageable, 0);
         when(repository.findAll(NotificationFilter.all().withRecipient(USER), pageable)).thenReturn(expected);

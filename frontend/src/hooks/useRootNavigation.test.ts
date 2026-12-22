@@ -113,7 +113,7 @@ describe('useRootNavigation — templated notification feed link', () => {
         mockFetchWithResponse({
             _links: {
                 events: {href: '/api/events', title: 'events'},
-                notificationFeed: {href: '/api/notifications/feed{?type,unread}', templated: true},
+                notificationFeed: {href: '/api/notifications/feed{?category,unread}', templated: true},
             },
         });
 

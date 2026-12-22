@@ -22,16 +22,6 @@ public class NegativeBalanceHandler implements NotificationTypeHandler<NegativeB
     }
 
     @Override
-    public String label() {
-        return "Záporný zůstatek";
-    }
-
-    @Override
-    public int displayOrder() {
-        return 10;
-    }
-
-    @Override
     public NotificationCategory category() {
         return NotificationCategory.FINANCE;
     }
