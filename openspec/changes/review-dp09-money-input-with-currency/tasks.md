@@ -1,6 +1,6 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Check the state of `event-registration-pricing` and decide which change creates `common` `Money` (design D5); check that the MODIFIED requirement "Event Form Fields" still matches the current `events` spec. Verify: `openspec validate --strict` passes.
+- [x] 0.1 Check the state of `event-registration-pricing` and decide which change creates `common` `Money` (design D5); check that the MODIFIED requirement "Event Form Fields" still matches the current `events` spec. Verify: `openspec validate --strict` passes.
 
 ## 1. Common `Money`, field and helpers
 
