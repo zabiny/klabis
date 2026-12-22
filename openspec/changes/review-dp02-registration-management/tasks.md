@@ -21,7 +21,7 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Update the unit test that uses the old training group filter (`RegistrationManagementPage.test.tsx`); optionally add an E2E scenario for "Skupiny" (no E2E step uses the old filter on this page). Run the E2E suite. Verify: `npm run test:e2e` green.
-- [ ] 4.2 Add example data: a free group delegating "Správa přihlášek člena" led by a demo member. Verify: the filter shows it for that member.
+- [x] 4.1 Update the unit test that uses the old training group filter (`RegistrationManagementPage.test.tsx`); optionally add an E2E scenario for "Skupiny" (no E2E step uses the old filter on this page). Run the E2E suite. Verify: `npm run test:e2e` green.
+- [x] 4.2 Add example data: a free group delegating "Správa přihlášek člena" led by a demo member. Verify: the filter shows it for that member.
 - [ ] 4.3 Manually check "Správa přihlášek" on http://localhost:3000 as `ZBM9000` (trains all 7 groups), the demo free group leader and the legal guardian `EXT0001`. Verify: items and filters match the specs.
 - [ ] 4.4 Run `openspec validate review-dp02-registration-management --strict`. Verify: valid.

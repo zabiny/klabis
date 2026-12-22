@@ -26,8 +26,16 @@ Given('{persona} owns the free group {name}', async ({apiAs, freeGroups}, owner:
     freeGroups[name] = await createFreeGroup(apiAs(personas[owner]), name);
 });
 
+Given('{persona} owns the free group {name} delegating registrations', async ({apiAs, freeGroups}, owner: Persona, name: string) => {
+    freeGroups[name] = await createFreeGroup(apiAs(personas[owner]), name, ['EVENTS:REGISTER_MEMBER']);
+});
+
 Given('{persona} has invited {persona} to the free group {name}', async ({apiAs, freeGroups}, owner: Persona, invitee: Persona, name: string) => {
     await inviteToFreeGroup(apiAs(personas[owner]), freeGroupPath(freeGroups, name), [apiAs(personas[invitee])]);
+});
+
+Given('{persona} has accepted the invitation to the free group {name}', async ({apiAs}, invitee: Persona, name: string) => {
+    await acceptInvitationToFreeGroup(apiAs(personas[invitee]), name);
 });
 
 Given('{persona} is a member of the free group {name}', async ({apiAs, freeGroups}, member: Persona, name: string) => {
