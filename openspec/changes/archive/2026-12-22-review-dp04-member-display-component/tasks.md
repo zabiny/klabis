@@ -18,5 +18,5 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Run the frontend unit tests (test-runner) and the E2E suite. Verify: green; changed assertions are only button → link and the "—" fallback.
-- [ ] 4.2 Spot-check on http://localhost:3000 the sites from `call-sites.md`: format and clickability as recorded, plus the deliberate unification. Verify: no other difference.
+- [x] 4.1 Run the frontend unit tests (test-runner) and the E2E suite. Verify: green; changed assertions are only button → link and the "—" fallback.
+- [x] 4.2 Spot-check on http://localhost:3000 the sites from `call-sites.md`: format and clickability as recorded, plus the deliberate unification. Verify: no other difference.
