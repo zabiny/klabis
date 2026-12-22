@@ -51,7 +51,7 @@ The event form SHALL be a single column of sections in this order: "Základní �
 
 ### Requirement: Event Form Fields
 
-The event form SHALL label its fields "Název akce", "Datum konání", "Pořadatel (kód)", "Místo", "Web", "Typ akce", "Základní startovné" and "Vedoucí akce". The ranking is chosen from the levels ORIS lists, the base entry fee is entered as an amount in CZK. The deadlines are three fields "1. termín", "2. termín" and "3. termín", each opened only after the previous one is filled in, and "Informace pro členy" shows how many of its 2000 characters are used.
+The event form SHALL label its fields "Název akce", "Datum konání", "Pořadatel (kód)", "Místo", "Web", "Typ akce", "Základní startovné" and "Vedoucí akce". The ranking is chosen from the levels ORIS lists, the base entry fee is entered as an amount, a new fee in CZK. The deadlines are three fields "1. termín", "2. termín" and "3. termín", each opened only after the previous one is filled in, and "Informace pro členy" shows how many of its 2000 characters are used.
 
 #### Scenario: Ranking is chosen from the levels ORIS lists
 
@@ -96,6 +96,12 @@ The event form SHALL label its fields "Název akce", "Datum konání", "Pořadat
 - **WHEN** a manager changes another field and saves
 - **THEN** the base entry fee is still 20 EUR
 
+#### Scenario: Categories are edited in a table
+
+- **WHEN** a manager edits the categories of an event
+- **THEN** each category is a table row with its name and the optional own entry fee
+- **AND** a row can be removed and a category added or a preset applied
+
 #### Scenario: Transport and SI card policy are chosen by buttons
 
 - **WHEN** a manager sets the transport and the SI card policy in the form
@@ -116,6 +122,12 @@ When a manager removes a category that has registrations in the edit form, the f
 - **WHEN** a manager removes that category in the edit form
 - **THEN** the form warns that 3 registrations will be left without a category
 - **AND** the manager can still save
+
+#### Scenario: Replacing the categories by a preset
+
+- **GIVEN** categories with registrations
+- **WHEN** a manager replaces the categories by a preset
+- **THEN** the form warns how many registrations will be left without a category
 
 #### Scenario: Removing a category without registrations
 
@@ -155,7 +167,7 @@ The edit form of an event imported from ORIS SHALL mark every field that ORIS ow
 
 ### Requirement: Manual Editing Of Ranking And Base Entry Fee
 
-An event manager SHALL be able to set or change an event's base entry fee manually when editing, and its ranking by choosing from the levels ORIS lists, for events imported from ORIS and for those that were not. A subsequent synchronization from ORIS overwrites manually entered values with the values from ORIS.
+An event manager SHALL be able to set or change an event's base entry fee manually when editing, and its ranking by choosing from the levels ORIS lists, for events imported from ORIS and for those that were not. A change of a value owned by ORIS pauses synchronisation of the event as described in "A Manager's Edit To An ORIS Field Is Never Silently Overwritten".
 
 #### Scenario: Manager sets ranking and fee on a manually created event
 
@@ -202,7 +214,12 @@ When the event has at least one deadline, the system SHALL surface the deadline 
 
 - **WHEN** event manager opens the event form with the second deadline empty
 - **THEN** the third deadline field cannot be filled in until the second deadline has a date
-- **AND** clearing a deadline in the form also clears the deadlines after it
+
+#### Scenario: Clearing a deadline clears the later ones
+
+- **GIVEN** an event with two deadlines
+- **WHEN** a manager clears the first deadline in the form and saves
+- **THEN** the event has no deadlines
 
 #### Scenario: Deadlines must be chronologically ordered
 
