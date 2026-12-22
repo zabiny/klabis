@@ -1,7 +1,7 @@
 ## 1. Create request accepts the base entry fee (backend, vertical slice)
 
-- [ ] 1.1 Write failing tests: creating an event with `baseEntryFee` stores it and shows it on the detail; without it the event has none. Verify: tests fail.
-- [ ] 1.2 Add `baseEntryFee` (`EntryFeeRequest`) to `CreateEventRequest` in `docs/openapi/spec/events.yaml` and map it in `CreateEventConverter`; regenerate the bundle and frontend types. Verify: tests from 1.1 pass; `grep` shows no hand-written DTO change.
+- [x] 1.1 Write failing tests: creating an event with `baseEntryFee` stores it and shows it on the detail; without it the event has none. Verify: tests fail.
+- [x] 1.2 Add `baseEntryFee` (`EntryFeeRequest`) to `CreateEventRequest` in `docs/openapi/spec/events.yaml`, add it to `Event.CreateEvent` and set it in `Event.create` (`CreateEventConverter` then maps it); regenerate the bundle and frontend types. Verify: tests from 1.1 pass; `grep` shows no hand-written DTO change.
 
 ## 1b. Ranking as a choice from ORIS (backend, vertical slice)
 
@@ -10,7 +10,7 @@
 
 ## 1c. Fee rule ranking uses the ORIS short name (backend, vertical slice)
 
-- [ ] 1c.1 Ask the product owner to check the ranking values of fee rules in the deployed data (rule table and group rule snapshot); short names are in D7. Verify: result noted in the design.
+- [x] 1c.1 Ask the product owner to check the ranking values of fee rules in the deployed data (rule table and group rule snapshot); short names are in D7. Verify: result noted in the design.
 - [ ] 1c.2 Write a failing test: the ranking options of the fee rule form carry the level's short name as value and a rule created from it stores that short name. Verify: test fails.
 - [ ] 1c.3 Change `OrisRankingOptionsAdapter` to the short name, update `MembershipFeeTypesDataBootstrap` and add a migration only if 1c.1 found rows to rewrite. Verify: test from 1c.2 passes; membership-fees tests green.
 

@@ -510,6 +510,44 @@ class EventManagementCrossModuleTest extends SecurityTestBase {
     }
 
     @Test
+    @DisplayName("Event created with a base entry fee shows it on the detail")
+    void shouldStoreBaseEntryFeeOnCreate() throws Exception {
+        MvcResult createResult = mockMvc.perform(
+                        post("/api/events")
+                                .contentType("application/json")
+                                .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                .content("{\"name\":\"Fee Event\",\"eventDate\":\"2026-10-01\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
+                                         + "\"baseEntryFee\":{\"amount\":250,\"currency\":\"CZK\"}}")
+                )
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        mockMvc.perform(get("/api/events/{id}", extractEventIdFromLocation(createResult))
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.baseEntryFee.amount").value(250))
+                .andExpect(jsonPath("$.baseEntryFee.currency").value("CZK"));
+    }
+
+    @Test
+    @DisplayName("Event created without a base entry fee has none")
+    void shouldCreateEventWithoutBaseEntryFee() throws Exception {
+        MvcResult createResult = mockMvc.perform(
+                        post("/api/events")
+                                .contentType("application/json")
+                                .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                .content("{\"name\":\"Free Event\",\"eventDate\":\"2026-10-01\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\"}")
+                )
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        mockMvc.perform(get("/api/events/{id}", extractEventIdFromLocation(createResult))
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.baseEntryFee").doesNotExist());
+    }
+
+    @Test
     @DisplayName("should create and retrieve event without a location")
     void shouldCreateEventWithoutLocation() throws Exception {
         Event.CreateEvent createCommand = EventCreateEventBuilder.builder()

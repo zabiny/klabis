@@ -488,6 +488,40 @@ class EventControllerTest {
         }
 
         @Test
+        @DisplayName("should pass the base entry fee to the service on create")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldPassBaseEntryFeeOnCreate() throws Exception {
+            when(eventManagementService.createEvent(any(Event.CreateEvent.class)))
+                    .thenReturn(EventTestDataBuilder.anEvent().build());
+
+            mockMvc.perform(
+                            post("/api/events")
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
+                                             + "\"baseEntryFee\":{\"amount\":250,\"currency\":\"CZK\"}}")
+                    )
+                    .andExpect(status().isCreated());
+
+            verify(eventManagementService).createEvent(argThat((Event.CreateEvent cmd) ->
+                    Money.ofCzk(new java.math.BigDecimal("250")).equals(cmd.baseEntryFee())));
+        }
+
+        @Test
+        @DisplayName("should return 400 for a negative base entry fee on create")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldReturn400ForNegativeBaseEntryFeeOnCreate() throws Exception {
+            mockMvc.perform(
+                            post("/api/events")
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"name\":\"Spring Cup 2026\",\"eventDate\":\"2026-03-15\",\"organizer\":\"OOB\",\"siUsage\":\"REQUIRED\","
+                                             + "\"baseEntryFee\":{\"amount\":-1,\"currency\":\"CZK\"}}")
+                    )
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
         @DisplayName("should return 201 when location is omitted")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldCreateEventWithoutLocation() throws Exception {

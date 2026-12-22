@@ -113,13 +113,14 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
             SiPolicy siPolicy,
 
             @Size(max = 2000, message = "Informace pro členy nesmí být delší než 2000 znaků")
-            String memberInfo
+            String memberInfo,
+            @Nullable Money baseEntryFee
     ) {
         public CreateEvent(String name, LocalDate eventDate, String location, String organizer, String websiteUrl,
                            LinkedHashSet<MemberId> coordinators, EventTypeId eventTypeId,
                            RegistrationDeadlines registrationDeadlines, List<EventCategory> categories) {
             this(name, eventDate, location, organizer, websiteUrl, coordinators, eventTypeId, registrationDeadlines,
-                    categories, null, false, null, null, null);
+                    categories, null, false, null, null, null, null);
         }
     }
 
@@ -469,7 +470,7 @@ public class Event extends KlabisAggregateRoot<Event, EventId> {
                 null,
                 command.categories(),
                 null,
-                null,
+                command.baseEntryFee(),
                 orNone(command.transportOffer()),
                 new AccommodationOffer(Boolean.TRUE.equals(command.sharedAccommodationEnabled()),
                         command.accommodationCapacity() != null ? command.accommodationCapacity() : Capacity.unlimited()),

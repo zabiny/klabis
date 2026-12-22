@@ -1,6 +1,6 @@
 ## Context
 
-`EventsPage` renders the create form inline (`HalFormButton name="createEvent" modal={false}` with a two-column layout); `EventDetailPage` swaps its content for `HalFormDisplay` with `customLayout` (`renderContent`) when editing (`isEditing`, also entered through `navigate(..., {state: {editing: true}})` from the list row); the tab bar and its content are not rendered then. Fields come from the HAL-FORMS template through `eventFormFieldsFactory`. `CreateEventRequest` lacks `ranking` and `baseEntryFee`; `Event.CreateEvent` already carries `baseEntryFee`.
+`EventsPage` renders the create form inline (`HalFormButton name="createEvent" modal={false}` with a two-column layout); `EventDetailPage` swaps its content for `HalFormDisplay` with `customLayout` (`renderContent`) when editing (`isEditing`, also entered through `navigate(..., {state: {editing: true}})` from the list row); the tab bar and its content are not rendered then. Fields come from the HAL-FORMS template through `eventFormFieldsFactory`. `CreateEventRequest` lacks `ranking` and `baseEntryFee`; `Event.CreateEvent` lacks `baseEntryFee` too.
 
 ## Goals / Non-Goals
 
@@ -34,7 +34,7 @@ The page heading is the event name in both cases (create: "Nová akce"), with th
 - Categories: a table as in the wireframe (header "Kategorie" / "Vlastní startovné", a ✕ per row, "+ Přidat kategorii" and the preset picker) instead of the bordered blocks of `HalFormsCollectionField`.
 - Labels of the registration capacities and SI policy stay as the application has them ("Použití SI čipu", "Počet náhradníků", "Počet náhradníků na ubytování"); the wireframes are updated to them.
 - The deadline fields show the error of the `deadlines` field (order, date after the event).
-- Base entry fee: one amount input; a new fee is in CZK, the currency of an existing fee is kept (as `CategoryRowField`); an empty amount sends `null`; other currencies are handled by a separate proposal; added to the create request (OpenAPI, converter), no domain change.
+- Base entry fee: one amount input; a new fee is in CZK, the currency of an existing fee is kept (as `CategoryRowField`); an empty amount sends `null`; other currencies are handled by a separate proposal; added to the create request (OpenAPI) and to `Event.CreateEvent`.
 - Name: `ri('name')` is rendered in the edit form (today only the heading shows it).
 - Counter: a small counter under the "Informace pro členy" textarea, limit 2000 (matches `maxLength`).
 - Labels: a new `labels.eventForm` group used only by the form (`fields.name` etc. stay for tables and the detail). Section titles: `eventBasicInfo`, `eventDeadlines`, `eventCategories`, `siPolicy` change; `eventCoordination` is removed (`labels.test.ts` adjusted); a new key `eventTransportAndAccommodation` is added and `sharedServices` stays, because the detail uses it for the block "Společné služby".
@@ -52,7 +52,11 @@ An event is ORIS-imported when its resource has the `sync` link (present for eve
 
 ### D7 — Fee rule ranking uses the ORIS short name
 
-The option value of `OrisRankingOptionsAdapter` becomes `LevelListEntry.name()` (the short name, e.g. "ŽB"), as `RankingOptionsPort` already documents; the prompt stays the Czech description. `MembershipFeeTypesDataBootstrap` example rules ("Zebricek A/B", "Oblastni zebricek") are changed to real ORIS short names. The short names are known: 2 = "ŽA", 3 = "ŽB", 4 = "OŽ", 6 = "OST". Rules already stored with an id or with the old example text are checked in the deployed data by the product owner, in `membership_fee_type_rule` and in `membership_fee_group_rule_snapshot` (task 1c.1); a Flyway migration rewrites them only if such rows exist. The example data (profile `example-data` without ORIS) also contains "Others", which is changed as well. The events and membership-fees modules stay independent: both use the same ORIS short name as the shared value.
+The option value of `OrisRankingOptionsAdapter` becomes `LevelListEntry.name()` (the short name, e.g. "ŽB"), as `RankingOptionsPort` already documents; the prompt stays the Czech description. `MembershipFeeTypesDataBootstrap` example rules ("Zebricek A/B", "Oblastni zebricek") are changed to real ORIS short names. The short names are known: 2 = "ŽA", 3 = "ŽB", 4 = "OŽ", 6 = "OST". Rules already stored with an id or with the old example text are checked in the deployed data by the product owner, in `membership_fee_type_rule` and in `membership_fee_group_rule_snapshot` (task 1c.1); a Flyway migration rewrites them only if such rows exist. The example data (profile `example-data` without ORIS) also contains "Others", which is changed as well.
+
+Result of 1c.1 (product owner, 2026-12-22): no migration. Every environment runs on an in-memory H2 database, so no stored rules survive a restart.
+
+The events and membership-fees modules stay independent: both use the same ORIS short name as the shared value.
 
 ### D8 — Warning when removing a category with registrations
 

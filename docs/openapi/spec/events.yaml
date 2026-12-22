@@ -3045,6 +3045,8 @@ components:
           # The generated element type (CreateEventCategoryRequest) has no frontend factory
           # record; "CategoryRequest" is the key the event form's category-row renderer switches on.
           x-hal-input-type: CategoryRequest
+        baseEntryFee:
+          $ref: '#/components/schemas/EntryFeeRequest'
         transportMode:
           type: string
           enum: [NONE, CLUB_BUS, CARPOOL, COMBINED]
