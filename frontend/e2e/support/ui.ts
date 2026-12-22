@@ -17,6 +17,10 @@ export const fill = (page: Page, label: string, value: string) => field(page, la
 
 export const select = (page: Page, label: string, option: string) => field(page, label).selectOption({label: option});
 
+// A single choice offered as a row of buttons instead of a drop-down.
+export const choose = (page: Page, label: string, option: string) =>
+    page.getByRole('group', {name: label, exact: true}).getByRole('button', {name: option, exact: true}).click();
+
 const PRESET_COUNTRIES: Record<string, string> = {
     CZ: 'Česko', SK: 'Slovensko', AT: 'Rakousko', PL: 'Polsko', DE: 'Německo', SE: 'Švédsko', NO: 'Norsko', DK: 'Dánsko',
 };

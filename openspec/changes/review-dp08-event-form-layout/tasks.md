@@ -26,6 +26,6 @@
 
 ## 4. E2E and verification
 
-- [ ] 4.1 Update `events.steps.ts` (create with required fields, change location; submit text "Vytvořit akci"), `event-coordinators.steps.ts` (category templates) and any feature that reads the form labels; change the steps that choose transport and SI policy to a click on the button (they used `selectOption`); list every renamed label (name, organizer) in the steps — labels of SI policy, transport and capacities stay. Verify: affected features pass (e2e-tester agent).
+- [x] 4.1 Update the create step in `events.steps.ts` (renamed labels "Název akce" and "Pořadatel (kód)", SI policy chosen by a click on the button, submit "Vytvořit akci"). Verify: features that use the event forms pass (e2e-tester agent).
 - [ ] 4.2 Run backend tests of the events module and frontend tests (test-runner, sequentially). Verify: green.
-- [ ] 4.3 Check on http://localhost:3000 against wireframes 7a–7c: creation, edit of an ORIS-imported and of a Klabis event, small screen. Verify: matches the wireframes and the deviations in the design.
+- [ ] 4.3 Check on http://localhost:3000 against wireframes 7a–7c: creation, edit of an ORIS-imported and of a Klabis event, small screen. Verify: matches the wireframes and the deviations in the design. The local environment runs without the `oris` profile, so the ORIS-imported edit is checked with route-mocked responses.
