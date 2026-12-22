@@ -43,8 +43,6 @@ vi.mock('react-router-dom', async (importOriginal) => ({
     useNavigate: () => navigate,
 }));
 
-const navigateToResource = vi.fn();
-
 const render = (ui: ReactElement) => rtlRender(
     <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}})}>
         <ToastProvider>{ui}</ToastProvider>
@@ -64,7 +62,6 @@ afterEach(() => {
 const renderPage = (resourceData: HalResponse) => {
     vi.mocked(useHalPageData).mockReturnValue(makePageData({
         resourceData,
-        navigateToResource,
         refetch: async () => {},
     }));
     return render(
@@ -172,7 +169,6 @@ describe('LegalGuardianGroupDetailPage', () => {
             resourceData: null,
             error: new ApiError(404),
             queryState: 'error',
-            navigateToResource,
             refetch: async () => {},
         }));
         rerender(<QueryClientProvider client={new QueryClient()}><ToastProvider><MemoryRouter><LegalGuardianGroupDetailPage/></MemoryRouter></ToastProvider></QueryClientProvider>);

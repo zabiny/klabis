@@ -12,10 +12,9 @@ const memberHref = (member: GetEventAccommodationMembersItemResource): string | 
     asLinkArray(member._links?.member)[0]?.href;
 
 const MemberItem = ({member, status}: { member: GetEventAccommodationMembersItemResource; status?: string }): ReactElement => {
-    const link = asLinkArray(member._links?.member)[0];
     return (
         <li className="flex items-center justify-between py-2">
-            {link && <MemberDisplay link={link}/>}
+            <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
             {status && <span className="text-sm text-text-secondary">{status}</span>}
         </li>
     );

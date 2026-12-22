@@ -43,7 +43,6 @@ const pageResource = (template: Parameters<typeof mockHalFormsTemplate>[0]) => (
     _templates: {setMemberLegalGuardians: mockHalFormsTemplate(template)},
 });
 
-const navigateToResource = vi.fn();
 const refetch = vi.fn();
 
 let writeCalls: ReturnType<typeof stubFetch>['writeCalls'];
@@ -57,7 +56,7 @@ beforeEach(() => {
     ({writeCalls} = stubFetch());
     vi.mocked(useLegalGuardians).mockReturnValue({guardians: loadedGuardians, isLoading: false});
     vi.mocked(useHalPageData).mockReturnValue({
-        navigateToResource, refetch,
+        refetch,
     } as unknown as ReturnType<typeof useHalPageData>);
 });
 

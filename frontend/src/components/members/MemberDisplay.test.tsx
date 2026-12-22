@@ -97,6 +97,27 @@ describe('MemberDisplay', () => {
             expect(onRowClick).not.toHaveBeenCalled();
         });
 
+        it('follows the link on Enter instead of triggering the keyboard row action', async () => {
+            const onRowKeyAction = vi.fn();
+            renderInRow(
+                // same keyboard handling as the clickable rows of KlabisTable and CardView
+                <div onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onRowKeyAction();
+                    }
+                }}>
+                    <MemberDisplay member={member} link={link} linkToDetail/>
+                </div>,
+            );
+
+            screen.getByRole('link', {name: 'Jana Nováková'}).focus();
+            await userEvent.keyboard('{Enter}');
+
+            expect(screen.getByTestId('location')).toHaveTextContent('/members/1');
+            expect(onRowKeyAction).not.toHaveBeenCalled();
+        });
+
         it('shows plain text when no link is available', () => {
             renderInRow(<MemberDisplay member={member} linkToDetail/>);
 

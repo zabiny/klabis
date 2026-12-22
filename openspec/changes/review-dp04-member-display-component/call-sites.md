@@ -38,7 +38,7 @@ Every missing name ends up as "—" unless noted.
 | `pages/groups/GroupDetailPage.tsx:242` pending invitations | `First Last` / **invitationId** | no | data | JSX or string (question 6) | 3.3 |
 | `pages/training-groups/TrainingGroupDetailPage.tsx:163` trainers | `First Last (REG)` | no | link | via `MemberRowWithRemove` | 3.3 |
 | `pages/training-groups/TrainingGroupDetailPage.tsx:210` trainees | `First Last` / "" | no | data | via `GroupMembersTable` | 3.3 |
-| `pages/membership-fees/MembershipFeeGroupDetailPage.tsx:197` | `First Last`, "—" unless both names | no | data | JSX (registration number stays in its own column) | 3.3 |
+| `pages/membership-fees/MembershipFeeGroupDetailPage.tsx:197` | `First Last` / **memberId** unless both names | no | data | JSX (registration number stays in its own column) | 3.3 |
 | `components/finance/TransactionsTable.tsx:42` recorded-by | `First Last` / "—" (also without link or on 404) | no | link | JSX | 3.4 |
 | `pages/finances/AccountOwnerHeader.tsx:17` | `First Last (REG)` / "- -" | no | link (`accountOwner` subresource) | JSX `fullNameWithRegNumber` | 3.4 |
 | `components/finance/FinanceTransactionDialog.tsx:143` header | `First Last`, ` · REG` appended; line hidden without names | no | data | string (question 7) | 3.4 |
@@ -72,7 +72,7 @@ Every missing name ends up as "—" unless noted.
    `text-text-primary` span, which overrides the `print:text-black` of the table (visible when printing from dark
    mode). Use `formatPersonName` there, or let the component inherit the colour.
 4. `EventsPage` coordinator shows nothing while loading; `MemberDisplay` shows "—".
-5. Partial names: `MemberName` and the fee group page show "—" unless both names exist, `MemberNameWithRegNumber`
+5. Partial names: `MemberName` shows "—" and the fee group page shows the member id unless both names exist, `MemberNameWithRegNumber`
    shows "- Last"; the formatter shows the part that exists.
 6. The proposal lists member id and user id among the fallbacks to unify, not the invitation id. With "—" several
    nameless invitations cannot be told apart.

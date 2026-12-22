@@ -26,7 +26,8 @@ const MemberText = ({member, variant, detailLink}: MemberTextProps): ReactElemen
     return detailLink ? (
         <Link to={toRoutePath(toHref(detailLink))}
               className="text-primary hover:text-primary-light hover:underline"
-              onClick={(e) => e.stopPropagation()}>
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}>
             {text}
         </Link>
     ) : (

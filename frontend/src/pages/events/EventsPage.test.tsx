@@ -12,7 +12,6 @@ import {createMockResponse} from '../../__mocks__/mockFetch';
 import {authorizedFetch} from '../../api/authorizedFetch';
 import {EventsPage} from './EventsPage';
 import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
-import {LocationProbe} from '../../__mocks__/halDialogTest.tsx';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {useAuth} from '../../contexts/authContext';
@@ -1051,8 +1050,7 @@ describe('EventsPage', () => {
     });
 
     describe('coordinator column', () => {
-        it('shows the coordinator name which leads to the member detail without triggering the row click', async () => {
-            const user = userEvent.setup();
+        it('shows the coordinator name as a link to the member detail', async () => {
             const events = {
                 _links: {self: {href: '/api/events'}},
                 _embedded: {eventSummaryDtoList: [{
@@ -1081,15 +1079,12 @@ describe('EventsPage', () => {
                     <MemoryRouter initialEntries={['/events']}>
                         <HalRouteProvider>
                             <EventsPage/>
-                            <LocationProbe/>
                         </HalRouteProvider>
                     </MemoryRouter>
                 </QueryClientProvider>,
             );
 
-            await user.click(await screen.findByRole('link', {name: 'Petr Novák'}));
-
-            expect(screen.getByTestId('location')).toHaveTextContent('/members/7');
+            expect(await screen.findByRole('link', {name: 'Petr Novák'})).toHaveAttribute('href', '/members/7');
         });
     });
 
