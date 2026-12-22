@@ -65,6 +65,12 @@ describe('EventCategoriesField', () => {
         expect(values().categories).toEqual([{id: 'c1', name: 'D21', fee: null}]);
     });
 
+    it('tells that an empty own fee means the base fee', () => {
+        render([{id: 'c1', name: 'D21'}]);
+
+        expect(fees()[0]).toHaveAttribute('placeholder', 'základní');
+    });
+
     it('shows an existing own fee with its currency', () => {
         render([{id: 'c1', name: 'D21', fee: '150 CZK'}, {id: 'c2', name: 'H21', fee: '20 EUR'}]);
 

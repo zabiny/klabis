@@ -97,6 +97,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                                 <MoneyInput
                                     name={`${prop.name}.${index}.fee`}
                                     ariaLabel={labels.fields.categoryFee}
+                                    placeholder={labels.eventForm.categoryFeePlaceholder}
                                     disabled={prop.readOnly}
                                     error={rowError(`${index}.fee`)}
                                     value={category.fee}

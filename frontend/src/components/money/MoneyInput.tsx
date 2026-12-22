@@ -17,6 +17,7 @@ export interface MoneyInputProps extends MoneyRules {
     error?: string;
     label?: string;
     ariaLabel?: string;
+    placeholder?: string;
     name?: string;
     required?: boolean;
     disabled?: boolean;
@@ -40,7 +41,7 @@ const fromValue = (value: string): FieldState => {
 };
 
 export const MoneyInput = ({
-    value, onChange, onBlur, error, label, ariaLabel, name, required, disabled, positive, czkOnly, czkOnlyMessage,
+    value, onChange, onBlur, error, label, ariaLabel, placeholder = labels.moneyInput.placeholder, name, required, disabled, positive, czkOnly, czkOnlyMessage,
 }: MoneyInputProps): ReactElement => {
     const current = value ?? '';
     const [state, setState] = useState(() => fromValue(current));
@@ -73,7 +74,7 @@ export const MoneyInput = ({
             required={required}
             disabled={disabled}
             error={shownError}
-            placeholder={labels.moneyInput.placeholder}
+            placeholder={placeholder}
             autoComplete="off"
             value={state.text}
             onChange={(e) => change(e.target.value)}

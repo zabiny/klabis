@@ -1583,6 +1583,7 @@ export const labels = {
         deadline: (ordinal: number) => `${ordinal}. termín`,
         categoryColumn: 'Kategorie',
         categoryFeeColumn: 'Vlastní startovné',
+        categoryFeePlaceholder: 'základní',
         addCategory: 'Přidat kategorii',
         removeCategory: 'Odebrat kategorii',
         combinedTransportShort: 'Kombin.',
