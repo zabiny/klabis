@@ -2,9 +2,9 @@
 
 ## 1. events + membershipfees — event-type options
 
-- [ ] 1.1 `MembershipFeeTypeOptionsService` maps `EventTypeManagementPort.listAllSorted()` to `HalFormsInlineOption` (same id/name and order).
-- [ ] 1.2 Delete `EventTypeOptionsProvider`, `EventTypeOptionsProviderImpl`, `membershipfees.EventTypeOptionsPort` and `EventTypeOptionsAdapter`.
-- [ ] 1.3 Verify membership-fees option responses, tests and `ModuleStructureVerificationTest`.
+- [x] 1.1 `MembershipFeeTypeOptionsService` maps `EventTypeManagementPort.listAllSorted()` to `HalFormsInlineOption` (same id/name and order).
+- [x] 1.2 Delete `EventTypeOptionsProvider`, `EventTypeOptionsProviderImpl`, `membershipfees.EventTypeOptionsPort` and `EventTypeOptionsAdapter`.
+- [x] 1.3 Verify membership-fees option responses, tests and `ModuleStructureVerificationTest`.
 
 ## 2. sync — history filter
 

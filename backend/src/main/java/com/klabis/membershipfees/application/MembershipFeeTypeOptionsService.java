@@ -1,6 +1,7 @@
 package com.klabis.membershipfees.application;
 
 import com.klabis.common.ui.HalFormsInlineOption;
+import com.klabis.events.application.EventTypeManagementPort;
 import org.jmolecules.ddd.annotation.Service;
 
 import java.util.List;
@@ -9,11 +10,11 @@ import java.util.List;
 class MembershipFeeTypeOptionsService implements MembershipFeeTypeOptionsPort {
 
     private final RankingOptionsPort rankingOptionsPort;
-    private final EventTypeOptionsPort eventTypeOptionsPort;
+    private final EventTypeManagementPort eventTypeManagementPort;
 
-    MembershipFeeTypeOptionsService(RankingOptionsPort rankingOptionsPort, EventTypeOptionsPort eventTypeOptionsPort) {
+    MembershipFeeTypeOptionsService(RankingOptionsPort rankingOptionsPort, EventTypeManagementPort eventTypeManagementPort) {
         this.rankingOptionsPort = rankingOptionsPort;
-        this.eventTypeOptionsPort = eventTypeOptionsPort;
+        this.eventTypeManagementPort = eventTypeManagementPort;
     }
 
     @Override
@@ -23,6 +24,10 @@ class MembershipFeeTypeOptionsService implements MembershipFeeTypeOptionsPort {
 
     @Override
     public List<HalFormsInlineOption> listEventTypeOptions() {
-        return eventTypeOptionsPort.listEventTypeOptions();
+        return eventTypeManagementPort.listAllSorted().stream()
+                .map(eventType -> new HalFormsInlineOption(
+                        eventType.getId().value().toString(),
+                        eventType.getName()))
+                .toList();
     }
 }
