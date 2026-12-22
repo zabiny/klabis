@@ -87,6 +87,7 @@ class MembershipFeeTypeManagementServiceTest {
 
         assertThat(type.getName()).isEqualTo("Nový");
         assertThat(type.getYearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("1200")));
+        verify(repository).save(type);
     }
 
     @Test

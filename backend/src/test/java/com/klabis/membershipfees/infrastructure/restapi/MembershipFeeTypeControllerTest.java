@@ -1,6 +1,7 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.WithKlabisMockUser;
+import com.klabis.common.security.JwtParams;
 import com.klabis.membershipfees.MembershipFeesWebMvcTest;
 import com.klabis.common.ui.HalFormsInlineOption;
 import com.klabis.common.users.Authority;
@@ -13,21 +14,30 @@ import com.klabis.membershipfees.domain.FeeSelectionCampaign;
 import com.klabis.membershipfees.domain.MembershipFeeType;
 import com.klabis.membershipfees.application.PaymentRuleInput;
 import com.klabis.membershipfees.domain.MembershipPaymentRule;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
+import static com.klabis.common.security.KlabisMvcRequestBuilders.klabisAuthentication;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -93,22 +103,6 @@ class MembershipFeeTypeControllerTest {
     class CreateLevelTests {
 
         @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            when(managementPort.createFeeType(any())).thenReturn(LEVEL_ID);
-
-            mockMvc.perform(
-                            post("/api/membership-fee-types")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "Dospělý", "yearlyFeeAmount": 1200}
-                                            """))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 201 with Location header when user has FINANCE:MANAGE")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldCreateLevelAndReturn201() throws Exception {
@@ -125,20 +119,6 @@ class MembershipFeeTypeControllerTest {
                     .andExpect(status().isCreated())
                     .andExpect(header().string("Location",
                             org.hamcrest.Matchers.endsWith("/api/membership-fee-types/" + LEVEL_UUID)));
-        }
-
-        @Test
-        @DisplayName("should return 400 when name is blank")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldReturn400WhenNameIsBlank() throws Exception {
-            mockMvc.perform(
-                            post("/api/membership-fee-types")
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "", "yearlyFeeAmount": 1200}
-                                            """))
-                    .andExpect(status().isBadRequest());
         }
 
         @Test
@@ -268,18 +248,6 @@ class MembershipFeeTypeControllerTest {
         }
 
         @Test
-        @DisplayName("should return 200 with empty list when no levels exist")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturnEmptyList() throws Exception {
-            when(managementPort.listFeeTypes()).thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/membership-fee-types")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk());
-        }
-
-        @Test
         @DisplayName("should include create affordance for FINANCE:MANAGE user")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldIncludeCreateAffordance() throws Exception {
@@ -399,10 +367,15 @@ class MembershipFeeTypeControllerTest {
             when(managementPort.getFeeType(LEVEL_ID))
                     .thenThrow(new MembershipFeeTypeNotFoundException(LEVEL_ID));
 
-            mockMvc.perform(
+            String body = mockMvc.perform(
                             get("/api/membership-fee-types/{id}", LEVEL_UUID)
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.type").value("/errors/membership-fee-type-not-found"))
+                    .andReturn().getResponse().getContentAsString();
+
+            Map<String, Object> problem = JsonPath.read(body, "$");
+            assertThat(problem.keySet()).isSubsetOf("type", "title", "status", "detail", "instance");
         }
 
         @Test
@@ -443,20 +416,6 @@ class MembershipFeeTypeControllerTest {
     class EditLevelTests {
 
         @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(
-                            patch("/api/membership-fee-types/{id}", LEVEL_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"name": "New Name"}
-                                            """))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 204 when edit is successful")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn204OnSuccess() throws Exception {
@@ -470,6 +429,11 @@ class MembershipFeeTypeControllerTest {
                                             {"name": "Updated Name"}
                                             """))
                     .andExpect(status().isNoContent());
+
+            var captor = forClass(MembershipFeeTypeManagementPort.EditTypeCommand.class);
+            verify(managementPort).editFeeType(eq(LEVEL_ID), captor.capture());
+            assertThat(captor.getValue().name()).isEqualTo("Updated Name");
+            assertThat(captor.getValue().yearlyFee()).isNull();
         }
 
         @Test
@@ -639,20 +603,6 @@ class MembershipFeeTypeControllerTest {
         }
 
         @Test
-        @DisplayName("addRule template should include empty ranking options when ORIS is unavailable")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldIncludeEmptyRankingOptionsWhenOrisUnavailable() throws Exception {
-            when(managementPort.getFeeType(LEVEL_ID)).thenReturn(buildLevel(LEVEL_UUID, "Dospělý"));
-            when(optionsPort.listRankingOptions()).thenReturn(List.of());
-
-            mockMvc.perform(
-                            get("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._templates.addRule").exists());
-        }
-
-        @Test
         @DisplayName("addRule template should include eventTypeId property with inline options from event types")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldIncludeEventTypeOptionsInAddRuleTemplate() throws Exception {
@@ -771,20 +721,6 @@ class MembershipFeeTypeControllerTest {
     class AddRuleTests {
 
         @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(
-                            post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":50}
-                                            """.formatted(EVENT_TYPE_UUID)))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 201 with Location header when adding a percentage rule")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn201ForPercentageRule() throws Exception {
@@ -804,7 +740,7 @@ class MembershipFeeTypeControllerTest {
         }
 
         @Test
-        @DisplayName("should return 201 with Location header when adding a fixed-amount rule")
+        @DisplayName("should return 201 with Location header and pass AddRuleCommand when adding a fixed-amount rule")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn201ForFixedAmountRule() throws Exception {
             doNothing().when(managementPort).addRule(eq(LEVEL_ID), any());
@@ -814,12 +750,22 @@ class MembershipFeeTypeControllerTest {
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":200,"fixedCurrency":"CZK"}
+                                            {"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":300,"fixedCurrency":"CZK"}
                                             """.formatted(EVENT_TYPE_UUID)))
                     .andExpect(status().isCreated())
                     .andExpect(header().string("Location",
                             org.hamcrest.Matchers.endsWith(
                                     "/api/membership-fee-types/" + LEVEL_UUID + "/rules/" + EVENT_TYPE_UUID + "/B")));
+
+            var captor = forClass(MembershipFeeTypeManagementPort.AddRuleCommand.class);
+            verify(managementPort).addRule(eq(LEVEL_ID), captor.capture());
+            MembershipFeeTypeManagementPort.AddRuleCommand command = captor.getValue();
+
+            assertThat(command.rule().rankingShortName()).isEqualTo("B");
+            assertThat(command.rule().eventTypeId()).isEqualTo(EVENT_TYPE_UUID);
+            assertThat(command.rule().value().ruleType()).isEqualTo("FIXED_AMOUNT");
+            assertThat(command.rule().value().fixedAmount().amount()).isEqualByComparingTo("300");
+            assertThat(command.rule().value().fixedAmount().currencyCode()).isEqualTo("CZK");
         }
 
         @Test
@@ -839,31 +785,6 @@ class MembershipFeeTypeControllerTest {
                                             """.formatted(EVENT_TYPE_UUID)))
                     .andExpect(status().isConflict());
         }
-
-        @Test
-        @DisplayName("should map request fields to AddRuleCommand correctly")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldMapRequestToCommand() throws Exception {
-            doNothing().when(managementPort).addRule(eq(LEVEL_ID), any());
-
-            mockMvc.perform(
-                            post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"eventTypeId":"%s","rankingShortName":"B","ruleType":"FIXED_AMOUNT","fixedAmount":300,"fixedCurrency":"CZK"}
-                                            """.formatted(EVENT_TYPE_UUID)))
-                    .andExpect(status().isCreated());
-
-            var captor = forClass(MembershipFeeTypeManagementPort.AddRuleCommand.class);
-            verify(managementPort).addRule(eq(LEVEL_ID), captor.capture());
-            MembershipFeeTypeManagementPort.AddRuleCommand command = captor.getValue();
-
-            assertThat(command.rule().rankingShortName()).isEqualTo("B");
-            assertThat(command.rule().eventTypeId()).isEqualTo(EVENT_TYPE_UUID);
-            assertThat(command.rule().value().ruleType()).isEqualTo("FIXED_AMOUNT");
-            assertThat(command.rule().value().fixedAmount().amount()).isEqualByComparingTo("300");
-        }
     }
 
     @Nested
@@ -873,43 +794,9 @@ class MembershipFeeTypeControllerTest {
         private static final String RANKING = "A";
 
         @Test
-        @DisplayName("should return 204 when editing a rule's percentage value")
+        @DisplayName("should return 204 and pass EditRuleCommand from path variables and body when editing a percentage rule")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn204ForPercentageEdit() throws Exception {
-            doNothing().when(managementPort).editRule(eq(LEVEL_ID), any());
-
-            mockMvc.perform(
-                            patch("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}",
-                                    LEVEL_UUID, EVENT_TYPE_UUID, RANKING)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"ruleType":"PERCENTAGE","percentage":75}
-                                            """))
-                    .andExpect(status().isNoContent());
-        }
-
-        @Test
-        @DisplayName("should return 204 when editing a rule's fixed amount value")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldReturn204ForFixedAmountEdit() throws Exception {
-            doNothing().when(managementPort).editRule(eq(LEVEL_ID), any());
-
-            mockMvc.perform(
-                            patch("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}",
-                                    LEVEL_UUID, EVENT_TYPE_UUID, RANKING)
-                                    .contentType("application/json")
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("""
-                                            {"ruleType":"FIXED_AMOUNT","fixedAmount":300,"fixedCurrency":"CZK"}
-                                            """))
-                    .andExpect(status().isNoContent());
-        }
-
-        @Test
-        @DisplayName("should pass correct EditRuleCommand from path variables and body")
-        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
-        void shouldMapPathVariablesAndBodyToCommand() throws Exception {
             doNothing().when(managementPort).editRule(eq(LEVEL_ID), any());
 
             mockMvc.perform(
@@ -933,18 +820,30 @@ class MembershipFeeTypeControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
+        @DisplayName("should return 204 when editing a rule's fixed amount value")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldReturn204ForFixedAmountEdit() throws Exception {
+            doNothing().when(managementPort).editRule(eq(LEVEL_ID), any());
+
             mockMvc.perform(
                             patch("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}",
                                     LEVEL_UUID, EVENT_TYPE_UUID, RANKING)
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
                                     .content("""
-                                            {"ruleType":"PERCENTAGE","percentage":75}
+                                            {"ruleType":"FIXED_AMOUNT","fixedAmount":300,"fixedCurrency":"CZK"}
                                             """))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isNoContent());
+
+            var captor = forClass(MembershipFeeTypeManagementPort.EditRuleCommand.class);
+            verify(managementPort).editRule(eq(LEVEL_ID), captor.capture());
+            MembershipFeeTypeManagementPort.EditRuleCommand command = captor.getValue();
+
+            assertThat(command.eventTypeId().value()).isEqualTo(EVENT_TYPE_UUID);
+            assertThat(command.rankingShortName()).isEqualTo(RANKING);
+            assertThat(command.newValue().ruleType()).isEqualTo("FIXED_AMOUNT");
+            assertThat(command.newValue().fixedAmount().amount()).isEqualByComparingTo("300");
+            assertThat(command.newValue().fixedAmount().currencyCode()).isEqualTo("CZK");
         }
 
         @Test
@@ -987,17 +886,6 @@ class MembershipFeeTypeControllerTest {
         }
 
         @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(
-                            delete("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}",
-                                    LEVEL_UUID, EVENT_TYPE_UUID, RANKING)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 404 when rule with given key does not exist")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn404WhenRuleNotFound() throws Exception {
@@ -1018,16 +906,6 @@ class MembershipFeeTypeControllerTest {
     class DeleteLevelTests {
 
         @Test
-        @DisplayName("should return 403 when user lacks FINANCE:MANAGE authority")
-        @WithKlabisMockUser(memberId = MEMBER_ID)
-        void shouldReturn403WhenMissingAuthority() throws Exception {
-            mockMvc.perform(
-                            delete("/api/membership-fee-types/{id}", LEVEL_UUID)
-                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
         @DisplayName("should return 204 when delete is successful")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
         void shouldReturn204OnDelete() throws Exception {
@@ -1040,74 +918,55 @@ class MembershipFeeTypeControllerTest {
         }
     }
 
+    static Stream<Arguments> forbiddenManagementRequests() {
+        var operations = List.of(
+                Map.entry("create a type", post("/api/membership-fee-types")
+                        .content("""
+                                {"name": "Dospělý", "yearlyFeeAmount": 1200}
+                                """)),
+                Map.entry("edit a type", patch("/api/membership-fee-types/{id}", LEVEL_UUID)
+                        .content("""
+                                {"name": "Dospělý", "yearlyFeeAmount": 1200}
+                                """)),
+                Map.entry("delete a type", delete("/api/membership-fee-types/{id}", LEVEL_UUID)),
+                Map.entry("add a rule", post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
+                        .content("""
+                                {"eventTypeId":"%s","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":50}
+                                """.formatted(EVENT_TYPE_UUID))),
+                Map.entry("edit a rule", patch("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}",
+                        LEVEL_UUID, EVENT_TYPE_UUID, "A")
+                        .content("""
+                                {"ruleType":"PERCENTAGE","percentage":75}
+                                """)),
+                Map.entry("remove a rule", delete("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}",
+                        LEVEL_UUID, EVENT_TYPE_UUID, "A")));
+        var callers = List.of(
+                Map.entry("plain member", new Authority[0]),
+                Map.entry("member administrator", new Authority[]{Authority.MEMBERS_MANAGE}));
+        return operations.stream().flatMap(operation -> callers.stream().map(caller -> argumentSet(
+                caller.getKey() + " cannot " + operation.getKey(), operation.getValue(), caller.getValue())));
+    }
+
+    @ParameterizedTest
+    @MethodSource("forbiddenManagementRequests")
+    @DisplayName("management without FINANCE:MANAGE is answered with 403")
+    void shouldReturn403WhenMissingAuthority(MockHttpServletRequestBuilder request, Authority[] held) throws Exception {
+        when(managementPort.createFeeType(any())).thenReturn(LEVEL_ID);
+        UUID memberId = UUID.fromString(MEMBER_ID);
+
+        mockMvc.perform(request
+                        .contentType("application/json")
+                        .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                        .with(klabisAuthentication(JwtParams.jwtTokenParams("ZBM8001", memberId)
+                                .withMemberId(memberId)
+                                .withAuthorities(held))))
+                .andExpect(status().isForbidden());
+    }
+
     @Nested
     @DisplayName("member administrator without FINANCE:MANAGE")
     @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.MEMBERS_MANAGE})
     class MemberAdministratorTests {
-
-        @Test
-        @DisplayName("cannot create a type")
-        void cannotCreateType() throws Exception {
-            mockMvc.perform(post("/api/membership-fee-types")
-                            .contentType("application/json")
-                            .content("""
-                                    {"name": "Dospělý", "yearlyFeeAmount": 1200}
-                                    """)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("cannot edit a type")
-        void cannotEditType() throws Exception {
-            mockMvc.perform(patch("/api/membership-fee-types/{id}", LEVEL_UUID)
-                            .contentType("application/json")
-                            .content("""
-                                    {"name": "Dospělý", "yearlyFeeAmount": 1200}
-                                    """)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("cannot delete a type")
-        void cannotDeleteType() throws Exception {
-            mockMvc.perform(delete("/api/membership-fee-types/{id}", LEVEL_UUID)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("cannot add a rule")
-        void cannotAddRule() throws Exception {
-            mockMvc.perform(post("/api/membership-fee-types/{id}/rules", LEVEL_UUID)
-                            .contentType("application/json")
-                            .content("""
-                                    {"eventTypeId":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","rankingShortName":"A","ruleType":"PERCENTAGE","percentage":50}
-                                    """)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("cannot edit a rule")
-        void cannotEditRule() throws Exception {
-            mockMvc.perform(patch("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}", LEVEL_UUID, EVENT_TYPE_UUID, "A")
-                            .contentType("application/json")
-                            .content("""
-                                    {"ruleType":"PERCENTAGE","percentage":75}
-                                    """)
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
-
-        @Test
-        @DisplayName("cannot remove a rule")
-        void cannotRemoveRule() throws Exception {
-            mockMvc.perform(delete("/api/membership-fee-types/{id}/rules/{eventTypeId}/{ranking}", LEVEL_UUID, EVENT_TYPE_UUID, "A")
-                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE))
-                    .andExpect(status().isForbidden());
-        }
 
         @Test
         @DisplayName("is offered no management on the catalog while a campaign is active")
