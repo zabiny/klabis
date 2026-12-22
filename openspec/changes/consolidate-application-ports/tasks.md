@@ -8,10 +8,10 @@
 
 ## 2. sync — history filter
 
-- [ ] 2.1 Add `@Nullable SyncRecordId recordId` to `AttemptFilter` (including its factory methods).
-- [ ] 2.2 Remove `SyncHistoryQuery.listAttemptsOf` and `SyncHistoryReader.findAttemptsOf`; apply the new filter field in `SyncHistoryReaderAdapter`.
-- [ ] 2.3 `SynchronizationController.listEntitySyncAttempts` builds the filter instead of calling `listAttemptsOf`.
-- [ ] 2.4 Switch the existing by-record tests to the filter; the same rows are returned.
+- [x] 2.1 Add `@Nullable SyncRecordId recordId` to `AttemptFilter` (including its factory methods).
+- [x] 2.2 Remove `SyncHistoryQuery.listAttemptsOf` and `SyncHistoryReader.findAttemptsOf`; apply the new filter field in `SyncHistoryReaderAdapter`.
+- [x] 2.3 `SynchronizationController.listEntitySyncAttempts` builds the filter instead of calling `listAttemptsOf`.
+- [x] 2.4 Switch the existing by-record tests to the filter; the same rows are returned.
 
 ## 3. sync — lookup interface split
 

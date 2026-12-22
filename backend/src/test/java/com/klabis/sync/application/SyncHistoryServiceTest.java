@@ -109,14 +109,15 @@ class SyncHistoryServiceTest {
     }
 
     @Test
-    @DisplayName("listAttemptsOf() resolves the acting user's username the same way")
+    @DisplayName("listAttempts() of one record resolves the acting user's username the same way")
     void attemptsOfRecordResolveUsername() {
         SyncRecordId record = SyncRecordId.newId();
         UserId actingUser = UserId.newId();
-        when(reader.findAttemptsOf(record, true, PAGE)).thenReturn(pageOf(viewOf(actingUser.uuid().toString())));
+        AttemptFilter filter = new AttemptFilter(true, null, null, null, null, record);
+        when(reader.findAttempts(filter, PAGE)).thenReturn(pageOf(viewOf(actingUser.uuid().toString())));
         when(userService.findUserById(actingUser)).thenReturn(Optional.of(User.createdUser("ZBM9000")));
 
-        assertThat(service().listAttemptsOf(record, true, PAGE).getContent())
+        assertThat(service().listAttempts(filter, PAGE).getContent())
                 .singleElement().satisfies(view -> assertThat(view.performedBy()).isEqualTo("ZBM9000"));
     }
 

@@ -30,7 +30,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -196,7 +195,7 @@ class SyncAttemptsControllerTest {
         ArgumentCaptor<AttemptFilter> filter = ArgumentCaptor.forClass(AttemptFilter.class);
         verify(historyQuery).listAttempts(filter.capture(), any());
         assertThat(filter.getValue()).isEqualTo(new AttemptFilter(false, SyncEntityType.EVENT_REGISTRATION, SyncOutcome.CONFLICT,
-                Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-02-01T00:00:00Z")));
+                Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-02-01T00:00:00Z"), null));
     }
 
     @Test
@@ -233,14 +232,17 @@ class SyncAttemptsControllerTest {
         void linkedEntity() {
             record = SyncRecord.enroll(SyncRecordId.newId(), TARGET, new ExternalReference(ExternalSystem.ORIS, "8123"));
             when(synchronizationPort.findByTarget(TARGET)).thenReturn(Optional.of(record));
-            when(historyQuery.listAttemptsOf(any(), anyBoolean(), any())).thenReturn(Page.empty());
+        }
+
+        private AttemptFilter attemptsOfRecord(boolean includeUnchanged) {
+            return new AttemptFilter(includeUnchanged, null, null, null, null, record.getId());
         }
 
         @Test
         @DisplayName("returns the entity's attempts with the same items as the overview")
         @WithKlabisMockUser(authorities = {Authority.SYNC_MANAGE})
         void returnsAttempts() throws Exception {
-            when(historyQuery.listAttemptsOf(eq(record.getId()), eq(false), any())).thenReturn(new PageImpl<>(
+            when(historyQuery.listAttempts(eq(attemptsOfRecord(false)), any())).thenReturn(new PageImpl<>(
                     List.of(viewOf(SyncEntityType.EVENT, "event-1")), PageRequest.of(0, 25), 1));
 
             mockMvc.perform(get("/api/events/event-1/sync/attempts").accept(MediaTypes.HAL_FORMS_JSON))
@@ -264,9 +266,9 @@ class SyncAttemptsControllerTest {
                     .andExpect(status().isOk());
 
             ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-            verify(historyQuery).listAttemptsOf(eq(record.getId()), eq(false), pageable.capture());
+            verify(historyQuery).listAttempts(eq(attemptsOfRecord(false)), pageable.capture());
             assertThat(pageable.getValue().getPageSize()).isEqualTo(25);
-            verify(historyQuery).listAttemptsOf(eq(record.getId()), eq(true), pageable.capture());
+            verify(historyQuery).listAttempts(eq(attemptsOfRecord(true)), pageable.capture());
             assertThat(pageable.getValue().getPageNumber()).isEqualTo(1);
             assertThat(pageable.getValue().getPageSize()).isEqualTo(10);
         }

@@ -1,5 +1,6 @@
 package com.klabis.sync.application;
 
+import com.klabis.sync.SyncRecordId;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncOutcome;
 import org.jspecify.annotations.Nullable;
@@ -16,13 +17,14 @@ public record AttemptFilter(
         @Nullable SyncEntityType entityType,
         @Nullable SyncOutcome outcome,
         @Nullable Instant from,
-        @Nullable Instant to) {
+        @Nullable Instant to,
+        @Nullable SyncRecordId recordId) {
 
     public static AttemptFilter changedOnly() {
-        return new AttemptFilter(false, null, null, null, null);
+        return new AttemptFilter(false, null, null, null, null, null);
     }
 
     public static AttemptFilter all() {
-        return new AttemptFilter(true, null, null, null, null);
+        return new AttemptFilter(true, null, null, null, null, null);
     }
 }
