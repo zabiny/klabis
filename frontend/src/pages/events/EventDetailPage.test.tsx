@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import {ApiError} from '../../api/apiError';
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {HalFormProvider} from '../../contexts/HalFormContext';
@@ -12,6 +13,7 @@ import {authorizedFetch} from '../../api/authorizedFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
 import {EventDetailPage} from './EventDetailPage';
+import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {labels} from '../../localization';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
@@ -565,6 +567,28 @@ describe('EventDetailPage', () => {
         })));
         expect(screen.getByText('Jan Novák')).toBeInTheDocument();
         expect(screen.getByTestId('hal-route-provider')).toBeInTheDocument();
+    });
+
+    it('navigates to the member detail from the control next to the coordinator name', async () => {
+        const navigateToResource = vi.fn();
+        const coordinator = {firstName: 'Jan', lastName: 'Novák', _links: {self: {href: '/api/members/42'}}};
+        const defaultImplementation = vi.mocked(useHalRoute).getMockImplementation()!;
+        vi.mocked(useHalRoute).mockImplementation(() => ({
+            ...defaultImplementation(),
+            resourceData: coordinator,
+            navigateToResource,
+        }));
+
+        renderPage(createMockPageData(mockEventDetailData({
+            _links: {
+                self: {href: 'http://localhost:8443/api/events/1'},
+                coordinator: {href: 'http://localhost:8443/api/members/42'},
+            },
+        })));
+        await userEvent.click(screen.getByTitle(labels.ui.showMemberDetails));
+
+        expect(navigateToResource).toHaveBeenCalledWith(coordinator);
+        vi.mocked(useHalRoute).mockImplementation(defaultImplementation);
     });
 
     it('does not render coordinator when coordinator link is absent', () => {

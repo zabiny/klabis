@@ -19,7 +19,7 @@ import {
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
-import {formatPersonName} from '../../components/members/formatPersonName.ts';
+import {formatPersonName, hasPersonName} from '../../components/members/formatPersonName.ts';
 import {matchesNameSearch} from '../../utils/nameSearch.ts';
 
 // Spring HATEOAS does not emit properties for DELETE affordances. The backend does
@@ -208,7 +208,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                                     key={owner.memberId}
                                     memberId={owner.memberId ?? ''}
                                     memberLink={owner._links?.member}
-                                    memberName={formatPersonName(owner) || undefined}
+                                    memberName={hasPersonName(owner) ? formatPersonName(owner) : undefined}
                                     removeAriaLabel={labels.templates.removeGroupOwner}
                                     removeIcon={<Undo2 className="w-4 h-4"/>}
                                     onRemove={removeOwnerAction ? () => openReturnOwnerToMembers(removeOwnerAction) : undefined}
@@ -239,7 +239,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                             return (
                                 <li key={invitation.invitationId} className="flex items-center justify-between text-sm text-text-primary">
                                     <span>
-                                        {formatPersonName(invitation) || invitation.invitationId}
+                                        {hasPersonName(invitation) ? formatPersonName(invitation) : invitation.invitationId}
                                     </span>
                                     {cancelInvitationAction && (
                                         <Button
@@ -305,7 +305,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                             memberId: member.memberId ?? '',
                             joinedAt: member.joinedAt ?? '',
                             memberLink: member._links?.member,
-                            memberName: formatPersonName(member) || undefined,
+                            memberName: hasPersonName(member) ? formatPersonName(member) : undefined,
                             removeAriaLabel: labels.templates.removeGroupMember,
                             onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
                         };
