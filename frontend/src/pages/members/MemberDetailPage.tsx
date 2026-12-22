@@ -22,6 +22,7 @@ import {useMembershipSuspension} from "./useMembershipSuspension.tsx";
 import {useInlineEditing} from "../../hooks/useInlineEditing.ts";
 import {ChangePasswordDialog} from "../../components/auth/ChangePasswordDialog.tsx";
 import {LegalGuardiansSection} from "../../components/legal-guardians/LegalGuardiansSection.tsx";
+import {formatPersonName} from "../../components/members/formatPersonName.ts";
 import {SyncStatusIndicator} from "../../components/sync/SyncStatusIndicator.tsx";
 import {DisplayContactText} from "./DisplayContactText.tsx";
 
@@ -248,7 +249,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                     <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-4">
                             <h1 className="text-3xl font-bold text-text-primary">
-                                {member.firstName} {member.lastName}
+                                {formatPersonName(member)}
                             </h1>
                             {!isEditing && member.active !== undefined && (
                                 <Badge variant={member.active ? 'success' : 'default'} size="sm">
@@ -430,7 +431,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
             <PermissionsDialog
                 isOpen={isPermissionsDialogOpen}
                 onClose={() => setIsPermissionsDialogOpen(false)}
-                memberName={`${member.firstName} ${member.lastName}`}
+                memberName={formatPersonName(member)}
                 memberRegistrationNumber={member.registrationNumber ?? undefined}
                 {...permissionsEditor}
             />

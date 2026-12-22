@@ -848,7 +848,7 @@ describe('MemberDetailPage', () => {
             })));
             expect(screen.getByRole('button', {name: /upravit profil/i})).toBeInTheDocument();
             expect(screen.getByText('ZÁKONNÍ ZÁSTUPCI')).toBeInTheDocument();
-            expect(screen.getByRole('button', {name: 'Eva Svobodová'})).toBeInTheDocument();
+            expect(screen.getByRole('link', {name: 'Eva Svobodová'})).toBeInTheDocument();
             expect(screen.getByText('eva@example.com')).toBeInTheDocument();
             expect(screen.getByText('+420777000111')).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Upravit zástupce'})).not.toBeInTheDocument();

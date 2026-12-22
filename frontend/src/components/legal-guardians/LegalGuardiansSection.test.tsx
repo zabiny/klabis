@@ -119,9 +119,8 @@ describe('LegalGuardiansSection', () => {
         expect(screen.getByRole('button', {name: 'Upravit zástupce'})).toBeDisabled();
     });
 
-    it('navigates to the guardian resource on click', async () => {
+    it('links the guardian name to the guardian resource', () => {
         render(<LegalGuardiansSection guardiansLink={{href: '/api/x/guardians'}}/>);
-        await userEvent.click(screen.getByRole('button', {name: 'Jana Nováková'}));
-        expect(navigateToResource).toHaveBeenCalledWith({href: '/api/members/u-1'});
+        expect(screen.getByRole('link', {name: 'Jana Nováková'})).toHaveAttribute('href', '/members/u-1');
     });
 });

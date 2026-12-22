@@ -5,13 +5,14 @@ import {TableCell} from '../../components/KlabisTable';
 import type {components} from '../../api/klabisApi';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {formatPersonName, hasPersonName} from '../../components/members/formatPersonName.ts';
 
 type LegalGuardianGroupSummaryItem = components['schemas']['EntityModelLegalGuardianGroupSummaryResponse'];
 
 const formatGuardianNames = ({value}: {value: unknown}): string =>
     ((value as LegalGuardianGroupSummaryItem['guardians']) ?? [])
-        .map(guardian => `${guardian.firstName ?? ''} ${guardian.lastName ?? ''}`.trim())
-        .filter(Boolean)
+        .filter(hasPersonName)
+        .map(guardian => formatPersonName(guardian))
         .join(', ');
 
 const LegalGuardianGroupsPageContent = (): ReactElement => {

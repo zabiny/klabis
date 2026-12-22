@@ -4,8 +4,8 @@ import {Button, Card, DetailRow} from '../UI';
 import {useTemplateDialog} from '../HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import {useLegalGuardians} from '../../hooks/useLegalGuardians.ts';
-import {useHalPageData} from '../../hooks/useHalPageData.ts';
-import type {HalEnvelope, HalResourceLinks, Link} from '../../api';
+import type {HalEnvelope, HalResourceLinks} from '../../api';
+import {MemberDisplay} from '../members/MemberDisplay.tsx';
 import {labels} from '../../localization';
 
 interface LegalGuardiansSectionProps {
@@ -23,7 +23,6 @@ export const LegalGuardiansSection = ({
                                           onEditStarted,
                                       }: LegalGuardiansSectionProps): ReactElement => {
     const {guardians, isLoading} = useLegalGuardians(guardiansLink);
-    const {navigateToResource} = useHalPageData();
     const editAction = halResource(resource).template(editTemplateName);
     const editLabel = editAction?.label ?? '';
     const editDialog = useTemplateDialog({
@@ -60,19 +59,13 @@ export const LegalGuardiansSection = ({
             ) : (
                 <dl>
                     {guardians.map(guardian => {
-                        const link = (guardian._links?.member ?? guardian._links?.legalGuardian) as Link | undefined;
-                        const name = `${guardian.firstName ?? ''} ${guardian.lastName ?? ''}`.trim() || guardian.userId;
+                        const link = (guardian._links?.member ?? guardian._links?.legalGuardian) as HalResourceLinks | undefined;
                         return (
                             <DetailRow key={guardian.userId} label="">
                                 <div className="flex flex-col">
-                                    {link ? (
-                                        <button type="button" className="text-left hover:underline text-text-primary"
-                                                onClick={() => navigateToResource(link)}>
-                                            {name}
-                                        </button>
-                                    ) : (
-                                        <span className="text-text-primary">{name}</span>
-                                    )}
+                                    <span>
+                                        <MemberDisplay member={guardian} link={link} linkToDetail/>
+                                    </span>
                                     {guardian.email && <span className="text-sm text-text-secondary">{guardian.email}</span>}
                                     {guardian.phone && <span className="text-sm text-text-secondary">{guardian.phone}</span>}
                                 </div>
