@@ -173,7 +173,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                     <HalFormDisplay
                         template={editTemplate}
                         templateName="updateGroup"
-                        resourceData={resourceData as unknown as Record<string, unknown>}
+                        resourceData={resourceData}
                         onClose={() => setIsEditingName(false)}
                         successMessage={labels.ui.savedSuccessfully}
                         submitButtonLabel={labels.buttons.saveChanges}

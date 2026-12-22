@@ -25,7 +25,7 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 ## 4. Shared page parts
 
 - [x] 4.1 Add `useEventSubresource` with its gate and `PrintTable` (D2); convert the transport, accommodation and registered lists and the roll call. Verify: their tests pass, print preview is unchanged.
-- [ ] 4.2 Type `HalFormDisplay.resourceData` as `object` and remove the `as unknown as Record` casts of resources. Verify: type check passes.
+- [x] 4.2 Type `HalFormDisplay.resourceData` as `object` and remove the `as unknown as Record` casts of resources. Verify: type check passes.
 - [ ] 4.3 Add `fieldsFactory` to the overrides of `useTemplateDialog` with a test (D4); reduce `GroupDetailPage` and `TrainingGroupDetailPage` to one dialog each, remove their id-list memo chains and extract the parts they share. Verify: tests of both pages pass.
 - [ ] 4.4 `Layout`: read the user directly instead of through state and effect; extract `SidebarLink`, the sidebar and the bottom navigation. Verify: `Layout` tests pass.
 - [ ] 4.5 `MembershipFeeGroupDetailPage` and `MembershipFeeTypeDetailPage`: replace inline styles and hand-made buttons and badges by Tailwind tokens, `Button` and `Badge`. Verify: visual comparison in light and dark mode.

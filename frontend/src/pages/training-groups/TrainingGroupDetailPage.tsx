@@ -40,7 +40,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     const nonTraineeIds = useMemo(() => [...memberIds, ...trainerIds], [memberIds, trainerIds]);
 
     const editResourceData = useMemo(
-        () => ({...resourceData, trainers: trainerIds}) as unknown as Record<string, unknown>,
+        () => ({...resourceData, trainers: trainerIds}),
         [resourceData, trainerIds],
     );
 

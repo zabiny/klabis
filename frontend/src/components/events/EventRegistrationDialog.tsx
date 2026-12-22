@@ -165,7 +165,7 @@ export const EventRegistrationDialog = ({
 
     const resolvedResource: Record<string, unknown> = (() => {
         if (!prefillData) return {};
-        const base = prefillData as unknown as Record<string, unknown>;
+        const base: Record<string, unknown> = {...prefillData};
         const categoryId = (prefillData as {category?: {id?: string}}).category?.id;
         const withDefaults = {...base, wantsToRentSi: base.wantsToRentSi === true};
         return categoryId !== undefined ? {...withDefaults, categoryId} : withDefaults;

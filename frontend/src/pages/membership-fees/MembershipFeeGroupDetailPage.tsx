@@ -124,7 +124,7 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
                     <HalFormDisplay
                         template={editTemplate}
                         templateName="editSnapshot"
-                        resourceData={resourceData as unknown as Record<string, unknown>}
+                        resourceData={resourceData}
                         onClose={() => setIsEditing(false)}
                         successMessage={labels.ui.savedSuccessfully}
                         submitButtonLabel={labels.buttons.saveChanges}

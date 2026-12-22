@@ -71,7 +71,7 @@ export function useTemplateDialog(options: TemplateDialogOptions = {}): Template
                     template={template}
                     templateName={action.name}
                     href={action.href}
-                    resourceData={(effective.initialData ?? action.resource) as Record<string, unknown>}
+                    resourceData={effective.initialData ?? action.resource}
                     resourceUrl={selfHref(action.resource)}
                     onClose={close}
                     onSubmitSuccess={(data) => {

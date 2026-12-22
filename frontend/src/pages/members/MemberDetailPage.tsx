@@ -439,7 +439,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                 <HalFormDisplay
                     template={enrichedTemplate}
                     templateName="updateMember"
-                    resourceData={resourceData as Record<string, unknown>}
+                    resourceData={resourceData}
                     onClose={cancelEditing}
                     postprocessPayload={postprocessPayload}
                     successMessage={labels.ui.savedSuccessfully}

@@ -86,7 +86,7 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
                         <HalFormDisplay
                             template={editTemplate}
                             templateName="editFeeType"
-                            resourceData={resourceData as unknown as Record<string, unknown>}
+                            resourceData={resourceData}
                             onClose={() => setIsEditing(false)}
                             successMessage={labels.ui.savedSuccessfully}
                             submitButtonLabel={labels.buttons.saveChanges}

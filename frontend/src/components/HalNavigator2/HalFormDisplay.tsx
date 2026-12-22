@@ -30,7 +30,7 @@ export interface HalFormDisplayProps {
     /** Name of the template */
     templateName: string;
     /** Current resource data */
-    resourceData: Record<string, unknown>;
+    resourceData: object;
     /** Callback when form should be closed */
     onClose: () => void;
     /** Optional callback when submission succeeds — receives response data */
@@ -114,6 +114,9 @@ export const HalFormDisplay = ({
         [template]
     );
 
+    // The form reads fields by the template's property names, so it needs the resource keyed by string.
+    const values = resourceData as Record<string, unknown>;
+
     const routePathname = useContext(HalRouteContext)?.pathname;
     // The source is where the form's data lives; it is never the submit target. Keeping them apart
     // lets the OPTIONS/GET prefill probe detect a template target that differs from the resource.
@@ -122,7 +125,7 @@ export const HalFormDisplay = ({
 
     const {formData, isLoadingTargetData, targetFetchError, refetchTargetData} = useHalFormData(
         template,
-        resourceData,
+        values,
         sourceUrl
     );
 

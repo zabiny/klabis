@@ -542,7 +542,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                 <HalFormDisplay
                     template={editTemplate}
                     templateName="updateEvent"
-                    resourceData={formData as Record<string, unknown>}
+                    resourceData={formData}
                     onClose={cancelEditing}
                     postprocessPayload={postprocessPayload}
                     successMessage={labels.ui.savedSuccessfully}
