@@ -416,19 +416,6 @@ describe('HalFormsForm server errors', () => {
         await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     });
 
-    it('scrolls to the field with the error', async () => {
-        const scrolledTo: Element[] = [];
-        vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
-            scrolledTo.push(this);
-        });
-        const {setError} = renderWithError(null);
-
-        setError(new ApiError(400, {fieldErrors: {votingDeadline: 'chyba termínu'}}));
-
-        expect(await screen.findByText('chyba termínu')).toBeInTheDocument();
-        expect(scrolledTo).toEqual([screen.getByText('chyba termínu')]);
-    });
-
     it('applies an error that is present when the form mounts', async () => {
         renderWithError(new ApiError(400, {fieldErrors: {name: 'chyba při načtení'}}));
 

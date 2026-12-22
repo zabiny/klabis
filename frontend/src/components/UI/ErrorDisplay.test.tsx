@@ -102,7 +102,7 @@ describe('ErrorDisplay Component', () => {
             expect(screen.queryByText(labels.errorTypes['/errors/validation-failed']({}))).not.toBeInTheDocument()
         })
 
-        it('treats a nested key as matched when its first segment is a template property', () => {
+        it('names the field of a nested key by the prompt of its template property', () => {
             const error = new ApiError(400, {
                 type: '/errors/validation-failed',
                 fieldErrors: {'address.street': 'nesmí být prázdné'},
@@ -110,7 +110,7 @@ describe('ErrorDisplay Component', () => {
 
             const {container} = render(<ErrorDisplay error={error} fieldPrompts={{address: 'Adresa'}}/>)
 
-            expect(container.textContent).not.toContain('nesmí být prázdné')
+            expect(screen.getByText('Adresa: nesmí být prázdné')).toBeInTheDocument()
             expect(container.textContent).not.toContain('address.street')
         })
 
@@ -129,21 +129,21 @@ describe('ErrorDisplay Component', () => {
             expect(container.textContent).not.toContain('unknownKey')
         })
 
-        it('omits field errors that are shown at their fields', () => {
+        it('introduces field errors by the prompts of their fields', () => {
             const {container} = render(
                 <ErrorDisplay error={validationError} fieldPrompts={{name: 'Název', email: 'E-mail'}}/>
             )
 
-            expect(container.textContent).not.toContain('nesmí být prázdné')
+            expect(screen.getByText(/^Název: /)).toBeInTheDocument()
             expect(container.textContent).toContain(labels.errors.formValidationErrors)
         })
 
-        it('renders nothing for a typed error bound to a rendered field', () => {
+        it('introduces a typed error by the prompt of its field', () => {
             const error = new ApiError(400, {type: '/errors/voting-deadline-not-in-future', field: 'votingDeadline'})
 
-            const {container} = render(<ErrorDisplay error={error} fieldPrompts={{votingDeadline: 'Termín'}}/>)
+            render(<ErrorDisplay error={error} fieldPrompts={{votingDeadline: 'Termín'}}/>)
 
-            expect(container.firstChild).toBeNull()
+            expect(screen.getByText('Termín: Termín pro výběr musí být v budoucnosti.')).toBeInTheDocument()
         })
 
         it('shows a typed error bound to a field that is not in the form', () => {

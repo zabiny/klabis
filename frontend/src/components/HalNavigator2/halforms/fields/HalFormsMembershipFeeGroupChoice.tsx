@@ -100,7 +100,7 @@ export const HalFormsMembershipFeeGroupChoice = ({prop, errorText}: HalFormsInpu
                 onChange={id => helpers.setValue(id)}
                 ariaLabel={label}
             />
-            {errorText && <p data-field-error className="text-sm text-error font-medium">{errorText}</p>}
+            {errorText && <p className="text-sm text-error font-medium">{errorText}</p>}
         </div>
     )
 }

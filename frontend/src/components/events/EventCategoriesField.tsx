@@ -97,7 +97,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                     </tbody>
                 </table>
             )}
-            {errorText && <p data-field-error className="text-sm text-error font-medium">{errorText}</p>}
+            {errorText && <p className="text-sm text-error font-medium">{errorText}</p>}
             {!prop.readOnly && (
                 <div className="flex flex-wrap gap-2">
                     <Button

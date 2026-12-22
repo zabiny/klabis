@@ -143,6 +143,18 @@ describe('Event creation form', () => {
         expect(await within(section('Uzávěrky přihlášek')).findByText('Termíny uzávěrek musí jít po sobě')).toBeInTheDocument();
     });
 
+    it('lists the errors by field labels below the buttons', async () => {
+        failWith(new ApiError(400, {
+            type: '/errors/validation-failed',
+            fieldErrors: {websiteUrl: 'musí být platnou adresou URL'},
+        }));
+        await openForm();
+
+        const summary = await screen.findByText('Web: musí být platnou adresou URL');
+        const submitButton = screen.getByRole('button', {name: 'Vytvořit akci'});
+        expect(submitButton.compareDocumentPosition(summary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
     it('shows the error of a category, sent as "categories[0].name", at its row only', async () => {
         failWith(new ApiError(400, {
             type: '/errors/validation-failed',

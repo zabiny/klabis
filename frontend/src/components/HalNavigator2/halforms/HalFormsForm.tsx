@@ -248,18 +248,9 @@ const toFormErrors = (rejected: RejectedValue[]): FormikErrors<FormData> =>
 function useApplyServerError(
     template: HalFormsTemplate,
     rejectedValues: RefObject<RejectedValue[]>,
-    formRef: RefObject<HTMLFormElement | null>,
     serverError?: ApiError | null,
 ) {
-    const {values, errors, setErrors, setFieldTouched} = useFormikContext<Record<string, unknown>>();
-    const revealPending = useRef(false);
-
-    // Declared before the effect that applies the errors, so it runs only once they are rendered
-    useEffect(() => {
-        if (!revealPending.current) return;
-        revealPending.current = false;
-        formRef.current?.querySelector('[data-field-error]')?.scrollIntoView({block: 'center'});
-    }, [errors, formRef]);
+    const {values, setErrors, setFieldTouched} = useFormikContext<Record<string, unknown>>();
 
     useEffect(() => {
         rejectedValues.current = [];
@@ -275,7 +266,6 @@ function useApplyServerError(
         const keys = Object.keys(fieldErrors);
         if (keys.length === 0) return;
         rejectedValues.current = keys.map(path => ({path, value: getIn(values, path), message: fieldErrors[path]}));
-        revealPending.current = true;
         setErrors(toFormErrors(rejectedValues.current));
         keys.forEach(key => setFieldTouched(key, true, false));
         // Re-apply only when a new server error arrives; template and Formik helpers changing must not wipe client edits
@@ -309,8 +299,7 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
     rejectedValues,
     children,
 }) => {
-    const formRef = useRef<HTMLFormElement>(null);
-    useApplyServerError(template, rejectedValues, formRef, serverError);
+    useApplyServerError(template, rejectedValues, serverError);
     const {isSubmitting: formikIsSubmitting, errors, touched, submitCount} = useFormikContext<Record<string, unknown>>();
     const isFormProcessing = formikIsSubmitting || externalIsSubmitting;
     const submitted = submitCount > 0;
@@ -409,7 +398,6 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
 
     return (
         <Form
-            ref={formRef}
             className="space-y-4"
             noValidate
             // Only the server can tell whether a rejected value is still wrong, so its errors must not block a new submit
