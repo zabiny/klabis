@@ -27,27 +27,18 @@ vi.mock('../../contexts/HalRouteContext.tsx', () => ({
     ),
 }));
 
-interface PaymentRuleItem {
-    eventTypeId: string;
-    rankingShortName: string;
-    ruleType: 'PERCENTAGE' | 'FIXED_AMOUNT';
-    percentage?: number;
-    fixedAmount?: number;
-    fixedCurrency?: string;
-    _links?: Record<string, {href: string}>;
-    _templates?: Record<string, unknown>;
-}
-
-const buildRulesCollection = (rules: PaymentRuleItem[]): HalResponse => ({
+const rulesCollection: HalResponse = {
     _embedded: {
-        paymentRuleResponseList: rules.map(rule => ({
-            ...rule,
-            _links: rule._links ?? {self: {href: `/api/membership-fee-types/type-1/rules/${rule.eventTypeId}/${rule.rankingShortName}`}},
-            _templates: rule._templates ?? {},
-        })),
+        paymentRuleResponseList: [{
+            eventTypeId: 'sprint',
+            rankingShortName: 'A',
+            ruleType: 'PERCENTAGE',
+            percentage: 50,
+            _links: {self: {href: '/api/membership-fee-types/type-1/rules/sprint/A'}},
+        }],
     },
     _links: {self: {href: '/api/membership-fee-types/type-1/rules'}},
-});
+};
 
 const buildFeeTypeDetail = (overrides?: Partial<HalResponse>): HalResponse => ({
     id: 'type-1',
@@ -68,13 +59,8 @@ const createMockPageData = (resourceData: HalResponse | null, overrides?: RouteO
     ...overrides,
 });
 
-const createMockRulesPageData = (rulesCollection: HalResponse | null, overrides?: RouteOverrides): HalRouteContextValue => ({
-    ...halRouteValue(rulesCollection, '/administration/membership-fee-types/type-1/rules'),
-    ...overrides,
-});
-
-const renderPage = (typeData: HalRouteContextValue, rulesData?: HalRouteContextValue) => {
-    rulesRoute = rulesData ?? createMockRulesPageData(buildRulesCollection([]));
+const renderPage = (typeData: HalRouteContextValue) => {
+    rulesRoute = halRouteValue(rulesCollection, '/administration/membership-fee-types/type-1/rules');
     const queryClient = createTestQueryClient();
     return render(
         <QueryClientProvider client={queryClient}>
@@ -131,12 +117,7 @@ describe('MembershipFeeTypeDetailPage', () => {
     });
 
     it('shows the rules from the rules link', () => {
-        renderPage(
-            createMockPageData(buildFeeTypeDetail()),
-            createMockRulesPageData(buildRulesCollection([
-                {eventTypeId: 'sprint', rankingShortName: 'A', ruleType: 'PERCENTAGE', percentage: 50},
-            ])),
-        );
+        renderPage(createMockPageData(buildFeeTypeDetail()));
         expect(within(screen.getByTestId('subresource-rules')).getByText('sprint')).toBeInTheDocument();
     });
 
@@ -171,7 +152,7 @@ describe('MembershipFeeTypeDetailPage', () => {
 
             await waitFor(() => expect(writeCalls()).toHaveLength(1));
             expect(writeCalls()[0][0]).toBe('/api/membership-fee-types/type-1');
-            await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/membership-fee-types'));
+            await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/membership-fee-types$/));
         });
     });
 });

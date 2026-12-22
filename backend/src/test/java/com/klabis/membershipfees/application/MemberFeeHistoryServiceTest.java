@@ -96,49 +96,6 @@ class MemberFeeHistoryServiceTest {
     class GetCurrentLevelInfo {
 
         @Test
-        @DisplayName("should return null groupId with votingOpen=true and recommendedGroupId (published group of last year's type) when no choice and voting is open")
-        void shouldReturnVotingOpenWithRecommendedWhenNoChoice() {
-            FeeSelectionCampaign publication = buildOpenPublication(YEAR);
-
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
-                    .thenReturn(Optional.empty());
-            org.mockito.Mockito.when(publicationRepository.findAll()).thenReturn(List.of(publication));
-            org.mockito.Mockito.when(publicationRepository.findByYear(YEAR))
-                    .thenReturn(Optional.of(publication));
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
-                    .thenReturn(Optional.of(buildGroupWithMember(
-                            new MembershipFeeGroupId(UUID.randomUUID()), YEAR - 1, MEMBER_ID,
-                            LocalDate.of(YEAR - 1, 1, 15), AssignmentSource.MEMBER_CHOICE)));
-            org.mockito.Mockito.when(groupRepository.existsByYearAndSourceTypeId(YEAR, LEVEL_ID)).thenReturn(true);
-            org.mockito.Mockito.when(groupRepository.findByYear(YEAR))
-                    .thenReturn(List.of(buildGroupWithMember(
-                            GROUP_ID, YEAR, new MemberId(UUID.randomUUID()), TODAY, AssignmentSource.MEMBER_CHOICE)));
-
-            MemberFeeHistoryPort.CurrentLevelInfo result = service.getFeeSummary(MEMBER_ID).level();
-
-            assertThat(result.groupId()).isNull();
-            assertThat(result.votingOpen()).isTrue();
-            assertThat(result.recommendedGroupId()).contains(GROUP_ID);
-        }
-
-        @Test
-        @DisplayName("should not recommend a group when last year's type is not published for the year")
-        void shouldNotRecommendWhenTypeNotPublished() {
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
-                    .thenReturn(Optional.empty());
-            FeeSelectionCampaign publication = buildOpenPublication(YEAR);
-            org.mockito.Mockito.when(publicationRepository.findAll()).thenReturn(List.of(publication));
-            org.mockito.Mockito.when(publicationRepository.findByYear(YEAR)).thenReturn(Optional.of(publication));
-            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
-                    .thenReturn(Optional.of(buildGroupWithMember(
-                            new MembershipFeeGroupId(UUID.randomUUID()), YEAR - 1, MEMBER_ID,
-                            LocalDate.of(YEAR - 1, 1, 15), AssignmentSource.MEMBER_CHOICE)));
-            org.mockito.Mockito.when(groupRepository.existsByYearAndSourceTypeId(YEAR, LEVEL_ID)).thenReturn(false);
-
-            assertThat(service.getFeeSummary(MEMBER_ID).level().recommendedGroupId()).isEmpty();
-        }
-
-        @Test
         @DisplayName("should return null groupId with votingOpen=false when no choice and voting is closed")
         void shouldReturnVotingClosedWhenNoChoiceAndClosed() {
             FeeSelectionCampaign publication = buildClosedPublication(YEAR);
@@ -201,6 +158,49 @@ class MemberFeeHistoryServiceTest {
 
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getFeeSummary(MEMBER_ID))
                     .isInstanceOf(FeeSelectionCampaignNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("should return null groupId with votingOpen=true and recommendedGroupId (published group of last year's type) when no choice and voting is open")
+        void shouldReturnVotingOpenWithRecommendedWhenNoChoice() {
+            FeeSelectionCampaign publication = buildOpenPublication(YEAR);
+
+            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
+                    .thenReturn(Optional.empty());
+            org.mockito.Mockito.when(publicationRepository.findAll()).thenReturn(List.of(publication));
+            org.mockito.Mockito.when(publicationRepository.findByYear(YEAR))
+                    .thenReturn(Optional.of(publication));
+            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
+                    .thenReturn(Optional.of(buildGroupWithMember(
+                            new MembershipFeeGroupId(UUID.randomUUID()), YEAR - 1, MEMBER_ID,
+                            LocalDate.of(YEAR - 1, 1, 15), AssignmentSource.MEMBER_CHOICE)));
+            org.mockito.Mockito.when(groupRepository.existsByYearAndSourceTypeId(YEAR, LEVEL_ID)).thenReturn(true);
+            org.mockito.Mockito.when(groupRepository.findByYear(YEAR))
+                    .thenReturn(List.of(buildGroupWithMember(
+                            GROUP_ID, YEAR, new MemberId(UUID.randomUUID()), TODAY, AssignmentSource.MEMBER_CHOICE)));
+
+            MemberFeeHistoryPort.CurrentLevelInfo result = service.getFeeSummary(MEMBER_ID).level();
+
+            assertThat(result.groupId()).isNull();
+            assertThat(result.votingOpen()).isTrue();
+            assertThat(result.recommendedGroupId()).contains(GROUP_ID);
+        }
+
+        @Test
+        @DisplayName("should not recommend a group when last year's type is not published for the year")
+        void shouldNotRecommendWhenTypeNotPublished() {
+            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR))
+                    .thenReturn(Optional.empty());
+            FeeSelectionCampaign publication = buildOpenPublication(YEAR);
+            org.mockito.Mockito.when(publicationRepository.findAll()).thenReturn(List.of(publication));
+            org.mockito.Mockito.when(publicationRepository.findByYear(YEAR)).thenReturn(Optional.of(publication));
+            org.mockito.Mockito.when(groupRepository.findByMemberAndYear(MEMBER_ID, YEAR - 1))
+                    .thenReturn(Optional.of(buildGroupWithMember(
+                            new MembershipFeeGroupId(UUID.randomUUID()), YEAR - 1, MEMBER_ID,
+                            LocalDate.of(YEAR - 1, 1, 15), AssignmentSource.MEMBER_CHOICE)));
+            org.mockito.Mockito.when(groupRepository.existsByYearAndSourceTypeId(YEAR, LEVEL_ID)).thenReturn(false);
+
+            assertThat(service.getFeeSummary(MEMBER_ID).level().recommendedGroupId()).isEmpty();
         }
     }
 

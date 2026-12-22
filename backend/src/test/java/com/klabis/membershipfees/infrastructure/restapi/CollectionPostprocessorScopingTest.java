@@ -73,7 +73,6 @@ class CollectionPostprocessorScopingTest {
                 .andExpect(jsonPath("$._links.self.href").exists())
                 .andExpect(jsonPath("$._templates.publishYear").doesNotExist())
                 .andExpect(jsonPath("$._templates.createFeeType").doesNotExist())
-                .andExpect(jsonPath("$._templates.addRule").doesNotExist())
                 .andExpect(jsonPath("$._links.pastCampaigns").doesNotExist());
     }
 }

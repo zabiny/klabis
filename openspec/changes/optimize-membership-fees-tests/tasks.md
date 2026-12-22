@@ -39,7 +39,7 @@ Backend paths are relative to `backend/src/test/java/com/klabis/membershipfees/`
 - [x] 3.6 `infrastructure/restapi/MembershipFeesErrorTypesTest`: after 1.8, 2.4, 3.4 and 3.5 remove `typeNotFound`, `campaignNotFoundById`, `campaignClosed`, `campaignAlreadyProcessed`, `snapshotFrozen`, `votingClosed`. Rewrite `campaignNotFoundByYear` to go through `POST /api/members/{id}/fee-choice/{year}`, where the exception is really thrown, still asserting `$.year`. Keep the tests of error parameters and of cases with no controller status test.
 - [x] 3.7 Remove `infrastructure/restapi/DeadlineNotInFutureFieldBindingTest` (2) → `FeeSelectionCampaignControllerTest#shouldReturn400WhenDeadlineNotInFuture`, `#shouldReturn400WhenDeadlineInPast` (`$.field`).
 - [x] 3.8 Rewrite `infrastructure/restapi/MembershipFeesRootPostprocessorTest` as a `@MembershipFeesWebMvcTest` on `GET /api` (precedent `TrainingGroupsRootLinkTest`): `FINANCE_MANAGE` sees `membership-fees` → `/api/membership-fee-types`; `MEMBERS_READ` and `MEMBERS_MANAGE` do not. Drop the unauthenticated case.
-- [x] 3.9 Rewrite `infrastructure/restapi/CollectionPostprocessorScopingTest` as one parameterized slice test on `GET /api/fee-selection-campaigns/{year}/groups` (empty and non-empty, `FINANCE_MANAGE`): no `publishYear`, `createFeeType`, `addRule` template and no `pastCampaigns` link. `ownDtoFires` → `FeeSelectionCampaignListHalParityTest#adminSeesPublishYearWithTypeOptions`.
+- [x] 3.9 Rewrite `infrastructure/restapi/CollectionPostprocessorScopingTest` as one parameterized slice test on `GET /api/fee-selection-campaigns/{year}/groups` (empty and non-empty, `FINANCE_MANAGE`): no `publishYear` or `createFeeType` template and no `pastCampaigns` link. The `addRule` check is left out: that endpoint can never produce it, and `MembershipFeeGroupControllerTest` checks it on `GET /membership-fee-groups/{id}/rules`, which returns the same type. `ownDtoFires` → `FeeSelectionCampaignListHalParityTest#adminSeesPublishYearWithTypeOptions`.
 - [x] 3.10 Run the membershipfees backend tests.
 
 ## 4. Fee year lifecycle and history
@@ -97,11 +97,11 @@ Depends on groups 1–7. For every removed scenario write its covering test, und
 - [x] 8.6 `membership-fee-choice.feature`: keep "Member chooses a type", "Member withdraws a type assigned by an administrator", "Non-member legal guardian chooses a type for their minor"; remove the other 8 → `FeeYearLifecycleServiceTest`, `MemberFeeHistoryServiceTest`, `MemberFeeSummaryControllerTest`, `MemberFeeSelfAccessIntegrationTest#guardianReadsAndChoosesForMinor`, `MemberFeeSection.test`, `MemberFeeHistoryPage.test`.
 - [x] 8.7 `membership-fee-sanctions.feature`: keep "Member who missed the choice is blocked and deregistered" and "Deregistered registrations are not restored automatically"; remove the other 2 → `FeeYearLifecycleServiceTest#shouldPublishEventOnlyForMembersWithoutChoice`, E2E "Deregistered registrations are not restored automatically".
 - [x] 8.8 `membership-fees-page.feature`: keep "Administrator opens the membership fees page"; remove the other 6 → `MembershipFeeTypeControllerTest`, the root link test of 3.8, `MembershipFeesAdminPage.test`, `CampaignDetail.test`, `FeeGroupsTable.test`, `PastCampaignsSection.test`, `FeeSelectionCampaignManagementServiceTest#shouldReturnOnlyClosedCampaignsWhenFilterIsClosed`; "Returning from a campaign detail…" has no direct replacement (back link href in 6.5).
-- [ ] 8.9 Run the membership-fee E2E features against a running instance (check ports 8443 and 3000 first).
+- [x] 8.9 Run the membership-fee E2E features against a running instance (check ports 8443 and 3000 first).
 
 ## 9. Final verification
 
-- [ ] 9.1 List every removed test method and scenario with its replacement or "agreed without replacement"; nothing may be missing.
-- [ ] 9.2 Confirm the diff touches no production file.
-- [ ] 9.3 Run the full backend suite and the full frontend suite, one after the other.
-- [ ] 9.4 Run one code review over the whole branch before opening the PR.
+- [x] 9.1 List every removed test method and scenario with its replacement or "agreed without replacement"; nothing may be missing.
+- [x] 9.2 Confirm the diff touches no production file.
+- [x] 9.3 Run the full backend suite and the full frontend suite, one after the other.
+- [x] 9.4 Run one code review over the whole branch before opening the PR.
