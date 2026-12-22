@@ -21,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.Scenario;
 import com.klabis.events.application.EventDataProvider;
@@ -73,7 +74,7 @@ class GroupChangesListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withRecipient(OWNER.toUserId())), stored -> !stored.isEmpty())
+                        NotificationFilter.all().withRecipient(OWNER.toUserId()), PageRequest.of(0, 100)).getContent(), stored -> !stored.isEmpty())
                 .andVerify(stored -> assertThat(stored).singleElement()
                         .isInstanceOf(GroupChangeNotification.class));
     }
@@ -87,7 +88,7 @@ class GroupChangesListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withRecipient(OWNER.toUserId())), stored -> !stored.isEmpty())
+                        NotificationFilter.all().withRecipient(OWNER.toUserId()), PageRequest.of(0, 100)).getContent(), stored -> !stored.isEmpty())
                 .andVerify(stored -> assertThat(stored).singleElement()
                         .isInstanceOf(GroupChangeNotification.class));
     }
@@ -100,7 +101,7 @@ class GroupChangesListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withRecipient(OWNER.toUserId())), stored -> !stored.isEmpty())
+                        NotificationFilter.all().withRecipient(OWNER.toUserId()), PageRequest.of(0, 100)).getContent(), stored -> !stored.isEmpty())
                 .andVerify(stored -> assertThat(stored).singleElement()
                         .isInstanceOf(GroupChangeNotification.class));
     }

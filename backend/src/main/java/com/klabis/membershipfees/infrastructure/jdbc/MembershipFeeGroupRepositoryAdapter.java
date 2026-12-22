@@ -39,11 +39,6 @@ class MembershipFeeGroupRepositoryAdapter implements MembershipFeeGroupRepositor
     }
 
     @Override
-    public List<MembershipFeeGroup> saveAll(List<MembershipFeeGroup> groups) {
-        return groups.stream().map(this::save).toList();
-    }
-
-    @Override
     public Optional<MembershipFeeGroup> findByMemberAndYear(MemberId memberId, int year) {
         return jdbcRepository.findByMemberAndYear(memberId.value(), year)
                 .map(MembershipFeeGroupMemento::toGroup);

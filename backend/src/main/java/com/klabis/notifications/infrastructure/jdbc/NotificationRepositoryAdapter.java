@@ -57,13 +57,6 @@ class NotificationRepositoryAdapter implements NotificationRepository {
     }
 
     @Override
-    public List<Notification> findAll(NotificationFilter filter) {
-        return jdbcAggregateTemplate.findAll(toQuery(filter).sort(NEWEST_FIRST), NotificationMemento.class).stream()
-                .flatMap(memento -> restore(memento).stream())
-                .toList();
-    }
-
-    @Override
     public Page<Notification> findAll(NotificationFilter filter, Pageable pageable) {
         List<Notification> content = jdbcAggregateTemplate
                 .findAll(toQuery(filter).sort(NEWEST_FIRST).with(pageable), NotificationMemento.class).stream()

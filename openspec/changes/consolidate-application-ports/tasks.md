@@ -40,7 +40,7 @@
 
 ## 7. dead secondary methods and final verification
 
-- [ ] 7.1 Remove `MembershipFeeGroupRepository.saveAll` and `SyncRecordRepository.findAllNonRetired` (ports, adapters, JDBC query).
-- [ ] 7.2 Remove the unpaged `NotificationRepository.findAll(NotificationFilter)`; switch `GroupInvitationsListenerModuleTest` and `NotificationDeliveryScenarioTest` to the paged query.
-- [ ] 7.3 Run the full backend test suite; confirm only mechanical test updates.
-- [ ] 7.4 Run architecture tests (`JMoleculesArchitectureTest`, `AuthorizationArchitectureTest`, `ApplicationClockArchitectureTest`, `ModuleStructureVerificationTest`).
+- [x] 7.1 Remove `MembershipFeeGroupRepository.saveAll` and `SyncRecordRepository.findAllNonRetired` (ports, adapters, JDBC query).
+- [x] 7.2 Remove the unpaged `NotificationRepository.findAll(NotificationFilter)`; switch the seven tests calling it (six in `notifications`, `NegativeBalanceNotificationScenarioTest` in `finance`) to the paged query.
+- [x] 7.3 Run the full backend test suite; confirm only mechanical test updates.
+- [x] 7.4 Run architecture tests (`JMoleculesArchitectureTest`, `AuthorizationArchitectureTest`, `ApplicationClockArchitectureTest`, `ModuleStructureVerificationTest`).

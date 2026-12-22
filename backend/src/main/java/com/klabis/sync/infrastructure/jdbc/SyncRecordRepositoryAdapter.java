@@ -76,13 +76,6 @@ class SyncRecordRepositoryAdapter implements SyncRecordRepository {
     }
 
     @Override
-    public List<SyncRecord> findAllNonRetired() {
-        return jdbcRepository.findAllNonRetired().stream()
-                .map(this::toSyncRecord)
-                .toList();
-    }
-
-    @Override
     public List<SyncRecord> findNonRetiredByEntityType(SyncEntityType entityType) {
         return jdbcRepository.findNonRetiredByEntityType(entityType.name()).stream()
                 .map(this::toSyncRecord)
@@ -143,7 +136,7 @@ class SyncRecordRepositoryAdapter implements SyncRecordRepository {
      * is deliberately its own port with its own read/write path (see its javadoc).
      * <p>
      * A deliberate N+1 on every list path ({@link #findAllActive}, {@link
-     * #findAllNonRetired}, {@link #findDueForScan}), accepted rather than fixed
+     * #findDueForScan}), accepted rather than fixed
      * (simplify review): N is the count of active records — tens to low hundreds in
      * this deployment — and the nightly full pass that calls {@link #findAllActive}
      * runs once a day, already issuing at least four loads plus an HTTP call to ORIS

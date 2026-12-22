@@ -92,6 +92,6 @@ declarations, internal services and adapters are reshaped.
   `TrainingGroupController`.
 - **finance**: `TransactionQueryPort`, `TransactionQueryService`.
 - **notifications**: `NotificationRepository` port and JDBC adapter.
-- **tests**: `TimeTravelResetIntegrationTest`, `GroupInvitationsListenerModuleTest` and
-  `NotificationDeliveryScenarioTest` call removed methods and need rewiring.
+- **tests**: `TimeTravelResetIntegrationTest` and seven tests reading stored notifications call
+  removed methods and need rewiring.
 - No build, configuration or database migration changes.
