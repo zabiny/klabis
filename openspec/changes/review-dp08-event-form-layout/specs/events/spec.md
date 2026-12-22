@@ -96,10 +96,31 @@ The event form SHALL label its fields "Název akce", "Datum konání", "Pořadat
 - **WHEN** a manager changes another field and saves
 - **THEN** the base entry fee is still 20 EUR
 
+#### Scenario: Transport and SI card policy are chosen by buttons
+
+- **WHEN** a manager sets the transport and the SI card policy in the form
+- **THEN** each is a row of buttons with the current choice highlighted, not a drop-down
+
 #### Scenario: Character counter
 
 - **WHEN** a manager types the information for members
 - **THEN** the form shows the number of used characters out of 2000
+
+### Requirement: Warning About Removing A Category With Registrations
+
+When a manager removes a category that has registrations in the edit form, the form SHALL warn how many registrations will be left without a category. The registrations are kept (see event-registrations) and the warning does not block saving.
+
+#### Scenario: Removing a category with registrations
+
+- **GIVEN** a category with 3 registrations
+- **WHEN** a manager removes that category in the edit form
+- **THEN** the form warns that 3 registrations will be left without a category
+- **AND** the manager can still save
+
+#### Scenario: Removing a category without registrations
+
+- **WHEN** a manager removes a category that has no registrations
+- **THEN** no warning is shown
 
 ### Requirement: ORIS Fields Are Marked In The Edit Form
 

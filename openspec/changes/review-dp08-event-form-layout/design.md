@@ -20,10 +20,15 @@ The page heading is the event name in both cases (create: "Nová akce"), with th
 
 - Deadlines: three inputs over the same `deadlines` array (the payload is unchanged; empty deadlines are not sent; clearing a deadline clears the ones after it); the second and third are disabled until the previous is filled; the ORIS marker is on the section title, not on each input.
 - Ranking: one select (see D6).
+- Transport and SI policy: segmented buttons (`PillGroup`) over the same enum options, as in the wireframe; the field keeps the HAL-FORMS options of the template.
 - Base entry fee: one amount input; the currency of an existing fee is kept and CZK is the default (as `CategoryRowField`); an empty amount sends `null`; added to the create request (OpenAPI, converter), no domain change.
 - Name: `ri('name')` is rendered in the edit form (today only the heading shows it).
 - Counter: a small counter under the "Informace pro členy" textarea, limit 2000 (matches `maxLength`).
 - Labels: a new `labels.eventForm` group used only by the form (`fields.name` etc. stay for tables and the detail). Section titles: `eventBasicInfo`, `eventDeadlines`, `eventCategories`, `siPolicy` change; `eventCoordination` is removed (`labels.test.ts` adjusted); a new key `eventTransportAndAccommodation` is added and `sharedServices` stays, because the detail uses it for the block "Společné služby".
+
+### D8 — Warning when removing a category with registrations
+
+Removing a category row in the edit form shows the warning from wireframe 7b: the category has N registrations that will be left without a category (they are kept, per event-registrations). N is counted from the event's registration list, which the detail page already loads for managers; when the list is not available to the user, no count is shown and the warning is omitted. The warning is informational and does not block saving. Verify in task 3.2 which registration data the edit view has.
 
 ### D5 — ORIS markers
 
@@ -35,11 +40,15 @@ An event is ORIS-imported when its resource has the `sync` link (present for eve
 - **Mapping** (verified against ORIS): `LevelListEntry.id` (text, parsed) → `levelId`; `name` → `shortName`; `descriptionCZ` → `name`; the same values `OrisEventDetailsReader` stores, so the stored `EventRanking` is identical. The option value is the `levelId`.
 - **Contract.** `RankingDto` gains `levelId`, so the select can show the stored ranking. `UpdateEventRequest.ranking` becomes a scalar `rankingLevelId`: absent = unchanged, null = cleared, equal to the stored `levelId` = the stored ranking is kept without asking ORIS, otherwise the application layer resolves the level through an events options port (ORIS adapter in the events module, no dependency on `membershipfees`) and the mapper receives the finished `EventRanking`. An unknown level or an ORIS failure is refused with an error of the existing `/errors/...` kind and a Czech message in `labels.ts`. The frontend maps the stored ranking object to the select value and drops the three-input `RankingRequest` rendering in `KlabisFieldsFactory.tsx`.
 - **Without ORIS** the options are empty and the choice is empty; nothing more is handled.
-- **Known older defect, not part of this change:** `OrisRankingOptionsAdapter` stores `entry.id()` as the fee rule's `rankingShortName`, so fee rules created in the UI will not match the short name of an event ranking (relevant for `event-registration-pricing`); to be tracked separately.
+- **Fee rule ranking fixed here (D7).** `OrisRankingOptionsAdapter` returns `entry.id()` as option value although its port promises the short name, so fee rules created in the UI never match `EventRanking.shortName()` (needed by `event-registration-pricing`).
+
+### D7 — Fee rule ranking uses the ORIS short name
+
+The option value of `OrisRankingOptionsAdapter` becomes `LevelListEntry.name()` (the short name, e.g. "ŽB"), as `RankingOptionsPort` already documents; the prompt stays the Czech description. `MembershipFeeTypesDataBootstrap` example rules ("Zebricek A/B", "Oblastni zebricek") are changed to real ORIS short names. Rules already stored with an id or with the old example text are checked in the deployed data (task 1c.1); a Flyway migration rewrites them only if such rows exist. The events and membership-fees modules stay independent: both use the same ORIS short name as the shared value.
 
 ## UI wireframes
 
-Klabis Wireframes → [Event Detail Page Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#t7), section 7: 7a creation inline on the list page, 7b edit of an imported event inline on the detail without tabs, 7c mobile. Deviations from the wireframes, decided here: no drag handles, transport and SI policy stay selects (not segmented buttons), the warning on removing a category with registrations (7b) is not part of this change, "Přidat akci" is the existing list button, ranking only on edit. The sketches are updated accordingly.
+Klabis Wireframes → [Event Detail Page Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#t7), section 7: 7a creation inline on the list page, 7b edit of an imported event inline on the detail without tabs, 7c mobile. Deviations from the wireframes, decided here: no drag handles,  "Přidat akci" is the existing list button, ranking only on edit. The sketches are updated accordingly.
 
 ## Risks / Trade-offs
 

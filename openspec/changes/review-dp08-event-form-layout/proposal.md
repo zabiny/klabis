@@ -9,6 +9,7 @@ The application review (2026-12-20) asks to bring the event create/edit form to 
 - The name becomes editable in the edit form (the spec already expects it; the page only showed it as the heading).
 - **Base entry fee can be set when creating an event** (until now only when editing); the ranking stays edit-only. Backend: `baseEntryFee` in the create request and its converter.
 - For an event imported from ORIS the edit form shows the badge "Importováno z ORIS", an "ORIS" marker on the fields ORIS owns, a note on the "Kategorie" section (list and names come from ORIS; own fee and manual categories are not synchronised) and a note about paused synchronisation.
+- Also fixed here: fee rule ranking options carry the ORIS short name (D7), so rules match event rankings.
 - Not in scope: overlay (the form stays inline), drag handles for reordering categories (no persisted order), a stored ranking catalogue (the options are read from ORIS, as the fee-type rule form already does).
 
 Wireframes: Klabis Wireframes → Event Detail Page Wireframes, section 7 (see design).
