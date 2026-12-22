@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add `sharedAccommodationEnabled` and `siRentalAllowed` to the registration management resource in `docs/openapi/spec/events.yaml` and fill them in the controller; regenerate bundle and frontend types. Verify: generation succeeds; a backend test asserts both fields.
 - [x] 1.2 Write failing frontend tests (`RegistrationManagementPage.test.tsx`): no transport column with "Bez dopravy", no accommodation column without the offer, no SI rental column when rental is not allowed (templates still contain the fields); the transport field is the tick box and offering a car is not possible. Verify: tests fail.
-- [ ] 1.3 Decide the columns from the event settings plus the template field. Verify: tests from 1.2 pass; on http://localhost:3000 an event without services shows none of the columns.
+- [x] 1.3 Decide the columns from the event settings plus the template field. Verify: tests from 1.2 pass; on http://localhost:3000 an event without services shows none of the columns.
 
 ## 2. Groups filter (vertical slice API → UI)
 
@@ -23,5 +23,5 @@
 
 - [x] 4.1 Update the unit test that uses the old training group filter (`RegistrationManagementPage.test.tsx`); optionally add an E2E scenario for "Skupiny" (no E2E step uses the old filter on this page). Run the E2E suite. Verify: `npm run test:e2e` green.
 - [x] 4.2 Add example data: a free group delegating "Správa přihlášek člena" led by a demo member. Verify: the filter shows it for that member.
-- [ ] 4.3 Manually check "Správa přihlášek" on http://localhost:3000 as `ZBM9000` (trains all 7 groups), the demo free group leader and the legal guardian `EXT0001`. Verify: items and filters match the specs.
-- [ ] 4.4 Run `openspec validate review-dp02-registration-management --strict`. Verify: valid.
+- [x] 4.3 Manually check "Správa přihlášek" on http://localhost:3000 as `ZBM9000` (trains all 7 groups), the demo free group leader and the legal guardian `EXT0001`. Verify: items and filters match the specs.
+- [x] 4.4 Run `openspec validate review-dp02-registration-management --strict`. Verify: valid.
