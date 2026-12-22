@@ -2,6 +2,16 @@
 
 `MEMBERS:MANAGE` guards membership fee administration in three places: `x-klabis-authority` on write operations in `docs/openapi/spec/membershipfees.yaml` (enforced by generated `@HasAuthority`), inline checks in `MembershipFeeTypeController` (`MembershipFeeTypeController.java:231`, `:339`) and `PublishYearAffordance`, and the affordance/link contributors. Read operations (list types, publications, groups) are open to any authenticated caller; management affordances are added only for managers.
 
+## Goals / Non-Goals
+
+**Goals:**
+- The whole membership fee administration is guarded by `FINANCE:MANAGE`, in the spec, in OpenAPI and in the affordances.
+- Choosing a fee type for a concrete member (`MEMBERS:SELECT_MEMBERSHIP_FEE_TYPE`) stays as it is.
+
+**Non-Goals:**
+- No new authority and no change of what the fee screens show.
+- No migration of granted authorities: users who need fee administration get `FINANCE:MANAGE` granted.
+
 ## Decisions
 
 ### D1 — Scope: everything that administers fees

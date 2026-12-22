@@ -2,6 +2,15 @@
 
 The year is a URL filter in `useEventsFilterState` (`year: {type: 'string', default: String(currentYear)}`); an empty value already means "no year" (`selectedYear = null`, no date constraint). The filter bar renders the label `labels.eventsFilter.tag` for the tag select.
 
+## Goals / Non-Goals
+
+**Goals:**
+- The filter label "Doporučeno pro" and no year pre-selected on the event list.
+
+**Non-Goals:**
+- No change of tag semantics, of the time-window selector or of AND combination of filters.
+- No backend change.
+
 ## Decisions
 
 ### D1 — Default is the empty year

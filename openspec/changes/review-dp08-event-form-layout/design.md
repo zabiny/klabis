@@ -2,6 +2,18 @@
 
 `EventsPage` renders the create form inline (`HalFormButton name="createEvent" modal={false}` with a two-column layout); `EventDetailPage` swaps its content for `HalFormDisplay` with `customLayout` (`renderContent`) when editing (`isEditing`, also entered through `navigate(..., {state: {editing: true}})` from the list row); the tab bar and its content are not rendered then. Fields come from the HAL-FORMS template through `eventFormFieldsFactory`. `CreateEventRequest` lacks `ranking` and `baseEntryFee`; `Event.CreateEvent` already carries `baseEntryFee`.
 
+## Goals / Non-Goals
+
+**Goals:**
+- One inline event form, shared by creation and edit, with the sections, labels and controls of wireframes 7a–7c.
+- The base entry fee on creation and the ranking as a choice of ORIS levels on edit.
+- Fields owned by ORIS are recognisable in the edit form of an imported event.
+- Fee rule ranking options match the ranking stored on events.
+
+**Non-Goals:**
+- No overlay form and no drag handles for categories (no persisted order).
+- No stored ranking catalogue; no change of ORIS synchronisation rules or of the registration form.
+
 ## Decisions
 
 ### D1 — Stay inline, one shared layout

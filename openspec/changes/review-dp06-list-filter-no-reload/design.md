@@ -2,6 +2,16 @@
 
 `main.tsx` wraps the app in `HalRouteProvider` without `routeLink`; it reads `useLocation()` and fetches `pathname + search + hash` with `useAuthorizedQuery`. The query key contains the whole URL, so `?q=n` and `?q=no` are different queries. `HalPageGate` renders `Skeleton` while `isLoading`, which unmounts the page including its filter bar. The table fetches its rows with its own query (`useHalTableQuery` → `useHalCollection` → `useAuthorizedQuery`) from the page's self link plus `extraParams`; the backend puts all request parameters into the self link.
 
+## Goals / Non-Goals
+
+**Goals:**
+- Typing in a list filter does not reload the page, unmount the filter or lose typed text and focus.
+- One rule for every page that keeps state in the URL query.
+
+**Non-Goals:**
+- No change of filter semantics, URL format or backend.
+- No redesign of the loading states of other (different path) navigation.
+
 ## Decisions
 
 ### D1 — Keep previous data only within the same path
