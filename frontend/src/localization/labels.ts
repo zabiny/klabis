@@ -981,6 +981,14 @@ export const labels = {
         }
     },
 
+    moneyInput: {
+        placeholder: 'např. 250 Kč',
+        invalid: 'Neplatná částka. Zadejte ve tvaru např. 250 Kč.',
+        tooManyDecimals: 'Nejvýše 2 desetinná místa.',
+        negative: 'Částka nesmí být záporná.',
+        notPositive: 'Částka musí být větší než 0.',
+        czkOnly: 'Částka musí být v Kč.',
+    },
     validation: {
         requiredField: 'Povinné pole',
         invalidEmail: 'Neplatný email',

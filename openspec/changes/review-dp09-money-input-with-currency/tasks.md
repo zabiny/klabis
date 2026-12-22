@@ -6,8 +6,8 @@
 
 - [ ] 1.1 Write failing tests for `common` `Money`: equality ignoring trailing zeros; parsing of "100 CZK", "12,50 EUR", "100" (CZK), "100 Kč", "100kč", "1 200", negative; refused: unknown code, two numbers, letters, more than two decimals; canonical formatting without exponent; the arithmetic and comparison used by finance (move `finance/domain/MoneyTest` to `common`). The forms of the text are tested only here (design D7). Verify: tests fail.
 - [ ] 1.2 Implement `Money`, the parse exception and the `@MoneyText` annotation; add `docs/openapi/spec/_shared/money.yaml` (`Money`, `MoneyInput`); verify on one field that an external `$ref` to a string schema generates `String` with the annotation and the HAL-FORMS input type `Money`. Verify: tests pass; the bundle regenerates.
-- [ ] 1.3 Write failing frontend tests for `MoneyInput` and the formatting helper: number only keeps the field's currency (CZK when empty, also after clearing), a typed code switches it, `Kč` and `CZK` both accepted, normalisation on blur (`250 Kč`, `12,50 EUR`), the API text is sent, an empty optional field sends `null`, an invalid or unknown code shows the error and is not sent, a CZK-only field refuses another code. Verify: tests fail.
-- [ ] 1.4 Implement `MoneyInput`, the HAL-FORMS `Money` input type (registered in the field factory) and the helper that replaces `formatCurrency` / `formatMoney`. Verify: tests from 1.3 pass.
+- [x] 1.3 Write failing frontend tests for `MoneyInput` and the formatting helper: number only keeps the field's currency (CZK when empty, also after clearing), a typed code switches it, `Kč` and `CZK` both accepted, normalisation on blur (`250 Kč`, `12,50 EUR`), the API text is sent, an empty optional field sends `null`, an invalid or unknown code shows the error and is not sent, a CZK-only field refuses another code. Verify: tests fail.
+- [x] 1.4 Implement `MoneyInput`, the HAL-FORMS `Money` input type (registered in the field factory) and the helper that replaces `formatCurrency` / `formatMoney`. Verify: tests from 1.3 pass.
 
 ## 2. Events (backend and frontend, vertical slice)
 
