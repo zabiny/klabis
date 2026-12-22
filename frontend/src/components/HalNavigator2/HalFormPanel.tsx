@@ -23,6 +23,7 @@ export interface HalFormPanelProps {
     navigateOnSuccess?: boolean;
     templateMissingMessage?: string;
     successMessage?: string;
+    submitButtonLabel?: string;
     /**
      * Optional template override. When provided, the panel skips its own collection
      * query and uses this template directly. Used by HalFormsPageLayout, which
@@ -35,7 +36,7 @@ export interface HalFormPanelProps {
 export function HalFormPanel({
     collectionUrl, templateName, initialData = {},
     fieldsFactory, onSuccess, onCancel, navigateOnSuccess,
-    templateMissingMessage, successMessage, template: templateOverride, children,
+    templateMissingMessage, successMessage, submitButtonLabel, template: templateOverride, children,
 }: HalFormPanelProps): ReactElement {
     const {data: collectionData, isLoading, error} = useAuthorizedQuery<HalResponse>(collectionUrl, {
         enabled: templateOverride === undefined,
@@ -76,6 +77,7 @@ export function HalFormPanel({
             fieldsFactory={fieldsFactory}
             navigateOnSuccess={navigateOnSuccess}
             successMessage={successMessage}
+            submitButtonLabel={submitButtonLabel}
             customLayout={customLayout}
         />
     );

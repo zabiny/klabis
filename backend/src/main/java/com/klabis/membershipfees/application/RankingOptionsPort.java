@@ -10,7 +10,7 @@ public interface RankingOptionsPort {
 
     /**
      * Returns ORIS ranking options available for assignment to payment rules.
-     * Each option carries the ranking short name (e.g. "A", "WRE") as value
+     * Each option carries the ranking short name (e.g. "ŽB") as value
      * and a human-readable Czech prompt.
      * Returns an empty list when ORIS integration is not active or unavailable.
      */

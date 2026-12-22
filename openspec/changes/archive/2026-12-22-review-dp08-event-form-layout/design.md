@@ -1,6 +1,6 @@
 ## Context
 
-`EventsPage` renders the create form inline (`HalFormButton name="createEvent" modal={false}` with a two-column layout); `EventDetailPage` swaps its content for `HalFormDisplay` with `customLayout` (`renderContent`) when editing (`isEditing`, also entered through `navigate(..., {state: {editing: true}})` from the list row); the tab bar and its content are not rendered then. Fields come from the HAL-FORMS template through `eventFormFieldsFactory`. `CreateEventRequest` lacks `ranking` and `baseEntryFee`; `Event.CreateEvent` already carries `baseEntryFee`.
+`EventsPage` renders the create form inline (`HalFormButton name="createEvent" modal={false}` with a two-column layout); `EventDetailPage` swaps its content for `HalFormDisplay` with `customLayout` (`renderContent`) when editing (`isEditing`, also entered through `navigate(..., {state: {editing: true}})` from the list row); the tab bar and its content are not rendered then. Fields come from the HAL-FORMS template through `eventFormFieldsFactory`. `CreateEventRequest` lacks `ranking` and `baseEntryFee`; `Event.CreateEvent` lacks `baseEntryFee` too.
 
 ## Goals / Non-Goals
 
@@ -28,20 +28,22 @@ The page heading is the event name in both cases (create: "Nová akce"), with th
 
 ### D4 — Fields
 
-- Deadlines: three inputs over the same `deadlines` array (the payload is unchanged; empty deadlines are not sent; clearing a deadline clears the ones after it); the second and third are disabled until the previous is filled; the ORIS marker is on the section title, not on each input.
+- Deadlines: three inputs over the same `deadlines` array (the payload is unchanged; empty deadlines are not sent; clearing a deadline clears the ones after it — on screen only once the field is left empty, because a native date input also reports an empty value while a date is being typed; the submitted array never has holes); the second and third are disabled until the previous is filled; the ORIS marker is on the section title, not on each input.
 - Ranking: one select (see D6); an unsaved choice never leaves the form without a value (the stored value stays selected when the options are empty).
 - Transport and SI policy: button rows (`PillGroup`) as in the wireframe, wrapped in `FieldWrapper` (label, error, required) with the options from `useHalFormOptions` (localised). On a narrow screen the row wraps; the label "Kombinovaná" is shortened to "Kombin." as in wireframe 7c.
 - Categories: a table as in the wireframe (header "Kategorie" / "Vlastní startovné", a ✕ per row, "+ Přidat kategorii" and the preset picker) instead of the bordered blocks of `HalFormsCollectionField`.
 - Labels of the registration capacities and SI policy stay as the application has them ("Použití SI čipu", "Počet náhradníků", "Počet náhradníků na ubytování"); the wireframes are updated to them.
 - The deadline fields show the error of the `deadlines` field (order, date after the event).
-- Base entry fee: one amount input; a new fee is in CZK, the currency of an existing fee is kept (as `CategoryRowField`); an empty amount sends `null`; other currencies are handled by a separate proposal; added to the create request (OpenAPI, converter), no domain change.
+- Base entry fee: one amount input; a new fee is in CZK, the currency of an existing fee is kept (as `CategoryRowField`); an empty amount sends `null`; the own fee of a category uses the same amount-with-currency input; other currencies are handled by a separate proposal; added to the create request (OpenAPI) and to `Event.CreateEvent`.
+- Required fields: the PATCH template marks nothing required, so the edit form itself stars and requires name, date, organizer and SI card policy (wireframe 7b).
+- Server errors of collection items come as `categories[0].name`; `ApiError` turns the index into `categories.0.name`, so the error is shown at its row.
 - Name: `ri('name')` is rendered in the edit form (today only the heading shows it).
 - Counter: a small counter under the "Informace pro členy" textarea, limit 2000 (matches `maxLength`).
 - Labels: a new `labels.eventForm` group used only by the form (`fields.name` etc. stay for tables and the detail). Section titles: `eventBasicInfo`, `eventDeadlines`, `eventCategories`, `siPolicy` change; `eventCoordination` is removed (`labels.test.ts` adjusted); a new key `eventTransportAndAccommodation` is added and `sharedServices` stays, because the detail uses it for the block "Společné služby".
 
 ### D5 — ORIS markers
 
-An event is ORIS-imported when its resource has the `sync` link (present for every non-`NONE` pairing and visible to every signed-in user; `EventDto` has no `orisId`). ORIS-owned fields: name, date, organizer, location, web, ranking, base entry fee, deadlines (section marker). The marker is built on `Badge`; `DetailRow.label` accepts a `ReactNode` and the marker stays out of the input's accessible name (E2E helper `field()` matches the exact label). Categories: the section note says that the list and names come from ORIS and own fee and manual categories are not synchronised; the "pauses synchronisation" note applies to the marked fields only.
+An event is ORIS-imported when its resource has the `sync` link (present for every non-`NONE` pairing and visible to every signed-in user; `EventDto` has no `orisId`). ORIS-owned fields: name, date, organizer, location, web, ranking, base entry fee, deadlines (section marker). The marker is a pill built on `Badge`; the shared layout hands it to the field's label row (beside the `<label>`, so it stays out of the input's accessible name) and it also leads the note at the end of the form. The "Importováno z ORIS" badge is at the top right of the header, under the status on a narrow screen. The E2E helper `field()` matches the exact label. Categories: the section note says that the list and names come from ORIS and own fee and manual categories are not synchronised; the "pauses synchronisation" note applies to the marked fields only.
 
 ### D6 — Ranking as a choice from ORIS
 
@@ -52,7 +54,11 @@ An event is ORIS-imported when its resource has the `sync` link (present for eve
 
 ### D7 — Fee rule ranking uses the ORIS short name
 
-The option value of `OrisRankingOptionsAdapter` becomes `LevelListEntry.name()` (the short name, e.g. "ŽB"), as `RankingOptionsPort` already documents; the prompt stays the Czech description. `MembershipFeeTypesDataBootstrap` example rules ("Zebricek A/B", "Oblastni zebricek") are changed to real ORIS short names. The short names are known: 2 = "ŽA", 3 = "ŽB", 4 = "OŽ", 6 = "OST". Rules already stored with an id or with the old example text are checked in the deployed data by the product owner, in `membership_fee_type_rule` and in `membership_fee_group_rule_snapshot` (task 1c.1); a Flyway migration rewrites them only if such rows exist. The example data (profile `example-data` without ORIS) also contains "Others", which is changed as well. The events and membership-fees modules stay independent: both use the same ORIS short name as the shared value.
+The option value of `OrisRankingOptionsAdapter` becomes `LevelListEntry.name()` (the short name, e.g. "ŽB"), as `RankingOptionsPort` already documents; the prompt stays the Czech description. `MembershipFeeTypesDataBootstrap` example rules ("Zebricek A/B", "Oblastni zebricek") are changed to real ORIS short names. The short names are known: 2 = "ŽA", 3 = "ŽB", 4 = "OŽ", 6 = "OST". Rules already stored with an id or with the old example text are checked in the deployed data by the product owner, in `membership_fee_type_rule` and in `membership_fee_group_rule_snapshot` (task 1c.1); a Flyway migration rewrites them only if such rows exist. The example data (profile `example-data` without ORIS) also contains "Others", which is changed as well.
+
+Result of 1c.1 (product owner, 2026-12-22): no migration. Every environment runs on an in-memory H2 database, so no stored rules survive a restart.
+
+The events and membership-fees modules stay independent: both use the same ORIS short name as the shared value.
 
 ### D8 — Warning when removing a category with registrations
 

@@ -5,10 +5,12 @@ import com.klabis.events.application.AttendanceOverviewQuery;
 import com.klabis.events.application.CategoryPresetManagementPort;
 import com.klabis.events.application.DisciplineManagementPort;
 import com.klabis.events.application.EventManagementPort;
+import com.klabis.events.application.EventRankings;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.application.EventAccommodationPort;
 import com.klabis.events.application.EventTransportPort;
 import com.klabis.events.application.EventTypeManagementPort;
+import com.klabis.events.application.RankingLevelSource;
 import com.klabis.events.application.MemberRegistrationSanctionPort;
 import com.klabis.events.application.RegistrationEligibility;
 import com.klabis.events.application.RegisteredListPort;
@@ -35,7 +37,8 @@ import java.lang.annotation.Target;
  * {@code OrisEventImportPort} is deliberately absent: it is injected as {@code Optional} and acts as a
  * feature flag. ORIS-gated controllers are not part of the test profile.
  * <p>
- * {@code RegistrationEligibility}, {@code UnregisterReasonPolicy} and {@code RegistrationManagementQuery} are the real classes over the mocked ports.
+ * {@code RegistrationEligibility}, {@code UnregisterReasonPolicy}, {@code RegistrationManagementQuery} and
+ * {@code EventRankings} are the real classes over the mocked ports.
  * <p>
  * Also requires {@code Members} (see members annotation), {@code FinanceAccountLinkSupport} (real bean,
  * loaded by adding {@code finance} to {@code extraIncludes}) and {@code SyncPairingLookup} (see sync annotation).
@@ -43,7 +46,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 @Documented
-@Import({RegistrationEligibility.class, UnregisterReasonPolicy.class, RegistrationManagementQuery.class})
+@Import({RegistrationEligibility.class, UnregisterReasonPolicy.class, RegistrationManagementQuery.class,
+        EventRankings.class})
 @MockitoBean(types = {
         AccommodationListPort.class,
         AttendanceOverviewQuery.class,
@@ -58,6 +62,7 @@ import java.lang.annotation.Target;
         RollCallPort.class,
         RegisteredListPort.class,
         TransportListPort.class,
+        RankingLevelSource.class,
         TrainingGroupOfMembers.class,
         LedFreeGroups.class
 })

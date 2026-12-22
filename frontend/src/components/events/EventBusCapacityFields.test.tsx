@@ -1,15 +1,16 @@
 import '@testing-library/jest-dom';
 import {render, screen} from '@testing-library/react';
 import {Formik} from 'formik';
+import {getFieldLabel} from '../../localization';
 import {EventBusCapacityFields} from './EventBusCapacityFields';
 
-const renderInput = (name: string) => <input data-testid={`input-${name}`}/>;
+const renderRow = (name: string) => <div>{getFieldLabel(name)}<input data-testid={`input-${name}`}/></div>;
 
-const renderFields = (transportMode: string | undefined, hasField: (name: string) => boolean = () => true) =>
+const renderFields = (transportMode: string | undefined) =>
     render(
         <Formik initialValues={{transportMode}} onSubmit={() => undefined}>
             <dl>
-                <EventBusCapacityFields renderInput={renderInput} hasField={hasField}/>
+                <EventBusCapacityFields renderRow={renderRow}/>
             </dl>
         </Formik>
     );
@@ -35,13 +36,6 @@ describe('EventBusCapacityFields', () => {
         renderFields(mode);
 
         expect(screen.queryByTestId('input-busCapacity')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('input-busSubstitutes')).not.toBeInTheDocument();
-    });
-
-    it('renders only fields present in the template', () => {
-        renderFields('CLUB_BUS', (name) => name === 'busCapacity');
-
-        expect(screen.getByTestId('input-busCapacity')).toBeInTheDocument();
         expect(screen.queryByTestId('input-busSubstitutes')).not.toBeInTheDocument();
     });
 });

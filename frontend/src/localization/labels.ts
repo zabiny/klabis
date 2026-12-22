@@ -114,6 +114,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/substitutes-without-capacity': () => 'Náhradníky lze zadat jen spolu s kapacitou.',
     '/errors/voting-deadline-not-in-future': () => 'Termín pro výběr musí být v budoucnosti.',
     '/errors/voting-deadline-in-past': () => 'Termín pro výběr nesmí být v minulosti.',
+    '/errors/ranking-not-verified': () => 'Žebříček se nepodařilo ověřit',
     '/errors/duplicate-payment-rule': ({eventTypeName, rankingLabel}) =>
         eventTypeName && rankingLabel
             ? `Pravidlo pro typ akce „${eventTypeName}“ a žebříček „${rankingLabel}“ již v tomto typu členského příspěvku existuje.`
@@ -807,8 +808,6 @@ export const labels = {
         eventTypeId: 'Typ závodu',
         disciplineIds: 'ORIS disciplíny',
         ranking: 'Žebříček',
-        rankingLevelId: 'ID úrovně',
-        rankingName: 'Název žebříčku',
         baseEntryFee: 'Startovné',
         transportMode: 'Doprava',
         busCapacity: 'Kapacita autobusu',
@@ -1179,7 +1178,7 @@ export const labels = {
         transportNotSeated: 'Zatím neusazeni',
         transportCar: (driverName: string) => `Auto: ${driverName}`,
         sharedServices: 'SPOLEČNÉ SLUŽBY',
-        siPolicy: 'SI ČIPY',
+        siPolicy: 'Čipy SI',
         personalInfo: 'OSOBNÍ ÚDAJE',
         contact: 'KONTAKT',
         address: 'ADRESA',
@@ -1204,10 +1203,10 @@ export const labels = {
         eventTypesList: 'Typy akcí',
         eventTypesListHeading: 'Seznam typů akcí',
         disciplinesListHeading: 'Seznam disciplín',
-        eventBasicInfo: 'ZÁKLADNÍ INFORMACE',
-        eventCoordination: 'VEDENÍ AKCE',
-        eventDeadlines: 'UZÁVĚRKY PŘIHLÁŠEK',
-        eventCategories: 'KATEGORIE',
+        eventBasicInfo: 'Základní údaje',
+        eventDeadlines: 'Uzávěrky přihlášek',
+        eventCategories: 'Kategorie',
+        eventTransportAndAccommodation: 'Doprava a ubytování',
         membershipFeeTypesList: 'Katalog typů členského příspěvku',
         membershipFeeGroups: 'Skupiny',
         membershipFeeGroupMembers: 'ČLENOVÉ',
@@ -1566,6 +1565,38 @@ export const labels = {
         helpGoogle: 'Google Calendar: Jiné kalendáře → Přidat URL',
         helpApple: 'Apple Calendar: Soubor → Nový odběr kalendáře',
         helpOutlook: 'Outlook: Přidat kalendář → Odebírat z webu',
+    },
+    eventForm: {
+        fields: {
+            name: 'Název akce',
+            eventDate: 'Datum konání',
+            organizer: 'Pořadatel (kód)',
+            location: 'Místo',
+            websiteUrl: 'Web',
+            eventTypeId: 'Typ akce',
+            baseEntryFee: 'Základní startovné',
+            coordinators: 'Vedoucí akce',
+        },
+        draftNotice: 'Akce se vytvoří jako Koncept; publikovat ji lze až z detailu.',
+        createSubmit: 'Vytvořit akci',
+        requiredHint: '* povinné pole',
+        deadline: (ordinal: number) => `${ordinal}. termín`,
+        categoryColumn: 'Kategorie',
+        categoryFeeColumn: 'Vlastní startovné',
+        addCategory: 'Přidat kategorii',
+        removeCategory: 'Odebrat kategorii',
+        combinedTransportShort: 'Kombin.',
+        selectPlaceholder: 'Vyberte možnost',
+        editSubtitle: (status: string) => `Úprava akce · ${status}`,
+        orisBadge: 'Importováno z ORIS',
+        orisMarker: 'ORIS',
+        orisCategoriesNote: 'Seznam a názvy kategorií pochází z ORIS; vlastní startovné a ručně přidané kategorie se nesynchronizují.',
+        orisSyncNote: 'Změna pole označeného „ORIS“ pozastaví synchronizaci, dokud správce nerozhodne.',
+        removedCategoriesWarning: (count: number) => {
+            const registrations = count === 1 ? `zůstane ${count} přihláška`
+                : count < 5 ? `zůstanou ${count} přihlášky` : `zůstane ${count} přihlášek`;
+            return `Odebráním kategorie ${registrations} bez kategorie (přihlášky se zachovají).`;
+        },
     },
 } as const;
 

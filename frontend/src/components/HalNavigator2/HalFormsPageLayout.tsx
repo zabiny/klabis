@@ -41,6 +41,7 @@ export function HalFormsPageLayout({children}: HalFormsPageLayoutProps): ReactEl
             onSuccess={closeForm}
             onCancel={handleCancel}
             navigateOnSuccess={currentFormRequest.navigateOnSuccess}
+            submitButtonLabel={currentFormRequest.submitButtonLabel}
         >
             {currentFormRequest.children}
         </HalFormPanel>
@@ -53,6 +54,7 @@ export function HalFormsPageLayout({children}: HalFormsPageLayoutProps): ReactEl
             onSubmitSuccess={closeForm}
             fieldsFactory={currentFormRequest.fieldsFactory}
             navigateOnSuccess={currentFormRequest.navigateOnSuccess}
+            submitButtonLabel={currentFormRequest.submitButtonLabel}
         />
     );
 

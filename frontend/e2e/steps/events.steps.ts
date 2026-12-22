@@ -8,7 +8,7 @@ import {findMemberHrefByName, findMemberIdByName, splitName} from '../support/me
 import {assignLevel, firstPublishedLevelName, withdrawChoice} from '../support/membershipFeesApi';
 import {personas, type Persona} from '../support/personas';
 import {openEvent, openEventList} from '../support/eventsPages';
-import {action, click, fill, heading, openFromMenu, select, submit} from '../support/ui';
+import {action, choose, click, fill, heading, openFromMenu, select, submit} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -78,11 +78,11 @@ When('{persona} creates event {name} filling in only the required fields', async
     await actAs(persona);
     await openFromMenu(page, 'Akce');
     await click(page, 'Přidat akci');
-    await fill(page, 'Název', name);
+    await fill(page, 'Název akce', name);
     await fill(page, 'Datum konání', localIsoDate(60));
-    await fill(page, 'Pořadatel', 'ZBM');
-    await select(page, 'Použití SI čipu', 'Nepoužívá se');
-    await submit(page);
+    await fill(page, 'Pořadatel (kód)', 'ZBM');
+    await choose(page, 'Použití SI čipu', 'Nepoužívá se');
+    await submit(page, 'Vytvořit akci');
     await expect(heading(page, name)).toBeVisible();
 });
 

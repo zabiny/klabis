@@ -1,10 +1,11 @@
 import type {ReactElement} from 'react'
-import {useField} from 'formik'
+import {getIn, useField, useFormikContext} from 'formik'
 import {useRef} from 'react'
 import {Button} from '../../../UI'
 import {type HalFormFieldFactory, type HalFormsInputProps, SIMPLE_FIELD_TYPES, type SubElementConfiguration} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
 import {labels} from '../../../../localization/labels.ts'
+import {errorsWithoutItem} from '../errorsWithoutItem.ts'
 
 function emptyValueForType(type: string): unknown {
     return SIMPLE_FIELD_TYPES.has(type) ? '' : {}
@@ -29,7 +30,12 @@ export const HalFormsCollectionField = ({
     fieldFactory,
 }: HalFormsCollectionFieldProps): ReactElement => {
     const [field, , helpers] = useField<unknown[]>(prop.name)
+    const {errors, setFieldError} = useFormikContext()
     const items: unknown[] = Array.isArray(field.value) ? field.value : []
+    const errorAt = (path: string): string | undefined => {
+        const error: unknown = getIn(errors, path)
+        return typeof error === 'string' && error ? error : undefined
+    }
 
     // Stable keys that survive mid-list removal — avoids index-as-key reconciliation bugs
     const keysRef = useRef<number[]>([])
@@ -49,6 +55,7 @@ export const HalFormsCollectionField = ({
     const handleRemove = (index: number) => {
         keysRef.current.splice(index, 1)
         helpers.setValue(items.filter((_, i) => i !== index))
+        setFieldError(prop.name, errorsWithoutItem(errors, prop.name, index))
     }
 
     const renderItem = (index: number): ReactElement | null => {
@@ -73,6 +80,7 @@ export const HalFormsCollectionField = ({
             }
             return {
                 prop: subProp,
+                errorText: errorAt(subProp.name),
                 renderMode,
                 subElementProps: indexedSubElementProps,
             }
@@ -80,6 +88,7 @@ export const HalFormsCollectionField = ({
 
         const indexedInputProps: HalFormsInputProps = {
             prop: indexedProp,
+            errorText: errorAt(indexedProp.name),
             // Primitive items use 'input' mode — no per-item label (the collection label serves as the heading)
             renderMode: composite ? renderMode : 'input',
             subElementProps: indexedSubElementProps,

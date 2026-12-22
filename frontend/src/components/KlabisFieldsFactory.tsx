@@ -209,12 +209,6 @@ export const klabisCustomFieldFactory: CustomFieldFactory = (fieldType: string, 
         case "UserId": {
             return memberIdFieldRenderer(conf);
         }
-        case "RankingRequest":
-            return renderCompositeField(conf, [
-                {key: "levelId", attr: "levelId", prompt: "ID žebříčku", type: "number"},
-                {key: "shortName", attr: "shortName", prompt: "Zkratka"},
-                {key: "name", attr: "name", prompt: "Název"},
-            ]);
         case "MembershipFeeGroupChoice":
             return <HalFormsMembershipFeeGroupChoice {...conf}/>;
         case "MembershipFeeTypeMultiSelect":
@@ -227,11 +221,6 @@ export const klabisCustomFieldFactory: CustomFieldFactory = (fieldType: string, 
             // For a single item (inside the collection): render sub-fields with custom select renderers.
             if (isMultipleProperty(conf.prop)) return null;
             return <PaymentRuleFormFields {...conf}/>;
-        case "EntryFeeRequest":
-            return renderCompositeField(conf, [
-                {key: "amount", attr: "amount", prompt: "Částka", type: "number"},
-                {key: "currency", attr: "currency", prompt: "Měna"},
-            ]);
         case "AddressRequest":
             return renderCompositeField(conf, ADDRESS_FIELDS);
         case "AgeRangeRequest":

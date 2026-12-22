@@ -65,6 +65,9 @@ export interface HalFormButtonProps {
     /** When false, suppresses auto-navigation after POST+Location response */
     navigateOnSuccess?: boolean;
 
+    /** Submit button label of the inline form */
+    submitButtonLabel?: string;
+
     /** Hide the label text — use with icon for icon-only buttons */
     hideLabel?: boolean;
 }
@@ -92,7 +95,7 @@ export interface HalFormButtonProps {
  *   )}
  * </HalFormButton>
  */
-export function HalFormButton({name, modal = true, label, children, fieldsFactory, className, variant, icon, dialogTitle, navigateOnSuccess, hideLabel}: HalFormButtonProps): ReactElement | null {
+export function HalFormButton({name, modal = true, label, children, fieldsFactory, className, variant, icon, dialogTitle, navigateOnSuccess, hideLabel, submitButtonLabel}: HalFormButtonProps): ReactElement | null {
     const {resourceData} = useHalPageData();
     const {displayHalForm} = useHalForm();
     const templateDialog = useTemplateDialog({
@@ -118,6 +121,7 @@ export function HalFormButton({name, modal = true, label, children, fieldsFactor
             fieldsFactory,
             dialogTitle: dialogTitle ?? action.dialogTitle,
             navigateOnSuccess,
+            submitButtonLabel,
         });
     };
 

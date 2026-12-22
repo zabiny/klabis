@@ -40,7 +40,7 @@ interface FormErrorContent {
 
 function describeFormError(error: ApiError, fieldPrompts: Record<string, string>): FormErrorContent {
     const isFormField = (key: string) => Object.hasOwn(fieldPrompts, key.split('.')[0])
-    const isBoundToField = error.field !== undefined && Object.hasOwn(fieldPrompts, error.field)
+    const isBoundToField = error.field !== undefined && isFormField(error.field)
     const hasFieldErrors = Object.keys(error.fieldErrors).length > 0
     const detailsShown = hasFieldErrors || error.errors.length > 0
     const hidesGenericMessage = error.type === VALIDATION_FAILED && detailsShown
