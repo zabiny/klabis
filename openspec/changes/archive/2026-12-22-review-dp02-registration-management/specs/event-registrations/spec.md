@@ -2,7 +2,7 @@
 
 ### Requirement: Groups Filter On The Registration Management Page
 
-The "Správa přihlášek" page SHALL offer the filter "Skupiny" with the items through which the user manages members: each training group the user trains, one item "Děti" for the members whose legal guardian the user is, and each free group the user leads that delegates "Správa přihlášek člena", named after the group. No other group is offered, even to a user who manages every member. Choosing an item lists only its members. The filter is not shown when the user has no item.
+The "Správa přihlášek" page SHALL offer the filter "Skupiny" with the user's own items: each training group they train that has a listed member, "Děti" for the members they are legal guardian of, and each free group they lead that delegates "Správa přihlášek člena", named after the group. No other group is offered, even to a user who manages everybody. Choosing an item lists only its members. The filter is hidden when there is no item.
 
 #### Scenario: Trainer sees only their training groups
 

@@ -110,7 +110,7 @@ needs a non-default option set — `klabisAffordWithOptions()`; never the standa
 
 | Need | Use |
 |---|---|
-| Link to a foreign resource, or its remote HAL-FORMS options, from your response | The target module's `@PrimaryPort` link port in its root package: `MemberLinks` (`memberItem`, `memberOptions`, `groupMemberOptions`), `EventLinks`, `TrainingGroupLinks`, `SyncLinks.addTo(model, target)`. The adapter (`*LinksAdapter`, `@MvcComponent` in the target's `restapi`) builds it with `klabisLinkTo(methodOn(...))`, so links stay authorization-aware |
+| Link to a foreign resource, or its remote HAL-FORMS options, from your response | The target module's `@PrimaryPort` link port in its root package: `MemberLinks` (`memberItem`, `memberOptions`, `groupMemberOptions`), `EventLinks`, `SyncLinks.addTo(model, target)`. The adapter (`*LinksAdapter`, `@MvcComponent` in the target's `restapi`) builds it with `klabisLinkTo(methodOn(...))`, so links stay authorization-aware |
 | Add your link to a member detail/list row | Implement `members.MemberLinkContributor` (`detailLinks` / `summaryLinks`) in your `restapi`; keep the authorization condition inside. `members.infrastructure.restapi` applies all contributors. Examples: `AccountMemberLinkContributor`, `MemberFeeHistoryLinkContributor`, `MemberTrainingGroupLinkContributor` |
 | Link to a group from a members problem response | `members.application.OwnedGroupLinkPort`, implemented by the group adapters |
 

@@ -12,7 +12,7 @@ import org.springframework.test.context.ActiveProfiles;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * design.md D14: the four example-data initialisers stand down when {@code oris} is active,
+ * design.md D14: the example-data initialisers stand down when {@code oris} is active,
  * so ORIS-sourced members never collide with sample registration numbers.
  */
 @SpringBootTest

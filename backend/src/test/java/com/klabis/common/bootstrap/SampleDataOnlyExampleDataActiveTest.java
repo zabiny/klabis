@@ -17,7 +17,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * design.md D14: the four example-data initialisers still bootstrap when {@code oris} is inactive.
+ * design.md D14: the example-data initialisers still bootstrap when {@code oris} is inactive.
  */
 @SpringBootTest
 @ActiveProfiles({"test", "example-data"})

@@ -15,6 +15,7 @@ import com.klabis.events.application.RegisteredListPort;
 import com.klabis.events.application.RollCallPort;
 import com.klabis.events.application.TransportListPort;
 import com.klabis.events.application.RegistrationManagementQuery;
+import com.klabis.groups.freegroup.application.LedFreeGroups;
 import com.klabis.groups.traininggroup.application.TrainingGroupOfMembers;
 import com.klabis.events.application.UnregisterReasonPolicy;
 import org.springframework.context.annotation.Import;
@@ -57,7 +58,8 @@ import java.lang.annotation.Target;
         RollCallPort.class,
         RegisteredListPort.class,
         TransportListPort.class,
-        TrainingGroupOfMembers.class
+        TrainingGroupOfMembers.class,
+        LedFreeGroups.class
 })
 public @interface EventsWebMvcMockitoBeans {
 }

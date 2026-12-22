@@ -7,9 +7,9 @@ export const freeGroupPath = (groups: FreeGroupPaths, name: string) => {
     return path;
 };
 
-export const createFreeGroup = async (owner: ApiClient, name: string) => {
+export const createFreeGroup = async (owner: ApiClient, name: string, delegatedAuthorities: string[] = []) => {
     const groups = await owner.get('/api/groups');
-    return owner.create(owner.templateTarget(groups, 'createGroup'), {name});
+    return owner.create(owner.templateTarget(groups, 'createGroup'), {name, delegatedAuthorities});
 };
 
 export const inviteToFreeGroup = async (owner: ApiClient, groupPath: string, invitees: ApiClient[]) => {

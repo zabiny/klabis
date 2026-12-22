@@ -1,7 +1,6 @@
 package com.klabis.events.infrastructure.restapi;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.groups.traininggroup.TrainingGroupLinks;
 import com.klabis.common.mvc.MvcComponent;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
@@ -284,6 +283,11 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .allowedRegistrationWindow(RegistrationManagementDtoAllowedRegistrationWindow.valueOf(management.window().name()))
                 .deadlinePassed(management.deadlinePassed())
                 .transportMode(TransportMode.valueOf(management.event().getTransportOffer().mode().name()))
+                .sharedAccommodationEnabled(management.event().isSharedAccommodationEnabled())
+                .siRentalAllowed(management.event().getSiPolicy().rentalAllowed())
+                .groupFilters(management.groupFilters().stream()
+                        .map(filter -> new RegistrationManagementGroupFilterDto(filter.id(), filter.name()))
+                        .toList())
                 .rows(management.rows().stream()
                         .map(row -> EntityModel.of(toRowDto(row, management.event(), seating, beds)))
                         .toList())
@@ -300,8 +304,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .firstName(row.member().firstName())
                 .lastName(row.member().lastName())
                 .profileSiCardNumber(row.member().chipNumber())
-                .trainingGroup(row.trainingGroup() == null ? null : new RegistrationManagementTrainingGroupDto(
-                        row.trainingGroup().id().value(), row.trainingGroup().name()))
+                .groupFilterIds(row.groupFilterIds())
                 .blockedReason(row.blocked() ? MEMBERSHIP_FEE_SELECTION_MISSED : null)
                 .registration(row.registration() == null ? null : toManagementRegistrationDto(row.registration(), event, seating, beds))
                 .build();
@@ -529,11 +532,9 @@ class RegistrationManagementPostprocessor
 class RegistrationManagementRowPostprocessor implements RepresentationModelProcessor<EntityModel<RegistrationManagementRowDto>> {
 
     private final MemberLinks memberLinks;
-    private final TrainingGroupLinks trainingGroupLinks;
 
-    RegistrationManagementRowPostprocessor(MemberLinks memberLinks, TrainingGroupLinks trainingGroupLinks) {
+    RegistrationManagementRowPostprocessor(MemberLinks memberLinks) {
         this.memberLinks = memberLinks;
-        this.trainingGroupLinks = trainingGroupLinks;
     }
 
     @Override
@@ -562,10 +563,6 @@ class RegistrationManagementRowPostprocessor implements RepresentationModelProce
         memberLinks.memberItem(memberId)
                 .ifPresent(link -> model.add(link.withRel("member")));
         RegistrationDtoMapper.addTransportDriverLink(memberLinks, model, event, new MemberId(memberId));
-        if (row.trainingGroup() != null) {
-            trainingGroupLinks.trainingGroupItem(row.trainingGroup().id().value())
-                    .ifPresent(link -> model.add(link.withRel("trainingGroup")));
-        }
         return model;
     }
 }
