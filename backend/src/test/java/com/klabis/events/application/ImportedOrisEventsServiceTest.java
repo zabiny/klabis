@@ -1,6 +1,6 @@
 package com.klabis.events.application;
 
-import com.klabis.sync.application.SynchronizationPort;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.domain.ExternalReference;
 import com.klabis.sync.domain.ExternalSystem;
 import com.klabis.sync.domain.SyncEntityType;
@@ -27,20 +27,20 @@ import static org.mockito.Mockito.when;
 class ImportedOrisEventsServiceTest {
 
     @Mock
-    private SynchronizationPort synchronizationPort;
+    private SyncPairingLookup pairingLookup;
 
     private ImportedOrisEventsService service;
 
     @BeforeEach
     void setUp() {
-        service = new ImportedOrisEventsService(synchronizationPort);
+        service = new ImportedOrisEventsService(pairingLookup);
     }
 
     @Test
-    @DisplayName("should delegate to SynchronizationPort and return imported IDs from candidates")
-    void shouldDelegateToSynchronizationPortAndReturnImportedIds() {
+    @DisplayName("should delegate to SyncPairingLookup and return imported IDs from candidates")
+    void shouldDelegateToSyncPairingLookupAndReturnImportedIds() {
         List<Integer> candidates = List.of(101, 102, 999);
-        when(synchronizationPort.findByExternalReferences(SyncEntityType.EVENT, ExternalSystem.ORIS, Set.of("101", "102", "999")))
+        when(pairingLookup.findByExternalReferences(SyncEntityType.EVENT, ExternalSystem.ORIS, Set.of("101", "102", "999")))
                 .thenReturn(List.of(
                         syncedReference("101"),
                         syncedReference("102")
@@ -49,14 +49,14 @@ class ImportedOrisEventsServiceTest {
         Set<Integer> result = service.findImportedOrisIds(candidates);
 
         assertThat(result).containsExactlyInAnyOrder(101, 102);
-        verify(synchronizationPort).findByExternalReferences(SyncEntityType.EVENT, ExternalSystem.ORIS, Set.of("101", "102", "999"));
+        verify(pairingLookup).findByExternalReferences(SyncEntityType.EVENT, ExternalSystem.ORIS, Set.of("101", "102", "999"));
     }
 
     @Test
     @DisplayName("should still exclude a candidate whose sync record is RETIRED")
     void shouldStillExcludeCandidateWithRetiredSyncRecord() {
         List<Integer> candidates = List.of(1001, 1002);
-        when(synchronizationPort.findByExternalReferences(any(), any(), any()))
+        when(pairingLookup.findByExternalReferences(any(), any(), any()))
                 .thenReturn(List.of(syncedReference("1001")));
 
         Set<Integer> result = service.findImportedOrisIds(candidates);
@@ -68,7 +68,7 @@ class ImportedOrisEventsServiceTest {
     @DisplayName("should return empty set when no candidates are imported")
     void shouldReturnEmptySetWhenNoCandidatesImported() {
         List<Integer> candidates = List.of(777, 888);
-        when(synchronizationPort.findByExternalReferences(any(), any(), any()))
+        when(pairingLookup.findByExternalReferences(any(), any(), any()))
                 .thenReturn(List.of());
 
         Set<Integer> result = service.findImportedOrisIds(candidates);
@@ -82,7 +82,7 @@ class ImportedOrisEventsServiceTest {
         Set<Integer> result = service.findImportedOrisIds(List.of());
 
         assertThat(result).isEmpty();
-        verifyNoInteractions(synchronizationPort);
+        verifyNoInteractions(pairingLookup);
     }
 
     private static SyncedEntityReference syncedReference(String externalId) {

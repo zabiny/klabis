@@ -4,6 +4,7 @@ import com.klabis.events.EventId;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.common.OrisIntegrationComponent;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.SyncEntityType;
 import com.klabis.sync.domain.SyncRecord;
@@ -32,15 +33,18 @@ class OrisBulkSyncService implements OrisBulkSyncPort {
 
     private final EventRepository eventRepository;
     private final SynchronizationPort synchronizationPort;
+    private final SyncPairingLookup pairingLookup;
 
-    OrisBulkSyncService(EventRepository eventRepository, SynchronizationPort synchronizationPort) {
+    OrisBulkSyncService(EventRepository eventRepository, SynchronizationPort synchronizationPort,
+                        SyncPairingLookup pairingLookup) {
         this.eventRepository = eventRepository;
         this.synchronizationPort = synchronizationPort;
+        this.pairingLookup = pairingLookup;
     }
 
     @Override
     public BulkSyncResult syncAllUpcoming() {
-        List<SyncRecord> activeRecords = synchronizationPort.findActiveByEntityType(SyncEntityType.EVENT);
+        List<SyncRecord> activeRecords = pairingLookup.findActiveByEntityType(SyncEntityType.EVENT);
 
         List<BulkSyncResult.EventSyncEntry> results = new ArrayList<>();
         List<BulkSyncResult.EventSyncEntry> awaitingDecision = new ArrayList<>();

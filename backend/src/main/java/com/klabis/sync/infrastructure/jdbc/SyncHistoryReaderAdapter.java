@@ -48,6 +48,10 @@ class SyncHistoryReaderAdapter implements SyncHistoryReader {
     public Page<AttemptView> findAttempts(AttemptFilter filter, Pageable pageable) {
         MapSqlParameterSource params = new MapSqlParameterSource();
         List<String> conditions = new ArrayList<>();
+        if (filter.recordId() != null) {
+            conditions.add("a.sync_record_id = :recordId");
+            params.addValue("recordId", filter.recordId().value());
+        }
         if (!filter.includeUnchanged()) {
             conditions.add(UNCHANGED_RULE);
         }
@@ -66,17 +70,6 @@ class SyncHistoryReaderAdapter implements SyncHistoryReader {
         if (filter.to() != null) {
             conditions.add("a.started_at < :to");
             params.addValue("to", Timestamp.from(filter.to()));
-        }
-        return page(conditions, params, pageable);
-    }
-
-    @Override
-    public Page<AttemptView> findAttemptsOf(SyncRecordId recordId, boolean includeUnchanged, Pageable pageable) {
-        MapSqlParameterSource params = new MapSqlParameterSource("recordId", recordId.value());
-        List<String> conditions = new ArrayList<>();
-        conditions.add("a.sync_record_id = :recordId");
-        if (!includeUnchanged) {
-            conditions.add(UNCHANGED_RULE);
         }
         return page(conditions, params, pageable);
     }

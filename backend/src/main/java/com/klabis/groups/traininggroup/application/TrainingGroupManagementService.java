@@ -12,7 +12,6 @@ import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -27,12 +26,6 @@ class TrainingGroupManagementService implements TrainingGroupManagementPort {
                                    TaggingPort taggingPort) {
         this.trainingGroupRepository = trainingGroupRepository;
         this.taggingPort = taggingPort;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public List<TrainingGroup> listTrainingGroups() {
-        return trainingGroupRepository.findAll(TrainingGroupFilter.all());
     }
 
     @Transactional(readOnly = true)

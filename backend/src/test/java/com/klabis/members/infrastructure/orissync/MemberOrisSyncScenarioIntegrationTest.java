@@ -15,6 +15,7 @@ import com.klabis.members.MemberId;
 import com.klabis.members.application.ManagementPort;
 import com.klabis.members.application.MemberDiscoveryPort;
 import com.klabis.members.domain.MemberUpdateMemberBuilder;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +55,9 @@ class MemberOrisSyncScenarioIntegrationTest {
 
     @Autowired
     private SynchronizationPort synchronizationPort;
+
+    @Autowired
+    private SyncPairingLookup pairingLookup;
 
     @Autowired
     private ManagementPort managementPort;
@@ -161,7 +165,7 @@ class MemberOrisSyncScenarioIntegrationTest {
     }
 
     private SyncRecord enrolledRecord(int orisId) {
-        SyncedEntityReference reference = synchronizationPort.findByExternalReferences(
+        SyncedEntityReference reference = pairingLookup.findByExternalReferences(
                         SyncEntityType.MEMBER, ExternalSystem.ORIS, List.of(String.valueOf(orisId)))
                 .stream()
                 .findFirst()

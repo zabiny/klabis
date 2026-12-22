@@ -123,7 +123,8 @@ public class SynchronizationController implements SyncApi {
                 entityType != null ? SyncEntityTypeResolver.resolve(entityType) : null,
                 outcome != null ? SyncOutcome.valueOf(outcome.name()) : null,
                 from,
-                to);
+                to,
+                null);
 
         HalResponseContext.setContext(new SyncOverviewListing());
         return attemptsResponse(historyQuery.listAttempts(filter, pageable),
@@ -137,8 +138,8 @@ public class SynchronizationController implements SyncApi {
             Boolean includeUnchanged,
             @PageableDefault(size = 25) Pageable pageable) {
         SyncRecord record = requireRecord(entityType, id);
-        Page<AttemptView> page = historyQuery.listAttemptsOf(
-                record.getId(), Boolean.TRUE.equals(includeUnchanged), pageable);
+        AttemptFilter filter = AttemptFilter.ofRecord(record.getId(), Boolean.TRUE.equals(includeUnchanged));
+        Page<AttemptView> page = historyQuery.listAttempts(filter, pageable);
 
         Optional<EntityDescription> description = descriptions.describe(record.getTarget());
         return attemptsResponse(page, view -> description);

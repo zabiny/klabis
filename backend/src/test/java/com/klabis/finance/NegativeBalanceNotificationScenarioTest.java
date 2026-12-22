@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
@@ -64,7 +65,7 @@ class NegativeBalanceNotificationScenarioTest extends FinanceAccessIntegrationTe
     }
 
     private List<Notification> notificationsOf(UserId recipient) {
-        return notificationRepository.findAll(NotificationFilter.all().withRecipient(recipient));
+        return notificationRepository.findAll(NotificationFilter.all().withRecipient(recipient), PageRequest.of(0, 100)).getContent();
     }
 
     @Test

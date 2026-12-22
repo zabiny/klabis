@@ -59,7 +59,7 @@ class TrainingGroupController implements TrainingGroupsApi {
     @Override
     public ResponseEntity<List<TrainingGroupSummaryResponse>> listTrainingGroups() {
 
-        List<TrainingGroup> groups = trainingGroupViewService.listTrainingGroupsForViewer();
+        List<TrainingGroup> groups = trainingGroupViewService.listTrainingGroups();
 
         HalResponseContext.setDomainList(groups);
         return ResponseEntity.ok(groups.stream().map(this::toSummaryResponse).toList());

@@ -116,7 +116,7 @@ class TrainingGroupViewServiceTest {
             authenticateAs(Set.of(Authority.GROUPS_TRAINING), Map.of());
             when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(juniors(), seniors()));
 
-            assertThat(service.listTrainingGroupsForViewer()).hasSize(2);
+            assertThat(service.listTrainingGroups()).hasSize(2);
             assertThat(service.mayListTrainingGroups()).isTrue();
         }
 
@@ -126,7 +126,7 @@ class TrainingGroupViewServiceTest {
             authenticateAs(Set.of(Authority.GROUPS_TRAINING), Map.of());
             when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of());
 
-            assertThat(service.listTrainingGroupsForViewer()).isEmpty();
+            assertThat(service.listTrainingGroups()).isEmpty();
         }
 
         @Test
@@ -136,7 +136,7 @@ class TrainingGroupViewServiceTest {
             when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(juniors(), seniors()));
             when(repository.findById(GROUP_ID)).thenReturn(Optional.of(juniors()));
 
-            assertThat(service.listTrainingGroupsForViewer()).extracting(TrainingGroup::getName)
+            assertThat(service.listTrainingGroups()).extracting(TrainingGroup::getName)
                     .containsExactly("Juniors");
             assertThat(service.mayListTrainingGroups()).isTrue();
         }
@@ -148,7 +148,7 @@ class TrainingGroupViewServiceTest {
             when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(juniors()));
             when(repository.findById(any(TrainingGroupId.class))).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.listTrainingGroupsForViewer())
+            assertThatThrownBy(() -> service.listTrainingGroups())
                     .isInstanceOf(InsufficientAuthorityException.class)
                     .hasMessage("Required authority: GROUPS:TRAINING or being a trainer of a training group required");
             assertThat(service.mayListTrainingGroups()).isFalse();
@@ -160,7 +160,7 @@ class TrainingGroupViewServiceTest {
             authenticateAs(Set.of(), Map.of());
             when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(juniors()));
 
-            assertThatThrownBy(() -> service.listTrainingGroupsForViewer())
+            assertThatThrownBy(() -> service.listTrainingGroups())
                     .isInstanceOf(InsufficientAuthorityException.class);
             assertThat(service.mayListTrainingGroups()).isFalse();
         }

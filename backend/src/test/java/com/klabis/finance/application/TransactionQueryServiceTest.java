@@ -48,33 +48,21 @@ class TransactionQueryServiceTest {
     }
 
     @Test
-    @DisplayName("findTransaction returns the transaction when it exists in the member account")
-    void findTransactionReturnsTransactionWhenFound() {
-        Transaction tx = buildTransaction(TX_ID);
-        MemberAccount account = MemberAccount.reconstruct(MEMBER_ID, Money.zero(), List.of(tx));
-        when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
-
-        Transaction result = service.findTransaction(MEMBER_ID, TX_ID);
-
-        assertThat(result).isSameAs(tx);
-    }
-
-    @Test
-    @DisplayName("findTransaction throws MemberAccountNotFoundException when member account not found")
-    void findTransactionThrowsWhenMemberAccountNotFound() {
+    @DisplayName("findTransactionWithReversal throws MemberAccountNotFoundException when member account not found")
+    void findTransactionWithReversalThrowsWhenMemberAccountNotFound() {
         when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.findTransaction(MEMBER_ID, TX_ID))
+        assertThatThrownBy(() -> service.findTransactionWithReversal(MEMBER_ID, TX_ID))
                 .isInstanceOf(MemberAccountNotFoundException.class);
     }
 
     @Test
-    @DisplayName("findTransaction throws TransactionNotFoundException when transaction not in account")
-    void findTransactionThrowsWhenTransactionNotInAccount() {
+    @DisplayName("findTransactionWithReversal throws TransactionNotFoundException when transaction not in account")
+    void findTransactionWithReversalThrowsWhenTransactionNotInAccount() {
         MemberAccount account = MemberAccount.reconstruct(MEMBER_ID, Money.zero(), List.of());
         when(memberAccountRepository.findById(MEMBER_ID)).thenReturn(Optional.of(account));
 
-        assertThatThrownBy(() -> service.findTransaction(MEMBER_ID, TX_ID))
+        assertThatThrownBy(() -> service.findTransactionWithReversal(MEMBER_ID, TX_ID))
                 .isInstanceOf(TransactionNotFoundException.class);
     }
 

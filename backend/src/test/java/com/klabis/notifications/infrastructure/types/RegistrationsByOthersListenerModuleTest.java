@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.Scenario;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -78,7 +79,7 @@ class RegistrationsByOthersListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withTypes(Set.of(RegistrationByOthersNotification.TYPE))), stored -> !stored.isEmpty())
+                        NotificationFilter.all().withTypes(Set.of(RegistrationByOthersNotification.TYPE)), PageRequest.of(0, 100)).getContent(), stored -> !stored.isEmpty())
                 .andVerify(stored -> assertThat(stored).singleElement()
                         .isInstanceOf(RegistrationByOthersNotification.class));
     }

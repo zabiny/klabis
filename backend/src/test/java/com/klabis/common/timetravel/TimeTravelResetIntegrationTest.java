@@ -16,8 +16,10 @@ import com.klabis.events.domain.RegistrationDeadlines;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
+import com.klabis.groups.traininggroup.domain.TrainingGroupFilter;
+import com.klabis.groups.traininggroup.domain.TrainingGroupRepository;
 import com.klabis.members.AccessTestFixture;
-import com.klabis.members.application.AllMembersPort;
+import com.klabis.members.Members;
 import com.klabis.members.domain.Member;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -52,11 +54,13 @@ class TimeTravelResetIntegrationTest {
     @Autowired
     private AccessTestFixture fixture;
     @Autowired
-    private AllMembersPort allMembers;
+    private Members members;
     @Autowired
     private EventManagementPort events;
     @Autowired
     private TrainingGroupManagementPort trainingGroups;
+    @Autowired
+    private TrainingGroupRepository trainingGroupRepository;
     @Autowired
     private MemberRegistrationSanctionPort sanctions;
     @Autowired
@@ -78,7 +82,7 @@ class TimeTravelResetIntegrationTest {
                 new TrainingGroup.CreateTrainingGroup("Smazana", original.getId(), new AgeRange(10, 12)));
         Event event = publishedEvent("Zitrejsi zavod", LocalDate.now().plusDays(1));
         RegisteredClient client = registeredClient();
-        int membersBefore = allMembers.findAll().size();
+        int membersBefore = members.findAllIds().size();
 
         timeTravel.advanceOneDay();
         timeTravel.advanceOneDay();
@@ -98,10 +102,10 @@ class TimeTravelResetIntegrationTest {
 
         assertThat(afterReset.offset().days()).isZero();
         assertThat(ApplicationClock.today()).isEqualTo(LocalDate.now());
-        assertThat(allMembers.findAll()).hasSize(membersBefore).doesNotContain(createdWhileTravelling.getId());
+        assertThat(members.findAllIds()).hasSize(membersBefore).doesNotContain(createdWhileTravelling.getId());
         assertThat(events.getEvent(event.getId(), true).getStatus()).isEqualTo(EventStatus.ACTIVE);
         assertThat(trainingGroups.getTrainingGroup(deletedLater.getId())).isNotNull();
-        assertThat(trainingGroups.listTrainingGroups()).extracting(TrainingGroup::getId)
+        assertThat(trainingGroupRepository.findAll(TrainingGroupFilter.all())).extracting(TrainingGroup::getId)
                 .doesNotContain(createdGroup.getId());
         assertThat(sanctions.isMemberBlocked(sanctioned.getId())).isFalse();
         assertThat(authorizationService.findById(authorizationId)).isNotNull();

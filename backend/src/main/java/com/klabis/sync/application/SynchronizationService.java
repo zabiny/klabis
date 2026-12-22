@@ -8,7 +8,6 @@ import org.springframework.util.Assert;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -45,7 +44,6 @@ class SynchronizationService implements SynchronizationPort {
     private final SyncRecordClaimer claimer;
     private final SyncOutcomeWriter outcomeWriter;
     private final SyncRecordCreator recordCreator;
-    private final SyncPairingLookup pairingLookup;
     private final Clock clock;
 
     SynchronizationService(
@@ -59,7 +57,6 @@ class SynchronizationService implements SynchronizationPort {
             SyncRecordClaimer claimer,
             SyncOutcomeWriter outcomeWriter,
             SyncRecordCreator recordCreator,
-            SyncPairingLookup pairingLookup,
             Clock clock
     ) {
         this.syncRecordRepository = syncRecordRepository;
@@ -72,7 +69,6 @@ class SynchronizationService implements SynchronizationPort {
         this.claimer = claimer;
         this.outcomeWriter = outcomeWriter;
         this.recordCreator = recordCreator;
-        this.pairingLookup = pairingLookup;
         this.clock = clock;
     }
 
@@ -161,16 +157,6 @@ class SynchronizationService implements SynchronizationPort {
     public Optional<SyncRecord> findByTarget(SyncTarget target) {
         return resolveSoleSystem(target.entityType())
                 .flatMap(system -> syncRecordRepository.findByTargetAndSystem(target, system));
-    }
-
-    @Override
-    public List<SyncRecord> findActiveByEntityType(SyncEntityType entityType) {
-        return pairingLookup.findActiveByEntityType(entityType);
-    }
-
-    @Override
-    public List<SyncedEntityReference> findByExternalReferences(SyncEntityType entityType, ExternalSystem system, Collection<String> externalIds) {
-        return pairingLookup.findByExternalReferences(entityType, system, externalIds);
     }
 
     @Transactional

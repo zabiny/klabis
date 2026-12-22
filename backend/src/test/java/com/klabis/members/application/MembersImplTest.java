@@ -111,6 +111,17 @@ class MembersImplTest {
     }
 
     @Test
+    @DisplayName("findAllIds returns ids of active and suspended members")
+    void findAllIdsIncludesSuspended() {
+        Member active = persisted(aMember()).build();
+        Member suspended = persisted(aMember()).suspended(DeactivationReason.ODHLASKA, "Odhláška").build();
+        when(memberRepository.findAll()).thenReturn(List.of(active, suspended));
+
+        assertThat(new MembersImpl(memberRepository, CLOCK, memberContactPort).findAllIds())
+                .containsExactlyInAnyOrder(active.getId(), suspended.getId());
+    }
+
+    @Test
     @DisplayName("findEffectiveTelephonesByIds returns the effective telephone, the guardian's for a minor, and skips members without one")
     void effectiveTelephones() {
         Member withOwn = aMember().build();
