@@ -72,7 +72,13 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const filterValue = values as MembersFilterValue;
     const extraParams = useMemo(() => toQuery(filterValue), [filterValue]);
 
+    const permissionsEditor = usePermissionsEditor(
+        permissionsDialog?.permissionsUrl,
+        {enabled: !!permissionsDialog, onSaved: () => setPermissionsDialog(null)},
+    );
+
     const openPermissionsDialog = (member: MemberSummaryData, permissionsAction: HalLinkAction) => {
+        permissionsEditor.resetError();
         setPermissionsDialog({member, permissionsUrl: permissionsAction.href});
     };
 
@@ -149,19 +155,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         return <Badge variant="orange" size="sm">{labels.membersFilter.incompleteBadge}</Badge>;
     };
 
-    const memberName = permissionsDialog
-        ? formatPersonName(permissionsDialog.member)
-        : '';
-
-    const memberRegistrationNumber = permissionsDialog
-        ? permissionsDialog.member.registrationNumber ?? undefined
-        : undefined;
-
-    const permissionsEditor = usePermissionsEditor(
-        permissionsDialog?.permissionsUrl,
-        {enabled: !!permissionsDialog, onSaved: () => setPermissionsDialog(null)},
-    );
-
     return (
         <div className="flex flex-col gap-8">
             <h1 className="text-3xl font-bold text-text-primary">{labels.sections.members}</h1>
@@ -207,13 +200,15 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                 </HalEmbeddedTable>
             </div>
 
-            <PermissionsDialog
-                isOpen={!!permissionsDialog}
-                onClose={() => setPermissionsDialog(null)}
-                memberName={memberName}
-                memberRegistrationNumber={memberRegistrationNumber}
-                {...permissionsEditor}
-            />
+            {permissionsDialog && (
+                <PermissionsDialog
+                    key={permissionsDialog.permissionsUrl}
+                    onClose={() => setPermissionsDialog(null)}
+                    memberName={formatPersonName(permissionsDialog.member)}
+                    memberRegistrationNumber={permissionsDialog.member.registrationNumber ?? undefined}
+                    {...permissionsEditor}
+                />
+            )}
 
             {actionDialog.dialog}
             {suspension.dialog}

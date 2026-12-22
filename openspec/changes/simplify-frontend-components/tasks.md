@@ -35,7 +35,7 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 ## 5. Forms and dialogs
 
 - [x] 5.1 Split `HalFormsForm`, merge the render callbacks and drop the context memo (D9); add a test that a changed `submitButtonLabel` is shown. Verify: form tests pass.
-- [ ] 5.2 Mount `PermissionsDialog`, `ReverseConfirmModal` and the ORIS import dialog on open and remove their reset code (D6). In the import dialog use the mutation state instead of `isSubmitting`. Verify: tests pass; reopening shows no leftover state.
+- [x] 5.2 Mount `PermissionsDialog`, `ReverseConfirmModal` and the ORIS import dialog on open and remove their reset code (D6). In the import dialog use the mutation state instead of `isSubmitting`. Verify: tests pass; reopening shows no leftover state.
 - [ ] 5.3 Convert `FinanceTransactionDialog` (D6, D10), with a test for a failed account load. Verify: its tests and the member account E2E features pass.
 
 ## 6. Event registration dialog

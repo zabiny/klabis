@@ -103,6 +103,7 @@ beforeEach(() => {
     vi.mocked(useAuthorizedQuery).mockReset().mockReturnValue({data: undefined, error: null} as unknown as ReturnType<typeof useAuthorizedQuery>);
     vi.mocked(useAuthorizedMutation).mockReset().mockReturnValue({
         mutate: vi.fn(),
+        reset: vi.fn(),
         isPending: false,
         error: null,
     } as unknown as ReturnType<typeof useAuthorizedMutation>);
@@ -350,6 +351,31 @@ describe('MembersPage — row data rendering', () => {
         expect(url).toBe(permissionsUrl);
         expect(init?.method).toBe('PUT');
         expect(JSON.parse(String(init?.body))).toEqual({authorities: ['MEMBERS:MANAGE', 'FINANCE:MANAGE']});
+    });
+
+    it('reopening the permissions dialog does not show the error of the previous attempt to save', async () => {
+        const permissionsUrl = '/api/members/member-1/permissions';
+        const memberResource = membersCollection([buildMemberRow({
+            _links: {self: {href: '/api/members/member-1'}, permissions: {href: permissionsUrl}},
+        })]);
+        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => ({
+            data: url === permissionsUrl ? {authorities: [], _links: {self: {href: permissionsUrl}}} : memberResource,
+            error: null,
+        })) as unknown as typeof useAuthorizedQuery);
+        const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
+        vi.mocked(useAuthorizedMutation).mockImplementation(actualFetchHooks.useAuthorizedMutation);
+        vi.mocked(authorizedFetch).mockRejectedValue(new Error('boom'));
+        renderPage(createMockPageData(memberResource));
+        const openButton = screen.getByRole('button', {name: /oprávnění/i});
+        fireEvent.click(openButton);
+        fireEvent.click(screen.getByRole('button', {name: labels.buttons.savePermissions}));
+        await screen.findByText(labels.errors.savePermissionsFailed);
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.cancel}));
+
+        fireEvent.click(openButton);
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByText(labels.errors.savePermissionsFailed)).not.toBeInTheDocument());
     });
 
     it('clicking Banknote button opens the transaction dialog of the member account', async () => {

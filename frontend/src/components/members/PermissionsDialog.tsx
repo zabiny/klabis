@@ -1,10 +1,9 @@
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {Alert, Button, Modal, Spinner, Toggle} from '../UI';
 import {getPermissionInfo, labels} from '../../localization';
 import {resolvePermissionErrorMessage} from '../../hooks/usePermissionsEditor';
 
 export interface PermissionsDialogProps {
-    isOpen: boolean;
     onClose: () => void;
     memberName: string;
     memberRegistrationNumber?: string;
@@ -51,22 +50,15 @@ const PermissionIcon = ({color}: { color: string }) => (
     </div>
 );
 
-export const PermissionsDialog = ({isOpen, onClose, memberName, memberRegistrationNumber, permissions, assignableAuthorities, isLoading, isSaving, error, onSave}: PermissionsDialogProps) => {
-    const [selectedAuthorities, setSelectedAuthorities] = useState<Set<string>>(new Set());
-
-    useEffect(() => {
-        if (!isOpen) {
-            setSelectedAuthorities(new Set());
-            return;
-        }
-        if (permissions) {
-            setSelectedAuthorities(new Set(permissions));
-        }
-    }, [permissions, isOpen]);
+/** Mounted only while open, so every opening starts from the permissions of the member. */
+export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber, permissions, assignableAuthorities, isLoading, isSaving, error, onSave}: PermissionsDialogProps) => {
+    // Untouched toggles follow the loaded permissions, which may still arrive or be refreshed.
+    const [editedAuthorities, setEditedAuthorities] = useState<Set<string>>();
+    const selectedAuthorities = editedAuthorities ?? new Set(permissions);
 
     const toggleAuthority = (authority: string) => {
-        setSelectedAuthorities(prev => {
-            const next = new Set(prev);
+        setEditedAuthorities(prev => {
+            const next = new Set(prev ?? permissions);
             if (next.has(authority)) {
                 next.delete(authority);
             } else {
@@ -87,7 +79,7 @@ export const PermissionsDialog = ({isOpen, onClose, memberName, memberRegistrati
 
     return (
         <Modal
-            isOpen={isOpen}
+            isOpen
             onClose={onClose}
             title={dialogTitle}
             size="lg"

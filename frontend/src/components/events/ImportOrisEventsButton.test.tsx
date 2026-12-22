@@ -11,6 +11,7 @@ import {createTestQueryClient} from '../../__mocks__/halDialogTest.tsx';
 import {createMockResponse} from '../../__mocks__/mockFetch';
 import {authorizedFetch} from '../../api/authorizedFetch';
 import {ApiError} from '../../api/apiError';
+import {labels} from '../../localization';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import type {HalFormsTemplate, HalResponse} from '../../api';
 import type {BulkImportResult, OrisEvent} from '../../api/orisEvents';
@@ -146,7 +147,7 @@ describe('ImportOrisEventsButton', () => {
         it('does not query the feed while the dialog is closed', () => {
             renderModule();
 
-            expect(useAuthorizedQuery).toHaveBeenLastCalledWith(undefined);
+            expect(useAuthorizedQuery).not.toHaveBeenCalled();
         });
 
         it('loads the ORIS feed for the default region when the dialog opens', async () => {
@@ -452,6 +453,22 @@ describe('ImportOrisEventsButton', () => {
             await user.click(importButton() as HTMLElement);
 
             expect(screen.queryByText('Import se nezdařil. Zkuste to prosím znovu.')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('reopening while an import is still running', () => {
+        it('offers a new selection instead of the progress of the closed dialog', async () => {
+            vi.mocked(authorizedFetch).mockReturnValue(new Promise<Response>(() => undefined));
+            const user = await openModule();
+            await user.click(checkbox('Jarní sprint'));
+            await user.click(submitButton(1));
+            await screen.findByRole('button', {name: /importuji/i});
+            await user.click(screen.getByRole('button', {name: labels.ui.closeDialog}));
+
+            await user.click(importButton() as HTMLElement);
+
+            expect(screen.queryByRole('button', {name: /importuji/i})).not.toBeInTheDocument();
+            expect(submitButton(0)).toBeDisabled();
         });
     });
 

@@ -100,11 +100,13 @@ const MemberAccountManageContent = ({resourceData}: {resourceData: GetAccountRes
                 </div>
             </div>
 
-            <ReverseConfirmModal
-                isOpen={reverseTarget !== null}
-                transaction={reverseTarget}
-                onClose={() => setReverseTarget(null)}
-            />
+            {reverseTarget && (
+                <ReverseConfirmModal
+                    key={reverseTarget.txId}
+                    transaction={reverseTarget}
+                    onClose={() => setReverseTarget(null)}
+                />
+            )}
 
             {accountLink && (
                 <FinanceTransactionDialog

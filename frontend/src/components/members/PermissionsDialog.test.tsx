@@ -6,7 +6,6 @@ import {resolvePermissionErrorMessage} from '../../hooks/usePermissionsEditor';
 
 const renderDialog = (props?: Partial<PermissionsDialogProps>) => {
     const defaultProps: PermissionsDialogProps = {
-        isOpen: true,
         onClose: vi.fn(),
         memberName: 'Jan Novák',
         memberRegistrationNumber: 'ZBM102',
@@ -171,14 +170,6 @@ describe('PermissionsDialog', () => {
 
             expect(screen.getByText(resolvePermissionErrorMessage(error))).toBeInTheDocument();
             expect(screen.getByRole('dialog')).toBeInTheDocument();
-        });
-    });
-
-    describe('Closed state', () => {
-        it('does not render when isOpen is false', () => {
-            renderDialog({isOpen: false});
-
-            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         });
     });
 });

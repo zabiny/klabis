@@ -1,4 +1,4 @@
-import {type ReactElement, useState} from 'react';
+import {type ReactElement, useEffect, useRef, useState} from 'react';
 import {Button, Modal} from '../../components/UI';
 import {describeError, labels} from '../../localization';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
@@ -8,8 +8,7 @@ import {formatDate} from '../../utils/dateUtils.ts';
 import {formatMoney} from '../../utils/money.ts';
 
 interface ReverseConfirmModalProps {
-    isOpen: boolean;
-    transaction: TransactionReverseRequest | null;
+    transaction: TransactionReverseRequest;
     onClose: () => void;
 }
 
@@ -22,28 +21,30 @@ function toPathname(href: string): string {
 }
 
 /**
+ * Mounted only while a reversal is being confirmed.
  * Confirmation modal for reversing a finance transaction.
  * POSTs to the transaction's `reverse` HAL affordance target with optional note and occurredAt.
  * Bypasses the overdraft limit by design (backend rule).
  */
-export const ReverseConfirmModal = ({isOpen, transaction, onClose}: ReverseConfirmModalProps): ReactElement | null => {
+export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalProps): ReactElement => {
     const [note, setNote] = useState('');
     const [occurredAt, setOccurredAt] = useState('');
     const [submitError, setSubmitError] = useState<string | null>(null);
 
     const {addToast} = useToast();
 
-    const {mutate: submitReverse, isPending} = useAuthorizedMutation({method: 'POST'});
+    const {mutateAsync: submitReverse, isPending} = useAuthorizedMutation({method: 'POST'});
 
-    const handleClose = () => {
-        setNote('');
-        setOccurredAt('');
-        setSubmitError(null);
-        onClose();
-    };
+    // A modal closed while the request runs must not call onClose later, that could close the next one.
+    const isMounted = useRef(true);
+    useEffect(() => {
+        isMounted.current = true;
+        return () => {
+            isMounted.current = false;
+        };
+    }, []);
 
     const handleConfirm = () => {
-        if (!transaction) return;
         setSubmitError(null);
 
         const url = toPathname(transaction.reverseTarget);
@@ -51,25 +52,22 @@ export const ReverseConfirmModal = ({isOpen, transaction, onClose}: ReverseConfi
         if (note.trim()) data.note = note.trim();
         if (occurredAt) data.occurredAt = occurredAt;
 
-        submitReverse({url, data}, {
-            onSuccess: () => {
+        // Not mutate(): its callbacks are dropped once the modal is closed, and the success must still be announced.
+        submitReverse({url, data}).then(
+            () => {
                 addToast(labels.finance.reversal + ' — úspěšně uloženo', 'success');
-                handleClose();
+                if (isMounted.current) onClose();
             },
-            onError: (error: unknown) => {
-                setSubmitError(describeError(error));
-            },
-        });
+            (error: unknown) => setSubmitError(describeError(error)),
+        );
     };
-
-    if (!isOpen || !transaction) return null;
 
     const txTypeLabel = transaction.type === 'DEPOSIT' ? labels.finance.typeDeposit : labels.finance.typeOther;
 
     return (
         <Modal
-            isOpen={isOpen}
-            onClose={handleClose}
+            isOpen
+            onClose={onClose}
             title={labels.finance.reverseConfirmTitle}
             size="md"
         >
@@ -137,7 +135,7 @@ export const ReverseConfirmModal = ({isOpen, transaction, onClose}: ReverseConfi
                 )}
 
                 <div className="flex justify-end gap-3 pt-2 border-t border-border">
-                    <Button variant="secondary" onClick={handleClose} disabled={isPending}>
+                    <Button variant="secondary" onClick={onClose} disabled={isPending}>
                         {labels.finance.cancelReverse}
                     </Button>
                     <Button variant="danger" onClick={handleConfirm} disabled={isPending}>

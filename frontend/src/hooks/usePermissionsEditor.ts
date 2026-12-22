@@ -12,6 +12,8 @@ export interface UsePermissionsEditorResult {
     onSave: (authorities: string[]) => void;
     isSaving: boolean;
     error: Error | null | undefined;
+    /** Forgets the error of an earlier attempt to save; call it when the editor is opened. */
+    resetError: () => void;
 }
 
 function extractAssignableAuthorities(resource: GetUserPermissionsResource | undefined): string[] {
@@ -51,7 +53,7 @@ export function usePermissionsEditor(
 
     const putUrl = (data?._links?.self && toHref(data._links.self)) ?? permissionsUrl ?? '';
 
-    const {mutate, isPending, error: mutationError} = useAuthorizedMutation({
+    const {mutate, isPending, error: mutationError, reset} = useAuthorizedMutation({
         method: 'PUT',
     });
 
@@ -68,7 +70,13 @@ export function usePermissionsEditor(
         );
     };
 
+    // Resetting a running mutation would drop its success callback.
+    const resetError = () => {
+        if (!isPending) reset();
+    };
+
     return {
+        resetError,
         permissions: data?.authorities,
         assignableAuthorities: extractAssignableAuthorities(data),
         isLoading,

@@ -428,13 +428,15 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
             />
             {accountActivationDialog.dialog}
             {suspension.dialog}
-            <PermissionsDialog
-                isOpen={isPermissionsDialogOpen}
-                onClose={() => setIsPermissionsDialogOpen(false)}
-                memberName={formatPersonName(member)}
-                memberRegistrationNumber={member.registrationNumber ?? undefined}
-                {...permissionsEditor}
-            />
+            {isPermissionsDialogOpen && (
+                <PermissionsDialog
+                    key={permissionsUrl}
+                    onClose={() => setIsPermissionsDialogOpen(false)}
+                    memberName={formatPersonName(member)}
+                    memberRegistrationNumber={member.registrationNumber ?? undefined}
+                    {...permissionsEditor}
+                />
+            )}
             {isEditing && enrichedTemplate ? (
                 <HalFormDisplay
                     template={enrichedTemplate}
