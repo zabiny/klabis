@@ -10,7 +10,6 @@ import {type Mock, vi} from 'vitest';
 import {HalFormProvider} from '../../contexts/HalFormContext.tsx';
 import type {Link} from '../../api/types.ts';
 import {labels} from '../../localization';
-import {formatCurrency} from '../../components/finance/financeFormatters.ts';
 
 vi.mock('../api/klabisUserManager', () => ({
     klabisAuthUserManager: {
@@ -50,8 +49,7 @@ const mockOwnerData = {
 
 const mockAccountDataWithAffordances = {
     memberId: 'member-456',
-    balance: 750,
-    currency: 'CZK',
+    balance: '750 CZK',
     _links: {
         self: {href: 'https://test.com/api/members/456/account'},
         transactions: {href: 'https://test.com/api/members/456/account/transactions'},
@@ -64,7 +62,7 @@ const mockAccountDataWithAffordances = {
             target: 'https://test.com/api/members/456/account/transactions',
             title: 'Vložit',
             properties: [
-                {name: 'amount', type: 'number', required: true},
+                {name: 'amount', type: 'Money', required: true},
                 {name: 'occurredAt', type: 'date'},
                 {name: 'note', type: 'text'},
             ],
@@ -74,7 +72,7 @@ const mockAccountDataWithAffordances = {
             target: 'https://test.com/api/members/456/account/transactions/charge',
             title: 'Strhnout',
             properties: [
-                {name: 'amount', type: 'number', required: true},
+                {name: 'amount', type: 'Money', required: true},
                 {name: 'occurredAt', type: 'date'},
                 {name: 'note', type: 'text'},
             ],
@@ -84,8 +82,7 @@ const mockAccountDataWithAffordances = {
 
 const mockAccountDataWithoutAffordances = {
     memberId: 'member-789',
-    balance: 200,
-    currency: 'CZK',
+    balance: '200 CZK',
     _links: {
         self: {href: 'https://test.com/api/members/789/account'},
         transactions: {href: 'https://test.com/api/members/789/account/transactions'},
@@ -99,8 +96,7 @@ const mockTransactionData = {
             {
                 id: 'tx-1',
                 occurredAt: '2025-03-10',
-                amount: 500,
-                currency: 'CZK',
+                amount: '500 CZK',
                 note: 'Initial deposit',
                 type: 'DEPOSIT',
                 reversesTransactionId: null,
@@ -130,8 +126,7 @@ const mockTransactionDataWithoutReverseAffordance = {
             {
                 id: 'tx-1',
                 occurredAt: '2025-03-10',
-                amount: 500,
-                currency: 'CZK',
+                amount: '500 CZK',
                 note: 'Initial deposit',
                 type: 'DEPOSIT',
                 reversesTransactionId: null,
@@ -412,6 +407,19 @@ describe('MemberAccountManagePage', () => {
             });
         });
 
+        it('shows a negative balance with its currency in red', async () => {
+            fetchSpy.mockImplementation((url: string) => {
+                const baseUrl = url.split('?')[0];
+                if (baseUrl.endsWith('/transactions') || baseUrl.includes('/transactions/')) {
+                    return Promise.resolve(createMockResponse(mockTransactionData));
+                }
+                return Promise.resolve(createMockResponse({...mockAccountDataWithoutAffordances, balance: '-200.5 CZK'}));
+            });
+            renderPage(<MemberAccountManagePage/>);
+
+            expect(await screen.findByText('-200,50 Kč')).toHaveClass('text-red-600');
+        });
+
         it('should still render balance', async () => {
             renderPage(<MemberAccountManagePage/>);
             await waitFor(() => {
@@ -460,7 +468,7 @@ describe('MemberAccountManagePage', () => {
             renderPage(<MemberAccountManagePage/>);
 
             expect(await screen.findByText('Sofie Svobodová (ZBM2015)')).toBeInTheDocument();
-            expect(screen.getByText(formatCurrency(200, 'CZK'))).toBeInTheDocument();
+            expect(screen.getByText('200 Kč')).toBeInTheDocument();
             expect(await screen.findByText('Initial deposit')).toBeInTheDocument();
         });
 

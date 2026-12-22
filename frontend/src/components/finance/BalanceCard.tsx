@@ -1,10 +1,10 @@
 import type {ReactElement} from "react";
 import {Card} from "../UI";
 import {labels} from "../../localization";
-import {formatCurrency} from "./financeFormatters.ts";
+import {formatMoney, parseMoney} from "../../utils/money.ts";
 
-export const BalanceCard = ({balance, currency}: {balance: number | undefined; currency: string | undefined}): ReactElement => {
-    const isNegative = typeof balance === 'number' && balance < 0;
+export const BalanceCard = ({balance}: {balance: string | undefined}): ReactElement => {
+    const isNegative = !!parseMoney(balance)?.amount.startsWith('-');
 
     return (
         <Card className="p-6">
@@ -13,7 +13,7 @@ export const BalanceCard = ({balance, currency}: {balance: number | undefined; c
                     {labels.finance.balance}
                 </p>
                 <p className={`text-4xl font-bold ${isNegative ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
-                    {formatCurrency(balance, currency)}
+                    {formatMoney(balance)}
                 </p>
             </div>
         </Card>

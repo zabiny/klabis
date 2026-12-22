@@ -9,7 +9,7 @@ vi.mock('../../hooks/useAuthorizedFetch', () => ({
 }));
 
 const group = {groupId: 'g1', groupName: 'Skupina A', groupType: 'TRAINING', groupLink: 'http://localhost/api/training-groups/g1'};
-const debt = {balance: {amount: -350, currency: 'CZK'}, accountLink: '/api/members/abc-123/account'};
+const debt = {balance: '-350 CZK', accountLink: '/api/members/abc-123/account'};
 
 const groups409 = () => new ApiError(409, {params: {groups: {affectedGroups: [group]}, debt: null}});
 const debt409 = () => new ApiError(409, {params: {debt, groups: null}});

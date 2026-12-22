@@ -8,7 +8,8 @@ import {labels} from "../../localization";
 import {ArrowLeftRight, ArrowUpCircle, ArrowDownCircle, RotateCcw} from "lucide-react";
 import type {TableCellRenderProps} from "../KlabisTable/types.ts";
 import {Button} from "../UI";
-import {formatCurrency, formatDate} from "./financeFormatters.ts";
+import {formatDate} from "../../utils/dateUtils.ts";
+import {formatMoney, parseMoney} from "../../utils/money.ts";
 import {parseHalHref, serializeHalHref} from "../../api/hateoas.ts";
 import {halResource} from "../../api/halResource.ts";
 import {MemberDisplay} from "../members/MemberDisplay.tsx";
@@ -35,8 +36,7 @@ const TypeCell = ({type}: {type: string}): ReactElement => {
 export type TransactionReverseRequest = {
     reverseTarget: string;
     txId: string;
-    amount: number;
-    currency: string;
+    amount: string;
     occurredAt: string;
     note: string | null;
     type: string;
@@ -87,15 +87,13 @@ const TransactionsTableContent = ({
     }, []);
 
     const renderAmountCell = useCallback(({item: tx}: TableCellRenderProps<TransactionItem>): ReactElement => {
-        const amount = tx.amount as number;
-        const currency = tx.currency as string;
-        const isNegative = amount < 0;
+        const isNegative = !!parseMoney(tx.amount)?.amount.startsWith('-');
         const isReversal = !!tx.reversesTransactionId;
         const isReversed = !!tx.id && reversedIds.has(tx.id);
 
         return (
-            <span className={`font-semibold ${isNegative ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'} ${(isReversal || isReversed) ? 'line-through opacity-60' : ''}`}>
-                {formatCurrency(amount, currency)}
+            <span className={`whitespace-nowrap font-semibold ${isNegative ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'} ${(isReversal || isReversed) ? 'line-through opacity-60' : ''}`}>
+                {formatMoney(tx.amount)}
             </span>
         );
     }, [reversedIds]);
@@ -143,8 +141,7 @@ const TransactionsTableContent = ({
                         onReverseRequest({
                             reverseTarget,
                             txId: tx.id ?? '',
-                            amount: tx.amount as number,
-                            currency: tx.currency as string,
+                            amount: tx.amount ?? '',
                             occurredAt: tx.occurredAt as string,
                             note: tx.note as string | null,
                             type: tx.type as string,

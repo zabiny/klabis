@@ -358,15 +358,14 @@ describe('MembersPage — row data rendering', () => {
         const respond = (body: unknown) => ({json: async () => body}) as unknown as Response;
         vi.mocked(authorizedFetch).mockImplementation(async (url) => url === accountUrl
             ? respond({
-                balance: 750,
-                currency: 'CZK',
+                balance: '750 CZK',
                 _links: {self: {href: accountUrl}, accountOwner: {href: ownerUrl}},
                 _templates: {
                     deposit: {
                         method: 'POST',
                         target: `${accountUrl}/transactions`,
                         title: 'Vložit',
-                        properties: [{name: 'amount', type: 'number', required: true}],
+                        properties: [{name: 'amount', type: 'Money', required: true}],
                     },
                 },
             })

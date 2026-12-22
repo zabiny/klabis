@@ -18,8 +18,7 @@ const TX_URL = 'https://test.com/api/members/456/account/transactions';
 const tx = (id: string, extra: Record<string, unknown> = {}) => ({
     id,
     occurredAt: '2025-03-10',
-    amount: 500,
-    currency: 'CZK',
+    amount: '500 CZK',
     note: `note-${id}`,
     type: 'DEPOSIT',
     reversesTransactionId: null,
@@ -141,12 +140,25 @@ describe('transaction history table', () => {
     it('marks a reversed transaction and its reversal', async () => {
         respondWith(txPage([
             tx('t1', {note: 'original'}),
-            tx('t2', {note: 'storno', reversesTransactionId: 't1', amount: -500}),
+            tx('t2', {note: 'storno', reversesTransactionId: 't1', amount: '-500 CZK'}),
         ]));
         renderTable();
 
         expect(await screen.findByText(labels.finance.reversal)).toBeInTheDocument();
         expect(screen.getByText(`[${labels.finance.reversed}]`)).toBeInTheDocument();
+    });
+
+    it('shows each amount with its currency, a negative one in red', async () => {
+        respondWith(txPage([
+            tx('t1', {amount: '1200.5 CZK'}),
+            tx('t2', {amount: '-20 CZK', type: 'OTHER'}),
+        ]));
+        renderTable();
+
+        const deposit = await screen.findByText('1 200,50 Kč');
+        const charge = screen.getByText('-20 Kč');
+        expect(deposit).toHaveClass('text-green-700', 'whitespace-nowrap');
+        expect(charge).toHaveClass('text-red-600', 'whitespace-nowrap');
     });
 });
 
@@ -194,8 +206,7 @@ describe('transaction filters on the member account page', () => {
                 return Promise.resolve(createMockResponse(txPage([tx('t1')])));
             }
             return Promise.resolve(createMockResponse({
-                balance: 750,
-                currency: 'CZK',
+                balance: '750 CZK',
                 _links: {
                     self: {href: 'https://test.com/api/members/456/account'},
                     transactions: {href: TX_URL},

@@ -1,5 +1,6 @@
 import type {ErrorType} from '../api/apiError';
 import type {components} from '../api/klabisApi';
+import {formatMoney, parseMoney} from '../utils/money.ts';
 
 export function czechPlural(count: number, one: string, few: string, many: string): string {
     if (count === 1) return one;
@@ -24,17 +25,9 @@ const nonEmptyString = (value: unknown): string | undefined =>
 const finiteNumber = (value: unknown): number | undefined =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
-const formatMoney = (value: unknown): string | undefined => {
-    if (typeof value !== 'object' || value === null) return undefined;
-    const {amount, currency} = value as {amount?: unknown; currency?: unknown};
-    const number = finiteNumber(amount);
-    if (number === undefined || typeof currency !== 'string' || currency === '') return undefined;
-    try {
-        return new Intl.NumberFormat('cs-CZ', {style: 'currency', currency}).format(number);
-    } catch {
-        return `${number} ${currency}`;
-    }
-};
+/** Unlike `formatMoney`, gives nothing for a missing amount, so a message can leave it out. */
+const messageAmount = (value: unknown): string | undefined =>
+    parseMoney(value) ? formatMoney(value) : undefined;
 
 const syncStatusNames = {
     NEW: 'Nový',
@@ -283,9 +276,9 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
             ? `Zvolené období je příliš dlouhé, nejvýše může mít ${maxDays} ${czechPlural(Number(maxDays), 'den', 'dny', 'dnů')}.`
             : 'Zvolené období je příliš dlouhé.',
     '/errors/overdraft-limit-exceeded': ({memberName, chargeAmount, currentBalance, overdraftLimit}) => {
-        const charge = formatMoney(chargeAmount);
-        const balance = formatMoney(currentBalance);
-        const limit = formatMoney(overdraftLimit);
+        const charge = messageAmount(chargeAmount);
+        const balance = messageAmount(currentBalance);
+        const limit = messageAmount(overdraftLimit);
         const member = nonEmptyString(memberName);
         const subject = member ? `Částku${charge ? ` ${charge}` : ''} nelze strhnout z účtu člena ${member}` : `Částku${charge ? ` ${charge}` : ''} nelze strhnout z účtu`;
         if (balance && limit) return `${subject}, protože by byl překročen povolený debet ${limit} (aktuální zůstatek ${balance}).`;
@@ -293,7 +286,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
         return `${subject}, protože by byl překročen povolený debet.`;
     },
     '/errors/transaction-already-reversed': ({memberName, amount}) => {
-        const money = formatMoney(amount);
+        const money = messageAmount(amount);
         const member = nonEmptyString(memberName);
         const transaction = money ? `Transakce ve výši ${money}` : 'Transakce';
         return member
@@ -875,6 +868,7 @@ export const labels = {
         tabCharge: 'Stržení částky',
         openTransactionDialogAriaLabel: 'Provést finanční transakci',
         amountRequired: 'Částka *',
+        accountInCzkOnly: 'Účet je veden v Kč.',
         note: 'Poznámka',
         notePlaceholder: 'Volitelná poznámka...',
         noOperationAllowed: 'Žádná operace není povolena',

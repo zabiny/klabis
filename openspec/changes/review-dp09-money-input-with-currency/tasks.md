@@ -19,7 +19,7 @@
 
 - [x] 3.1 Write failing tests (scope per design D7; zero and negative amounts in the domain stay in `MemberAccountTest`): deposit and charge in "500", "500 CZK" work; "20 EUR" is a field error and nothing is recorded; zero and negative are field errors; balance, transactions, `overdraft-limit-exceeded`, `transaction-already-reversed` and the debt in `suspension-blocked` carry the text. Verify: tests fail.
 - [x] 3.2 Remove `finance.domain.Money` and `members.MonetaryAmount`; the aggregate, transactions, mementos, `DepositService`, `ChargeService`, the financial state port and its adapter use the common type and keep the currency; `finance.yaml`, `members.yaml`, `_shared/problem.yaml`; `MoneyMapping`, converters, `asMessageParameter`; regenerate bundle and types. Verify: finance and members backend tests green.
-- [ ] 3.3 Frontend: `FinanceTransactionDialog` uses `MoneyInput` and shows the server field error at the field; `TransactionsTable`, `BalanceCard`, `MemberAccountManagePage`, `ReverseConfirmModal`, `SuspensionWarningDialog`, `suspensionUtils.ts` (debt of the member and of dependants from the text), `labels.ts` message formatting; tests first. Verify: affected frontend tests green.
+- [x] 3.3 Frontend: `FinanceTransactionDialog` uses `MoneyInput` and shows the server field error at the field; `TransactionsTable`, `BalanceCard`, `MemberAccountManagePage`, `ReverseConfirmModal`, `SuspensionWarningDialog`, `suspensionUtils.ts` (debt of the member and of dependants from the text), `labels.ts` message formatting; tests first. Verify: affected frontend tests green.
 
 ## 4. Membership fees (backend and frontend, vertical slice)
 

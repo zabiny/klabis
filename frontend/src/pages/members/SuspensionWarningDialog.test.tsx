@@ -40,7 +40,7 @@ const trainingGroup: AffectedGroup = {groupId: 'g-3', groupName: 'U10 Závoďác
 const otherTrainingGroup: AffectedGroup = {groupId: 'g-4', groupName: 'U12 Závoďáci', groupType: 'TRAINING', groupLink: 'http://localhost/api/training-groups/g-4'};
 const freeGroup: AffectedGroup = {groupId: 'g-1', groupName: 'Trail Runners', groupType: 'FREE', groupLink: 'http://localhost/api/groups/g-1'};
 const legalGroup: AffectedGroup = {groupId: 'g-2', groupName: 'Rodina Novákových', groupType: 'LEGAL_GUARDIAN', groupLink: 'http://localhost/api/legal-guardian-groups/g-2'};
-const debt = {balance: {amount: -250, currency: 'CZK'}, accountLink: '/api/members/abc-123/account'};
+const debt = {balance: '-250 CZK', accountLink: '/api/members/abc-123/account'};
 
 const groupResource = (templates: Record<string, unknown>) => ({
     _links: {self: {href: 'http://localhost/api/training-groups/g-3'}},
@@ -428,6 +428,7 @@ describe('SuspensionWarningDialog', () => {
         it('debt-only warning shows the balance and the account link without groups', () => {
             renderDialog({warning: {groups: null, debt}});
             expect(screen.getByRole('dialog', {name: labels.negativeBalanceWarning.title})).toBeInTheDocument();
+            expect(screen.getByText('-250 Kč')).toBeInTheDocument();
             expect(screen.getByText(/250/)).toBeInTheDocument();
             expect(screen.getByRole('button', {name: labels.negativeBalanceWarning.openAccount})).toBeInTheDocument();
             expect(screen.queryByText(/posledním správcem/i)).not.toBeInTheDocument();

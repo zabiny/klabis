@@ -24,8 +24,7 @@ const mockTransactionWithRecordedBy = {
             {
                 id: 'tx-1',
                 occurredAt: '2025-03-10',
-                amount: 500,
-                currency: 'CZK',
+                amount: '500 CZK',
                 note: 'Test deposit',
                 type: 'DEPOSIT',
                 reversesTransactionId: null,
@@ -46,8 +45,7 @@ const mockTransactionWithoutRecordedBy = {
             {
                 id: 'tx-2',
                 occurredAt: '2025-03-11',
-                amount: 200,
-                currency: 'CZK',
+                amount: '200 CZK',
                 note: 'No recorder',
                 type: 'DEPOSIT',
                 reversesTransactionId: null,
@@ -63,8 +61,7 @@ const mockTransactionWithoutRecordedBy = {
 
 const mockAccountData = {
     memberId: 'member-456',
-    balance: 750,
-    currency: 'CZK',
+    balance: '750 CZK',
     _links: {
         self: {href: 'https://test.com/api/members/456/account/transactions'},
     },

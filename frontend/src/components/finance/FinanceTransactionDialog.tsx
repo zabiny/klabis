@@ -8,7 +8,10 @@ import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 import type {HalFormsTemplate, Link} from '../../api/types';
 import type {GetAccountResource} from '../../api';
 import type {components} from '../../api/klabisApi';
-import {formatCurrency} from './financeFormatters';
+import {formatMoney} from '../../utils/money';
+import {MoneyInput} from '../money/MoneyInput';
+import {moneyInputError, type MoneyRules} from '../money/moneyInputError';
+import {ApiError} from '../../api/apiError';
 import {formatPersonName, hasPersonName} from '../members/formatPersonName.ts';
 
 export interface FinanceTransactionDialogProps {
@@ -21,6 +24,8 @@ export interface FinanceTransactionDialogProps {
 type TabId = 'deposit' | 'charge';
 
 const LAST_TAB_KEY = 'klabis.financeDialog.lastTab';
+
+const AMOUNT_RULES: MoneyRules = {positive: true, czkOnly: true, czkOnlyMessage: labels.finance.accountInCzkOnly};
 
 type AccountData = GetAccountResource;
 
@@ -44,7 +49,8 @@ export const FinanceTransactionDialog = ({
 }: FinanceTransactionDialogProps): ReactElement | null => {
 
     const [activeTab, setActiveTab] = useState<TabId>('deposit');
-    const [amount, setAmount] = useState('');
+    const [amount, setAmount] = useState<string | null>(null);
+    const [amountServerError, setAmountServerError] = useState<string>();
     const [note, setNote] = useState(defaultNote ?? '');
     const [occurredAt, setOccurredAt] = useState('');
     const [submitError, setSubmitError] = useState<string | null>(null);
@@ -110,11 +116,17 @@ export const FinanceTransactionDialog = ({
     };
 
     const handleClose = () => {
-        setAmount('');
+        setAmount(null);
+        setAmountServerError(undefined);
         setNote(defaultNote ?? '');
         setOccurredAt('');
         setSubmitError(null);
         onClose();
+    };
+
+    const handleAmountChange = (value: string | null) => {
+        setAmount(value);
+        setAmountServerError(undefined);
     };
 
     const handleSubmit = () => {
@@ -122,7 +134,8 @@ export const FinanceTransactionDialog = ({
         if (!template?.target) return;
 
         setSubmitError(null);
-        const data: Record<string, unknown> = {amount: parseFloat(amount)};
+        setAmountServerError(undefined);
+        const data: Record<string, unknown> = {amount};
         if (occurredAt) data.occurredAt = occurredAt;
         if (note.trim()) data.note = note.trim();
 
@@ -133,13 +146,18 @@ export const FinanceTransactionDialog = ({
                     handleClose();
                 },
                 onError: (error: unknown) => {
-                    setSubmitError(describeError(error));
+                    const fieldErrors = error instanceof ApiError ? error.fieldErrors : {};
+                    setAmountServerError(fieldErrors.amount);
+                    // The amount's own error is at the field; the alert is for everything else.
+                    if (!fieldErrors.amount || Object.keys(fieldErrors).length > 1) {
+                        setSubmitError(describeError(error));
+                    }
                 },
             }
         );
     };
 
-    const isSubmitDisabled = !amount || parseFloat(amount) <= 0 || isPending || !hasAnyTemplate;
+    const isSubmitDisabled = !amount || !!moneyInputError(amount, AMOUNT_RULES) || isPending || !hasAnyTemplate;
 
     const memberFullName = hasPersonName(memberData) ? formatPersonName(memberData) : '';
 
@@ -175,10 +193,7 @@ export const FinanceTransactionDialog = ({
                         registrationNumber={memberData?.registrationNumber}
                         onClose={handleClose}
                     />
-                    <BalanceStrip
-                        balance={accountData?.balance}
-                        currency={accountData?.currency}
-                    />
+                    <BalanceStrip balance={accountData?.balance}/>
                     {hasBothTemplates && (
                         <div role="tablist" className="flex border-b border-border">
                             <TabButton
@@ -199,9 +214,10 @@ export const FinanceTransactionDialog = ({
                         {hasAnyTemplate ? (
                             <TransactionForm
                                 amount={amount}
+                                amountError={amountServerError}
                                 note={note}
                                 occurredAt={occurredAt}
-                                onAmountChange={setAmount}
+                                onAmountChange={handleAmountChange}
                                 onNoteChange={setNote}
                                 onOccurredAtChange={setOccurredAt}
                                 submitError={submitError}
@@ -271,13 +287,13 @@ function DialogHeader({
     );
 }
 
-function BalanceStrip({balance, currency}: {balance?: number; currency?: string}) {
+function BalanceStrip({balance}: {balance?: string}) {
     return (
         <div className="-mx-6 px-6 py-3 bg-surface-raised border-b border-border mb-4">
             <div className="flex items-center justify-between">
                 <span className="text-sm text-text-secondary">{labels.finance.balance}</span>
                 <span className="text-lg font-semibold text-text-primary">
-                    {formatCurrency(balance, currency)}
+                    {formatMoney(balance)}
                 </span>
             </div>
         </div>
@@ -286,6 +302,7 @@ function BalanceStrip({balance, currency}: {balance?: number; currency?: string}
 
 function TransactionForm({
     amount,
+    amountError,
     note,
     occurredAt,
     onAmountChange,
@@ -293,31 +310,24 @@ function TransactionForm({
     onOccurredAtChange,
     submitError,
 }: {
-    amount: string;
+    amount: string | null;
+    amountError?: string;
     note: string;
     occurredAt: string;
-    onAmountChange: (v: string) => void;
+    onAmountChange: (v: string | null) => void;
     onNoteChange: (v: string) => void;
     onOccurredAtChange: (v: string) => void;
     submitError: string | null;
 }) {
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-                <label htmlFor="finance-amount" className="text-sm font-medium text-text-primary">
-                    {labels.finance.amountRequired}
-                </label>
-                <input
-                    id="finance-amount"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={amount}
-                    onChange={(e) => onAmountChange(e.target.value)}
-                    placeholder="0,00"
-                    className="px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-            </div>
+            <MoneyInput
+                label={labels.finance.amountRequired}
+                value={amount}
+                onChange={onAmountChange}
+                error={amountError}
+                {...AMOUNT_RULES}
+            />
             <div className="flex flex-col gap-1">
                 <label htmlFor="finance-occurredAt" className="text-sm font-medium text-text-primary">
                     {labels.finance.date}

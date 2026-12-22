@@ -4,7 +4,8 @@ import {describeError, labels} from '../../localization';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
 import {useToast} from '../../contexts/toastContext';
 import type {TransactionReverseRequest} from '../../components/finance/TransactionsTable.tsx';
-import {formatCurrency, formatDate} from '../../components/finance/financeFormatters.ts';
+import {formatDate} from '../../utils/dateUtils.ts';
+import {formatMoney} from '../../utils/money.ts';
 
 interface ReverseConfirmModalProps {
     isOpen: boolean;
@@ -86,7 +87,7 @@ export const ReverseConfirmModal = ({isOpen, transaction, onClose}: ReverseConfi
                     </div>
                     <div className="flex justify-between text-sm">
                         <span className="text-text-secondary">{labels.finance.amount}:</span>
-                        <span className="font-medium">{formatCurrency(transaction.amount, transaction.currency, {absolute: true})}</span>
+                        <span className="font-medium">{formatMoney(transaction.amount, {absolute: true})}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                         <span className="text-text-secondary">{labels.finance.date}:</span>

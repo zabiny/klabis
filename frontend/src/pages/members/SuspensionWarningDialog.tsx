@@ -4,7 +4,7 @@ import {useNavigate} from 'react-router-dom';
 import {Button, Modal} from '../../components/UI';
 import {labels} from '../../localization';
 import {formatPersonName} from '../../components/members/formatPersonName';
-import {formatCurrency} from '../../components/finance/financeFormatters';
+import {formatMoney} from '../../utils/money';
 import {toRoutePath} from '../../api/apiPath';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
@@ -229,7 +229,7 @@ const DependentMembersSection = ({dependents}: {dependents: DependentMemberWarni
                     <span className="font-semibold text-text-primary">{dependent.memberName}</span>
                     {dependent.debt && (
                         <span className="text-sm text-red-600">
-                            {labels.suspensionWarning.dependentDebt}: {formatCurrency(dependent.debt.balance.amount, dependent.debt.balance.currency)}
+                            {labels.suspensionWarning.dependentDebt}: {formatMoney(dependent.debt.balance)}
                         </span>
                     )}
                     {(dependent.groups ?? []).map((group) => (
@@ -250,7 +250,7 @@ const DebtSection = ({debt, onOpenAccount}: {debt: NegativeBalanceWarning; onOpe
             <div>
                 <span className="text-sm text-text-secondary">{labels.negativeBalanceWarning.currentBalance}: </span>
                 <span className="font-semibold text-red-600">
-                    {formatCurrency(debt.balance.amount, debt.balance.currency)}
+                    {formatMoney(debt.balance)}
                 </span>
             </div>
             <Button variant="secondary" size="sm" onClick={onOpenAccount}>
