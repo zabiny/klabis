@@ -136,34 +136,12 @@ function isOptionItem(item: unknown): item is { value: HalFormsOptionType; promp
 }
 
 /**
- * Type guard to check if a value is a number.
- */
-function isNumber(item: unknown): item is number {
-    return typeof item === 'number';
-}
-
-/**
- * Convert any value to a string representation for form options.
- */
-function optionValueToString(value: HalFormsOptionType): string {
-    if (isNumber(value)) {
-        return `${value}`;
-    } else {
-        return String(value);
-    }
-}
-
-/**
  * Extract the value from a HAL+Forms option item.
  *
  * Recursively handles nested option objects.
  */
 function getValue(item: HalFormsOptionType): string {
-    if (isOptionItem(item)) {
-        return getValue(item.value);
-    } else {
-        return optionValueToString(item);
-    }
+    return isOptionItem(item) ? getValue(item.value) : String(item);
 }
 
 /**
@@ -173,11 +151,5 @@ function getValue(item: HalFormsOptionType): string {
  * of the value. Recursively handles nested option objects.
  */
 function getLabel(item: HalFormsOptionType): string {
-    if (isOptionItem(item)) {
-        return item.prompt || getLabel(item.value);
-    } else if (isNumber(item)) {
-        return `${item}`;
-    } else {
-        return String(item);
-    }
+    return isOptionItem(item) ? item.prompt || getLabel(item.value) : String(item);
 }
