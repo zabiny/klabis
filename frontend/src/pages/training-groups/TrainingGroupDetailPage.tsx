@@ -162,7 +162,6 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                             return (
                                 <MemberRowWithRemove
                                     key={trainer.memberId}
-                                    memberId={trainer.memberId ?? ''}
                                     memberLink={trainer._links?.member}
                                     removeAriaLabel={labels.templates.removeTrainer}
                                     onRemove={canRemove && removeTrainerAction ? () => openRemoveTrainer(removeTrainerAction) : undefined}
@@ -207,7 +206,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                         const showOutsideAge = member.outsideAgeRange === true;
                         return {
                             memberId: member.memberId ?? '',
-                            memberName: `${member.firstName ?? ''} ${member.lastName ?? ''}`.trim(),
+                            member,
                             badge: showOutsideAge ? (
                                 <Tooltip content={member.ageThisYear != null && range
                                     ? labels.trainingGroupMembership.outsideAgeRangeTooltip(member.ageThisYear, range.minAge ?? 0, range.maxAge ?? 0)

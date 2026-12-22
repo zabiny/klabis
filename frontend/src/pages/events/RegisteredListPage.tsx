@@ -9,6 +9,7 @@ import type {GetEventResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {toHref} from '../../api/hateoas.ts';
 import {PrintListHeader} from './PrintListHeader.tsx';
+import {formatPersonName} from '../../components/members/formatPersonName.ts';
 
 type RegisteredListItem = components['schemas']['RegisteredListItemDto'];
 
@@ -75,8 +76,8 @@ export const RegisteredListPage = (): ReactElement => {
                     <tbody>
                         {items.map((item) => (
                             <tr key={item.registrationNumber} className="even:bg-bg-secondary print:even:bg-white print:border-b print:border-black">
-                                <td className={CELL}>{item.firstName}</td>
-                                <td className={CELL}>{item.lastName}</td>
+                                <td className={CELL}>{formatPersonName(item, 'firstName')}</td>
+                                <td className={CELL}>{formatPersonName(item, 'lastName')}</td>
                                 <td className={CELL}>{item.registrationNumber}</td>
                                 <td className={CELL}>{item.category}</td>
                                 <td className={CELL}>{siCardCell(item)}</td>

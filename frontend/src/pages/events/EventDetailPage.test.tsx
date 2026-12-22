@@ -567,6 +567,17 @@ describe('EventDetailPage', () => {
         expect(screen.getByTestId('hal-route-provider')).toBeInTheDocument();
     });
 
+    it('renders the coordinator name as a link to the member detail', () => {
+        renderPage(createMockPageData(mockEventDetailData({
+            _links: {
+                self: {href: 'http://localhost:8443/api/events/1'},
+                coordinator: {href: 'http://localhost:8443/api/members/42'},
+            },
+        })));
+
+        expect(screen.getByRole('link', {name: 'Jan Novák'})).toHaveAttribute('href', '/members/42');
+    });
+
     it('does not render coordinator when coordinator link is absent', () => {
         renderPage(createMockPageData(mockEventDetailData({coordinators: undefined})));
         expect(screen.queryByTestId('subresource-coordinator')).not.toBeInTheDocument();

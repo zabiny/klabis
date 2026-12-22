@@ -16,7 +16,7 @@ Given('non-member guardian {name} of minor {name} exists', async ({apiAs, guardi
 When('{persona} registers guardian {name} as a member from the guardian\'s profile', async ({page, actAs, guardians}, persona: Persona, guardian: string) => {
     await actAs(persona);
     await openMemberDetail(page, guardians[guardian].minor, 'Vše');
-    await page.getByRole('button', {name: new RegExp(`${REGISTERED_FIRST_NAME} ${guardian}$`)}).click();
+    await page.getByRole('link', {name: new RegExp(`${REGISTERED_FIRST_NAME} ${guardian}$`)}).click();
     await click(page, 'Registrovat jako člena');
     await fillRegistrationDetails(page, registrationBody(guardian), false);
     await submit(page);

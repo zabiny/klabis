@@ -1,4 +1,5 @@
 import {asLinkArray} from '../api/hateoas';
+import {formatPersonName, hasPersonName} from '../components/members/formatPersonName';
 import type {GetEventResource, GetRegistrationResource, HalFormsTemplate, Link} from '../api';
 import {useAuthorizedQuery} from './useAuthorizedFetch';
 import type {TransportMode} from '../utils/transportMode';
@@ -70,7 +71,7 @@ export const useRegistrationDialogData = (registration: Link | null): Registrati
     return {
         mode,
         template,
-        memberName: [registrationData?.firstName, registrationData?.lastName].filter(Boolean).join(' ').trim(),
+        memberName: hasPersonName(registrationData) ? formatPersonName(registrationData) : '',
         prefillData: registrationData,
         eventContext,
         isLoading: registrationQuery.isLoading || (!!eventHref && eventQuery.isLoading),

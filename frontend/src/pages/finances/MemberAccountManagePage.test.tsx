@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, useLocation} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import React from 'react';
@@ -175,6 +175,28 @@ describe('MemberAccountManagePage', () => {
             </QueryClientProvider>
         );
     };
+
+    describe('Account owner header', () => {
+        it('shows the owner name with the registration number as plain text', async () => {
+            fetchSpy.mockImplementation((url: string) => {
+                const baseUrl = url.split('?')[0];
+                if (baseUrl.includes('/transactions')) {
+                    return Promise.resolve(createMockResponse(mockTransactionData));
+                }
+                if (baseUrl.endsWith('/api/members/456')) {
+                    return Promise.resolve(createMockResponse(mockOwnerData));
+                }
+                return Promise.resolve(createMockResponse(mockAccountDataWithAffordances));
+            });
+
+            renderPage(<MemberAccountManagePage/>);
+
+            const header = await screen.findByTestId('account-owner-header');
+            await waitFor(() => expect(header).toHaveTextContent('Jan Novák (ZBM1234)'));
+            expect(within(header).queryByRole('link')).not.toBeInTheDocument();
+            expect(within(header).queryByRole('button')).not.toBeInTheDocument();
+        });
+    });
 
     describe('Account switcher', () => {
         const LocationProbe = () => <div data-testid="location">{useLocation().pathname}</div>;

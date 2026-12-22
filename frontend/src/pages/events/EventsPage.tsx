@@ -7,8 +7,6 @@ import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialo
 import {halResource} from "../../api/halResource";
 import {asLinkArray, toHref} from "../../api/hateoas.ts";
 import {useAuthorizedQuery} from "../../hooks/useAuthorizedFetch.ts";
-import {HalRouteProvider} from "../../contexts/HalRouteContext.tsx";
-import {useHalRoute} from "../../contexts/halRouteContext.ts";
 import {formatDate, getFutureDeadlines, getRelevantDeadlineIndex} from "../../utils/dateUtils.ts";
 import {getActionVariant} from "../../utils/actionVariants.ts";
 import {EventRegistrationDialog} from "../../components/events/EventRegistrationDialog.tsx";
@@ -21,7 +19,7 @@ import {Button, DetailRow, Tooltip} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
 import {Section} from "../members/MemberSection.tsx";
 import type {HalFormPanelRenderHelpers} from "../../components/HalNavigator2/HalFormPanel.tsx";
-import {MemberName} from "../../components/members/MemberName.tsx";
+import {MemberDisplay} from "../../components/members/MemberDisplay.tsx";
 import {ExternalLink, Globe, Pencil, UserMinus, UserPen, UserPlus, XCircle} from "lucide-react";
 import {type CoordinatorOption, EventsFilterBar, type TagOption} from "../../components/events/EventsFilterBar.tsx";
 import {EventAccommodationCapacityFields} from "../../components/events/EventAccommodationCapacityFields.tsx";
@@ -50,41 +48,18 @@ interface CoordinatorCellProps {
 }
 
 const CoordinatorCellContent = ({coordinatorLinks}: CoordinatorCellProps): ReactElement => {
-    const {navigateToResource} = useHalRoute();
     const firstLink = coordinatorLinks[0];
     const extraCount = coordinatorLinks.length - 1;
 
     return (
         <span className="inline-flex items-center gap-1.5">
-            <HalRouteProvider routeLink={firstLink}>
-                <CoordinatorName onNavigate={() => navigateToResource(firstLink)}/>
-            </HalRouteProvider>
+            <MemberDisplay link={firstLink} linkToDetail/>
             {extraCount > 0 && (
                 <span className="inline-flex items-center justify-center px-1.5 h-5 rounded-full bg-primary text-white text-xs font-medium whitespace-nowrap">
                     +{extraCount}
                 </span>
             )}
         </span>
-    );
-};
-
-const CoordinatorName = ({onNavigate}: { onNavigate: () => void }): ReactElement => {
-    const {resourceData} = useHalRoute();
-
-    if (!resourceData) {
-        return <span/>;
-    }
-
-    return (
-        <button
-            onClick={(e) => {
-                e.stopPropagation();
-                onNavigate();
-            }}
-            className="text-primary hover:text-primary-light hover:underline text-left"
-        >
-            <MemberName/>
-        </button>
     );
 };
 

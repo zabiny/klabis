@@ -7,6 +7,7 @@ import {labels} from '../../localization';
 import type {GetEventResource, GetTransportListResource} from '../../api';
 import {toHref} from '../../api/hateoas.ts';
 import {PrintListHeader} from './PrintListHeader.tsx';
+import {formatPersonName} from '../../components/members/formatPersonName.ts';
 
 const CELL = 'border border-border px-3 py-2 print:border-black';
 const HEAD = `${CELL} text-left font-semibold`;
@@ -51,9 +52,9 @@ const TransportTable = ({rows, markSubstitutes = false}: { rows: TransportRow[];
             <tbody>
                 {rows.map((row, index) => (
                     <tr key={index} className="even:bg-bg-secondary print:even:bg-white print:border-b print:border-black">
-                        <td className={CELL}>{row.firstName}</td>
+                        <td className={CELL}>{formatPersonName(row, 'firstName')}</td>
                         <td className={CELL}>
-                            {row.lastName}
+                            {formatPersonName(row, 'lastName')}
                             {markSubstitutes && row.substitute && ` ${labels.ui.substituteMark}`}
                         </td>
                         <td className={CELL}>{row.telephone}</td>

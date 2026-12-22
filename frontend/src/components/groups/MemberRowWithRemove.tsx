@@ -1,32 +1,27 @@
 import type {ReactElement, ReactNode} from 'react';
 import {Button, DetailRow} from '../UI';
-import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
-import {MemberNameWithRegNumber} from '../members/MemberNameWithRegNumber.tsx';
+import {MemberDisplay} from '../members/MemberDisplay.tsx';
+import type {PersonName} from '../members/formatPersonName.ts';
 import {UserMinus} from 'lucide-react';
 import type {HalResourceLinks} from '../../api';
 
 interface MemberRowWithRemoveProps {
-    memberId: string;
     memberLink: HalResourceLinks | undefined;
-    /** Display name already known to the caller; skips loading the member resource. */
-    memberName?: string;
+    /** Already known data; skips loading the member resource. */
+    member?: PersonName;
     removeAriaLabel?: string;
     removeIcon?: ReactNode;
     onRemove?: () => void;
 }
 
-export const MemberRowWithRemove = ({memberId, memberLink, memberName, removeAriaLabel, removeIcon, onRemove}: MemberRowWithRemoveProps): ReactElement => (
-    <DetailRow key={memberId} label="">
+export const MemberRowWithRemove = ({memberLink, member, removeAriaLabel, removeIcon, onRemove}: MemberRowWithRemoveProps): ReactElement => (
+    <DetailRow label="">
         <div className="flex items-center justify-between w-full">
-            {memberName !== undefined ? (
-                <span className="text-text-primary">{memberName}</span>
-            ) : memberLink ? (
-                <HalRouteProvider routeLink={memberLink}>
-                    <MemberNameWithRegNumber/>
-                </HalRouteProvider>
-            ) : (
-                <span>{memberId}</span>
-            )}
+            <MemberDisplay
+                member={member}
+                link={memberLink}
+                variant={member ? 'fullName' : 'fullNameWithRegNumber'}
+            />
             {onRemove && (
                 <Button
                     variant="ghost"

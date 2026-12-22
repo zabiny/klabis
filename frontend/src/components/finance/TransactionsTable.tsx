@@ -9,10 +9,9 @@ import {ArrowLeftRight, ArrowUpCircle, ArrowDownCircle, RotateCcw} from "lucide-
 import type {TableCellRenderProps} from "../KlabisTable/types.ts";
 import {Button} from "../UI";
 import {formatCurrency, formatDate} from "./financeFormatters.ts";
-import {HalRouteProvider} from "../../contexts/HalRouteContext.tsx";
-import {parseHalHref, serializeHalHref, toHref} from "../../api/hateoas.ts";
+import {parseHalHref, serializeHalHref} from "../../api/hateoas.ts";
 import {halResource} from "../../api/halResource.ts";
-import {MemberName} from "../members/MemberName.tsx";
+import {MemberDisplay} from "../members/MemberDisplay.tsx";
 
 type TransactionItem = ListTransactionsItemResource;
 
@@ -30,17 +29,6 @@ const TypeCell = ({type}: {type: string}): ReactElement => {
             <ArrowDownCircle className="w-4 h-4" />
             {labels.finance.typeOther}
         </span>
-    );
-};
-
-const RecordedByCell = ({href}: {href: string | undefined}): ReactElement => {
-    if (!href) {
-        return <span>—</span>;
-    }
-    return (
-        <HalRouteProvider routeLink={{href}}>
-            <MemberName />
-        </HalRouteProvider>
     );
 };
 
@@ -170,9 +158,7 @@ const TransactionsTableContent = ({
     }, [onReverseRequest]);
 
     const renderRecordedByCell = useCallback(({item: tx}: TableCellRenderProps<TransactionItem>): ReactElement => {
-        const recordedBy = tx._links?.recordedBy;
-        const href = recordedBy ? toHref(recordedBy) : undefined;
-        return <RecordedByCell href={href} />;
+        return <MemberDisplay link={tx._links?.recordedBy} />;
     }, []);
 
     return (

@@ -4,7 +4,7 @@ import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {asLinkArray} from '../../api/hateoas.ts';
 import {labels} from '../../localization';
-import {MemberName} from '../members/MemberName.tsx';
+import {MemberDisplay} from '../members/MemberDisplay.tsx';
 
 const accommodationLabels = labels.events.accommodationTab;
 
@@ -12,10 +12,9 @@ const memberHref = (member: GetEventAccommodationMembersItemResource): string | 
     asLinkArray(member._links?.member)[0]?.href;
 
 const MemberItem = ({member, status}: { member: GetEventAccommodationMembersItemResource; status?: string }): ReactElement => {
-    const link = asLinkArray(member._links?.member)[0];
     return (
         <li className="flex items-center justify-between py-2">
-            {link && <HalRouteProvider routeLink={link}><MemberName/></HalRouteProvider>}
+            <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
             {status && <span className="text-sm text-text-secondary">{status}</span>}
         </li>
     );

@@ -43,8 +43,6 @@ vi.mock('react-router-dom', async (importOriginal) => ({
     useNavigate: () => navigate,
 }));
 
-const navigateToResource = vi.fn();
-
 const render = (ui: ReactElement) => rtlRender(
     <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}})}>
         <ToastProvider>{ui}</ToastProvider>
@@ -64,7 +62,6 @@ afterEach(() => {
 const renderPage = (resourceData: HalResponse) => {
     vi.mocked(useHalPageData).mockReturnValue(makePageData({
         resourceData,
-        navigateToResource,
         refetch: async () => {},
     }));
     return render(
@@ -109,20 +106,18 @@ describe('LegalGuardianGroupDetailPage', () => {
         expect(screen.getByRole('link', {name: 'Anička Nováková (ZBM2000)'})).toHaveAttribute('href', '/members/m-1');
     });
 
-    it('navigates to guardian member on click', async () => {
+    it('links the guardian name to the guardian member', () => {
         renderPage(buildGroup());
-        await userEvent.click(screen.getByRole('button', {name: /Jana Nováková/}));
-        expect(navigateToResource).toHaveBeenCalledWith({href: '/api/members/u-1'});
+        expect(screen.getByRole('link', {name: /Jana Nováková/})).toHaveAttribute('href', '/members/u-1');
     });
 
-    it('navigates to the profile of a non-member guardian via the legalGuardian link', async () => {
+    it('links a non-member guardian to the profile via the legalGuardian link', () => {
         guardiansState.guardians = [{
             userId: 'u-2', firstName: 'Jana', lastName: 'Nováková',
             _links: {legalGuardian: {href: '/api/legal-guardians/u-2'}},
         }];
         renderPage(buildGroup());
-        await userEvent.click(screen.getByRole('button', {name: /Jana Nováková/}));
-        expect(navigateToResource).toHaveBeenCalledWith({href: '/api/legal-guardians/u-2'});
+        expect(screen.getByRole('link', {name: /Jana Nováková/})).toHaveAttribute('href', '/legal-guardians/u-2');
     });
 
     it('shows an empty state without guardians', () => {
@@ -174,7 +169,6 @@ describe('LegalGuardianGroupDetailPage', () => {
             resourceData: null,
             error: new ApiError(404),
             queryState: 'error',
-            navigateToResource,
             refetch: async () => {},
         }));
         rerender(<QueryClientProvider client={new QueryClient()}><ToastProvider><MemoryRouter><LegalGuardianGroupDetailPage/></MemoryRouter></ToastProvider></QueryClientProvider>);

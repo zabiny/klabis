@@ -6,7 +6,7 @@ import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {asLinkArray} from '../../api/hateoas.ts';
 import {labels} from '../../localization';
 import {halResource} from '../../api/halResource';
-import {MemberName} from '../members/MemberName.tsx';
+import {MemberDisplay} from '../members/MemberDisplay.tsx';
 import {Button} from '../UI';
 import {useTemplateDialog, type TemplateDialog} from '../HalNavigator2/useTemplateDialog.tsx';
 
@@ -32,9 +32,6 @@ const memberKey = (links: GetEventTransportMembersItemResource['_links']): strin
 
 const idOf = (href: string): string => href.split('/').filter(Boolean).pop() ?? href;
 
-const LinkedMemberName = ({link}: { link: HalLink | undefined }): ReactElement | null =>
-    link ? <HalRouteProvider routeLink={link}><MemberName/></HalRouteProvider> : null;
-
 const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog: TemplateDialog }): ReactElement => {
     const actions = halResource(car);
     const updateAction = actions.template('updateCar');
@@ -48,7 +45,7 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <span className="font-medium text-text-primary">
                         <span className="sr-only">{transportLabels.driver}: </span>
-                        <LinkedMemberName link={asLinkArray(car._links?.driver)[0]}/>
+                        <MemberDisplay link={asLinkArray(car._links?.driver)[0]}/>
                     </span>
                     <span className="text-sm text-text-secondary">
                         {transportLabels.carSeats(car.seats, car.freeSeats)}
@@ -83,7 +80,7 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
                         const unseatAction = halResource(passenger).template('unseatPassenger');
                         return (
                             <li key={memberKey(passenger._links)} className="flex items-center gap-2">
-                                <LinkedMemberName link={asLinkArray(passenger._links?.member)[0]}/>
+                                <MemberDisplay link={asLinkArray(passenger._links?.member)[0]}/>
                                 {unseatAction && (
                                     <Button variant="ghost" size="sm" onClick={() => dialog.open(unseatAction)}>
                                         {unseatAction.label}
@@ -114,7 +111,7 @@ const BusCard = (
             <ul className="text-sm text-text-primary">
                 {members.map(member => (
                     <li key={memberKey(member._links)}>
-                        <LinkedMemberName link={asLinkArray(member._links?.member)[0]}/>
+                        <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
                     </li>
                 ))}
             </ul>
@@ -176,11 +173,10 @@ const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): 
                     <h3 className="text-lg font-semibold text-text-primary">{transportLabels.unplaced}</h3>
                     <ul className="divide-y divide-border">
                         {unplaced.map(member => {
-                            const memberLink = asLinkArray(member._links?.member)[0];
                             const memberHref = memberKey(member._links);
                             return (
                                 <li key={memberHref} data-testid={`transport-member-${idOf(memberHref)}`} className="flex items-center justify-between py-2">
-                                    <LinkedMemberName link={memberLink}/>
+                                    <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
                                     <span className="text-sm text-text-secondary">{statusText(transportMode, member)}</span>
                                 </li>
                             );

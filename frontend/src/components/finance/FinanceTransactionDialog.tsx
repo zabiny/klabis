@@ -9,6 +9,7 @@ import type {HalFormsTemplate, Link} from '../../api/types';
 import type {GetAccountResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {formatCurrency} from './financeFormatters';
+import {formatPersonName, hasPersonName} from '../members/formatPersonName.ts';
 
 export interface FinanceTransactionDialogProps {
     accountLink: Link;
@@ -140,9 +141,7 @@ export const FinanceTransactionDialog = ({
 
     const isSubmitDisabled = !amount || parseFloat(amount) <= 0 || isPending || !hasAnyTemplate;
 
-    const memberFullName = memberData
-        ? `${memberData.firstName ?? ''} ${memberData.lastName ?? ''}`.trim()
-        : '';
+    const memberFullName = hasPersonName(memberData) ? formatPersonName(memberData) : '';
 
     const footer = (
         <>

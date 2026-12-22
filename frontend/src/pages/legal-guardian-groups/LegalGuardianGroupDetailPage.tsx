@@ -40,9 +40,10 @@ const LegalGuardianGroupDetailContent = ({resourceData, onEditStarted}: {
                 <GroupMembersTable
                     emptyMessage={labels.ui.noMinorsInGroup}
                     linkMembers
+                    nameVariant="fullNameWithRegNumber"
                     members={minors.map(minor => ({
                         memberId: minor.memberId ?? '',
-                        memberName: `${minor.firstName ?? ''} ${minor.lastName ?? ''}${minor.registrationNumber ? ` (${minor.registrationNumber})` : ''}`.trim(),
+                        member: minor,
                         joinedAt: minor.joinedAt ?? '',
                         memberLink: minor._links?.member as HalResourceLinks | undefined,
                     }))}

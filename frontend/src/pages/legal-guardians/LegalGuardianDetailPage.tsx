@@ -9,6 +9,7 @@ import {toRoutePath} from '../../api/apiPath.ts';
 import type {TakeOverState} from '../members/useTakeOverRegistration.ts';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {formatPersonName} from '../../components/members/formatPersonName.ts';
 
 const LegalGuardianDetailContent = ({resourceData}: {resourceData: GetLegalGuardianResource}): ReactElement => {
     const {navigateToResource} = useHalPageData();
@@ -26,7 +27,7 @@ const LegalGuardianDetailContent = ({resourceData}: {resourceData: GetLegalGuard
         <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <h1 className="text-3xl font-bold text-text-primary">
-                    {resourceData.firstName} {resourceData.lastName}
+                    {formatPersonName(resourceData)}
                 </h1>
                 <div className="flex gap-2">
                     {registerAsMember && (

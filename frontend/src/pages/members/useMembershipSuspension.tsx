@@ -1,15 +1,13 @@
 import {type ReactNode, useState} from 'react';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import type {HalTemplateAction} from '../../api/halResource';
-import {formatPersonName} from '../../components/members/formatPersonName';
+import {formatPersonName, type PersonName} from '../../components/members/formatPersonName';
 import {useSuspendMemberAction} from './useSuspendMemberAction';
 import {labels} from '../../localization';
 import {SuspensionWarningDialog} from './SuspensionWarningDialog';
 
-type PersonName = Parameters<typeof formatPersonName>[0];
-
 export interface MembershipSuspension {
-    open: (suspendAction: HalTemplateAction, member: PersonName) => void;
+    open: (suspendAction: HalTemplateAction, member: PersonName | undefined) => void;
     dialog: ReactNode;
 }
 

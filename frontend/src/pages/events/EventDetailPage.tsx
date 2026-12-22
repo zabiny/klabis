@@ -12,8 +12,7 @@ import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx'
 import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
-import {HalRouteProvider, HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
-import {useHalRoute} from '../../contexts/halRouteContext.ts';
+import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
 import {TableCell} from '../../components/KlabisTable';
 import {useTodayIso} from '../../hooks/useNow.ts';
 import {formatDate, formatDateTime, getRelevantDeadlineIndex} from '../../utils/dateUtils.ts';
@@ -33,8 +32,8 @@ import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
-import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, ExternalLink, Eye, Globe, List, Pencil, Tags, UserPlus, Users, XCircle} from 'lucide-react';
-import {MemberName} from '../../components/members/MemberName.tsx';
+import {Banknote, Bus, Check, ClipboardCheck, Download, FileX, Undo2, Eye, Globe, List, Pencil, Tags, UserPlus, Users, XCircle} from 'lucide-react';
+import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
 import {eventFormFieldsFactory} from '../../components/events/eventFormFieldsFactory.tsx';
 import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
 import {FinanceTransactionDialog} from '../../components/finance/FinanceTransactionDialog.tsx';
@@ -66,24 +65,6 @@ const STATUS_VARIANT: Record<string, 'default' | 'primary' | 'success' | 'warnin
     ACTIVE: 'success',
     FINISHED: 'info',
     CANCELLED: 'error',
-};
-
-const CoordinatorDisplay = (): ReactElement => {
-    const {resourceData, navigateToResource} = useHalRoute();
-    return (
-        <span className="inline-flex items-center gap-1.5">
-            <MemberName/>
-            {resourceData && (
-                <button
-                    onClick={() => navigateToResource(resourceData)}
-                    className="text-primary hover:text-primary-light"
-                    title={labels.ui.showMemberDetails}
-                >
-                    <ExternalLink className="w-4 h-4"/>
-                </button>
-            )}
-        </span>
-    );
 };
 
 export const EventDetailPage = (): ReactElement => (
@@ -444,9 +425,9 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                                     <DetailRow label={labels.fields.coordinators}>
                                         <div className="flex flex-col gap-1">
                                             {asLinkArray(resourceData._links.coordinator).map((link) => (
-                                                <HalRouteProvider key={toHref(link)} routeLink={link}>
-                                                    <CoordinatorDisplay/>
-                                                </HalRouteProvider>
+                                                <span key={toHref(link)}>
+                                                    <MemberDisplay link={link} linkToDetail/>
+                                                </span>
                                             ))}
                                         </div>
                                     </DetailRow>

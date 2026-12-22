@@ -2,8 +2,7 @@ import type {ReactElement} from 'react';
 import {renderYesNo} from '../../utils/formatters';
 import {offersCar, transportModeAllowsCars, transportStatusLabel, wantsTransport} from '../../utils/transportMode';
 import {labels} from '../../localization';
-import {HalRouteProvider} from '../../contexts/HalRouteContext';
-import {MemberName} from '../members/MemberName';
+import {MemberDisplay} from '../members/MemberDisplay';
 import type {Link as HalLink} from '../../api';
 
 interface TransportChoiceValueProps {
@@ -34,7 +33,7 @@ export const TransportStatusDetail = ({status, mode, driverLink}: TransportStatu
         return (
             <span data-testid="transport-seat-status">
                 {labels.events.transportTab.status.inCarOf}{' '}
-                <HalRouteProvider routeLink={driverLink}><MemberName/></HalRouteProvider>
+                <MemberDisplay link={driverLink}/>
             </span>
         );
     }

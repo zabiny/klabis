@@ -73,6 +73,13 @@ describe('TrainingGroupDetailPage — trainer management', () => {
         expect(screen.getByText(/trenéři/i)).toBeInTheDocument();
     });
 
+    it('shows the trainer as plain text with the registration number', () => {
+        renderPage(buildTrainingGroupDetail({trainers: [buildTrainer()]}));
+        expect(screen.getByText('Petr Trenér (ZBM1000)')).toBeInTheDocument();
+        expect(screen.queryByRole('link', {name: /Petr Trenér/})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /Petr Trenér/})).not.toBeInTheDocument();
+    });
+
     it('shows "Přidat trenéra" button when addTrainer template exists on resource', () => {
         renderPage(buildTrainingGroupDetail({
             trainers: [buildTrainer()],

@@ -11,6 +11,7 @@ import {makePageData} from '../../__mocks__/pageData';
 import {createMockResponse} from '../../__mocks__/mockFetch';
 import {authorizedFetch} from '../../api/authorizedFetch';
 import {EventsPage} from './EventsPage';
+import {HalRouteProvider} from '../../contexts/HalRouteContext.tsx';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {useAuth} from '../../contexts/authContext';
@@ -1045,6 +1046,45 @@ describe('EventsPage', () => {
 
             expect(navigateToResource).not.toHaveBeenCalled();
             expect(await screen.findByTestId('sync-overlay-modal')).toBeInTheDocument();
+        });
+    });
+
+    describe('coordinator column', () => {
+        it('shows the coordinator name as a link to the member detail', async () => {
+            const events = {
+                _links: {self: {href: '/api/events'}},
+                _embedded: {eventSummaryDtoList: [{
+                    id: 'evt-1',
+                    name: 'Jarní závod',
+                    eventDate: '2026-06-01',
+                    status: 'ACTIVE',
+                    _links: {
+                        self: {href: '/api/events/evt-1'},
+                        coordinator: {href: '/api/members/7'},
+                    },
+                }]},
+                page: {totalElements: 1, totalPages: 1, size: 10, number: 0},
+            };
+            vi.mocked(useAuthorizedQuery).mockImplementation(((url: string | undefined) => ({
+                data: url === '/members/7' || url === '/api/members/7'
+                    ? {firstName: 'Petr', lastName: 'Novák', _links: {self: {href: '/api/members/7'}}}
+                    : url?.startsWith('/api/event-types') ? undefined : events,
+                isLoading: false,
+                error: null,
+                status: 'success',
+            })) as unknown as typeof useAuthorizedQuery);
+            vi.mocked(useHalPageData).mockReturnValue(createMockPageData({_links: {self: {href: '/api/events'}}}));
+            render(
+                <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false, gcTime: 0}}})}>
+                    <MemoryRouter initialEntries={['/events']}>
+                        <HalRouteProvider>
+                            <EventsPage/>
+                        </HalRouteProvider>
+                    </MemoryRouter>
+                </QueryClientProvider>,
+            );
+
+            expect(await screen.findByRole('link', {name: 'Petr Novák'})).toHaveAttribute('href', '/members/7');
         });
     });
 
