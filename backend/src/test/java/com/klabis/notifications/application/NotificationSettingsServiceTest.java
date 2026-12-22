@@ -15,18 +15,15 @@ import com.klabis.notifications.NotificationDeviceTestDataBuilder;
 import com.klabis.notifications.application.NotificationSettingsPort.MinorView;
 import com.klabis.notifications.application.NotificationSettingsPort.PreferenceView;
 import com.klabis.notifications.application.NotificationSettingsPort.SettingsView;
-import com.klabis.notifications.domain.ChannelDefaults;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationDevice;
 import com.klabis.notifications.domain.NotificationPreferences;
-import com.klabis.notifications.domain.NotificationType;
-import com.klabis.notifications.domain.NotificationTypeHandler;
-import com.klabis.notifications.domain.TestNotification;
-import com.klabis.notifications.domain.TestNotificationHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,15 +49,29 @@ class NotificationSettingsServiceTest {
     private final NotificationDevicesPort devicesPort = mock(NotificationDevicesPort.class);
     private final NotificationPreferencesPort preferencesPort = mock(NotificationPreferencesPort.class);
     private final Members members = mock(Members.class);
-    private final TestNotificationHandler handler = new TestNotificationHandler();
 
-    private NotificationSettingsService service(VapidProperties vapid, NotificationTypeHandler<?>... handlers) {
-        return new NotificationSettingsService(devicesPort, preferencesPort, new NotificationTypes(List.of(handlers)),
+    private NotificationSettingsService service(VapidProperties vapid) {
+        return new NotificationSettingsService(devicesPort, preferencesPort,
                 vapid, SecurityContextAuthorizationEvaluator.create(), members);
     }
 
     private NotificationSettingsService service() {
-        return service(new VapidProperties("BPublic", "private", "mailto:a@b.cz"), handler);
+        return service(new VapidProperties("BPublic", "private", "mailto:a@b.cz"));
+    }
+
+    private static List<PreferenceView> defaultRows() {
+        return List.of(
+                new PreferenceView(NotificationCategory.FINANCE, true, true),
+                new PreferenceView(NotificationCategory.TRAINING_GROUPS, true, false),
+                new PreferenceView(NotificationCategory.GROUPS, true, true),
+                new PreferenceView(NotificationCategory.REGISTRATIONS, true, true),
+                new PreferenceView(NotificationCategory.EVENT_COORDINATION, true, true));
+    }
+
+    private static List<PreferenceView> defaultRowsWithFinancePushOff() {
+        List<PreferenceView> rows = new ArrayList<>(defaultRows());
+        rows.set(0, new PreferenceView(NotificationCategory.FINANCE, false, true));
+        return rows;
     }
 
     @AfterEach
@@ -134,7 +145,7 @@ class NotificationSettingsServiceTest {
         when(devicesPort.listDevices(PARENT_USER)).thenReturn(List.of());
 
         SettingsView configured = service().settingsOf(PARENT_USER);
-        SettingsView unconfigured = service(new VapidProperties("", "", "mailto:a@b.cz"), handler)
+        SettingsView unconfigured = service(new VapidProperties("", "", "mailto:a@b.cz"))
                 .settingsOf(PARENT_USER);
 
         assertThat(configured.pushAvailable()).isTrue();
@@ -144,25 +155,19 @@ class NotificationSettingsServiceTest {
     }
 
     @Test
-    @DisplayName("preference rows list the types in display order, an override winning over the type default")
-    void effectivePreferencesInDisplayOrder() {
+    @DisplayName("preference rows list every category in display order, an override winning over the default")
+    void effectivePreferencesPerCategory() {
         authenticate(PARENT, false, Set.of(PARENT));
-        NotificationTypeHandler<?> early = mock(NotificationTypeHandler.class);
-        when(early.type()).thenReturn(new NotificationType("early"));
-        when(early.label()).thenReturn("Brzy");
-        when(early.displayOrder()).thenReturn(1);
-        when(early.defaults()).thenReturn(new ChannelDefaults(false, true));
         NotificationPreferences stored = NotificationPreferences.forUser(PARENT_USER);
-        stored.apply(TestNotification.TYPE, new ChannelDefaults(true, true), false, true);
+        stored.apply(NotificationCategory.FINANCE, false, true);
         when(preferencesPort.preferencesOf(PARENT_USER)).thenReturn(stored);
         when(devicesPort.listDevices(PARENT_USER)).thenReturn(List.of());
 
-        List<PreferenceView> rows = service(new VapidProperties("k", "p", "s"), handler, early)
-                .settingsOf(PARENT_USER).preferences();
+        List<PreferenceView> rows = service().settingsOf(PARENT_USER).preferences();
 
-        assertThat(rows).containsExactly(
-                new PreferenceView(new NotificationType("early"), "Brzy", false, true),
-                new PreferenceView(TestNotification.TYPE, "Testovací", false, true));
+        assertThat(rows).containsExactlyElementsOf(defaultRowsWithFinancePushOff());
+        assertThat(rows).extracting(row -> row.category().label())
+                .containsExactly("Finance", "Tréninkové skupiny", "Skupiny", "Přihlášky", "Vedoucí akce");
     }
 
     @Test
@@ -174,17 +179,15 @@ class NotificationSettingsServiceTest {
         knownMembers(Map.of(CHILD_NOVAK, new String[]{"Anna", "Novak"}, CHILD_ADAMEC, new String[]{"Bob", "Adamec"}),
                 Set.of(CHILD_NOVAK, CHILD_ADAMEC));
         NotificationPreferences novakPrefs = NotificationPreferences.forUser(new UserId(CHILD_NOVAK));
-        novakPrefs.apply(TestNotification.TYPE, new ChannelDefaults(true, true), false, true);
+        novakPrefs.apply(NotificationCategory.FINANCE, false, true);
         when(preferencesPort.preferencesOf(new UserId(CHILD_NOVAK))).thenReturn(novakPrefs);
 
         List<MinorView> minors = service().settingsOf(PARENT_USER).minors();
 
         assertThat(minors).extracting(MinorView::memberId).containsExactly(CHILD_ADAMEC, CHILD_NOVAK);
         assertThat(minors).extracting(MinorView::firstName).containsExactly("Bob", "Anna");
-        assertThat(minors.get(1).preferences()).containsExactly(
-                new PreferenceView(TestNotification.TYPE, "Testovací", false, true));
-        assertThat(minors.get(0).preferences()).containsExactly(
-                new PreferenceView(TestNotification.TYPE, "Testovací", true, true));
+        assertThat(minors.get(1).preferences()).containsExactlyElementsOf(defaultRowsWithFinancePushOff());
+        assertThat(minors.get(0).preferences()).containsExactlyElementsOf(defaultRows());
     }
 
     @Test

@@ -154,6 +154,6 @@ class TrainingGroupPlacementHandlerTest {
     void metadata() {
         assertThat(handler.type().key()).isEqualTo("training-group-placement");
         assertThat(handler.label()).isEqualTo("Zařazení do tréninkové skupiny");
-        assertThat(handler.defaults()).isEqualTo(new ChannelDefaults(true, false));
+        assertThat(handler.category()).isEqualTo(NotificationCategory.TRAINING_GROUPS);
     }
 }

@@ -68,6 +68,6 @@ class CapacityReachedHandlerTest {
     void settingsRow() {
         assertThat(handler.type()).isEqualTo(CapacityReachedNotification.TYPE);
         assertThat(handler.label()).isEqualTo("Naplněná kapacita akce");
-        assertThat(handler.defaults()).isEqualTo(new ChannelDefaults(true, true));
+        assertThat(handler.category()).isEqualTo(NotificationCategory.EVENT_COORDINATION);
     }
 }

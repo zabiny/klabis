@@ -2,13 +2,12 @@ package com.klabis.notifications.application;
 
 import com.klabis.common.users.UserId;
 import com.klabis.notifications.application.NotificationPreferencesPort.PreferenceChange;
-import com.klabis.notifications.domain.ChannelDefaults;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
 import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.NotificationTypeHandler;
-import com.klabis.notifications.domain.TestNotification;
 import com.klabis.notifications.domain.TestNotificationHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,27 +33,14 @@ import static org.mockito.Mockito.when;
 class NotificationPreferencesServiceTest {
 
     private static final UserId USER = UserId.newId();
-    private static final NotificationType TYPE = TestNotification.TYPE;
-    private static final ChannelDefaults DEFAULTS_ON = new ChannelDefaults(true, true);
+    private static final NotificationCategory CATEGORY = NotificationCategory.FINANCE;
 
     @Mock
     private NotificationPreferencesRepository repository;
 
-    private final TestNotificationHandler handler = new TestNotificationHandler();
-
-    private NotificationPreferencesService service(NotificationTypeHandler<?>... handlers) {
-        return new NotificationPreferencesService(repository, new NotificationTypes(List.of(handlers)));
-    }
-
     private NotificationPreferencesService service() {
-        return service(handler);
-    }
-
-    private static NotificationTypeHandler<?> handlerOf(String key, ChannelDefaults defaults) {
-        NotificationTypeHandler<?> mocked = mock(NotificationTypeHandler.class);
-        when(mocked.type()).thenReturn(new NotificationType(key));
-        when(mocked.defaults()).thenReturn(defaults);
-        return mocked;
+        return new NotificationPreferencesService(repository,
+                new NotificationTypes(List.of(new TestNotificationHandler())));
     }
 
     @Test
@@ -65,7 +51,7 @@ class NotificationPreferencesServiceTest {
         NotificationPreferences preferences = service().preferencesOf(USER);
 
         assertThat(preferences.getId()).isEqualTo(USER);
-        assertThat(preferences.isEnabled(TYPE, NotificationChannel.PUSH, DEFAULTS_ON)).isTrue();
+        assertThat(preferences.overrides()).isEmpty();
         verify(repository, never()).save(any());
     }
 
@@ -73,84 +59,74 @@ class NotificationPreferencesServiceTest {
     @DisplayName("preferencesOf answers the stored preferences")
     void preferencesOfStoredUser() {
         NotificationPreferences stored = NotificationPreferences.forUser(USER);
-        stored.apply(TYPE, DEFAULTS_ON, false, true);
+        stored.apply(CATEGORY, false, true);
         when(repository.findByUser(USER)).thenReturn(Optional.of(stored));
 
-        assertThat(service().preferencesOf(USER).isEnabled(TYPE, NotificationChannel.PUSH, DEFAULTS_ON)).isFalse();
+        assertThat(service().preferencesOf(USER).isEnabled(CATEGORY, NotificationChannel.PUSH)).isFalse();
     }
 
     @Test
     @DisplayName("changePreferences creates preferences for a first-time user and applies every row in one save")
     void changesForFirstTimeUser() {
-        NotificationTypeHandler<?> other = handlerOf("other", DEFAULTS_ON);
         when(repository.findByUser(USER)).thenReturn(Optional.empty());
         when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        service(handler, other).changePreferences(USER, List.of(
-                new PreferenceChange("test-notification", false, true),
-                new PreferenceChange("other", true, false)));
+        service().changePreferences(USER, List.of(
+                new PreferenceChange("FINANCE", false, true),
+                new PreferenceChange("GROUPS", true, false)));
 
         ArgumentCaptor<NotificationPreferences> saved = ArgumentCaptor.forClass(NotificationPreferences.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getId()).isEqualTo(USER);
-        assertThat(saved.getValue().isEnabled(TYPE, NotificationChannel.PUSH, DEFAULTS_ON)).isFalse();
-        assertThat(saved.getValue().isEnabled(other.type(), NotificationChannel.EMAIL, DEFAULTS_ON)).isFalse();
+        assertThat(saved.getValue().isEnabled(CATEGORY, NotificationChannel.PUSH)).isFalse();
+        assertThat(saved.getValue().isEnabled(NotificationCategory.GROUPS, NotificationChannel.EMAIL)).isFalse();
     }
 
     @Test
     @DisplayName("changePreferences keeps overrides of rows it does not touch")
     void changesStoredPreferences() {
         NotificationPreferences stored = NotificationPreferences.forUser(USER);
-        stored.apply(TYPE, DEFAULTS_ON, true, false);
+        stored.apply(NotificationCategory.GROUPS, true, false);
         when(repository.findByUser(USER)).thenReturn(Optional.of(stored));
         when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        service().changePreferences(USER, List.of(new PreferenceChange("test-notification", false, false)));
+        service().changePreferences(USER, List.of(new PreferenceChange("FINANCE", false, false)));
 
-        assertThat(stored.isEnabled(TYPE, NotificationChannel.EMAIL, DEFAULTS_ON)).isFalse();
-        assertThat(stored.isEnabled(TYPE, NotificationChannel.PUSH, DEFAULTS_ON)).isFalse();
+        assertThat(stored.isEnabled(NotificationCategory.GROUPS, NotificationChannel.EMAIL)).isFalse();
+        assertThat(stored.isEnabled(CATEGORY, NotificationChannel.PUSH)).isFalse();
         verify(repository).save(stored);
     }
 
     @Test
-    @DisplayName("changePreferences does not save when nothing changed")
+    @DisplayName("changePreferences does not save when each row equals its category's defaults")
     void skipsSaveWhenNothingChanged() {
         when(repository.findByUser(USER)).thenReturn(Optional.empty());
 
-        service().changePreferences(USER, List.of(new PreferenceChange("test-notification", true, true)));
+        service().changePreferences(USER, List.of(
+                new PreferenceChange("FINANCE", true, true),
+                new PreferenceChange("TRAINING_GROUPS", true, false)));
 
         verify(repository, never()).save(any());
     }
 
     @Test
-    @DisplayName("changePreferences compares each row against the type's own defaults")
-    void usesDefaultsOfTheType() {
-        NotificationTypeHandler<?> offByDefault = handlerOf("quiet", new ChannelDefaults(false, false));
-        when(repository.findByUser(USER)).thenReturn(Optional.empty());
-
-        service(offByDefault).changePreferences(USER, List.of(new PreferenceChange("quiet", false, false)));
-
-        verify(repository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("changePreferences rejects a type listed twice and changes nothing")
-    void rejectsDuplicateType() {
+    @DisplayName("changePreferences rejects a category listed twice and changes nothing")
+    void rejectsDuplicateCategory() {
         assertThatThrownBy(() -> service().changePreferences(USER, List.of(
-                new PreferenceChange("test-notification", true, true),
-                new PreferenceChange("test-notification", false, true))))
-                .isInstanceOf(DuplicateNotificationTypeException.class);
+                new PreferenceChange("FINANCE", true, true),
+                new PreferenceChange("FINANCE", false, true))))
+                .isInstanceOf(DuplicateNotificationCategoryException.class);
 
         verifyNoInteractions(repository);
     }
 
     @Test
-    @DisplayName("changePreferences rejects a type without a registered handler and changes nothing")
-    void rejectsUnknownType() {
+    @DisplayName("changePreferences rejects an unknown category and changes nothing")
+    void rejectsUnknownCategory() {
         assertThatThrownBy(() -> service().changePreferences(USER, List.of(
-                new PreferenceChange("test-notification", true, true),
-                new PreferenceChange("does-not-exist", false, true))))
-                .isInstanceOf(UnknownNotificationTypeException.class);
+                new PreferenceChange("FINANCE", false, false),
+                new PreferenceChange("negative-balance", false, true))))
+                .isInstanceOf(UnknownNotificationCategoryException.class);
 
         verifyNoInteractions(repository);
     }
@@ -161,7 +137,10 @@ class NotificationPreferencesServiceTest {
         NotificationTypeHandler<?> early = mock(NotificationTypeHandler.class);
         when(early.type()).thenReturn(new NotificationType("early"));
         when(early.displayOrder()).thenReturn(1);
+        when(early.category()).thenReturn(CATEGORY);
+        TestNotificationHandler handler = new TestNotificationHandler();
+        var service = new NotificationPreferencesService(repository, new NotificationTypes(List.of(handler, early)));
 
-        assertThat(service(handler, early).availableTypes()).containsExactly(early, handler);
+        assertThat(service.availableTypes()).containsExactly(early, handler);
     }
 }

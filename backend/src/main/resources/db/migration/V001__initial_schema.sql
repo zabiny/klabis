@@ -1342,8 +1342,8 @@ COMMENT ON COLUMN notifications.notification.occurred_at IS 'When the notificati
 
 -- ============================================================================
 -- NOTIFICATIONS.NOTIFICATION_PREFERENCES TABLE
--- A user's changed channel settings per notification type. Only overrides are stored;
--- values not set here fall back to the defaults declared by the type's handler.
+-- A user's changed channel settings per notification category. Only overrides are stored;
+-- values not set here fall back to the defaults of the category.
 -- ============================================================================
 
 CREATE TABLE notifications.notification_preferences
@@ -1360,7 +1360,7 @@ CREATE TABLE notifications.notification_preferences
 );
 
 COMMENT ON TABLE notifications.notification_preferences IS 'Channel settings a user (or a guardian) changed; identity is the user id';
-COMMENT ON COLUMN notifications.notification_preferences.overrides IS 'JSON map of notification type key to {push, email}; null values mean use the type default';
+COMMENT ON COLUMN notifications.notification_preferences.overrides IS 'JSON map of notification category key to {push, email}; null values mean use the category default';
 
 -- ============================================================================
 -- COMMON.SYSTEM_SETTING TABLE

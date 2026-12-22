@@ -38,7 +38,7 @@ public class CapacityReachedHandler implements NotificationTypeHandler<CapacityR
     }
 
     @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, true);
+    public NotificationCategory category() {
+        return NotificationCategory.EVENT_COORDINATION;
     }
 }

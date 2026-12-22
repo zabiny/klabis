@@ -55,6 +55,6 @@ class NegativeBalanceHandlerTest {
     void metadata() {
         assertThat(handler.type().key()).isEqualTo("negative-balance");
         assertThat(handler.label()).isEqualTo("Záporný zůstatek");
-        assertThat(handler.defaults()).isEqualTo(new ChannelDefaults(true, true));
+        assertThat(handler.category()).isEqualTo(NotificationCategory.FINANCE);
     }
 }

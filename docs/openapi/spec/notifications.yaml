@@ -26,8 +26,8 @@ paths:
       tags: [Notifications]
       summary: Get notification settings of the current user
       description: |
-        Returns the effective notification preferences (one row per registered notification type,
-        in display order, the user's override or the type's default), whether push is configured on
+        Returns the effective notification preferences (one row per notification category, in
+        display order, the user's override or the category's default), whether push is configured on
         the server, and, when it is, the VAPID public key needed to subscribe the browser and the
         devices the current user has enabled notifications on. Devices of other users are never
         included. `minors` holds a section with the preferences of each member, other than the user,
@@ -69,11 +69,11 @@ paths:
       tags: [Notifications]
       summary: Change the notification preferences of a member
       description: |
-        Sets the push and e-mail choice of each listed notification type for the given member; types
-        not listed keep their current values. `memberId` is the user's id, which is also their member
+        Sets the push and e-mail choice of each listed notification category for the given member;
+        categories not listed keep their current values. `memberId` is the user's id, which is also their member
         id, so it works for a user who is not a member as well. Requires NOTIFICATIONS_MANAGE_SETTINGS
-        over that member: held by every user over themself except a minor member. A type without a
-        registered handler is rejected with 400 and nothing is changed.
+        over that member: held by every user over themself except a minor member. An unknown category
+        or a category listed more than once is rejected with 400 and nothing is changed.
       security:
         - KlabisAuth: [openid]
       x-klabis-authority: [NOTIFICATIONS_MANAGE_SETTINGS]
@@ -423,7 +423,7 @@ components:
           description: True when the user may not change their own preferences (a minor member); they are read-only.
         preferences:
           type: array
-          description: One row per registered notification type, in display order.
+          description: One row per notification category, in display order.
           items:
             $ref: '#/components/schemas/NotificationPreference'
         devices:
@@ -455,21 +455,21 @@ components:
           type: string
         preferences:
           type: array
-          description: One row per registered notification type, in display order.
+          description: One row per notification category, in display order.
           items:
             $ref: '#/components/schemas/NotificationPreference'
 
     NotificationPreference:
       type: object
-      description: Effective channel choices for one notification type (the override or the type's default).
-      required: [type, label, push, email]
+      description: Effective channel choices for one notification category (the override or the category's default).
+      required: [category, label, push, email]
       properties:
-        type:
+        category:
           type: string
-          description: Notification type key, e.g. negative-balance.
+          description: Notification category key, e.g. FINANCE.
         label:
           type: string
-          description: Czech name of the type shown in the settings table.
+          description: Czech name of the category shown in the settings table.
         push:
           type: boolean
         email:
@@ -486,11 +486,11 @@ components:
 
     NotificationPreferenceChange:
       type: object
-      required: [type, push, email]
+      required: [category, push, email]
       properties:
-        type:
+        category:
           type: string
-          description: Notification type key; must belong to a registered type.
+          description: Notification category key; must be an existing category.
         push:
           type: boolean
         email:

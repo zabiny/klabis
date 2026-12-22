@@ -59,7 +59,7 @@ public class RegistrationsByOthersHandler implements NotificationTypeHandler<Reg
     }
 
     @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, true);
+    public NotificationCategory category() {
+        return NotificationCategory.REGISTRATIONS;
     }
 }

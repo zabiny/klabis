@@ -1,6 +1,7 @@
 package com.klabis.notifications.domain;
 
 import com.klabis.members.MemberId;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -223,5 +224,11 @@ class GroupChangesHandlerTest {
             assertThat(n.getMember()).isNull();
             assertThat(n.getReason()).isNull();
         });
+    }
+
+    @Test
+    @DisplayName("belongs to the category of groups")
+    void category() {
+        assertThat(new GroupChangesHandler().category()).isEqualTo(NotificationCategory.GROUPS);
     }
 }

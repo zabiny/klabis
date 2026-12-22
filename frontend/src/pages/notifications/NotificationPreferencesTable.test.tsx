@@ -12,9 +12,11 @@ const mutate = vi.fn();
 const TARGET = '/api/notifications/preferences/m1';
 
 const preferences = [
-    {type: 'negative-balance', label: 'Záporný zůstatek', push: true, email: false},
-    {type: 'other', label: 'Jiný typ', push: false, email: true},
-    {type: 'capacity-reached', label: 'Naplněná kapacita akce', push: true, email: true},
+    {category: 'FINANCE', label: 'Finance', push: true, email: false},
+    {category: 'TRAINING_GROUPS', label: 'Tréninkové skupiny', push: true, email: false},
+    {category: 'GROUPS', label: 'Skupiny', push: false, email: true},
+    {category: 'REGISTRATIONS', label: 'Přihlášky', push: true, email: true},
+    {category: 'EVENT_COORDINATION', label: 'Vedoucí akce', push: true, email: true},
 ];
 
 const renderTable = (editable = true) =>
@@ -26,27 +28,21 @@ describe('NotificationPreferencesTable', () => {
         vi.mocked(useAuthorizedMutation).mockReturnValue({mutate, isPending: false} as never);
     });
 
-    it('shows a row per type with push and e-mail switches reflecting the preferences', () => {
+    it('shows a row per category with push and e-mail switches reflecting the preferences', () => {
         renderTable();
 
-        expect(screen.getByText('Záporný zůstatek')).toBeInTheDocument();
-        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: Push'})).toBeChecked();
-        expect(screen.getByRole('switch', {name: 'Záporný zůstatek: E-mail'})).not.toBeChecked();
-        expect(screen.getByRole('switch', {name: 'Jiný typ: E-mail'})).toBeChecked();
-    });
-
-    it('shows the capacity-reached type with its label and both channels on', () => {
-        renderTable();
-
-        expect(screen.getByText('Naplněná kapacita akce')).toBeInTheDocument();
-        expect(screen.getByRole('switch', {name: 'Naplněná kapacita akce: Push'})).toBeChecked();
-        expect(screen.getByRole('switch', {name: 'Naplněná kapacita akce: E-mail'})).toBeChecked();
+        expect(screen.getByRole('columnheader', {name: 'Kategorie'})).toBeInTheDocument();
+        preferences.forEach(({label}) => expect(screen.getByRole('cell', {name: label})).toBeInTheDocument());
+        expect(screen.getAllByRole('switch')).toHaveLength(10);
+        expect(screen.getByRole('switch', {name: 'Finance: Push'})).toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Finance: E-mail'})).not.toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Skupiny: E-mail'})).toBeChecked();
     });
 
     it('sends all rows with the toggled values to the template target', async () => {
         renderTable();
 
-        await userEvent.click(screen.getByRole('switch', {name: 'Záporný zůstatek: E-mail'}));
+        await userEvent.click(screen.getByRole('switch', {name: 'Finance: E-mail'}));
         await userEvent.click(screen.getByRole('button', {name: labels.buttons.save}));
 
         expect(mutate).toHaveBeenCalledTimes(1);
@@ -54,9 +50,11 @@ describe('NotificationPreferencesTable', () => {
             url: TARGET,
             data: {
                 preferences: [
-                    {type: 'negative-balance', push: true, email: true},
-                    {type: 'other', push: false, email: true},
-                    {type: 'capacity-reached', push: true, email: true},
+                    {category: 'FINANCE', push: true, email: true},
+                    {category: 'TRAINING_GROUPS', push: true, email: false},
+                    {category: 'GROUPS', push: false, email: true},
+                    {category: 'REGISTRATIONS', push: true, email: true},
+                    {category: 'EVENT_COORDINATION', push: true, email: true},
                 ],
             },
         });
@@ -66,43 +64,43 @@ describe('NotificationPreferencesTable', () => {
         renderTable();
 
         expect(screen.getByRole('button', {name: labels.buttons.save})).toBeDisabled();
-        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
+        await userEvent.click(screen.getByRole('switch', {name: 'Skupiny: Push'}));
         expect(screen.getByRole('button', {name: labels.buttons.save})).toBeEnabled();
     });
 
     it('keeps unsaved edits when the preferences are refetched unchanged', async () => {
         const {rerender} = renderTable();
-        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
+        await userEvent.click(screen.getByRole('switch', {name: 'Skupiny: Push'}));
 
         rerender(<NotificationPreferencesTable heading={labels.notifications.preferencesHeading} preferences={preferences.map(row => ({...row}))} updateTarget={TARGET}/>);
 
-        expect(screen.getByRole('switch', {name: 'Jiný typ: Push'})).toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Skupiny: Push'})).toBeChecked();
         expect(screen.getByRole('button', {name: labels.buttons.save})).toBeEnabled();
     });
 
     it('disables save again when a switch is toggled back', async () => {
         renderTable();
 
-        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
-        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
+        await userEvent.click(screen.getByRole('switch', {name: 'Skupiny: Push'}));
+        await userEvent.click(screen.getByRole('switch', {name: 'Skupiny: Push'}));
 
-        expect(screen.getByRole('switch', {name: 'Jiný typ: Push'})).not.toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Skupiny: Push'})).not.toBeChecked();
         expect(screen.getByRole('button', {name: labels.buttons.save})).toBeDisabled();
     });
 
     it('shows the saved message and disables save again once saved', async () => {
         mutate.mockImplementation((_vars, options) => options?.onSuccess?.());
         const {rerender} = renderTable();
-        await userEvent.click(screen.getByRole('switch', {name: 'Jiný typ: Push'}));
+        await userEvent.click(screen.getByRole('switch', {name: 'Skupiny: Push'}));
         await userEvent.click(screen.getByRole('button', {name: labels.buttons.save}));
 
-        expect(screen.getByRole('switch', {name: 'Jiný typ: Push'})).toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Skupiny: Push'})).toBeChecked();
 
-        const saved = preferences.map(row => row.type === 'other' ? {...row, push: true} : row);
+        const saved = preferences.map(row => row.category === 'GROUPS' ? {...row, push: true} : row);
         rerender(<NotificationPreferencesTable heading={labels.notifications.preferencesHeading} preferences={saved} updateTarget={TARGET}/>);
 
         expect(screen.getByText(labels.notifications.preferencesSaved)).toBeInTheDocument();
-        expect(screen.getByRole('switch', {name: 'Jiný typ: Push'})).toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Skupiny: Push'})).toBeChecked();
         expect(screen.getByRole('button', {name: labels.buttons.save})).toBeDisabled();
     });
 

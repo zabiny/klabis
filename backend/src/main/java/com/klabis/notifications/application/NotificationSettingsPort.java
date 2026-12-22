@@ -1,8 +1,8 @@
 package com.klabis.notifications.application;
 
 import com.klabis.common.users.UserId;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationDevice;
-import com.klabis.notifications.domain.NotificationType;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jspecify.annotations.Nullable;
 
@@ -23,7 +23,7 @@ public interface NotificationSettingsPort {
                         List<MinorView> minors) {
     }
 
-    record PreferenceView(NotificationType type, String label, boolean push, boolean email) {
+    record PreferenceView(NotificationCategory category, boolean push, boolean email) {
     }
 
     record MinorView(UUID memberId, String firstName, String lastName, List<PreferenceView> preferences) {

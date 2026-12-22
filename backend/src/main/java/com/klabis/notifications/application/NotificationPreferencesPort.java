@@ -13,17 +13,17 @@ public interface NotificationPreferencesPort {
     NotificationPreferences preferencesOf(UserId user);
 
     /**
-     * Applies full preference rows. Each type key may appear only once and must be a registered type
-     * ({@link DuplicateNotificationTypeException}, {@link UnknownNotificationTypeException}); nothing changes
-     * when any row is rejected. The type's default channels are filled in by the service.
+     * Applies full preference rows. Each category key must be a category and may appear only once
+     * ({@link UnknownNotificationCategoryException}, {@link DuplicateNotificationCategoryException}); nothing
+     * changes when any row is rejected.
      */
     void changePreferences(UserId user, List<PreferenceChange> changes);
 
     /**
-     * The notification types a user can set preferences for, in display order.
+     * The registered notification types in display order.
      */
     List<NotificationTypeHandler<?>> availableTypes();
 
-    record PreferenceChange(String type, boolean push, boolean email) {
+    record PreferenceChange(String category, boolean push, boolean email) {
     }
 }

@@ -16,21 +16,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class NotificationPreferencesTest {
 
     private static final UserId USER = UserId.newId();
-    private static final NotificationType NEGATIVE_BALANCE = new NotificationType("negative-balance");
-    private static final NotificationType LATER_TYPE = new NotificationType("later-type");
-    private static final ChannelDefaults PUSH_AND_EMAIL_ON = new ChannelDefaults(true, true);
-    private static final ChannelDefaults ALL_OFF = new ChannelDefaults(false, false);
-
-    private static void override(NotificationPreferences preferences, NotificationType type,
-                                 NotificationChannel channel, boolean enabled) {
-        ChannelSetting current = preferences.overrides().getOrDefault(type, new ChannelSetting(null, null));
-        boolean push = channel == NotificationChannel.PUSH ? enabled : current.push() != null && current.push();
-        boolean email = channel == NotificationChannel.EMAIL ? enabled : current.email() != null && current.email();
-        ChannelDefaults defaults = new ChannelDefaults(
-                channel == NotificationChannel.PUSH ? !enabled : current.push() == null ? push : !push,
-                channel == NotificationChannel.EMAIL ? !enabled : current.email() == null ? email : !email);
-        preferences.apply(type, defaults, push, email);
-    }
+    private static final NotificationCategory FINANCE = NotificationCategory.FINANCE;
+    private static final NotificationCategory TRAINING_GROUPS = NotificationCategory.TRAINING_GROUPS;
 
     @Nested
     @DisplayName("forUser()")
@@ -58,53 +45,45 @@ class NotificationPreferencesTest {
     class IsEnabled {
 
         @Test
-        @DisplayName("falls back to the type's defaults when nothing is overridden")
+        @DisplayName("falls back to the category's defaults when nothing is overridden")
         void usesDefaults() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
 
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.PUSH, PUSH_AND_EMAIL_ON)).isTrue();
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, PUSH_AND_EMAIL_ON)).isTrue();
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.PUSH, ALL_OFF)).isFalse();
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, ALL_OFF)).isFalse();
+            assertThat(preferences.isEnabled(FINANCE, NotificationChannel.PUSH)).isTrue();
+            assertThat(preferences.isEnabled(FINANCE, NotificationChannel.EMAIL)).isTrue();
+            assertThat(preferences.isEnabled(TRAINING_GROUPS, NotificationChannel.PUSH)).isTrue();
+            assertThat(preferences.isEnabled(TRAINING_GROUPS, NotificationChannel.EMAIL)).isFalse();
         }
 
         @Test
-        @DisplayName("an override wins over the default in both directions")
+        @DisplayName("an override wins over the default in both directions, per channel")
         void overrideWinsOverDefault() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            override(preferences, NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
-            override(preferences, NEGATIVE_BALANCE, NotificationChannel.EMAIL, true);
+            preferences.apply(FINANCE, false, true);
+            preferences.apply(TRAINING_GROUPS, true, true);
 
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.PUSH, PUSH_AND_EMAIL_ON)).isFalse();
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, ALL_OFF)).isTrue();
+            assertThat(preferences.isEnabled(FINANCE, NotificationChannel.PUSH)).isFalse();
+            assertThat(preferences.isEnabled(FINANCE, NotificationChannel.EMAIL)).isTrue();
+            assertThat(preferences.isEnabled(TRAINING_GROUPS, NotificationChannel.EMAIL)).isTrue();
         }
 
         @Test
-        @DisplayName("overriding one channel leaves the other on its default")
-        void overrideIsPerChannel() {
+        @DisplayName("overrides of one category do not affect another one")
+        void otherCategoryKeepsDefaults() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            override(preferences, NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
+            preferences.apply(FINANCE, false, false);
 
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, PUSH_AND_EMAIL_ON)).isTrue();
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, ALL_OFF)).isFalse();
-        }
-
-        @Test
-        @DisplayName("overrides of one type do not affect another type added later")
-        void typeAddedLaterStartsWithItsDefaults() {
-            NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            override(preferences, NEGATIVE_BALANCE, NotificationChannel.PUSH, false);
-
-            assertThat(preferences.isEnabled(LATER_TYPE, NotificationChannel.PUSH, PUSH_AND_EMAIL_ON)).isTrue();
-            assertThat(preferences.isEnabled(LATER_TYPE, NotificationChannel.EMAIL, ALL_OFF)).isFalse();
+            assertThat(preferences.isEnabled(NotificationCategory.GROUPS, NotificationChannel.PUSH)).isTrue();
+            assertThat(preferences.isEnabled(NotificationCategory.GROUPS, NotificationChannel.EMAIL)).isTrue();
         }
 
         @Test
         @DisplayName("the feed is always enabled")
         void feedIsAlwaysEnabled() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
+            preferences.apply(FINANCE, false, false);
 
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.FEED, ALL_OFF)).isTrue();
+            assertThat(preferences.isEnabled(FINANCE, NotificationChannel.FEED)).isTrue();
         }
     }
 
@@ -117,7 +96,7 @@ class NotificationPreferencesTest {
         void overridesAreUnmodifiable() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
 
-            assertThatThrownBy(() -> preferences.overrides().put(NEGATIVE_BALANCE, new ChannelSetting(true, true)))
+            assertThatThrownBy(() -> preferences.overrides().put(FINANCE, new ChannelSetting(true, true)))
                     .isInstanceOf(UnsupportedOperationException.class);
         }
     }
@@ -131,11 +110,10 @@ class NotificationPreferencesTest {
         void storesOnlyDifferingChannel() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
 
-            boolean changed = preferences.apply(NEGATIVE_BALANCE, PUSH_AND_EMAIL_ON, true, false);
+            boolean changed = preferences.apply(FINANCE, true, false);
 
             assertThat(changed).isTrue();
-            assertThat(preferences.overrides()).containsExactly(
-                    Map.entry(NEGATIVE_BALANCE, new ChannelSetting(null, false)));
+            assertThat(preferences.overrides()).containsExactly(Map.entry(FINANCE, new ChannelSetting(null, false)));
         }
 
         @Test
@@ -143,7 +121,7 @@ class NotificationPreferencesTest {
         void rowEqualToDefaultsIsNoOp() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
 
-            boolean changed = preferences.apply(NEGATIVE_BALANCE, PUSH_AND_EMAIL_ON, true, true);
+            boolean changed = preferences.apply(TRAINING_GROUPS, true, false);
 
             assertThat(changed).isFalse();
             assertThat(preferences.overrides()).isEmpty();
@@ -153,21 +131,21 @@ class NotificationPreferencesTest {
         @DisplayName("toggling a channel back to its default clears that override and keeps the other")
         void togglingBackClearsOverride() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            preferences.apply(NEGATIVE_BALANCE, PUSH_AND_EMAIL_ON, false, false);
+            preferences.apply(FINANCE, false, false);
 
-            boolean changed = preferences.apply(NEGATIVE_BALANCE, PUSH_AND_EMAIL_ON, true, false);
+            boolean changed = preferences.apply(FINANCE, true, false);
 
             assertThat(changed).isTrue();
-            assertThat(preferences.overrides().get(NEGATIVE_BALANCE)).isEqualTo(new ChannelSetting(null, false));
+            assertThat(preferences.overrides().get(FINANCE)).isEqualTo(new ChannelSetting(null, false));
         }
 
         @Test
-        @DisplayName("dropping the last override removes the type entry")
+        @DisplayName("dropping the last override removes the category entry")
         void bothChannelsClearedDropsEntry() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            preferences.apply(NEGATIVE_BALANCE, PUSH_AND_EMAIL_ON, false, false);
+            preferences.apply(FINANCE, false, false);
 
-            boolean changed = preferences.apply(NEGATIVE_BALANCE, PUSH_AND_EMAIL_ON, true, true);
+            boolean changed = preferences.apply(FINANCE, true, true);
 
             assertThat(changed).isTrue();
             assertThat(preferences.overrides()).isEmpty();
@@ -177,31 +155,29 @@ class NotificationPreferencesTest {
         @DisplayName("repeating the same row is a no-op")
         void repeatingIsNoOp() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            preferences.apply(NEGATIVE_BALANCE, ALL_OFF, true, false);
+            preferences.apply(TRAINING_GROUPS, true, true);
 
-            assertThat(preferences.apply(NEGATIVE_BALANCE, ALL_OFF, true, false)).isFalse();
-            assertThat(preferences.overrides().get(NEGATIVE_BALANCE)).isEqualTo(new ChannelSetting(true, null));
+            assertThat(preferences.apply(TRAINING_GROUPS, true, true)).isFalse();
+            assertThat(preferences.overrides().get(TRAINING_GROUPS)).isEqualTo(new ChannelSetting(null, true));
         }
 
         @Test
-        @DisplayName("leaves other types untouched")
-        void leavesOtherTypes() {
+        @DisplayName("leaves other categories untouched")
+        void leavesOtherCategories() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
-            override(preferences, LATER_TYPE, NotificationChannel.PUSH, false);
+            preferences.apply(TRAINING_GROUPS, false, false);
 
-            preferences.apply(NEGATIVE_BALANCE, PUSH_AND_EMAIL_ON, false, true);
+            preferences.apply(FINANCE, false, true);
 
-            assertThat(preferences.overrides().get(LATER_TYPE)).isEqualTo(new ChannelSetting(false, null));
+            assertThat(preferences.overrides().get(TRAINING_GROUPS)).isEqualTo(new ChannelSetting(false, null));
         }
 
         @Test
-        @DisplayName("requires type and defaults")
-        void requiresArguments() {
+        @DisplayName("requires a category")
+        void requiresCategory() {
             NotificationPreferences preferences = NotificationPreferences.forUser(USER);
 
-            assertThatThrownBy(() -> preferences.apply(null, PUSH_AND_EMAIL_ON, true, true))
-                    .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> preferences.apply(NEGATIVE_BALANCE, null, true, true))
+            assertThatThrownBy(() -> preferences.apply(null, true, true))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
@@ -216,21 +192,21 @@ class NotificationPreferencesTest {
             AuditMetadata audit = new AuditMetadata(Instant.now(), "creator", Instant.now(), "modifier", 3L);
 
             NotificationPreferences preferences = NotificationPreferences.reconstruct(
-                    USER, Map.of(NEGATIVE_BALANCE, new ChannelSetting(false, null)), audit);
+                    USER, Map.of(FINANCE, new ChannelSetting(false, null)), audit);
 
             assertThat(preferences.getId()).isEqualTo(USER);
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.PUSH, PUSH_AND_EMAIL_ON)).isFalse();
-            assertThat(preferences.isEnabled(NEGATIVE_BALANCE, NotificationChannel.EMAIL, PUSH_AND_EMAIL_ON)).isTrue();
+            assertThat(preferences.isEnabled(FINANCE, NotificationChannel.PUSH)).isFalse();
+            assertThat(preferences.isEnabled(FINANCE, NotificationChannel.EMAIL)).isTrue();
             assertThat(preferences.getAuditMetadata()).isEqualTo(audit);
         }
 
         @Test
         @DisplayName("later changes do not leak into the map it was built from")
         void copiesOverrides() {
-            Map<NotificationType, ChannelSetting> source = new java.util.HashMap<>();
+            Map<NotificationCategory, ChannelSetting> source = new java.util.HashMap<>();
             NotificationPreferences preferences = NotificationPreferences.reconstruct(USER, source, null);
 
-            override(preferences, NEGATIVE_BALANCE, NotificationChannel.PUSH, true);
+            preferences.apply(FINANCE, false, true);
 
             assertThat(source).isEmpty();
         }

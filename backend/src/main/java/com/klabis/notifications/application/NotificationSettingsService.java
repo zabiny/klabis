@@ -8,11 +8,13 @@ import com.klabis.common.users.UserId;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationChannel;
 import com.klabis.notifications.domain.NotificationPreferences;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -23,17 +25,15 @@ class NotificationSettingsService implements NotificationSettingsPort {
 
     private final NotificationDevicesPort devicesPort;
     private final NotificationPreferencesPort preferencesPort;
-    private final NotificationTypes types;
     private final VapidProperties vapidProperties;
     private final AuthorizationEvaluator authorizationEvaluator;
     private final Members members;
 
     NotificationSettingsService(NotificationDevicesPort devicesPort, NotificationPreferencesPort preferencesPort,
-                                NotificationTypes types, VapidProperties vapidProperties,
+                                VapidProperties vapidProperties,
                                 AuthorizationEvaluator authorizationEvaluator, Members members) {
         this.devicesPort = devicesPort;
         this.preferencesPort = preferencesPort;
-        this.types = types;
         this.vapidProperties = vapidProperties;
         this.authorizationEvaluator = authorizationEvaluator;
         this.members = members;
@@ -78,10 +78,10 @@ class NotificationSettingsService implements NotificationSettingsPort {
     }
 
     private List<PreferenceView> preferenceViews(NotificationPreferences preferences) {
-        return types.all().stream()
-                .map(handler -> new PreferenceView(handler.type(), handler.label(),
-                        preferences.isEnabled(handler.type(), NotificationChannel.PUSH, handler.defaults()),
-                        preferences.isEnabled(handler.type(), NotificationChannel.EMAIL, handler.defaults())))
+        return Arrays.stream(NotificationCategory.values())
+                .map(category -> new PreferenceView(category,
+                        preferences.isEnabled(category, NotificationChannel.PUSH),
+                        preferences.isEnabled(category, NotificationChannel.EMAIL)))
                 .toList();
     }
 }

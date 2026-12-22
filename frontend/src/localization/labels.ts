@@ -434,8 +434,8 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/sync-record-not-enrolled': () => 'Záznam není zařazen do synchronizace.',
     '/errors/notification-device-not-found': () => 'Zařízení pro notifikace nebylo nalezeno.',
     '/errors/notification-not-found': () => 'Notifikace nebyla nalezena.',
-    '/errors/unknown-notification-type': () => 'Neznámý typ notifikace.',
-    '/errors/duplicate-notification-type': () => 'Typ notifikace je uveden vícekrát.',
+    '/errors/unknown-notification-category': () => 'Neznámá kategorie notifikací.',
+    '/errors/duplicate-notification-category': () => 'Kategorie notifikací je uvedena vícekrát.',
     '/errors/field-authorization': () => 'Toto pole nemáte oprávnění měnit.',
     '/errors/authority-not-grantable-over-all': ({authorities}) => {
         const names = Array.isArray(authorities)
@@ -1252,7 +1252,7 @@ export const labels = {
         stateOn: 'Notifikace na tomto zařízení jsou zapnuté.',
         settingsLink: 'Nastavení notifikací',
         preferencesHeading: 'Kdy chcete být upozorněni',
-        typeColumn: 'Typ notifikace',
+        categoryColumn: 'Kategorie',
         channelPush: 'Push',
         channelEmail: 'E-mail',
         managedByGuardiansNote: 'Nastavení notifikací za vás spravují vaši zákonní zástupci.',

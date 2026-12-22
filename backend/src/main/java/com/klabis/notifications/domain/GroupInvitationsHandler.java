@@ -59,7 +59,7 @@ public class GroupInvitationsHandler implements NotificationTypeHandler<GroupInv
     }
 
     @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, true);
+    public NotificationCategory category() {
+        return NotificationCategory.GROUPS;
     }
 }

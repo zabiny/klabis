@@ -115,7 +115,7 @@ class NotificationController implements NotificationsApi {
     public ResponseEntity<Void> updateNotificationPreferences(UUID memberId,
                                                               UpdateNotificationPreferencesRequest request) {
         List<PreferenceChange> changes = request.preferences().stream()
-                .map(change -> new PreferenceChange(change.type(), change.push(), change.email()))
+                .map(change -> new PreferenceChange(change.category(), change.push(), change.email()))
                 .toList();
         preferencesPort.changePreferences(new UserId(memberId), changes);
         return ResponseEntity.noContent().build();
@@ -206,8 +206,8 @@ class NotificationController implements NotificationsApi {
     private List<NotificationPreference> preferenceRows(List<PreferenceView> preferences) {
         return preferences.stream()
                 .map(row -> NotificationPreferenceBuilder.builder()
-                        .type(row.type().key())
-                        .label(row.label())
+                        .category(row.category().key())
+                        .label(row.category().label())
                         .push(row.push())
                         .email(row.email())
                         .build())

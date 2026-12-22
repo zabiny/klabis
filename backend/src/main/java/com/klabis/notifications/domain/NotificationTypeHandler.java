@@ -14,5 +14,5 @@ public interface NotificationTypeHandler<N extends Notification> {
 
     int displayOrder();
 
-    ChannelDefaults defaults();
+    NotificationCategory category();
 }

@@ -441,8 +441,8 @@ describe('labels.errorTypes finance, groups, users, sync and notifications', () 
         ['/errors/sync-record-not-enrolled', 'Záznam není zařazen do synchronizace.'],
         ['/errors/notification-device-not-found', 'Zařízení pro notifikace nebylo nalezeno.'],
         ['/errors/notification-not-found', 'Notifikace nebyla nalezena.'],
-        ['/errors/unknown-notification-type', 'Neznámý typ notifikace.'],
-        ['/errors/duplicate-notification-type', 'Typ notifikace je uveden vícekrát.'],
+        ['/errors/unknown-notification-category', 'Neznámá kategorie notifikací.'],
+        ['/errors/duplicate-notification-category', 'Kategorie notifikací je uvedena vícekrát.'],
         ['/errors/field-authorization', 'Toto pole nemáte oprávnění měnit.'],
     ] as const)('has a fixed text for %s', (type, expected) => {
         expect(text(type)).toBe(expected);

@@ -1,17 +1,16 @@
 package com.klabis.notifications.application;
 
 import com.klabis.common.users.UserId;
+import com.klabis.notifications.domain.NotificationCategory;
 import com.klabis.notifications.domain.NotificationPreferences;
 import com.klabis.notifications.domain.NotificationPreferencesRepository;
-import com.klabis.notifications.domain.NotificationType;
 import com.klabis.notifications.domain.NotificationTypeHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 @Service
 class NotificationPreferencesService implements NotificationPreferencesPort {
@@ -33,23 +32,19 @@ class NotificationPreferencesService implements NotificationPreferencesPort {
     @Transactional
     @Override
     public void changePreferences(UserId user, List<PreferenceChange> changes) {
-        Set<String> seen = new HashSet<>();
-        List<ResolvedChange> resolved = new ArrayList<>();
+        Map<NotificationCategory, PreferenceChange> resolved = new LinkedHashMap<>();
         for (PreferenceChange change : changes) {
-            if (!seen.add(change.type())) {
-                throw new DuplicateNotificationTypeException(change.type());
+            NotificationCategory category = NotificationCategory.findByKey(change.category())
+                    .orElseThrow(() -> new UnknownNotificationCategoryException(change.category()));
+            if (resolved.put(category, change) != null) {
+                throw new DuplicateNotificationCategoryException(change.category());
             }
-            NotificationType type = new NotificationType(change.type());
-            NotificationTypeHandler<?> handler = types.find(type)
-                    .orElseThrow(() -> new UnknownNotificationTypeException(change.type()));
-            resolved.add(new ResolvedChange(type, handler, change));
         }
 
         NotificationPreferences preferences = preferencesOf(user);
         boolean changed = false;
-        for (ResolvedChange row : resolved) {
-            changed |= preferences.apply(row.type(), row.handler().defaults(), row.change().push(),
-                    row.change().email());
+        for (var row : resolved.entrySet()) {
+            changed |= preferences.apply(row.getKey(), row.getValue().push(), row.getValue().email());
         }
         if (changed) {
             repository.save(preferences);
@@ -59,9 +54,5 @@ class NotificationPreferencesService implements NotificationPreferencesPort {
     @Override
     public List<NotificationTypeHandler<?>> availableTypes() {
         return types.all();
-    }
-
-    private record ResolvedChange(NotificationType type, NotificationTypeHandler<?> handler,
-                                  PreferenceChange change) {
     }
 }

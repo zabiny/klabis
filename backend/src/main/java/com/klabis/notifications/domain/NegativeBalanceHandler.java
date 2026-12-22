@@ -32,7 +32,7 @@ public class NegativeBalanceHandler implements NotificationTypeHandler<NegativeB
     }
 
     @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, true);
+    public NotificationCategory category() {
+        return NotificationCategory.FINANCE;
     }
 }

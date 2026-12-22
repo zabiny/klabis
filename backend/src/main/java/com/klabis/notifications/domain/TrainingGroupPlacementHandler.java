@@ -83,7 +83,7 @@ public class TrainingGroupPlacementHandler implements NotificationTypeHandler<Tr
     }
 
     @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, false);
+    public NotificationCategory category() {
+        return NotificationCategory.TRAINING_GROUPS;
     }
 }

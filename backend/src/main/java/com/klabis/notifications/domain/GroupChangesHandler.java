@@ -116,7 +116,7 @@ public class GroupChangesHandler implements NotificationTypeHandler<GroupChangeN
     }
 
     @Override
-    public ChannelDefaults defaults() {
-        return new ChannelDefaults(true, false);
+    public NotificationCategory category() {
+        return NotificationCategory.GROUPS;
     }
 }
