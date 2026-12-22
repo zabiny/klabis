@@ -14,7 +14,7 @@
 - [x] 3.2 Members and legal guardians: `MemberDetailPage`, `LegalGuardiansSection`, `LegalGuardianDetailPage`, `LegalGuardianGroup*Page` (minor names of `LegalGuardianGroupDetailPage` go through `GroupMembersTable` and move in 3.3), `MembersPage` (non-column places), `useMembershipSuspension`, `PermissionsDialog` titles (formatter). Update `frontend/e2e/steps/legal-guardians.steps.ts:19`. Verify: unit tests and the affected E2E steps pass.
 - [x] 3.3 Groups, fees, attendance: `GroupMembersTable`, `MemberRowWithRemove`, `GroupDetailPage`, `TrainingGroupDetailPage`, `MembershipFeeGroupDetailPage`, `AttendanceOverviewPage` (non-column places). Verify: as 3.1.
 - [x] 3.4 Finance and notifications: `TransactionsTable` (recorded-by), `AccountOwnerHeader`, `FinanceTransactionDialog` title (formatter), notification `SettingsPage` / `NotificationPreferencesTable` headings (formatter). Verify: as 3.1.
-- [ ] 3.5 Remove `MemberName` and `MemberNameWithRegNumber`. Verify: `npm run build` and `npm run lint` pass, no references left.
+- [x] 3.5 Remove `MemberName` and `MemberNameWithRegNumber`. Verify: `npm run build` and `npm run lint` pass, no references left.
 
 ## 4. Verification
 
