@@ -10,6 +10,7 @@ import com.klabis.events.domain.SiPolicy;
 import com.klabis.events.domain.SiUsage;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
+import org.jspecify.annotations.Nullable;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 import java.util.List;
@@ -32,7 +33,8 @@ class UpdateEventRequestMapper {
 
     private UpdateEventRequestMapper() {}
 
-    static Event.UpdateEvent toCommand(UpdateEventRequest request, Event.UpdateEvent prefilled) {
+    static Event.UpdateEvent toCommand(UpdateEventRequest request, Event.UpdateEvent prefilled,
+                                       @Nullable EventRanking ranking) {
         var b = EventUpdateEventBuilder.builder(prefilled);
 
         overlayNonNull(request.name(), b::name);
@@ -43,7 +45,7 @@ class UpdateEventRequestMapper {
         overlay(request.memberInfo(), b::memberInfo);
         overlay(request.websiteUrl(), b::websiteUrl);
         overlay(request.eventTypeId(), v -> b.eventTypeId(EventRequestConversions.toEventTypeId(v)));
-        overlay(request.ranking(), v -> b.ranking(toRanking(v)));
+        overlay(request.ranking(), v -> b.ranking(ranking));
         overlay(request.baseEntryFee(), v -> b.baseEntryFee(EventRequestConversions.toMoney(v)));
 
         b.transportOffer(overlayTransportOffer(request, prefilled.transportOffer()));
@@ -112,12 +114,5 @@ class UpdateEventRequestMapper {
                         request.name(),
                         EventRequestConversions.toMoney(request.fee())))
                 .toList();
-    }
-
-    private static EventRanking toRanking(UpdateEventRankingRequest rankingRequest) {
-        if (rankingRequest == null) {
-            return null;
-        }
-        return EventRanking.of(rankingRequest.levelId(), rankingRequest.shortName(), rankingRequest.name());
     }
 }

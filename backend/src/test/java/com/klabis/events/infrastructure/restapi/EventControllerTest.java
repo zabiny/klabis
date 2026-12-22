@@ -83,6 +83,9 @@ class EventControllerTest {
     @Autowired
     private MemberRegistrationSanctionPort memberRegistrationSanctionPort;
 
+    @Autowired
+    private RankingLevelSource rankingLevelSource;
+
     private void stubEventForAccommodationAuthorization(UUID eventId, boolean sharedAccommodationEnabled) {
         Event event = EventTestDataBuilder.anEventWithId(new EventId(eventId))
                 .withSharedAccommodationEnabled(sharedAccommodationEnabled)
@@ -1216,12 +1219,13 @@ class EventControllerTest {
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
         void shouldUpdateEventWithRankingAndBaseEntryFee() throws Exception {
             UUID eventId = UUID.randomUUID();
+            when(rankingLevelSource.listLevels()).thenReturn(List.of(EventRanking.of(3, "A", "Národní závod")));
 
             mockMvc.perform(
                             patch("/api/events/{id}", eventId)
                                     .contentType("application/json")
                                     .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
-                                    .content("{\"ranking\":{\"levelId\":3,\"shortName\":\"A\",\"name\":\"Národní závod\"},\"baseEntryFee\":{\"amount\":350,\"currency\":\"CZK\"}}")
+                                    .content("{\"ranking\":\"A\",\"baseEntryFee\":{\"amount\":350,\"currency\":\"CZK\"}}")
                     )
                     .andExpect(status().isNoContent());
 
@@ -1234,6 +1238,88 @@ class EventControllerTest {
                     && new java.math.BigDecimal("350").compareTo(cmd.baseEntryFee().amount()) == 0
                     && "CZK".equals(cmd.baseEntryFee().currency().getCurrencyCode())
             ));
+        }
+
+        private static final EventRanking STORED_RANKING = EventRanking.of(3, "ŽB", "Žebříček B");
+        private static final EventRanking OTHER_RANKING = EventRanking.of(4, "OŽ", "Oblastní žebříček");
+
+        private void givenExistingEventWithRanking() {
+            defaultExistingEvent = EventTestDataBuilder.anEvent()
+                    .withName("Existing Event")
+                    .withDate(LocalDate.of(2026, 5, 1))
+                    .withOrganizer("OOB")
+                    .withRanking(STORED_RANKING)
+                    .build();
+            when(eventManagementService.getEvent(any(), eq(true))).thenReturn(defaultExistingEvent);
+        }
+
+        private org.springframework.test.web.servlet.ResultActions patchEvent(String body) throws Exception {
+            return mockMvc.perform(
+                    patch("/api/events/{id}", UUID.randomUUID())
+                            .contentType("application/json")
+                            .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                            .content(body));
+        }
+
+        private Event.UpdateEvent updatedEventCommand() {
+            var command = org.mockito.ArgumentCaptor.forClass(Event.UpdateEvent.class);
+            verify(eventManagementService).updateEvent(any(), command.capture());
+            return command.getValue();
+        }
+
+        @Test
+        @DisplayName("a new ranking short name stores the ORIS level with that short name")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldStoreRankingOfSubmittedShortName() throws Exception {
+            givenExistingEventWithRanking();
+            when(rankingLevelSource.listLevels()).thenReturn(List.of(STORED_RANKING, OTHER_RANKING));
+
+            patchEvent("{\"ranking\":\"OŽ\"}").andExpect(status().isNoContent());
+
+            org.assertj.core.api.Assertions.assertThat(updatedEventCommand().ranking()).isEqualTo(OTHER_RANKING);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"{\"ranking\":\"ŽB\"}", "{\"location\":\"Brno\"}"})
+        @DisplayName("an unchanged or absent ranking keeps the stored one without asking ORIS")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldKeepStoredRankingWithoutAskingOris(String body) throws Exception {
+            givenExistingEventWithRanking();
+
+            patchEvent(body).andExpect(status().isNoContent());
+
+            org.assertj.core.api.Assertions.assertThat(updatedEventCommand().ranking()).isEqualTo(STORED_RANKING);
+            verify(rankingLevelSource, never()).listLevels();
+        }
+
+        @Test
+        @DisplayName("a null ranking clears it")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldClearRanking() throws Exception {
+            givenExistingEventWithRanking();
+
+            patchEvent("{\"ranking\":null}").andExpect(status().isNoContent());
+
+            org.assertj.core.api.Assertions.assertThat(updatedEventCommand().ranking()).isNull();
+            verify(rankingLevelSource, never()).listLevels();
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        @DisplayName("an unknown short name or an unreadable ORIS list is refused on the ranking field")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_MANAGE})
+        void shouldRefuseUnverifiableRanking(boolean orisReadable) throws Exception {
+            givenExistingEventWithRanking();
+            when(rankingLevelSource.listLevels())
+                    .thenReturn(orisReadable ? List.of(STORED_RANKING, OTHER_RANKING) : List.of());
+
+            patchEvent("{\"ranking\":\"XX\"}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/ranking-not-verified"))
+                    .andExpect(jsonPath("$.field").value("ranking"))
+                    .andExpect(com.klabis.common.ProblemDetailAssertions.noIdentifiersInParameters());
+
+            verify(eventManagementService, never()).updateEvent(any(), any());
         }
 
         @Test
@@ -1946,7 +2032,7 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._links.self.href").exists())
                     .andExpect(jsonPath("$._templates.updateEvent.method").value("PATCH"))  // EDIT
-                    .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name == 'ranking')].type").value("RankingRequest"))
+                    .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name == 'ranking')].type").value("text"))
                     .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name == 'categories')].type").value("CategoryRequest"))
                     .andExpect(jsonPath("$._templates.publishEvent.target").exists())   // PUBLISH
                     .andExpect(jsonPath("$._templates.cancelEvent.target").exists());   // CANCEL
@@ -3013,6 +3099,54 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].transportChoice").doesNotExist())
                     .andExpect(jsonPath("$._embedded.registrationDtoList[0].accommodationChoice").doesNotExist());
+        }
+    }
+
+    @Nested
+    @DisplayName("Event ranking choice")
+    class RankingChoiceTests {
+
+        private static final String RANKING_OPTIONS_PATH = "/api/events/ranking-options";
+
+        @Test
+        @DisplayName("lists the ORIS levels as short name and Czech name to any signed-in user")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {})
+        void shouldListRankingOptions() throws Exception {
+            when(rankingLevelSource.listLevels()).thenReturn(List.of(
+                    EventRanking.of(3, "ŽB", "Žebříček B"), EventRanking.of(4, "OŽ", "Oblastní žebříček")));
+
+            mockMvc.perform(get(RANKING_OPTIONS_PATH).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(2)))
+                    .andExpect(jsonPath("$[0].value").value("ŽB"))
+                    .andExpect(jsonPath("$[0].prompt").value("Žebříček B"))
+                    .andExpect(jsonPath("$[1].value").value("OŽ"));
+        }
+
+        @Test
+        @DisplayName("lists nothing when ORIS offers no levels")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {})
+        void shouldListNoRankingOptions() throws Exception {
+            when(rankingLevelSource.listLevels()).thenReturn(List.of());
+
+            mockMvc.perform(get(RANKING_OPTIONS_PATH).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(0)));
+        }
+
+        @Test
+        @DisplayName("the edit template links to the options without asking ORIS")
+        @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
+        void shouldLinkRankingOptionsFromEditTemplate() throws Exception {
+            when(eventManagementService.getEvent(any(), anyBoolean()))
+                    .thenReturn(EventTestDataBuilder.anEvent().buildPublished());
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.updateEvent.properties[?(@.name == 'ranking')].options.link.href",
+                            contains(org.hamcrest.Matchers.endsWith(RANKING_OPTIONS_PATH))));
+
+            verify(rankingLevelSource, never()).listLevels();
         }
     }
 

@@ -59,6 +59,8 @@ paths:
     $ref: './events.yaml#/paths/~1api~1disciplines~1{id}~1restore'
   /api/events:
     $ref: './events.yaml#/paths/~1api~1events'
+  /api/events/ranking-options:
+    $ref: './events.yaml#/paths/~1api~1events~1ranking-options'
   /api/events/{id}:
     $ref: './events.yaml#/paths/~1api~1events~1{id}'
   /api/events/{id}/tags:

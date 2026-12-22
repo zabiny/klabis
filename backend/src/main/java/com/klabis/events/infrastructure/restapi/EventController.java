@@ -16,6 +16,7 @@ import com.klabis.events.EventTypeId;
 import com.klabis.events.application.*;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventFilter;
+import com.klabis.events.domain.EventRanking;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberAccommodationDto;
@@ -78,6 +79,7 @@ public class EventController implements EventsApi {
     private final TransportListCsvRenderer transportListCsvRenderer;
     private final ConversionService conversionService;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final EventRankings eventRankings;
 
     public EventController(
             EventManagementPort eventManagementService,
@@ -91,8 +93,10 @@ public class EventController implements EventsApi {
             TransportListPort transportListService,
             TransportListCsvRenderer transportListCsvRenderer,
             ConversionService conversionService,
-            AuthorizationEvaluator authorizationEvaluator) {
+            AuthorizationEvaluator authorizationEvaluator,
+            EventRankings eventRankings) {
         this.authorizationEvaluator = authorizationEvaluator;
+        this.eventRankings = eventRankings;
         this.eventManagementService = eventManagementService;
         this.eventRegistrationService = eventRegistrationService;
         this.members = members;
@@ -118,6 +122,16 @@ public class EventController implements EventsApi {
     }
 
     @Override
+    public ResponseEntity<List<RankingOptionResponse>> listRankingOptions() {
+        return ResponseEntity.ok(eventRankings.list().stream()
+                .map(ranking -> RankingOptionResponseBuilder.builder()
+                        .value(ranking.shortName())
+                        .prompt(ranking.name())
+                        .build())
+                .toList());
+    }
+
+    @Override
     public ResponseEntity<Void> updateEvent(
             @PathVariable UUID id,
             UpdateEventRequest request) {
@@ -126,7 +140,11 @@ public class EventController implements EventsApi {
         Event existingEvent = eventManagementService.getEvent(eventId, true);
 
         Event.UpdateEvent prefilled = Event.UpdateEvent.from(existingEvent);
-        Event.UpdateEvent command = UpdateEventRequestMapper.toCommand(request, prefilled);
+        String rankingShortName = request.ranking().isPresent() ? request.ranking().get() : null;
+        EventRanking ranking = rankingShortName == null
+                ? null
+                : eventRankings.rankingFor(rankingShortName, prefilled.ranking());
+        Event.UpdateEvent command = UpdateEventRequestMapper.toCommand(request, prefilled, ranking);
         eventManagementService.updateEvent(eventId, command);
         return ResponseEntity.noContent().build();
     }
@@ -507,20 +525,21 @@ class EventAffordanceSupport {
     static Link addManagementAffordances(Link selfLink, Event event, MemberLinks memberLinks) {
         UUID eventId = event.getId().value();
 
-        Map<String, HalFormsOptionsDef> coordinatorsOptions = Map.of("coordinators",
-                memberLinks.memberOptions());
+        Map<String, HalFormsOptionsDef> updateOptions = Map.of(
+                "coordinators", memberLinks.memberOptions(),
+                "ranking", HalFormsOptionsDef.remote(methodOn(EventsApi.class).listRankingOptions()));
 
         switch (event.getStatus()) {
             case DRAFT:
                 selfLink = selfLink.andAffordances(klabisAffordWithOptions(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), coordinatorsOptions));
+                        methodOn(EventsApi.class).updateEvent(eventId, null), updateOptions));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).publishEvent(eventId)));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 
             case ACTIVE:
                 selfLink = selfLink.andAffordances(klabisAffordWithOptions(
-                        methodOn(EventsApi.class).updateEvent(eventId, null), coordinatorsOptions));
+                        methodOn(EventsApi.class).updateEvent(eventId, null), updateOptions));
                 selfLink = selfLink.andAffordances(klabisAfford(methodOn(EventsApi.class).cancelEvent(eventId, null)));
                 break;
 

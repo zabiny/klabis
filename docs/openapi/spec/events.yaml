@@ -237,6 +237,36 @@ paths:
         '422':
           $ref: './_shared/responses.yaml#/components/responses/UnprocessableEntity'
 
+  /api/events/ranking-options:
+    get:
+      operationId: listRankingOptions
+      tags: [Events]
+      summary: List ORIS ranking levels as select options
+      description: |
+        Value/prompt pairs of the ranking levels ORIS lists — the link the ranking property of the
+        updateEvent template points at. Empty when ORIS is switched off or cannot be read. Open to
+        every signed-in user, because a coordinator edits the event too.
+      security:
+        - KlabisAuth: [EVENTS]
+      responses:
+        '200':
+          description: Ranking options retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RankingOptionResponse'
+            application/prs.hal-forms+json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RankingOptionResponse'
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
   /api/disciplines/options:
     get:
       operationId: listDisciplineOptions
@@ -3180,9 +3210,11 @@ components:
           # See CreateEventRequest.categories — same frontend factory key for the per-row renderer.
           x-hal-input-type: CategoryRequest
         ranking:
-          $ref: '#/components/schemas/UpdateEventRankingRequest'
-          x-klabis-nullable: true
-          x-hal-input-type: RankingRequest
+          type: [string, 'null']
+          description: |
+            Short name of the ORIS ranking level, chosen from listRankingOptions. Absent leaves the
+            ranking unchanged, null clears it. The stored short name keeps the stored ranking; another
+            one is looked up in ORIS and refused when it cannot be found or ORIS cannot be read.
         baseEntryFee:
           $ref: '#/components/schemas/EntryFeeRequest'
           x-klabis-nullable: true
@@ -3251,21 +3283,6 @@ components:
           pattern: '^(?!\s*$).+'
         fee:
           $ref: '#/components/schemas/EntryFeeRequest'
-
-    UpdateEventRankingRequest:
-      type: object
-      required: [levelId, shortName, name]
-      properties:
-        levelId:
-          type: integer
-          format: int32
-          minimum: 1
-        shortName:
-          type: string
-          pattern: '^(?!\s*$).+'
-        name:
-          type: string
-          pattern: '^(?!\s*$).+'
 
     CancelEventRequest:
       type: object
@@ -4321,6 +4338,19 @@ components:
         archived:
           type: boolean
           x-klabis-halforms-access: READ_ONLY
+
+    RankingOptionResponse:
+      type: object
+      description: Ranking level option for the event ranking select
+      properties:
+        value:
+          type: string
+          description: ORIS short name of the level
+          example: ŽB
+        prompt:
+          type: string
+          description: Czech name of the level
+          example: Žebříček B
 
     DisciplineOptionResponse:
       type: object
