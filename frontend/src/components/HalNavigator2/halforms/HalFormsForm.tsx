@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 import {Form, Formik, type FormikErrors, getIn, setIn, useFormikContext} from "formik";
-import React, {type ReactElement, type ReactNode, useContext, useEffect, useMemo} from "react";
+import React, {type ReactElement, type ReactNode, type RefObject, useContext, useEffect, useMemo, useRef} from "react";
 import {type HalFormsProperty, type HalFormsTemplate} from "../../../api";
 import {type HalFormFieldFactory, type HalFormsInputProps, type RenderMode, SIMPLE_FIELD_TYPES, type SubElementConfiguration} from "./types.ts";
 import {fieldLabel} from "./fields/fieldLabel.ts";
@@ -236,10 +236,33 @@ const HalFormsFormContext = React.createContext<HalFormsFormContextType>({
     renderLabel: () => undefined,
 });
 
-function useApplyServerError(template: HalFormsTemplate, serverError?: ApiError | null) {
-    const {setErrors, setFieldTouched} = useFormikContext<Record<string, unknown>>();
+interface RejectedValue {
+    path: string;
+    value: unknown;
+    message: string;
+}
+
+const toFormErrors = (rejected: RejectedValue[]): FormikErrors<FormData> =>
+    rejected.reduce<FormikErrors<FormData>>((acc, {path, message}) => setIn(acc, path, message), {});
+
+function useApplyServerError(
+    template: HalFormsTemplate,
+    rejectedValues: RefObject<RejectedValue[]>,
+    formRef: RefObject<HTMLFormElement | null>,
+    serverError?: ApiError | null,
+) {
+    const {values, errors, setErrors, setFieldTouched} = useFormikContext<Record<string, unknown>>();
+    const revealPending = useRef(false);
+
+    // Declared before the effect that applies the errors, so it runs only once they are rendered
+    useEffect(() => {
+        if (!revealPending.current) return;
+        revealPending.current = false;
+        formRef.current?.querySelector('[data-field-error]')?.scrollIntoView({block: 'center'});
+    }, [errors, formRef]);
 
     useEffect(() => {
+        rejectedValues.current = [];
         if (!serverError) return;
         const isTemplateField = (key: string) => template.properties.some(p => p.name === key.split('.')[0]);
         const fieldErrors: Record<string, string> = {};
@@ -251,7 +274,9 @@ function useApplyServerError(template: HalFormsTemplate, serverError?: ApiError 
         }
         const keys = Object.keys(fieldErrors);
         if (keys.length === 0) return;
-        setErrors(keys.reduce<FormikErrors<Record<string, unknown>>>((acc, key) => setIn(acc, key, fieldErrors[key]), {}));
+        rejectedValues.current = keys.map(path => ({path, value: getIn(values, path), message: fieldErrors[path]}));
+        revealPending.current = true;
+        setErrors(toFormErrors(rejectedValues.current));
         keys.forEach(key => setFieldTouched(key, true, false));
         // Re-apply only when a new server error arrives; template and Formik helpers changing must not wipe client edits
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,6 +293,7 @@ interface HalFormsFormContentProps {
     externalIsSubmitting: boolean,
     renderForm?: RenderFormCallback,
     serverError?: ApiError | null,
+    rejectedValues: RefObject<RejectedValue[]>,
     children?: ReactNode,
 }
 
@@ -280,9 +306,11 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
     externalIsSubmitting,
     renderForm,
     serverError,
+    rejectedValues,
     children,
 }) => {
-    useApplyServerError(template, serverError);
+    const formRef = useRef<HTMLFormElement>(null);
+    useApplyServerError(template, rejectedValues, formRef, serverError);
     const {isSubmitting: formikIsSubmitting, errors, touched, submitCount} = useFormikContext<Record<string, unknown>>();
     const isFormProcessing = formikIsSubmitting || externalIsSubmitting;
     const submitted = submitCount > 0;
@@ -380,7 +408,15 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
     }
 
     return (
-        <Form className="space-y-4" noValidate>
+        <Form
+            ref={formRef}
+            className="space-y-4"
+            noValidate
+            // Only the server can tell whether a rejected value is still wrong, so its errors must not block a new submit
+            onSubmitCapture={() => {
+                rejectedValues.current = [];
+            }}
+        >
             {formContent}
         </Form>
     );
@@ -414,10 +450,16 @@ const HalFormsForm: React.FC<React.PropsWithChildren<HalFormsFormProps>> = ({
         [template, refineValidationSchema]
     );
 
+    const rejectedValues = useRef<RejectedValue[]>([]);
+
     return (
         <Formik
             initialValues={initialValues}
             validationSchema={validationSchema}
+            // Formik replaces all errors on every validation; server errors stay until their value changes
+            validate={(values) => toFormErrors(
+                rejectedValues.current.filter(({path, value}) => Object.is(getIn(values, path), value))
+            )}
             validateOnChange={false}
             validateOnBlur={true}
             onSubmit={async (values, {setSubmitting}) => {
@@ -438,6 +480,7 @@ const HalFormsForm: React.FC<React.PropsWithChildren<HalFormsFormProps>> = ({
                 externalIsSubmitting={externalIsSubmitting}
                 renderForm={renderForm}
                 serverError={serverError}
+                rejectedValues={rejectedValues}
             >
                 {children}
             </HalFormsFormContent>

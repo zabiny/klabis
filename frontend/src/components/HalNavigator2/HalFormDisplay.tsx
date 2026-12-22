@@ -1,4 +1,4 @@
-import {type ReactElement, type ReactNode, useContext, useMemo} from 'react';
+import {type ReactElement, type ReactNode, useContext, useEffect, useMemo, useRef} from 'react';
 import type * as Yup from 'yup';
 import type {HalFormsTemplate} from '../../api';
 import {ErrorDisplay, Spinner} from '../UI';
@@ -102,6 +102,12 @@ export const HalFormDisplay = ({
         method: template.method || 'POST',
     });
 
+    // The submit button of a long form is far below the error
+    const submitErrorRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (rawError) submitErrorRef.current?.scrollIntoView({block: 'center'});
+    }, [rawError]);
+
     const fieldPrompts = useMemo(
         () => Object.fromEntries(template.properties.map(p => [p.name, p.prompt ?? p.name])),
         [template]
@@ -162,10 +168,12 @@ export const HalFormDisplay = ({
             )}
 
             {rawError && (
-                <ErrorDisplay
-                    error={rawError}
-                    fieldPrompts={fieldPrompts}
-                />
+                <div ref={submitErrorRef}>
+                    <ErrorDisplay
+                        error={rawError}
+                        fieldPrompts={fieldPrompts}
+                    />
+                </div>
             )}
 
             {!isLoadingTargetData && !targetFetchError && formData && (

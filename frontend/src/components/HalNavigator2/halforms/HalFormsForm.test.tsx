@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {HalFormsProperty, HalFormsTemplate} from '../../../api';
 import {HalFormsForm} from './HalFormsForm.tsx';
@@ -381,6 +381,52 @@ describe('HalFormsForm server errors', () => {
         setError(new ApiError(400, {type: '/errors/voting-deadline-not-in-future', field: 'votingDeadline'}));
 
         expect(await screen.findByText('Termín pro výběr musí být v budoucnosti.')).toBeInTheDocument();
+    });
+
+    it('keeps the error when another field is left, until the rejected value changes', async () => {
+        const user = userEvent.setup();
+        const {setError} = renderWithError(null);
+        setError(new ApiError(400, {fieldErrors: {name: 'chyba'}}));
+        await screen.findByText('chyba');
+
+        await user.click(screen.getByLabelText(/Termín/));
+        await user.click(document.body);
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(screen.getByText('chyba')).toBeInTheDocument();
+
+        await user.type(screen.getByLabelText(/Název/), ' 2');
+        await user.tab();
+        await waitFor(() => expect(screen.queryByText('chyba')).not.toBeInTheDocument());
+    });
+
+    it('allows submitting the rejected value again', async () => {
+        const onSubmit = vi.fn();
+        render(
+            <HalFormsForm
+                data={{name: 'Tier', votingDeadline: '2026-01-01'}}
+                template={template}
+                onSubmit={onSubmit}
+                serverError={new ApiError(400, {fieldErrors: {name: 'chyba'}})}
+            />
+        );
+        await screen.findByText('chyba');
+
+        await userEvent.click(screen.getByRole('button', {name: 'Odeslat'}));
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    });
+
+    it('scrolls to the field with the error', async () => {
+        const scrolledTo: Element[] = [];
+        vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+            scrolledTo.push(this);
+        });
+        const {setError} = renderWithError(null);
+
+        setError(new ApiError(400, {fieldErrors: {votingDeadline: 'chyba termínu'}}));
+
+        expect(await screen.findByText('chyba termínu')).toBeInTheDocument();
+        expect(scrolledTo).toEqual([screen.getByText('chyba termínu')]);
     });
 
     it('applies an error that is present when the form mounts', async () => {

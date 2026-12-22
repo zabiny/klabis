@@ -51,7 +51,7 @@ export const FieldWrapper = ({
 
             {/* Error message */}
             {error && (
-                <p className="mt-1 text-sm text-error font-medium animate-fade-in">
+                <p data-field-error className="mt-1 text-sm text-error font-medium animate-fade-in">
                     {error}
                 </p>
             )}

@@ -44,7 +44,7 @@ export const EventDeadlinesField = ({prop, errorText}: HalFormsInputProps): Reac
                     />
                 ))}
             </div>
-            {error && <p className="mt-1 text-sm text-error font-medium">{error}</p>}
+            {error && <p data-field-error className="mt-1 text-sm text-error font-medium">{error}</p>}
         </div>
     );
 };
