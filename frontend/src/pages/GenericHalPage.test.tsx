@@ -313,6 +313,22 @@ describe('GenericHalPage Component', () => {
             expect(tables.length).toBeGreaterThan(0);
         });
 
+        it('should name the JSON view action in Czech', () => {
+            useHalRoute.mockReturnValue({
+                resourceData: mockHalCollectionResponse(1),
+                isLoading: false,
+                error: null,
+                pathname: '/api/items',
+                refetch: vi.fn(),
+                queryState: 'success',
+                navigateToResource: vi.fn(),
+                getResourceLink: vi.fn(),
+            });
+
+            renderWithRouter(<GenericHalPage/>);
+            expect(screen.getByRole('button', {name: 'Zobrazit celý JSON'})).toBeInTheDocument();
+        });
+
         it('should display pagination info for collections', () => {
             const collectionData = mockHalCollectionResponse(3, {
                 page: {

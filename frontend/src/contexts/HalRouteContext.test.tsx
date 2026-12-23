@@ -729,7 +729,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource nonexistent wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
 
@@ -795,7 +795,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource missing wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
 
@@ -816,7 +816,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource owner wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
 
@@ -841,7 +841,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource owner wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
 
@@ -868,7 +868,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource[\s\S]*wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
     });

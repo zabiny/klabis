@@ -194,7 +194,7 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
         if (pseudo) return pseudo;
         const prop = findProperty(fieldName);
         if (!prop) {
-            return <Alert severity="error">Field '{fieldName}' not found in template</Alert>;
+            return <Alert severity="error">{labels.errors.unexpectedError}</Alert>;
         }
         return renderFieldInternal(prop, errors, touched, submitted, fieldsFactory, renderMode) as ReactElement;
     };

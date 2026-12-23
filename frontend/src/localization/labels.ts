@@ -11,6 +11,7 @@ export function czechPlural(count: number, one: string, few: string, many: strin
 export type ErrorParams = Record<string, unknown>;
 
 const UNEXPECTED_ERROR_TEXT = 'Došlo k neočekávané chybě. Zkuste to prosím znovu.';
+const NOT_FOUND_TEXT = 'Požadovaná položka nebyla nalezena.';
 
 const eventStatusNames = {
     ACTIVE: 'Aktivní',
@@ -100,7 +101,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/unauthorized': () => 'Platnost přihlášení vypršela. Přihlaste se prosím znovu.',
     '/errors/forbidden': () => 'K této akci nemáte oprávnění.',
     '/errors/account-inactive': () => 'Váš účet je deaktivován. Kontaktujte prosím administrátora.',
-    '/errors/not-found': () => 'Požadovaná položka nebyla nalezena.',
+    '/errors/not-found': () => NOT_FOUND_TEXT,
     '/errors/conflict': () => 'Akci nelze provést, protože je v rozporu s aktuálním stavem dat.',
     '/errors/concurrent-update': () => 'Data mezitím změnil někdo jiný. Načtěte stránku znovu a zopakujte změnu.',
     '/errors/unexpected': () => UNEXPECTED_ERROR_TEXT,
@@ -790,6 +791,7 @@ export const labels = {
 
     sync: {
         neverSynced: 'Nikdy synchronizováno',
+        statusUnavailable: 'Stav synchronizace není dostupný',
         overlayTitle: 'Synchronizace',
         sectionLastSync: 'Poslední úspěšná synchronizace',
         sectionManagerDetails: 'Detaily správy',
@@ -1098,6 +1100,7 @@ export const labels = {
         requestFailed: 'Požadavek selhal.',
         loadDataFailed: 'Data se nepodařilo načíst.',
         unexpectedError: UNEXPECTED_ERROR_TEXT,
+        notFound: NOT_FOUND_TEXT,
         savePermissionsFailed: 'Nepodařilo se uložit oprávnění. Zkuste to prosím znovu.',
         memberRegistrationUnavailable: 'Registrace nového člena není k dispozici.',
         importOrisConflict: 'Tato akce již byla importována.',
@@ -1127,7 +1130,7 @@ export const labels = {
 
     ui: {
         optional: '(nepovinné)',
-        unknownPropertyType: (name: string, type: string) => `${name}: neznamy typ HAL+FORMS property: '${type}'`,
+        unknownPropertyType: (name: string, type: string) => `${name}: neznámý typ HAL+FORMS property: '${type}'`,
         weekdays: ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'],
         searchAndAdd: 'Vyhledat a přidat...',
         noGroupMembers: 'Skupina nemá žádné členy.',
@@ -1135,6 +1138,11 @@ export const labels = {
         noOwnTrainingGroups: 'Nejste členem žádné tréninkové skupiny.',
         closeDialog: 'Zavřít dialog',
         closeNotification: 'Zavřít oznámení',
+        closeAlert: 'Zavřít upozornění',
+        loadingIndicator: 'Načítání',
+        error: 'Chyba',
+        enableAdminMode: 'Zapnout admin mód',
+        disableAdminMode: 'Vypnout admin mód',
         guardianContact: (guardianName?: string) =>
             guardianName ? `kontakt zákonného zástupce (${guardianName})` : 'kontakt zákonného zástupce',
         hide: 'Skrýt',

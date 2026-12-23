@@ -409,7 +409,7 @@ describe('KlabisTable - Pure UI Component', () => {
             )
 
             // Should render error state instead of crashing
-            const errorElements = screen.getAllByText('Error')
+            const errorElements = screen.getAllByText('Chyba')
             expect(errorElements.length).toBeGreaterThanOrEqual(2) // one per row
 
             // Verify error was logged

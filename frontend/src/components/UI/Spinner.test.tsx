@@ -51,12 +51,12 @@ describe('Spinner Component', () => {
         it('should have aria-label', () => {
             const {container} = render(<Spinner/>);
             const spinner = container.querySelector('[role="status"]');
-            expect(spinner).toHaveAttribute('aria-label', 'Loading');
+            expect(spinner).toHaveAttribute('aria-label', 'Načítání');
         });
 
         it('should have sr-only loading text', () => {
             render(<Spinner/>);
-            const srText = screen.getByText('Loading...');
+            const srText = screen.getByText('Načítání');
             expect(srText).toHaveClass('sr-only');
         });
     });

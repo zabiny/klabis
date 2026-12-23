@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react'
 import type {ColumnDef, TableCellRenderProps} from './types'
 import {cellValue, rowKey} from './rowAccess'
+import {labels} from '../../localization'
 
 interface CardViewProps<T extends object> {
     data: T[]
@@ -56,7 +57,7 @@ export const CardView = <T extends object>({
                         try {
                             cellContent = renderFn({item, column: col.name, value})
                         } catch {
-                            cellContent = <span className="text-red-500 text-xs">Error</span>
+                            cellContent = <span className="text-red-500 text-xs">{labels.ui.error}</span>
                         }
 
                         return (

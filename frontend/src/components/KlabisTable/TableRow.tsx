@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react'
 import type {ColumnDef, TableCellRenderProps} from './types'
 import {cellValue} from './rowAccess'
+import {labels} from '../../localization'
 
 interface TableRowProps<T extends object> {
     item: T
@@ -37,7 +38,7 @@ export const TableRow = <T extends object>({item, columns, onRowClick}: TableRow
                 cellContent = renderFn({item, column: col.name, value})
             } catch (renderError) {
                 console.error(`Error rendering cell for column "${col.name}":`, renderError)
-                cellContent = <span className="text-red-500 text-xs">Error</span>
+                cellContent = <span className="text-red-500 text-xs">{labels.ui.error}</span>
             }
 
             return (

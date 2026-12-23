@@ -247,7 +247,7 @@ describe('SyncStatusIndicator', () => {
                 },
             });
 
-            expect(screen.getByRole('alert')).toBeInTheDocument();
+            expect(screen.getByRole('alert', {name: 'Stav synchronizace není dostupný'})).toBeInTheDocument();
             expect(screen.queryByTestId(/^sync-status-/)).not.toBeInTheDocument();
         });
     });

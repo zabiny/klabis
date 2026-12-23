@@ -44,7 +44,7 @@ const SyncStatusIndicatorContent = ({mode}: {mode: 'icon' | 'icon+date'}): React
         return (
             <span
                 role="alert"
-                aria-label="Sync status unavailable"
+                aria-label={labels.sync.statusUnavailable}
                 data-testid="sync-error"
                 className="inline-flex items-center text-error"
             >

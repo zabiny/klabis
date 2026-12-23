@@ -178,7 +178,7 @@ describe('ErrorDisplay Component', () => {
                 />
             )
             expect(screen.getByTestId('error-display-retry-button')).toBeInTheDocument()
-            expect(screen.getByText('Retry')).toBeInTheDocument()
+            expect(screen.getByText('Zkusit znovu')).toBeInTheDocument()
         })
 
         it('should render cancel button when onCancel provided', () => {
@@ -190,7 +190,7 @@ describe('ErrorDisplay Component', () => {
                 />
             )
             expect(screen.getByTestId('error-display-cancel-button')).toBeInTheDocument()
-            expect(screen.getByText('Cancel')).toBeInTheDocument()
+            expect(screen.getByText('Zrušit')).toBeInTheDocument()
         })
 
         it('should render both buttons when both callbacks provided', () => {

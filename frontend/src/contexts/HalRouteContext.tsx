@@ -8,6 +8,7 @@ import {isLink, parseHalHref, selfHref, serializeHalHref, stripHrefTemplate, toH
 import {halResource} from "../api/halResource.ts";
 import {HalRouteContext, useHalRoute} from './halRouteContext';
 import {useIsAuthReady} from '../hooks/useIsAuthReady';
+import {labels} from '../localization';
 
 interface HalRouteProviderProps {
     children: React.ReactNode;
@@ -116,6 +117,6 @@ export const HalSubresourceProvider: React.FC<PropsWithChildren<HalSubresourcePr
     if (subresourceLink) {
         return <HalRouteProvider routeLink={subresourceLink}>{children}</HalRouteProvider>;
     } else {
-        return <div>Subresource {subresourceLinkName} wasn't found</div>;
+        return <div>{labels.errors.notFound}</div>;
     }
 }

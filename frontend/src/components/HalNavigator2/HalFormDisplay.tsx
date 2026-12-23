@@ -173,7 +173,6 @@ export const HalFormDisplay = ({
                 <ErrorDisplay
                     error={targetFetchError}
                     title={UI_MESSAGES.FORM_DATA_LOAD_ERROR}
-                    subtitle={template.target ? `Endpoint: ${template.target}` : undefined}
                     onRetry={refetchTargetData}
                     onCancel={onClose}
                     retryText={UI_MESSAGES.RETRY}
