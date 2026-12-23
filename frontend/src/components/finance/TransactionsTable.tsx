@@ -7,7 +7,7 @@ import {useTableSort} from "../../hooks/useTableSort.ts";
 import {labels} from "../../localization";
 import {ArrowLeftRight, ArrowUpCircle, ArrowDownCircle, RotateCcw} from "lucide-react";
 import type {TableCellRenderProps} from "../KlabisTable/types.ts";
-import {Button} from "../UI";
+import {RowActionButton} from "../UI";
 import {formatDate} from "../../utils/dateUtils.ts";
 import {formatMoney, parseMoney} from "../../utils/money.ts";
 import {parseHalHref, serializeHalHref} from "../../api/hateoas.ts";
@@ -130,27 +130,19 @@ const TransactionsTableContent = ({
         if (!reverseTarget) return null;
 
         return (
-            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={labels.finance.reverse}
-                    className="text-amber-600 dark:text-amber-400"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onReverseRequest({
-                            reverseTarget,
-                            txId: tx.id ?? '',
-                            amount: tx.amount ?? '',
-                            occurredAt: tx.occurredAt as string,
-                            note: tx.note as string | null,
-                            type: tx.type as string,
-                        });
-                    }}
-                >
-                    <RotateCcw className="w-4 h-4" />
-                </Button>
-            </div>
+            <RowActionButton
+                icon={RotateCcw}
+                label={labels.finance.reverse}
+                className="text-amber-600 dark:text-amber-400"
+                onClick={() => onReverseRequest({
+                    reverseTarget,
+                    txId: tx.id ?? '',
+                    amount: tx.amount ?? '',
+                    occurredAt: tx.occurredAt as string,
+                    note: tx.note as string | null,
+                    type: tx.type as string,
+                })}
+            />
         );
     }, [onReverseRequest]);
 
