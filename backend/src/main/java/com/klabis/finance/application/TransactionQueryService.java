@@ -25,18 +25,6 @@ class TransactionQueryService implements TransactionQueryPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Transaction> findTransactions(TransactionQuery query) {
-        return memberAccountRepository.findTransactions(
-                query.memberId(),
-                query.occurredAtFrom(),
-                query.occurredAtTo(),
-                query.type(),
-                query.pageable()
-        );
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Page<TransactionWithReversal> findTransactionsWithReversals(TransactionQuery query) {
         Page<Transaction> page = findTransactions(query);
         List<TransactionId> pageIds = page.getContent().stream().map(Transaction::getId).toList();
@@ -54,17 +42,6 @@ class TransactionQueryService implements TransactionQueryPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Transaction findTransaction(MemberId memberId, TransactionId transactionId) {
-        MemberAccount account = memberAccountRepository.findById(memberId)
-                .orElseThrow(() -> new MemberAccountNotFoundException(memberId));
-        return account.getTransactions().stream()
-                .filter(tx -> tx.getId().equals(transactionId))
-                .findFirst()
-                .orElseThrow(() -> new TransactionNotFoundException(memberId, transactionId));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public TransactionWithReversal findTransactionWithReversal(MemberId memberId, TransactionId transactionId) {
         Transaction tx = findTransaction(memberId, transactionId);
         return memberAccountRepository.findReversalOf(tx.getId())
@@ -77,5 +54,24 @@ class TransactionQueryService implements TransactionQueryPort {
     public Money findBalance(MemberId memberId) {
         return memberAccountRepository.findBalanceById(memberId)
                 .orElseThrow(() -> new MemberAccountNotFoundException(memberId));
+    }
+
+    private Page<Transaction> findTransactions(TransactionQuery query) {
+        return memberAccountRepository.findTransactions(
+                query.memberId(),
+                query.occurredAtFrom(),
+                query.occurredAtTo(),
+                query.type(),
+                query.pageable()
+        );
+    }
+
+    private Transaction findTransaction(MemberId memberId, TransactionId transactionId) {
+        MemberAccount account = memberAccountRepository.findById(memberId)
+                .orElseThrow(() -> new MemberAccountNotFoundException(memberId));
+        return account.getTransactions().stream()
+                .filter(tx -> tx.getId().equals(transactionId))
+                .findFirst()
+                .orElseThrow(() -> new TransactionNotFoundException(memberId, transactionId));
     }
 }

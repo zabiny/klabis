@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.Scenario;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -85,7 +86,7 @@ class CapacityReachedListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withTypes(Set.of(CapacityReachedNotification.TYPE))), stored -> !stored.isEmpty())
+                        NotificationFilter.all().withTypes(Set.of(CapacityReachedNotification.TYPE)), PageRequest.of(0, 100)).getContent(), stored -> !stored.isEmpty())
                 .andVerify(stored -> assertThat(stored).singleElement().satisfies(n -> {
                     assertThat(n).isInstanceOf(CapacityReachedNotification.class);
                     assertThat(n.getRecipient()).isEqualTo(COORDINATOR.toUserId());
@@ -102,7 +103,7 @@ class CapacityReachedListenerModuleTest {
 
         scenario.publish(event)
                 .andWaitForStateChange(() -> notificationRepository.findAll(
-                        NotificationFilter.all().withTypes(Set.of(CapacityReachedNotification.TYPE))), stored -> stored.size() == 2)
+                        NotificationFilter.all().withTypes(Set.of(CapacityReachedNotification.TYPE)), PageRequest.of(0, 100)).getContent(), stored -> stored.size() == 2)
                 .andVerify(stored -> assertThat(stored).extracting(n -> n.getRecipient())
                         .containsExactlyInAnyOrder(COORDINATOR.toUserId(), GUARDIAN));
     }

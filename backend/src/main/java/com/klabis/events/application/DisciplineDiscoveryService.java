@@ -2,6 +2,7 @@ package com.klabis.events.application;
 
 import com.klabis.common.OrisIntegrationComponent;
 import com.klabis.events.application.sync.OrisDisciplineSource;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.ExternalReference;
 import com.klabis.sync.domain.ExternalSystem;
@@ -31,10 +32,13 @@ class DisciplineDiscoveryService implements DisciplineDiscoveryPort {
 
     private final OrisDisciplineSource orisDisciplineSource;
     private final SynchronizationPort synchronizationPort;
+    private final SyncPairingLookup pairingLookup;
 
-    DisciplineDiscoveryService(OrisDisciplineSource orisDisciplineSource, SynchronizationPort synchronizationPort) {
+    DisciplineDiscoveryService(OrisDisciplineSource orisDisciplineSource, SynchronizationPort synchronizationPort,
+                               SyncPairingLookup pairingLookup) {
         this.orisDisciplineSource = orisDisciplineSource;
         this.synchronizationPort = synchronizationPort;
+        this.pairingLookup = pairingLookup;
     }
 
     @Override
@@ -47,7 +51,7 @@ class DisciplineDiscoveryService implements DisciplineDiscoveryPort {
             return;
         }
 
-        Set<String> alreadyPaired = synchronizationPort
+        Set<String> alreadyPaired = pairingLookup
                 .findByExternalReferences(SyncEntityType.DISCIPLINE, ExternalSystem.ORIS, allExternalIds)
                 .stream()
                 .map(reference -> reference.externalReference().externalId())

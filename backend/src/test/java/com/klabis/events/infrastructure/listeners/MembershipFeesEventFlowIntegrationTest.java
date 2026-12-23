@@ -10,7 +10,6 @@ import com.klabis.finance.application.FinanceAccountLinkSupport;
 import com.klabis.members.ActiveMembersByAgeProvider;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
-import com.klabis.members.application.AllMembersPort;
 import com.klabis.membershipfees.MemberFeeSelectionResolvedEvent;
 import com.klabis.membershipfees.MemberMissedFeeSelectionEvent;
 import org.junit.jupiter.api.*;
@@ -53,10 +52,6 @@ class MembershipFeesEventFlowIntegrationTest {
     @MockitoBean
     @SuppressWarnings("unused")
     private FinanceAccountLinkSupport financeAccountLinkSupport;
-
-    @MockitoBean
-    @SuppressWarnings("unused")
-    private AllMembersPort allMembersPort;
 
     @MockitoBean
     @SuppressWarnings("unused")

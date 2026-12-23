@@ -173,7 +173,7 @@ class NotificationRepositoryTest {
         int deleted = repository.deleteOccurredBefore(NOW.minus(90, ChronoUnit.DAYS));
 
         assertThat(deleted).isEqualTo(1);
-        assertThat(repository.findAll(NotificationFilter.all())).extracting(Notification::getId)
+        assertThat(repository.findAll(NotificationFilter.all(), PageRequest.of(0, 20))).extracting(Notification::getId)
                 .containsExactly(recent.getId());
     }
 

@@ -171,7 +171,7 @@ class TrainingGroupControllerTest {
         @DisplayName("should return 403 when the port refuses the viewer")
         @WithKlabisMockUser(memberId = MEMBER_ID)
         void shouldReturn403WhenPortRefuses() throws Exception {
-            when(trainingGroupViewService.listTrainingGroupsForViewer())
+            when(trainingGroupViewService.listTrainingGroups())
                     .thenThrow(new InsufficientAuthorityException("GROUPS:TRAINING or being a trainer of a training group required"));
 
             mockMvc.perform(
@@ -186,7 +186,7 @@ class TrainingGroupControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldReturnCollectionWhenAuthorized() throws Exception {
             TrainingGroup group = buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID);
-            when(trainingGroupViewService.listTrainingGroupsForViewer()).thenReturn(List.of(group));
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(group));
 
             mockMvc.perform(
                             get("/api/training-groups")
@@ -199,7 +199,7 @@ class TrainingGroupControllerTest {
         @DisplayName("should return every group the port lists")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldReturnAllGroupsTheViewPortLists() throws Exception {
-            when(trainingGroupViewService.listTrainingGroupsForViewer()).thenReturn(List.of(
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(
                     buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID),
                     buildTrainingGroup(OTHER_GROUP_UUID, "Seniors", new AgeRange(19, 40), TRAINER_ID)));
 
@@ -214,7 +214,7 @@ class TrainingGroupControllerTest {
                 targetGrants = @TargetGrant(authority = Authority.GROUPS_OWNER, type = TargetType.GROUP,
                         ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
         void shouldReturnTrainedGroupsToTrainerWithoutCreateTemplate() throws Exception {
-            when(trainingGroupViewService.listTrainingGroupsForViewer()).thenReturn(List.of(
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(
                     buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID)));
 
             mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
@@ -228,7 +228,7 @@ class TrainingGroupControllerTest {
         @DisplayName("createTrainingGroup template should expose trainerId property with an options.link pointing at the member options endpoint")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldExposeTrainerIdOptionsLinkOnCreateTemplate() throws Exception {
-            when(trainingGroupViewService.listTrainingGroupsForViewer()).thenReturn(List.of());
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/training-groups")
@@ -245,7 +245,7 @@ class TrainingGroupControllerTest {
         @DisplayName("createTrainingGroup template should offer no choice of delegated permissions")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldNotOfferDelegationOnCreateTemplate() throws Exception {
-            when(trainingGroupViewService.listTrainingGroupsForViewer()).thenReturn(List.of());
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of());
 
             mockMvc.perform(
                             get("/api/training-groups")

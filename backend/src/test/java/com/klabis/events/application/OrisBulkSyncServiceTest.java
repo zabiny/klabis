@@ -5,6 +5,7 @@ import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.sync.SyncRecordId;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.ExternalReference;
 import com.klabis.sync.domain.ExternalSystem;
@@ -38,11 +39,14 @@ class OrisBulkSyncServiceTest {
     @Mock
     private SynchronizationPort synchronizationPort;
 
+    @Mock
+    private SyncPairingLookup pairingLookup;
+
     private OrisBulkSyncService service;
 
     @BeforeEach
     void setUp() {
-        service = new OrisBulkSyncService(eventRepository, synchronizationPort);
+        service = new OrisBulkSyncService(eventRepository, synchronizationPort, pairingLookup);
     }
 
     private static SyncRecord recordFor(EventId eventId, SyncStatus status) {
@@ -73,7 +77,7 @@ class OrisBulkSyncServiceTest {
             SyncRecord record2 = recordFor(event2.getId(), SyncStatus.NEW);
             SyncRecord record3 = recordFor(event3.getId(), SyncStatus.NEW);
 
-            when(synchronizationPort.findActiveByEntityType(SyncEntityType.EVENT))
+            when(pairingLookup.findActiveByEntityType(SyncEntityType.EVENT))
                     .thenReturn(List.of(record1, record2, record3));
             when(eventRepository.findById(event1.getId())).thenReturn(Optional.of(event1));
             when(eventRepository.findById(event2.getId())).thenReturn(Optional.of(event2));
@@ -103,7 +107,7 @@ class OrisBulkSyncServiceTest {
             SyncRecord record2 = recordFor(event2.getId(), SyncStatus.NEW);
             SyncRecord record3 = recordFor(event3.getId(), SyncStatus.NEW);
 
-            when(synchronizationPort.findActiveByEntityType(SyncEntityType.EVENT))
+            when(pairingLookup.findActiveByEntityType(SyncEntityType.EVENT))
                     .thenReturn(List.of(record1, record2, record3));
             when(eventRepository.findById(event1.getId())).thenReturn(Optional.of(event1));
             when(eventRepository.findById(event2.getId())).thenReturn(Optional.of(event2));
@@ -131,7 +135,7 @@ class OrisBulkSyncServiceTest {
         @Test
         @DisplayName("should process no records and return totalProcessed=0 when no active records")
         void shouldReturnZeroCountsWhenNoActiveRecords() {
-            when(synchronizationPort.findActiveByEntityType(SyncEntityType.EVENT))
+            when(pairingLookup.findActiveByEntityType(SyncEntityType.EVENT))
                     .thenReturn(List.of());
 
             BulkSyncResult result = service.syncAllUpcoming();
@@ -151,7 +155,7 @@ class OrisBulkSyncServiceTest {
             Event event1 = EventTestDataBuilder.anEvent().withName("Race A").build();
             SyncRecord conflicted = recordFor(event1.getId(), SyncStatus.CONFLICT);
 
-            when(synchronizationPort.findActiveByEntityType(SyncEntityType.EVENT))
+            when(pairingLookup.findActiveByEntityType(SyncEntityType.EVENT))
                     .thenReturn(List.of(conflicted));
             when(eventRepository.findById(event1.getId())).thenReturn(Optional.of(event1));
 
@@ -174,7 +178,7 @@ class OrisBulkSyncServiceTest {
             Event event1 = EventTestDataBuilder.anEvent().withName("Race A").build();
             SyncRecord failed = recordFor(event1.getId(), SyncStatus.FAILED);
 
-            when(synchronizationPort.findActiveByEntityType(SyncEntityType.EVENT))
+            when(pairingLookup.findActiveByEntityType(SyncEntityType.EVENT))
                     .thenReturn(List.of(failed));
             when(eventRepository.findById(event1.getId())).thenReturn(Optional.of(event1));
 

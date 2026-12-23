@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @PrimaryPort
 public interface Members {
@@ -19,6 +20,15 @@ public interface Members {
     Map<MemberId, MemberDto> findByIds(Collection<MemberId> memberIds);
 
     Map<MemberId, MemberDto> findAllActive();
+
+    /**
+     * Returns the IDs of all members, including suspended ones.
+     * <p>
+     * Suspended members are intentionally included: a reactivated member without a fee level choice
+     * would otherwise be able to register for events without penalty. Including them in sanction
+     * detection ensures the admin must perform an emergency assignment after reactivation.
+     */
+    Set<MemberId> findAllIds();
 
     /**
      * Members who belonged to the club at some point of the range: registered on or before its end and either

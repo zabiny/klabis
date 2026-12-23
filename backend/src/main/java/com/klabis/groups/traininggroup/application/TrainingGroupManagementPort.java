@@ -6,14 +6,11 @@ import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.MemberId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 @PrimaryPort
 public interface TrainingGroupManagementPort {
-
-    List<TrainingGroup> listTrainingGroups();
 
     TrainingGroup getTrainingGroup(TrainingGroupId id);
 

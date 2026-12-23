@@ -3,7 +3,6 @@ package com.klabis.sync.application;
 import com.klabis.common.users.UserId;
 import com.klabis.common.users.UserService;
 import com.klabis.common.users.domain.User;
-import com.klabis.sync.SyncRecordId;
 import com.klabis.sync.domain.SyncAttemptRepository;
 import com.klabis.sync.domain.SyncAttempts;
 import com.klabis.sync.domain.SyncStatus;
@@ -33,12 +32,6 @@ class SyncHistoryService implements SyncHistoryQuery {
     @Override
     public Page<AttemptView> listAttempts(AttemptFilter filter, Pageable pageable) {
         return reader.findAttempts(filter, pageable).map(this::withPerformedBy);
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Page<AttemptView> listAttemptsOf(SyncRecordId recordId, boolean includeUnchanged, Pageable pageable) {
-        return reader.findAttemptsOf(recordId, includeUnchanged, pageable).map(this::withPerformedBy);
     }
 
     @Transactional(readOnly = true)

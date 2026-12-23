@@ -1,6 +1,7 @@
 package com.klabis.events.application;
 
 import com.klabis.events.application.sync.OrisDisciplineSource;
+import com.klabis.sync.application.SyncPairingLookup;
 import com.klabis.sync.application.SynchronizationPort;
 import com.klabis.sync.domain.ExternalReference;
 import com.klabis.sync.domain.ExternalSystem;
@@ -33,18 +34,21 @@ class DisciplineDiscoveryServiceTest {
     @Mock
     private SynchronizationPort synchronizationPort;
 
+    @Mock
+    private SyncPairingLookup pairingLookup;
+
     private DisciplineDiscoveryService service;
 
     @BeforeEach
     void setUp() {
-        service = new DisciplineDiscoveryService(orisDisciplineSource, synchronizationPort);
+        service = new DisciplineDiscoveryService(orisDisciplineSource, synchronizationPort, pairingLookup);
     }
 
     @Test
     @DisplayName("enrols only ORIS disciplines not already paired, leaving already-discovered ones untouched")
     void enrolsOnlyUndiscoveredDisciplines() {
         when(orisDisciplineSource.listDisciplineIds()).thenReturn(List.of("1", "2", "3"));
-        when(synchronizationPort.findByExternalReferences(
+        when(pairingLookup.findByExternalReferences(
                 eq(SyncEntityType.DISCIPLINE), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of(new SyncedEntityReference(
                         new SyncTarget(SyncEntityType.DISCIPLINE, "existing-discipline-id"),
@@ -65,7 +69,7 @@ class DisciplineDiscoveryServiceTest {
     @DisplayName("enrols nothing when every ORIS discipline is already paired")
     void enrolsNothingWhenAllDisciplinesAlreadyPaired() {
         when(orisDisciplineSource.listDisciplineIds()).thenReturn(List.of("1"));
-        when(synchronizationPort.findByExternalReferences(
+        when(pairingLookup.findByExternalReferences(
                 eq(SyncEntityType.DISCIPLINE), eq(ExternalSystem.ORIS), any()))
                 .thenReturn(List.of(new SyncedEntityReference(
                         new SyncTarget(SyncEntityType.DISCIPLINE, "existing-discipline-id"),
@@ -83,7 +87,7 @@ class DisciplineDiscoveryServiceTest {
 
         service.discoverNewDisciplines();
 
-        verify(synchronizationPort, never()).findByExternalReferences(any(), any(), any());
+        verify(pairingLookup, never()).findByExternalReferences(any(), any(), any());
         verify(synchronizationPort, never()).pullAndEnroll(any(), any(), any());
     }
 }

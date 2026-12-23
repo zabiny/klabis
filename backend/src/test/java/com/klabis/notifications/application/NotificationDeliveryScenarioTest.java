@@ -24,6 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.Scenario;
 import com.klabis.events.application.EventDataProvider;
@@ -103,7 +104,7 @@ class NotificationDeliveryScenarioTest {
     }
 
     private List<?> storedNotifications() {
-        return notificationRepository.findAll(NotificationFilter.all().withRecipient(USER));
+        return notificationRepository.findAll(NotificationFilter.all().withRecipient(USER), PageRequest.of(0, 100)).getContent();
     }
 
     private int incompletePublications() {

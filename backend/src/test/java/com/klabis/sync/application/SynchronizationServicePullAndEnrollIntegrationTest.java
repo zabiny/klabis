@@ -34,6 +34,9 @@ class SynchronizationServicePullAndEnrollIntegrationTest {
     private SynchronizationPort synchronizationPort;
 
     @Autowired
+    private SyncPairingLookup pairingLookup;
+
+    @Autowired
     private SynchronizationService synchronizationService;
 
     @Autowired
@@ -91,7 +94,7 @@ class SynchronizationServicePullAndEnrollIntegrationTest {
         assertThatThrownBy(() -> synchronizationPort.pullAndEnroll(SyncEntityType.EVENT, externalRef, "test-user"))
                 .isInstanceOf(UnsupportedOperationException.class);
 
-        assertThat(synchronizationPort.findActiveByEntityType(SyncEntityType.EVENT))
+        assertThat(pairingLookup.findActiveByEntityType(SyncEntityType.EVENT))
                 .noneMatch(record -> record.getExternalReference().equals(externalRef));
         assertThat(adapter.createLocalCallCount()).isZero();
     }
@@ -105,7 +108,7 @@ class SynchronizationServicePullAndEnrollIntegrationTest {
         assertThatThrownBy(() -> synchronizationPort.pullAndEnroll(SyncEntityType.EVENT, externalRef, "test-user"))
                 .isInstanceOf(RuntimeException.class);
 
-        assertThat(synchronizationPort.findActiveByEntityType(SyncEntityType.EVENT))
+        assertThat(pairingLookup.findActiveByEntityType(SyncEntityType.EVENT))
                 .noneMatch(record -> record.getExternalReference().equals(externalRef));
         assertThat(adapter.createLocalCallCount()).isZero();
     }
