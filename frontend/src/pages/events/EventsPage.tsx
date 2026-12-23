@@ -276,11 +276,14 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
 
         {actionDialog.dialog}
 
-        <EventRegistrationDialog
-            registration={registrationTarget}
-            onClose={() => setRegistrationTarget(null)}
-            onChanged={refetch}
-        />
+        {registrationTarget && (
+            <EventRegistrationDialog
+                key={registrationTarget.href}
+                registration={registrationTarget}
+                onClose={() => setRegistrationTarget(null)}
+                onChanged={refetch}
+            />
+        )}
     </div>;
 }
 

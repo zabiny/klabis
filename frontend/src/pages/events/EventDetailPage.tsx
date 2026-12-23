@@ -188,10 +188,10 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
     const initialEditing = !!(location.state as { editing?: boolean })?.editing;
-    const [registrationDialogTarget, setRegistrationDialogTarget] = useState<HalLink | null>(null);
+    const [registrationDialog, setRegistrationDialog] = useState<{link: HalLink; confirmUnregister?: boolean} | null>(null);
     const [transactionDialogAccount, setTransactionDialogAccount] = useState<HalLink | null>(null);
-    const [unregisterDialogTarget, setUnregisterDialogTarget] = useState<HalLink | null>(null);
-    const [newRegistrationTarget, setNewRegistrationTarget] = useState<HalLink | null>(null);
+
+    const openRegistrationDialog = (link: HalLink | null) => setRegistrationDialog(link && {link});
 
     const event = resourceData;
     const statusVariant = event.status ? (STATUS_VARIANT[event.status] ?? 'default') : 'default';
@@ -312,7 +312,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         {newRegistrationLink && (
                             <Button
                                 variant={getActionVariant('registerForEvent')}
-                                onClick={() => setNewRegistrationTarget(newRegistrationLink)}
+                                onClick={() => openRegistrationDialog(newRegistrationLink)}
                                 startIcon={<UserPlus className="w-4 h-4"/>}
                             >
                                 {labels.templates.registerForEvent}
@@ -438,8 +438,8 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         <OwnRegistrationColumn
                             ownRegistrationLink={ownRegistrationLink}
                             transportMode={event.transportMode}
-                            onEdit={setRegistrationDialogTarget}
-                            onUnregister={setUnregisterDialogTarget}
+                            onEdit={openRegistrationDialog}
+                            onUnregister={(link) => setRegistrationDialog({link, confirmUnregister: true})}
                         />
                     )}
                 </div>
@@ -470,7 +470,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                         <HalSubresourceProvider subresourceLinkName="registrations">
                             <RegistrationsTable
                                 event={event}
-                                onOpenRegistrationDialog={setRegistrationDialogTarget}
+                                onOpenRegistrationDialog={openRegistrationDialog}
                                 onOpenTransactionDialog={setTransactionDialogAccount}
                             />
                         </HalSubresourceProvider>
@@ -498,8 +498,6 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
         );
     };
 
-    const handleRegistrationDialogClose = () => setRegistrationDialogTarget(null);
-
     const financeTransactionDialogJsx = transactionDialogAccount && (
         <FinanceTransactionDialog
             key={transactionDialogAccount.href}
@@ -509,27 +507,12 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
         />
     );
 
-    const registrationEditDialogJsx = (
+    const registrationDialogJsx = registrationDialog && (
         <EventRegistrationDialog
-            registration={registrationDialogTarget}
-            onClose={handleRegistrationDialogClose}
-            onChanged={refetch}
-        />
-    );
-
-    const unregisterDialogJsx = (
-        <EventRegistrationDialog
-            registration={unregisterDialogTarget}
-            startWithUnregisterConfirmation
-            onClose={() => setUnregisterDialogTarget(null)}
-            onChanged={refetch}
-        />
-    );
-
-    const newRegistrationDialogJsx = (
-        <EventRegistrationDialog
-            registration={newRegistrationTarget}
-            onClose={() => setNewRegistrationTarget(null)}
+            key={registrationDialog.link.href}
+            registration={registrationDialog.link}
+            startWithUnregisterConfirmation={registrationDialog.confirmUnregister}
+            onClose={() => setRegistrationDialog(null)}
             onChanged={refetch}
         />
     );
@@ -551,9 +534,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     customLayout={renderEditForm}
                     fieldsFactory={eventFormFieldsFactory}
                 />
-                {registrationEditDialogJsx}
-                {unregisterDialogJsx}
-                {newRegistrationDialogJsx}
+                {registrationDialogJsx}
                 {financeTransactionDialogJsx}
             </>
         );
@@ -562,9 +543,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     return (
         <>
             {renderContent()}
-            {registrationEditDialogJsx}
-            {unregisterDialogJsx}
-            {newRegistrationDialogJsx}
+            {registrationDialogJsx}
             {financeTransactionDialogJsx}
         </>
     );

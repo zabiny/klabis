@@ -12,6 +12,7 @@ import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {type Mock, vi} from 'vitest';
 import type {HalFormsTemplate} from '../../api/types';
 import {labels} from '../../localization';
+import {ToastContext} from '../../contexts/toastContext';
 
 vi.mock('../../api/authorizedFetch', () => ({
     authorizedFetch: vi.fn(),
@@ -479,6 +480,38 @@ describe('EventRegistrationDialog', () => {
             transportChoice: 'WANTS_TRANSPORT',
             accommodationChoice: 'WANTS_ACCOMMODATION',
         });
+    });
+
+    it('announces the saved registration when the dialog is closed while the request runs', async () => {
+        const user = userEvent.setup();
+        const addToast = vi.fn();
+        const onClose = vi.fn();
+        const onChanged = vi.fn();
+        let finishRequest: (response: Response) => void = () => undefined;
+        mockRoutes((url, options) => {
+            if (options?.method) return new Promise<Response>(resolve => finishRequest = resolve);
+            return url === EDIT_URL ? jsonOk(editInitialData()) : jsonOk(eventData());
+        });
+        const view = render(
+            <QueryClientProvider client={queryClient}>
+                <ToastContext.Provider value={{toasts: [], addToast, removeToast: vi.fn()}}>
+                    <MemoryRouter>
+                        <HalRouteProvider>
+                            <EventRegistrationDialog registration={{href: EDIT_URL}} onClose={onClose} onChanged={onChanged}/>
+                        </HalRouteProvider>
+                    </MemoryRouter>
+                </ToastContext.Provider>
+            </QueryClientProvider>,
+        );
+
+        await screen.findByLabelText(/SI čip/);
+        await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
+        view.unmount();
+        finishRequest(createMockResponse({}, 200));
+
+        await waitFor(() => expect(onChanged).toHaveBeenCalled());
+        expect(addToast).toHaveBeenCalledWith(expect.any(String), 'success');
+        expect(onClose).not.toHaveBeenCalled();
     });
 
     describe('unregistering from edit mode', () => {
@@ -1488,16 +1521,6 @@ describe('EventRegistrationDialog', () => {
         await user.click(screen.getByRole('button', {name: labels.buttons.cancel}));
 
         expect(onClose).toHaveBeenCalled();
-    });
-
-    it('does not render anything and does not fetch when registration link is null', () => {
-        renderDialog({registration: null});
-
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        const fetchedUrls = vi.mocked(authorizedFetch as Mock).mock.calls.map(([url]) => url);
-        expect(fetchedUrls).not.toContain(PREFILL_URL);
-        expect(fetchedUrls).not.toContain(EDIT_URL);
-        expect(fetchedUrls).not.toContain(EVENT_URL);
     });
 
     describe('transport choice in modes with cars', () => {

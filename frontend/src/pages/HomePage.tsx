@@ -137,11 +137,14 @@ const UserDashboard = ({profileHref, menuItems}: {
 
             <UpcomingDeadlinesWidget upcomingDeadlinesHref={upcomingDeadlinesHref}/>
 
-            <EventRegistrationDialog
-                registration={registrationTarget}
-                onClose={() => setRegistrationTarget(null)}
-                onChanged={refetchRegistrations}
-            />
+            {registrationTarget && (
+                <EventRegistrationDialog
+                    key={registrationTarget.href}
+                    registration={registrationTarget}
+                    onClose={() => setRegistrationTarget(null)}
+                    onChanged={refetchRegistrations}
+                />
+            )}
         </div>
     )
 }
