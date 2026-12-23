@@ -201,7 +201,7 @@ const ImportSelectionDialog = ({flow, onClose}: {flow: ImportFlow; onClose: () =
                                     key={event.id}
                                     data-event-id={event.id}
                                     className={`flex items-start gap-3 py-2 px-1 rounded cursor-pointer transition-colors
-                                        ${isSelected ? 'bg-primary/10 border border-primary' : 'hover:bg-surface-raised'}`}
+                                        ${isSelected ? 'bg-primary-subtle border border-primary' : 'hover:bg-surface-raised'}`}
                                     onClick={() => !isCheckboxDisabled && flow.toggleId(event.id)}
                                 >
                                     <input

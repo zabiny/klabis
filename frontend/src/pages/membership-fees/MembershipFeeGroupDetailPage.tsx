@@ -19,12 +19,12 @@ import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
 type MembershipFeeGroupDetail = GetFeeGroupResource;
 type MembershipFeeGroupMember = components['schemas']['MemberInGroupResponse'];
 
-// `!` is needed where the class competes with one of the Badge variant.
+// `!` is needed where the class competes with one of the Badge size or variant.
 const MemberSourceBadge = ({source}: {source: 'MEMBER_CHOICE' | 'ADMIN_ASSIGNMENT'}): ReactElement => (
     <Badge
         size="sm"
         variant={source === 'MEMBER_CHOICE' ? 'success' : 'primary'}
-        className={source === 'MEMBER_CHOICE' ? '!py-0.5 !bg-success-bg' : '!py-0.5 !bg-primary-subtle !text-primary'}
+        className="!py-0.5"
     >
         {getEnumLabel('feeMemberSource', source)}
     </Badge>
@@ -34,7 +34,7 @@ const StatusBadge = ({status}: {status: 'EDITABLE' | 'FROZEN'}): ReactElement =>
     <Badge
         size="sm"
         variant={status === 'EDITABLE' ? 'success' : 'default'}
-        className={status === 'EDITABLE' ? '!py-0.5 !bg-success-bg' : '!py-0.5 !border-0 !bg-secondary-subtle !text-text-secondary'}
+        className={status === 'EDITABLE' ? '!py-0.5' : '!py-0.5 !border-0 !bg-secondary-subtle !text-text-secondary'}
     >
         {getEnumLabel('feeGroupStatus', status)}
     </Badge>

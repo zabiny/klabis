@@ -39,7 +39,7 @@ export const EventDetailEditForm = ({event, template, fieldNames, postprocessPay
                     </p>
                 </div>
                 {orisImported && (
-                    <Badge variant="info" size="sm" className="self-start !rounded-full border border-info !bg-info-bg">
+                    <Badge variant="info" size="sm" className="self-start !rounded-full border border-info">
                         {labels.eventForm.orisBadge}
                     </Badge>
                 )}

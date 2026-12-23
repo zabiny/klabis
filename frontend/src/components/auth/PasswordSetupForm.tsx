@@ -80,7 +80,7 @@ export const PasswordSetupForm = ({
         return (
             <Card className="p-8 text-center">
                 <div className="mb-4 flex justify-center">
-                    <div className="w-16 h-16 bg-success/20 rounded-full flex items-center justify-center">
+                    <div className="w-16 h-16 bg-success-bg rounded-full flex items-center justify-center">
                         <svg
                             className="w-8 h-8 text-success"
                             fill="none"

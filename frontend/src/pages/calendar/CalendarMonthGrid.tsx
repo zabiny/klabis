@@ -85,7 +85,7 @@ export const CalendarMonthGrid = ({year, month, todayDay, items, onItemClick}: C
                                         <div
                                             key={itemIndex}
                                             onClick={() => onItemClick(item)}
-                                            className="text-xs bg-accent/15 text-accent p-1 rounded cursor-pointer hover:bg-accent/25 transition-colors"
+                                            className="text-xs bg-accent-subtle text-accent p-1 rounded cursor-pointer hover:bg-accent/25 transition-colors"
                                         >
                                             <div
                                                 className="truncate"

@@ -108,10 +108,10 @@ const STATUS_TABLE: Array<{
 ];
 
 const variantClass: Record<'info' | 'success' | 'warning' | 'error' | 'default', string> = {
-    info: 'bg-info/20',
-    success: 'bg-success/20',
-    warning: 'bg-warning/20',
-    error: 'bg-error/20',
+    info: 'bg-info-bg',
+    success: 'bg-success-bg',
+    warning: 'bg-warning-bg',
+    error: 'bg-error-bg',
     default: 'bg-surface-raised',
 };
 

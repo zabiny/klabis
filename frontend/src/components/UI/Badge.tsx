@@ -10,11 +10,11 @@ interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
 
 const variantClasses = {
     default: 'bg-surface-raised text-text-primary border border-border',
-    primary: 'bg-primary/20 text-primary-light',
-    success: 'bg-success/20 text-success',
-    warning: 'bg-warning/20 text-warning',
-    error: 'bg-error/20 text-error',
-    info: 'bg-info/20 text-info',
+    primary: 'bg-primary-subtle text-primary',
+    success: 'bg-success-bg text-success',
+    warning: 'bg-warning-bg text-warning',
+    error: 'bg-error-bg text-error',
+    info: 'bg-info-bg text-info',
     orange: 'bg-orange-50 text-orange-700',
     blue: 'bg-blue-50 text-blue-700',
 }
