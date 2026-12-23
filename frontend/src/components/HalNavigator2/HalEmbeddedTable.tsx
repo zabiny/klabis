@@ -63,7 +63,7 @@ export function HalEmbeddedTable<T extends object = Record<string, unknown>>({
                                                                               onRowClick,
                                                                               defaultOrderBy,
                                                                               defaultOrderDirection = 'asc',
-                                                                              emptyMessage = 'Žádná data',
+                                                                              emptyMessage = labels.tables.empty,
                                                                               hideEmptyColumns,
                                                                               tableId,
                                                                               extraParams,
@@ -78,7 +78,7 @@ export function HalEmbeddedTable<T extends object = Record<string, unknown>>({
         return (
             <div className={containerStyles.loadingContainer}>
                 <Spinner/>
-                <span>Načítání dat tabulky...</span>
+                <span>{labels.tables.loading}</span>
             </div>
         )
     }

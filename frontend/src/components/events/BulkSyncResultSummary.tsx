@@ -23,14 +23,18 @@ const EventList = ({heading, events}: {heading: string; events: EventSyncEntry[]
     );
 };
 
-export const BulkSyncResultSummary = ({result}: {result: components['schemas']['BulkSyncResult']}): ReactElement => (
-    <div className="flex flex-col gap-4">
-        <p className="text-text-primary">
-            {`${labels.bulkSync.successCount(result.successCount ?? 0)}, ${labels.bulkSync.failureCount(result.failureCount ?? 0)}`}
-        </p>
-        <EventList heading={labels.bulkSync.failuresHeading}
-                   events={result.results?.filter(({status}) => status === 'FAILED') ?? []}/>
-        <EventList heading={labels.bulkSync.awaitingDecisionHeading} events={result.awaitingDecision ?? []}/>
-        <EventList heading={labels.bulkSync.stoppedByFailureHeading} events={result.stoppedByFailure ?? []}/>
-    </div>
-);
+export const BulkSyncResultSummary = ({result}: {result: components['schemas']['BulkSyncResult'] | null}): ReactElement => {
+    if (!result) return <p className="text-text-primary">{labels.bulkSync.noResult}</p>;
+
+    return (
+        <div className="flex flex-col gap-4">
+            <p className="text-text-primary">
+                {`${labels.bulkSync.successCount(result.successCount ?? 0)}, ${labels.bulkSync.failureCount(result.failureCount ?? 0)}`}
+            </p>
+            <EventList heading={labels.bulkSync.failuresHeading}
+                       events={result.results?.filter(({status}) => status === 'FAILED') ?? []}/>
+            <EventList heading={labels.bulkSync.awaitingDecisionHeading} events={result.awaitingDecision ?? []}/>
+            <EventList heading={labels.bulkSync.stoppedByFailureHeading} events={result.stoppedByFailure ?? []}/>
+        </div>
+    );
+};

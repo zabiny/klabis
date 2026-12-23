@@ -54,7 +54,7 @@ export function HalFormPanel({
 
     const template = templateOverride ?? collectionData?._templates?.[templateName] ?? null;
     if (!template) {
-        return <Alert severity="error">{templateMissingMessage ?? `Template "${templateName}" není dostupný.`}</Alert>;
+        return <Alert severity="error">{templateMissingMessage ?? labels.errors.formUnavailable}</Alert>;
     }
 
     const fieldNameSet = new Set(template.properties.map(p => p.name));

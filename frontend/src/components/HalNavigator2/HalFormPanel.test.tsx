@@ -140,7 +140,8 @@ describe('HalFormPanel', () => {
                 </Wrapper>
             );
 
-            expect(screen.getByText('Template "createEvent" není dostupný.')).toBeInTheDocument();
+            expect(screen.getByText('Formulář není dostupný.')).toBeInTheDocument();
+            expect(screen.queryByText(/createEvent/)).not.toBeInTheDocument();
         });
 
         it('should display custom templateMissingMessage when template is absent', () => {
@@ -186,7 +187,8 @@ describe('HalFormPanel', () => {
                 </Wrapper>
             );
 
-            expect(screen.getByText('Template "createEvent" není dostupný.')).toBeInTheDocument();
+            expect(screen.getByText('Formulář není dostupný.')).toBeInTheDocument();
+            expect(screen.queryByText(/createEvent/)).not.toBeInTheDocument();
         });
     });
 

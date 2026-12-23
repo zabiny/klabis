@@ -270,7 +270,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                 sync={bulkSync}
                 onClose={() => setIsBulkSyncDialogOpen(false)}
             >
-                {(result) => <BulkSyncResultSummary result={result as components['schemas']['BulkSyncResult']}/>}
+                {(result) => <BulkSyncResultSummary result={result as components['schemas']['BulkSyncResult'] | null}/>}
             </OrisSyncDialog>
         )}
 

@@ -750,6 +750,7 @@ export const labels = {
         failuresHeading: 'Chyby:',
         awaitingDecisionHeading: 'Čekají na rozhodnutí správce:',
         stoppedByFailureHeading: 'Zastaveno po opakovaných chybách, vyžaduje ruční zásah:',
+        noResult: 'Synchronizace byla dokončena, ale server nevrátil její výsledek.',
     },
 
     syncOverview: {
@@ -1095,6 +1096,7 @@ export const labels = {
         failedLoadMenu: 'Nepodařilo se načíst menu',
         formValidationErrors: 'Chyby validace formuláře',
         formDataLoadError: 'Nepodařilo se načíst data formuláře',
+        formUnavailable: 'Formulář není dostupný.',
         rateLimitedRetryAfter: 'Požadavek byl omezen. Zkuste to znovu za {seconds} sekund.',
         rateLimitedRetryLater: 'Požadavek byl omezen. Zkuste to prosím později.',
         requestFailed: 'Požadavek selhal.',
@@ -1232,6 +1234,7 @@ export const labels = {
         state: 'Stav',
         empty: 'Žádná data',
         caption: 'Tabulka dat',
+        loading: 'Načítání dat tabulky...',
         resetSort: 'Resetovat řazení',
         siCard: 'SI čip',
         note: 'Poznámka',
