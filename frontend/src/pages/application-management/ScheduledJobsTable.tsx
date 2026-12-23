@@ -53,7 +53,7 @@ const PreviousRun = ({run}: {run: Job['lastRun']}): ReactElement => {
             <Badge variant={run.result === 'SUCCESS' ? 'success' : 'error'} size="sm">{texts.results[run.result]}</Badge>
             <span className="whitespace-nowrap">{formatDateTimeSeconds(run.startedAt)}</span>
             <span className="text-xs text-text-secondary">{texts.duration(formatElapsed(run.duration))}</span>
-            {run.errorMessage && <span className="text-xs text-error break-words max-w-xs">{run.errorMessage}</span>}
+            {run.errorMessage && <span className="text-xs text-error [overflow-wrap:anywhere] max-w-xs">{run.errorMessage}</span>}
         </span>
     );
 };
