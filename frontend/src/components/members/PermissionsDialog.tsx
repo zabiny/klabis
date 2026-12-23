@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Alert, Button, Modal, Spinner, Toggle} from '../UI';
-import {getPermissionInfo, labels} from '../../localization';
+import {describeError, getPermissionInfo, labels} from '../../localization';
 import {resolvePermissionErrorMessage} from '../../hooks/usePermissionsEditor';
 
 export interface PermissionsDialogProps {
@@ -11,6 +11,7 @@ export interface PermissionsDialogProps {
     assignableAuthorities: string[];
     isLoading: boolean;
     isSaving: boolean;
+    loadError: Error | null | undefined;
     error: Error | null | undefined;
     onSave: (selectedAuthorities: string[]) => void;
 }
@@ -51,7 +52,7 @@ const PermissionIcon = ({color}: { color: string }) => (
 );
 
 /** Mounted only while open, so every opening starts from the permissions of the member. */
-export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber, permissions, assignableAuthorities, isLoading, isSaving, error, onSave}: PermissionsDialogProps) => {
+export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber, permissions, assignableAuthorities, isLoading, isSaving, loadError, error, onSave}: PermissionsDialogProps) => {
     // Untouched toggles follow the loaded permissions, which may still arrive or be refreshed.
     const [editedAuthorities, setEditedAuthorities] = useState<Set<string>>();
     const selectedAuthorities = editedAuthorities ?? new Set(permissions);
@@ -69,7 +70,7 @@ export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber
     };
 
     const handleSave = () => {
-        if (isSaving) return;
+        if (permissions === undefined || isSaving) return;
         onSave(Array.from(selectedAuthorities));
     };
 
@@ -94,7 +95,7 @@ export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber
                     <Button
                         variant="primary"
                         onClick={handleSave}
-                        disabled={isLoading}
+                        disabled={permissions === undefined}
                         loading={isSaving}
                     >
                         {labels.buttons.savePermissions}
@@ -112,6 +113,11 @@ export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber
                 </div>
             ) : (
                 <div>
+                    {loadError && permissions === undefined && (
+                        <Alert severity="error" className="mb-4">
+                            {describeError(loadError)}
+                        </Alert>
+                    )}
                     {error && (
                         <Alert severity="error" className="mb-4">
                             {resolvePermissionErrorMessage(error)}

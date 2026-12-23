@@ -1,4 +1,4 @@
-import {type ReactElement, useEffect, useRef, useState} from 'react';
+import {type ReactElement, useState} from 'react';
 import {Button, Modal} from '../../components/UI';
 import {describeError, labels, savedMessage} from '../../localization';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
@@ -33,16 +33,11 @@ export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalP
 
     const {addToast} = useToast();
 
-    const {mutateAsync: submitReverse, isPending} = useAuthorizedMutation({method: 'POST'});
-
-    // A modal closed while the request runs must not call onClose later, that could close the next one.
-    const isMounted = useRef(true);
-    useEffect(() => {
-        isMounted.current = true;
-        return () => {
-            isMounted.current = false;
-        };
-    }, []);
+    const {mutate: submitReverse, isPending} = useAuthorizedMutation({
+        method: 'POST',
+        // Not a mutate() callback: those are dropped once the modal is closed, and the success must still be announced.
+        onResponse: () => addToast(savedMessage({title: labels.finance.reversal}), 'success'),
+    });
 
     const handleConfirm = () => {
         setSubmitError(null);
@@ -52,14 +47,10 @@ export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalP
         if (note.trim()) data.note = note.trim();
         if (occurredAt) data.occurredAt = occurredAt;
 
-        // Not mutate(): its callbacks are dropped once the modal is closed, and the success must still be announced.
-        submitReverse({url, data}).then(
-            () => {
-                addToast(savedMessage({title: labels.finance.reversal}), 'success');
-                if (isMounted.current) onClose();
-            },
-            (error: unknown) => setSubmitError(describeError(error)),
-        );
+        submitReverse({url, data}, {
+            onSuccess: onClose,
+            onError: (error) => setSubmitError(describeError(error)),
+        });
     };
 
     const txTypeLabel = transaction.type === 'DEPOSIT' ? labels.finance.typeDeposit : labels.finance.typeOther;

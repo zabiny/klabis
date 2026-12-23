@@ -52,7 +52,7 @@ Vše frameworkové v `frontend/src/`:
 - `src/components/HalNavigator2/` — všechny HAL+FORMS komponenty
 - `src/components/KlabisTable/` — tabulková komponenta
 - `src/components/UI/` — generic UI knihovna (Button, Modal, Alert, Spinner, Toast)
-- `src/localization/` — labels.ts, getFieldLabel, getTemplateLabel, getNavLabel, getEnumLabel
+- `src/localization/` — labels.ts, getFieldLabel, getTemplateLabel, getEnumLabel
 - `src/utils/` — sdílené utility (halFormsUtils)
 
 ### Cross-cutting konvence

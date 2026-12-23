@@ -21,6 +21,7 @@ const renderDialog = (props?: Partial<PermissionsDialogProps>) => {
         ],
         isLoading: false,
         isSaving: false,
+        loadError: null,
         error: null,
         onSave: vi.fn(),
     };

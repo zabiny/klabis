@@ -4,9 +4,9 @@ import {FinanceTransactionDialog} from "../../components/finance/FinanceTransact
 import {TableCell} from "../../components/KlabisTable";
 import {HalEmbeddedTable} from "../../components/HalNavigator2/HalEmbeddedTable.tsx";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
-import {PermissionsDialog} from "../../components/members/PermissionsDialog.tsx";
+import {MemberPermissionsDialog} from "../../components/members/MemberPermissionsDialog.tsx";
 import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialog.tsx";
-import {halResource, type HalLinkAction} from "../../api/halResource";
+import {halResource} from "../../api/halResource";
 import {Badge, Button, RowActionButton} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
 import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
@@ -27,7 +27,6 @@ import {useUrlFilters} from "../../hooks/useUrlFilters.ts";
 import {toQuery} from "./membersQuery.ts";
 import {useTakeOverRegistration} from "./useTakeOverRegistration.ts";
 import {renderRegistrationForm} from "./RegistrationForm.tsx";
-import {usePermissionsEditor} from "../../hooks/usePermissionsEditor.ts";
 import {HalPageGate} from "../HalPageGate.tsx";
 
 type MemberSummaryData = ListMembersItemResource;
@@ -72,16 +71,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const filterValue = values as MembersFilterValue;
     const extraParams = useMemo(() => toQuery(filterValue), [filterValue]);
 
-    const permissionsEditor = usePermissionsEditor(
-        permissionsDialog?.permissionsUrl,
-        {enabled: !!permissionsDialog, onSaved: () => setPermissionsDialog(null)},
-    );
-
-    const openPermissionsDialog = (member: MemberSummaryData, permissionsAction: HalLinkAction) => {
-        permissionsEditor.resetError();
-        setPermissionsDialog({member, permissionsUrl: permissionsAction.href});
-    };
-
     useTakeOverRegistration(resourceData);
 
     const renderActionsCell = ({item: member}: TableCellRenderProps<MemberSummaryData>) => {
@@ -115,7 +104,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                         icon={Shield}
                         label={labels.permissions['MEMBERS:PERMISSIONS'].label}
                         className="text-gray-500"
-                        onClick={() => openPermissionsDialog(member, permissionsAction)}
+                        onClick={() => setPermissionsDialog({member, permissionsUrl: permissionsAction.href})}
                     />
                 )}
                 {suspendAction && (
@@ -201,12 +190,12 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
             </div>
 
             {permissionsDialog && (
-                <PermissionsDialog
+                <MemberPermissionsDialog
                     key={permissionsDialog.permissionsUrl}
+                    permissionsUrl={permissionsDialog.permissionsUrl}
                     onClose={() => setPermissionsDialog(null)}
                     memberName={formatPersonName(permissionsDialog.member)}
                     memberRegistrationNumber={permissionsDialog.member.registrationNumber ?? undefined}
-                    {...permissionsEditor}
                 />
             )}
 

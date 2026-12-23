@@ -1,8 +1,7 @@
 import {type ReactElement, useState} from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {Check} from 'lucide-react';
-import {PermissionsDialog} from '../../components/members/PermissionsDialog';
-import {usePermissionsEditor} from '../../hooks/usePermissionsEditor.ts';
+import {MemberPermissionsDialog} from '../../components/members/MemberPermissionsDialog';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {Alert, Button} from '../../components/UI';
 import {HalPageGate} from '../HalPageGate.tsx';
@@ -45,14 +44,6 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
     const {navigateToResource, getResourceLink} = useHalPageData();
     const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
     const permissionsUrl = getResourceLink(memberRel('permissions'))?.href;
-    const permissionsEditor = usePermissionsEditor(
-        permissionsUrl,
-        {enabled: isPermissionsDialogOpen, onSaved: () => setIsPermissionsDialogOpen(false)},
-    );
-    const openPermissionsDialog = () => {
-        permissionsEditor.resetError();
-        setIsPermissionsDialogOpen(true);
-    };
     const accountActivationDialog = useTemplateDialog({
         size: '2xl',
         note: <p className="text-text-secondary">{labels.accountActivation.confirm}</p>,
@@ -122,7 +113,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                     onEdit={startEditing}
                     onChangePassword={() => setIsChangePasswordOpen(true)}
                     onOpenRel={(rel) => navigateToResource(getResourceLink(rel)!)}
-                    onOpenPermissions={openPermissionsDialog}
+                    onOpenPermissions={() => setIsPermissionsDialogOpen(true)}
                     onSuspend={(action) => suspension.open(action, member)}
                     onSendActivation={(action) => accountActivationDialog.open(action, {
                         successMessage: labels.accountActivation.sent,
@@ -179,13 +170,13 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
             />
             {accountActivationDialog.dialog}
             {suspension.dialog}
-            {isPermissionsDialogOpen && (
-                <PermissionsDialog
+            {isPermissionsDialogOpen && permissionsUrl && (
+                <MemberPermissionsDialog
                     key={permissionsUrl}
+                    permissionsUrl={permissionsUrl}
                     onClose={() => setIsPermissionsDialogOpen(false)}
                     memberName={formatPersonName(member)}
                     memberRegistrationNumber={member.registrationNumber ?? undefined}
-                    {...permissionsEditor}
                 />
             )}
             {isEditing && enrichedTemplate ? (

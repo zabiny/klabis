@@ -166,7 +166,7 @@ interface TemplateDialogOptions {
 - `overrides` (`title`, `note`, `onSubmitSuccess`, `successMessage`, `navigateOnSuccess`, `initialData`, `fieldsFactory`, `template`) apply to this opening only — one hook serves all actions of a page.
 - `HalTemplateAction` carries the resource it was resolved from (what the form edits and prefills from) and `href` (template target, falling back to the resource's self link).
 - Render `{dialog.dialog}` once; it is a portal of `Modal` + `HalFormDisplay`.
-- Member filtering goes through `fieldsFactory` with `createMemberFilteredFactory(excludeIds?, includeOnlyIds?)` from `KlabisFieldsFactory.tsx` (memoize it); `HalFormDisplay` has no member-filter props.
+- Member filtering goes through `fieldsFactory` with `createMemberFilteredFactory(excludeIds?, includeOnlyIds?)` from `KlabisFieldsFactory.tsx`; `HalFormDisplay` has no member-filter props. A factory passed to `open()` is kept for that opening; one passed as the hook option is read on every render, so memoize it there.
 
 ```tsx
 const actionDialog = useTemplateDialog();
