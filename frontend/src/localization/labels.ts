@@ -525,7 +525,10 @@ export const labels = {
             schedule: 'Plán',
             lastRun: 'Poslední běh',
             nextRun: 'Příští běh',
+            actions: 'Akce',
         },
+        started: 'Úloha byla spuštěna.',
+        actionUnavailable: 'Akce není dostupná',
         states: {
             RUNNING: 'Probíhá',
             WAITING: 'Čeká na spuštění',
@@ -626,6 +629,7 @@ export const labels = {
     },
 
     templates: {
+        runScheduledJob: 'Spustit nyní',
         advanceTime: '+1 den',
         resetTime: 'Reset',
         cancelEvent: 'Zrušit akci',

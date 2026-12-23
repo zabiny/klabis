@@ -38,7 +38,7 @@ Each group is an independently committable slice and follows Red-Green-Refactor:
 
 - [x] 5.1 `ScheduledJobsPort`: atomic start by hand from `IDLE` only (D5), otherwise a refusal with `/errors/job-already-running` (exception, `problem.yaml`, `labels.errorTypes`); the next planned run does not change; verify with `ErrorTypeCatalogueTest` and unit tests: two simultaneous requests of which one is refused, a planned run and a run started by hand queued together in both orders, and the job back in `IDLE` after `JobEngine` fails.
 - [x] 5.2 API: `runScheduledJob` with the template offered only in state `IDLE` and the 204 response declaring the HAL+FORMS content type; regenerate the bundle and the frontend types; verify with `@WebMvcTest` for 204, 403, 404, 409 and the template in each state.
-- [ ] 5.3 Frontend: "Spustit nyní" with the confirmation and the already-running message (wireframes 2a, 2b), waiting state, reload after the action and every 2 seconds while a job is waiting or running; verify with Vitest tests, including that polling stops when all jobs are idle and that returning to the page loads current data.
+- [x] 5.3 Frontend: "Spustit nyní" with the confirmation and the already-running message (wireframes 2a, 2b), waiting state, reload after the action and every 2 seconds while a job is waiting or running; verify with Vitest tests, including that polling stops when all jobs are idle and that returning to the page loads current data.
 
 ## 6. Integration checks
 

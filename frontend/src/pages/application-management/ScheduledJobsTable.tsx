@@ -1,8 +1,9 @@
 import {type ReactElement} from 'react';
-import {Hourglass, RefreshCw} from 'lucide-react';
+import {Hourglass, Play, RefreshCw} from 'lucide-react';
 import type {ListScheduledJobsItemResource} from '../../api';
+import {halResource} from '../../api/halResource';
 import {KlabisTable, TableCell} from '../../components/KlabisTable';
-import {Badge} from '../../components/UI';
+import {Badge, Button} from '../../components/UI';
 import {labels} from '../../localization';
 import {formatDateTime, formatDateTimeSeconds} from '../../utils/dateUtils';
 import {formatElapsed, formatInterval} from '../../utils/duration';
@@ -57,7 +58,41 @@ const PreviousRun = ({run}: {run: Job['lastRun']}): ReactElement => {
     );
 };
 
-export const ScheduledJobsTable = ({jobs, error}: {jobs: Job[]; error: Error | null}): ReactElement => (
+interface RunActionProps {
+    job: Job;
+    startingHrefs: ReadonlySet<string>;
+    onRun: (href: string) => void;
+}
+
+const RunAction = ({job, startingHrefs, onRun}: RunActionProps): ReactElement => {
+    const action = halResource(job).template('runScheduledJob');
+    const href = action?.href;
+    if (!action || !href) {
+        return (
+            <>
+                <span aria-hidden="true" className="text-text-secondary">—</span>
+                <span className="sr-only">{texts.actionUnavailable}</span>
+            </>
+        );
+    }
+    return (
+        <Button variant="secondary" size="sm" className="whitespace-nowrap"
+                startIcon={<Play className="w-4 h-4" aria-hidden="true"/>}
+                disabled={startingHrefs.has(href)}
+                onClick={() => onRun(href)}>
+            {action.label}
+        </Button>
+    );
+};
+
+interface ScheduledJobsTableProps {
+    jobs: Job[];
+    error: Error | null;
+    startingHrefs: ReadonlySet<string>;
+    onRun: (href: string) => void;
+}
+
+export const ScheduledJobsTable = ({jobs, error, startingHrefs, onRun}: ScheduledJobsTableProps): ReactElement => (
     <KlabisTable<Job> data={jobs} error={error} emptyMessage={texts.empty}>
         <TableCell<Job> column="job" dataRender={({item}) => <JobName job={item}/>}>
             {texts.columns.job}
@@ -77,6 +112,12 @@ export const ScheduledJobsTable = ({jobs, error}: {jobs: Job[]; error: Error | n
             <span className="whitespace-nowrap">{item.nextRunAt ? formatDateTime(item.nextRunAt) : texts.noNextRun}</span>
         )}>
             {texts.columns.nextRun}
+        </TableCell>
+        {/* Not "_actions": the mobile cards leave out such columns and the job could not be run there. */}
+        <TableCell<Job> column="run" dataRender={({item}) => (
+            <RunAction job={item} startingHrefs={startingHrefs} onRun={onRun}/>
+        )}>
+            {texts.columns.actions}
         </TableCell>
     </KlabisTable>
 );

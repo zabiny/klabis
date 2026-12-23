@@ -1,10 +1,12 @@
 import '@testing-library/jest-dom';
-import {render, screen, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {ListScheduledJobsItemResource} from '../../api';
+import {ToastProbe} from '../../__mocks__/halDialogTest';
 import {createMockResponse} from '../../__mocks__/mockFetch';
+import {ToastProvider} from '../../contexts/ToastContext';
 import {labels} from '../../localization';
 import {formatDateTime, formatDateTimeSeconds} from '../../utils/dateUtils';
 import {ApplicationManagementPage} from './ApplicationManagementPage';
@@ -46,9 +48,12 @@ const serve = (jobs: Job[], {rootLink = true, status = 200} = {}) => {
 const renderPage = (queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}})) =>
     render(
         <QueryClientProvider client={queryClient}>
-            <MemoryRouter initialEntries={['/application-management']}>
-                <ApplicationManagementPage/>
-            </MemoryRouter>
+            <ToastProvider>
+                <MemoryRouter initialEntries={['/application-management']}>
+                    <ApplicationManagementPage/>
+                </MemoryRouter>
+                <ToastProbe/>
+            </ToastProvider>
         </QueryClientProvider>,
     );
 
@@ -190,5 +195,149 @@ describe('ApplicationManagementPage', () => {
         expect(await screen.findByText('Přístup odepřen')).toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         expect(screen.queryByText(jobName('event-completion'))).not.toBeInTheDocument();
+    });
+});
+
+describe('ApplicationManagementPage - running a job on demand', () => {
+    const RUN_URL = '/api/scheduled-jobs/event-completion/run';
+
+    const runnable = (overrides: Partial<Job> = {}): Job => job({
+        _templates: {runScheduledJob: {method: 'POST', target: RUN_URL, properties: []}},
+        ...overrides,
+    });
+
+    // `jobs` is what the server holds; tests change it to move the job on.
+    const server = {
+        jobs: [] as Job[],
+        run: async (): Promise<Response> => createMockResponse(null, 204),
+    };
+
+    const calls = (method: 'GET' | 'POST') => fetchMock.mock.calls.filter(([url, init]) =>
+        url !== '/api' && ((init as RequestInit | undefined)?.method ?? 'GET') === method);
+
+    const runButton = () => screen.findByRole('button', {name: labels.templates.runScheduledJob});
+    const queryRunButton = () => screen.queryByRole('button', {name: labels.templates.runScheduledJob});
+    const toasts = () => screen.queryAllByTestId('toast').map(toast => toast.textContent);
+
+    beforeEach(() => {
+        server.jobs = [runnable()];
+        server.run = async () => createMockResponse(null, 204);
+        fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+            if (url === '/api') {
+                return createMockResponse({_links: {scheduledJobs: {href: '/api/scheduled-jobs'}}});
+            }
+            return init?.method === 'POST' ? server.run() : createMockResponse(collection(server.jobs));
+        });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it.each(['RUNNING', 'WAITING'] as const)('does not offer to run a %s job', async (state) => {
+        server.jobs = [job({state})];
+        renderPage();
+
+        await screen.findByText(labels.scheduledJobs.states[state]);
+
+        expect(queryRunButton()).not.toBeInTheDocument();
+        expect(screen.getByText(labels.scheduledJobs.actionUnavailable)).toBeInTheDocument();
+    });
+
+    it('confirms the start and shows the new last run', async () => {
+        server.run = async () => {
+            server.jobs = [runnable({lastRun: succeededRun})];
+            return createMockResponse(null, 204);
+        };
+        renderPage();
+
+        fireEvent.click(await runButton());
+
+        expect(await screen.findByText(labels.scheduledJobs.results.SUCCESS)).toBeInTheDocument();
+        expect(toasts()).toEqual([labels.scheduledJobs.started]);
+        expect(calls('POST').map(([url]) => url)).toEqual([RUN_URL]);
+    });
+
+    it('tells that the job was started meanwhile and reloads the jobs', async () => {
+        server.run = async () => {
+            server.jobs = [job({state: 'RUNNING'})];
+            return createMockResponse({type: '/errors/job-already-running'}, 409,
+                {'Content-Type': 'application/problem+json'});
+        };
+        renderPage();
+
+        fireEvent.click(await runButton());
+
+        expect(await screen.findByText(labels.scheduledJobs.states.RUNNING)).toBeInTheDocument();
+        expect(queryRunButton()).not.toBeInTheDocument();
+        expect(toasts()).toEqual([labels.errorTypes['/errors/job-already-running']({})]);
+    });
+
+    it('sends one request on a double click and keeps the action disabled until the jobs reload', async () => {
+        let finishRun: (response: Response) => void = () => undefined;
+        server.run = () => new Promise(resolve => {
+            finishRun = resolve;
+        });
+        renderPage();
+
+        const button = await runButton();
+        act(() => {
+            button.click();
+            button.click();
+        });
+
+        await waitFor(() => expect(calls('POST')).toHaveLength(1));
+        expect(button).toBeDisabled();
+
+        await act(async () => finishRun(createMockResponse(null, 204)));
+
+        await waitFor(() => expect(button).toBeEnabled());
+        expect(calls('POST')).toHaveLength(1);
+        expect(calls('GET').length).toBeGreaterThan(1);
+    });
+
+    it('offers the action on a narrow screen too', async () => {
+        const matchMedia = window.matchMedia;
+        vi.stubGlobal('matchMedia', (query: string) => ({
+            ...matchMedia(query),
+            matches: query === '(max-width: 639px)',
+        }));
+        renderPage();
+
+        expect(await runButton()).toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    const advance = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
+
+    it.each(['RUNNING', 'WAITING'] as const)('reloads every 2 seconds while a job is %s and stops when all are idle', async (state) => {
+        vi.useFakeTimers({shouldAdvanceTime: true});
+        server.jobs = [job({state}), job({id: 'minor-age-out'})];
+        renderPage();
+        await screen.findByText(labels.scheduledJobs.states[state]);
+        const loaded = calls('GET').length;
+
+        await advance(2000);
+        await advance(2000);
+        expect(calls('GET')).toHaveLength(loaded + 2);
+
+        server.jobs = [runnable({lastRun: succeededRun}), job({id: 'minor-age-out'})];
+        await advance(2000);
+        expect(screen.getByText(labels.scheduledJobs.results.SUCCESS)).toBeInTheDocument();
+        const idle = calls('GET').length;
+
+        await advance(10_000);
+        expect(calls('GET')).toHaveLength(idle);
+    });
+
+    it('does not reload while all jobs are idle', async () => {
+        vi.useFakeTimers({shouldAdvanceTime: true});
+        renderPage();
+        await runButton();
+        const loaded = calls('GET').length;
+
+        await advance(10_000);
+
+        expect(calls('GET')).toHaveLength(loaded);
     });
 });

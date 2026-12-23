@@ -48,6 +48,7 @@ export interface UseHalCollectionOptions<Row, T> {
     select?: (rows: Row[]) => T[];
     staleTime?: number;
     keepPreviousDataOnSamePath?: boolean;
+    refetchInterval?: number;
 }
 
 export interface HalCollectionResult<T> {
@@ -68,9 +69,9 @@ export function useHalCollection<Row, T = Row>(
     href: string | undefined,
     options: UseHalCollectionOptions<Row, T> = {},
 ): HalCollectionResult<T> {
-    const {select, staleTime, keepPreviousDataOnSamePath} = options;
+    const {select, staleTime, keepPreviousDataOnSamePath, refetchInterval} = options;
 
-    const query = useAuthorizedQuery<HalEnvelope>(href, {staleTime, keepPreviousDataOnSamePath});
+    const query = useAuthorizedQuery<HalEnvelope>(href, {staleTime, keepPreviousDataOnSamePath, refetchInterval});
 
     const decoded = useMemo<DecodedItems<T>>(() => {
         try {
