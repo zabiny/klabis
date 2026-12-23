@@ -14,7 +14,7 @@
 - [Mocking useAuthorizedQuery must apply select](feedback_mocking_useauthorizedquery_select.md) — honour select, but skip it for null data (TanStack never selects undefined; useHalCollection select reads .page)
 - [Test runner filter and worktree setup](project_test_runner_and_worktree_setup.md) — one filter per test run; npm ci in tools/openapi-bundle first
 - [Underscore columns hidden on mobile](feedback_underscore_columns_hidden_on_mobile.md) — CardView drops `_actions`; name the column differently if the action must work on mobile
-- [Opacity classes on CSS-var colors](project_css_var_opacity_classes.md) — bg-success/20 emits nothing; Badge variants lack background
+- [Opacity classes on CSS-var colors](project_css_var_opacity_classes.md) — bg-success/20 emits nothing; use bg-*-bg / bg-*-subtle
 - [DOM baseline for refactors](feedback_refactor_dom_baseline.md) — diff main innerHTML per role; vite child survives killing frontendPid
 - [E2E ZBM9501 collision](project_e2e_registration_number_collision.md) — random birth year 1995 makes registerMember fail; rerun
 - [Toast in page tests](feedback_toast_in_page_tests.md) — ToastProvider renders nothing; read useToast().toasts
