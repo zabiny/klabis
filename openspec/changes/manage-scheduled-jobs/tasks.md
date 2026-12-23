@@ -42,8 +42,8 @@ Each group is an independently committable slice and follows Red-Green-Refactor:
 
 ## 6. Integration checks
 
-- [ ] 6.1 E2E scenario: a system administrator opens "Správa aplikace", runs a job and sees its successful last run; a club member does not see the entry; verify that the scenario passes against a running instance.
-- [ ] 6.2 With the `time-travel` profile verify that moving the time by one day still finishes past events immediately, does not change the last run of any job, that the page shows real time, and that jobs still run after the reset.
+- [x] 6.1 E2E scenario: a system administrator opens "Správa aplikace", runs a job and sees its successful last run; a club member does not see the entry; verify that the scenario passes against a running instance.
+- [x] 6.2 With the `time-travel` profile verify that moving the time by one day still finishes past events immediately, does not change the last run of any job, that the page shows real time, and that jobs still run after the reset.
 - [ ] 6.3 Run the full backend and frontend test suites and verify that they pass.
 
 ## Workflow follow-up

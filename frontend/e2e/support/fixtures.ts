@@ -33,6 +33,9 @@ export type FreeGroupPaths = Record<string, string>;
 
 export type FeeScenarioState = { year?: number; closedYear?: number; campaignPath?: string };
 
+// Start of the last run of a job (as displayed) before the scenario ran it.
+export type PreviousRunStarts = Record<string, string | undefined>;
+
 export type MinorChoices = {
     // The seeded minors are shared by all scenarios, so a choice made on their behalf is withdrawn again after the scenario.
     withdrawAfterScenario: (guardian: Persona, minorFullName: string) => void;
@@ -47,6 +50,7 @@ type Fixtures = {
     trainedGroups: TrainedGroups;
     trainingGroups: TrainingGroupPaths;
     freeGroups: FreeGroupPaths;
+    previousRunStarts: PreviousRunStarts;
     minorChoices: MinorChoices;
     feeState: FeeScenarioState;
     guardians: GuardianScenarioState;
@@ -86,6 +90,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     },
     // eslint-disable-next-line no-empty-pattern
     freeGroups: async ({}, provide) => {
+        await provide({});
+    },
+    // eslint-disable-next-line no-empty-pattern
+    previousRunStarts: async ({}, provide) => {
         await provide({});
     },
     // eslint-disable-next-line no-empty-pattern
