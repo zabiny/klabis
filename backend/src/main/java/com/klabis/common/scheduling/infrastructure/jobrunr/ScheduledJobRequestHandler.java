@@ -16,6 +16,6 @@ public class ScheduledJobRequestHandler implements JobRequestHandler<ScheduledJo
 
     @Override
     public void run(ScheduledJobRequest request) {
-        executor.execute(request.jobId(), request.startedByHand());
+        executor.execute(request.jobId(), request.trigger());
     }
 }

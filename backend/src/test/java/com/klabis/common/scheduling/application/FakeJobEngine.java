@@ -14,6 +14,7 @@ class FakeJobEngine implements JobEngine {
 
     final Map<String, JobSchedule> schedules = new LinkedHashMap<>();
     final List<OneOffRun> oneOffRuns = new ArrayList<>();
+    final Map<String, Instant> plannedRuns = new LinkedHashMap<>();
     private ScheduledJobExecutor executor;
 
     void connect(ScheduledJobExecutor executor) {
@@ -24,7 +25,14 @@ class FakeJobEngine implements JobEngine {
      * What an engine does when a job is due.
      */
     void fire(String jobId) {
-        executor.execute(jobId, false);
+        executor.execute(jobId, RunTrigger.SCHEDULE);
+    }
+
+    /**
+     * What an engine does when the time given to {@link #runOnceAt} has come.
+     */
+    void fireAfterStart(String jobId) {
+        executor.execute(jobId, RunTrigger.AFTER_START);
     }
 
     @Override
@@ -39,11 +47,11 @@ class FakeJobEngine implements JobEngine {
 
     @Override
     public void runNow(String jobId) {
-        executor.execute(jobId, true);
+        executor.execute(jobId, RunTrigger.BY_HAND);
     }
 
     @Override
     public Optional<Instant> nextPlannedRun(String jobId) {
-        return Optional.empty();
+        return Optional.ofNullable(plannedRuns.get(jobId));
     }
 }

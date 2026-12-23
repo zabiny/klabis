@@ -2,6 +2,7 @@ package com.klabis.common.scheduling.infrastructure.jobrunr;
 
 import com.klabis.common.scheduling.application.JobEngine;
 import com.klabis.common.scheduling.application.JobSchedule;
+import com.klabis.common.scheduling.application.RunTrigger;
 import com.klabis.common.scheduling.application.ScheduledJobExecutor;
 import com.klabis.common.scheduling.application.UnsupportedScheduleException;
 import org.jobrunr.spring.autoconfigure.JobRunrAutoConfiguration;
@@ -32,7 +33,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 
@@ -62,7 +63,7 @@ class JobRunrJobEngineTest {
     @MockitoBean
     private ScheduledJobExecutor executor;
 
-    private record Run(String jobId, boolean startedByHand) {
+    private record Run(String jobId, RunTrigger trigger) {
     }
 
     private final List<Run> started = new CopyOnWriteArrayList<>();
@@ -80,7 +81,7 @@ class JobRunrJobEngineTest {
                 throw new IllegalStateException("boom");
             }
             return null;
-        }).when(executor).execute(anyString(), anyBoolean());
+        }).when(executor).execute(anyString(), any());
     }
 
     private List<Run> runsOf(String jobId) {
@@ -93,17 +94,26 @@ class JobRunrJobEngineTest {
         engine.runNow("by-hand");
 
         await().atMost(TIMEOUT).untilAsserted(() ->
-                assertThat(runsOf("by-hand")).containsExactly(new Run("by-hand", true)));
+                assertThat(runsOf("by-hand")).containsExactly(new Run("by-hand", RunTrigger.BY_HAND)));
     }
 
     @Test
-    @DisplayName("runs a job once at the given time")
+    @DisplayName("runs a job once at the given time and marks it as the run after start")
     void runsOnceAtTime() {
         engine.runOnceAt("one-off", Instant.now().plusSeconds(1));
 
         await().atMost(TIMEOUT).untilAsserted(() ->
-                assertThat(runsOf("one-off")).containsExactly(new Run("one-off", false)));
+                assertThat(runsOf("one-off")).containsExactly(new Run("one-off", RunTrigger.AFTER_START)));
         assertThat(engine.nextPlannedRun("one-off")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("marks a run by the schedule as such")
+    void marksScheduledRun() {
+        engine.schedule("by-schedule", new JobSchedule.Cron("*/2 * * * * *"));
+
+        await().atMost(TIMEOUT).untilAsserted(() ->
+                assertThat(runsOf("by-schedule")).contains(new Run("by-schedule", RunTrigger.SCHEDULE)));
     }
 
     @Test

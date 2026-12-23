@@ -2,6 +2,7 @@ package com.klabis.common.scheduling.infrastructure.jobrunr;
 
 import com.klabis.common.scheduling.application.JobEngine;
 import com.klabis.common.scheduling.application.JobSchedule;
+import com.klabis.common.scheduling.application.RunTrigger;
 import com.klabis.common.scheduling.application.UnsupportedScheduleException;
 import org.jobrunr.jobs.RecurringJob;
 import org.jobrunr.scheduling.JobRequestScheduler;
@@ -34,12 +35,12 @@ class JobRunrJobEngine implements JobEngine {
 
     @Override
     public void runOnceAt(String jobId, Instant time) {
-        scheduler.schedule(time, planned(jobId));
+        scheduler.schedule(time, new ScheduledJobRequest(jobId, RunTrigger.AFTER_START));
     }
 
     @Override
     public void runNow(String jobId) {
-        scheduler.enqueue(new ScheduledJobRequest(jobId, true));
+        scheduler.enqueue(new ScheduledJobRequest(jobId, RunTrigger.BY_HAND));
     }
 
     @Override
@@ -69,6 +70,6 @@ class JobRunrJobEngine implements JobEngine {
     }
 
     private static ScheduledJobRequest planned(String jobId) {
-        return new ScheduledJobRequest(jobId, false);
+        return new ScheduledJobRequest(jobId, RunTrigger.SCHEDULE);
     }
 }

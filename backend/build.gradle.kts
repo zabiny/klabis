@@ -405,6 +405,16 @@ openApiModule(
 )
 
 openApiModule(
+    module = "scheduling",
+    pkg = "com.klabis.common.scheduling.infrastructure.restapi",
+    specFile = "scheduling.yaml",
+    mappings = mapOf(
+        "ScheduledJobState" to "com.klabis.common.scheduling.application.JobState",
+        "ScheduledJobRunResult" to "com.klabis.common.scheduling.application.JobRun.Result"
+    )
+)
+
+openApiModule(
     module = "sync",
     pkg = "com.klabis.sync.infrastructure.restapi",
     specFile = "sync.yaml",

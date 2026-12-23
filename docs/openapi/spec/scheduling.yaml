@@ -1,0 +1,154 @@
+# Scheduling module — overview of the jobs the application runs on a schedule (com.klabis.common.scheduling).
+#
+# Lives in its own spec file because common.yaml generates into com.klabis.common.users.infrastructure.restapi.
+
+# Standalone OpenAPI document, see the header of timetravel.yaml.
+openapi: 3.1.0
+
+info:
+  title: Klabis API — Scheduling module
+  description: The scheduled jobs slice of the Klabis API. See klabis.yaml for the full API.
+  version: 0.1.0
+
+servers:
+  - url: https://localhost:8443
+    description: Local development server
+  - url: https://api.klabis.com
+    description: Production server
+
+paths:
+
+  /api/scheduled-jobs:
+    get:
+      operationId: listScheduledJobs
+      tags: [ScheduledJobs]
+      summary: List scheduled jobs
+      description: |
+        Every job the running application performs on a schedule, ordered by id, not paged. Jobs that
+        exist only with some profile (the ORIS jobs) are listed only while it is active.
+      security:
+        - KlabisAuth: [openid]
+      x-klabis-authority: SYSTEM_ADMINISTRATOR
+      responses:
+        '200':
+          description: Scheduled jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduledJobResponse'
+          x-hal-links:
+            self:
+              description: This list
+          x-hal-item-links:
+            self:
+              operation: getScheduledJob
+              description: This job
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+
+  /api/scheduled-jobs/{jobId}:
+    get:
+      operationId: getScheduledJob
+      tags: [ScheduledJobs]
+      summary: Scheduled job
+      security:
+        - KlabisAuth: [openid]
+      x-klabis-authority: SYSTEM_ADMINISTRATOR
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          description: Stable job id.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Scheduled job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledJobResponse'
+          x-hal-links:
+            self:
+              description: This job
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    KlabisAuth:
+      type: oauth2
+      description: OAuth2 authentication with Klabis Authorization Server
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth2/authorize
+          tokenUrl: /oauth2/token
+          scopes:
+            openid: authenticate
+            profile: display user profile information
+            MEMBERS: Members
+            EVENTS: Events
+            SYNC: Synchronisation
+
+  schemas:
+    ScheduledJobState:
+      type: string
+      description: RUNNING while the job runs, WAITING while a run started by hand waits for its turn, otherwise IDLE.
+      enum: [IDLE, WAITING, RUNNING]
+
+    ScheduledJobRunResult:
+      type: string
+      enum: [SUCCESS, FAILURE]
+
+    ScheduledJobResponse:
+      type: object
+      required: [id, state]
+      properties:
+        id:
+          type: string
+          description: Stable job id.
+          examples: [event-completion]
+        cron:
+          type: string
+          description: Six-field cron expression as configured; missing for interval jobs and jobs without planned runs.
+          examples: ['0 0 2 * * *']
+        interval:
+          type: string
+          description: ISO-8601 duration between runs of an interval job.
+          examples: [PT15M]
+        state:
+          $ref: '#/components/schemas/ScheduledJobState'
+        nextRunAt:
+          type: string
+          format: date-time
+          description: |
+            Nearest run that has not started yet, in real time, including the run after application start
+            (which keeps its past time while it waits for another job). Missing when no run is planned.
+        lastRun:
+          $ref: '#/components/schemas/ScheduledJobLastRun'
+
+    ScheduledJobLastRun:
+      type: object
+      description: The most recently finished run since the application started.
+      required: [startedAt, duration, result]
+      properties:
+        startedAt:
+          type: string
+          format: date-time
+        duration:
+          type: string
+          description: ISO-8601 duration of the run.
+          examples: [PT2.5S]
+        result:
+          $ref: '#/components/schemas/ScheduledJobRunResult'
+        errorMessage:
+          type: string
+          description: Exception type and message; present for a failed run only.

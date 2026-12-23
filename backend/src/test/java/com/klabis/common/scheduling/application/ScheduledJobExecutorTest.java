@@ -63,7 +63,7 @@ class ScheduledJobExecutorTest {
     @DisplayName("has no last run before the job runs")
     void hasNoLastRunBeforeTheJobRuns() {
         assertThat(runStates.lastRun("job")).isEmpty();
-        assertThat(runStates.isRunning("job")).isFalse();
+        assertThat(runStates.state("job")).isEqualTo(JobState.IDLE);
     }
 
     @Test
@@ -74,7 +74,7 @@ class ScheduledJobExecutorTest {
         assertThat(job.runs).isEqualTo(1);
         assertThat(runStates.lastRun("job"))
                 .contains(new JobRun(STARTED, Duration.ofSeconds(3), JobRun.Result.SUCCESS, null));
-        assertThat(runStates.isRunning("job")).isFalse();
+        assertThat(runStates.state("job")).isEqualTo(JobState.IDLE);
     }
 
     @Test
@@ -86,7 +86,7 @@ class ScheduledJobExecutorTest {
 
         assertThat(runStates.lastRun("job")).contains(new JobRun(
                 STARTED, Duration.ofSeconds(3), JobRun.Result.FAILURE, "IOException: disk is full"));
-        assertThat(runStates.isRunning("job")).isFalse();
+        assertThat(runStates.state("job")).isEqualTo(JobState.IDLE);
     }
 
     @Test
@@ -110,7 +110,7 @@ class ScheduledJobExecutorTest {
         engine.fire("job");
         JobRun previous = runStates.lastRun("job").orElseThrow();
         job.duringRun = () -> {
-            assertThat(runStates.isRunning("job")).isTrue();
+            assertThat(runStates.state("job")).isEqualTo(JobState.RUNNING);
             assertThat(runStates.lastRun("job")).contains(previous);
         };
         when(clock.now()).thenReturn(STARTED.plusSeconds(60), STARTED.plusSeconds(61));

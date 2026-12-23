@@ -30,7 +30,7 @@ class ScheduledJobRegistrarTest {
 
     @Configuration(proxyBeanMethods = false)
     @Import({ScheduledJobRegistrar.class, ScheduledJobRegistry.class, ScheduledJobExecutor.class,
-            JobRunStates.class})
+            JobRunStates.class, ScheduledJobsService.class})
     static class Scheduling {
 
         @Bean
@@ -200,6 +200,14 @@ class ScheduledJobRegistrarTest {
 
             assertThat(context.getBean(Jobs.class).runs).isEqualTo(1);
         });
+    }
+
+    @Test
+    @DisplayName("shows the run after start as the next run of the job")
+    void showsRunAfterStartAsNextRun() {
+        runner.withBean(Jobs.class).run(context -> assertThat(
+                context.getBean(ScheduledJobsPort.class).getJob("by-interval").nextRunAt())
+                .isEqualTo(NOW.plusSeconds(10)));
     }
 
     @Test

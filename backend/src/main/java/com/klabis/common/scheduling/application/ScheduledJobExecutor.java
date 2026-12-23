@@ -39,9 +39,9 @@ public class ScheduledJobExecutor {
         this.observationRegistry = observationRegistry;
     }
 
-    public void execute(String jobId, boolean startedByHand) {
+    public void execute(String jobId, RunTrigger trigger) {
         ScheduledJobDefinition job = registry.get(jobId);
-        runStates.started(jobId);
+        runStates.started(jobId, trigger);
         Instant startedAt = clock.now();
         String errorMessage = runObserved(job);
         JobRun.Result result = errorMessage == null ? JobRun.Result.SUCCESS : JobRun.Result.FAILURE;

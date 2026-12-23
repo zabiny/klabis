@@ -82,9 +82,9 @@ flowchart LR
 
 Every implementation has to guarantee: jobs run one at a time, a delayed run is executed (D3), a failed run is not repeated, runs missed while the application was down are skipped, and an unsupported schedule is refused when the job is planned.
 
-**`ScheduledJobExecutor`** is the way back: when a job is due, the adapter calls it with the job id and whether the run was started by hand. It finds the job, calls its method, and keeps the run state (D5) and the trace (D8), so none of that depends on the library.
+**`ScheduledJobExecutor`** is the way back: when a job is due, the adapter calls it with the job id and what triggered the run: the schedule, the application start or an administrator (`RunTrigger`). The application must know when the run after start has taken place, so that it is no longer reported as the next run; comparing times would not be reliable. The executor finds the job, calls its method, and keeps the run state (D5) and the trace (D8), so none of that depends on the library.
 
-**JobRunr adapter** (`common.scheduling.infrastructure.jobrunr`) is the only place that imports `org.jobrunr`; an ArchUnit rule guards it. JobRunr stores only a request with the job id and the started-by-hand mark. The adapter also checks the cron values (D4).
+**JobRunr adapter** (`common.scheduling.infrastructure.jobrunr`) is the only place that imports `org.jobrunr`; an ArchUnit rule guards it. JobRunr stores only a request with the job id and the trigger. The adapter also checks the cron values (D4).
 
 The adapter both implements `JobEngine` and calls the application, and its request and handler refer to each other. The whole package is therefore a `@SecondaryAdapter` (in `package-info.java`), and `ScheduledJobExecutor` stays an application class without a port stereotype; as a `@PrimaryPort` it would break `hexagonalArchitectureShouldBeRespected`.
 

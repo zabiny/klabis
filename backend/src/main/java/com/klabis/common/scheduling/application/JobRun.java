@@ -10,9 +10,9 @@ import java.time.Instant;
  *
  * @param errorMessage exception type and message of a failed run
  */
-record JobRun(Instant startedAt, Duration duration, Result result, @Nullable String errorMessage) {
+public record JobRun(Instant startedAt, Duration duration, Result result, @Nullable String errorMessage) {
 
-    enum Result {
+    public enum Result {
         SUCCESS, FAILURE
     }
 }

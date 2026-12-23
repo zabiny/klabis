@@ -1,5 +1,6 @@
 package com.klabis.sync.application;
 
+import com.klabis.common.scheduling.application.RunTrigger;
 import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
@@ -126,7 +127,7 @@ class SyncHistoryRetentionJobTest {
             return 0;
         }).when(syncAttemptRepository).deleteAttemptsStartedBefore(any());
 
-        scheduledJobExecutor.execute("sync-history-retention", false);
+        scheduledJobExecutor.execute("sync-history-retention", RunTrigger.SCHEDULE);
 
         assertThat(inTransaction).hasValue(true);
     }

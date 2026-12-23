@@ -2,6 +2,7 @@ package com.klabis.common.scheduling.application;
 
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -16,10 +17,14 @@ class ScheduledJobRegistry {
         }
     }
 
+    Collection<ScheduledJobDefinition> all() {
+        return jobs.values();
+    }
+
     ScheduledJobDefinition get(String jobId) {
         ScheduledJobDefinition job = jobs.get(jobId);
         if (job == null) {
-            throw new IllegalArgumentException("Unknown scheduled job '%s'".formatted(jobId));
+            throw new ScheduledJobNotFoundException(jobId);
         }
         return job;
     }

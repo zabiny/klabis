@@ -16,6 +16,7 @@ import org.springframework.util.StringUtils;
 
 import java.lang.reflect.Method;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 
 /**
@@ -31,14 +32,17 @@ class ScheduledJobRegistrar implements SmartInitializingSingleton {
     private final Environment environment;
     private final ScheduledJobRegistry registry;
     private final JobEngine engine;
+    private final JobRunStates runStates;
     private final SchedulingClock clock;
 
     ScheduledJobRegistrar(ConfigurableListableBeanFactory beanFactory, Environment environment,
-                          ScheduledJobRegistry registry, JobEngine engine, SchedulingClock clock) {
+                          ScheduledJobRegistry registry, JobEngine engine, JobRunStates runStates,
+                          SchedulingClock clock) {
         this.beanFactory = beanFactory;
         this.environment = environment;
         this.registry = registry;
         this.engine = engine;
+        this.runStates = runStates;
         this.clock = clock;
     }
 
@@ -80,7 +84,9 @@ class ScheduledJobRegistrar implements SmartInitializingSingleton {
             engine.schedule(job.id(), schedule);
         }
         if (runAfterStart != null) {
-            engine.runOnceAt(job.id(), clock.now().plus(runAfterStart));
+            Instant time = clock.now().plus(runAfterStart);
+            runStates.runAfterStartPlanned(job.id(), time);
+            engine.runOnceAt(job.id(), time);
         }
     }
 

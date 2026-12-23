@@ -1,5 +1,6 @@
 package com.klabis.notifications.application;
 
+import com.klabis.common.scheduling.application.RunTrigger;
 import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
 import com.klabis.common.email.EmailService;
@@ -53,7 +54,7 @@ class NotificationRetentionJobRunTest {
             return 0;
         }).when(notificationRepository).deleteOccurredBefore(any());
 
-        scheduledJobExecutor.execute("notification-retention", false);
+        scheduledJobExecutor.execute("notification-retention", RunTrigger.SCHEDULE);
 
         assertThat(inTransaction).hasValue(true);
     }

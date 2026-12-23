@@ -19,10 +19,13 @@ public interface JobEngine {
      */
     void schedule(String jobId, JobSchedule schedule);
 
+    /**
+     * The one run after application start; it comes back to the executor as {@link RunTrigger#AFTER_START}.
+     */
     void runOnceAt(String jobId, Instant time);
 
     /**
-     * The run comes back to the executor marked as started by hand.
+     * The run comes back to the executor as {@link RunTrigger#BY_HAND}.
      */
     void runNow(String jobId);
 
