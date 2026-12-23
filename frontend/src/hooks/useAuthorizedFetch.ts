@@ -208,7 +208,12 @@ export function useAuthorizedMutation(
             void invalidateAuthorizedQueries(queryClient).catch(() => undefined);
 
             const result = {data: parsedData, location};
-            options.onResponse?.(result);
+            // The request is already saved; a failing callback must not report it as failed.
+            try {
+                options.onResponse?.(result);
+            } catch (error) {
+                console.error('onResponse callback failed after a successful request:', error);
+            }
             return result;
         },
     });
