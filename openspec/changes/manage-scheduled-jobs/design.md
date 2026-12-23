@@ -104,7 +104,8 @@ These settings fulfil the guarantees of `JobEngine`:
 | `jobrunr.database.type` | `mem` | Without it JobRunr would create its tables in the application database. |
 | `jobrunr.background-job-server.enabled` | `true` | Off by default. |
 | `jobrunr.background-job-server.worker-count` | `1` | Jobs do not overlap, as today. The same job therefore never runs twice at once either. |
-| `jobrunr.background-job-server.poll-interval-in-seconds` | `1` | Default 15 s would delay every run by up to that long. In-memory storage allows 1 s; an SQL storage needs at least 5 s. |
+| `jobrunr.background-job-server.thread-type` | `PlatformThreads` | With virtual threads, the default on Java 21, the worker count is only a counter and two jobs can rarely overlap; platform threads give a pool of exactly one thread. |
+| `jobrunr.background-job-server.poll-interval-in-seconds` | `1` | Default 15 s would delay every run by up to that long. In-memory storage allows 1 s; an SQL storage needs at least 5 s. JobRunr starts a job up to one interval early, so a job that depends on the current date must not be planned exactly at midnight. |
 | `jobrunr.jobs.default-number-of-retries` | `0` | A safeguard: failures do not reach JobRunr (D6), but its default of 10 retries would repeat any that did. |
 | `jobrunr.dashboard.enabled` | `false` | Replaced by our page. |
 | `jobrunr.miscellaneous.allow-anonymous-data-usage` | `false` | On by default; no usage data is sent out. |
@@ -127,7 +128,7 @@ JobRunr accepts six-field cron expressions and gave the same times as Spring for
 This is accepted: a daily job now runs exactly once on those days. JobRunr also differs in rarely used expressions:
 
 - Sunday as `7`, `?`, macros such as `@daily` and expressions without exactly six fields are refused. The start-up then stops with a message naming the configuration key.
-- When both day-of-month and day-of-week are restricted, JobRunr runs on days matching **either** of them, Spring only on days matching both. The combination is refused in the same way, so that a schedule never changes silently.
+- When both day-of-month and day-of-week are restricted, JobRunr runs on days matching **either** of them, Spring only on days matching both. A step in day-of-week (`*/2`) also selects different days. Both are refused in the same way, so that a schedule never changes silently.
 - `-` is handled by the job registration, before `JobEngine`, and means no planned runs, as with `@Scheduled`. A run after start still takes place, as today, where it is a separate `@Scheduled` method. The job stays listed and can be started by hand.
 
 New keys, all with an environment variable as for the existing ones:
@@ -217,9 +218,9 @@ Hypermedia:
 
 While a job is `WAITING` or `RUNNING`, the row shows that state together with the previous run, which is replaced when the new run finishes.
 
-- Page component `ApplicationManagementPage` on the route `/application-management`, built like `SettingsPage`: `HalRouteProvider` over the root link, `HalPageGate`, tabs selected by `?tab=`.
+- Page component `ApplicationManagementPage` on the route `/application-management`, with tabs selected by `?tab=` like `SettingsPage`, but without `HalRouteProvider` and `HalPageGate`: the page itself has no resource, and the gate would replace the loaded table by an error page after one failed reload and stop polling. An error is shown only when there are no loaded jobs or access is refused.
 - `useRootNavigation` maps the root link `scheduledJobs` to the entry "Správa aplikace" in the admin section, similarly to `event-settings`. A future tab adds its root link to the same entry.
-- The tab loads its data by `useAuthorizedQuery` on the root link with the default `staleTime` of 0. `HalRouteProvider` alone would keep showing data up to 5 minutes old after returning to the page, and it cannot poll. The query key is the same, so the cache is shared.
+- The tab loads its data by `useHalCollection` on the root link with the default `staleTime` of 0, so returning to the page shows current data.
 - The table reloads after "Spustit nyní" and every 2 seconds while any job is `WAITING` or `RUNNING` (`refetchInterval`); otherwise it does not poll.
 - The schedule is shown as the configured cron expression, or as "každých 15 min" for an interval. The readable information is the next run; a cron-to-text library is not added.
 

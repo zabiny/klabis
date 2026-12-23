@@ -4,7 +4,6 @@ import com.klabis.common.scheduling.application.RunTrigger;
 import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
-import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.common.scheduling.application.ScheduledJobExecutor;
 import com.klabis.sync.SyncRecordId;
 import com.klabis.sync.domain.*;
@@ -106,16 +105,6 @@ class SyncHistoryRetentionJobTest {
         SyncRecord stillThere = syncRecordRepository.findById(saved.getId()).orElseThrow();
         assertThat(stillThere.getLastSuccessfulSyncAt().truncatedTo(ChronoUnit.MILLIS))
                 .isEqualTo(lastSuccess.truncatedTo(ChronoUnit.MILLIS));
-    }
-
-    @Test
-    @DisplayName("is the scheduled job 'sync-history-retention' with a configurable schedule")
-    void isScheduledJobWithConfigurableSchedule() throws NoSuchMethodException {
-        ScheduledJob scheduledJob = SyncHistoryRetentionJob.class.getDeclaredMethod("cleanupExpiredAttempts")
-                .getAnnotation(ScheduledJob.class);
-
-        assertThat(scheduledJob.id()).isEqualTo("sync-history-retention");
-        assertThat(scheduledJob.cron()).isEqualTo("${klabis.sync.history-retention-cron}");
     }
 
     @Test

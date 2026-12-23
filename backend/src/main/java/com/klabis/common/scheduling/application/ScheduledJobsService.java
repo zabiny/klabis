@@ -1,6 +1,8 @@
 package com.klabis.common.scheduling.application;
 
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -11,6 +13,8 @@ import java.util.stream.Stream;
 
 @Service
 class ScheduledJobsService implements ScheduledJobsPort {
+
+    private static final Logger log = LoggerFactory.getLogger(ScheduledJobsService.class);
 
     private final ScheduledJobRegistry registry;
     private final JobRunStates runStates;
@@ -41,6 +45,8 @@ class ScheduledJobsService implements ScheduledJobsPort {
         if (!runStates.markPendingByHandIfIdle(jobId)) {
             throw new JobAlreadyRunningException(jobId);
         }
+        // written by the requesting thread, so this line says who asked; the run itself has no user
+        log.info("Scheduled job '{}' requested by hand", jobId);
         // marked before the engine is asked: it may run the job before runNow returns
         boolean accepted = false;
         try {

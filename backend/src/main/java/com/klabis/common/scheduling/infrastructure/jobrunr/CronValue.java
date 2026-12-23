@@ -23,6 +23,10 @@ final class CronValue {
         if (!fields[DAY_OF_MONTH].equals("*") && !fields[DAY_OF_WEEK].equals("*")) {
             throw unsupported(expression, "day of month and day of week cannot both be restricted");
         }
+        // JobRunr counts days from Sunday = 0, Spring from Monday = 1, so the same step selects other days
+        if (fields[DAY_OF_WEEK].contains("/")) {
+            throw unsupported(expression, "day of week cannot have a step");
+        }
     }
 
     private static UnsupportedScheduleException unsupported(String expression, String reason) {

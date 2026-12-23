@@ -120,6 +120,19 @@ describe('useHalCollection', () => {
         expect(result.current.error?.message).toContain('/api/groups/1');
     });
 
+    it('asks for the polling period with no rows when the envelope is malformed', async () => {
+        respond(envelope({members: [{id: 'm'}], others: [{id: 'o'}]}));
+        const refetchInterval = vi.fn(() => false as const);
+
+        const {result} = renderHook(
+            () => useHalCollection<{id: string}>('/api/things', {refetchInterval}),
+            {wrapper: createWrapper()},
+        );
+
+        await waitFor(() => expect(result.current.error).toBeInstanceOf(HalCollectionError));
+        expect(refetchInterval).toHaveBeenLastCalledWith([], null);
+    });
+
     it('exposes refetch to fetch the collection again', async () => {
         respond({_links: {self: {href: '/api/things'}}, _embedded: {thingList: [{id: 'a'}]}});
         const {result} = renderHook(() => useHalCollection<{id: string}>('/api/things'), {wrapper: createWrapper()});

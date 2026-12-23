@@ -73,6 +73,10 @@ jobrunr:
   background-job-server:
     enabled: true
     worker-count: 1
+    # with virtual threads (the default on Java 21) the worker count is only a counter two jobs can both pass
+    thread-type: PlatformThreads
+    # JobRunr starts a job up to one interval early, so a job depending on the current date
+    # must not be planned exactly at midnight (0 0 0)
     poll-interval-in-seconds: 1
   jobs:
     default-number-of-retries: 0
@@ -223,6 +227,7 @@ klabis:
     from: ${KLABIS_EMAIL_FROM:noreply@klabis.cz}
 
   users:
+    # deletes by the current instant, so midnight is fine here; see the note at jobrunr.poll-interval
     token-cleanup-cron: ${KLABIS_USERS_TOKEN_CLEANUP_CRON:0 0 0 * * *}
 
   events:

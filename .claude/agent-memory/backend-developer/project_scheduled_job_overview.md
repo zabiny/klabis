@@ -9,4 +9,4 @@ metadata:
 
 **Why:** a planned cron run is not the run after start, and JobRunr may start a scheduled job up to a poll interval early.
 
-**How to apply:** group 5 adds the pending-by-hand mark in `JobRunStates`; a new controller in `common` also needs its primary port in `CommonWebMvcMockitoBeans`, otherwise every slice test fails. Related: [[common-slice-test-infra]].
+**How to apply:** the pending-by-hand mark lives in `JobRunStates` next to the run after start; a new controller in `common` also needs its primary port in `CommonWebMvcMockitoBeans`, otherwise every slice test fails. Related: [[common-slice-test-infra]].

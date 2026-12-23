@@ -43,39 +43,43 @@ public class ScheduledJobExecutor {
         ScheduledJobDefinition job = registry.get(jobId);
         runStates.started(jobId, trigger);
         Instant startedAt = clock.now();
-        String errorMessage = runObserved(job);
-        JobRun.Result result = errorMessage == null ? JobRun.Result.SUCCESS : JobRun.Result.FAILURE;
-        Duration duration = Duration.between(startedAt, clock.now());
-        runStates.finished(jobId, new JobRun(startedAt, duration, result, errorMessage));
-        log.info("Scheduled job '{}' finished with {} in {}", jobId, result, duration);
+        JobRun run = null;
+        try {
+            // observed the way Spring observes its own scheduled tasks, so job runs keep starting traces
+            ScheduledTaskObservationContext context = new ScheduledTaskObservationContext(job.bean(), job.method());
+            Observation observation = ScheduledTaskObservationDocumentation.TASKS_SCHEDULED_EXECUTION
+                    .observation(null, OBSERVATION_CONVENTION, () -> context, observationRegistry)
+                    .lowCardinalityKeyValue("klabis.job.id", job.id())
+                    .start();
+            try (Observation.Scope ignored = observation.openScope()) {
+                String errorMessage = null;
+                try {
+                    invoke(job);
+                    context.setComplete(true);
+                } catch (Throwable failure) {
+                    // not passed on: the engine would log it again and keep the failed run
+                    log.error("Scheduled job '{}' failed", job.id(), failure);
+                    errorMessage = describe(failure);
+                    observation.error(failure);
+                }
+                run = runSince(startedAt, errorMessage);
+                log.info("Scheduled job '{}' finished with {} in {}", jobId, run.result(), run.duration());
+            } finally {
+                observation.stop();
+            }
+        } catch (Throwable observationFailure) {
+            if (run == null) {
+                run = runSince(startedAt, describe(observationFailure));
+            }
+            throw observationFailure;
+        } finally {
+            runStates.finished(jobId, run);
+        }
     }
 
-    /**
-     * Observes the run the way Spring observes its own scheduled tasks, so job runs keep starting traces.
-     *
-     * @return description of the failure, {@code null} for a successful run
-     */
-    private @Nullable String runObserved(ScheduledJobDefinition job) {
-        ScheduledTaskObservationContext context = new ScheduledTaskObservationContext(job.bean(), job.method());
-        Observation observation = ScheduledTaskObservationDocumentation.TASKS_SCHEDULED_EXECUTION
-                .observation(null, OBSERVATION_CONVENTION, () -> context, observationRegistry)
-                .lowCardinalityKeyValue("klabis.job.id", job.id())
-                .start();
-        try (Observation.Scope ignored = observation.openScope()) {
-            invoke(job);
-            context.setComplete(true);
-            return null;
-        } catch (Throwable failure) {
-            // not passed on: the engine would log it again and keep the failed run
-            observation.error(failure);
-            // the scope is closed here already, so the log line needs its own to carry the trace id
-            try (Observation.Scope ignored = observation.openScope()) {
-                log.error("Scheduled job '{}' failed", job.id(), failure);
-            }
-            return describe(failure);
-        } finally {
-            observation.stop();
-        }
+    private JobRun runSince(Instant startedAt, @Nullable String errorMessage) {
+        JobRun.Result result = errorMessage == null ? JobRun.Result.SUCCESS : JobRun.Result.FAILURE;
+        return new JobRun(startedAt, Duration.between(startedAt, clock.now()), result, errorMessage);
     }
 
     private static void invoke(ScheduledJobDefinition job) throws Throwable {

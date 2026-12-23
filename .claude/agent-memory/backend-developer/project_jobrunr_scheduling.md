@@ -13,4 +13,4 @@ metadata:
 
 Spring scheduling stays enabled even without our `@EnableScheduling`: `spring-modulith-moments` (pulled in by `spring-modulith-starter-core`) has its own on `MomentsAutoConfiguration`. A stray `@Scheduled` would therefore still run; only the ArchUnit rule in `LayerArchitectureTest` keeps it out.
 
-JobRunr copies the MDC of the enqueuing thread into the job: a run started by hand logs with the request thread label and `user=<admin>` (seen 2026-12-23). Not a leak from [[mdc-user-id-leak]].
+JobRunr copies the MDC of the enqueuing thread into the job, so `ScheduledJobRequestHandler` clears it (not a leak from [[mdc-user-id-leak]]). On Java 21 the worker count only holds with `thread-type: PlatformThreads`.

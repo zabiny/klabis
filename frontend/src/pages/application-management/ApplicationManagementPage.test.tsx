@@ -196,6 +196,40 @@ describe('ApplicationManagementPage', () => {
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         expect(screen.queryByText(jobName('event-completion'))).not.toBeInTheDocument();
     });
+
+    it('tells that the jobs could not be loaded', async () => {
+        serve([job()], {status: 500});
+        renderPage();
+
+        expect(await screen.findByText('Něco se pokazilo')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('takes the jobs away when a reload is refused', async () => {
+        const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
+        serve([job()]);
+        renderPage(queryClient);
+        await screen.findByText(jobName('event-completion'));
+
+        serve([job()], {status: 403});
+        await act(() => queryClient.refetchQueries());
+
+        expect(await screen.findByText('Přístup odepřen')).toBeInTheDocument();
+        expect(screen.queryByText(jobName('event-completion'))).not.toBeInTheDocument();
+    });
+
+    it('keeps the jobs when reloading the root fails', async () => {
+        const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
+        serve([job()]);
+        renderPage(queryClient);
+        await screen.findByText(jobName('event-completion'));
+
+        fetchMock.mockImplementation(async () => createMockResponse({}, 500));
+        await act(() => queryClient.refetchQueries());
+
+        expect(screen.getByText(jobName('event-completion'))).toBeInTheDocument();
+        expect(screen.queryByText('Něco se pokazilo')).not.toBeInTheDocument();
+    });
 });
 
 describe('ApplicationManagementPage - running a job on demand', () => {
@@ -328,6 +362,39 @@ describe('ApplicationManagementPage - running a job on demand', () => {
 
         await advance(10_000);
         expect(calls('GET')).toHaveLength(idle);
+    });
+
+    it('keeps the jobs and goes on reloading after a failed reload', async () => {
+        vi.useFakeTimers({shouldAdvanceTime: true});
+        server.jobs = [job({state: 'RUNNING'})];
+        renderPage();
+        await screen.findByText(labels.scheduledJobs.states.RUNNING);
+        const loaded = calls('GET').length;
+
+        fetchMock.mockImplementationOnce(async () => createMockResponse({}, 500));
+        await advance(2000);
+        expect(calls('GET')).toHaveLength(loaded + 1);
+        expect(screen.getByText(labels.scheduledJobs.states.RUNNING)).toBeInTheDocument();
+        expect(screen.queryByText('Něco se pokazilo')).not.toBeInTheDocument();
+
+        server.jobs = [runnable({lastRun: succeededRun})];
+        await advance(2000);
+        expect(screen.getByText(labels.scheduledJobs.results.SUCCESS)).toBeInTheDocument();
+    });
+
+    it('stops reloading a running job once the list is refused', async () => {
+        vi.useFakeTimers({shouldAdvanceTime: true});
+        server.jobs = [job({state: 'RUNNING'})];
+        renderPage();
+        await screen.findByText(labels.scheduledJobs.states.RUNNING);
+
+        fetchMock.mockImplementation(async () => createMockResponse({}, 403));
+        await advance(2000);
+        expect(screen.getByText('Přístup odepřen')).toBeInTheDocument();
+        const requests = fetchMock.mock.calls.length;
+
+        await advance(10_000);
+        expect(fetchMock.mock.calls).toHaveLength(requests);
     });
 
     it('does not reload while all jobs are idle', async () => {

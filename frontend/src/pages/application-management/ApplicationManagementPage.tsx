@@ -2,8 +2,8 @@ import {type ReactElement, useRef, useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {useSearchParams} from 'react-router-dom';
 import type {ListScheduledJobsItemResource} from '../../api';
+import {ApiError} from '../../api/apiError';
 import {Skeleton, TabButton} from '../../components/UI';
-import {HalRouteProvider} from '../../contexts/HalRouteContext';
 import {useToast} from '../../contexts/toastContext';
 import {invalidateAuthorizedQueries, useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 import {useHalCollection} from '../../hooks/useHalCollection';
@@ -11,7 +11,6 @@ import {useRootLinkHref} from '../../hooks/useRootNavigation';
 import {describeError, labels} from '../../localization';
 import {ErrorPage} from '../ErrorPage';
 import ForbiddenPage from '../ForbiddenPage';
-import {HalPageGate} from '../HalPageGate';
 import {ScheduledJobsTable} from './ScheduledJobsTable';
 
 type TabId = 'scheduled-jobs';
@@ -47,21 +46,27 @@ const useRunJob = () => {
     return {run, startingHrefs};
 };
 
-// Loaded here and not taken from the route resource, which HalRouteProvider keeps for 5 minutes.
+const isRefused = (error: Error | null) => error instanceof ApiError && error.status === 403;
+
+const jobsRefreshInterval = (jobs: ListScheduledJobsItemResource[], error: Error | null) =>
+    !isRefused(error) && jobs.some(job => job.state === 'WAITING' || job.state === 'RUNNING')
+        ? BUSY_JOBS_REFRESH_MS
+        : false;
+
+// Loaded here and not through HalRouteProvider, which keeps data for 5 minutes and cannot poll.
 const ScheduledJobsTab = ({href}: {href: string}): ReactElement => {
-    const [polling, setPolling] = useState(false);
     const {items, isLoading, error} = useHalCollection<ListScheduledJobsItemResource>(
-        href, {refetchInterval: polling ? BUSY_JOBS_REFRESH_MS : undefined});
+        href, {refetchInterval: jobsRefreshInterval});
     const {run, startingHrefs} = useRunJob();
 
-    const anyJobBusy = items.some(job => job.state === 'WAITING' || job.state === 'RUNNING');
-    if (anyJobBusy !== polling) {
-        setPolling(anyJobBusy);
+    if (isLoading) {
+        return <Skeleton/>;
     }
-
-    return isLoading
-        ? <Skeleton/>
-        : <ScheduledJobsTable jobs={items} error={error} startingHrefs={startingHrefs} onRun={run}/>;
+    // A failed reload keeps the loaded jobs on the screen, a refused one does not.
+    if (error && (items.length === 0 || isRefused(error))) {
+        return <ErrorPage error={error}/>;
+    }
+    return <ScheduledJobsTable jobs={items} startingHrefs={startingHrefs} onRun={run}/>;
 };
 
 const ApplicationManagementContent = ({scheduledJobsHref}: {scheduledJobsHref: string}): ReactElement => {
@@ -96,7 +101,8 @@ const ApplicationManagementContent = ({scheduledJobsHref}: {scheduledJobsHref: s
 export const ApplicationManagementPage = (): ReactElement => {
     const {data: scheduledJobsHref, isPending, error} = useRootLinkHref('scheduledJobs');
 
-    if (error) {
+    // A failed reload of the root does not take the page away.
+    if (error && !scheduledJobsHref) {
         return <ErrorPage error={error}/>;
     }
     if (isPending) {
@@ -107,11 +113,5 @@ export const ApplicationManagementPage = (): ReactElement => {
         return <ForbiddenPage/>;
     }
 
-    return (
-        <HalRouteProvider routeLink={{href: scheduledJobsHref}}>
-            <HalPageGate>
-                {() => <ApplicationManagementContent scheduledJobsHref={scheduledJobsHref}/>}
-            </HalPageGate>
-        </HalRouteProvider>
-    );
+    return <ApplicationManagementContent scheduledJobsHref={scheduledJobsHref}/>;
 };

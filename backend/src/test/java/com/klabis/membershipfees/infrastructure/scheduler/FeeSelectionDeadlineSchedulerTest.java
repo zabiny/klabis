@@ -3,7 +3,6 @@ package com.klabis.membershipfees.infrastructure.scheduler;
 import com.klabis.common.timetravel.ApplicationTimeAdvanced;
 import com.klabis.common.timetravel.domain.TimeOffset;
 import com.klabis.membershipfees.application.FeeYearLifecyclePort;
-import com.klabis.common.scheduling.ScheduledJob;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,7 +12,6 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import java.time.LocalDate;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,15 +32,5 @@ class FeeSelectionDeadlineSchedulerTest {
 
                     verify(feeYearLifecyclePort).processCampaignEnd();
                 });
-    }
-
-    @Test
-    @DisplayName("is the scheduled job 'fee-selection-deadline' with a configurable schedule")
-    void isScheduledJobWithConfigurableSchedule() throws NoSuchMethodException {
-        ScheduledJob job = FeeSelectionDeadlineScheduler.class.getDeclaredMethod("processMissedSelections")
-                .getAnnotation(ScheduledJob.class);
-
-        assertThat(job.id()).isEqualTo("fee-selection-deadline");
-        assertThat(job.cron()).isEqualTo("${klabis.membership-fees.selection-deadline-cron}");
     }
 }

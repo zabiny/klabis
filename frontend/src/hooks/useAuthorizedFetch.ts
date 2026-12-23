@@ -1,4 +1,4 @@
-import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
+import type {UseMutationResult, UseQueryOptions, UseQueryResult} from '@tanstack/react-query';
 import {type QueryClient, type QueryKey, skipToken, useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {authorizedFetch} from '../api/authorizedFetch';
 import {toApiHref} from '../api/apiPath';
@@ -26,7 +26,7 @@ export interface UseAuthorizedQueryOptions<T = unknown> {
     /**
      * Refetch from the server every N milliseconds, regardless of staleTime (default: no polling)
      */
-    refetchInterval?: number;
+    refetchInterval?: UseQueryOptions<unknown, ApiError>['refetchInterval'];
 
     gcTime?: number,
 

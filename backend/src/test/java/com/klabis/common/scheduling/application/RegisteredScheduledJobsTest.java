@@ -124,4 +124,44 @@ class RegisteredScheduledJobsTest {
                     "event-registration-discovery", Duration.ofSeconds(30)));
         }
     }
+
+    @Nested
+    @SpringBootTest(properties = {
+            "klabis.users.token-cleanup-cron=1 0 1 * * *",
+            "klabis.members.age-out-cron=2 0 1 * * *",
+            "klabis.events.completion-cron=3 0 1 * * *",
+            "klabis.membership-fees.selection-deadline-cron=4 0 1 * * *",
+            "klabis.sync.history-retention-cron=5 0 1 * * *",
+            "klabis.notifications.retention-cron=6 0 1 * * *",
+            "klabis.sync.scan-cron=7 0 1 * * *",
+            "klabis.sync.due-scan-interval=7m",
+            "klabis.disciplines.discovery-cron=8 0 1 * * *",
+            "klabis.members.oris-discovery-cron=9 0 1 * * *",
+            "klabis.events.oris-entries-discovery-cron=10 0 1 * * *"})
+    @ActiveProfiles({"test", "oris"})
+    @MockitoBean(types = {OrisApiClient.class, OrisWebUrls.class})
+    @Import(TestApplicationConfiguration.class)
+    @DisplayName("with every schedule configured")
+    class WithConfiguredSchedules {
+
+        @TestBean(methodName = "com.klabis.common.scheduling.application.RegisteredScheduledJobsTest#recordingEngine")
+        private JobEngine engine;
+
+        @Test
+        @DisplayName("follows the configured schedule of each job")
+        void followsConfiguredSchedules() {
+            assertThat(((FakeJobEngine) engine).schedules).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+                    Map.entry("password-token-cleanup", cron("1 0 1 * * *")),
+                    Map.entry("minor-age-out", cron("2 0 1 * * *")),
+                    Map.entry("event-completion", cron("3 0 1 * * *")),
+                    Map.entry("fee-selection-deadline", cron("4 0 1 * * *")),
+                    Map.entry("sync-history-retention", cron("5 0 1 * * *")),
+                    Map.entry("notification-retention", cron("6 0 1 * * *")),
+                    Map.entry("sync-full-pass", cron("7 0 1 * * *")),
+                    Map.entry("sync-due-scan", new JobSchedule.Interval(Duration.ofMinutes(7))),
+                    Map.entry("discipline-discovery", cron("8 0 1 * * *")),
+                    Map.entry("member-discovery", cron("9 0 1 * * *")),
+                    Map.entry("event-registration-discovery", cron("10 0 1 * * *"))));
+        }
+    }
 }

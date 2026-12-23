@@ -87,13 +87,12 @@ const RunAction = ({job, startingHrefs, onRun}: RunActionProps): ReactElement =>
 
 interface ScheduledJobsTableProps {
     jobs: Job[];
-    error: Error | null;
     startingHrefs: ReadonlySet<string>;
     onRun: (href: string) => void;
 }
 
-export const ScheduledJobsTable = ({jobs, error, startingHrefs, onRun}: ScheduledJobsTableProps): ReactElement => (
-    <KlabisTable<Job> data={jobs} error={error} emptyMessage={texts.empty}>
+export const ScheduledJobsTable = ({jobs, startingHrefs, onRun}: ScheduledJobsTableProps): ReactElement => (
+    <KlabisTable<Job> data={jobs} emptyMessage={texts.empty}>
         <TableCell<Job> column="job" dataRender={({item}) => <JobName job={item}/>}>
             {texts.columns.job}
         </TableCell>

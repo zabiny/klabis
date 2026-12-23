@@ -26,6 +26,8 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -67,12 +69,14 @@ class JobRunrJobEngineTest {
     }
 
     private final List<Run> started = new CopyOnWriteArrayList<>();
+    private final Map<String, Boolean> threadKinds = new ConcurrentHashMap<>();
     private final CountDownLatch release = new CountDownLatch(1);
 
     @BeforeEach
     void recordRuns() {
         doAnswer(invocation -> {
             String jobId = invocation.getArgument(0);
+            threadKinds.put(jobId, Thread.currentThread().isVirtual());
             started.add(new Run(jobId, invocation.getArgument(1)));
             if (jobId.startsWith("blocking")) {
                 release.await(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
@@ -137,6 +141,16 @@ class JobRunrJobEngineTest {
         });
     }
 
+    // virtual threads are not limited by the worker count, which is then only a counter two jobs can both pass
+    @Test
+    @DisplayName("runs jobs on a pool of platform threads")
+    void runsJobsOnPlatformThreads() {
+        engine.runNow("on-thread");
+
+        await().atMost(TIMEOUT).until(() -> threadKinds.containsKey("on-thread"));
+        assertThat(threadKinds.get("on-thread")).isFalse();
+    }
+
     @Test
     @DisplayName("does not repeat a failed run")
     void doesNotRepeatFailedRun() {
@@ -182,6 +196,8 @@ class JobRunrJobEngineTest {
             "0 0 2 ? * *",
             "@daily",
             "0 0 2 1 * MON",
+            "0 0 2 * * */2",
+            "0 0 2 * * 1/2",
             "0 2 * * *",
             "not a cron"})
     @DisplayName("refuses an unsupported cron expression")

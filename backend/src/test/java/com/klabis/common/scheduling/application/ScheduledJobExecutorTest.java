@@ -1,5 +1,8 @@
 package com.klabis.common.scheduling.application;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.klabis.common.observability.ObservationTracingConfiguration;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
@@ -8,6 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.boot.micrometer.observation.autoconfigure.ObservationRegistryCustomizer;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.scheduling.support.ScheduledTaskObservationContext;
@@ -20,6 +25,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -123,6 +129,60 @@ class ScheduledJobExecutorTest {
     }
 
     @Nested
+    @DisplayName("when observing the run fails")
+    class FailingObservation {
+
+        private void failOn(String step) {
+            observations.observationConfig().observationHandler(new ObservationHandler<>() {
+                @Override
+                public void onStart(Observation.Context context) {
+                    fail("start");
+                }
+
+                @Override
+                public void onStop(Observation.Context context) {
+                    fail("stop");
+                }
+
+                private void fail(String current) {
+                    if (current.equals(step)) {
+                        throw new IllegalStateException("tracing is down");
+                    }
+                }
+
+                @Override
+                public boolean supportsContext(Observation.Context context) {
+                    return true;
+                }
+            });
+        }
+
+        @Test
+        @DisplayName("at its start, the run is recorded as failed and the job is idle again")
+        void failureAtStart() {
+            failOn("start");
+
+            assertThatThrownBy(() -> engine.fire("job")).hasMessage("tracing is down");
+
+            assertThat(runStates.state("job")).isEqualTo(JobState.IDLE);
+            assertThat(runStates.lastRun("job")).contains(new JobRun(STARTED, Duration.ofSeconds(3),
+                    JobRun.Result.FAILURE, "IllegalStateException: tracing is down"));
+        }
+
+        @Test
+        @DisplayName("at its end, the outcome of the job is kept and the job is idle again")
+        void failureAtStop() {
+            failOn("stop");
+
+            assertThatThrownBy(() -> engine.fire("job")).hasMessage("tracing is down");
+
+            assertThat(runStates.state("job")).isEqualTo(JobState.IDLE);
+            assertThat(runStates.lastRun("job"))
+                    .contains(new JobRun(STARTED, Duration.ofSeconds(3), JobRun.Result.SUCCESS, null));
+        }
+    }
+
+    @Nested
     @DisplayName("tracing")
     class Tracing {
 
@@ -167,6 +227,46 @@ class ScheduledJobExecutorTest {
             assertThat(run.getLowCardinalityKeyValue("klabis.job.id").getValue()).isEqualTo("job");
             assertThat(run.getLowCardinalityKeyValue("outcome").getValue()).isEqualTo("SUCCESS");
             assertThat(run.getError()).isNull();
+        }
+
+        @Test
+        @DisplayName("the log lines about a failed run are written inside its trace")
+        void logLinesAreInsideTrace() {
+            observations.observationConfig().observationHandler(new ObservationHandler<>() {
+                @Override
+                public void onScopeOpened(Observation.Context context) {
+                    MDC.put("traceId", "the-trace");
+                }
+
+                @Override
+                public void onScopeClosed(Observation.Context context) {
+                    MDC.remove("traceId");
+                }
+
+                @Override
+                public boolean supportsContext(Observation.Context context) {
+                    return true;
+                }
+            });
+            job.failure = new IOException("disk is full");
+            Logger logger = (Logger) LoggerFactory.getLogger(ScheduledJobExecutor.class);
+            ListAppender<ILoggingEvent> appender = new ListAppender<>() {
+                @Override
+                protected void append(ILoggingEvent event) {
+                    event.prepareForDeferredProcessing();
+                    super.append(event);
+                }
+            };
+            appender.start();
+            logger.addAppender(appender);
+            try {
+                engine.fire("job");
+            } finally {
+                logger.detachAppender(appender);
+            }
+
+            assertThat(appender.list).hasSize(2)
+                    .allSatisfy(event -> assertThat(event.getMDCPropertyMap()).containsEntry("traceId", "the-trace"));
         }
 
         @Test

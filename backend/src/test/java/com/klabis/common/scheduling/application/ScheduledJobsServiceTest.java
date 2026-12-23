@@ -5,6 +5,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -23,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(OutputCaptureExtension.class)
 @DisplayName("ScheduledJobsPort")
 class ScheduledJobsServiceTest {
 
@@ -78,6 +82,17 @@ class ScheduledJobsServiceTest {
                         JobState.IDLE, NOW.plus(Duration.ofMinutes(15)), null),
                 new ScheduledJobOverview("nightly", new JobSchedule.Cron("0 0 2 * * *"),
                         JobState.IDLE, PLANNED, null));
+    }
+
+    // the line written by the requesting thread is what says who started the job
+    @Test
+    @DisplayName("logs that a job was requested by hand")
+    void logsRequestByHand(CapturedOutput output) {
+        declare("requested-job", new JobSchedule.Cron("0 0 2 * * *"), null);
+
+        jobs.startByHand("requested-job");
+
+        assertThat(output).contains("Scheduled job 'requested-job' requested by hand");
     }
 
     @Test
