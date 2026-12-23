@@ -286,6 +286,30 @@ describe('RegistrationManagementPage', () => {
             await waitFor(() => expect(refetch).toHaveBeenCalled());
         });
 
+        it('keeps the values of the failing row and discards those of the saved row', async () => {
+            vi.mocked(authorizedFetch).mockImplementation(async (url) => {
+                if (String(url) === rowUrl('m-1')) {
+                    throw new ApiError(400, {
+                        type: '/errors/validation-failed',
+                        fieldErrors: {categoryId: 'Kategorie je povinná'},
+                    });
+                }
+                return okResponse();
+            });
+            renderPage(buildPage([unregisteredRow('m-1', 'Adámek'), unregisteredRow('m-2', 'Novák')]));
+
+            for (const lastName of ['Adámek', 'Novák']) {
+                fireEvent.click(within(rowOf(lastName)).getByRole('checkbox'));
+                fireEvent.change(within(rowOf(lastName)).getByLabelText('Kategorie'), {target: {value: 'cat-h12'}});
+            }
+            fireEvent.click(screen.getByRole('button', {name: 'Uložit'}));
+            await within(rowOf('Adámek')).findByText('Kategorie je povinná');
+
+            expect(within(rowOf('Adámek')).getByLabelText('Kategorie')).toHaveValue('cat-h12');
+            expect(within(rowOf('Novák')).getByRole('checkbox')).not.toBeChecked();
+            expect(within(rowOf('Novák')).getByLabelText('Kategorie')).toHaveValue('');
+        });
+
         it('keeps the failing row visible whatever the search and filters say', async () => {
             vi.mocked(authorizedFetch).mockRejectedValue(new ApiError(400, {
                 type: '/errors/validation-failed',

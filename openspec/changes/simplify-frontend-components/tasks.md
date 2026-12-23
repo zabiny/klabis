@@ -47,7 +47,7 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 
 - [x] 7.1 Split `EventDetailPage` into sections and an edit form (D8). Verify: tests pass; browser check as manager, coordinator and member, in read and edit mode.
 - [x] 7.2 Split `MemberDetailPage` into sections (D8). Verify: tests pass; browser check of own profile, another member and administrator, in read and edit mode.
-- [ ] 7.3 Split `RegistrationManagementPage` into `RegistrationRow` and `useRegistrationDrafts` (D8). Verify: tests pass, including partial save failure.
+- [x] 7.3 Split `RegistrationManagementPage` into `RegistrationRow` and `useRegistrationDrafts` (D8). Verify: tests pass, including partial save failure.
 
 ## 8. Texts and completion
 
