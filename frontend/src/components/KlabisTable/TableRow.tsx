@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react'
 import type {ColumnDef, TableCellRenderProps} from './types'
 import {cellValue} from './rowAccess'
+import {rowActivationProps} from './rowActivation'
 import {labels} from '../../localization'
 
 interface TableRowProps<T extends object> {
@@ -20,14 +21,7 @@ export const TableRow = <T extends object>({item, columns, onRowClick}: TableRow
                 ? 'hover:bg-surface-base cursor-pointer'
                 : ''
         }`}
-        onClick={() => onRowClick?.(item)}
-        onKeyDown={(e) => {
-            if ((e.key === 'Enter' || e.key === ' ') && onRowClick) {
-                e.preventDefault()
-                onRowClick(item)
-            }
-        }}
-        tabIndex={onRowClick ? 0 : -1}
+        {...rowActivationProps(item, onRowClick)}
         role={onRowClick ? 'button' : undefined}
     >
         {columns.map((col) => {

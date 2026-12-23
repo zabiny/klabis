@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react'
 import type {ColumnDef, TableCellRenderProps} from './types'
 import {cellValue, rowKey} from './rowAccess'
+import {rowActivationProps} from './rowActivation'
 import {labels} from '../../localization'
 
 interface CardViewProps<T extends object> {
@@ -40,14 +41,7 @@ export const CardView = <T extends object>({
                     className={`border border-border bg-surface-raised rounded-lg p-4 transition-colors ${
                         onRowClick ? 'cursor-pointer hover:bg-surface-base active:bg-surface-base' : ''
                     }`}
-                    onClick={() => onRowClick?.(item)}
-                    onKeyDown={(e) => {
-                        if ((e.key === 'Enter' || e.key === ' ') && onRowClick) {
-                            e.preventDefault()
-                            onRowClick(item)
-                        }
-                    }}
-                    tabIndex={onRowClick ? 0 : -1}
+                    {...rowActivationProps(item, onRowClick)}
                     role={onRowClick ? 'button' : undefined}
                 >
                     {dataColumns.map((col) => {
