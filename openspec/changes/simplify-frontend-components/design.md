@@ -47,6 +47,8 @@ The error text is `describeError(error)`. The event result is typed by `componen
 
 `EventRegistrationDialog`, `FinanceTransactionDialog`, `PermissionsDialog`, `ReverseConfirmModal` and the ORIS import dialog lose `isOpen`/nullable target props. The caller renders `{target && <Dialog key={target.href} …/>}` and state starts from `useState` initialisers. `PermissionsDialog` derives its toggles from the loaded permissions until the user changes one, so it needs neither an effect nor a remount when the data arrive.
 
+A dialog closed while its request runs still announces the result and refreshes the caller (`onResponse` of `useAuthorizedMutation`), because callbacks passed to `mutate` are dropped on unmount. In the registration dialog this is a small improvement: the message and the refresh used to be lost.
+
 ### D7: Splitting `EventRegistrationDialog`
 
 The dialog loads the data and picks one content component: new/edit form, read-only view, unregister confirmation, excuse form. `EventDetailPage` keeps one state `{link, confirmUnregister}` and one instance instead of three.
