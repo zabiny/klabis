@@ -371,3 +371,28 @@ describe('useRootNavigation — account link', () => {
         expect(result.current.data!.some(i => i.rel === 'account')).toBe(false);
     });
 });
+
+describe('useRootNavigation — application management entry', () => {
+    it('turns the scheduled jobs link into the "Správa aplikace" entry closing the admin section', async () => {
+        mockFetchWithResponse(buildHalResponse(['scheduledJobs', 'events', 'tags', 'orisClubKey']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        const items = result.current.data!;
+        expect(items.map(i => i.rel)).toEqual(['events', 'tags', 'syncOverview', 'application-management']);
+        expect(items[items.length - 1])
+            .toMatchObject({section: 'admin', href: '/application-management', label: 'Správa aplikace'});
+    });
+
+    it('offers no entry to a root without the scheduled jobs link', async () => {
+        mockFetchWithResponse(buildHalResponse(['events', 'tags', 'training-groups']));
+
+        const {result} = renderHook(() => useRootNavigation(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        expect(result.current.data!.some(i => i.rel === 'application-management')).toBe(false);
+    });
+});

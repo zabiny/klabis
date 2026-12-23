@@ -2,6 +2,8 @@ import {NotificationFeedPage} from './pages/notifications/NotificationFeedPage';
 import {SYNC_OVERVIEW_ROUTE} from './pages/sync/syncRoutes';
 import {NOTIFICATION_SETTINGS_ROUTE} from './pages/notifications/settingsRoutes';
 import {SettingsPage} from './pages/notifications/SettingsPage';
+import {ApplicationManagementPage} from './pages/application-management/ApplicationManagementPage';
+import {APPLICATION_MANAGEMENT_ROUTE} from './pages/application-management/applicationManagementRoutes';
 import {useEffect} from 'react';
 import {Outlet, Route, Routes} from 'react-router-dom';
 import {ErrorBoundary} from 'react-error-boundary';
@@ -136,6 +138,7 @@ function App() {
                                 <Route path="/tags" element={<TagsPage/>}/>
                                 <Route path="/notifications" element={<NotificationFeedPage/>}/>
                                 <Route path={NOTIFICATION_SETTINGS_ROUTE} element={<SettingsPage/>}/>
+                                <Route path={APPLICATION_MANAGEMENT_ROUTE} element={<ApplicationManagementPage/>}/>
                                 <Route path="/membership-fee-types" element={<MembershipFeesAdminPage/>}/>
                                 <Route path="/membership-fee-types/:id" element={<MembershipFeeTypeDetailPage/>}/>
                                 <Route path="/fee-selection-campaigns/:id" element={<FeeSelectionCampaignDetailPage/>}/>

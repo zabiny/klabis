@@ -29,7 +29,8 @@ import {
     Settings,
     Tag,
     Users,
-    UsersRound
+    UsersRound,
+    Wrench
 } from 'lucide-react'
 
 const navIcons: Record<string, LucideIcon> = {
@@ -45,6 +46,7 @@ const navIcons: Record<string, LucideIcon> = {
     tags: Tag,
     account: Banknote,
     settings: Settings,
+    'application-management': Wrench,
 }
 
 const getNavIcon = (rel: string): LucideIcon => navIcons[rel] ?? Layers
