@@ -202,20 +202,15 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
     public int cleanupExpiredTokens() {
         log.info("Starting password setup token cleanup job");
 
-        try {
-            int deletedCount = tokenRepository.deleteExpiredTokens(Instant.now());
+        int deletedCount = tokenRepository.deleteExpiredTokens(Instant.now());
 
-            if (deletedCount > 0) {
-                log.info("Token cleanup completed: {} expired tokens deleted", deletedCount);
-            } else {
-                log.info("Token cleanup completed: no expired tokens found");
-            }
-
-            return deletedCount;
-        } catch (Exception e) {
-            log.error("Error during token cleanup job: {}", e.getMessage(), e);
-            return 0;
+        if (deletedCount > 0) {
+            log.info("Token cleanup completed: {} expired tokens deleted", deletedCount);
+        } else {
+            log.info("Token cleanup completed: no expired tokens found");
         }
+
+        return deletedCount;
     }
 
     private String buildSetupUrl(String plainToken) {

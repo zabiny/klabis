@@ -98,6 +98,9 @@ paths:
             unreadNotificationCount:
               operation: getUnreadNotificationCount
               description: Number of unread notifications, shown as the bell badge. No menu section.
+            scheduledJobs:
+              operation: listScheduledJobs
+              description: Scheduled jobs of the application. Present only for callers with SYSTEM:ADMINISTRATOR.
             timeTravel:
               operation: getTimeTravel
               description: The application time, shown in the top bar. Present for every authenticated user, only with the profile "time-travel".

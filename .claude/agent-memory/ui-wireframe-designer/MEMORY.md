@@ -1,0 +1,1 @@
+- [Wireframe artifact](reference_wireframe_artifact.md) — structure, how to add a page, links, shared style

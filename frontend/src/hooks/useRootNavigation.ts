@@ -6,6 +6,7 @@ import {labels} from '../localization';
 import {useIsAuthReady} from './useIsAuthReady';
 import {SYNC_OVERVIEW_ROUTE} from '../pages/sync/syncRoutes';
 import {NOTIFICATION_SETTINGS_ROUTE} from '../pages/notifications/settingsRoutes';
+import {APPLICATION_MANAGEMENT_ROUTE} from '../pages/application-management/applicationManagementRoutes';
 
 /**
  * Represents a navigation menu item derived from HAL links
@@ -23,6 +24,8 @@ const ADMIN_RELS = new Set(['training-groups', 'legalGuardianGroups', 'membershi
 export const EVENT_SETTINGS_TAB_RELS = ['disciplines', 'event-types', 'category-presets'] as const;
 const EVENT_SETTINGS_REL = 'event-settings';
 const SYNC_OVERVIEW_REL = 'syncOverview';
+const APPLICATION_MANAGEMENT_TAB_RELS = ['scheduledJobs'];
+const APPLICATION_MANAGEMENT_REL = 'application-management';
 
 const PERSONAL_RELS = new Set(['profile']);
 
@@ -76,6 +79,9 @@ function convertItems(response: HalResponse): NavigationItem[] {
     let entryAdded = false;
 
     toItems(response).forEach(item => {
+        if (APPLICATION_MANAGEMENT_TAB_RELS.includes(item.rel)) {
+            return;
+        }
         if (!isEventSettingsTabRel(item.rel)) {
             result.push(item);
         } else if (!entryAdded) {
@@ -95,6 +101,15 @@ function convertItems(response: HalResponse): NavigationItem[] {
             href: SYNC_OVERVIEW_ROUTE,
             label: navLabels[SYNC_OVERVIEW_REL],
             rel: SYNC_OVERVIEW_REL,
+            section: 'admin',
+        });
+    }
+
+    if (APPLICATION_MANAGEMENT_TAB_RELS.some(rel => hasLink(response, rel))) {
+        result.push({
+            href: APPLICATION_MANAGEMENT_ROUTE,
+            label: navLabels[APPLICATION_MANAGEMENT_REL],
+            rel: APPLICATION_MANAGEMENT_REL,
             section: 'admin',
         });
     }

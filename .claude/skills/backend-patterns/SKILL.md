@@ -23,7 +23,7 @@ The layer being changed decides what to load. Read the matching file **before** 
 | DTO↔domain `Converter`s, `ConversionService`, Jackson 3 annotations | `references/dto-mapping.md` |
 | Adding a domain exception a user can trigger (error type, parameters, Czech template) | `references/user-facing-errors.md` |
 | Mementos, repository adapters, Spring Data repositories | `references/jdbc-adapter.md` |
-| Publishing or consuming domain events, cross-module listeners | `references/domain-events.md` |
+| Publishing or consuming domain events, cross-module listeners, adding a scheduled job | `references/domain-events.md` |
 | Who may do what: `@HasAuthority`/`@TargetId`, `AuthorizationEvaluator`, imperative checks, `RelationshipSource` | `references/authorization.md` |
 | Hiding/masking response fields, authorizing PATCH request fields, `@ReadAuthority` | `references/field-security.md` |
 | Adding a whole new aggregate end-to-end | `references/aggregate-checklist.md` (walks every layer in order) |
@@ -68,7 +68,7 @@ com.klabis.<module>/
 │   │
 │   ├── listeners/             # @PrimaryAdapter package: cross-module event listeners (if any)
 │   │   └── <Module>EventsListener.java
-│   ├── scheduler/             # @PrimaryAdapter package: @Scheduled triggers (if any)
+│   ├── scheduler/             # @PrimaryAdapter package: @ScheduledJob triggers (if any)
 │   └── orissync/              # @SecondaryAdapter readers of the external system (if any) — see synchronization-adapter.md
 │
 ├── <Aggregate>Id.java         # Type-safe ID record — in root if referenced by other modules

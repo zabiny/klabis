@@ -231,6 +231,20 @@ describe('Layout - Responsive Sidebar', () => {
             expect(sidebar).not.toBeInTheDocument()
         })
 
+        it('leaves administration entries out of the bottom navigation', () => {
+            useRootNavigation.mockReturnValue(
+                createMockQueryResult([
+                    {rel: 'members', href: '/members', label: 'Members', section: 'main'},
+                    {rel: 'application-management', href: '/application-management', label: 'Správa aplikace', section: 'admin'},
+                ])
+            )
+
+            renderLayout()
+
+            expect(screen.getByRole('link', {name: 'Members'})).toBeInTheDocument()
+            expect(screen.queryByRole('link', {name: 'Správa aplikace'})).not.toBeInTheDocument()
+        })
+
         it('should render menu items in bottom navigation', async () => {
             renderLayout()
 

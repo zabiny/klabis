@@ -44,10 +44,21 @@ export function embeddedItems<Row>(envelope: HalEnvelope | undefined): Row[] {
     return value as Row[];
 }
 
+// A malformed envelope is reported through the result, it must not throw from the polling timer.
+function rowsOrNone<Row>(envelope: HalEnvelope | undefined): Row[] {
+    try {
+        return embeddedItems<Row>(envelope);
+    } catch {
+        return EMPTY_ITEMS;
+    }
+}
+
 export interface UseHalCollectionOptions<Row, T> {
     select?: (rows: Row[]) => T[];
     staleTime?: number;
     keepPreviousDataOnSamePath?: boolean;
+    /** Polling period, or a function of the loaded rows and the last failure which returns it. */
+    refetchInterval?: number | ((rows: Row[], error: Error | null) => number | false);
 }
 
 export interface HalCollectionResult<T> {
@@ -68,9 +79,15 @@ export function useHalCollection<Row, T = Row>(
     href: string | undefined,
     options: UseHalCollectionOptions<Row, T> = {},
 ): HalCollectionResult<T> {
-    const {select, staleTime, keepPreviousDataOnSamePath} = options;
+    const {select, staleTime, keepPreviousDataOnSamePath, refetchInterval} = options;
 
-    const query = useAuthorizedQuery<HalEnvelope>(href, {staleTime, keepPreviousDataOnSamePath});
+    const query = useAuthorizedQuery<HalEnvelope>(href, {
+        staleTime,
+        keepPreviousDataOnSamePath,
+        refetchInterval: typeof refetchInterval === 'function'
+            ? ({state}) => refetchInterval(rowsOrNone<Row>(state.data as HalEnvelope | undefined), state.error)
+            : refetchInterval,
+    });
 
     const decoded = useMemo<DecodedItems<T>>(() => {
         try {

@@ -65,6 +65,26 @@ management:
     info:
       access: read_only
 
+# Settings that keep the guarantees of JobEngine (common.scheduling): jobs run one at a time, nothing is repeated
+jobrunr:
+  database:
+    # without it JobRunr creates its tables in the application database
+    type: mem
+  background-job-server:
+    enabled: true
+    worker-count: 1
+    # with virtual threads (the default on Java 21) the worker count is only a counter two jobs can both pass
+    thread-type: PlatformThreads
+    # JobRunr starts a job up to one interval early, so a job depending on the current date
+    # must not be planned exactly at midnight (0 0 0)
+    poll-interval-in-seconds: 1
+  jobs:
+    default-number-of-retries: 0
+  dashboard:
+    enabled: false
+  miscellaneous:
+    allow-anonymous-data-usage: false
+
 resilience4j:
   ratelimiter:
     configs:
@@ -193,6 +213,7 @@ klabis:
   notifications:
     base-url: ${KLABIS_BASE_URL:https://localhost:8443}
     retention: 90d
+    retention-cron: ${KLABIS_NOTIFICATIONS_RETENTION_CRON:0 15 3 * * *}
     vapid:
       public-key: ${KLABIS_VAPID_PUBLIC_KEY:}
       private-key: ${KLABIS_VAPID_PRIVATE_KEY:}
@@ -205,9 +226,14 @@ klabis:
   email:
     from: ${KLABIS_EMAIL_FROM:noreply@klabis.cz}
 
+  users:
+    # deletes by the current instant, so midnight is fine here; see the note at jobrunr.poll-interval
+    token-cleanup-cron: ${KLABIS_USERS_TOKEN_CLEANUP_CRON:0 0 0 * * *}
+
   events:
     logging:
       enabled: ${KLABIS_EVENT_LOGGING_ENABLED:true}
+    completion-cron: ${KLABIS_EVENTS_COMPLETION_CRON:0 0 2 * * *}
     oris-entries-discovery-cron: ${KLABIS_EVENTS_ORIS_ENTRIES_DISCOVERY_CRON:0 30 * * * *}
     oris-entries-cache-ttl: ${KLABIS_EVENTS_ORIS_ENTRIES_CACHE_TTL:5m}
 
@@ -215,7 +241,11 @@ klabis:
     discovery-cron: ${KLABIS_DISCIPLINES_DISCOVERY_CRON:0 0 3 * * *}
 
   members:
+    age-out-cron: ${KLABIS_MEMBERS_AGE_OUT_CRON:0 5 0 * * *}
     oris-discovery-cron: ${KLABIS_MEMBERS_ORIS_DISCOVERY_CRON:0 30 3 * * *}
+
+  membership-fees:
+    selection-deadline-cron: ${KLABIS_MEMBERSHIP_FEES_SELECTION_DEADLINE_CRON:0 0 3 * * *}
 
   frontend:
     allowed-origins: ${KLABIS_FRONTEND_ALLOWED_ORIGINS:http://localhost:3000,https://localhost:8443}
@@ -229,6 +259,7 @@ klabis:
   sync:
     scan-cron: ${KLABIS_SYNC_SCAN_CRON:0 0 2 * * *}
     due-scan-interval: ${KLABIS_SYNC_DUE_SCAN_INTERVAL:15m}
+    history-retention-cron: ${KLABIS_SYNC_HISTORY_RETENTION_CRON:0 0 3 * * *}
 
   oauth2:
     # Profile 'local-dev': activates a second confidential OAuth2 client 'klabis-web-local'

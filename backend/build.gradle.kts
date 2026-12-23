@@ -140,6 +140,9 @@ dependencies {
     // stay off the classpath because both are `provided` upstream.
     implementation("org.openapitools:jackson-databind-nullable:0.2.12")
 
+    // Recurring jobs; used only by the adapter in common.scheduling.infrastructure.jobrunr
+    implementation("org.jobrunr:jobrunr-spring-boot-4-starter:9.1.1")
+
     // jMolecules: DDD and hexagonal architecture annotations
     implementation("org.jmolecules:jmolecules-ddd")
     implementation("org.jmolecules:jmolecules-hexagonal-architecture")
@@ -399,6 +402,16 @@ openApiModule(
     pkg = "com.klabis.common.timetravel.infrastructure.restapi",
     specFile = "timetravel.yaml",
     mappings = emptyMap()
+)
+
+openApiModule(
+    module = "scheduling",
+    pkg = "com.klabis.common.scheduling.infrastructure.restapi",
+    specFile = "scheduling.yaml",
+    mappings = mapOf(
+        "ScheduledJobState" to "com.klabis.common.scheduling.application.JobState",
+        "ScheduledJobRunResult" to "com.klabis.common.scheduling.application.JobRun.Result"
+    )
 )
 
 openApiModule(

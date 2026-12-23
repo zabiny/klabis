@@ -35,7 +35,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * {@code LocalDate.now()} bypasses both and therefore cannot be driven by the shared clock.
  *
  * <p>Category C technical time is allow-listed: password setup tokens, calendar feed tokens, the iCal feed DTSTAMP,
- * notification devices, the metrics aspect and the GDPR birth-number access audit must state when the event really
+ * notification devices, the metrics aspect, job runs and the GDPR birth-number access audit must state when the event really
  * happened, so they deliberately stay on the real system clock.
  */
 @DisplayName("Application clock architecture")
@@ -58,7 +58,9 @@ class ApplicationClockArchitectureTest {
             "com.klabis.calendar.application.IcalFeedService",
             "com.klabis.notifications.domain.NotificationDevice",
             "com.klabis.common.observability.CustomMetricsTrackingAspect",
-            "com.klabis.members.BirthNumberAccessedEvent");
+            "com.klabis.members.BirthNumberAccessedEvent",
+            // Job engines plan in real time, so job runs are stamped with it (ADR-021).
+            "com.klabis.common.scheduling.application.SchedulingClock");
 
     private static JavaClasses classes;
 

@@ -685,3 +685,33 @@ Spring Data JDBC saves an aggregate by deleting and re-inserting its child rows 
 - Reusing an existing business ID (e.g. the driver's member ID) as the reference: rejected for `Car` as invasive; possible where the business ID is already unique within the aggregate.
 
 **References:** OpenSpec change `auta-02-carpooling`, PR #499.
+
+## ADR-021: Recurring work runs on JobRunr with in-memory storage, hidden behind `JobEngine`
+
+**Status:** Accepted
+
+**Context:**
+
+Each module declared its own `@Scheduled` methods, some schedules fixed in code, and a system administrator could not see whether a job ran, failed or when it runs next, nor run it again.
+
+**Decision:**
+
+1. **Own annotation, library behind a port.** Modules mark job methods with `@ScheduledJob` (`common.scheduling`). The application plans and runs them through the `JobEngine` secondary port; only `common.scheduling.infrastructure.jobrunr` imports `org.jobrunr` (ArchUnit).
+2. **JobRunr with in-memory storage and one worker.** The single worker needs platform threads (`thread-type: PlatformThreads`): with virtual threads, the default on Java 21, the worker count is only a counter. Jobs run one at a time, a delayed run is executed, a failed run is not repeated and runs missed while the application was down are skipped. `ScheduledJobExecutor` records the last run in memory and does not pass failures on to the engine. The settings are in `application.yml` under `jobrunr`.
+3. **Unchanged schedules.** A cron expression JobRunr would refuse, or would run at other times than Spring did (both day-of-month and day-of-week restricted, or a step in day-of-week), stops the start-up.
+4. **Own page instead of the JobRunr dashboard**, which stays off: it has its own port, is in English and does not use Klabis permissions.
+5. **Job runs use the real clock**, an exception to ADR-016: JobRunr plans in real time and the page shows it. The exception is limited to `SchedulingClock`. Work caused by moving the application time is still done synchronously by `ApplicationTimeAdvanced` listeners.
+
+**Consequences:**
+
+- Run history is lost on restart. With a persistent database, storage and clustering are to be reconsidered.
+- A long job holds back all others.
+- On the days the clocks change a daily job runs exactly once, where Spring skipped it or ran it twice.
+
+**Alternatives considered:**
+
+- Quartz: needs a conversion of the cron values and a careful misfire policy, otherwise it drops a run that only waited for another job.
+- JobRunr's `@Recurring` on the trigger methods: ties every module to the library.
+- Several workers: jobs planned for the same time would overlap over the same data.
+
+**References:** OpenSpec change `manage-scheduled-jobs` (`design.md` D1–D9), ADR-016, ADR-017, `backend-patterns` skill (`references/domain-events.md`).

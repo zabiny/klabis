@@ -1,8 +1,8 @@
 package com.klabis.events.infrastructure.scheduler;
 
 import com.klabis.common.OrisIntegrationComponent;
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.events.application.OrisEventRegistrationDiscoveryPort;
-import org.springframework.scheduling.annotation.Scheduled;
 
 @OrisIntegrationComponent
 class OrisEventRegistrationDiscoveryTrigger {
@@ -13,12 +13,8 @@ class OrisEventRegistrationDiscoveryTrigger {
         this.discoveryPort = discoveryPort;
     }
 
-    @Scheduled(initialDelayString = "PT30S")
-    void onStartup() {
-        discoveryPort.discoverForAllEvents();
-    }
-
-    @Scheduled(cron = "${klabis.events.oris-entries-discovery-cron}")
+    @ScheduledJob(id = "event-registration-discovery", cron = "${klabis.events.oris-entries-discovery-cron}",
+            runAfterStart = "PT30S")
     void discover() {
         discoveryPort.discoverForAllEvents();
     }

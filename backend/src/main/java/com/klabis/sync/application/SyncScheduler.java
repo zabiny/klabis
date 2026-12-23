@@ -1,10 +1,10 @@
 package com.klabis.sync.application;
 
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.sync.domain.SyncRecord;
 import com.klabis.sync.domain.SyncRecordRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -51,13 +51,13 @@ class SyncScheduler {
         this.clock = clock;
     }
 
-    @Scheduled(cron = "${klabis.sync.scan-cron}")
+    @ScheduledJob(id = "sync-full-pass", cron = "${klabis.sync.scan-cron}")
     void runFullPass() {
         log.info("Starting sync full pass");
         runScanOver(syncRecordRepository.findAllActive());
     }
 
-    @Scheduled(fixedRateString = "${klabis.sync.due-scan-interval}")
+    @ScheduledJob(id = "sync-due-scan", interval = "${klabis.sync.due-scan-interval}", runAfterStart = "PT0S")
     void runDueScan() {
         log.info("Starting sync due scan");
         runScanOver(syncRecordRepository.findDueForScan(clock.instant(), properties.getClaimLease()));

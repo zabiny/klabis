@@ -267,6 +267,8 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/shared-accommodation-not-offered': () => 'Sdílené ubytování u této akce není nabízeno.',
     '/errors/invalid-tag': () => 'Vybraný štítek nelze k tomuto objektu přiřadit.',
     '/errors/event-tags-not-changeable': () => 'Štítky lze měnit jen u zveřejněných akcí.',
+    '/errors/scheduled-job-not-found': () => 'Naplánovaná úloha nebyla nalezena.',
+    '/errors/job-already-running': () => 'Úloha už běží nebo čeká na spuštění.',
     '/errors/time-travel-not-active': () => 'Cestování v čase není aktivní, není co resetovat.',
     '/errors/calendar-item-not-found': () => 'Položka kalendáře nebyla nalezena.',
     '/errors/calendar-item-read-only': () => 'Tuto položku kalendáře nelze upravovat.',
@@ -478,6 +480,13 @@ function sharedServiceStatus(title: string, {count, interested, free, missing = 
     return `✔ ${title}: zajištěni všichni (${count} z ${interestedText}, volných míst ${free})`;
 }
 
+const everyInterval = (count: number, unit: 'h' | 'min' | 's'): string => {
+    if (count === 1) {
+        return {h: 'každou hodinu', min: 'každou minutu', s: 'každou sekundu'}[unit];
+    }
+    return `${count < 5 ? 'každé' : 'každých'} ${count} ${unit}`;
+};
+
 const placesOf = (capacity: number): string => `${capacity} ${capacity === 1 ? 'místa' : 'míst'}`;
 
 export const labels = {
@@ -503,6 +512,83 @@ export const labels = {
         attendanceOverview: 'Přehled účasti',
         tags: 'Štítky',
         settings: 'Nastavení',
+        'application-management': 'Správa aplikace',
+    },
+
+    applicationManagement: {
+        tabScheduledJobs: 'Naplánované úlohy',
+    },
+
+    scheduledJobs: {
+        columns: {
+            job: 'Úloha',
+            schedule: 'Plán',
+            lastRun: 'Poslední běh',
+            nextRun: 'Příští běh',
+            actions: 'Akce',
+        },
+        started: 'Úloha byla spuštěna.',
+        actionUnavailable: 'Akce není dostupná',
+        states: {
+            RUNNING: 'Probíhá',
+            WAITING: 'Čeká na spuštění',
+        },
+        results: {
+            SUCCESS: 'Úspěch',
+            FAILURE: 'Chyba',
+        },
+        notRunYet: 'Zatím neproběhla',
+        noSchedule: 'Bez pravidelného plánu',
+        noNextRun: 'Není naplánován',
+        empty: 'Žádné naplánované úlohy',
+        duration: (value: string): string => `trvání ${value}`,
+        every: everyInterval,
+        jobs: {
+            'password-token-cleanup': {
+                name: 'Promazání odkazů pro nastavení hesla',
+                description: 'Odstraní vypršelé odkazy pro nastavení hesla.',
+            },
+            'minor-age-out': {
+                name: 'Zpracování nově zletilých členů',
+                description: 'Členy, kteří právě dosáhli 18 let, vyřadí ze skupin zákonných zástupců a poznamená, které údaje jim chybí.',
+            },
+            'event-completion': {
+                name: 'Ukončení proběhlých akcí',
+                description: 'Označí akce po datu konání jako ukončené.',
+            },
+            'fee-selection-deadline': {
+                name: 'Uzavření volby členských příspěvků',
+                description: 'Po termínu volby zaúčtuje roční příspěvky a vyhodnotí členy, kteří si nevybrali.',
+            },
+            'sync-history-retention': {
+                name: 'Promazání historie synchronizace',
+                description: 'Odstraní záznamy o pokusech o synchronizaci starší než doba uchování.',
+            },
+            'notification-retention': {
+                name: 'Promazání starých notifikací',
+                description: 'Odstraní notifikace starší než doba uchování.',
+            },
+            'sync-full-pass': {
+                name: 'Úplná synchronizace',
+                description: 'Projde všechny aktivní synchronizované záznamy a srovná je s ORIS.',
+            },
+            'sync-due-scan': {
+                name: 'Synchronizace čekajících záznamů',
+                description: 'Zpracuje záznamy, u kterých nastal čas další synchronizace s ORIS.',
+            },
+            'discipline-discovery': {
+                name: 'Načtení nových disciplín z ORIS',
+                description: 'Doplní disciplíny z ORIS, které v Klabisu ještě nejsou.',
+            },
+            'member-discovery': {
+                name: 'Načtení nových členů z ORIS',
+                description: 'Doplní nové členy klubu z ORIS, kteří v Klabisu ještě nejsou.',
+            },
+            'event-registration-discovery': {
+                name: 'Načtení přihlášek z ORIS',
+                description: 'Doplní z ORIS nové přihlášky na aktivní akce.',
+            },
+        } as Record<string, {name: string; description: string}>,
     },
 
     settings: {
@@ -543,6 +629,7 @@ export const labels = {
     },
 
     templates: {
+        runScheduledJob: 'Spustit nyní',
         advanceTime: '+1 den',
         resetTime: 'Reset',
         cancelEvent: 'Zrušit akci',

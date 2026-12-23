@@ -26,7 +26,7 @@ public interface PasswordSetupService {
     /**
      * Removes expired password setup tokens.
      *
-     * @return the number of deleted tokens, 0 when the cleanup failed
+     * @return the number of deleted tokens
      */
     int cleanupExpiredTokens();
 }

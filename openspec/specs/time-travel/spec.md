@@ -105,7 +105,7 @@ When the application time moves forward, everything that depends on dates passin
 
 ### Requirement: The Whole Application Uses The Application Time
 
-Wherever the application relies on today's date or the current time — deadlines, ages, event states, default periods shown in the user interface — it SHALL use the application time, so that what the user sees agrees with what the system enforces. Sign-in sessions and the validity of links sent by e-mail SHALL keep running on real time.
+Wherever the application relies on today's date or the current time — deadlines, ages, event states, default periods shown in the user interface — it SHALL use the application time, so that what the user sees agrees with what the system enforces. Sign-in sessions, the validity of links sent by e-mail, and the schedules and run times of scheduled jobs SHALL keep running on real time.
 
 #### Scenario: Registration deadline follows the application time
 
@@ -131,6 +131,11 @@ Wherever the application relies on today's date or the current time — deadline
 
 - **WHEN** a system administrator moves time forward by one day
 - **THEN** signed-in users stay signed in
+
+#### Scenario: Schedules of jobs do not move
+
+- **WHEN** a system administrator moves time forward by one day
+- **THEN** the next planned runs of the scheduled jobs stay the same as before the shift
 
 ### Requirement: System Administrator Returns To Real Time
 
