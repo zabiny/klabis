@@ -585,11 +585,13 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
         }
 
         @Test
-        @DisplayName("should swallow a failure and return zero")
-        void shouldSwallowFailure() {
+        @DisplayName("should pass a failure on, so that the job run is recorded as failed")
+        void shouldPropagateFailure() {
             when(tokenRepository.deleteExpiredTokens(any(Instant.class))).thenThrow(new IllegalStateException("db down"));
 
-            assertThat(passwordSetupService.cleanupExpiredTokens()).isZero();
+            assertThatThrownBy(() -> passwordSetupService.cleanupExpiredTokens())
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("db down");
         }
     }
 

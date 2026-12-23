@@ -31,7 +31,7 @@ public @interface ScheduledJob {
     String interval() default "";
 
     /**
-     * Delay of one additional run after the application starts.
+     * Delay of one additional run after the application starts. It takes place even without planned runs.
      */
     String runAfterStart() default "";
 }

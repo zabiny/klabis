@@ -3,6 +3,8 @@ package com.klabis.sync.application;
 import com.klabis.CleanupTestData;
 import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
+import com.klabis.common.scheduling.ScheduledJob;
+import com.klabis.common.scheduling.application.ScheduledJobExecutor;
 import com.klabis.sync.SyncRecordId;
 import com.klabis.sync.domain.*;
 import com.klabis.sync.fixtures.FixedClockTestSupport;
@@ -14,13 +16,20 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 
 /**
  * Tests the history retention cleanup job (tasks.md 5.5): deletes {@code sync_attempt}
@@ -49,9 +58,12 @@ class SyncHistoryRetentionJobTest {
     private SyncHistoryRetentionJob job;
 
     @Autowired
-    private SyncRecordRepository syncRecordRepository;
+    private ScheduledJobExecutor scheduledJobExecutor;
 
     @Autowired
+    private SyncRecordRepository syncRecordRepository;
+
+    @MockitoSpyBean
     private SyncAttemptRepository syncAttemptRepository;
 
     @Autowired
@@ -93,6 +105,41 @@ class SyncHistoryRetentionJobTest {
         SyncRecord stillThere = syncRecordRepository.findById(saved.getId()).orElseThrow();
         assertThat(stillThere.getLastSuccessfulSyncAt().truncatedTo(ChronoUnit.MILLIS))
                 .isEqualTo(lastSuccess.truncatedTo(ChronoUnit.MILLIS));
+    }
+
+    @Test
+    @DisplayName("is the scheduled job 'sync-history-retention' with a configurable schedule")
+    void isScheduledJobWithConfigurableSchedule() throws NoSuchMethodException {
+        ScheduledJob scheduledJob = SyncHistoryRetentionJob.class.getDeclaredMethod("cleanupExpiredAttempts")
+                .getAnnotation(ScheduledJob.class);
+
+        assertThat(scheduledJob.id()).isEqualTo("sync-history-retention");
+        assertThat(scheduledJob.cron()).isEqualTo("${klabis.sync.history-retention-cron}");
+    }
+
+    @Test
+    @DisplayName("deletes in a transaction when the job is run by the scheduler")
+    void deletesInTransactionWhenRunByScheduler() {
+        AtomicReference<Boolean> inTransaction = new AtomicReference<>();
+        doAnswer(invocation -> {
+            inTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
+            return 0;
+        }).when(syncAttemptRepository).deleteAttemptsStartedBefore(any());
+
+        scheduledJobExecutor.execute("sync-history-retention", false);
+
+        assertThat(inTransaction).hasValue(true);
+    }
+
+    @Test
+    @DisplayName("passes a failure on, so that the job run is recorded as failed")
+    void propagatesFailure() {
+        doThrow(new IllegalStateException("db down"))
+                .when(syncAttemptRepository).deleteAttemptsStartedBefore(any());
+
+        assertThatThrownBy(() -> job.cleanupExpiredAttempts())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("db down");
     }
 
     private void appendAttemptStartedAt(SyncRecordId recordId, Instant startedAt) {

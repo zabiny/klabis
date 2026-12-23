@@ -1,9 +1,9 @@
 package com.klabis.notifications.application;
 
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.notifications.domain.NotificationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +27,7 @@ class NotificationRetentionJob {
         this.retention = properties.retention();
     }
 
-    @Scheduled(cron = "0 15 3 * * *")
+    @ScheduledJob(id = "notification-retention", cron = "${klabis.notifications.retention-cron}")
     @Transactional
     int deleteExpiredNotifications() {
         Instant olderThan = clock.instant().minus(retention);

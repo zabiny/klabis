@@ -216,14 +216,15 @@ class ScheduledJobRegistrarTest {
     }
 
     @Test
-    @DisplayName("plans no run for a job disabled by '-' but still knows it")
-    void plansNoRunForDisabledJob() {
+    @DisplayName("plans only the run after start for a job disabled by '-' but still knows it")
+    void plansOnlyRunAfterStartForDisabledJob() {
         runner.withBean(DisabledJob.class).run(context -> {
             FakeJobEngine engine = context.getBean(FakeJobEngine.class);
             engine.connect(context.getBean(ScheduledJobExecutor.class));
 
             assertThat(engine.schedules).isEmpty();
-            assertThat(engine.oneOffRuns).isEmpty();
+            assertThat(engine.oneOffRuns)
+                    .containsExactly(new FakeJobEngine.OneOffRun("disabled", NOW.plusSeconds(10)));
             engine.runNow("disabled");
             assertThat(context.getBean(JobRunStates.class).lastRun("disabled")).isPresent();
         });

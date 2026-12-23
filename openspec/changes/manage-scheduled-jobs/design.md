@@ -128,7 +128,7 @@ This is accepted: a daily job now runs exactly once on those days. JobRunr also 
 
 - Sunday as `7`, `?`, macros such as `@daily` and expressions without exactly six fields are refused. The start-up then stops with a message naming the configuration key.
 - When both day-of-month and day-of-week are restricted, JobRunr runs on days matching **either** of them, Spring only on days matching both. The combination is refused in the same way, so that a schedule never changes silently.
-- `-` is handled by the job registration, before `JobEngine`, and means no planned runs, as with `@Scheduled`. The job stays listed and can be started by hand.
+- `-` is handled by the job registration, before `JobEngine`, and means no planned runs, as with `@Scheduled`. A run after start still takes place, as today, where it is a separate `@Scheduled` method. The job stays listed and can be started by hand.
 
 New keys, all with an environment variable as for the existing ones:
 

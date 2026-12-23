@@ -57,7 +57,7 @@ class EventCompletionScheduler {
 ```
 
 - `id`: stable and unique. Name and description of the job are Czech texts in the frontend.
-- Exactly one of `cron` (six fields; `?`, `7` for Sunday, `@daily` and restricting both day fields stop the start-up) and `interval` (`15m`, `PT15M`). `-` means no planned runs.
+- Exactly one of `cron` (six fields; `?`, `7` for Sunday, `@daily` and restricting both day fields stop the start-up) and `interval` (`15m`, `PT15M`). `-` means no planned runs; a `runAfterStart` run still takes place.
 - `runAfterStart`: delay of one extra run after start. An interval job first runs after one interval.
 - Put the key with its environment variable and default into `application.yml`: `completion-cron: ${KLABIS_EVENTS_COMPLETION_CRON:0 0 2 * * *}`.
 - Let failures through: the executor records and logs them. A `catch` that swallows everything makes a failed run look successful.

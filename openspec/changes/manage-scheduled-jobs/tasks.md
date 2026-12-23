@@ -15,9 +15,9 @@ Each group is an independently committable slice and follows Red-Green-Refactor:
 
 ## 2. Other daily jobs
 
-- [ ] 2.1 Move `MinorAgeOutJob` and `FeeSelectionDeadlineScheduler` with their new keys, keeping the time-travel listeners; verify with their existing tests.
-- [ ] 2.2 Move `TokenCleanupJob` and let `cleanupExpiredTokens` pass its failure on (D6); change the test in `PasswordSetupServiceTest` that expects 0 after an error, and verify that a repository failure propagates; add a test of the job, which has none today.
-- [ ] 2.3 Move `SyncHistoryRetentionJob` in the same way and `NotificationRetentionJob`; add `history-retention-cron` to `.claude/rules/backend-sync.md`; verify with their tests, including the propagated failure and that the deletion still runs in a transaction.
+- [x] 2.1 Move `MinorAgeOutJob` and `FeeSelectionDeadlineScheduler` with their new keys, keeping the time-travel listeners; verify with their existing tests.
+- [x] 2.2 Move `TokenCleanupJob` and let `cleanupExpiredTokens` pass its failure on (D6); change the test in `PasswordSetupServiceTest` that expects 0 after an error, and verify that a repository failure propagates; add a test of the job, which has none today.
+- [x] 2.3 Move `SyncHistoryRetentionJob` in the same way and `NotificationRetentionJob`; add `history-retention-cron` to `.claude/rules/backend-sync.md`; verify with their tests, including the propagated failure and that the deletion still runs in a transaction.
 
 ## 3. Synchronisation and ORIS jobs
 

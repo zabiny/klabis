@@ -71,7 +71,7 @@ class ScheduledJobRegistrar implements SmartInitializingSingleton {
 
     private void plan(Object bean, Method method, ScheduledJob job) {
         JobSchedule schedule = schedule(job);
-        Duration runAfterStart = schedule == null || job.runAfterStart().isEmpty()
+        Duration runAfterStart = job.runAfterStart().isEmpty()
                 ? null
                 : duration(resolve(job.runAfterStart()));
         registry.register(new ScheduledJobDefinition(job.id(), bean,

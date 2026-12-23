@@ -209,6 +209,7 @@ klabis:
   notifications:
     base-url: ${KLABIS_BASE_URL:https://localhost:8443}
     retention: 90d
+    retention-cron: ${KLABIS_NOTIFICATIONS_RETENTION_CRON:0 15 3 * * *}
     vapid:
       public-key: ${KLABIS_VAPID_PUBLIC_KEY:}
       private-key: ${KLABIS_VAPID_PRIVATE_KEY:}
@@ -221,6 +222,9 @@ klabis:
   email:
     from: ${KLABIS_EMAIL_FROM:noreply@klabis.cz}
 
+  users:
+    token-cleanup-cron: ${KLABIS_USERS_TOKEN_CLEANUP_CRON:0 0 0 * * *}
+
   events:
     logging:
       enabled: ${KLABIS_EVENT_LOGGING_ENABLED:true}
@@ -232,7 +236,11 @@ klabis:
     discovery-cron: ${KLABIS_DISCIPLINES_DISCOVERY_CRON:0 0 3 * * *}
 
   members:
+    age-out-cron: ${KLABIS_MEMBERS_AGE_OUT_CRON:0 5 0 * * *}
     oris-discovery-cron: ${KLABIS_MEMBERS_ORIS_DISCOVERY_CRON:0 30 3 * * *}
+
+  membership-fees:
+    selection-deadline-cron: ${KLABIS_MEMBERSHIP_FEES_SELECTION_DEADLINE_CRON:0 0 3 * * *}
 
   frontend:
     allowed-origins: ${KLABIS_FRONTEND_ALLOWED_ORIGINS:http://localhost:3000,https://localhost:8443}
@@ -246,6 +254,7 @@ klabis:
   sync:
     scan-cron: ${KLABIS_SYNC_SCAN_CRON:0 0 2 * * *}
     due-scan-interval: ${KLABIS_SYNC_DUE_SCAN_INTERVAL:15m}
+    history-retention-cron: ${KLABIS_SYNC_HISTORY_RETENTION_CRON:0 0 3 * * *}
 
   oauth2:
     # Profile 'local-dev': activates a second confidential OAuth2 client 'klabis-web-local'

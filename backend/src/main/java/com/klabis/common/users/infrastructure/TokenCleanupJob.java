@@ -1,14 +1,14 @@
 package com.klabis.common.users.infrastructure;
 
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.common.users.application.PasswordSetupService;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
  * Scheduled job to clean up expired password setup tokens.
  *
- * <p>Runs daily at midnight to delete expired tokens from the database.
+ * <p>Runs daily to delete expired tokens from the database.
  * This prevents the token table from growing indefinitely.
  */
 @PrimaryAdapter
@@ -22,11 +22,11 @@ public class TokenCleanupJob {
     }
 
     /**
-     * Scheduled cleanup task that runs daily at midnight (cron {@code 0 0 0 * * *}).
+     * Scheduled cleanup task, by default at midnight ({@code klabis.users.token-cleanup-cron}).
      *
      * @return the number of deleted tokens
      */
-    @Scheduled(cron = "0 0 0 * * *")
+    @ScheduledJob(id = "password-token-cleanup", cron = "${klabis.users.token-cleanup-cron}")
     public int cleanupExpiredTokens() {
         return passwordSetupService.cleanupExpiredTokens();
     }

@@ -1,10 +1,10 @@
 package com.klabis.members.infrastructure.scheduler;
 
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.common.timetravel.ApplicationTimeAdvanced;
 import com.klabis.members.application.MemberAgeOutPort;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Scheduled;
 
 @Service
 class MinorAgeOutJob {
@@ -15,7 +15,7 @@ class MinorAgeOutJob {
         this.memberAgeOutPort = memberAgeOutPort;
     }
 
-    @Scheduled(cron = "0 5 0 * * *")
+    @ScheduledJob(id = "minor-age-out", cron = "${klabis.members.age-out-cron}")
     void processMembersComingOfAge() {
         memberAgeOutPort.processMembersComingOfAge();
     }

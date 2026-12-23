@@ -1,9 +1,9 @@
 package com.klabis.sync.application;
 
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.sync.domain.SyncAttemptRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,22 +32,17 @@ class SyncHistoryRetentionJob {
         this.clock = clock;
     }
 
-    @Scheduled(cron = "0 0 3 * * *")
+    @ScheduledJob(id = "sync-history-retention", cron = "${klabis.sync.history-retention-cron}")
     @Transactional
     int cleanupExpiredAttempts() {
         log.info("Starting sync attempt history retention cleanup");
-        try {
-            Instant olderThan = clock.instant().minus(properties.getHistoryRetention());
-            int deletedCount = syncAttemptRepository.deleteAttemptsStartedBefore(olderThan);
-            if (deletedCount > 0) {
-                log.info("Sync attempt history cleanup completed: {} attempt(s) deleted", deletedCount);
-            } else {
-                log.info("Sync attempt history cleanup completed: no expired attempts found");
-            }
-            return deletedCount;
-        } catch (Exception e) {
-            log.error("Error during sync attempt history cleanup: {}", e.getMessage(), e);
-            return 0;
+        Instant olderThan = clock.instant().minus(properties.getHistoryRetention());
+        int deletedCount = syncAttemptRepository.deleteAttemptsStartedBefore(olderThan);
+        if (deletedCount > 0) {
+            log.info("Sync attempt history cleanup completed: {} attempt(s) deleted", deletedCount);
+        } else {
+            log.info("Sync attempt history cleanup completed: no expired attempts found");
         }
+        return deletedCount;
     }
 }

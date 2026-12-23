@@ -1,5 +1,6 @@
 package com.klabis.notifications.application;
 
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.notifications.domain.NotificationRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,5 +45,15 @@ class NotificationRetentionJobTest {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> job().deleteExpiredNotifications())
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("is the scheduled job 'notification-retention' with a configurable schedule")
+    void isScheduledJobWithConfigurableSchedule() throws NoSuchMethodException {
+        ScheduledJob job = NotificationRetentionJob.class.getDeclaredMethod("deleteExpiredNotifications")
+                .getAnnotation(ScheduledJob.class);
+
+        assertThat(job.id()).isEqualTo("notification-retention");
+        assertThat(job.cron()).isEqualTo("${klabis.notifications.retention-cron}");
     }
 }
