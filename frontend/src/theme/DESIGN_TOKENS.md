@@ -100,9 +100,8 @@ className = {linkSectionStyles.buttonContainer} >
 ...
 </div>
 
-// Individual link button
-< button
-className = {linkSectionStyles.linkButton} > Next < /button>
+// Individual link buttons have no token, they are the shared Button component
+<Button variant="primary" size="sm">Next</Button>
 ```
 
 ### Forms Section Styles (`formsSectionStyles`)
@@ -222,7 +221,7 @@ export function HalLinksSection() {
     Links < /h3>
     < div
     className = {linkSectionStyles.buttonContainer} >
-    <button className = {linkSectionStyles.linkButton} > Link < /button>
+    <Button variant="primary" size="sm">Link</Button>
         < /div>
         < /div>
 )
