@@ -233,7 +233,7 @@ class ScheduledJobRegistrarTest {
             assertThat(engine.schedules).isEmpty();
             assertThat(engine.oneOffRuns)
                     .containsExactly(new FakeJobEngine.OneOffRun("disabled", NOW.plusSeconds(10)));
-            engine.runNow("disabled");
+            engine.fireByHand("disabled");
             assertThat(context.getBean(JobRunStates.class).lastRun("disabled")).isPresent();
         });
     }

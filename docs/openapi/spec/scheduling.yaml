@@ -45,6 +45,10 @@ paths:
             self:
               operation: getScheduledJob
               description: This job
+          x-hal-item-templates:
+            runScheduledJob:
+              operation: runScheduledJob
+              description: Present only while the job is IDLE
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
@@ -75,12 +79,49 @@ paths:
           x-hal-links:
             self:
               description: This job
+          x-hal-templates:
+            runScheduledJob:
+              operation: runScheduledJob
+              description: Present only while the job is IDLE
         '401':
           $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
         '403':
           $ref: './_shared/responses.yaml#/components/responses/Forbidden'
         '404':
           $ref: './_shared/responses.yaml#/components/responses/NotFound'
+
+  /api/scheduled-jobs/{jobId}/run:
+    post:
+      operationId: runScheduledJob
+      tags: [ScheduledJobs]
+      summary: Run a scheduled job now
+      description: |
+        Asks for one run of the job and answers without waiting for it. The job is WAITING until its turn
+        comes, as jobs run one at a time. The next planned run does not change. Answers 409 while the job
+        is running or a run started by hand is waiting.
+      security:
+        - KlabisAuth: [openid]
+      x-klabis-authority: SYSTEM_ADMINISTRATOR
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          description: Stable job id.
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Run accepted; it has not finished
+          content:
+            application/prs.hal-forms+json: {}
+        '401':
+          $ref: './_shared/responses.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './_shared/responses.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './_shared/responses.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './_shared/responses.yaml#/components/responses/Conflict'
 
 components:
   securitySchemes:

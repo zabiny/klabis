@@ -261,6 +261,8 @@ paths:
     $ref: './scheduling.yaml#/paths/~1api~1scheduled-jobs'
   /api/scheduled-jobs/{jobId}:
     $ref: './scheduling.yaml#/paths/~1api~1scheduled-jobs~1{jobId}'
+  /api/scheduled-jobs/{jobId}/run:
+    $ref: './scheduling.yaml#/paths/~1api~1scheduled-jobs~1{jobId}~1run'
   /api/me/password-change:
     $ref: './common.yaml#/paths/~1api~1me~1password-change'
   /api/auth/password-setup/validate:

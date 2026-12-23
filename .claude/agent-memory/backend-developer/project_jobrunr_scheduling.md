@@ -12,3 +12,5 @@ metadata:
 - `src/test/resources/application.properties` disables the background job server for all tests (some activate only `oris`, not `test`).
 
 Spring scheduling stays enabled even without our `@EnableScheduling`: `spring-modulith-moments` (pulled in by `spring-modulith-starter-core`) has its own on `MomentsAutoConfiguration`. A stray `@Scheduled` would therefore still run; only the ArchUnit rule in `LayerArchitectureTest` keeps it out.
+
+JobRunr copies the MDC of the enqueuing thread into the job: a run started by hand logs with the request thread label and `user=<admin>` (seen 2026-12-23). Not a leak from [[mdc-user-id-leak]].

@@ -221,4 +221,5 @@ components:
         - /errors/unknown-notification-category         # 400, parameter notificationCategory (the submitted category key)
         - /errors/duplicate-notification-category       # 400, parameter notificationCategory (the category key listed more than once)
         - /errors/scheduled-job-not-found               # 404, no parameters
+        - /errors/job-already-running                   # 409, no parameters (the job runs, or a run started by hand waits)
         - /errors/time-travel-not-active                # 409, no parameters (reset requested while the application runs on real time)

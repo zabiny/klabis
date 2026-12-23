@@ -35,6 +35,24 @@ class ScheduledJobsService implements ScheduledJobsPort {
         return overview(registry.get(jobId));
     }
 
+    @Override
+    public void startByHand(String jobId) {
+        registry.get(jobId);
+        if (!runStates.markPendingByHandIfIdle(jobId)) {
+            throw new JobAlreadyRunningException(jobId);
+        }
+        // marked before the engine is asked: it may run the job before runNow returns
+        boolean accepted = false;
+        try {
+            engine.runNow(jobId);
+            accepted = true;
+        } finally {
+            if (!accepted) {
+                runStates.clearPendingByHand(jobId);
+            }
+        }
+    }
+
     private ScheduledJobOverview overview(ScheduledJobDefinition job) {
         return new ScheduledJobOverview(job.id(), job.schedule(), runStates.state(job.id()),
                 nextRun(job.id()), runStates.lastRun(job.id()).orElse(null));
