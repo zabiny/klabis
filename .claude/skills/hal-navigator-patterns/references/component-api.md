@@ -36,8 +36,7 @@ interface HalFormsProperty {
   multiple?: boolean
 }
 
-type EntityModel<T> = T & { _links: { [rel: string]: Link | Link[] } }
-type Link = { href: string }
+type Link = components['schemas']['Link']
 type SortDirection = 'asc' | 'desc'
 ```
 
@@ -50,13 +49,23 @@ Presentation-only table component. No data fetching.
 **Props:**
 - `data: T[]` — row data array
 - `page?: TablePageData` — pagination metadata (`{ size, totalElements, totalPages, number }`)
-- `error?: Error` — display error alert
+- `error?: Error | null` — display error alert
 - `onSortChange?(column: string, direction: SortDirection)` — sort callback
+- `onSortReset?()` — lets the header offer a return to the default sort
 - `onPageChange?(page: number)` — page change callback
 - `onRowsPerPageChange?(rowsPerPage: number)` — rows per page callback
 - `onRowClick?(item: T)` — row click handler
 - `currentPage`, `currentSort`, `rowsPerPage` — controlled state
-- `children` — `<TableCell>` column definitions
+- `emptyMessage?`, `hideEmptyColumns?`, `rowsPerPageOptions?`
+- `children` — `<TableCell column sortable? hidden? alwaysVisible? dataRender?>` column definitions; the content of `TableCell` is the header label
+
+Accessible names: a sort button is named by its column label and a clickable row by its content (no `aria-label`); `aria-sort` sits on `<th>`.
+
+## RowActionButton
+
+Location: `frontend/src/components/UI/RowActionButton.tsx`
+
+Icon-only action of a table row. Props: `icon: LucideIcon`, `label: string` (used as `aria-label` and `title`), `onClick: () => void`, `variant?` (default `ghost`), `className?`. Stops propagation, so the row does not open.
 
 ## KlabisTableWithQuery (Data-Fetching Wrapper)
 
@@ -72,7 +81,7 @@ Wraps KlabisTable with React Query data fetching, pagination state, and sort sta
 **Behavior:**
 - Manages page/size/sort query params automatically
 - Uses `useAuthorizedQuery` for OAuth2-authenticated fetch
-- Persists rows-per-page preference via `usePersistedState`
+- With `tableId` and `defaultOrderBy` the sort is persisted in the URL and localStorage (`useTableSort`)
 
 ## HalEmbeddedTable (High-Level)
 
@@ -112,6 +121,7 @@ interface HalFormButtonProps {
   children?: HalFormPanelChildren  // inline-mode render prop: {renderInput, renderField, renderLabel, hasField, hasType}
   fieldsFactory?: HalFormFieldFactory
   navigateOnSuccess?: boolean      // false suppresses navigation after POST + Location
+  submitButtonLabel?: string       // inline form only
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost'
   icon?: ReactNode
   hideLabel?: boolean              // icon-only button
@@ -153,26 +163,34 @@ interface TemplateDialogOptions {
 ```
 
 - `open(action, overrides?)` is a no-op for an `undefined` action — that is how the server says the action is unavailable, so render the trigger only when the action is defined.
-- `overrides` (`title`, `note`, `onSubmitSuccess`, `successMessage`, `navigateOnSuccess`, `initialData`, `template`) apply to this opening only — use them for variants of one template instead of a second hook.
+- `overrides` (`title`, `note`, `onSubmitSuccess`, `successMessage`, `navigateOnSuccess`, `initialData`, `fieldsFactory`, `template`) apply to this opening only — one hook serves all actions of a page.
 - `HalTemplateAction` carries the resource it was resolved from (what the form edits and prefills from) and `href` (template target, falling back to the resource's self link).
 - Render `{dialog.dialog}` once; it is a portal of `Modal` + `HalFormDisplay`.
 - Member filtering goes through `fieldsFactory` with `createMemberFilteredFactory(excludeIds?, includeOnlyIds?)` from `KlabisFieldsFactory.tsx` (memoize it); `HalFormDisplay` has no member-filter props.
 
 ```tsx
-const addMember = useTemplateDialog({
-  fieldsFactory: useMemo(() => createMemberFilteredFactory(currentMemberIds), [currentMemberIds]),
-});
-const addMemberAction = halResource(group).template('addMember');
+const actionDialog = useTemplateDialog();
+const addMemberAction = halResource(group).template('addGroupMember');
 
-{addMemberAction && <Button onClick={() => addMember.open(addMemberAction)}>{addMemberAction.label}</Button>}
-{addMember.dialog}
+{addMemberAction && (
+  <Button onClick={() => actionDialog.open(addMemberAction, {fieldsFactory: createMemberFilteredFactory(memberIds)})}>
+    {addMemberAction.label}
+  </Button>
+)}
+{actionDialog.dialog}
 ```
+
+## HalFormDisplay
+
+Location: `frontend/src/components/HalNavigator2/HalFormDisplay.tsx`
+
+Loads prefill data, submits and shows errors; no modal around it. Required: `template`, `templateName`, `resourceData: object` (pass the typed resource as is, no cast), `onClose`. Optional: `href`, `resourceUrl`, `onSubmitSuccess`, `onSubmitError`, `customLayout`, `fieldsFactory`, `postprocessPayload`, `successMessage`, `submitButtonLabel`, `submitIcon`, `navigateOnSuccess`, `refineValidationSchema`, `reportSuccessAfterClose` (toast and `onSubmitSuccess` even when the form is closed before the response arrives).
 
 ## HalFormsForm
 
 Location: `frontend/src/components/HalNavigator2/halforms/HalFormsForm.tsx`
 
-Formik-based form renderer from a HAL-FORMS template.
+Formik-based form renderer from a HAL-FORMS template. In the same folder: `validationSchema.ts`, `useApplyServerError.ts`, `ReadOnlyDisplay.tsx`.
 
 **Props:**
 ```typescript
@@ -191,7 +209,7 @@ interface HalFormsFormProps {
 }
 ```
 
-Without `renderForm` all template properties render sequentially. `renderForm` receives `renderField(name)` / `renderInput(name)` / `renderLabel(name)`; the special field names `'submit'` and `'cancel'` render the buttons.
+Without `renderForm` (and without `children`) all template properties render sequentially. `renderForm` receives `renderField(name)` / `renderInput(name)` / `renderLabel(name)`; the special field names `'submit'` and `'cancel'` render the buttons.
 
 ## HalSubresourceProvider
 
@@ -261,8 +279,9 @@ export const combinedFieldsFactory = expandHalFormsFieldFactory(combinedCustomFa
 Location: `frontend/src/api/hateoas.ts`
 
 - `toHref(source: HalResourceLinks): string` — extract href from Link/array/string
+- `selfHref(resource): string | undefined`
 - `isLink(item): item is Link` — type guard
-- `normalizeUrl(input: string): string` — convert relative paths to absolute
+- `expandHref(href, params)`, `parseHalHref(href)`, `serializeHalHref(url)` — query parameters of a HAL href
 
 Location: `frontend/src/api/apiPath.ts`
 
@@ -274,10 +293,16 @@ Fetch callers pass raw HAL hrefs to `authorizedFetch` / `useAuthorizedQuery`; bo
 ## Error Handling
 
 **Form submission errors:**
-1. Server returns 400 + `application/problem+json`
-2. `toFormValidationError()` from `frontend/src/api/hateoas.ts` maps field errors
-3. Errors shown inline on form fields or as error display
+1. A non-ok response throws `ApiError` (`frontend/src/api/apiError.ts`)
+2. `serverFieldErrors(error)` (exported from `halforms`) returns messages by field path; `HalFormsForm` applies them to its fields, a form with its own field components reuses the function
+3. `HalFormDisplay` also shows the error below the form
 
 **Data fetch errors:**
 - Page-level: `HalPageGate` renders `ErrorPage`
 - `HalEmbeddedTable` shows `ErrorDisplay`; `useHalCollection` returns `error` (including `HalCollectionError` for a malformed envelope)
+
+## useEventSubresource
+
+Location: `frontend/src/hooks/useEventSubresource.ts`, gate `frontend/src/pages/events/EventSubresourceGate.tsx`
+
+`useEventSubresource(eventId, linkName)` returns `{event, url, isLoading, error}`; the page loads `url` itself. The gate renders the skeleton and error page, 403 when the event lacks the link: `<EventSubresourceGate subresource={…} isLoading={…} error={…}>{() => …}</EventSubresourceGate>` (`isLoading`/`error` of the page's own request). Print pages use `PrintTable` (`headers`, `rows: {key, cells}[]`).

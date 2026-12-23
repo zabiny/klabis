@@ -123,18 +123,20 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 
 ### `11-frontend.html` — Frontend
 - Tabulka klíčových stavebních bloků
-- Práce s HAL+FORMS response (`getLink`, `getLinkHref`, `followLink`, `getEmbedded`)
-- `useHalPageData` hook
+- Práce s HAL+FORMS response (`halResource`, `toHref`, `selfHref`, `expandHref`, generované `*Resource` typy)
+- `HalPageGate`, `useHalPageData`, `HalSubresourceProvider`
+- `useTemplateDialog`, mount dialogů při otevření, `serverFieldErrors`
+- Sdílené části stránek (`useEventSubresource`, `PrintTable`, `OrisSyncDialog`, části přihláškového dialogu, `components/groups`, `components/navigation`), `RowActionButton`, rozdělení detail stránek na sekce
 - Formuláře — `HalFormButton`, `HalFormsSection`, `HalFormsPageLayout`, `HalFormPanel`, `HalFormDisplay`, `HalFormTemplateButton`
 - Modal vs inline formulář (oba ephemeral state v `HalFormContext`, žádný URL param)
 - Custom layout přes `children` render-props (`renderInput`, `renderField`, `renderLabel`, `hasField`, `hasType`)
-- `KlabisTable` + `<TableCell>`
+- `KlabisTable` / `HalEmbeddedTable` + `<TableCell>`
 - Customizace stránky (GenericHalPage vs custom)
 - Lokalizace (`labels.ts`, `getFieldLabel`, `getTemplateLabel`, `getEnumLabel`)
 - Autentizace (`klabisUserManager`, `authorizedFetch`, `useAuthorizedQuery`/`useAuthorizedMutation`)
 - Lokální dev (port 3000 vs 8443)
 
-**Zdroj:** `frontend/src/api/`, `frontend/src/hooks/`, `frontend/src/contexts/`, `frontend/src/components/HalNavigator2/`, `frontend/src/components/KlabisTable/`, `frontend/src/localization/`, `frontend/CLAUDE.md`, `frontend/src/components/HalNavigator2/COMPONENTS.md`
+**Zdroj:** `frontend/src/api/`, `frontend/src/hooks/`, `frontend/src/contexts/`, `frontend/src/components/HalNavigator2/`, `frontend/src/components/KlabisTable/`, `frontend/src/components/{UI,navigation,sync,groups,events}/`, `frontend/src/pages/`, `frontend/src/localization/`, `frontend/CLAUDE.md`, `frontend/src/components/HalNavigator2/COMPONENTS.md`
 
 ### `12-claude-workflow.html` — Práce s Claude Code
 - Filozofie projektu (specifikace první, konvence ve skillech, TDD a malé iterace)
