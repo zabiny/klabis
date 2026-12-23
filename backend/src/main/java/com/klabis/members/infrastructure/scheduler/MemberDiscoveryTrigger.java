@@ -1,8 +1,8 @@
 package com.klabis.members.infrastructure.scheduler;
 
 import com.klabis.common.OrisIntegrationComponent;
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.members.application.MemberDiscoveryPort;
-import org.springframework.scheduling.annotation.Scheduled;
 
 @OrisIntegrationComponent
 class MemberDiscoveryTrigger {
@@ -13,12 +13,8 @@ class MemberDiscoveryTrigger {
         this.discoveryPort = discoveryPort;
     }
 
-    @Scheduled(initialDelayString = "PT10S")
-    void onStartup() {
-        discoveryPort.discoverNewMembers();
-    }
-
-    @Scheduled(cron = "${klabis.members.oris-discovery-cron}")
+    @ScheduledJob(id = "member-discovery", cron = "${klabis.members.oris-discovery-cron}",
+            runAfterStart = "PT10S")
     void discoverNewMembers() {
         discoveryPort.discoverNewMembers();
     }

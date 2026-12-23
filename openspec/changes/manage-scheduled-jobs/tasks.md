@@ -21,11 +21,11 @@ Each group is an independently committable slice and follows Red-Green-Refactor:
 
 ## 3. Synchronisation and ORIS jobs
 
-- [ ] 3.1 Move `SyncScheduler` with its existing keys: full pass by cron, due scan by interval with a run right after start; circuit-breaker check and error handling per record unchanged; verify with `SyncSchedulerTest`.
-- [ ] 3.2 Merge the two methods of `DisciplineDiscoveryTrigger`, `MemberDiscoveryTrigger` and `OrisEventRegistrationDiscoveryTrigger` into one with `runAfterStart` (10, 10 and 30 seconds); verify with their tests, creating the missing one for `OrisEventRegistrationDiscoveryTrigger`.
-- [ ] 3.3 Remove `@EnableScheduling` and forbid `@Scheduled` with an ArchUnit rule; verify that no `@Scheduled` is left.
-- [ ] 3.4 Test of the registered jobs: eleven with the `oris` profile and eight without it, with the ids and default schedules of D4.
-- [ ] 3.5 Start the application with and without example data and verify in the log that the due scan after start succeeds.
+- [x] 3.1 Move `SyncScheduler` with its existing keys: full pass by cron, due scan by interval with a run right after start; circuit-breaker check and error handling per record unchanged; verify with `SyncSchedulerTest`.
+- [x] 3.2 Merge the two methods of `DisciplineDiscoveryTrigger`, `MemberDiscoveryTrigger` and `OrisEventRegistrationDiscoveryTrigger` into one with `runAfterStart` (10, 10 and 30 seconds); verify with their tests, creating the missing one for `OrisEventRegistrationDiscoveryTrigger`.
+- [x] 3.3 Remove `@EnableScheduling` and forbid `@Scheduled` with an ArchUnit rule; verify that no `@Scheduled` is left.
+- [x] 3.4 Test of the registered jobs: eleven with the `oris` profile and eight without it, with the ids and default schedules of D4.
+- [x] 3.5 Start the application with and without example data and verify in the log that the due scan after start succeeds.
 
 ## 4. Overview of scheduled jobs
 

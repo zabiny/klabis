@@ -10,3 +10,5 @@ metadata:
 - A JobRunr `JobRequestHandler` must be a public class, otherwise every run fails with IllegalAccessException and, with retries 0, tests only see "nothing ran".
 - `@SpringBootTest(classes = X.class)` with a `@TestConfiguration` X still boots `KlabisApplication`; use `@Configuration(proxyBeanMethods = false)` to get a small context.
 - `src/test/resources/application.properties` disables the background job server for all tests (some activate only `oris`, not `test`).
+
+Spring scheduling stays enabled even without our `@EnableScheduling`: `spring-modulith-moments` (pulled in by `spring-modulith-starter-core`) has its own on `MomentsAutoConfiguration`. A stray `@Scheduled` would therefore still run; only the ArchUnit rule in `LayerArchitectureTest` keeps it out.

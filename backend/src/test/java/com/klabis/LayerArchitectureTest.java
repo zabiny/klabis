@@ -6,8 +6,11 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.annotation.Schedules;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
 /**
  * ArchUnit tests verifying correct layer dependency direction in hexagonal architecture.
@@ -94,6 +97,17 @@ class LayerArchitectureTest {
                 .that().resideOutsideOfPackage("com.klabis.common.scheduling.infrastructure.jobrunr..")
                 .should().dependOnClassesThat().resideInAPackage("org.jobrunr..")
                 .because("the scheduling library stays replaceable behind the JobEngine port; "
+                        + "declare jobs with @ScheduledJob")
+                .check(classes);
+    }
+
+    @Test
+    @DisplayName("Methods should not use Spring's @Scheduled")
+    void methodsShouldNotUseSpringScheduled() {
+        noMethods()
+                .should().beAnnotatedWith(Scheduled.class)
+                .orShould().beAnnotatedWith(Schedules.class)
+                .because("such a job would bypass the one-at-a-time order, the run state and the traces of jobs; "
                         + "declare jobs with @ScheduledJob")
                 .check(classes);
     }

@@ -1,8 +1,8 @@
 package com.klabis.events.infrastructure.scheduler;
 
 import com.klabis.common.OrisIntegrationComponent;
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.events.application.DisciplineDiscoveryPort;
-import org.springframework.scheduling.annotation.Scheduled;
 
 @OrisIntegrationComponent
 class DisciplineDiscoveryTrigger {
@@ -13,12 +13,8 @@ class DisciplineDiscoveryTrigger {
         this.discoveryPort = discoveryPort;
     }
 
-    @Scheduled(initialDelayString = "PT10S")
-    void onStartup() {
-        discoveryPort.discoverNewDisciplines();
-    }
-
-    @Scheduled(cron = "${klabis.disciplines.discovery-cron}")
+    @ScheduledJob(id = "discipline-discovery", cron = "${klabis.disciplines.discovery-cron}",
+            runAfterStart = "PT10S")
     void discoverNewDisciplines() {
         discoveryPort.discoverNewDisciplines();
     }
