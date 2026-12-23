@@ -1,6 +1,6 @@
 # Domain Events
 
-Event structure and cross-module listeners. Events are registered by the aggregate and
+Event structure, cross-module listeners and scheduled jobs. Events are registered by the aggregate and
 published by the memento during save.
 
 
@@ -39,4 +39,26 @@ public class MemberEventsListener {
 
 Use `@ApplicationModuleListener` (Spring Modulith) for cross-module event handling; it keeps the transaction and async/outbox semantics. Use `@PrimaryAdapter` on ALL inbound adapters — REST controllers AND event listeners (usually via the `package-info.java` of `infrastructure/listeners`).
 
-**One call per trigger.** A listener, `@Scheduled` job or other trigger makes one primary-port call. The port method owns the selection, the loop, per-item error isolation (`try/catch`, so one failing item does not stop the rest), the saves and the current date (`Clock` in the service). A trigger holds no repository, no loop and no time, and takes no date parameter — the service resolves "today".
+**One call per trigger.** A listener, scheduled job or other trigger makes one primary-port call. The port method owns the selection, the loop, per-item error isolation (`try/catch`, so one failing item does not stop the rest), the saves and the current date (`Clock` in the service). A trigger holds no repository, no loop and no time, and takes no date parameter — the service resolves "today".
+
+## Adding a Scheduled Job
+
+Annotate a method without parameters in `<module>.infrastructure.scheduler`. Never use `@Scheduled` or JobRunr types (ADR-021).
+
+```java
+@Service
+class EventCompletionScheduler {
+
+    @ScheduledJob(id = "event-completion", cron = "${klabis.events.completion-cron}")
+    void completeExpiredEvents() {
+        eventManagementPort.finishExpiredActiveEvents();
+    }
+}
+```
+
+- `id`: stable and unique. Name and description of the job are Czech texts in the frontend.
+- Exactly one of `cron` (six fields; `?`, `7` for Sunday, `@daily` and restricting both day fields stop the start-up) and `interval` (`15m`, `PT15M`). `-` means no planned runs.
+- `runAfterStart`: delay of one extra run after start. An interval job first runs after one interval.
+- Put the key with its environment variable and default into `application.yml`: `completion-cron: ${KLABIS_EVENTS_COMPLETION_CRON:0 0 2 * * *}`.
+- Let failures through: the executor records and logs them. A `catch` that swallows everything makes a failed run look successful.
+- Jobs run one at a time, on real time. Work that time travel has to do immediately also needs a synchronous `@EventListener` for `ApplicationTimeAdvanced` calling the same port.

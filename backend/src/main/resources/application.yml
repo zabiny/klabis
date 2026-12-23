@@ -65,6 +65,22 @@ management:
     info:
       access: read_only
 
+# Settings that keep the guarantees of JobEngine (common.scheduling): jobs run one at a time, nothing is repeated
+jobrunr:
+  database:
+    # without it JobRunr creates its tables in the application database
+    type: mem
+  background-job-server:
+    enabled: true
+    worker-count: 1
+    poll-interval-in-seconds: 1
+  jobs:
+    default-number-of-retries: 0
+  dashboard:
+    enabled: false
+  miscellaneous:
+    allow-anonymous-data-usage: false
+
 resilience4j:
   ratelimiter:
     configs:
@@ -208,6 +224,7 @@ klabis:
   events:
     logging:
       enabled: ${KLABIS_EVENT_LOGGING_ENABLED:true}
+    completion-cron: ${KLABIS_EVENTS_COMPLETION_CRON:0 0 2 * * *}
     oris-entries-discovery-cron: ${KLABIS_EVENTS_ORIS_ENTRIES_DISCOVERY_CRON:0 30 * * * *}
     oris-entries-cache-ttl: ${KLABIS_EVENTS_ORIS_ENTRIES_CACHE_TTL:5m}
 

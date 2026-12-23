@@ -1,15 +1,15 @@
 package com.klabis.events.infrastructure.scheduler;
 
+import com.klabis.common.scheduling.ScheduledJob;
 import com.klabis.common.timetravel.ApplicationTimeAdvanced;
 import com.klabis.events.application.EventManagementPort;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * Scheduled job for automatically completing events after their event date has passed.
  * <p>
- * Runs daily at 2:00 AM and delegates to {@link EventManagementPort} to transition
+ * Runs daily (2:00 AM by default) and delegates to {@link EventManagementPort} to transition
  * ACTIVE events with past dates to FINISHED status.
  */
 @Service
@@ -21,7 +21,7 @@ class EventCompletionScheduler {
         this.eventManagementPort = eventManagementPort;
     }
 
-    @Scheduled(cron = "0 0 2 * * *")
+    @ScheduledJob(id = "event-completion", cron = "${klabis.events.completion-cron}")
     void completeExpiredEvents() {
         eventManagementPort.finishExpiredActiveEvents();
     }

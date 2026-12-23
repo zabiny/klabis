@@ -126,7 +126,7 @@ JobRunr accepts six-field cron expressions and gave the same times as Spring for
 
 This is accepted: a daily job now runs exactly once on those days. JobRunr also differs in rarely used expressions:
 
-- Sunday as `7`, `?` and macros such as `@daily` are refused. The start-up then stops with a message naming the configuration key.
+- Sunday as `7`, `?`, macros such as `@daily` and expressions without exactly six fields are refused. The start-up then stops with a message naming the configuration key.
 - When both day-of-month and day-of-week are restricted, JobRunr runs on days matching **either** of them, Spring only on days matching both. The combination is refused in the same way, so that a schedule never changes silently.
 - `-` is handled by the job registration, before `JobEngine`, and means no planned runs, as with `@Scheduled`. The job stays listed and can be started by hand.
 
@@ -234,7 +234,7 @@ While a job is `WAITING` or `RUNNING`, the row shows that state together with th
 
 ## Testing
 
-- `jobrunr.background-job-server.enabled=false` in the test profile; no job starts by itself in tests.
+- `jobrunr.background-job-server.enabled=false` in the test `application.properties`, because some tests do not use the `test` profile; no job starts by itself in tests.
 - The application part of `common.scheduling` is tested with a fake `JobEngine`: state changes including a planned run and a run started by hand queued together, a failing engine, last run, refused second start, next run including the run after start.
 - The annotation is tested on test beans: placeholders, run after start, a transactional method, and refused declarations.
 - The guarantees of `JobEngine` are tested against the port with a running in-memory JobRunr: one job at a time, delayed run executed, no repeated run after a failure, accepted and refused cron values. The test does not use JobRunr types, so it can check a future adapter too.

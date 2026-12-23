@@ -16,6 +16,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * <ul>
  *   <li>Domain layer must not depend on application or infrastructure layers</li>
  *   <li>Application layer must not depend on infrastructure layer</li>
+ *   <li>Only the JobRunr adapter depends on JobRunr</li>
  * </ul>
  */
 // replace with jMolecules CleanArchitecture/Hexagonal architecture test (annotations of layers)
@@ -83,6 +84,17 @@ class LayerArchitectureTest {
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("com.fasterxml.jackson..", "tools.jackson..", "org.json..", "jakarta.json..")
                 .because("Application layer must not depend on serialization frameworks — serialization belongs to infrastructure layer")
+                .check(classes);
+    }
+
+    @Test
+    @DisplayName("Only the JobRunr adapter should depend on JobRunr")
+    void onlyJobRunrAdapterShouldDependOnJobRunr() {
+        noClasses()
+                .that().resideOutsideOfPackage("com.klabis.common.scheduling.infrastructure.jobrunr..")
+                .should().dependOnClassesThat().resideInAPackage("org.jobrunr..")
+                .because("the scheduling library stays replaceable behind the JobEngine port; "
+                        + "declare jobs with @ScheduledJob")
                 .check(classes);
     }
 }
