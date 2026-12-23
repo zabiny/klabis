@@ -40,8 +40,8 @@ Every group ends with green lint, type check and frontend tests (test-runner). E
 
 ## 6. Event registration dialog
 
-- [ ] 6.1 Split `EventRegistrationDialog` by mode and mount it on open (D6, D7) in `EventsPage`, `EventDetailPage`, `HomePage` and `UpcomingDeadlinesWidget`; share the server field error mapping with `HalFormsForm`. Verify: its tests and registration E2E features pass.
-- [ ] 6.2 Reduce `EventDetailPage` to one dialog instance. Verify: new registration, edit and unregister work from the detail page.
+- [x] 6.1 Split `EventRegistrationDialog` by mode and mount it on open (D6, D7) in `EventsPage`, `EventDetailPage`, `HomePage` and `UpcomingDeadlinesWidget`; share the server field error mapping with `HalFormsForm`. Verify: its tests and registration E2E features pass.
+- [x] 6.2 Reduce `EventDetailPage` to one dialog instance. Verify: new registration, edit and unregister work from the detail page.
 
 ## 7. Large pages
 
