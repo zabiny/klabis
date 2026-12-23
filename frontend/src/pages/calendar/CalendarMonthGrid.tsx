@@ -1,6 +1,5 @@
 import type {CalendarItem} from './calendarItem.ts';
-
-const WEEKDAY_HEADERS = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'];
+import {labels} from '../../localization';
 
 interface CalendarMonthGridProps {
     year: number;
@@ -47,7 +46,7 @@ export const CalendarMonthGrid = ({year, month, todayDay, items, onItemClick}: C
         <div className="bg-surface-raised rounded-md border border-border shadow-sm p-6">
             {/* Weekday Headers */}
             <div className="grid grid-cols-7 gap-2 mb-4">
-                {WEEKDAY_HEADERS.map((day) => (
+                {labels.ui.weekdays.map((day) => (
                     <div
                         key={day}
                         className="text-center font-semibold text-text-primary py-2 border-b border-border"

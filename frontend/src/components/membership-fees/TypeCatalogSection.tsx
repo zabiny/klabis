@@ -30,7 +30,7 @@ export const TypeCatalogSection = (): ReactElement => {
                     tableId="membership-fee-types"
                     defaultOrderBy="name"
                     onRowClick={navigateToResource}
-                    emptyMessage="Žádné typy členských příspěvků."
+                    emptyMessage={labels.membershipFees.noFeeTypes}
                 >
                     <TableCell<FeeTypeSummary>
                         sortable
@@ -56,7 +56,7 @@ export const TypeCatalogSection = (): ReactElement => {
                             <button
                                 type="button"
                                 className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-bg-subtle text-text-secondary hover:bg-bg-subtle"
-                                aria-label="Otevřít detail"
+                                aria-label={labels.membershipFees.openDetail}
                             >
                                 <ArrowRight size={16}/>
                             </button>

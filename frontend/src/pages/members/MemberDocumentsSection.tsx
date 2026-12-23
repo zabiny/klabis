@@ -20,56 +20,56 @@ export const MemberDocumentsSection = ({member, isEditing, field}: MemberDocumen
     return (
         <Section title={labels.sections.documentsAndLicenses}>
             {isEditing ? field('identityCard', null) : (
-                <DetailRow label="Občanský průkaz">
+                <DetailRow label={labels.memberDetail.identityCard}>
                     {identityCard?.cardNumber
-                        ? <>{identityCard.cardNumber}{identityCard.validityDate && <span className="text-text-tertiary ml-2">(platný do {formatDate(identityCard.validityDate)})</span>}</>
+                        ? <>{identityCard.cardNumber}{identityCard.validityDate && <span className="text-text-tertiary ml-2">{labels.memberDetail.identityCardValidUntil(formatDate(identityCard.validityDate))}</span>}</>
                         : '\u2014'}
                 </DetailRow>
             )}
             <DetailRow label={labels.fields.drivingLicenseGroup}>{field('drivingLicenseGroup', val(member.drivingLicenseGroup))}</DetailRow>
             {isEditing ? (
                 <div>
-                    <p className="text-sm font-medium text-text-secondary mb-2">Zdravotní kurz</p>
+                    <p className="text-sm font-medium text-text-secondary mb-2">{labels.memberDetail.medicalCourse}</p>
                     {field('medicalCourse', null)}
                 </div>
             ) : (
-                <DetailRow label="Zdravotní kurz">
+                <DetailRow label={labels.memberDetail.medicalCourse}>
                     {medicalCourse?.completionDate ? (
                         <span className="inline-flex items-center gap-2">
-                            <Badge variant="success" size="sm">Ano</Badge>
-                            {medicalCourse.validityDate && <span className="text-text-tertiary text-sm">platný do {formatDate(medicalCourse.validityDate)}</span>}
+                            <Badge variant="success" size="sm">{labels.ui.yes}</Badge>
+                            {medicalCourse.validityDate && <span className="text-text-tertiary text-sm">{labels.memberDetail.validUntil(formatDate(medicalCourse.validityDate))}</span>}
                         </span>
                     ) : (
-                        <Badge variant="default" size="sm">Ne</Badge>
+                        <Badge variant="default" size="sm">{labels.ui.no}</Badge>
                     )}
                 </DetailRow>
             )}
             {isEditing ? (
                 <div>
-                    <p className="text-sm font-medium text-text-secondary mb-2">Trenér</p>
+                    <p className="text-sm font-medium text-text-secondary mb-2">{labels.memberDetail.trainer}</p>
                     {field('trainerLicense', null)}
                 </div>
             ) : (
-                <DetailRow label="Trenér">
+                <DetailRow label={labels.memberDetail.trainer}>
                     {trainerLicense?.level ? (
                         <span className="inline-flex items-center gap-2">
                             <Badge variant="orange" size="sm">{trainerLicense.level}</Badge>
-                            {trainerLicense.validityDate && <span className="text-text-tertiary text-sm">platná do {formatDate(trainerLicense.validityDate)}</span>}
+                            {trainerLicense.validityDate && <span className="text-text-tertiary text-sm">{labels.memberDetail.licenseValidUntil(formatDate(trainerLicense.validityDate))}</span>}
                         </span>
                     ) : '\u2014'}
                 </DetailRow>
             )}
             {isEditing ? (
                 <div>
-                    <p className="text-sm font-medium text-text-secondary mb-2">Rozhodčí</p>
+                    <p className="text-sm font-medium text-text-secondary mb-2">{labels.memberDetail.referee}</p>
                     {field('refereeLicense', null)}
                 </div>
             ) : (
-                <DetailRow label="Rozhodčí">
+                <DetailRow label={labels.memberDetail.referee}>
                     {refereeLicense?.level ? (
                         <span className="inline-flex items-center gap-2">
                             <Badge variant="blue" size="sm">{refereeLicense.level}</Badge>
-                            {refereeLicense.validityDate && <span className="text-text-tertiary text-sm">platná do {formatDate(refereeLicense.validityDate)}</span>}
+                            {refereeLicense.validityDate && <span className="text-text-tertiary text-sm">{labels.memberDetail.licenseValidUntil(formatDate(refereeLicense.validityDate))}</span>}
                         </span>
                     ) : '\u2014'}
                 </DetailRow>

@@ -121,7 +121,7 @@ const GroupsPageContent = (): ReactElement => {
                     tableId="groups.free"
                     defaultOrderBy="name"
                     onRowClick={navigateToResource}
-                    emptyMessage="Nejste členem žádné skupiny."
+                    emptyMessage={labels.ui.noOwnGroups}
                 >
                     <TableCell sortable column="name">{labels.fields.name}</TableCell>
                 </HalEmbeddedTable>

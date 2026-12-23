@@ -25,7 +25,7 @@ const TrainingGroupsPageContent = (): ReactElement => {
                     tableId="groups.training"
                     defaultOrderBy="name"
                     onRowClick={navigateToResource}
-                    emptyMessage="Nejste členem žádné tréninkové skupiny."
+                    emptyMessage={labels.ui.noOwnTrainingGroups}
                 >
                     <TableCell sortable column="name">{labels.fields.name}</TableCell>
                     <TableCell sortable column="minAge">{labels.fields.minAge}</TableCell>

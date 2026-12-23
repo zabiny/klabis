@@ -66,7 +66,7 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
             <div className="rounded-lg border border-border-subtle bg-surface p-6">
                 <div className="flex items-center justify-between mb-4">
                     <h2 className="text-base font-bold text-text-primary">
-                        Základní informace
+                        {labels.sections.basicInfo}
                     </h2>
                     <div className="flex gap-3">
                         {canEdit && !isEditing && (
@@ -117,7 +117,7 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-text-secondary mb-1">
-                                Status
+                                {labels.tables.status}
                             </label>
                             <div className="h-[38px] flex items-center">
                                 {resourceData.status && <StatusBadge status={resourceData.status}/>}
@@ -142,7 +142,7 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
                 {members.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-12 gap-3">
                         <Users className="w-7 h-7 text-text-tertiary"/>
-                        <p className="text-sm text-text-secondary">Žádní členové ve skupině.</p>
+                        <p className="text-sm text-text-secondary">{labels.membershipFees.noGroupMembers}</p>
                     </div>
                 ) : (
                     <table className="w-full text-sm">

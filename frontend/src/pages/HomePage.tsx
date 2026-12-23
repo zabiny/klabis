@@ -37,7 +37,7 @@ const UserDashboard = ({profileHref, menuItems}: {
                                 </div>
                                 <div className="flex-1">
                                     <p className="font-semibold text-text-primary">{labels.dashboard.myProfile}</p>
-                                    <p className="text-sm text-text-secondary">Zobrazit a upravit profil</p>
+                                    <p className="text-sm text-text-secondary">{labels.dashboard.viewAndEditProfile}</p>
                                 </div>
                                 <ChevronRight className="w-5 h-5 text-text-tertiary group-hover:translate-x-1 transition-transform"/>
                             </div>

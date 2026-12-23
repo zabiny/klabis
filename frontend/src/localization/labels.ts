@@ -923,6 +923,7 @@ export const labels = {
     },
 
     finance: {
+        reverseNotePlaceholder: 'Důvod storna...',
         memberAccountPageTitle: 'Finance',
         accountSwitcher: 'Zobrazit účet',
         balance: 'Zůstatek',
@@ -1125,6 +1126,13 @@ export const labels = {
     },
 
     ui: {
+        optional: '(nepovinné)',
+        unknownPropertyType: (name: string, type: string) => `${name}: neznamy typ HAL+FORMS property: '${type}'`,
+        weekdays: ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'],
+        searchAndAdd: 'Vyhledat a přidat...',
+        noGroupMembers: 'Skupina nemá žádné členy.',
+        noOwnGroups: 'Nejste členem žádné skupiny.',
+        noOwnTrainingGroups: 'Nejste členem žádné tréninkové skupiny.',
         closeDialog: 'Zavřít dialog',
         closeNotification: 'Zavřít oznámení',
         guardianContact: (guardianName?: string) =>
@@ -1213,6 +1221,10 @@ export const labels = {
         absent: 'Absence',
     },
     tables: {
+        state: 'Stav',
+        empty: 'Žádná data',
+        caption: 'Tabulka dat',
+        resetSort: 'Resetovat řazení',
         siCard: 'SI čip',
         note: 'Poznámka',
         participationState: 'Stav účasti',
@@ -1251,6 +1263,7 @@ export const labels = {
     },
 
     sections: {
+        basicInfo: 'Základní informace',
         members: 'Členové',
         membersList: 'Seznam členů',
         events: 'Akce',
@@ -1351,6 +1364,7 @@ export const labels = {
     },
 
     dashboard: {
+        viewAndEditProfile: 'Zobrazit a upravit profil',
         welcome: 'Vítejte v Klabis',
         subtitle: 'Moderní systém pro správu členského klubu',
         activeMembers: 'Aktivních členů',
@@ -1607,7 +1621,53 @@ export const labels = {
         missingDataWarning: (items: string) => `Chybí: ${items}`,
     },
 
+    login: {
+        subtitle: 'Přihlaste se ke svému účtu',
+        registrationNumberPlaceholder: 'např. 12345',
+        password: 'Heslo',
+        submit: 'Přihlásit se',
+    },
+
+    memberDetail: {
+        street: 'Ulice',
+        city: 'Město',
+        postalCode: 'PSČ',
+        country: 'Stát',
+        identityCard: 'Občanský průkaz',
+        identityCardValidUntil: (date: string) => `(platný do ${date})`,
+        medicalCourse: 'Zdravotní kurz',
+        courseCompletionDate: 'Datum absolvování kurzu',
+        validUntil: (date: string) => `platný do ${date}`,
+        trainer: 'Trenér',
+        referee: 'Rozhodčí',
+        trainerLicense: 'Trenérská licence',
+        refereeLicense: 'Rozhodcovská licence',
+        licenseLevel: 'Stupeň',
+        validity: 'Platnost',
+        licenseValidUntil: (date: string) => `platná do ${date}`,
+        suspensionReason: 'Důvod',
+        suspendedBy: 'Deaktivoval/a',
+        bankAccountHint: 'Pro proplácení cestovních nákladů a dalších výdajů spojených s klubem',
+    },
+
+    membershipFees: {
+        percentageRuleOption: 'Procentuální (% ze startovného)',
+        rankingCode: 'Zkratka žebříčku',
+        rulesSubtitle: 'Příplatky ke startovnému na závodech',
+        noRules: 'Žádná pravidla spoluúčasti',
+        addRuleMore: 'Přidat pravidlo…',
+        noGroups: 'Žádné skupiny.',
+        openGroupDetail: 'Otevřít detail skupiny',
+        noPastCampaigns: 'Žádné minulé kampaně.',
+        openCampaignDetail: 'Otevřít detail kampaně',
+        noFeeTypes: 'Žádné typy členských příspěvků.',
+        openDetail: 'Otevřít detail',
+        feeTypeName: 'Název typu příspěvku',
+        noGroupMembers: 'Žádní členové ve skupině.',
+    },
+
     memberFee: {
+        perYear: (amount: string) => `${amount} / rok`,
         feesInCzkOnly: 'Příspěvky jsou v Kč.',
         choicePageTitle: (year: number) => `Výběr typu členského příspěvku pro rok ${year}`,
         sectionTitle: 'ČLENSKÝ PŘÍSPĚVEK',

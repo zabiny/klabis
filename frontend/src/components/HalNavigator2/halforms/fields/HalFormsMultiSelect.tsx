@@ -10,6 +10,7 @@ import {formErrorText} from '../formErrorText.ts'
 import {ReadOnlyDisplay} from '../ReadOnlyDisplay.tsx';
 import {normalizeArrayValue} from './normalizeArrayValue.ts'
 import {needsNormalization, toSubmitValue} from './multiValueSubmit.ts'
+import {labels} from '../../../../localization';
 
 /**
  * Generic multi-value HAL-FORMS widget (design.md D7): a searchable dropdown with the
@@ -105,7 +106,7 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
     if (prop.readOnly) {
         const display = selectedOptions.length > 0
             ? selectedOptions.map(o => o.label).join(', ')
-            : (isLoading ? 'Načítání...' : '—');
+            : (isLoading ? labels.ui.loading : '—');
         return <ReadOnlyDisplay label={fieldLabel(prop)} value={display} renderMode={renderMode} />;
     }
 
@@ -126,7 +127,7 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                                 <button
                                     type="button"
                                     onClick={() => handleRemove(String(option.value))}
-                                    aria-label={`Odebrat ${option.label}`}
+                                    aria-label={`${labels.buttons.removeItem} ${option.label}`}
                                     className="hover:text-error"
                                 >
                                     <X className="w-3.5 h-3.5" />
@@ -146,7 +147,7 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                         aria-label={fieldLabel(prop)}
                         value={query}
                         disabled={isLoading}
-                        placeholder={isLoading ? 'Načítání...' : 'Vyhledat a přidat...'}
+                        placeholder={isLoading ? labels.ui.loading : labels.ui.searchAndAdd}
                         onChange={(e) => {
                             setQuery(e.target.value);
                             setIsOpen(true);

@@ -1,6 +1,6 @@
 import {type ReactElement, useEffect, useRef, useState} from 'react';
 import {Button, Modal} from '../../components/UI';
-import {describeError, labels} from '../../localization';
+import {describeError, labels, savedMessage} from '../../localization';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
 import {useToast} from '../../contexts/toastContext';
 import type {TransactionReverseRequest} from '../../components/finance/TransactionsTable.tsx';
@@ -55,7 +55,7 @@ export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalP
         // Not mutate(): its callbacks are dropped once the modal is closed, and the success must still be announced.
         submitReverse({url, data}).then(
             () => {
-                addToast(labels.finance.reversal + ' — úspěšně uloženo', 'success');
+                addToast(savedMessage({title: labels.finance.reversal}), 'success');
                 if (isMounted.current) onClose();
             },
             (error: unknown) => setSubmitError(describeError(error)),
@@ -102,21 +102,21 @@ export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalP
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1">
                         <label className="text-sm font-medium text-text-primary" htmlFor="reverse-note">
-                            {labels.finance.description} (nepovinné)
+                            {labels.finance.description} {labels.ui.optional}
                         </label>
                         <input
                             id="reverse-note"
                             type="text"
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
-                            placeholder="Důvod storna..."
+                            placeholder={labels.finance.reverseNotePlaceholder}
                             className="px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                     </div>
 
                     <div className="flex flex-col gap-1">
                         <label className="text-sm font-medium text-text-primary" htmlFor="reverse-date">
-                            {labels.finance.date} (nepovinné)
+                            {labels.finance.date} {labels.ui.optional}
                         </label>
                         <input
                             id="reverse-date"

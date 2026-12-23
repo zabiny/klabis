@@ -12,6 +12,7 @@ import {Alert, Button, Spinner} from "../../UI";
 import {Box} from "../../UI/layout";
 import type {ApiError} from "../../../api/apiError.ts";
 import {UI_MESSAGES} from "../../../constants/messages.ts";
+import {labels} from '../../../localization';
 
 type FormData = Record<string, unknown>;
 
@@ -91,7 +92,7 @@ function renderFieldInternal(
     }
 
     return (<Box className={errorText ? 'border-2 border-red-500 rounded p-4' : ''}>
-            <Alert severity="warning">{prop.prompt || prop.name}: neznamy typ HAL+FORMS property: '{prop.type}'</Alert>
+            <Alert severity="warning">{labels.ui.unknownPropertyType(prop.prompt || prop.name, prop.type)}</Alert>
             {errorText && <Alert severity="error" className="mt-2">{errorText}</Alert>}
         </Box>
     );

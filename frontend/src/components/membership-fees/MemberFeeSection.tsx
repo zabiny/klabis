@@ -34,7 +34,7 @@ const CurrentChoiceCard = ({name, yearlyFee}: {name?: string; yearlyFee?: string
         <p className="text-lg font-semibold text-text-primary">{name}</p>
         {yearlyFee !== undefined && (
             <p className="text-sm mt-1 text-text-secondary">
-                {formatMoney(yearlyFee)} / rok
+                {l.perYear(formatMoney(yearlyFee))}
             </p>
         )}
     </div>

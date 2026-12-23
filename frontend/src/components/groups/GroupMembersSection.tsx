@@ -2,6 +2,7 @@ import {type ReactElement, type ReactNode, useState} from 'react';
 import {FulltextSearchInput} from '../UI/FulltextSearchInput.tsx';
 import {matchesNameSearch} from '../../utils/nameSearch.ts';
 import {type GroupMemberRow, GroupMembersTable} from './GroupMembersTable.tsx';
+import {labels} from '../../localization';
 
 interface GroupMembersSectionProps<T> {
     title: string;
@@ -40,7 +41,7 @@ export const GroupMembersSection = <T extends { firstName?: string; lastName?: s
                 />
             )}
 
-            <GroupMembersTable emptyMessage="Skupina nemá žádné členy." members={visibleMembers.map(toRow)}/>
+            <GroupMembersTable emptyMessage={labels.ui.noGroupMembers} members={visibleMembers.map(toRow)}/>
         </div>
     );
 };

@@ -1,7 +1,7 @@
 import {type ReactElement} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight} from 'lucide-react';
-import {getEnumLabel} from '../../localization';
+import {getEnumLabel, labels} from '../../localization';
 import {toRoutePath} from '../../api/apiPath';
 import {Badge} from '../UI/Badge.tsx';
 
@@ -21,7 +21,7 @@ interface FeeGroupsTableProps {
 
 export const FeeGroupsTable = ({groups}: FeeGroupsTableProps): ReactElement => {
     if (groups.length === 0) {
-        return <p className="text-sm text-text-secondary">Žádné skupiny.</p>;
+        return <p className="text-sm text-text-secondary">{labels.membershipFees.noGroups}</p>;
     }
 
     return (
@@ -29,9 +29,9 @@ export const FeeGroupsTable = ({groups}: FeeGroupsTableProps): ReactElement => {
             <table className="w-full text-sm">
                 <thead>
                     <tr className="bg-bg-subtle border-b border-border-subtle" style={{height: '44px'}}>
-                        <th className="px-5 text-left text-xs font-semibold text-text-secondary">Název</th>
-                        <th className="px-5 text-right text-xs font-semibold text-text-secondary">Počet členů</th>
-                        <th className="px-5 text-left text-xs font-semibold text-text-secondary">Stav</th>
+                        <th className="px-5 text-left text-xs font-semibold text-text-secondary">{labels.fields.name}</th>
+                        <th className="px-5 text-right text-xs font-semibold text-text-secondary">{labels.fields.memberCount}</th>
+                        <th className="px-5 text-left text-xs font-semibold text-text-secondary">{labels.tables.state}</th>
                         <th className="px-5 w-12"></th>
                     </tr>
                 </thead>
@@ -60,7 +60,7 @@ export const FeeGroupsTable = ({groups}: FeeGroupsTableProps): ReactElement => {
                                 <Link
                                     to={toRoutePath(group._links.self.href)}
                                     className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-bg-subtle text-text-secondary hover:bg-bg-subtle"
-                                    aria-label="Otevřít detail skupiny"
+                                    aria-label={labels.membershipFees.openGroupDetail}
                                 >
                                     <ArrowRight size={16}/>
                                 </Link>

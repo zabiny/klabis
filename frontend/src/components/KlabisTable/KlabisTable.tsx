@@ -81,7 +81,7 @@ export const KlabisTable = <T extends object>({
                                                                    onRowsPerPageChange = noop,
                                                                    onRowClick,
                                                                    children,
-                                                                   emptyMessage = 'Žádná data',
+                                                                   emptyMessage = labels.tables.empty,
                                                                    rowsPerPageOptions = [5, 10, 25, 50],
                                                                    rowsPerPage = 10,
                                                                    currentPage = 0,
@@ -158,7 +158,7 @@ export const KlabisTable = <T extends object>({
             ) : (
                 <div className="relative">
                     <div className="overflow-x-auto" ref={scrollRef}>
-                        <table className="w-full" aria-label="Tabulka dat">
+                        <table className="w-full" aria-label={labels.tables.caption}>
                             <thead>
                             <tr className="bg-surface-base border-b border-border">
                                 {effectiveColumns.map((col) => (

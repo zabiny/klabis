@@ -1,5 +1,6 @@
 import {RotateCcw} from 'lucide-react'
 import type {ColumnDef, SortState} from './types'
+import {labels} from '../../localization';
 
 interface TableHeaderCellProps<T extends object> {
     column: ColumnDef<T>
@@ -33,8 +34,8 @@ export const TableHeaderCell = <T extends object>({column, currentSort, onSort, 
                     {onSortReset && direction && (
                         <button
                             className="inline-flex items-center text-text-secondary hover:text-text-primary"
-                            title="Resetovat řazení"
-                            aria-label="Resetovat řazení"
+                            title={labels.tables.resetSort}
+                            aria-label={labels.tables.resetSort}
                             onClick={(e) => {
                                 e.stopPropagation()
                                 onSortReset()

@@ -19,10 +19,10 @@ export const MemberAddressSection = ({member, isEditing, field}: MemberAddressSe
             {isEditing ? field('address', null) : (
                 address ? (
                     <>
-                        <DetailRow label="Ulice">{val(address.street)}</DetailRow>
-                        <DetailRow label="Město">{val(address.city)}</DetailRow>
-                        <DetailRow label="PSČ">{val(address.postalCode)}</DetailRow>
-                        <DetailRow label="Stát">{val(countryLabel(address.country))}</DetailRow>
+                        <DetailRow label={labels.memberDetail.street}>{val(address.street)}</DetailRow>
+                        <DetailRow label={labels.memberDetail.city}>{val(address.city)}</DetailRow>
+                        <DetailRow label={labels.memberDetail.postalCode}>{val(address.postalCode)}</DetailRow>
+                        <DetailRow label={labels.memberDetail.country}>{val(countryLabel(address.country))}</DetailRow>
                     </>
                 ) : <span className="text-sm text-text-tertiary">{'\u2014'}</span>
             )}

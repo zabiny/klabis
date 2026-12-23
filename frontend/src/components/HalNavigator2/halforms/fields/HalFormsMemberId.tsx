@@ -38,7 +38,7 @@ export const HalFormsMemberId = ({prop, errorText, renderMode = 'field', exclude
     if (prop.readOnly) {
         const fieldValue = field.value as string | number | undefined;
         const selectedLabel = fieldValue !== undefined && fieldValue !== null && fieldValue !== ''
-            ? (options.find(opt => opt.value === String(fieldValue))?.label ?? (isLoading ? 'Načítání...' : '—'))
+            ? (options.find(opt => opt.value === String(fieldValue))?.label ?? (isLoading ? labels.ui.loading : '—'))
             : '—';
         return <ReadOnlyDisplay label={fieldLabel(prop)} value={selectedLabel} renderMode={renderMode} />;
     }
@@ -78,7 +78,7 @@ export const HalFormsMemberId = ({prop, errorText, renderMode = 'field', exclude
                             value={selectValue}
                             label={renderMode === 'field' ? fieldLabel(prop) : undefined}
                             aria-label={renderMode === 'input' ? fieldLabel(prop) : undefined}
-                            placeholder={isLoading ? 'Načítání...' : 'Vyberte možnost'}
+                            placeholder={isLoading ? labels.ui.loading : labels.ui.selectOption}
                             disabled={isLoading}
                             required={prop.required}
                             error={errorText}

@@ -47,7 +47,7 @@ const LoginPage = () => {
 
                 <div className="text-center -mb-2">
                     <h1 className="text-[28px] font-bold text-zinc-900 dark:text-zinc-50">Klabis</h1>
-                    <p className="text-sm text-zinc-400 dark:text-zinc-500 mt-1">Přihlaste se ke svému účtu</p>
+                    <p className="text-sm text-zinc-400 dark:text-zinc-500 mt-1">{labels.login.subtitle}</p>
                 </div>
 
                 {loginError && <Alert severity="error">{loginError}</Alert>}
@@ -58,8 +58,8 @@ const LoginPage = () => {
                         <Hash className="absolute left-3 top-[2.1rem] w-4 h-4 text-zinc-400 dark:text-zinc-500 pointer-events-none z-10"/>
                         <TextField
                             name="username"
-                            label="Registrační číslo"
-                            placeholder="např. 12345"
+                            label={labels.fields.registrationNumber}
+                            placeholder={labels.login.registrationNumberPlaceholder}
                             autoComplete="username"
                             autoFocus
                             className="pl-9"
@@ -71,7 +71,7 @@ const LoginPage = () => {
                         <TextField
                             name="password"
                             type="password"
-                            label="Heslo"
+                            label={labels.login.password}
                             placeholder="••••••••"
                             autoComplete="current-password"
                             className="pl-9"
@@ -83,7 +83,7 @@ const LoginPage = () => {
                         fullWidth
                         startIcon={<LogIn className="w-[18px] h-[18px]"/>}
                     >
-                        Přihlásit se
+                        {labels.login.submit}
                     </Button>
                 </form>
 

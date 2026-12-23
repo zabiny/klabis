@@ -8,18 +8,18 @@ import {formatDate} from '../../utils/dateUtils.ts';
 export const MemberDeactivationSection = ({member}: {member: MemberDetail}): ReactElement => (
     <Section title={labels.sections.deactivation}>
         {member.suspensionReason && (
-            <DetailRow label="Důvod">
+            <DetailRow label={labels.memberDetail.suspensionReason}>
                 {getEnumLabel('deactivationReason', member.suspensionReason)}
             </DetailRow>
         )}
         {member.suspendedAt && (
-            <DetailRow label="Datum">{formatDate(member.suspendedAt)}</DetailRow>
+            <DetailRow label={labels.tables.date}>{formatDate(member.suspendedAt)}</DetailRow>
         )}
         {member.suspensionNote && (
-            <DetailRow label="Poznámka">{member.suspensionNote}</DetailRow>
+            <DetailRow label={labels.tables.note}>{member.suspensionNote}</DetailRow>
         )}
         {member.suspendedBy && (
-            <DetailRow label="Deaktivoval/a">{member.suspendedBy}</DetailRow>
+            <DetailRow label={labels.memberDetail.suspendedBy}>{member.suspendedBy}</DetailRow>
         )}
     </Section>
 );
