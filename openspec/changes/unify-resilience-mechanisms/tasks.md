@@ -2,10 +2,10 @@
 
 ## 1. Synchronisation retries with Spring
 
-- [ ] 1.1 Cover the current retry with tests before changing it: a retryable failure is attempted 3 times, a terminal failure once, a refusal by the open circuit breaker once, an exception that only wraps an `IOException` once, and the original exception reaches the caller
-- [ ] 1.2 Replace the Resilience4j retry in `ResilientAdapterExecutor` with `RetryTemplate` as described in design D1; the tests from 1.1 pass unchanged
-- [ ] 1.3 Add `klabis.sync.in-attempt-retry.max-attempts` and `.delay` to `SyncProperties` (design D2), use them and remove `resilience4j.retry` from `application.yml`
-- [ ] 1.4 Update comments in the `sync` module and its tests that mention the Resilience4j retry, and the list of keys in `.claude/rules/backend-sync.md`
+- [x] 1.1 Cover the current retry with tests before changing it: a retryable failure is attempted 3 times, a terminal failure once, a refusal by the open circuit breaker once, an exception that only wraps an `IOException` once, and the original exception reaches the caller
+- [x] 1.2 Replace the Resilience4j retry in `ResilientAdapterExecutor` with `RetryTemplate` as described in design D1; the tests from 1.1 pass unchanged
+- [x] 1.3 Add `klabis.sync.in-attempt-retry.max-attempts` and `.delay` to `SyncProperties` (design D2), use them and remove `resilience4j.retry` from `application.yml`
+- [x] 1.4 Update comments in the `sync` module and its tests that mention the Resilience4j retry, and the list of keys in `.claude/rules/backend-sync.md`
 
 ## 2. Activation link requests are limited by Resilience4j
 

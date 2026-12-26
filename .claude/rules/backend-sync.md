@@ -15,6 +15,7 @@ Architecture of the `sync` module and its adapters: `backend/CLAUDE.md` → Modu
 `SyncProperties` (`com.klabis.sync.application`, `@ConfigurationProperties(prefix = "klabis.sync")`) — operational limits, all with coded defaults per `docs/design-decisions.md` ADR-005 / D19:
 
 - `max-attempts` (default `5`), `claim-lease` (`5m`), `history-retention` (`30d`), `retry-delay.initial`/`multiplier`/`max` (`15m` / `2` / `24h`) — configurable but not wired to env vars in `application.yml`; override via `klabis.sync.*` properties directly if needed.
+- `in-attempt-retry.max-attempts` (default `3`) and `in-attempt-retry.delay` (`1s`) — retry of a single external system call within one attempt, unlike `max-attempts` / `retry-delay`, which apply between runs. Not wired to env vars either.
 - `scan-cron` (nightly full pass, default `0 0 2 * * *`) and `due-scan-interval` (frequent due scan, default `15m`) — externalized via `KLABIS_SYNC_SCAN_CRON` / `KLABIS_SYNC_DUE_SCAN_INTERVAL` env vars in `application.yml`.
 - `history-retention-cron` (when attempts older than `history-retention` are deleted, default `0 0 3 * * *`) — env `KLABIS_SYNC_HISTORY_RETENTION_CRON`.
 

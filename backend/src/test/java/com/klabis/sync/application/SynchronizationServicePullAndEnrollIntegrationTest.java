@@ -126,13 +126,11 @@ class SynchronizationServicePullAndEnrollIntegrationTest {
         // The first readExternal call (inside createAndPair, to build the creation
         // projection) must succeed so the entity actually gets created; only the pass's
         // own readExternal, the second call, must fail. Queued exactly 3 times — the
-        // configured sync-adapter Resilience4j in-attempt retry budget (design.md D10;
-        // application.yml resilience4j.retry.instances.sync-adapter.max-attempts) — so
-        // the queue is fully drained by the failed pass, leaving the external system
+        // in-attempt retry budget (design.md D10; klabis.sync.in-attempt-retry.max-attempts)
+        // — so the queue is fully drained by the failed pass, leaving the external system
         // healthy again for the scheduled pass that follows. RetryableSyncFailureException
-        // is both a configured retry-exception (so Resilience4j actually retries
-        // in-attempt) and FailureClassifier-retryable, so the pass ends in RETRYING
-        // rather than FAILED.
+        // is both retried in-attempt and FailureClassifier-retryable, so the pass ends in
+        // RETRYING rather than FAILED.
         adapter.failReadExternalFromCallNumber(2, 3,
                 new RetryableSyncFailureException("external system unreachable during initial pass"));
 

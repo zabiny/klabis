@@ -39,6 +39,8 @@ class SyncProperties {
 
     private final RetryDelay retryDelay = new RetryDelay();
 
+    private final InAttemptRetry inAttemptRetry = new InAttemptRetry();
+
     public int getMaxAttempts() {
         return maxAttempts;
     }
@@ -81,6 +83,42 @@ class SyncProperties {
 
     public RetryDelay getRetryDelay() {
         return retryDelay;
+    }
+
+    public InAttemptRetry getInAttemptRetry() {
+        return inAttemptRetry;
+    }
+
+    /**
+     * Retry of a single external system call, within one synchronisation attempt.
+     */
+    static class InAttemptRetry {
+
+        /**
+         * Calls made in total, the first one included.
+         */
+        private int maxAttempts = 3;
+
+        /**
+         * Pause between two calls.
+         */
+        private Duration delay = Duration.ofSeconds(1);
+
+        public int getMaxAttempts() {
+            return maxAttempts;
+        }
+
+        public void setMaxAttempts(int maxAttempts) {
+            this.maxAttempts = maxAttempts;
+        }
+
+        public Duration getDelay() {
+            return delay;
+        }
+
+        public void setDelay(Duration delay) {
+            this.delay = delay;
+        }
     }
 
     static class RetryDelay {
