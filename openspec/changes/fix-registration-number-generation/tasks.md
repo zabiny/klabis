@@ -20,7 +20,7 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Search the documentation, E2E tests and code comments for the changed example numbers and the old description of the sequence (00–99) and update them. In `frontend/e2e/support/membersApi.ts` correct the comment about 100 members per birth year (now 50 men) and remove the repeated registration in `registerUnplacedMember` with its comment
-- [ ] 3.2 Run the whole backend and frontend test suites, lint and build
-- [ ] 3.3 On the running application with `example-data`: the logins `ZBM9000`, `ZBM9500` and `ZBM9501` work; a man and a woman born in 1995 can be registered and get `ZBM9502` and `ZBM9550`
-- [ ] 3.4 Run the whole E2E suite
+- [x] 3.1 Search the documentation, E2E tests and code comments for the changed example numbers and the old description of the sequence (00–99) and update them. In `frontend/e2e/support/membersApi.ts` correct the comment about 100 members per birth year (now 50 men) and remove the repeated registration in `registerUnplacedMember` with its comment
+- [x] 3.2 Run the whole backend and frontend test suites, lint and build
+- [x] 3.3 On the running application with `example-data`: the logins `ZBM9000`, `ZBM9500` and `ZBM9501` work; a man and a woman born in 1995 can be registered and get `ZBM9502` and `ZBM9550`
+- [x] 3.4 Run the whole E2E suite

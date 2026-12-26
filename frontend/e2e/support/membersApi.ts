@@ -15,7 +15,7 @@ const birthNumber = (dateOfBirth: string) => {
     return `${datePart}/${serial}${Number(`${datePart}${serial}`) % 11 % 10}`;
 };
 
-// Registration numbers allow 100 members per birth year and nothing is cleaned up, so adults are spread over
+// Registration numbers allow 50 men per two-digit birth year and nothing is cleaned up, so adults are spread over
 // birth years 1954-2005 (ten-digit birth numbers, always adult).
 export const adultDateOfBirth = () => `${1954 + randomInt(52)}-05-17`;
 
@@ -43,17 +43,8 @@ export const registerMember = async (admin: ApiClient, lastName: string, dateOfB
     return admin.create(admin.templateTarget(members, 'registerMember'), registrationBody(lastName, dateOfBirth));
 };
 
-// Registration numbers keep only two birth year digits, so a member born in 1914 can collide with one born in 2014;
-// a collision is retried with another birth year.
-export const registerUnplacedMember = async (admin: ApiClient, lastName: string) => {
-    for (let attempt = 1; ; attempt++) {
-        try {
-            return await registerMember(admin, lastName, unplacedAdultDateOfBirth());
-        } catch (error) {
-            if (attempt === 10 || !String(error).includes('registration-number-already-in-use')) throw error;
-        }
-    }
-};
+export const registerUnplacedMember = (admin: ApiClient, lastName: string) =>
+    registerMember(admin, lastName, unplacedAdultDateOfBirth());
 
 export const registerMinorWithNewGuardian = async (admin: ApiClient, lastName: string, guardianLastName: string) => {
     const members = await admin.follow(await admin.root(), 'members');
