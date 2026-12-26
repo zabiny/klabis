@@ -363,6 +363,9 @@ describe('labels.errorTypes members, events and calendar', () => {
     it.each([
         ['/errors/registration-number-already-in-use', {registrationNumber: 'ZBM9500'}, 'Registrační číslo ZBM9500 již používá jiný člen.'],
         ['/errors/registration-number-already-in-use', {}, 'Registrační číslo již používá jiný člen.'],
+        ['/errors/no-free-registration-number', {birthYear: 1995, gender: 'MALE'}, 'Pro muže ročníku 1995 už není volné registrační číslo.'],
+        ['/errors/no-free-registration-number', {birthYear: 1995, gender: 'FEMALE'}, 'Pro ženy ročníku 1995 už není volné registrační číslo.'],
+        ['/errors/no-free-registration-number', {}, 'Pro tento ročník už není volné registrační číslo.'],
         ['/errors/legal-guardian-email-already-in-use', {email: 'a@b.cz'}, 'E-mail a@b.cz již používá jiný uživatel.'],
         ['/errors/legal-guardian-email-already-in-use', {}, 'Tento e-mail již používá jiný uživatel.'],
         ['/errors/oris-event-not-found', {orisId: 123}, 'Akce s ORIS ID 123 nebyla v ORISu nalezena.'],

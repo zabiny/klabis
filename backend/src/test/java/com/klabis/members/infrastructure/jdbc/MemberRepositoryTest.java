@@ -364,24 +364,42 @@ class MemberRepositoryTest {
     }
 
     @Nested
-    @DisplayName("countByBirthYear() method")
-    class CountByBirthYearMethod {
+    @DisplayName("findRegistrationNumbersInUse() method")
+    class FindRegistrationNumbersInUseMethod {
 
         @Test
-        @DisplayName("should count members by birth year correctly")
-        void shouldCountMembersByBirthYear() {
-            memberRepository.save(aMember().withRegistrationNumber("ZBM0501")
-                    .withDateOfBirth(LocalDate.of(2005, 1, 1)).build());
-            memberRepository.save(aMember().withRegistrationNumber("ZBM0502")
-                    .withDateOfBirth(LocalDate.of(2005, 12, 31)).build());
-            memberRepository.save(aMember().withRegistrationNumber("ZBM0601")
-                    .withDateOfBirth(LocalDate.of(2006, 6, 15)).build());
+        @DisplayName("returns numbers of the club and two-digit birth year, including suspended members and members born a hundred years apart")
+        void shouldReturnNumbersOfClubAndTwoDigitBirthYear() {
+            memberRepository.save(aMember().withRegistrationNumber("ZBM2000")
+                    .withDateOfBirth(LocalDate.of(1920, 1, 1)).build());
+            memberRepository.save(aMember().withRegistrationNumber("ZBM2001")
+                    .withDateOfBirth(LocalDate.of(2020, 1, 1)).build());
+            Member suspended = aMember().withRegistrationNumber("ZBM2050")
+                    .withDateOfBirth(LocalDate.of(2020, 6, 15)).build();
+            suspended.suspend(MemberSuspendMembershipBuilder.builder()
+                    .suspendedBy(new UserId(UUID.randomUUID()))
+                    .reason(DeactivationReason.ODHLASKA)
+                    .build());
+            memberRepository.save(suspended);
+            memberRepository.save(aMember().withRegistrationNumber("ZBM2101")
+                    .withDateOfBirth(LocalDate.of(2021, 1, 1)).build());
+            memberRepository.save(aMember().withRegistrationNumber("ABC2002")
+                    .withDateOfBirth(LocalDate.of(2020, 1, 1)).build());
 
-            assertThat(memberRepository.countByBirthYear(2005)).isEqualTo(2);
-            assertThat(memberRepository.countByBirthYear(2006)).isEqualTo(1);
-            assertThat(memberRepository.countByBirthYear(2007)).isZero();
+            assertThat(memberRepository.findRegistrationNumbersInUse("ZBM", 20))
+                    .containsExactlyInAnyOrder(RegistrationNumber.of("ZBM2000"), RegistrationNumber.of("ZBM2001"),
+                            RegistrationNumber.of("ZBM2050"));
         }
 
+        @Test
+        @DisplayName("matches a birth year with a leading zero")
+        void shouldPadTwoDigitBirthYear() {
+            memberRepository.save(aMember().withRegistrationNumber("ZBM0500")
+                    .withDateOfBirth(LocalDate.of(2005, 1, 1)).build());
+
+            assertThat(memberRepository.findRegistrationNumbersInUse("ZBM", 5))
+                    .containsExactly(RegistrationNumber.of("ZBM0500"));
+        }
     }
 
     @Nested

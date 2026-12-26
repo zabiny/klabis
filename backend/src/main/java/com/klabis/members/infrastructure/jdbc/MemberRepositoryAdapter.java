@@ -41,8 +41,11 @@ class MemberRepositoryAdapter implements MemberRepository {
     }
 
     @Override
-    public int countByBirthYear(int birthYear) {
-        return jdbcRepository.countByBirthYear(birthYear);
+    public List<RegistrationNumber> findRegistrationNumbersInUse(String clubCode, int twoDigitBirthYear) {
+        String prefix = "%s%02d".formatted(clubCode, twoDigitBirthYear);
+        return jdbcRepository.findRegistrationNumbersStartingWith(prefix).stream()
+                .map(RegistrationNumber::of)
+                .toList();
     }
 
     @Override

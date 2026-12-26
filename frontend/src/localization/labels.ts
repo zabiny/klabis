@@ -162,6 +162,13 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
         registrationNumber
             ? `Registrační číslo ${registrationNumber} již používá jiný člen.`
             : 'Registrační číslo již používá jiný člen.',
+    '/errors/no-free-registration-number': ({birthYear, gender}) => {
+        const year = finiteNumber(birthYear);
+        const whom = gender === 'MALE' ? 'muže' : gender === 'FEMALE' ? 'ženy' : undefined;
+        return whom && year !== undefined
+            ? `Pro ${whom} ročníku ${year} už není volné registrační číslo.`
+            : 'Pro tento ročník už není volné registrační číslo.';
+    },
     '/errors/account-activation-not-available': () => 'Aktivaci účtu nelze pro tohoto člena provést.',
     '/errors/legal-guardian-email-already-in-use': ({email}) =>
         email

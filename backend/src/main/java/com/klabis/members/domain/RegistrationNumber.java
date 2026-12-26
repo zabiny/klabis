@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  * Format: XXXYYDD
  * - XXX: Club code (3 alphanumeric characters)
  * - YY: Birth year (last 2 digits)
- * - DD: Sequential number (00-99)
+ * - DD: Sequential number (00-99, adopted numbers may use any; the club assigns 00-49 to men and 50-99 to women)
  * <p>
  * Examples: ZBM0500, ABC9915
  * <p>

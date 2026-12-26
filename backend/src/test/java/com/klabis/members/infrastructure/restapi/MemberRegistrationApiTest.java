@@ -11,6 +11,7 @@ import com.klabis.members.domain.GuardiansNotAllowedException;
 import com.klabis.members.domain.Member;
 import com.klabis.members.domain.MemberDataRequiredException;
 import com.klabis.members.domain.MissingDataItem;
+import com.klabis.members.domain.NoFreeRegistrationNumberException;
 import java.time.LocalDate;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -308,6 +309,21 @@ class MemberRegistrationApiTest extends MemberApiTestBase {
                 .andExpect(jsonPath("$.type").value("/errors/adult-member-cannot-have-guardians"))
                 .andExpect(noIdentifiersInParameters())
                 .andExpect(jsonPath("$.field").value("legalGuardians"));
+    }
+
+    @Test
+    @DisplayName("with a full number sequence should return 400 naming the birth year and gender")
+    @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.MEMBERS_MANAGE})
+    void shouldReturn400WhenNoRegistrationNumberIsFree() throws Exception {
+        when(registrationService.registerMember(any(RegistrationPort.RegisterNewMember.class)))
+                .thenThrow(new NoFreeRegistrationNumberException(2005, Gender.MALE));
+
+        mockMvc.perform(postMembers().content(VALID_BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/errors/no-free-registration-number"))
+                .andExpect(jsonPath("$.birthYear").value(2005))
+                .andExpect(jsonPath("$.gender").value("MALE"))
+                .andExpect(noIdentifiersInParameters());
     }
 
     private static String registrationBody(String birthNumber, String nationality, String addressCountry) {

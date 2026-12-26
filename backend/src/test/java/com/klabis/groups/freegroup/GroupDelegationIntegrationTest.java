@@ -106,14 +106,14 @@ class GroupDelegationIntegrationTest {
 
     @BeforeEach
     void registerPeople() {
-        owner = registerAdult("Vlastník");
-        member = registerAdult("Člen");
-        otherMember = registerAdult("Druhý");
-        outsider = registerAdult("Cizí");
+        owner = registerAdult("Vlastník", 30);
+        member = registerAdult("Člen", 31);
+        otherMember = registerAdult("Druhý", 32);
+        outsider = registerAdult("Cizí", 33);
     }
 
-    private Person registerAdult(String lastName) {
-        LocalDate dateOfBirth = LocalDate.now().minusYears(30);
+    private Person registerAdult(String lastName, int age) {
+        LocalDate dateOfBirth = LocalDate.now().minusYears(age);
         String birthNumber = dateOfBirth.format(DateTimeFormatter.ofPattern("yyMMdd")) + "/1234";
         Member registered = registrationPort.registerMember(new RegistrationPort.RegisterNewMember(
                 PersonalInformation.of("Jan", lastName + unique(), dateOfBirth, Nationality.of("CZ"), Gender.MALE),

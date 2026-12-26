@@ -28,12 +28,12 @@ class SampleDataFreeGroupTest {
 
     @Test
     void demoLeaderLeadsGroupDelegatingRegistrations() {
-        assertThat(ledFreeGroups.ledBy(member("ZBM9800"), Authority.EVENTS_REGISTER_MEMBER))
+        assertThat(ledFreeGroups.ledBy(member("ZBM9850"), Authority.EVENTS_REGISTER_MEMBER))
                 .singleElement()
                 .satisfies(group -> {
                     assertThat(group.name()).isEqualTo("Parta na závody");
                     assertThat(group.memberIds()).containsExactlyInAnyOrder(
-                            member("ZBM9600"), member("ZBM8700"), member("ZBM0200"));
+                            member("ZBM9600"), member("ZBM8700"), member("ZBM0250"));
                 });
     }
 

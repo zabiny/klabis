@@ -93,7 +93,7 @@ interface MemberJdbcRepository extends
 
     Optional<MemberMemento> findByRegistrationNumber(String registrationNumber);
 
-    @Query("SELECT COUNT(*) FROM members WHERE ...")
-    int countByBirthYear(@Param("birthYear") int birthYear);
+    @Query("SELECT registration_number FROM members.members WHERE registration_number LIKE :prefix || '%'")
+    List<String> findRegistrationNumbersStartingWith(@Param("prefix") String prefix);
 }
 ```

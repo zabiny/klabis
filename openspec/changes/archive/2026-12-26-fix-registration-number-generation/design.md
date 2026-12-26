@@ -27,7 +27,7 @@ Chosen variant: a separate `RegistrationNumberSequence` value object. Rejected: 
 
 | Element | Change | Responsibility |
 |---|---|---|
-| `RegistrationNumberSequence` (value object) | added | Identified by club code, two-digit birth year and gender. Knows its range (men 00–49, women 50–99) and chooses the next number from the numbers in use |
+| `RegistrationNumberSequence` (value object) | added | Identified by club code, two-digit birth year and gender; holds the full birth year so that a refusal can name it. Knows its range (men 00–49, women 50–99) and chooses the next number from the numbers in use |
 | `RegistrationNumberGenerator` | changed | Takes birth date and gender, loads the numbers in use and asks the sequence for the next one. No rule of its own |
 | `NoFreeRegistrationNumberException` | added | Business rule violation: the sequence is full |
 | `MemberRepository` | changed | Added: registration numbers in use for a club code and two-digit birth year. Removed: `countByBirthYear` |

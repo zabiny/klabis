@@ -27,8 +27,8 @@ class FreeGroupDataBootstrap implements BootstrapDataInitializer {
     private static final Logger LOG = LoggerFactory.getLogger(FreeGroupDataBootstrap.class);
 
     // Members without special authorities whom no E2E scenario acts as or modifies.
-    private static final String LEADER = "ZBM9800";
-    private static final List<String> GROUP_MEMBERS = List.of("ZBM9600", "ZBM8700", "ZBM0200");
+    private static final String LEADER = "ZBM9850";
+    private static final List<String> GROUP_MEMBERS = List.of("ZBM9600", "ZBM8700", "ZBM0250");
 
     private final FreeGroupRepository freeGroupRepository;
     private final FreeGroupManagementPort freeGroupManagement;

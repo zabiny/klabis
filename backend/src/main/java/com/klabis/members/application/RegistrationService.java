@@ -106,7 +106,8 @@ public class RegistrationService implements RegistrationPort {
                                             ? GuardianContacts.NONE
                                             : memberCompletenessPort.contactsOfChosenGuardians(guardians);
 
-        RegistrationNumber registrationNumber = registrationNumberGenerator.generate(dateOfBirth);
+        RegistrationNumber registrationNumber = registrationNumberGenerator.generate(dateOfBirth,
+                command.personalInformation().getGender());
         log.debug("Generated registration number: {} for date of birth: {}",
                 registrationNumber.getValue(), dateOfBirth);
 
