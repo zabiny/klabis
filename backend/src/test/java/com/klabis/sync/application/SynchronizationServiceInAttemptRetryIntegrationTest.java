@@ -59,23 +59,15 @@ class SynchronizationServiceInAttemptRetryIntegrationTest {
     }
 
     @Test
-    @DisplayName("a retryable failure is attempted 3 times, each attempt counted by the circuit breaker")
-    void retryableFailureAttemptedThreeTimes() {
-        adapter.failNextReadExternalWith(4, new RetryableSyncFailureException("HTTP 503"));
+    @DisplayName("a retryable failure is attempted 3 times, each counted by the circuit breaker, then the original exception reaches the caller")
+    void retryableFailureAttemptedThreeTimesThenOriginalExceptionReachesCaller() {
+        RetryableSyncFailureException failure = new RetryableSyncFailureException("HTTP 503");
+        adapter.failNextReadExternalWith(4, failure);
 
-        assertThatThrownBy(this::pullAndEnroll).isInstanceOf(RetryableSyncFailureException.class);
+        assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
 
         assertThat(adapter.externalReadCount()).isEqualTo(3);
         assertThat(circuitBreaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(3);
-    }
-
-    @Test
-    @DisplayName("the original exception reaches the caller after the last attempt")
-    void originalExceptionReachesCaller() {
-        RetryableSyncFailureException failure = new RetryableSyncFailureException("HTTP 503");
-        adapter.failNextReadExternalWith(3, failure);
-
-        assertThatThrownBy(this::pullAndEnroll).isSameAs(failure);
     }
 
     @Test

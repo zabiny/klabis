@@ -87,6 +87,9 @@ jobrunr:
 
 resilience4j:
   ratelimiter:
+    # Limiter names are registration numbers and /actuator/metrics is public
+    metrics:
+      enabled: false
     configs:
       default:
         limit-for-period: 3

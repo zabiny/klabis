@@ -738,6 +738,7 @@ One mechanism per concern:
 - A rate limit applies to fixed periods, so twice the limit can pass around the end of a period.
 - A limiter is kept for every key ever entered, including made-up ones, until the restart.
 - A time travel reset does not clear the limits.
+- Rate limiter metrics are disabled, because limiter names are registration numbers and `/actuator/metrics` is public.
 - All limiters use the `default` configuration. A named configuration for a computed limiter name needs Resilience4j 2.4.0.
 
 **Alternatives considered:**
