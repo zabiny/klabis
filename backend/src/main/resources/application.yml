@@ -87,39 +87,14 @@ jobrunr:
 
 resilience4j:
   ratelimiter:
+    # Limiter names are registration numbers and /actuator/metrics is public
+    metrics:
+      enabled: false
     configs:
       default:
-        limit-for-period: 10
-        limit-refresh-period: 1m
-        timeout-duration: 5s
-    instances:
-      password-reset:
-        base-config: default
         limit-for-period: 3
         limit-refresh-period: 1h
         timeout-duration: 0s
-      password-setup-token-request:
-        base-config: default
-        limit-for-period: 3
-        limit-refresh-period: 1h
-        timeout-duration: 0s
-  retry:
-    instances:
-      # Absorbs transient transport blips within one synchronisation attempt
-      # (openspec/changes/add-bidirectional-sync-engine/design.md D10). Retries only
-      # exceptions the engine itself would classify as retryable or outage-shaped —
-      # never a terminal failure, which must surface immediately.
-      sync-adapter:
-        max-attempts: 3
-        wait-duration: 1s
-        retry-exceptions:
-          - java.io.IOException
-          - java.util.concurrent.TimeoutException
-          # An adapter's own explicit "this is retryable" signal (e.g. an HTTP client
-          # exception for a 5xx response) — same design.md D10 RETRYABLE category as
-          # the two above, so it gets the same in-attempt retry, not just the
-          # across-pass backoff.
-          - com.klabis.sync.domain.RetryableSyncFailureException
   circuitbreaker:
     instances:
       # Opens after repeated external-system failures so the rest of a pass's records
@@ -282,9 +257,6 @@ klabis:
     token:
       expiration-hours: ${KLABIS_PASSWORD_SETUP_TOKEN_EXPIRATION_HOURS:4}
       hash-algorithm: SHA-256
-    rate-limit:
-      requests: 3
-      duration-seconds: 3600
 
 oris:
   client:

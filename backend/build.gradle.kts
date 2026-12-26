@@ -120,10 +120,10 @@ dependencies {
     // SpringDoc OpenAPI (Swagger)
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
 
-    // Spring Cloud Resilience4j for rate limiting
+    // Spring Cloud Resilience4j for circuit breaker and rate limiting
     implementation("org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j")
 
-    // Caffeine cache for per-key rate limiting
+    // Caffeine as the Spring Cache provider
     implementation("com.github.ben-manes.caffeine:caffeine")
 
     // Apache Commons Validator for IBAN validation

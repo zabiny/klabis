@@ -3,6 +3,8 @@ package com.klabis.common.ratelimit;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.CommonInfrastructureWebMvcSetup;
 import com.klabis.common.encryption.EncryptionConfiguration;
+import io.github.resilience4j.ratelimiter.RateLimiter;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -35,17 +37,16 @@ class RateLimitExceptionHandlerTest {
 
     @Test
     @WithKlabisMockUser
-    void shouldReturnMethodNotAllowedWhenCallingPostEndpointWithGet() throws Exception {
-        controller.setExceptionToThrow(new RateLimitExceededException("Example exception"));
+    void shouldReturnTooManyRequestsWhenRequestNotPermitted() throws Exception {
+        controller.setExceptionToThrow(
+                RequestNotPermitted.createRequestNotPermitted(RateLimiter.ofDefaults("example")));
 
-        // Given: POST /api/events/{id}/publish endpoint exists
-        // When: Client sends GET request instead of POST
         mockMvc.perform(get("/throwingApi")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON))
-                // Then: Returns HTTP 405 Method Not Allowed
                 .andExpect(status().isTooManyRequests())
                 .andExpect(content().contentType("application/problem+json"))
+                .andExpect(header().string("Retry-After", "3600"))
                 .andExpect(jsonPath("$.title").value("Too Many Requests"))
                 .andExpect(jsonPath("$.status").value(429))
                 .andExpect(jsonPath("$.type").value("/errors/rate-limit-exceeded"))

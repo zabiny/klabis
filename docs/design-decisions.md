@@ -715,3 +715,35 @@ Each module declared its own `@Scheduled` methods, some schedules fixed in code,
 - Several workers: jobs planned for the same time would overlap over the same data.
 
 **References:** OpenSpec change `manage-scheduled-jobs` (`design.md` D1–D9), ADR-016, ADR-017, `backend-patterns` skill (`references/domain-events.md`).
+
+## ADR-022: Spring Framework for retry, Resilience4j for circuit breaker and rate limiting
+
+**Status:** Accepted
+
+**Context:**
+
+The same concerns were solved in several ways: a hand-written `PerKeyRateLimiter` next to an unused Resilience4j rate limiter configuration, and retry in `sync` by Resilience4j next to retry of module listeners by Spring Framework 7.
+
+**Decision:**
+
+One mechanism per concern:
+
+1. **Retry: Spring Framework 7.** `@Retryable` on methods (`@EnableResilientMethods`). `ResilientAdapterExecutor` uses `RetryTemplate` instead, because it is called with a function and the retry must stay outside the circuit breaker.
+2. **Circuit breaker: Resilience4j.** Spring has none and an outage of an external system has to end the synchronisation run.
+3. **Rate limiting: Resilience4j** `@RateLimiter`, which replaces own code.
+
+**Consequences:**
+
+- Resilience4j stays a dependency. Its Spring module (2.3.0) targets Spring Boot 3; the rate limiter annotation was checked to work with Spring Boot 4.1.1.
+- A rate limit applies to fixed periods, so twice the limit can pass around the end of a period.
+- A limiter is kept for every key ever entered, including made-up ones, until the restart.
+- A time travel reset does not clear the limits.
+- Rate limiter metrics are disabled, because limiter names are registration numbers and `/actuator/metrics` is public.
+- All limiters use the `default` configuration. A named configuration for a computed limiter name needs Resilience4j 2.4.0.
+
+**Alternatives considered:**
+
+- Limiters in a Spring cache, so that they expire: needs own code again.
+- `includes` in the Spring retry policy of `sync`: it also matches nested causes, so more kinds of failures would be retried. A predicate is used.
+
+**References:** OpenSpec change `unify-resilience-mechanisms` (`design.md` D1-D4), ADR-019.

@@ -7,7 +7,6 @@ import com.klabis.common.exceptions.InvalidDataException;
 import com.klabis.common.exceptions.MemberProfileRequiredException;
 import com.klabis.common.exceptions.ResourceNotFoundException;
 import com.klabis.common.exceptions.UserFacingError;
-import com.klabis.common.ratelimit.RateLimitExceededException;
 import com.klabis.common.users.application.PasswordComplexityValidator;
 import com.klabis.common.users.domain.AuthorityNotGrantableOverAllException;
 import com.klabis.common.users.domain.AuthorityValidator;
@@ -162,12 +161,6 @@ class UsersErrorTypesTest {
         assertThat(insufficient.messageParameters()).isEmpty();
         assertThat(profile.errorType()).isEqualTo("member-profile-required");
         assertThat(profile.messageParameters()).isEmpty();
-    }
-
-    @Test
-    @DisplayName("the rate limit has its own type")
-    void rateLimit() {
-        assertThat(new RateLimitExceededException("limit").errorType()).isEqualTo("rate-limit-exceeded");
     }
 
     private static Set<String> recordComponents(String className) throws ClassNotFoundException {
