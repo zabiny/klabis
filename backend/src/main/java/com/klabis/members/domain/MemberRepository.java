@@ -57,14 +57,9 @@ public interface MemberRepository {
     Page<Member> findAll(MemberFilter filter, Pageable pageable);
 
     /**
-     * Counts the number of members born in a specific year.
-     * <p>
-     * Used for registration number generation to determine the next sequence number.
-     *
-     * @param birthYear the birth year (e.g., 2005, 1995)
-     * @return count of members born in that year
+     * Numbers carried by members of any status, whatever their birth date says.
      */
-    int countByBirthYear(int birthYear);
+    List<RegistrationNumber> findRegistrationNumbersInUse(String clubCode, int twoDigitBirthYear);
 
     List<Member> findAllByIds(Collection<MemberId> ids);
 

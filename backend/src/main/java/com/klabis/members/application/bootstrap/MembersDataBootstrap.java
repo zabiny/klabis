@@ -65,7 +65,8 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
                 passwordHash, Authority.grantableOverAll(), Gender.MALE,
                 BirthNumber.of("900315/1234"), "8012345");
 
-        Member eva = createMember("Eva", "Svobodová", LocalDate.of(1995, 7, 22),
+        // Documented test login, so it is fixed instead of taken from the women's sequence.
+        Member eva = createMember(RegistrationNumber.of("ZBM9500"), "Eva", "Svobodová", LocalDate.of(1995, 7, 22),
                 "eva.svobodova@example.com", "+420 602 333 444",
                 "Zahradní 5", "Brno", "60200",
                 passwordHash, Authority.getStandardUserAuthorities(), Gender.FEMALE,
@@ -218,7 +219,7 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
 
     private void importMinorWithoutGuardian(String firstName, String lastName, LocalDate dateOfBirth, Gender gender,
                                             UserId registeredBy) {
-        RegistrationNumber registrationNumber = registrationNumberGenerator.generate(dateOfBirth);
+        RegistrationNumber registrationNumber = registrationNumberGenerator.generate(dateOfBirth, gender);
         registrationPort.importMember(new RegistrationPort.ImportMember(
                 new RegistrationPort.RegisterNewMember(
                         PersonalInformation.of(firstName, lastName, dateOfBirth, Nationality.of("CZ"), gender),
@@ -233,7 +234,7 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
                               String street, String city, String postalCode,
                               String passwordHash, Set<Authority> authorities, Gender gender,
                               BirthNumber birthNumber, String chipNumber) {
-        return createMember(registrationNumberGenerator.generate(dateOfBirth), firstName, lastName, dateOfBirth,
+        return createMember(registrationNumberGenerator.generate(dateOfBirth, gender), firstName, lastName, dateOfBirth,
                 email, phone, street, city, postalCode, passwordHash, authorities, gender, birthNumber, chipNumber);
     }
 

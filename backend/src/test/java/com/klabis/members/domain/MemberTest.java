@@ -414,6 +414,18 @@ class MemberTest {
         }
 
         @Test
+        @DisplayName("correcting the birth date keeps the registration number")
+        void shouldKeepRegistrationNumberWhenBirthDateIsCorrected() {
+            Member member = createAdultMember();
+
+            update(member, MemberUpdateMemberBuilder.builder(Member.UpdateMember.from(member))
+                    .dateOfBirth(LocalDate.of(1991, 5, 15)).birthNumber(BirthNumber.of("910515/1234")).build());
+
+            assertThat(member.getDateOfBirth()).isEqualTo(LocalDate.of(1991, 5, 15));
+            assertThat(member.getRegistrationNumber()).isEqualTo(RegistrationNumber.of("ZBM9001"));
+        }
+
+        @Test
         @DisplayName("updates admin-only personal information and leaves contact details untouched")
         void shouldUpdateAdminOnlyFields() {
             Member member = createAdultMember();

@@ -31,7 +31,7 @@ import java.util.UUID;
  * Derived query methods:
  * - findByRegistrationNumber: Find member memento by registration number
  * - findByEmail: Find member memento by email address
- * - countByBirthYear: Count members born in a specific year (custom SQL query)
+ * - findRegistrationNumbersStartingWith: Registration numbers with the given prefix (custom SQL query)
  * - findAllByActiveTrueOrderByLastNameAscFirstNameAsc: All active members, alphabetical order
  */
 @Repository
@@ -55,16 +55,8 @@ interface MemberJdbcRepository extends CrudRepository<MemberMemento, UUID>, Pagi
 
     List<MemberMemento> findAllByEmailEqualsIgnoreCase(String email);
 
-    /**
-     * Count members born in a specific year.
-     * <p>
-     * Uses custom SQL query to extract year from date_of_birth column.
-     *
-     * @param birthYear the birth year to count
-     * @return number of members born in that year
-     */
-    @Query("SELECT COUNT(*) FROM members.members WHERE EXTRACT(YEAR FROM date_of_birth) = :birthYear")
-    int countByBirthYear(@Param("birthYear") int birthYear);
+    @Query("SELECT registration_number FROM members.members WHERE registration_number LIKE :prefix || '%'")
+    List<String> findRegistrationNumbersStartingWith(@Param("prefix") String prefix);
 
     @Query("SELECT date_of_birth FROM members.members WHERE id = :id")
     Optional<LocalDate> findDateOfBirthById(@Param("id") UUID id);

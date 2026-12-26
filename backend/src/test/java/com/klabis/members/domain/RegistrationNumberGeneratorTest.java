@@ -12,6 +12,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,8 +27,7 @@ import static org.mockito.Mockito.when;
  * <p>
  * Tests registration number generation logic:
  * - Format: XXXYYDD (club code + birth year + sequence)
- * - Sequence numbers start at 00 for each birth year
- * - Sequence numbers increment for same birth year
+ * - The next number comes from the numbers in use for the club and two-digit birth year
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("RegistrationNumberGenerator Domain Service")
@@ -42,41 +43,46 @@ class RegistrationNumberGeneratorTest {
         generator = new RegistrationNumberGenerator("ZBM", memberRepositoryMock);
     }
 
-    @ParameterizedTest(name = "born {0} with {1} existing members in that year gets {2}")
+    @ParameterizedTest(name = "{1} born {0} gets {2}")
     @CsvSource({
-            "2005-03-15, 0, ZBM0500",
-            "2005-08-22, 1, ZBM0501",
-            "2004-05-10, 5, ZBM0405",
-            "2023-01-01, 0, ZBM2300",
-            "1995-06-15, 0, ZBM9500",
-            "2010-04-20, 99, ZBM1099"
+            "2005-03-15, MALE, ZBM0500",
+            "2005-08-22, FEMALE, ZBM0550",
+            "2023-01-01, MALE, ZBM2300",
+            "1995-06-15, FEMALE, ZBM9550"
     })
-    @DisplayName("should generate registration number from birth year and existing member count")
-    void shouldGenerateRegistrationNumber(LocalDate dateOfBirth, int existingCount, String expected) {
-        when(memberRepositoryMock.countByBirthYear(dateOfBirth.getYear())).thenReturn(existingCount);
-
-        assertThat(generator.generate(dateOfBirth).getValue()).isEqualTo(expected);
+    @DisplayName("should generate the first number of the sequence when none is in use")
+    void shouldGenerateFirstNumberOfSequence(LocalDate dateOfBirth, Gender gender, String expected) {
+        assertThat(generator.generate(dateOfBirth, gender).getValue()).isEqualTo(expected);
     }
 
     @Test
-    @DisplayName("should fail when sequence number exceeds 99")
-    void shouldFailWhenSequenceNumberExceeds99() {
-        // Arrange
-        LocalDate dateOfBirth = LocalDate.of(2010, 4, 20);
-        when(memberRepositoryMock.countByBirthYear(2010)).thenReturn(100);
+    @DisplayName("should continue after the numbers in use for the club and two-digit birth year")
+    void shouldContinueAfterNumbersInUse() {
+        when(memberRepositoryMock.findRegistrationNumbersInUse("ZBM", 4))
+                .thenReturn(List.of(RegistrationNumber.of("ZBM0405")));
 
-        // Act & Assert
-        assertThatThrownBy(() -> generator.generate(dateOfBirth))
+        assertThat(generator.generate(LocalDate.of(2004, 5, 10), Gender.MALE).getValue()).isEqualTo("ZBM0406");
+    }
+
+    @Test
+    @DisplayName("should fail when every number of the sequence is in use")
+    void shouldFailWhenSequenceIsFull() {
+        when(memberRepositoryMock.findRegistrationNumbersInUse("ZBM", 10))
+                .thenReturn(IntStream.range(0, 50)
+                        .mapToObj(number -> RegistrationNumber.of("ZBM10%02d".formatted(number)))
+                        .toList());
+
+        assertThatThrownBy(() -> generator.generate(LocalDate.of(2010, 4, 20), Gender.MALE))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Cannot generate registration number")
-                .hasMessageContaining("maximum sequence number");
+                .hasMessageContaining("no free number");
     }
 
     @Test
     @DisplayName("should fail when date of birth is null")
     void shouldFailWhenDateOfBirthIsNull() {
         // Act & Assert
-        assertThatThrownBy(() -> generator.generate(null))
+        assertThatThrownBy(() -> generator.generate(null, Gender.MALE))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Date of birth is required");
     }
@@ -88,10 +94,9 @@ class RegistrationNumberGeneratorTest {
         RegistrationNumberGenerator customGenerator =
                 new RegistrationNumberGenerator("ABC", memberRepositoryMock);
         LocalDate dateOfBirth = LocalDate.of(2005, 3, 15);
-        when(memberRepositoryMock.countByBirthYear(2005)).thenReturn(0);
 
         // Act
-        RegistrationNumber regNumber = customGenerator.generate(dateOfBirth);
+        RegistrationNumber regNumber = customGenerator.generate(dateOfBirth, Gender.MALE);
 
         // Assert
         assertThat(regNumber.getValue()).isEqualTo("ABC0500");

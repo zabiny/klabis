@@ -95,7 +95,8 @@ class RegistrationServiceTest {
         @DisplayName("should create member and user with generated registration number and all optional fields")
         void shouldCreateMemberWithGeneratedRegistrationNumber() {
             LocalDate dateOfBirth = LocalDate.of(2005, 6, 15);
-            when(memberRepository.countByBirthYear(2005)).thenReturn(7);
+            when(memberRepository.findRegistrationNumbersInUse("ZBM", 5))
+                    .thenReturn(List.of(RegistrationNumber.of("ZBM0506")));
             stubUserCreation(SHARED_ID);
             stubMemberSave();
 
@@ -295,7 +296,7 @@ class RegistrationServiceTest {
             Member result = service.registerMember(takeOverCommand());
 
             assertThat(result.getId()).isEqualTo(MemberId.fromUserId(GUARDIAN_ID));
-            assertThat(result.getRegistrationNumber().getValue()).isEqualTo("ZBM8500");
+            assertThat(result.getRegistrationNumber().getValue()).isEqualTo("ZBM8550");
             verify(userService, never()).createUser(anyString(), any(Set.class));
         }
 
@@ -305,14 +306,14 @@ class RegistrationServiceTest {
             stubMemberSave();
             service.registerMember(takeOverCommand());
 
-            verify(userService).replaceUsername(GUARDIAN_ID, "ZBM8500");
+            verify(userService).replaceUsername(GUARDIAN_ID, "ZBM8550");
         }
 
         @Test
         @DisplayName("should report a registration number already used as someone's login as registration number in use")
         void shouldMapLoginCollisionToRegistrationNumberInUse() {
-            doThrow(new UsernameAlreadyInUseException("ZBM8500"))
-                    .when(userService).replaceUsername(GUARDIAN_ID, "ZBM8500");
+            doThrow(new UsernameAlreadyInUseException("ZBM8550"))
+                    .when(userService).replaceUsername(GUARDIAN_ID, "ZBM8550");
 
             assertThatThrownBy(() -> service.registerMember(takeOverCommand()))
                     .isInstanceOf(RegistrationNumberAlreadyInUseException.class);
@@ -377,7 +378,7 @@ class RegistrationServiceTest {
 
             assertThat(result.getRegistrationNumber()).isEqualTo(RegistrationNumber.of("ZBM0099"));
             verify(userService).createUser(eq("ZBM0099"), any(Set.class));
-            verify(memberRepository, never()).countByBirthYear(anyInt());
+            verify(memberRepository, never()).findRegistrationNumbersInUse(anyString(), anyInt());
         }
 
         @Test

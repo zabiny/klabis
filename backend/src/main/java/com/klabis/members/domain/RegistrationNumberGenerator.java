@@ -4,18 +4,10 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /**
- * Domain service for generating unique registration numbers.
- * <p>
- * Generates registration numbers in format XXXYYDD where:
- * - XXX: Club code (3 characters)
- * - YY: Birth year (last 2 digits)
- * - DD: Sequential number (00-99)
- * <p>
- * Example: ZBM0500 = ZBM club, born 2005, 1st member of that birth year
+ * Domain service for generating unique registration numbers in format XXXYYDD (club code, two-digit
+ * birth year, number from the {@link RegistrationNumberSequence}).
  */
 public class RegistrationNumberGenerator {
-
-    private static final int MAX_SEQUENCE_NUMBER = 99;
 
     private final String clubCode;
     private final MemberRepository memberRepository;
@@ -41,39 +33,21 @@ public class RegistrationNumberGenerator {
      * Generates a new registration number for a member.
      *
      * @param dateOfBirth member's date of birth
+     * @param gender      member's gender
      * @return generated registration number
-     * @throws IllegalArgumentException if dateOfBirth is null
-     * @throws IllegalStateException    if maximum sequence number is exceeded
+     * @throws IllegalArgumentException if dateOfBirth or gender is null
+     * @throws IllegalStateException    if the sequence is full
      */
-    public RegistrationNumber generate(LocalDate dateOfBirth) {
+    public RegistrationNumber generate(LocalDate dateOfBirth, Gender gender) {
         if (dateOfBirth == null) {
             throw new IllegalArgumentException("Date of birth is required for registration number generation");
         }
-
-        int birthYear = dateOfBirth.getYear();
-        int nextSequence = memberRepository.countByBirthYear(birthYear);
-
-        if (nextSequence > MAX_SEQUENCE_NUMBER) {
-            throw new IllegalStateException(
-                    String.format(
-                            "Cannot generate registration number for birth year %d: " +
-                            "maximum sequence number (%d) exceeded",
-                            birthYear,
-                            MAX_SEQUENCE_NUMBER
-                    )
-            );
+        if (gender == null) {
+            throw new IllegalArgumentException("Gender is required for registration number generation");
         }
 
-        // Extract last 2 digits of birth year
-        int birthYearTwoDigits = birthYear % 100;
+        RegistrationNumberSequence sequence = RegistrationNumberSequence.of(clubCode, dateOfBirth, gender);
 
-        // Format: XXXYYDD
-        String registrationNumberValue = "%s%02d%02d".formatted(
-                clubCode,
-                birthYearTwoDigits,
-                nextSequence
-        );
-
-        return new RegistrationNumber(registrationNumberValue);
+        return sequence.next(memberRepository.findRegistrationNumbersInUse(clubCode, sequence.twoDigitBirthYear()));
     }
 }
