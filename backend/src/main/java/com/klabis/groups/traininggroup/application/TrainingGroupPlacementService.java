@@ -12,7 +12,6 @@ import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -49,20 +48,15 @@ class TrainingGroupPlacementService implements TrainingGroupPlacementPort {
             return;
         }
 
-        List<TrainingGroup> matchingGroups = groups.stream()
-                .filter(group -> group.matchesByBirthYear(dateOfBirth, today))
-                .toList();
-
-        if (matchingGroups.isEmpty()) {
-            return;
-        }
-
-        log.info("Auto-assigning new member {} to {} training group(s)", memberId, matchingGroups.size());
-
-        matchingGroups.forEach(group -> {
-            group.assignEligibleMember(memberId, PlacementKind.REGISTRATION);
-            trainingGroupRepository.save(group);
-        });
+        // overlapping age ranges are possible (the overlap check is check-then-act), still only one group is allowed
+        groups.stream()
+                .filter(group -> group.matchesByBirthYear(dateOfBirth, today) && !group.hasTrainer(memberId))
+                .findFirst()
+                .ifPresent(group -> {
+                    log.info("Auto-assigning new member {} to training group {}", memberId, group.getId());
+                    group.assignEligibleMember(memberId, PlacementKind.REGISTRATION);
+                    trainingGroupRepository.save(group);
+                });
     }
 
     @Override

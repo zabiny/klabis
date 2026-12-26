@@ -39,6 +39,8 @@ public class MemberEventsListener {
 
 Use `@ApplicationModuleListener` (Spring Modulith) for cross-module event handling; it keeps the transaction and async/outbox semantics. Use `@PrimaryAdapter` on ALL inbound adapters — REST controllers AND event listeners (usually via the `package-info.java` of `infrastructure/listeners`).
 
+Listeners that can concurrently save a shared aggregate need a retry, see [Retry for listeners changing a shared aggregate](../../../../backend/docs/EVENT-DRIVEN-ARCHITECTURE.md#retry-for-listeners-changing-a-shared-aggregate).
+
 **One call per trigger.** A listener, scheduled job or other trigger makes one primary-port call. The port method owns the selection, the loop, per-item error isolation (`try/catch`, so one failing item does not stop the rest), the saves and the current date (`Clock` in the service). A trigger holds no repository, no loop and no time, and takes no date parameter — the service resolves "today".
 
 ## Adding a Scheduled Job

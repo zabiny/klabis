@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -145,6 +146,38 @@ class TrainingGroupPlacementServiceTest {
 
             assertThat(trainees(matching)).isEmpty();
             assertThat(trainees(other)).containsExactly(NEW_MEMBER);
+            verify(trainingGroupRepository, never()).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("placeNewMember with overlapping groups")
+    @FixedApplicationClock("2027-03-03T10:00:00Z")
+    class PlaceNewMemberWithOverlappingGroups {
+
+        @Test
+        @DisplayName("places the new member into only one of the matching groups")
+        void placesMemberIntoOneGroupOnly() {
+            TrainingGroup first = group("Žáci", 10, 12);
+            TrainingGroup second = group("Žáci B", 11, 13);
+            when(trainingGroupRepository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(first, second));
+
+            service.placeNewMember(NEW_MEMBER, LocalDate.of(2016, 5, 1));
+
+            assertThat(Stream.of(first, second).filter(g -> g.hasMember(NEW_MEMBER))).hasSize(1);
+            verify(trainingGroupRepository).save(any());
+        }
+
+        @Test
+        @DisplayName("never places the member into a group they train")
+        void skipsGroupTrainedByTheMember() {
+            TrainingGroup trained = group("Žáci", 10, 12);
+            trained.addTrainer(NEW_MEMBER);
+            when(trainingGroupRepository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(trained));
+
+            service.placeNewMember(NEW_MEMBER, LocalDate.of(2016, 5, 1));
+
+            assertThat(trained.hasMember(NEW_MEMBER)).isFalse();
             verify(trainingGroupRepository, never()).save(any());
         }
     }
