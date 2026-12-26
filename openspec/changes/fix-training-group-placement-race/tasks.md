@@ -14,6 +14,6 @@
 
 ## 3. Documentation and verification
 
-- [ ] 3.1 Correct the delivery of failed events in `backend/docs/EVENT-DRIVEN-ARCHITECTURE.md` and `docs/developerManual/08-modules.html`: remove the 5-minute threshold and the cleanup after 7 days, which are not configured, and state that with the in-memory database a restart loses incomplete events. Describe the retry for listeners that change a shared aggregate, including the INFO line Spring Modulith logs for every failed attempt
-- [ ] 3.2 Run the whole backend test suite; existing tests pass without changed assertions
-- [ ] 3.3 Start the application with `example-data`: the log contains no ERROR from a placement listener, no placement event stays incomplete, and every example member matching a training group is in one, unless they are its trainer. INFO lines about failed attempts that were repeated are expected
+- [x] 3.1 Correct the delivery of failed events in `backend/docs/EVENT-DRIVEN-ARCHITECTURE.md` and `docs/developerManual/08-modules.html`: remove the 5-minute threshold and the cleanup after 7 days, which are not configured, and state that with the in-memory database a restart loses incomplete events. Describe the retry for listeners that change a shared aggregate, including the INFO line Spring Modulith logs for every failed attempt
+- [x] 3.2 Run the whole backend test suite; existing tests pass without changed assertions
+- [x] 3.3 Start the application with `example-data`: the log contains no ERROR from a placement listener, no placement event stays incomplete, and every example member matching a training group is in one, unless they are its trainer. INFO lines (DEBUG with the `debug` profile) about failed attempts that were repeated are expected

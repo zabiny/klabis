@@ -21,8 +21,8 @@
 <p class="lead">
     Komunikace mezi moduly probíhá <strong>výhradně přes domain eventy</strong>. Spring Modulith
     publikuje eventy přes <strong>transactional outbox pattern</strong> (tabulka
-    <code>event_publication</code>). Listenery v jiných modulech reagují asynchronně, mají vlastní
-    transakci a automatický retry. Tato kapitola pokrývá způsob, jakým moduly Klabisu komunikují,
+    <code>event_publication</code>). Listenery v jiných modulech reagují asynchronně a mají vlastní
+    transakci. Tato kapitola pokrývá způsob, jakým moduly Klabisu komunikují,
     publikaci, listenery, idempotenci a observability metriky.
 </p>
 
@@ -57,8 +57,8 @@
 <ul>
     <li>Spustí handler v <strong>nové transakci</strong> (REQUIRES_NEW), takže selhání nebrání commitu publikujícího agregátu.</li>
     <li>Zařídí <strong>asynchronní</strong> doručení.</li>
-    <li>Při výjimce zaznamená neúspěch v outboxu a Spring Modulith ho po restartu znovu publikuje
-        (incomplete event detection).</li>
+    <li>Při výjimce ponechá publikaci v outboxu nedokončenou. Sám handler neopakuje
+        (viz <a href="#retry">Neúspěšné doručení a retry</a>).</li>
 </ul>
 
 <pre class="signature"><code>@Component
@@ -83,9 +83,9 @@ public class UserCreatedEventHandler {
 <ul>
     <li><strong>completion-mode: UPDATE</strong> — po úspěchu se publikace označí jako kompletní,
         ne smazána (= audit trail).</li>
-    <li><strong>republish on restart</strong> — incomplete eventy starší než 5 minut se po startu
-        aplikace znovu publikují.</li>
-    <li><strong>cleanup po 7 dnech</strong> — kompletní záznamy se mažou.</li>
+    <li><strong>republish-outstanding-events-on-restart</strong> — po startu aplikace se znovu publikují
+        všechny nedokončené eventy bez ohledu na stáří. Za běhu je nic znovu nedoručuje.</li>
+    <li>Dokončené záznamy se nemažou.</li>
 </ul>
 
 <aside class="note">
@@ -93,11 +93,40 @@ public class UserCreatedEventHandler {
     Detailní popis flow viz <code>backend/docs/EVENT-DRIVEN-ARCHITECTURE.md</code>.
 </aside>
 
+<h2 id="retry">Neúspěšné doručení a retry</h2>
+
+<p>
+    Když listener vyhodí výjimku, publikace zůstane nedokončená a Spring zaloguje ERROR
+    <code>Unexpected exception occurred invoking async method</code>. S in-memory databází H2
+    (profil <code>h2</code>) restart tabulku smaže, takže nedokončené eventy se <strong>ztratí</strong>.
+</p>
+
+<p>
+    Listener, který mění sdílený agregát, může při souběhu narazit na
+    <code>OptimisticLockingFailureException</code>. Na handler se pak přidá <code>@Retryable</code> ze Spring
+    Framework (zapnuto přes <code>@EnableResilientMethods</code>), jako v
+    <code>MemberCreatedListener</code> a <code>InitialTraineesPlacementListener</code>:
+</p>
+
+<pre class="signature"><code>@Retryable(includes = OptimisticLockingFailureException.class,
+        maxRetries = 10, delay = 20, jitter = 100)
+@ApplicationModuleListener
+void on(MemberCreatedEvent event) { ... }</code></pre>
+
+<ul>
+    <li>Pořadí je async → retry → Modulith completion → transakce → handler, takže každý pokus běží
+        v nové transakci a načte agregát znovu.</li>
+    <li>Spring Modulith zaloguje každý neúspěšný pokus na úrovni INFO, i když další už uspěje
+        (se zapnutým DEBUG pro <code>org.springframework.modulith.events</code> místo toho na úrovni DEBUG
+        se stack trace).</li>
+    <li>Po posledním pokusu se zaloguje uvedený ERROR a publikace zůstane nedokončená.</li>
+</ul>
+
 <h2>Idempotence</h2>
 
 <p>
     Listener musí být <strong>idempotentní</strong> — Spring Modulith může událost doručit víckrát
-    (po výjimce, restartu). Typické vzory:
+    (opakovaný pokus, restart). Typické vzory:
 </p>
 
 <ul>
@@ -114,7 +143,8 @@ public class UserCreatedEventHandler {
     <li>Spring Modulith vloží záznam do outboxu, commit transakce.</li>
     <li>Po commitu se eventy doručí všem <code>@ApplicationModuleListener</code>.</li>
     <li>Listener si načte vlastní data přes svůj application service (ne z eventu — event nese pouze ID).</li>
-    <li>Pokud listener selže, outbox záznam zůstane "incomplete" a Modulith ho po restartu zopakuje.</li>
+    <li>Pokud listener selže, outbox záznam zůstane "incomplete" a Modulith ho po restartu zopakuje
+        (jen s perzistentní databází).</li>
 </ol>
 
 <aside class="note warn">

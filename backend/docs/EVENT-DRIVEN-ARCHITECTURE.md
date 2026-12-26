@@ -50,9 +50,28 @@ Authoritative event list lives in source — search `*Event.java` at module root
 ## Configuration
 
 Outbox config in `application.yml` (`spring.modulith.events.*`):
-- `completion-mode: UPDATE` — mark completed (don't delete immediately)
-- `republish-incomplete-events-older-than: 5m`
-- `delete-completed-events-older-than: 7d`
+- `completion-mode: UPDATE` — mark the publication completed instead of deleting it
+- `republish-outstanding-events-on-restart: true` — deliver all incomplete publications again at startup, regardless of their age
+
+Nothing else redelivers an incomplete publication while the application runs, and completed publications are never deleted.
+
+## Failed delivery
+
+A listener that throws leaves its publication incomplete and Spring logs ERROR `Unexpected exception occurred invoking async method`. The publication is redelivered only at the next startup. With the in-memory H2 database (`h2` profile) a restart drops the table, so incomplete events are lost.
+
+### Retry for listeners changing a shared aggregate
+
+Listeners that can save the same aggregate concurrently fail with `OptimisticLockingFailureException`. Retry them with Spring Framework's `@Retryable` (`org.springframework.resilience.annotation`, enabled by `@EnableResilientMethods` on `KlabisApplication`) on the handler method, as `MemberCreatedListener` and `InitialTraineesPlacementListener` do:
+
+```java
+@Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 10, delay = 20, jitter = 100)
+@ApplicationModuleListener
+void on(MemberCreatedEvent event) { ... }
+```
+
+- Order: async → retry → Modulith completion → transaction → handler, so each attempt runs in a new transaction and reloads the aggregate. The handler must be idempotent.
+- Spring Modulith logs an INFO line for every failed attempt, also when a later one succeeds (with `org.springframework.modulith.events` on DEBUG it is a DEBUG line with the stack trace instead).
+- After the last attempt the ERROR above is logged and the publication stays incomplete.
 
 ## Monitoring
 
