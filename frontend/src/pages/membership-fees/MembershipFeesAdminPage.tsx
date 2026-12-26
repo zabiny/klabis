@@ -8,12 +8,14 @@ import {toHref} from '../../api/hateoas.ts';
 import {labels} from '../../localization';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 const MembershipFeesAdminContent = ({resourceData}: {resourceData: ListFeeTypesResource}): ReactElement => {
     const activeCampaignHref = resourceData._links?.activeCampaign
         ? toHref(resourceData._links.activeCampaign) : null;
     const pastCampaignsHref = resourceData._links?.pastCampaigns
         ? toHref(resourceData._links.pastCampaigns) : null;
+    usePageTitle(labels.nav['membership-fees']);
 
     return (
         <div className="flex flex-col gap-8">

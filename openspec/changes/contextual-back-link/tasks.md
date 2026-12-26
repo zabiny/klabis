@@ -20,8 +20,8 @@ Start after `simplify-frontend-components` (PR #513) is merged. Every group ends
 
 ## 4. Membership fees
 
-- [ ] 4.1 Write failing tests: fee type → fee group → back; fee group opened directly leads to its fee type; campaign detail and member fee history return as before. Verify: the first two fail.
-- [ ] 4.2 Use `BackLink` on the fee group, fee type (instead of the breadcrumb), campaign and fee history pages; remove `backToList` and `backToMember`. Verify: tests from 4.1 pass and no use of the labels remains.
+- [x] 4.1 Write failing tests: fee type → fee group → back; fee group opened directly leads to its fee type; campaign detail and member fee history return as before. Verify: the first two fail.
+- [x] 4.2 Use `BackLink` on the fee group, fee type (instead of the breadcrumb), campaign and fee history pages; remove `backToList` and `backToMember`. Verify: tests from 4.1 pass and no use of the labels remains.
 
 ## 5. Other pages the user can come from
 

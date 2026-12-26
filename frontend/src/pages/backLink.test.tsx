@@ -76,6 +76,7 @@ const member = {
         self: link('/api/members/1'),
         trainingGroup: link('/api/training-groups/1'),
         legalGuardianGroup: link('/api/legal-guardian-groups/1'),
+        feeHistory: link('/api/members/1/fee-history'),
     },
     _templates: {
         updateMember: {method: 'PATCH', target: '/api/members/1', properties: [{name: 'firstName', type: 'text'}]},
@@ -89,6 +90,38 @@ const trainingGroup = group('/api/training-groups/1', 'Dorost');
 const familyGroup = {
     ...group('/api/legal-guardian-groups/1', 'Rodina Nováků'),
     minors: [{memberId: '1', firstName: 'Jan', lastName: 'Novák', _links: {member: link('/api/members/1')}}],
+};
+
+const feeType = {
+    id: '1',
+    name: 'Dospělí',
+    yearlyFee: '1200 CZK',
+    _links: {self: link('/api/membership-fee-types/1'), rules: link('/api/membership-fee-types/1/rules')},
+};
+
+const feeGroup = {
+    id: '1',
+    name: 'Dospělí 2027',
+    yearlyFee: '1200 CZK',
+    status: 'FROZEN',
+    _links: {
+        self: link('/api/membership-fee-groups/1'),
+        rules: link('/api/membership-fee-groups/1/rules'),
+        sourceType: link('/api/membership-fee-types/1'),
+    },
+};
+
+const feeGroupWithoutType = {
+    ...feeGroup,
+    name: 'Junioři 2027',
+    _links: {self: link('/api/membership-fee-groups/2'), rules: link('/api/membership-fee-groups/1/rules')},
+};
+
+const campaign = {
+    id: '1',
+    year: 2027,
+    votingDeadline: '2027-03-31',
+    _links: {self: link('/api/fee-selection-campaigns/1'), levels: link('/api/fee-selection-campaigns/1/groups')},
 };
 
 const respond = (url: string): unknown => {
@@ -136,6 +169,30 @@ const respond = (url: string): unknown => {
             return collection(url, 'legalGuardianGroupSummaryResponseList', [familyGroup]);
         case '/api/legal-guardian-groups/1':
             return familyGroup;
+        case '/api/membership-fee-types':
+            return {
+                ...collection(url, 'membershipFeeTypeSummaryResponseList', [feeType]),
+                _links: {self: link(url), pastCampaigns: link('/api/fee-selection-campaigns')},
+            };
+        case '/api/membership-fee-types/1':
+            return feeType;
+        case '/api/membership-fee-types/1/rules':
+        case '/api/membership-fee-groups/1/rules':
+            return collection(url, 'paymentRuleResponseList');
+        case '/api/membership-fee-groups/1':
+            return feeGroup;
+        case '/api/membership-fee-groups/2':
+            return feeGroupWithoutType;
+        case '/api/fee-selection-campaigns':
+            return collection(url, 'feeSelectionCampaignSummaryResponseList', [campaign]);
+        case '/api/fee-selection-campaigns/1':
+            return campaign;
+        case '/api/fee-selection-campaigns/1/groups':
+            return collection(url, 'membershipFeeGroupResponseList', [{...feeGroup, memberCount: 0}]);
+        case '/api/members/1/fee-history':
+            return {assignments: [], _links: {self: link(url), member: link('/api/members/1')}};
+        case '/api/members/2/fee-history':
+            return {assignments: [], _links: {self: link(url), member: link('/api/members/2')}};
         default:
             return undefined;
     }
@@ -455,5 +512,90 @@ describe('Back link', () => {
 
         await eventHeading();
         expect(backLink('← Kalendář')).toBeInTheDocument();
+    });
+
+    it('returns from a fee group to the fee type it was opened from', async () => {
+        const user = openApp('/membership-fee-types/1');
+        await screen.findByText('Název typu příspěvku');
+
+        await go('/membership-fee-groups/1');
+        await pageHeading('Dospělí 2027');
+        await user.click(backLink('← Dospělí'));
+
+        await screen.findByText('Název typu příspěvku');
+        expect(backLink('← Členské příspěvky')).toHaveAttribute('href', '/membership-fee-types');
+    });
+
+    it('leads from a fee group opened directly to its fee type, which keeps its own parent', async () => {
+        const user = openApp('/membership-fee-groups/1');
+        await pageHeading('Dospělí 2027');
+        expect(backLink('← Typ členského příspěvku')).toHaveAttribute('href', '/membership-fee-types/1');
+
+        await user.click(backLink('← Typ členského příspěvku'));
+
+        await screen.findByText('Název typu příspěvku');
+        expect(backLink('← Členské příspěvky')).toHaveAttribute('href', '/membership-fee-types');
+    });
+
+    it('leads from a fee group without a fee type to the membership fees page', async () => {
+        openApp('/membership-fee-groups/2');
+        await pageHeading('Junioři 2027');
+
+        expect(backLink('← Členské příspěvky')).toHaveAttribute('href', '/membership-fee-types');
+    });
+
+    it('returns step by step from a fee group through a campaign to the membership fees page', async () => {
+        const user = openApp('/membership-fee-types');
+        await user.click(await screen.findByRole('link', {name: '2027'}));
+        await pageHeading('2027');
+        await user.click(await screen.findByRole('link', {name: 'Dospělí 2027'}));
+        await pageHeading('Dospělí 2027');
+
+        await user.click(backLink('← 2027'));
+        await pageHeading('2027');
+        await user.click(backLink('← Členské příspěvky'));
+
+        await pageHeading('Členské příspěvky');
+    });
+
+    it('leads from a campaign opened directly to the membership fees page', async () => {
+        openApp('/fee-selection-campaigns/1');
+        await pageHeading('2027');
+
+        expect(backLink('← Členské příspěvky')).toHaveAttribute('href', '/membership-fee-types');
+    });
+
+    it('returns from the fee history to the member it was opened from', async () => {
+        const user = openApp('/members/1');
+        await memberHeading();
+        await user.click(screen.getByRole('button', {name: 'Členské příspěvky'}));
+        await pageHeading('Členské příspěvky');
+
+        await user.click(backLink('← Jan Novák'));
+
+        await memberHeading();
+        expect(backLink('← Členové')).toBeInTheDocument();
+    });
+
+    it('leads from the fee history opened directly to the member', async () => {
+        openApp('/members/1/fee-history');
+
+        expect(await screen.findByRole('link', {name: '← Jan Novák'})).toHaveAttribute('href', '/members/1');
+    });
+
+    it('leads from the fee history to a member that cannot be loaded', async () => {
+        openApp('/members/2/fee-history');
+
+        expect(await screen.findByRole('link', {name: '← Detail člena'})).toHaveAttribute('href', '/members/2');
+    });
+
+    it('leads from the fee history of a member that cannot be loaded to the known origin', async () => {
+        openApp('/calendar-items');
+        await screen.findByText('Zimní závod');
+
+        await go('/members/2/fee-history');
+        await pageHeading('Členské příspěvky');
+
+        expect(backLink('← Kalendář')).toHaveAttribute('href', '/calendar-items');
     });
 });

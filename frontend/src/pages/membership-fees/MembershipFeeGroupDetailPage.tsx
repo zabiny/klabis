@@ -1,5 +1,4 @@
 import {type ReactElement, useState} from 'react';
-import {Link} from 'react-router-dom';
 import {embeddedItems} from '../../hooks/useHalCollection.ts';
 import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
@@ -14,6 +13,10 @@ import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
 import {Badge, Button} from '../../components/UI';
 import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {toHref} from '../../api/hateoas.ts';
+import {toRoutePath} from '../../api/apiPath.ts';
 import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
 
 type MembershipFeeGroupDetail = GetFeeGroupResource;
@@ -41,6 +44,7 @@ const StatusBadge = ({status}: {status: 'EDITABLE' | 'FROZEN'}): ReactElement =>
 );
 
 const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: MembershipFeeGroupDetail}): ReactElement => {
+    usePageTitle(resourceData.name);
     const [isEditing, setIsEditing] = useState(false);
     const assignMemberAction = halResource(resourceData).template('assignMember');
     const assignMemberDialog = useTemplateDialog({
@@ -50,13 +54,15 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
     const editTemplate = resourceData._templates?.editSnapshot ?? null;
     const members = embeddedItems<MembershipFeeGroupMember>(resourceData);
     const canEdit = resourceData.status === 'EDITABLE' && !!editTemplate;
+    const sourceTypeLink = resourceData._links?.sourceType;
+    const parent = sourceTypeLink
+        ? {path: toRoutePath(toHref(sourceTypeLink)), title: labels.sections.membershipFeeType}
+        : {path: '/membership-fee-types', title: labels.nav['membership-fees']};
 
     return (
         <div className="flex flex-col gap-6">
             <nav className="flex items-center gap-1 text-sm text-text-secondary">
-                <Link to="/membership-fee-types" className="hover:text-text-primary transition-colors">
-                    {labels.ui.backToList}
-                </Link>
+                <BackLink parent={parent}/>
                 <ChevronRight className="w-4 h-4 text-text-tertiary"/>
                 <span className="font-medium text-text-primary">{resourceData.name}</span>
             </nav>

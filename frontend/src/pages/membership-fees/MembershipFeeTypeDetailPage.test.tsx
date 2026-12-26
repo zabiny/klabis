@@ -93,9 +93,8 @@ describe('MembershipFeeTypeDetailPage', () => {
         expect(screen.getByRole('heading', {name: /základní informace/i})).toBeInTheDocument();
     });
 
-    it('shows the fee type name in the breadcrumb and in the basic information', () => {
+    it('shows the fee type name in the basic information', () => {
         renderPage(createMockPageData(buildFeeTypeDetail()));
-        expect(within(screen.getByRole('navigation')).getByText('Základní členství')).toBeInTheDocument();
         expect(screen.getByText('Název typu příspěvku').nextElementSibling).toHaveTextContent('Základní členství');
     });
 
@@ -109,10 +108,9 @@ describe('MembershipFeeTypeDetailPage', () => {
         expect(screen.getByText('Roční poplatek')).toBeInTheDocument();
     });
 
-    it('renders breadcrumb with link back to merged fees page', () => {
+    it('renders back link to the membership fees page', () => {
         renderPage(createMockPageData(buildFeeTypeDetail()));
-        expect(screen.getByRole('link', {name: 'Členské příspěvky'})).toBeInTheDocument();
-        expect(screen.getByRole('link', {name: 'Členské příspěvky'})).toHaveAttribute('href', '/membership-fee-types');
+        expect(screen.getByRole('link', {name: '← Členské příspěvky'})).toHaveAttribute('href', '/membership-fee-types');
     });
 
     it('shows the rules from the rules link', () => {

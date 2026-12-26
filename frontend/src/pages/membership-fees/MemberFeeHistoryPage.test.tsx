@@ -8,6 +8,10 @@ import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {MemberFeeHistoryPage} from './MemberFeeHistoryPage';
 import type {GetFeeHistoryResource} from '../../api';
 
+vi.mock('../../contexts/HalRouteContext.tsx', () => ({
+    HalSubresourceProvider: () => null,
+}));
+
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
 }));
@@ -94,11 +98,6 @@ describe('MemberFeeHistoryPage', () => {
     it('shows empty-state message when there are no assignments', () => {
         renderPage(buildHistory({assignments: []}));
         expect(screen.getByText(/žádnou historii/i)).toBeInTheDocument();
-    });
-
-    it('back link targets the member taken from the member link', () => {
-        renderPage(buildHistory());
-        expect(screen.getByRole('link', {name: /zpět na detail člena/i})).toHaveAttribute('href', `/members/${memberId}`);
     });
 
     it('shows current level section when the feeSummary link is present', () => {
