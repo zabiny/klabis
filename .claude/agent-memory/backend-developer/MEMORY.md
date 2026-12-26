@@ -63,3 +63,4 @@
 - [Money text field](project_money_text_field.md) — spec snippet for amounts, no pattern, strict decimals
 - [JobRunr scheduling pitfalls](project_jobrunr_scheduling.md) — public request handler; small-context test needs @Configuration; server off in tests
 - [Scheduled job run trigger](project_scheduled_job_overview.md) — RunTrigger enum, new common controller port goes to CommonWebMvcMockitoBeans
+- [Retry on module listeners](project_listener_retry_advisor_order.md) — advisor order async->retry->completion->tx; testable with sync executor
