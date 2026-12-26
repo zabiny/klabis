@@ -4,9 +4,9 @@ Start after `simplify-frontend-components` (PR #513) is merged. Every group ends
 
 ## 1. Event opened from the calendar and the event list
 
-- [ ] 1.1 Write failing tests through the router with real pages: calendar → event → back keeps the month, tab switch keeps the link, direct opening leads to "← Akce". Verify: they fail because the link leads to a fixed list.
-- [ ] 1.2 Add `NavigationOriginProvider`, `usePageTitle` and `BackLink` (D1–D3), use them on the calendar, event list and event detail in read and edit mode. Verify: tests from 1.1 pass.
-- [ ] 1.3 Describe `BackLink` and `usePageTitle` in the `hal-navigator-patterns` skill. Verify: the description matches the code.
+- [x] 1.1 Write failing tests through the router with real pages: calendar → event → back keeps the month, tab switch keeps the link, direct opening leads to "← Akce". Verify: they fail because the link leads to a fixed list.
+- [x] 1.2 Add `NavigationOriginProvider`, `usePageTitle` and `BackLink` (D1–D3), use them on the calendar, event list and event detail in read and edit mode. Verify: tests from 1.1 pass.
+- [x] 1.3 Describe `BackLink` and `usePageTitle` in the `hal-navigator-patterns` skill. Verify: the description matches the code.
 
 ## 2. Members and groups
 

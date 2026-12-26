@@ -18,3 +18,4 @@
 - [DOM baseline for refactors](feedback_refactor_dom_baseline.md) — diff main innerHTML per role; vite child survives killing frontendPid
 - [E2E ZBM9501 collision](project_e2e_registration_number_collision.md) — random birth year 1995 makes registerMember fail; rerun
 - [Toast in page tests](feedback_toast_in_page_tests.md) — ToastProvider renders nothing; read useToast().toasts
+- [App-level navigation tests](feedback_app_level_navigation_tests.md) — real App + mocked authorizedFetch + AuthContext value

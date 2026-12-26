@@ -1,7 +1,7 @@
 import type {ReactElement} from 'react';
-import {Link} from 'react-router-dom';
 import {Check} from 'lucide-react';
 import {Badge} from '../../components/UI';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
 import {EventFormLayout} from '../../components/events/EventFormLayout.tsx';
@@ -26,11 +26,7 @@ export const EventDetailEditForm = ({event, template, fieldNames, postprocessPay
 
     const renderEditForm = (helpers: FormRenderHelpers): ReactElement => (
         <div className="flex flex-col gap-4">
-            <div>
-                <Link to="/events" className="text-sm text-primary hover:text-primary-light">
-                    {labels.ui.backToList}
-                </Link>
-            </div>
+            <BackLink parent={{path: '/events', title: labels.nav.events}}/>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex flex-col gap-1">
                     <h1 className="text-3xl font-bold text-text-primary">{event.name}</h1>

@@ -143,6 +143,30 @@ initialise its state in `useState`, and start requests in the click handler, not
 - Never build API URLs by hand — follow `_links`. Fetch callers pass raw HAL hrefs to
   `useAuthorizedQuery` / `authorizedFetch`, which normalise them.
 
+## Page title and back link
+
+Every page announces its title, so that pages opened from it can name their back link:
+
+```tsx
+usePageTitle(labels.nav.calendar);   // a list or overview: its label
+usePageTitle(event.name);            // a detail: the name of the record; undefined is ignored
+```
+
+Call it in the component rendered once the data is there (the `HalPageGate` child). A page that
+announced no title (loading, error, redirect, forgotten call) is skipped as an origin.
+
+A page with a back link renders `BackLink` (`components/navigation/BackLink.tsx`) with its parent,
+the target used when the origin is unknown (direct link, new tab, reload):
+
+```tsx
+<BackLink parent={{path: '/events', title: labels.nav.events}}/>
+```
+
+The link leads to the page the user came from, with its query (filters, tab, month), and is named
+"← <title>"; callers pass nothing when navigating. Never hard-code a back link with `<Link>`.
+`NavigationOriginProvider` in `Layout` keeps the origins in memory; outside it (isolated page tests)
+`BackLink` shows the parent. The transition rules are in `contexts/navigationOrigin.ts`.
+
 ## Canonical pages
 
 Read the real page for the pattern being implemented instead of reconstructing it:
