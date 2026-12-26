@@ -59,7 +59,7 @@ export const openAddress = async (page: Page, path: string) => {
     await waitForApp(page);
 };
 
-// The sidebar comes first; breadcrumbs are navigation landmarks too.
+// The sidebar comes first among the navigation landmarks.
 export const menuEntry = (page: Page, item: string) =>
     page.getByRole('navigation').getByRole('link', {name: item, exact: true}).first();
 
@@ -72,7 +72,7 @@ export const openFromMenu = async (page: Page, item: string) => {
     await menuEntry(page, item).click();
 };
 
-export const heading = (page: Page, name: string) => page.getByRole('heading', {name, exact: true});
+export const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', {name, exact: true});
 
 export const section = (page: Page, name: string) => heading(page, name).locator('xpath=..');
 

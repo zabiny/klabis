@@ -35,4 +35,4 @@ Start after `simplify-frontend-components` (PR #513) is merged. Every group ends
 
 ## 7. Integration check
 
-- [ ] 7.1 Add an E2E scenario calendar → event → step-by-step return and run the full E2E suite. Verify: green.
+- [x] 7.1 Add an E2E scenario calendar → event → step-by-step return and run the full E2E suite. Verify: green.
