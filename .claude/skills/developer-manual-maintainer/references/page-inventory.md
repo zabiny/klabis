@@ -93,7 +93,7 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 ### `08-modules.html` — Spring Modulith a moduly
 - Publikace eventu (`registerEvent`)
 - `@ApplicationModuleListener`
-- Transactional outbox (event_publication tabulka, completion-mode, republish, cleanup)
+- Transactional outbox (event_publication tabulka, completion-mode, republish)
 - Idempotence
 - Konvence event flow
 - Observability — Modulith metriky, `CustomMetricsConfiguration`, `CustomMetricsTrackingAspect`

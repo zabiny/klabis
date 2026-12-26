@@ -12,7 +12,6 @@ import com.klabis.members.MemberId;
 import org.jmolecules.ddd.annotation.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -42,20 +41,22 @@ class TrainingGroupPlacementService implements TrainingGroupPlacementPort {
     @Override
     public void placeNewMember(MemberId memberId, LocalDate dateOfBirth) {
         LocalDate today = LocalDate.now(clock);
-        List<TrainingGroup> matchingGroups = trainingGroupRepository.findAll(TrainingGroupFilter.all()).stream()
-                .filter(group -> group.matchesByBirthYear(dateOfBirth, today))
-                .toList();
+        List<TrainingGroup> groups = trainingGroupRepository.findAll(TrainingGroupFilter.all());
 
-        if (matchingGroups.isEmpty()) {
+        // a repeated or late delivery must not add a second group to a member who was meanwhile placed by hand
+        if (groups.stream().anyMatch(group -> group.hasMember(memberId))) {
             return;
         }
 
-        log.info("Auto-assigning new member {} to {} training group(s)", memberId, matchingGroups.size());
-
-        matchingGroups.forEach(group -> {
-            group.assignEligibleMember(memberId, PlacementKind.REGISTRATION);
-            trainingGroupRepository.save(group);
-        });
+        // overlapping age ranges are possible (the overlap check is check-then-act), still only one group is allowed
+        groups.stream()
+                .filter(group -> group.matchesByBirthYear(dateOfBirth, today) && !group.hasTrainer(memberId))
+                .findFirst()
+                .ifPresent(group -> {
+                    log.info("Auto-assigning new member {} to training group {}", memberId, group.getId());
+                    group.assignEligibleMember(memberId, PlacementKind.REGISTRATION);
+                    trainingGroupRepository.save(group);
+                });
     }
 
     @Override
