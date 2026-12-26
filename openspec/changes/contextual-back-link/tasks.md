@@ -25,8 +25,8 @@ Start after `simplify-frontend-components` (PR #513) is merged. Every group ends
 
 ## 5. Other pages the user can come from
 
-- [ ] 5.1 Write failing tests: home page → event shows the name of the home page; an error page is skipped as an origin. Verify: they fail.
-- [ ] 5.2 Announce titles on the remaining pages (home, notifications, synchronisation, attendance overview, finance, calendar item, registration management, legal guardian, settings, tags). Verify: tests from 5.1 pass; every route in `App.tsx` with its own page announces a title.
+- [x] 5.1 Write failing tests: home page → event shows the name of the home page; an error page is skipped as an origin. Verify: they fail.
+- [x] 5.2 Announce titles on the remaining pages (home, notifications, synchronisation, attendance overview, finance, calendar item, registration management, legal guardian, settings, tags). Verify: tests from 5.1 pass; every route in `App.tsx` with its own page announces a title.
 
 ## 6. Main menu forgets the origin
 

@@ -10,8 +10,10 @@ import type {TakeOverState} from '../members/useTakeOverRegistration.ts';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 const LegalGuardianDetailContent = ({resourceData}: {resourceData: GetLegalGuardianResource}): ReactElement => {
+    usePageTitle(formatPersonName(resourceData));
     const {navigateToResource} = useHalPageData();
     const registerAsMember = resourceData._links?.registerAsMember;
     const selfLink = selfHref(resourceData);

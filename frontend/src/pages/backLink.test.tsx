@@ -124,11 +124,54 @@ const campaign = {
     _links: {self: link('/api/fee-selection-campaigns/1'), levels: link('/api/fee-selection-campaigns/1/groups')},
 };
 
+const job = {id: 'some-job', _links: {self: link('/api/scheduled-jobs/some-job')}};
+
+const failingEndpoints = new Set<string>();
+
 const respond = (url: string): unknown => {
     const {pathname, searchParams} = new URL(toApiHref(url), 'http://localhost');
+    if (failingEndpoints.has(pathname)) return undefined;
     switch (pathname) {
         case '/api':
-            return {_links: {events: link('/api/events'), calendar: link('/api/calendar-items')}};
+            return {
+                _links: {
+                    events: link('/api/events'),
+                    calendar: link('/api/calendar-items'),
+                    notificationFeed: link('/api/notifications'),
+                    settings: link('/api/settings'),
+                    syncOverview: link('/api/sync/attempts'),
+                    scheduledJobs: link('/api/scheduled-jobs'),
+                    disciplines: link('/api/disciplines'),
+                    'event-types': link('/api/event-types'),
+                    'category-presets': link('/api/category-presets'),
+                },
+            };
+        case '/api/dashboard':
+            return {_links: {upcomingRegistrations: link('/api/events?registeredBy=me')}};
+        case '/api/calendar-items/c1':
+            return {name: 'Schůze klubu', startDate: '2027-02-10', endDate: '2027-02-10', _links: {self: link(url)}};
+        case '/api/events/1/registration-management':
+            return {rows: [], groupFilters: [], _links: {self: link(url)}};
+        case '/api/legal-guardians/1':
+            return {firstName: 'Eva', lastName: 'Nováková', _links: {self: link(url)}};
+        case '/api/members/1/account':
+            return {balance: '0 CZK', _links: {self: link(url)}};
+        case '/api/attendance-overview':
+            return collection(url, 'attendanceOverviewRowDtoList');
+        case '/api/sync/attempts':
+            return collection(url, 'entityModelSyncAttemptResponseList');
+        case '/api/tags':
+            return collection(url, 'tagResponseList');
+        case '/api/notifications':
+            return collection(url, 'notificationDtoList');
+        case '/api/settings':
+            return {preferences: [], minors: [], pushAvailable: false, _links: {self: link(url)}};
+        case '/api/scheduled-jobs':
+            return collection(url, 'scheduledJobResponseList', [job]);
+        case '/api/disciplines':
+            return collection(url, 'disciplineDtoList', [{id: '1', name: 'Sprint', _links: {self: link('/api/disciplines/1')}}]);
+        case '/api/category-presets':
+            return collection(url, 'categoryPresetDtoList', [{id: '1', name: 'Žactvo', _links: {self: link('/api/category-presets/1')}}]);
         case '/api/calendar-items':
             return calendar(searchParams.get('startDate')?.startsWith('2027-03') ? '03' : '02');
         case '/api/events':
@@ -150,7 +193,7 @@ const respond = (url: string): unknown => {
         case '/api/events/1/roll-call':
             return collection(url, 'rollCallItemDtoList');
         case '/api/event-types':
-            return collection(url, 'eventTypeDtoList');
+            return collection(url, 'eventTypeDtoList', [{id: '1', name: 'Trénink', _links: {self: link('/api/event-types/1')}}]);
         case '/api/members':
             return collection(url, 'memberSummaryResponseList', [{...member, _links: {self: link('/api/members/1')}}]);
         case '/api/members/1':
@@ -271,8 +314,32 @@ const eventLists = [
     {path: '/events/1/roll-call', title: 'Prezenčka', tab: undefined, eventPath: '/events/1'},
 ];
 
+const heading = (name: string) => () => pageHeading(name);
+const cell = (name: string) => () => screen.findByRole('cell', {name});
+
+const tabFailed = () => screen.findByText('Data se nepodařilo načíst.');
+
+const otherPages = [
+    {path: '/', api: '/api', title: 'Domů', shown: () => screen.findByRole('heading', {name: 'Moje nadcházející akce'})},
+    {path: '/index.html', api: '/api', title: 'Domů', shown: () => screen.findByRole('heading', {name: 'Moje nadcházející akce'})},
+    {path: '/notifications', api: '/api/notifications', title: 'Notifikace', shown: heading('Notifikace')},
+    {path: '/settings/notifications', api: '/api/settings', title: 'Nastavení', shown: heading('Nastavení')},
+    {path: '/sync/attempts', api: '/api/sync/attempts', title: 'Synchronizace', shown: heading('Synchronizace')},
+    {path: '/attendance-overview', api: '/api/attendance-overview', title: 'Přehled účasti', shown: heading('Přehled účasti')},
+    {path: '/members/1/account', api: '/api/members/1/account', title: 'Finance', shown: heading('Finance')},
+    {path: '/calendar-items/c1', api: '/api/calendar-items/c1', title: 'Schůze klubu', shown: heading('Schůze klubu')},
+    {path: '/events/1/registration-management', api: '/api/events/1/registration-management', title: 'Správa přihlášek', shown: heading('Správa přihlášek')},
+    {path: '/legal-guardians/1', api: '/api/legal-guardians/1', title: 'Eva Nováková', shown: heading('Eva Nováková')},
+    {path: '/tags', api: '/api/tags', title: 'Štítky', shown: heading('Štítky')},
+    {path: '/application-management', api: '/api/scheduled-jobs', title: 'Správa aplikace', shown: cell('some-job')},
+    {path: '/event-settings/disciplines', api: '/api/disciplines', title: 'Disciplíny', shown: cell('Sprint'), failed: tabFailed},
+    {path: '/event-settings/event-types', api: '/api/event-types', title: 'Typy akcí', shown: cell('Trénink'), failed: tabFailed},
+    {path: '/event-settings/category-presets', api: '/api/category-presets', title: 'Šablony kategorií', shown: cell('Žactvo'), failed: tabFailed},
+];
+
 describe('Back link', () => {
     beforeEach(() => {
+        failingEndpoints.clear();
         vi.mocked(authorizedFetch).mockImplementation(async (url) => {
             const body = respond(String(url));
             if (body === undefined) throw new ApiError(404);
@@ -597,5 +664,48 @@ describe('Back link', () => {
         await pageHeading('Členské příspěvky');
 
         expect(backLink('← Kalendář')).toHaveAttribute('href', '/calendar-items');
+    });
+
+    it('is named after the home page when the event is opened from it', async () => {
+        const user = openApp('/');
+        await user.click((await screen.findAllByText('Jarní závod'))[0]);
+        await eventHeading();
+
+        expect(backLink('← Domů')).toHaveAttribute('href', '/');
+    });
+
+    it('skips an error page opened from the home page', async () => {
+        openApp('/');
+        await screen.findByRole('heading', {name: 'Moje nadcházející akce'});
+
+        await go('/events/404');
+        await screen.findByRole('heading', {name: 'Stránka nenalezena'});
+        await go('/events/1');
+
+        await eventHeading();
+        expect(backLink('← Domů')).toBeInTheDocument();
+    });
+
+    it.each(otherPages)('offers the page $path as an origin named $title', async ({path, title, shown}) => {
+        openApp(path);
+        await shown();
+
+        await go('/events/1');
+
+        await eventHeading();
+        expect(backLink(`← ${title}`)).toHaveAttribute('href', path);
+    });
+
+    it.each(otherPages.filter(({api}) => api !== '/api'))('does not offer the page $path when its data fails to load', async ({path, api, failed}) => {
+        failingEndpoints.add(api);
+        openApp('/calendar-items');
+        await screen.findByText('Zimní závod');
+
+        await go(path);
+        await (failed ?? (() => screen.findByRole('heading', {name: 'Stránka nenalezena'})))();
+        await go('/events/1');
+
+        await eventHeading();
+        expect(backLink('← Kalendář')).toBeInTheDocument();
     });
 });

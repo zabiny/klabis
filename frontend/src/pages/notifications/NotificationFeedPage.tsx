@@ -14,6 +14,7 @@ import {labels} from '../../localization';
 import {formatDateTime} from '../../utils/dateUtils';
 import {HalPageGate} from '../HalPageGate';
 import {NOTIFICATION_SETTINGS_ROUTE} from './settingsRoutes';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 const CATEGORIES_STALE_TIME = Infinity;
 const COUNT_STEP = 20;
@@ -98,6 +99,7 @@ const NotificationRow = ({notification, onOpen}: {
 };
 
 const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): ReactElement => {
+    usePageTitle(labels.notifications.pageTitle);
     const navigate = useNavigate();
     const {mutate} = useAuthorizedMutation({method: 'POST'});
     const notifications = embeddedItems<GetNotificationFeedItemResource>(feed);

@@ -12,6 +12,7 @@ import {useDashboard} from "../hooks/useDashboard";
 import {useMyUpcomingRegistrations} from "../hooks/useMyUpcomingRegistrations";
 import {toRoutePath} from '../api/apiPath';
 import {UpcomingDeadlinesWidget} from "../components/dashboard/UpcomingDeadlinesWidget";
+import {usePageTitle} from '../hooks/usePageTitle.ts';
 
 const containsRel = (menuItems: { rel: string }[], rel: string) => menuItems.some(item => item.rel === rel)
 
@@ -150,7 +151,9 @@ const UserDashboard = ({profileHref, menuItems}: {
 }
 
 const HomePage = () => {
-    const {data: menuItems = []} = useRootNavigation()
+    const {data} = useRootNavigation()
+    usePageTitle(data && labels.nav.home)
+    const menuItems = data ?? []
     const profileHref = menuItems.find(item => item.rel === 'profile')?.href ?? null
 
     return <UserDashboard profileHref={profileHref} menuItems={menuItems}/>

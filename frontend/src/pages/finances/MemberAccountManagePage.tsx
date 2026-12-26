@@ -14,6 +14,7 @@ import type {GetAccountResource} from "../../api";
 import {AccountOwnerHeader} from "./AccountOwnerHeader.tsx";
 import {AccountSwitcher} from "./AccountSwitcher.tsx";
 import {HalPageGate} from "../HalPageGate.tsx";
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 /**
  * Account page for finance managers viewing any member's account.
@@ -31,6 +32,7 @@ const TRANSACTION_FILTERS = {
 } as const;
 
 const MemberAccountManageContent = ({resourceData}: {resourceData: GetAccountResource}): ReactElement => {
+    usePageTitle(labels.finance.memberAccountPageTitle);
     const {values, setValues} = useUrlFilters(TRANSACTION_FILTERS);
     const extraParams = useMemo(
         () => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '')),
