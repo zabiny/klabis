@@ -1,6 +1,6 @@
 ## Why
 
-`MemberCreatedListener` and `InitialTraineesPlacementListener` run asynchronously and each saves the whole training group. When two of them touch the same group at once, one fails with `OptimisticLockingFailureException`. Its event is delivered again only after a restart, so the member stays without a group and the trainers are not notified.
+`MemberCreatedListener` and `InitialTraineesPlacementListener` run asynchronously and each saves the whole training group. When two of them touch the same group at once, one fails with `OptimisticLockingFailureException`. Its event would be delivered again only after a restart, but every environment uses an in-memory database, so the restart loses it. The member stays without a group and the trainers are not notified.
 
 Every start with `example-data` logs about 15 such failures. According to the code, an ORIS import of several members or two registrations at almost the same time can hit it too (not reproduced).
 
@@ -10,7 +10,7 @@ Every start with `example-data` logs about 15 such failures. According to the co
   - The retry must wrap the transaction; inside it the transaction is already marked for rollback.
   - Use the retry support shipped with Spring Framework 7 (`@Retryable`), without a new dependency.
 - **Only members without a group are placed:** placement of a new member checks all training groups, not just the matching one. Otherwise a repeated or late delivery could put a member who was meanwhile placed by hand into a second group.
-- **Documentation:** `backend/docs/EVENT-DRIVEN-ARCHITECTURE.md` states that failed events are delivered again every 5 minutes; correct it to the configured behaviour (on restart).
+- **Documentation:** `backend/docs/EVENT-DRIVEN-ARCHITECTURE.md` and `docs/developerManual/08-modules.html` describe a 5-minute threshold for repeated delivery and a cleanup after 7 days, neither of which is configured; correct them.
 
 Alternatives not chosen: a pessimistic lock (a new repository method and a second load of the groups) and a single-threaded executor (does not cover a collision with a user editing the group).
 

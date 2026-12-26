@@ -33,6 +33,7 @@ The system SHALL automatically assign a unique registration number in format XXX
 
 - **WHEN** a member is registered with a registration number another member already carries
 - **THEN** the registration is refused
+- **AND** no member is created
 
 ## ADDED Requirements
 

@@ -32,5 +32,5 @@ None.
 - **Backend, module `members`:** the generator, its callers (registration form including a guardian becoming a member, example data) and a new query for the numbers in use; the current count query is no longer needed.
 - **Frontend:** a Czech message for a full range. The registration form does not change; gender is already mandatory.
 - **Example data:** generated numbers of women change. The documented test logins `ZBM9000`, `ZBM9500` and `ZBM9501` must stay.
-- **Tests:** tests expecting exact generated numbers. The E2E tests need no change; the clash for the birth year 1995 disappears.
+- **Tests:** tests expecting exact generated numbers. The clash of E2E tests for the birth year 1995 disappears, so the workaround in `frontend/e2e/support/membersApi.ts` can go.
 - **Not addressed:** when two members of the same range are registered at the same moment, the later registration is refused and succeeds when repeated, as today.

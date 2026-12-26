@@ -89,7 +89,7 @@ None: the registration form does not change, only the text of an error it alread
 - **Domain:** `RegistrationNumberSequence` without mocks: empty sequence, highest + 1, gaps, full sequence, numbers of the other gender, bounds 49/50 and 99.
 - **Repository:** numbers by prefix, including a suspended member and members born 100 years apart, excluding another year and another club.
 - **Application service:** an adopted number does not block the next registration; a full sequence is refused with the new error.
-- **E2E:** no new scenario; the existing ones stop clashing for the birth year 1995.
+- **E2E:** no new scenario; the existing ones stop clashing for the birth year 1995. `registerUnplacedMember` in `membersApi.ts` no longer needs to repeat a refused registration: the tests run in one worker, so two registrations never compete.
 
 ## Risks / Trade-offs
 
