@@ -89,17 +89,6 @@ resilience4j:
   ratelimiter:
     configs:
       default:
-        limit-for-period: 10
-        limit-refresh-period: 1m
-        timeout-duration: 5s
-    instances:
-      password-reset:
-        base-config: default
-        limit-for-period: 3
-        limit-refresh-period: 1h
-        timeout-duration: 0s
-      password-setup-token-request:
-        base-config: default
         limit-for-period: 3
         limit-refresh-period: 1h
         timeout-duration: 0s
@@ -265,9 +254,6 @@ klabis:
     token:
       expiration-hours: ${KLABIS_PASSWORD_SETUP_TOKEN_EXPIRATION_HOURS:4}
       hash-algorithm: SHA-256
-    rate-limit:
-      requests: 3
-      duration-seconds: 3600
 
 oris:
   client:

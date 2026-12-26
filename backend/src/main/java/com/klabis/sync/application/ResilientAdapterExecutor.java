@@ -1,7 +1,7 @@
 package com.klabis.sync.application;
 
-import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import com.klabis.sync.domain.RetryableSyncFailureException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;

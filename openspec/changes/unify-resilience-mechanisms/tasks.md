@@ -9,11 +9,11 @@
 
 ## 2. Activation link requests are limited by Resilience4j
 
-- [ ] 2.1 Write tests of `PasswordSetupService` in a Spring context: the 4th request for the same registration number is refused, another number is not affected, and the limiter is configured to 3 per hour with zero timeout. Use registration numbers no other test uses, because limiters live as long as the shared context. The tests replace `PasswordSetupServiceRateLimitTest`, which mocks the limiter
-- [ ] 2.2 Put `@RateLimiter(name = "#p0")` on `PasswordSetupServiceImpl.requestNewToken` and set the default configuration (design D3)
-- [ ] 2.3 Move the error type to `CommonErrorTypes` and simplify `RateLimitExceptionHandler` (design D4); `RateLimitExceptionHandlerTest` throws `RequestNotPermitted` and expects 429, `/errors/rate-limit-exceeded` and `Retry-After`
-- [ ] 2.4 Remove `PerKeyRateLimiter`, `RateLimitExceededException`, `PasswordSetupProperties.RateLimit`, `klabis.password-setup.rate-limit` and `resilience4j.ratelimiter.instances`; adapt `PasswordSetupServiceTestBase` and `UsersErrorTypesTest`; `ErrorTypeCatalogueTest` passes
-- [ ] 2.5 Rename `RateLimiterConfiguration`, which then only defines the cache manager used by other modules, and replace the made-up `rateLimits` cache in `TimeTravelServiceTest` with one that exists
+- [x] 2.1 Write tests of `PasswordSetupService` in a Spring context: the 4th request for the same registration number is refused, another number is not affected, and the limiter is configured to 3 per hour with zero timeout. Use registration numbers no other test uses, because limiters live as long as the shared context. The tests replace `PasswordSetupServiceRateLimitTest`, which mocks the limiter
+- [x] 2.2 Put `@RateLimiter(name = "#p0")` on `PasswordSetupServiceImpl.requestNewToken` and set the default configuration (design D3)
+- [x] 2.3 Move the error type to `CommonErrorTypes` and simplify `RateLimitExceptionHandler` (design D4); `RateLimitExceptionHandlerTest` throws `RequestNotPermitted` and expects 429, `/errors/rate-limit-exceeded` and `Retry-After`
+- [x] 2.4 Remove `PerKeyRateLimiter`, `RateLimitExceededException`, `PasswordSetupProperties.RateLimit`, `klabis.password-setup.rate-limit` and `resilience4j.ratelimiter.instances`; adapt `PasswordSetupServiceTestBase` and `UsersErrorTypesTest`; `ErrorTypeCatalogueTest` passes
+- [x] 2.5 Rename `RateLimiterConfiguration`, which then only defines the cache manager used by other modules, and replace the made-up `rateLimits` cache in `TimeTravelServiceTest` with one that exists
 
 ## 3. Documentation and verification
 
