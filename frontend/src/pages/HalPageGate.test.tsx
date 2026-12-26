@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom';
 import {render, screen} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {useState} from 'react';
+import userEvent from '@testing-library/user-event';
+import {Link, MemoryRouter} from 'react-router-dom';
 import {vi} from 'vitest';
 import {HalPageGate} from './HalPageGate';
 import {useHalPageData} from '../hooks/useHalPageData';
@@ -89,6 +91,29 @@ describe('HalPageGate', () => {
         expect(child).toHaveBeenCalledTimes(1);
         expect(child.mock.calls[0][0]).toBe(resource);
         expect(screen.getByText('jméno: Test Item')).toBeInTheDocument();
+    });
+
+    it('keeps the state of its content on a query change and drops it on another path', async () => {
+        const user = userEvent.setup();
+        mockPageData({resourceData: {}});
+        const Counter = () => {
+            const [count, setCount] = useState(0);
+            return <button onClick={() => setCount(count + 1)}>{count}</button>;
+        };
+        render(
+            <MemoryRouter initialEntries={['/members/1']}>
+                <Link to="/members/1?tab=other">query</Link>
+                <Link to="/members/2">record</Link>
+                <HalPageGate>{() => <Counter/>}</HalPageGate>
+            </MemoryRouter>,
+        );
+        await user.click(screen.getByRole('button'));
+
+        await user.click(screen.getByRole('link', {name: 'query'}));
+        expect(screen.getByRole('button')).toHaveTextContent('1');
+
+        await user.click(screen.getByRole('link', {name: 'record'}));
+        expect(screen.getByRole('button')).toHaveTextContent('0');
     });
 
     it('passes a resource of the typed generic to the child', () => {

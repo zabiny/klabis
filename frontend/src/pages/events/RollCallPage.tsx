@@ -64,9 +64,7 @@ const RollCallHeader = ({eventId, eventName}: { eventId: string | undefined; eve
 
     return (
         <>
-            <div>
-                <BackLink parent={{path: `/events/${eventId}`, title: eventName}}/>
-            </div>
+            <BackLink parent={{path: `/events/${eventId}`, title: eventName}}/>
 
             <div>
                 <h1 className="text-2xl font-bold text-text-primary">{labels.sections.rollCall}</h1>

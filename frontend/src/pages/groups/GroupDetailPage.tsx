@@ -81,7 +81,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const openDeleteGroup = (action: HalTemplateAction) => {
         actionDialog.open(action, {
             title: (template) => template.title ?? labels.templates.deleteGroup,
-            onSubmitSuccess: () => navigate('/groups'),
+            onSubmitSuccess: () => navigate('/groups', {replace: true}),
         });
     };
 
@@ -108,7 +108,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
             template: withReasonProperty(leaveGroupAction.template, labels.fields.leaveReason),
             note: <span className="text-sm text-text-secondary">{labels.templates.leaveGroupConfirm}</span>,
             navigateOnSuccess: false,
-            onSubmitSuccess: () => navigate('/groups'),
+            onSubmitSuccess: () => navigate('/groups', {replace: true}),
         });
     };
 

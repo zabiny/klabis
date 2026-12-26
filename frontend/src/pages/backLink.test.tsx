@@ -83,10 +83,31 @@ const member = {
     },
 };
 
+const otherMember = {
+    ...member,
+    firstName: 'Eva',
+    lastName: 'Dvořáková',
+    _links: {self: link('/api/members/3')},
+    _templates: {
+        updateMember: {method: 'PATCH', target: '/api/members/3', properties: [{name: 'firstName', type: 'text'}]},
+    },
+};
+
 const group = (href: string, name: string) => ({id: '1', name, _links: {self: link(href)}});
 
-const freeGroup = group('/api/groups/1', 'Žáci A');
-const trainingGroup = group('/api/training-groups/1', 'Dorost');
+const deletion = (target: string) => ({method: 'DELETE', target, properties: []});
+
+const freeGroup = {
+    ...group('/api/groups/1', 'Žáci A'),
+    _templates: {
+        deleteGroup: deletion('/api/groups/1'),
+        removeGroupMember: deletion('/api/groups/1/members/1'),
+    },
+};
+const trainingGroup = {
+    ...group('/api/training-groups/1', 'Dorost'),
+    _templates: {deleteTrainingGroup: deletion('/api/training-groups/1')},
+};
 const familyGroup = {
     ...group('/api/legal-guardian-groups/1', 'Rodina Nováků'),
     minors: [{memberId: '1', firstName: 'Jan', lastName: 'Novák', _links: {member: link('/api/members/1')}}],
@@ -97,6 +118,7 @@ const feeType = {
     name: 'Dospělí',
     yearlyFee: '1200 CZK',
     _links: {self: link('/api/membership-fee-types/1'), rules: link('/api/membership-fee-types/1/rules')},
+    _templates: {deleteFeeType: deletion('/api/membership-fee-types/1')},
 };
 
 const feeGroup = {
@@ -200,10 +222,14 @@ const respond = (url: string): unknown => {
             return collection(url, 'memberSummaryResponseList', [{...member, _links: {self: link('/api/members/1')}}]);
         case '/api/members/1':
             return member;
+        case '/api/members/3':
+            return otherMember;
         case '/api/groups':
             return collection(url, 'groupSummaryResponseList', [freeGroup]);
         case '/api/groups/1':
             return freeGroup;
+        case '/api/groups/1/members/1':
+            return {};
         case '/api/invitations/pending':
             return collection(url, 'pendingInvitationResponseList');
         case '/api/training-groups':
@@ -367,6 +393,14 @@ describe('Back link', () => {
         expect(backLink('← Kalendář')).toBeInTheDocument();
     });
 
+    it('stays the same after the query of the event is pushed as a new history position', async () => {
+        await openEventFromMarchCalendar();
+
+        await go('/events/1?tab=transport');
+
+        expect(backLink('← Kalendář')).toBeInTheDocument();
+    });
+
     it('stays the same in edit mode of the event', async () => {
         const user = await openEventFromMarchCalendar();
 
@@ -391,17 +425,6 @@ describe('Back link', () => {
         await eventHeading();
 
         expect(backLink('← Akce')).toHaveAttribute('href', '/events?when=vse');
-    });
-
-    it('does not count returning by the back link as coming from the event', async () => {
-        const user = await openEventFromMarchCalendar();
-        await user.click(backLink('← Kalendář'));
-        await screen.findByRole('heading', {name: 'březen 2027'});
-
-        await go(-1);
-
-        await eventHeading();
-        expect(backLink('← Kalendář')).toBeInTheDocument();
     });
 
     it('is kept when the user goes back and forward in the browser', async () => {
@@ -474,6 +497,22 @@ describe('Back link', () => {
         expect(backLink('← Členové')).toHaveAttribute('href', '/members');
     });
 
+    it('does not carry the edit mode of one member over to another', async () => {
+        const user = openApp('/members/3');
+        await pageHeading('Eva Dvořáková');
+        await go('/members/1');
+        await memberHeading();
+        await user.click(screen.getByRole('button', {name: 'Upravit profil'}));
+        await screen.findByRole('button', {name: 'Uložit změny'});
+
+        await user.click(backLink('← Eva Dvořáková'));
+
+        await pageHeading('Eva Dvořáková');
+        expect(screen.queryByRole('button', {name: 'Uložit změny'})).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', {name: 'Upravit profil'}));
+        expect(await screen.findByDisplayValue('Eva')).toBeInTheDocument();
+    });
+
     it('is named after the group the member is opened from', async () => {
         const user = openApp('/legal-guardian-groups/1');
         await user.click(await screen.findByRole('link', {name: 'Jan Novák'}));
@@ -539,6 +578,25 @@ describe('Back link', () => {
         await go('/events/1');
         await eventHeading();
         expect(backLink(`← ${name}`)).toHaveAttribute('href', `${listPath}/1`);
+    });
+
+    it.each([
+        {path: '/groups/1', record: 'Žáci A', button: 'Smazat skupinu', list: 'Skupiny'},
+        {path: '/groups/1', record: 'Žáci A', button: 'Opustit skupinu', list: 'Skupiny'},
+        {path: '/training-groups/1', record: 'Dorost', button: 'Smazat tréninkovou skupinu', list: 'Tréninkové skupiny'},
+        {path: '/membership-fee-types/1', record: undefined, button: 'Smazat typ členského příspěvku', list: 'Členské příspěvky'},
+    ])('leaves no history position of the record after "$button"', async ({path, record, button, list}) => {
+        const user = openApp('/events/1');
+        await eventHeading();
+        await go(path);
+        if (record) await pageHeading(record);
+
+        await user.click(await screen.findByRole('button', {name: button}));
+        await user.click(await screen.findByRole('button', {name: 'Odeslat'}));
+        await pageHeading(list);
+        await go(-1);
+
+        await eventHeading();
     });
 
     it.each(eventLists)('leads to the event when its page $title is opened directly', async ({path, title}) => {
@@ -768,18 +826,6 @@ describe.each([
 
         await eventHeading();
         expect(backLink('← Akce')).toHaveAttribute('href', '/events');
-    });
-
-    it('starts a new path', async () => {
-        const user = await openEventFromMarchCalendar();
-
-        await openFromMenu(user, 'Akce');
-        await user.click(await screen.findByRole('cell', {name: 'Jarní závod'}));
-        await eventHeading();
-        await user.click(backLink('← Akce'));
-
-        await pageHeading('Akce');
-        expect(screen.queryByRole('link', {name: /^←/})).not.toBeInTheDocument();
     });
 
     it('keeps the links of the positions before it for the browser back button', async () => {

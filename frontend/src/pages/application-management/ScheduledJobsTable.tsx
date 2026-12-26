@@ -7,7 +7,6 @@ import {Badge, Button} from '../../components/UI';
 import {labels} from '../../localization';
 import {formatDateTime, formatDateTimeSeconds} from '../../utils/dateUtils';
 import {formatElapsed, formatInterval} from '../../utils/duration';
-import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 type Job = ListScheduledJobsItemResource;
 
@@ -92,36 +91,32 @@ interface ScheduledJobsTableProps {
     onRun: (href: string) => void;
 }
 
-export const ScheduledJobsTable = ({jobs, startingHrefs, onRun}: ScheduledJobsTableProps): ReactElement => {
-    usePageTitle(labels.nav['application-management']);
-
-    return (
-        <KlabisTable<Job> data={jobs} emptyMessage={texts.empty}>
-            <TableCell<Job> column="job" dataRender={({item}) => <JobName job={item}/>}>
-                {texts.columns.job}
-            </TableCell>
-            <TableCell<Job> column="schedule" dataRender={({item}) => <Schedule job={item}/>}>
-                {texts.columns.schedule}
-            </TableCell>
-            <TableCell<Job> column="lastRun" dataRender={({item}) => (
-                <span className="flex flex-col items-end sm:items-start gap-1">
-                    <CurrentState state={item.state}/>
-                    <PreviousRun run={item.lastRun}/>
-                </span>
-            )}>
-                {texts.columns.lastRun}
-            </TableCell>
-            <TableCell<Job> column="nextRunAt" dataRender={({item}) => (
-                <span className="whitespace-nowrap">{item.nextRunAt ? formatDateTime(item.nextRunAt) : texts.noNextRun}</span>
-            )}>
-                {texts.columns.nextRun}
-            </TableCell>
-            {/* Not "_actions": the mobile cards leave out such columns and the job could not be run there. */}
-            <TableCell<Job> column="run" dataRender={({item}) => (
-                <RunAction job={item} startingHrefs={startingHrefs} onRun={onRun}/>
-            )}>
-                {texts.columns.actions}
-            </TableCell>
-        </KlabisTable>
-    );
-};
+export const ScheduledJobsTable = ({jobs, startingHrefs, onRun}: ScheduledJobsTableProps): ReactElement => (
+    <KlabisTable<Job> data={jobs} emptyMessage={texts.empty}>
+        <TableCell<Job> column="job" dataRender={({item}) => <JobName job={item}/>}>
+            {texts.columns.job}
+        </TableCell>
+        <TableCell<Job> column="schedule" dataRender={({item}) => <Schedule job={item}/>}>
+            {texts.columns.schedule}
+        </TableCell>
+        <TableCell<Job> column="lastRun" dataRender={({item}) => (
+            <span className="flex flex-col items-end sm:items-start gap-1">
+                <CurrentState state={item.state}/>
+                <PreviousRun run={item.lastRun}/>
+            </span>
+        )}>
+            {texts.columns.lastRun}
+        </TableCell>
+        <TableCell<Job> column="nextRunAt" dataRender={({item}) => (
+            <span className="whitespace-nowrap">{item.nextRunAt ? formatDateTime(item.nextRunAt) : texts.noNextRun}</span>
+        )}>
+            {texts.columns.nextRun}
+        </TableCell>
+        {/* Not "_actions": the mobile cards leave out such columns and the job could not be run there. */}
+        <TableCell<Job> column="run" dataRender={({item}) => (
+            <RunAction job={item} startingHrefs={startingHrefs} onRun={onRun}/>
+        )}>
+            {texts.columns.actions}
+        </TableCell>
+    </KlabisTable>
+);

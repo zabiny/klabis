@@ -22,7 +22,7 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
     const [isEditing, setIsEditing] = useState(false);
     const deleteFeeTypeAction = halResource(resourceData).template('deleteFeeType');
     const deleteDialog = useTemplateDialog({
-        onSubmitSuccess: () => navigate('/membership-fee-types'),
+        onSubmitSuccess: () => navigate('/membership-fee-types', {replace: true}),
     });
 
     const editTemplate = resourceData._templates?.editFeeType ?? null;

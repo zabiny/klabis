@@ -57,7 +57,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     const openDeleteTrainingGroup = (action: HalTemplateAction) => {
         actionDialog.open(action, {
             title: (template) => template.title ?? labels.templates.deleteTrainingGroup,
-            onSubmitSuccess: () => navigate('/training-groups'),
+            onSubmitSuccess: () => navigate('/training-groups', {replace: true}),
         });
     };
 

@@ -1,4 +1,5 @@
-import type {ReactNode} from 'react';
+import {Fragment, type ReactNode} from 'react';
+import {useLocation} from 'react-router-dom';
 import type {HalResponse} from '../api';
 import {Skeleton} from '../components/UI';
 import {useHalPageData} from '../hooks/useHalPageData';
@@ -11,6 +12,7 @@ interface HalPageGateProps<T> {
 
 export function HalPageGate<T = HalResponse>({loading, children}: HalPageGateProps<T>): ReactNode {
     const {resourceData, isLoading, error, queryState} = useHalPageData<T>();
+    const {pathname} = useLocation();
 
     if (queryState === 'idle') {
         return null;
@@ -28,5 +30,6 @@ export function HalPageGate<T = HalResponse>({loading, children}: HalPageGatePro
         return loading ?? <Skeleton/>;
     }
 
-    return children(resourceData);
+    // Two records of one route must not share edit or other local state; a query change keeps it
+    return <Fragment key={pathname}>{children(resourceData)}</Fragment>;
 }
