@@ -17,6 +17,6 @@
 
 ## 3. Documentation and verification
 
-- [ ] 3.1 Update the developer manual (`index.html`, `00-prerequisites.html`, `01-architecture.html`, `09-cross-cutting.html`), `page-inventory.md` and `scope.md` of the `developer-manual-maintainer` skill, `backend/docs/README.md` and the dependency comment in `backend/build.gradle.kts`
-- [ ] 3.2 Add an ADR to `docs/design-decisions.md`: Spring for retry, Resilience4j for the circuit breaker and rate limiting, and why
-- [ ] 3.3 Run the whole backend test suite; apart from the tests named above, existing tests pass without changed assertions
+- [x] 3.1 Update the developer manual (`index.html`, `00-prerequisites.html`, `01-architecture.html`, `09-cross-cutting.html`), `page-inventory.md` and `scope.md` of the `developer-manual-maintainer` skill, `backend/docs/README.md` and the dependency comment in `backend/build.gradle.kts`
+- [x] 3.2 Add an ADR to `docs/design-decisions.md`: Spring for retry, Resilience4j for the circuit breaker and rate limiting, and why
+- [x] 3.3 Run the whole backend test suite; apart from the tests named above, existing tests pass without changed assertions

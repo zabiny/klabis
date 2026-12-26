@@ -20,7 +20,7 @@ Vše v `backend/src/main/java/com/klabis/common/` — celý package:
 - `common.observability` — Custom metriky pro Modulith
 - `common.pagination` — TranslatedPageable
 - `common.patch` — JsonNullable wiring (JsonNullableConfiguration)
-- `common.ratelimit` — PerKeyRateLimiter
+- `common.ratelimit` — RateLimitExceptionHandler (rate limiting přes Resilience4j)
 - `common.security` (vč. `fieldsecurity`) — SecurityConfiguration, Authority, ReadAuthority, KlabisJwtAuthenticationToken
 - `common.authorization` — AuthorizationSnapshot, AuthorizationSnapshotLoader, AuthorizationSnapshotProvider, AuthorizationEvaluator, RelationshipSource, TargetId, TargetRef, TargetType, GrantForm
 - `common.templating` — TemplateRenderer
