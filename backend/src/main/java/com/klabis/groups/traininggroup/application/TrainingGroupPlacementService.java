@@ -42,7 +42,14 @@ class TrainingGroupPlacementService implements TrainingGroupPlacementPort {
     @Override
     public void placeNewMember(MemberId memberId, LocalDate dateOfBirth) {
         LocalDate today = LocalDate.now(clock);
-        List<TrainingGroup> matchingGroups = trainingGroupRepository.findAll(TrainingGroupFilter.all()).stream()
+        List<TrainingGroup> groups = trainingGroupRepository.findAll(TrainingGroupFilter.all());
+
+        // a repeated or late delivery must not add a second group to a member who was meanwhile placed by hand
+        if (groups.stream().anyMatch(group -> group.hasMember(memberId))) {
+            return;
+        }
+
+        List<TrainingGroup> matchingGroups = groups.stream()
                 .filter(group -> group.matchesByBirthYear(dateOfBirth, today))
                 .toList();
 

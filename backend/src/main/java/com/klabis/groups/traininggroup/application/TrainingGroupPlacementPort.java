@@ -10,8 +10,9 @@ import java.time.LocalDate;
 public interface TrainingGroupPlacementPort {
 
     /**
-     * Places the new member into every training group whose age range covers their birth year this year.
-     * Repeated delivery is harmless: a member already placed, or training the group, is skipped.
+     * Places the new member into the training group whose age range covers their birth year this year, unless
+     * they train it. Does nothing for a member who is already a trainee of any training group, so a repeated or
+     * late delivery is harmless.
      */
     void placeNewMember(MemberId memberId, LocalDate dateOfBirth);
 

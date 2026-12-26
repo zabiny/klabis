@@ -9,8 +9,8 @@
 
 ## 2. A member is never placed into a second training group
 
-- [ ] 2.1 Write a failing test: the event of a new member is delivered after the member was placed by hand into another training group; the member stays only there
-- [ ] 2.2 Make `TrainingGroupPlacementService.placeNewMember` skip a member who already is a trainee of any training group; use the groups it already loads. Correct the Javadoc of `TrainingGroupPlacementPort`, which says the member is placed into every matching group
+- [x] 2.1 Write a failing test: the event of a new member is delivered after the member was placed by hand into another training group; the member stays only there
+- [x] 2.2 Make `TrainingGroupPlacementService.placeNewMember` skip a member who already is a trainee of any training group; use the groups it already loads. Correct the Javadoc of `TrainingGroupPlacementPort`, which says the member is placed into every matching group
 
 ## 3. Documentation and verification
 

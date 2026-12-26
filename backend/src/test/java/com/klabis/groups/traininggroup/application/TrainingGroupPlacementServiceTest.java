@@ -132,6 +132,21 @@ class TrainingGroupPlacementServiceTest {
             verify(trainingGroupRepository, never()).save(other);
             assertThat(other.hasMember(NEW_MEMBER)).isFalse();
         }
+
+        @Test
+        @DisplayName("leaves a member who was meanwhile placed by hand into another group only there")
+        void skipsMemberAlreadyTraineeOfAnotherGroup() {
+            TrainingGroup matching = group("Žáci", 10, 12);
+            TrainingGroup other = group("Dorost", 13, 15);
+            other.addTrainee(NEW_MEMBER, PlacementKind.MANUAL_ADD, null);
+            when(trainingGroupRepository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(matching, other));
+
+            service.placeNewMember(NEW_MEMBER, LocalDate.of(2016, 5, 1));
+
+            assertThat(trainees(matching)).isEmpty();
+            assertThat(trainees(other)).containsExactly(NEW_MEMBER);
+            verify(trainingGroupRepository, never()).save(any());
+        }
     }
 
     @Nested
