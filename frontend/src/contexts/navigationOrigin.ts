@@ -20,7 +20,7 @@ export const EMPTY_PAGE_HISTORY: PageHistory = {currentKey: '', entries: new Map
 /** Marks the navigation of the back link, which otherwise looks like any link to the same page. */
 export const BACK_NAVIGATION_STATE = {backNavigation: true};
 
-/** A page opened from the main menu starts a new path, even when it is the page already open. */
+/** A page opened from the main menu or by the user name in the header starts a new path, even when it is already open. */
 export const MENU_NAVIGATION_STATE = {menuNavigation: true};
 
 const isTitled = (entry: PageEntry): entry is TitledPageEntry => entry.title !== undefined;

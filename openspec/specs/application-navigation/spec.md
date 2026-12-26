@@ -420,7 +420,7 @@ A page the user returned to, by the back link or by the browser's back button, S
 
 ### Requirement: Main Menu Starts A New Path
 
-Opening a page from the main menu SHALL forget where the user came from. The opened page SHALL NOT offer a way back to the page the user left; if it has a back link, the link leads to its parent page.
+Opening a page from the main menu, or the user's own profile by clicking their name in the page header, SHALL forget where the user came from. The opened page SHALL NOT offer a way back to the page the user left; if it has a back link, the link leads to its parent page.
 
 #### Scenario: Event list opened from the main menu
 
@@ -434,6 +434,12 @@ Opening a page from the main menu SHALL forget where the user came from. The ope
 - **WHEN** the member clicks "Akce" in the main menu and opens an event from the list
 - **THEN** the event page shows the back link "← Akce"
 - **AND** after clicking it the event list shows no back link
+
+#### Scenario: Own profile opened from the page header
+
+- **GIVEN** a member displays the calendar
+- **WHEN** the member clicks their name in the page header
+- **THEN** their member detail shows the back link "← Členové", not "← Kalendář"
 
 ### Requirement: Back Link Without A Known Origin Leads To The Parent Page
 

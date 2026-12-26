@@ -29,7 +29,7 @@ The application uses `BrowserRouter`. Pages navigate in many ways (`Link`, `navi
 | Replace | takes over the origin of the replaced entry |
 | Browser back or forward | the entry stored for that position |
 | Back link | the origin entry itself, with its own origin |
-| Main menu | no origin |
+| Main menu, user name in the page header | no origin |
 
 The transition is a pure function, applied as a state adjustment during render, so no page is shown with a stale link and StrictMode is safe. The back link and the main menu mark their navigation in the location state, which distinguishes them from an ordinary link to the same page. The mark of the main menu wins over the rule for the same path.
 

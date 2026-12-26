@@ -12,6 +12,7 @@ import {authorizedFetch} from '../api/authorizedFetch';
 import {toApiHref} from '../api/apiPath';
 import {ApiError} from '../api/apiError';
 import {createMockResponse} from '../__mocks__/mockFetch';
+import {labels} from '../localization';
 
 vi.mock('../api/authorizedFetch', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../api/authorizedFetch')>()),
@@ -283,13 +284,13 @@ const History = () => {
     return null;
 };
 
-const openApp = (path: string) => {
+const openApp = (path: string, authValue = auth) => {
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
     render(
         <StrictMode>
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter initialEntries={[path]}>
-                    <AuthContext.Provider value={auth}>
+                    <AuthContext.Provider value={authValue}>
                         <HalRouteProvider>
                             <History/>
                             <App/>
@@ -769,6 +770,28 @@ describe('Back link', () => {
 
         await eventHeading();
         expect(backLink('← Kalendář')).toBeInTheDocument();
+    });
+});
+
+describe('Back link after the user name in the header', () => {
+    beforeEach(() => {
+        failingEndpoints.clear();
+        vi.mocked(authorizedFetch).mockImplementation(async (url) => String(url) === '/api'
+            ? createMockResponse({_links: {calendar: link('/api/calendar-items'), profile: link('/api/members/1')}})
+            : apiResponse(url));
+    });
+
+    it('leads to the parent page, not to the page the user left', async () => {
+        const user = openApp('/calendar-items', {
+            ...auth,
+            getUser: () => ({firstName: 'Jan', lastName: 'Novák', userName: 'ZBM9000', id: 1, memberId: '1'}),
+        });
+        await screen.findByText('Zimní závod');
+
+        await user.click(await screen.findByTitle(labels.ui.showMemberDetails));
+        await memberHeading();
+
+        expect(backLink('← Členové')).toHaveAttribute('href', '/members');
     });
 });
 

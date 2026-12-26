@@ -12,6 +12,7 @@ import {HalFormsPageLayout} from "../components/HalNavigator2/HalFormsPageLayout
 import {HalFormProvider} from '../contexts/HalFormContext.tsx'
 import {ToastProvider} from '../contexts/ToastContext.tsx'
 import {NavigationOriginProvider} from '../contexts/NavigationOriginProvider.tsx'
+import {MENU_NAVIGATION_STATE} from '../contexts/navigationOrigin'
 import {useToast} from '../contexts/toastContext'
 import {labels} from '../localization'
 import {LogOut} from 'lucide-react'
@@ -49,7 +50,7 @@ const Layout = () => {
 
     const handleUserNameClick = () => {
         if (profileHref) {
-            navigate(profileHref)
+            navigate(profileHref, {state: MENU_NAVIGATION_STATE})
         }
     }
 

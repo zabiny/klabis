@@ -168,8 +168,9 @@ The link leads to the page the user came from, with its query (filters, tab, mon
 `BackLink` shows the parent. The transition rules are in `contexts/navigationOrigin.ts`.
 
 Opening a page from the main menu forgets the origin: every link of the main menu (`SidebarLink`,
-`BottomNavigation`) passes `state={MENU_NAVIGATION_STATE}`, and so must a new menu component. Links
-outside the menu (logo, notification bell, user name in the header) pass nothing and keep the origin.
+`BottomNavigation`) passes `state={MENU_NAVIGATION_STATE}`, and so must a new menu component. The user
+name in the header (`Layout`) passes it too. The logo and the notification bell pass nothing and keep
+the origin.
 
 ## Canonical pages
 
