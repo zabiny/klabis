@@ -28,6 +28,7 @@ import {toQuery} from "./membersQuery.ts";
 import {useTakeOverRegistration} from "./useTakeOverRegistration.ts";
 import {renderRegistrationForm} from "./RegistrationForm.tsx";
 import {HalPageGate} from "../HalPageGate.tsx";
+import {usePageTitle} from "../../hooks/usePageTitle.ts";
 
 type MemberSummaryData = ListMembersItemResource;
 
@@ -37,6 +38,7 @@ interface MemberPermissionsDialogState {
 }
 
 const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
+    usePageTitle(labels.sections.members);
     const {navigateToResource, refetch} = useHalPageData();
     const [permissionsDialog, setPermissionsDialog] = useState<MemberPermissionsDialogState | null>(null);
     const [transactionDialogAccount, setTransactionDialogAccount] = useState<Link | null>(null);

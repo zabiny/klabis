@@ -10,8 +10,8 @@ Start after `simplify-frontend-components` (PR #513) is merged. Every group ends
 
 ## 2. Members and groups
 
-- [ ] 2.1 Write failing tests: filtered member list → member → back keeps the filter; group → member shows the group name; calendar → event → member and step-by-step return, by the link and by the browser. Verify: they fail.
-- [ ] 2.2 Use `BackLink` on member detail and on free, training and legal guardian group detail; announce titles on these pages and their lists. Verify: tests from 2.1 pass.
+- [x] 2.1 Write failing tests: filtered member list → member → back keeps the filter; legal guardian group → member shows the group name; calendar → event → member and step-by-step return, by the link and by the browser. Verify: they fail.
+- [x] 2.2 Use `BackLink` on member detail and on free, training and legal guardian group detail; announce titles on these pages and their lists. Verify: tests from 2.1 pass.
 
 ## 3. Lists of an event
 

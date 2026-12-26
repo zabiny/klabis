@@ -6,10 +6,12 @@ import {TableCell} from '../../components/KlabisTable';
 import type {components} from '../../api/klabisApi';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 type TrainingGroupSummaryItem = components['schemas']['EntityModelTrainingGroupSummaryResponse'];
 
 const TrainingGroupsPageContent = (): ReactElement => {
+    usePageTitle(labels.sections.trainingGroupsList);
     const {navigateToResource} = useHalPageData();
 
     return (

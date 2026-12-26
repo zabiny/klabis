@@ -17,6 +17,7 @@ import {Check, X} from 'lucide-react';
 import {DelegatedAuthoritiesNotice} from '../../components/groups/DelegatedAuthorities.tsx';
 import {groupFormFieldsFactory} from '../../components/groups/groupFormFieldsFactory.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 type GroupSummary = components['schemas']['EntityModelGroupSummaryResponse'];
 
@@ -104,6 +105,7 @@ const PendingInvitationsSection = (): ReactElement | null => {
 };
 
 const GroupsPageContent = (): ReactElement => {
+    usePageTitle(labels.sections.groups);
     const {navigateToResource} = useHalPageData();
 
     return (

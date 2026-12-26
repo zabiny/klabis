@@ -21,8 +21,8 @@ A page with a back link SHALL lead the user to the page from which they opened i
 
 #### Scenario: Back link is named after a record
 
-- **WHEN** a user opens a member from the detail of the training group "Žáci A"
-- **THEN** the member page shows the back link "← Žáci A"
+- **WHEN** an administrator opens a member from the detail of the legal guardian group "Novák a Svobodová"
+- **THEN** the member page shows the back link "← Novák a Svobodová"
 - **AND** clicking it shows the detail of that group
 
 #### Scenario: Switching a tab does not change the back link

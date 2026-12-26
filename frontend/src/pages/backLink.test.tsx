@@ -55,10 +55,35 @@ const event = {
         self: link('/api/events/1'),
         registrations: link('/api/events/1/registrations'),
         transport: link('/api/events/1/transport'),
+        coordinator: link('/api/members/1'),
     },
     _templates: {
         updateEvent: {method: 'PATCH', target: '/api/events/1', properties: [{name: 'name', type: 'text'}]},
     },
+};
+
+const member = {
+    firstName: 'Jan',
+    lastName: 'Novák',
+    registrationNumber: 'ZBM9000',
+    active: true,
+    _links: {
+        self: link('/api/members/1'),
+        trainingGroup: link('/api/training-groups/1'),
+        legalGuardianGroup: link('/api/legal-guardian-groups/1'),
+    },
+    _templates: {
+        updateMember: {method: 'PATCH', target: '/api/members/1', properties: [{name: 'firstName', type: 'text'}]},
+    },
+};
+
+const group = (href: string, name: string) => ({id: '1', name, _links: {self: link(href)}});
+
+const freeGroup = group('/api/groups/1', 'Žáci A');
+const trainingGroup = group('/api/training-groups/1', 'Dorost');
+const familyGroup = {
+    ...group('/api/legal-guardian-groups/1', 'Rodina Nováků'),
+    minors: [{memberId: '1', firstName: 'Jan', lastName: 'Novák', _links: {member: link('/api/members/1')}}],
 };
 
 const respond = (url: string): unknown => {
@@ -78,6 +103,24 @@ const respond = (url: string): unknown => {
             return {transportMode: 'CLUB_BUS', totals: {count: 0}, cars: [], members: [], _links: {self: link(url)}};
         case '/api/event-types':
             return collection(url, 'eventTypeDtoList');
+        case '/api/members':
+            return collection(url, 'memberSummaryResponseList', [{...member, _links: {self: link('/api/members/1')}}]);
+        case '/api/members/1':
+            return member;
+        case '/api/groups':
+            return collection(url, 'groupSummaryResponseList', [freeGroup]);
+        case '/api/groups/1':
+            return freeGroup;
+        case '/api/invitations/pending':
+            return collection(url, 'pendingInvitationResponseList');
+        case '/api/training-groups':
+            return collection(url, 'trainingGroupSummaryResponseList', [trainingGroup]);
+        case '/api/training-groups/1':
+            return trainingGroup;
+        case '/api/legal-guardian-groups':
+            return collection(url, 'legalGuardianGroupSummaryResponseList', [familyGroup]);
+        case '/api/legal-guardian-groups/1':
+            return familyGroup;
         default:
             return undefined;
     }
@@ -123,7 +166,9 @@ const go = async (to: string | number, options?: {replace?: boolean}) => {
     });
 };
 
-const eventHeading = () => screen.findByRole('heading', {level: 1, name: 'Jarní závod'});
+const pageHeading = (name: string) => screen.findByRole('heading', {level: 1, name});
+const eventHeading = () => pageHeading('Jarní závod');
+const memberHeading = () => pageHeading('Jan Novák');
 const backLink = (name: string) => screen.getByRole('link', {name});
 
 const openEventFromMarchCalendar = async () => {
@@ -133,6 +178,19 @@ const openEventFromMarchCalendar = async () => {
     await eventHeading();
     return user;
 };
+
+const openMemberFromEventFromCalendar = async () => {
+    const user = await openEventFromMarchCalendar();
+    await user.click(await screen.findByRole('link', {name: 'Jan Novák'}));
+    await memberHeading();
+    return user;
+};
+
+const groupPages = [
+    {listPath: '/groups', listTitle: 'Skupiny', name: 'Žáci A'},
+    {listPath: '/training-groups', listTitle: 'Tréninkové skupiny', name: 'Dorost'},
+    {listPath: '/legal-guardian-groups', listTitle: 'Zákonní zástupci', name: 'Rodina Nováků'},
+];
 
 describe('Back link', () => {
     beforeEach(() => {
@@ -240,5 +298,96 @@ describe('Back link', () => {
 
         await eventHeading();
         expect(backLink('← Kalendář')).toBeInTheDocument();
+    });
+
+    it('returns to the filtered member list', async () => {
+        const user = openApp('/members');
+        await user.type(await screen.findByRole('textbox', {name: 'Hledat člena'}), 'novák');
+        await vi.waitFor(() => expect(vi.mocked(authorizedFetch).mock.calls.some(([url]) => String(url).includes('q=nov')))
+            .toBe(true));
+        await user.click(await screen.findByRole('cell', {name: 'ZBM9000'}));
+        await memberHeading();
+
+        await user.click(backLink('← Členové'));
+
+        expect(await screen.findByRole('textbox', {name: 'Hledat člena'})).toHaveValue('novák');
+    });
+
+    it('leads to the member list when the member is opened directly, also in edit mode', async () => {
+        const user = openApp('/members/1');
+        await memberHeading();
+        expect(backLink('← Členové')).toHaveAttribute('href', '/members');
+
+        await user.click(screen.getByRole('button', {name: 'Upravit profil'}));
+        await screen.findByRole('button', {name: 'Uložit změny'});
+
+        expect(backLink('← Členové')).toHaveAttribute('href', '/members');
+    });
+
+    it('is named after the group the member is opened from', async () => {
+        const user = openApp('/legal-guardian-groups/1');
+        await user.click(await screen.findByRole('link', {name: 'Jan Novák'}));
+        await memberHeading();
+
+        await user.click(backLink('← Rodina Nováků'));
+
+        await pageHeading('Rodina Nováků');
+        expect(backLink('← Zákonní zástupci')).toBeInTheDocument();
+    });
+
+    it.each([
+        {button: 'Tréninková skupina', heading: 'Dorost'},
+        {button: 'Zákonní zástupci', heading: 'Rodina Nováků'},
+    ])('is named after the member on the group opened from them: $heading', async ({button, heading}) => {
+        const user = openApp('/members/1');
+        await memberHeading();
+
+        await user.click(screen.getByRole('button', {name: button}));
+        await pageHeading(heading);
+
+        expect(backLink('← Jan Novák')).toHaveAttribute('href', '/members/1');
+    });
+
+    it('returns step by step by the back link', async () => {
+        const user = await openMemberFromEventFromCalendar();
+
+        await user.click(backLink('← Jarní závod'));
+        await eventHeading();
+        await user.click(backLink('← Kalendář'));
+
+        expect(await screen.findByRole('heading', {name: 'březen 2027'})).toBeInTheDocument();
+    });
+
+    it('is kept when the user returns step by step by the browser', async () => {
+        await openMemberFromEventFromCalendar();
+
+        await go(-1);
+
+        await eventHeading();
+        expect(backLink('← Kalendář')).toBeInTheDocument();
+    });
+
+    it.each(groupPages)('leads to the parent list when the group $name is opened directly', async ({listPath, listTitle, name}) => {
+        openApp(`${listPath}/1`);
+        await pageHeading(name);
+
+        expect(backLink(`← ${listTitle}`)).toHaveAttribute('href', listPath);
+    });
+
+    it.each(groupPages)('offers the list $listPath and the group $name as origins', async ({listPath, listTitle, name}) => {
+        openApp(listPath);
+        await screen.findByRole('cell', {name});
+
+        await go('/events/1');
+        await eventHeading();
+        expect(backLink(`← ${listTitle}`)).toHaveAttribute('href', listPath);
+
+        await go(`${listPath}/1`);
+        await pageHeading(name);
+        expect(backLink('← Jarní závod')).toBeInTheDocument();
+
+        await go('/events/1');
+        await eventHeading();
+        expect(backLink(`← ${name}`)).toHaveAttribute('href', `${listPath}/1`);
     });
 });
