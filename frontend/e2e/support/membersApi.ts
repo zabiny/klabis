@@ -17,6 +17,7 @@ const birthNumber = (dateOfBirth: string) => {
 
 // Registration numbers allow 50 men per two-digit birth year and nothing is cleaned up, so adults are spread over
 // birth years 1954-2005 (ten-digit birth numbers, always adult).
+// Minors (minorDateOfBirth) all share one birth year, about 5 per run: about 10 runs without a backend restart fill it.
 export const adultDateOfBirth = () => `${1954 + randomInt(52)}-05-17`;
 
 // Training groups count age by birth year and the example groups cover every age up to 100, so adults who must stay

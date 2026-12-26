@@ -98,18 +98,18 @@ describe('member registration refused by the server', () => {
                 </MemoryRouter>
             </QueryClientProvider>
         );
-        const input = (name: string) => document.querySelector(`input[name="${name}"]`) as HTMLInputElement;
-        await userEvent.type(input('firstName'), 'Karel');
-        await userEvent.type(input('lastName'), 'Malý');
-        await userEvent.type(input('dateOfBirth'), '1995-05-05');
+        const input = (label: string) => screen.getByLabelText(label);
+        await userEvent.type(input('Jméno'), 'Karel');
+        await userEvent.type(input('Příjmení'), 'Malý');
+        await userEvent.type(input('Datum narození'), '1995-05-05');
 
         await userEvent.click(screen.getByRole('button', {name: 'Odeslat'}));
 
         expect(await screen.findByText('Pro muže ročníku 1995 už není volné registrační číslo.')).toBeInTheDocument();
         expect(fetchSpy).toHaveBeenCalledTimes(1);
-        expect(input('firstName')).toHaveValue('Karel');
-        expect(input('lastName')).toHaveValue('Malý');
-        expect(input('dateOfBirth')).toHaveValue('1995-05-05');
+        expect(input('Jméno')).toHaveValue('Karel');
+        expect(input('Příjmení')).toHaveValue('Malý');
+        expect(input('Datum narození')).toHaveValue('1995-05-05');
         expect(onCancel).not.toHaveBeenCalled();
     });
 });

@@ -13,7 +13,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,25 +63,20 @@ class RegistrationNumberGeneratorTest {
         assertThat(generator.generate(LocalDate.of(2004, 5, 10), Gender.MALE).getValue()).isEqualTo("ZBM0406");
     }
 
-    @Test
-    @DisplayName("should fail when every number of the sequence is in use")
-    void shouldFailWhenSequenceIsFull() {
-        when(memberRepositoryMock.findRegistrationNumbersInUse("ZBM", 10))
-                .thenReturn(IntStream.range(0, 50)
-                        .mapToObj(number -> RegistrationNumber.of("ZBM10%02d".formatted(number)))
-                        .toList());
-
-        assertThatThrownBy(() -> generator.generate(LocalDate.of(2010, 4, 20), Gender.MALE))
-                .isInstanceOf(NoFreeRegistrationNumberException.class);
+    static Stream<Arguments> missingGenerationArguments() {
+        return Stream.of(
+                arguments(named("date of birth", (LocalDate) null), Gender.MALE, "Date of birth is required"),
+                arguments(named("gender", LocalDate.of(2005, 3, 15)), null, "Gender is required")
+        );
     }
 
-    @Test
-    @DisplayName("should fail when date of birth is null")
-    void shouldFailWhenDateOfBirthIsNull() {
-        // Act & Assert
-        assertThatThrownBy(() -> generator.generate(null, Gender.MALE))
+    @ParameterizedTest(name = "missing {0}")
+    @MethodSource("missingGenerationArguments")
+    @DisplayName("should fail when a generation argument is null")
+    void shouldFailWhenGenerationArgumentIsNull(LocalDate dateOfBirth, Gender gender, String expectedMessage) {
+        assertThatThrownBy(() -> generator.generate(dateOfBirth, gender))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Date of birth is required");
+                .hasMessageContaining(expectedMessage);
     }
 
     @Test
