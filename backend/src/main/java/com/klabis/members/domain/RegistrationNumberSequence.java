@@ -13,22 +13,26 @@ import java.util.stream.IntStream;
  * hundred years apart therefore share a sequence.
  */
 @ValueObject
-public record RegistrationNumberSequence(String clubCode, int twoDigitBirthYear, Gender gender) {
+public record RegistrationNumberSequence(String clubCode, int birthYear, Gender gender) {
 
     private static final int SIZE = 50;
 
     public static RegistrationNumberSequence of(String clubCode, LocalDate dateOfBirth, Gender gender) {
-        return new RegistrationNumberSequence(clubCode, dateOfBirth.getYear() % 100, gender);
+        return new RegistrationNumberSequence(clubCode, dateOfBirth.getYear(), gender);
+    }
+
+    public int twoDigitBirthYear() {
+        return birthYear % 100;
     }
 
     /**
      * The number following the highest one comes before any gap, because a gap may belong to a former
      * member this application does not know.
      *
-     * @throws IllegalStateException if every number of the sequence is in use
+     * @throws NoFreeRegistrationNumberException if every number of the sequence is in use
      */
     public RegistrationNumber next(Collection<RegistrationNumber> numbersInUse) {
-        String prefix = "%s%02d".formatted(clubCode, twoDigitBirthYear);
+        String prefix = "%s%02d".formatted(clubCode, twoDigitBirthYear());
         int first = gender == Gender.MALE ? 0 : SIZE;
         int last = first + SIZE - 1;
 
@@ -45,9 +49,7 @@ public record RegistrationNumberSequence(String clubCode, int twoDigitBirthYear,
                 : IntStream.rangeClosed(first, last)
                 .filter(number -> !used.contains(number))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Cannot generate registration number: no free number in sequence %s %02d-%02d"
-                                .formatted(prefix, first, last)));
+                .orElseThrow(() -> new NoFreeRegistrationNumberException(birthYear, gender));
 
         return new RegistrationNumber("%s%02d".formatted(prefix, next));
     }

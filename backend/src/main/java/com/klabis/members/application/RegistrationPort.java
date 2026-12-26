@@ -72,6 +72,7 @@ public interface RegistrationPort {
      * @throws IllegalArgumentException              if any required field is invalid
      * @throws IllegalStateException                 if Member ID != User ID after creation (invariant violation)
      * @throws RegistrationNumberAlreadyInUseException if the generated number collides with one already in use
+     * @throws NoFreeRegistrationNumberException       if no number is free for the birth year and gender
      */
     @org.springframework.transaction.annotation.Transactional
     Member registerMember(RegisterNewMember command);

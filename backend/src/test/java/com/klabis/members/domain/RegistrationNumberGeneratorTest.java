@@ -73,9 +73,7 @@ class RegistrationNumberGeneratorTest {
                         .toList());
 
         assertThatThrownBy(() -> generator.generate(LocalDate.of(2010, 4, 20), Gender.MALE))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot generate registration number")
-                .hasMessageContaining("no free number");
+                .isInstanceOf(NoFreeRegistrationNumberException.class);
     }
 
     @Test

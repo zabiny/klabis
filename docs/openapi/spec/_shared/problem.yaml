@@ -95,6 +95,7 @@ components:
         - /errors/adult-member-cannot-have-guardians    # 400, field legalGuardians, no parameters
         - /errors/minor-cannot-take-over-guardian       # 400, field legalGuardianUserId, no parameters
         - /errors/registration-number-already-in-use    # 400, parameter registrationNumber (string)
+        - /errors/no-free-registration-number           # 400, parameters birthYear (integer), gender (MALE | FEMALE)
         - /errors/account-activation-not-available      # 400, no parameters
         - /errors/legal-guardian-email-already-in-use   # 400, parameter email (string)
         - /errors/guardian-not-found                    # 400, no parameters (the chosen user cannot be a legal guardian)

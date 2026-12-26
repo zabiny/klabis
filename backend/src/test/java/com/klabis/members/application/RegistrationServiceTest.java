@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -85,6 +86,29 @@ class RegistrationServiceTest {
 
     private void stubMemberSave() {
         when(memberRepository.save(any(Member.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    @DisplayName("should register nobody when no registration number is free")
+    void shouldRegisterNobodyWhenSequenceIsFull() {
+        when(memberRepository.findRegistrationNumbersInUse("ZBM", 5)).thenReturn(IntStream.range(0, 50)
+                .mapToObj(number -> RegistrationNumber.of("ZBM05%02d".formatted(number)))
+                .toList());
+        RegistrationPort.RegisterNewMember command = new RegistrationPort.RegisterNewMember(
+                PersonalInformation.of("Jan", "Novák", LocalDate.of(2005, 5, 15), Nationality.of("CZ"), Gender.MALE),
+                Address.of("Hlavní 123", "Praha", "11000", Country.of("CZ")),
+                EmailAddress.of("jan@example.com"),
+                PhoneNumber.of("+420777123456"),
+                null,
+                null,
+                null,
+                null,
+                null);
+
+        assertThatThrownBy(() -> service.registerMember(command))
+                .isInstanceOf(NoFreeRegistrationNumberException.class);
+        verifyNoInteractions(userService);
+        verify(memberRepository, never()).save(any(Member.class));
     }
 
     @Nested

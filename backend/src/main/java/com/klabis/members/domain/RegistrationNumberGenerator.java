@@ -35,8 +35,8 @@ public class RegistrationNumberGenerator {
      * @param dateOfBirth member's date of birth
      * @param gender      member's gender
      * @return generated registration number
-     * @throws IllegalArgumentException if dateOfBirth or gender is null
-     * @throws IllegalStateException    if the sequence is full
+     * @throws IllegalArgumentException          if dateOfBirth or gender is null
+     * @throws NoFreeRegistrationNumberException if the sequence is full
      */
     public RegistrationNumber generate(LocalDate dateOfBirth, Gender gender) {
         if (dateOfBirth == null) {

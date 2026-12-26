@@ -7,8 +7,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("RegistrationNumberSequence")
 class RegistrationNumberSequenceTest {
@@ -39,5 +42,26 @@ class RegistrationNumberSequenceTest {
         RegistrationNumber next = RegistrationNumberSequence.of("ZBM", dateOfBirth, gender).next(numbersInUse);
 
         assertThat(next).isEqualTo(RegistrationNumber.of(expected));
+    }
+
+    @ParameterizedTest
+    @CsvSource(textBlock = """
+            MALE,   0
+            FEMALE, 50
+            """)
+    @DisplayName("refuses to choose a number when all 50 are in use")
+    void refusesFullSequence(Gender gender, int firstNumber) {
+        List<RegistrationNumber> numbersInUse = IntStream.range(firstNumber, firstNumber + 50)
+                .mapToObj(number -> RegistrationNumber.of("ZBM95%02d".formatted(number)))
+                .toList();
+        RegistrationNumberSequence sequence =
+                RegistrationNumberSequence.of("ZBM", LocalDate.of(1995, 6, 15), gender);
+
+        assertThatThrownBy(() -> sequence.next(numbersInUse))
+                .isInstanceOfSatisfying(NoFreeRegistrationNumberException.class, ex -> {
+                    assertThat(ex.errorType()).isEqualTo("no-free-registration-number");
+                    assertThat(ex.messageParameters())
+                            .containsExactlyInAnyOrderEntriesOf(Map.of("birthYear", 1995, "gender", gender.name()));
+                });
     }
 }
