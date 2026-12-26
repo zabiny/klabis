@@ -30,7 +30,7 @@ export interface HalFormDisplayProps {
     /** Name of the template */
     templateName: string;
     /** Current resource data */
-    resourceData: Record<string, unknown>;
+    resourceData: object;
     /** Callback when form should be closed */
     onClose: () => void;
     /** Optional callback when submission succeeds — receives response data */
@@ -66,6 +66,11 @@ export interface HalFormDisplayProps {
      * Defaults to true for backward compatibility.
      */
     navigateOnSuccess?: boolean;
+    /**
+     * Shows the success toast and calls onSubmitSuccess even when the form is closed before the response arrives.
+     * onClose and navigation are not triggered then.
+     */
+    reportSuccessAfterClose?: boolean;
     /** Adds rules the HAL-FORMS template cannot express (e.g. cross-field requirements). Must be referentially stable. */
     refineValidationSchema?: (schema: Yup.ObjectSchema<Record<string, unknown>>) => Yup.ObjectSchema<Record<string, unknown>>;
 }
@@ -92,6 +97,7 @@ export const HalFormDisplay = ({
                                    resourceUrl,
                                    navigateOnSuccess = true,
                                    refineValidationSchema,
+                                   reportSuccessAfterClose = false,
                                }: HalFormDisplayProps): ReactElement => {
     const template = useMemo(() => withTemplateFieldPrompts(rawTemplate, templateName), [rawTemplate, templateName]);
 
@@ -99,8 +105,14 @@ export const HalFormDisplay = ({
     const {addToast} = useToast();
     const navigate = useNavigate();
 
+    const reportSuccess = (responseData: unknown) => {
+        addToast(successMessage ?? savedMessage(template), 'success');
+        onSubmitSuccess?.(responseData);
+    };
+
     const {mutate: submitForm, isPending: isSubmitting, error: rawError} = useAuthorizedMutation({
         method: template.method || 'POST',
+        onResponse: reportSuccessAfterClose ? ({data}) => reportSuccess(data) : undefined,
     });
 
     // The buttons can be at the very bottom of the screen, with the error under them out of sight
@@ -114,6 +126,9 @@ export const HalFormDisplay = ({
         [template]
     );
 
+    // The form reads fields by the template's property names, so it needs the resource keyed by string.
+    const values = resourceData as Record<string, unknown>;
+
     const routePathname = useContext(HalRouteContext)?.pathname;
     // The source is where the form's data lives; it is never the submit target. Keeping them apart
     // lets the OPTIONS/GET prefill probe detect a template target that differs from the resource.
@@ -122,7 +137,7 @@ export const HalFormDisplay = ({
 
     const {formData, isLoadingTargetData, targetFetchError, refetchTargetData} = useHalFormData(
         template,
-        resourceData,
+        values,
         sourceUrl
     );
 
@@ -130,9 +145,7 @@ export const HalFormDisplay = ({
         const processed = postprocessPayload ? postprocessPayload(data, template) : data;
         submitForm({url: submitUrl, data: processed}, {
             onSuccess: async ({data: responseData, location}) => {
-                const toastMessage = successMessage ?? savedMessage(template);
-                addToast(toastMessage, 'success');
-                onSubmitSuccess?.(responseData);
+                if (!reportSuccessAfterClose) reportSuccess(responseData);
                 const willNavigate = navigateOnSuccess && template.method?.toUpperCase() === 'POST' && location != null;
                 if (willNavigate) {
                     navigate(toRoutePath(location));
@@ -160,7 +173,6 @@ export const HalFormDisplay = ({
                 <ErrorDisplay
                     error={targetFetchError}
                     title={UI_MESSAGES.FORM_DATA_LOAD_ERROR}
-                    subtitle={template.target ? `Endpoint: ${template.target}` : undefined}
                     onRetry={refetchTargetData}
                     onCancel={onClose}
                     retryText={UI_MESSAGES.RETRY}

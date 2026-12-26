@@ -7,7 +7,8 @@ import {FinanceTransactionDialog} from './FinanceTransactionDialog.tsx';
 import {createMockResponse, createDelayedMockResponse} from '../../__mocks__/mockFetch.ts';
 import {type Mock, vi} from 'vitest';
 import type {Link} from '../../api/types.ts';
-import {labels} from '../../localization';
+import {describeError, labels} from '../../localization';
+import {ApiError} from '../../api/apiError.ts';
 
 const ACCOUNT_LINK: Link = {href: 'https://test.com/api/members/456/account'};
 const ACCOUNT_OWNER_HREF = 'https://test.com/api/members/456';
@@ -87,7 +88,6 @@ describe('FinanceTransactionDialog', () => {
     const renderDialog = (props: Partial<React.ComponentProps<typeof FinanceTransactionDialog>> = {}) => {
         const defaultProps = {
             accountLink: ACCOUNT_LINK,
-            isOpen: true,
             onClose: vi.fn(),
         };
         return render(
@@ -437,12 +437,16 @@ describe('FinanceTransactionDialog', () => {
         expect(alert).not.toHaveTextContent('HTTP');
     });
 
-    // Dialog not rendered when isOpen=false
-    it('does not render dialog content when isOpen is false', () => {
-        setupFetch();
-        renderDialog({isOpen: false});
-        expect(screen.queryByTestId('finance-dialog-skeleton')).not.toBeInTheDocument();
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    it('shows the failure of the account load instead of the form, and can still be closed', async () => {
+        fetchSpy.mockImplementation(() => Promise.resolve(createMockResponse({}, 500)));
+        const onClose = vi.fn();
+        renderDialog({onClose});
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(describeError(new ApiError(500)));
+        expect(screen.queryByText(labels.finance.noOperationAllowed)).not.toBeInTheDocument();
+        expect(screen.queryByText(labels.finance.balance)).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', {name: labels.buttons.close}));
+        expect(onClose).toHaveBeenCalled();
     });
 
     // CTA button label and variant
@@ -508,7 +512,7 @@ describe('FinanceTransactionDialog', () => {
         it('3.1c: note field is reset to defaultNote when dialog is reopened', async () => {
             setupFetch();
             const onClose = vi.fn();
-            const {rerender} = renderDialog({defaultNote: 'Jarní závod 2025', onClose, isOpen: true});
+            const {rerender} = renderDialog({defaultNote: 'Jarní závod 2025', onClose});
 
             await waitFor(() => {
                 expect(screen.queryByTestId('finance-dialog-skeleton')).not.toBeInTheDocument();
@@ -522,13 +526,11 @@ describe('FinanceTransactionDialog', () => {
 
             // Close and reopen the dialog — state resets to defaultNote because component is remounted
             rerender(
-                <QueryClientProvider client={queryClient}>
-                    <FinanceTransactionDialog accountLink={ACCOUNT_LINK} isOpen={false} onClose={onClose} defaultNote="Jarní závod 2025"/>
-                </QueryClientProvider>
+                <QueryClientProvider client={queryClient}>{null}</QueryClientProvider>
             );
             rerender(
                 <QueryClientProvider client={queryClient}>
-                    <FinanceTransactionDialog accountLink={ACCOUNT_LINK} isOpen={true} onClose={onClose} defaultNote="Jarní závod 2025"/>
+                    <FinanceTransactionDialog accountLink={ACCOUNT_LINK} onClose={onClose} defaultNote="Jarní závod 2025"/>
                 </QueryClientProvider>
             );
 

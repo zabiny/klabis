@@ -13,6 +13,7 @@ import {
 } from '../__mocks__/halData';
 import type {HalCollectionResponse, HalResponse} from '../api';
 import {vi} from 'vitest';
+import {labels} from '../localization';
 import * as HalRouteContextModule from '../contexts/halRouteContext';
 
 // Mock child components
@@ -236,7 +237,28 @@ describe('GenericHalPage Component', () => {
 
             expect(screen.queryByText('description')).not.toBeInTheDocument();
             expect(screen.queryByText('null')).not.toBeInTheDocument();
-            expect(screen.getByText('name')).toBeInTheDocument();
+            expect(screen.getByText(labels.fields.name)).toBeInTheDocument();
+        });
+
+        it.each([
+            ['item', {firstName: 'Jan', somethingElse: 'x'}],
+            ['collection', {_embedded: {items: [{firstName: 'Jan', somethingElse: 'x'}]}}],
+        ])('localizes known attribute names of an %s and keeps the unknown ones', (_, resourceData) => {
+            useHalRoute.mockReturnValue({
+                resourceData,
+                isLoading: false,
+                error: null,
+                pathname: '/api/items',
+                refetch: vi.fn(),
+                queryState: 'success',
+                navigateToResource: vi.fn(),
+                getResourceLink: vi.fn(),
+            });
+
+            renderWithRouter(<GenericHalPage/>);
+
+            expect(screen.getByText(labels.fields.firstName)).toBeInTheDocument();
+            expect(screen.getByText('somethingElse')).toBeInTheDocument();
         });
 
         it('should render HAL sections for single item', () => {
@@ -311,6 +333,22 @@ describe('GenericHalPage Component', () => {
             // Verify table structure
             const tables = screen.getAllByRole('table');
             expect(tables.length).toBeGreaterThan(0);
+        });
+
+        it('should name the JSON view action in Czech', () => {
+            useHalRoute.mockReturnValue({
+                resourceData: mockHalCollectionResponse(1),
+                isLoading: false,
+                error: null,
+                pathname: '/api/items',
+                refetch: vi.fn(),
+                queryState: 'success',
+                navigateToResource: vi.fn(),
+                getResourceLink: vi.fn(),
+            });
+
+            renderWithRouter(<GenericHalPage/>);
+            expect(screen.getByRole('button', {name: 'Zobrazit celý JSON'})).toBeInTheDocument();
         });
 
         it('should display pagination info for collections', () => {

@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import {labels} from '../../localization'
 
 interface SpinnerProps {
     size?: 'sm' | 'md' | 'lg'
@@ -30,9 +31,9 @@ export const Spinner = ({
         <div
             className={classes}
             role="status"
-            aria-label="Loading"
+            aria-label={labels.ui.loadingIndicator}
         >
-            <span className="sr-only">Loading...</span>
+            <span className="sr-only">{labels.ui.loadingIndicator}</span>
         </div>
     )
 }

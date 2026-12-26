@@ -80,7 +80,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const closeButton = screen.getByLabelText('Close modal');
+            const closeButton = screen.getByRole('button', {name: 'Zavřít dialog'});
             expect(closeButton).toBeInTheDocument();
         });
 
@@ -91,7 +91,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const closeButton = screen.queryByLabelText('Close modal');
+            const closeButton = screen.queryByRole('button', {name: 'Zavřít dialog'});
             expect(closeButton).not.toBeInTheDocument();
         });
 
@@ -103,7 +103,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const closeButton = screen.getByLabelText('Close modal');
+            const closeButton = screen.getByRole('button', {name: 'Zavřít dialog'});
             await user.click(closeButton);
             expect(mockOnClose).toHaveBeenCalledTimes(1);
         });

@@ -7,9 +7,10 @@ import {useHalFormOptions} from '../../../../hooks/useHalFormOptions.ts'
 import type {HalFormsInputProps} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
 import {formErrorText} from '../formErrorText.ts'
-import {ReadOnlyDisplay} from '../HalFormsForm.tsx'
+import {ReadOnlyDisplay} from '../ReadOnlyDisplay.tsx';
 import {normalizeArrayValue} from './normalizeArrayValue.ts'
 import {needsNormalization, toSubmitValue} from './multiValueSubmit.ts'
+import {labels} from '../../../../localization';
 
 /**
  * Generic multi-value HAL-FORMS widget (design.md D7): a searchable dropdown with the
@@ -105,7 +106,7 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
     if (prop.readOnly) {
         const display = selectedOptions.length > 0
             ? selectedOptions.map(o => o.label).join(', ')
-            : (isLoading ? 'Načítání...' : '—');
+            : (isLoading ? labels.ui.loading : '—');
         return <ReadOnlyDisplay label={fieldLabel(prop)} value={display} renderMode={renderMode} />;
     }
 
@@ -120,13 +121,13 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                         {selectedOptions.map((option) => (
                             <span
                                 key={String(option.value)}
-                                className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 py-1 text-sm"
+                                className="inline-flex items-center gap-1 rounded-full bg-primary-subtle text-primary px-2.5 py-1 text-sm"
                             >
                                 {option.label}
                                 <button
                                     type="button"
                                     onClick={() => handleRemove(String(option.value))}
-                                    aria-label={`Odebrat ${option.label}`}
+                                    aria-label={`${labels.buttons.removeItem} ${option.label}`}
                                     className="hover:text-error"
                                 >
                                     <X className="w-3.5 h-3.5" />
@@ -146,7 +147,7 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                         aria-label={fieldLabel(prop)}
                         value={query}
                         disabled={isLoading}
-                        placeholder={isLoading ? 'Načítání...' : 'Vyhledat a přidat...'}
+                        placeholder={isLoading ? labels.ui.loading : labels.ui.searchAndAdd}
                         onChange={(e) => {
                             setQuery(e.target.value);
                             setIsOpen(true);
@@ -178,7 +179,7 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                                         e.preventDefault();
                                         handleSelect(option.value);
                                     }}
-                                    className={`px-3 py-1.5 text-sm text-text-primary cursor-pointer hover:bg-primary/10 ${index === activeIndex ? 'bg-primary/10' : ''}`}
+                                    className={`px-3 py-1.5 text-sm text-text-primary cursor-pointer hover:bg-primary-subtle ${index === activeIndex ? 'bg-primary-subtle' : ''}`}
                                 >
                                     {option.label}
                                 </li>

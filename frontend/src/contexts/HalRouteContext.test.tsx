@@ -1,5 +1,6 @@
 import {render, renderHook, screen, waitFor} from '@testing-library/react';
 import {HalRouteProvider, HalSubresourceProvider} from './HalRouteContext';
+import * as authorizedFetchModule from '../api/authorizedFetch';
 import {useHalRoute} from './halRouteContext';
 import {AuthContext} from './authContext';
 import {mockHalResponse} from '../__mocks__/halData';
@@ -145,6 +146,31 @@ describe('useHalRoute Hook', () => {
             await waitFor(() => {
                 expect(result.current.isLoading).toBe(false);
             });
+        });
+    });
+
+    describe('Url with a hash', () => {
+        it.each([
+            ['a route link', '/api/items?page=1#top', '/'],
+            ['an absolute route link', 'https://localhost:8443/api/items?page=1#top', '/'],
+            ['the current location', undefined, '/api/items?page=1#top'],
+        ])('requests %s with a single hash', async (_, href, location) => {
+            const requestSpy = vi.spyOn(authorizedFetchModule, 'authorizedFetch');
+            mockFetchResponse(mockHalResponse({name: 'First'}));
+
+            renderHook(() => useHalRoute(), {
+                wrapper: ({children}: { children: React.ReactNode }) => (
+                    <QueryClientProvider client={queryClient}>
+                        <MemoryRouter initialEntries={[location]}>
+                            <HalRouteProvider routeLink={href ? {href} : undefined}>{children}</HalRouteProvider>
+                        </MemoryRouter>
+                    </QueryClientProvider>
+                ),
+            });
+
+            await waitFor(() => expect(requestSpy).toHaveBeenCalled());
+            expect(requestSpy.mock.calls[0][0]).toBe('/api/items?page=1#top');
+            requestSpy.mockRestore();
         });
     });
 
@@ -703,7 +729,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource nonexistent wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
 
@@ -769,7 +795,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource missing wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
 
@@ -790,7 +816,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource owner wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
 
@@ -815,7 +841,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource owner wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
 
@@ -842,7 +868,7 @@ describe('HalSubresourceProvider', () => {
             );
 
             await waitFor(() => {
-                expect(screen.getByText(/Subresource[\s\S]*wasn't found/)).toBeInTheDocument();
+                expect(screen.getByText('Požadovaná položka nebyla nalezena.')).toBeInTheDocument();
             });
         });
     });

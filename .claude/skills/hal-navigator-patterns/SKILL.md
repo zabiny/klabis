@@ -117,9 +117,7 @@ const actionDialog = useTemplateDialog({size: 'md'});
 const renderActionsCell = ({item}: TableCellRenderProps<Row>) => {
     const editAction = halResource(item).template('updateDiscipline');
     return editAction && (
-        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); actionDialog.open(editAction); }}>
-            <Pencil className="w-4 h-4"/>
-        </Button>
+        <RowActionButton icon={Pencil} label={editAction.label} onClick={() => actionDialog.open(editAction)}/>
     );
 };
 
@@ -127,8 +125,12 @@ const renderActionsCell = ({item}: TableCellRenderProps<Row>) => {
 {actionDialog.dialog}
 ```
 
+`RowActionButton` (`components/UI`) is the icon button of a row action; it stops click propagation itself.
 Do not hand-roll `Modal` + `HalFormDisplay` for modals; `HalFormDisplay` is rendered directly only for
-inline editing.
+inline editing and inside dialogs with their own content (registration dialog).
+
+A custom dialog has no `isOpen` prop: render it only while open (`{target && <Dialog key={target.href} …/>}`),
+initialise its state in `useState`, and start requests in the click handler, not in an effect.
 
 ## Linked resources and navigation
 
@@ -136,6 +138,8 @@ inline editing.
   children a nested HAL route context (`useHalPageData()` there returns the linked resource).
 - Row click / link navigation: `navigateToResource(resourceOrLink)`; for a raw href use
   `navigate(toRoutePath(toHref(link)))`.
+- Pages below an event (`/events/:id/…`) have no API resource of their own route: use
+  `useEventSubresource(eventId, linkName)` with `EventSubresourceGate`.
 - Never build API URLs by hand — follow `_links`. Fetch callers pass raw HAL hrefs to
   `useAuthorizedQuery` / `authorizedFetch`, which normalise them.
 

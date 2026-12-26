@@ -85,11 +85,14 @@ export const UpcomingDeadlinesWidget = ({upcomingDeadlinesHref}: UpcomingDeadlin
                 </Card>
             </div>
 
-            <EventRegistrationDialog
-                registration={registrationTarget}
-                onClose={() => setRegistrationTarget(null)}
-                onChanged={refetch}
-            />
+            {registrationTarget && (
+                <EventRegistrationDialog
+                    key={registrationTarget.href}
+                    registration={registrationTarget}
+                    onClose={() => setRegistrationTarget(null)}
+                    onChanged={refetch}
+                />
+            )}
         </>
     );
 };

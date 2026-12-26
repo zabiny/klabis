@@ -50,46 +50,6 @@ className = {containerStyles.pageContainer} >
 </div>
 ```
 
-### Button Styles (`buttonStyles`)
-
-```typescript
-import {buttonStyles} from '../../theme/designTokens'
-
-// Primary action button (blue)
-<button className = {buttonStyles.primaryButton} > Click < /button>
-
-    // Primary button with transition
-    < button
-className = {buttonStyles.primaryButtonWithTransition} > Click < /button>
-
-    // Secondary button (gray)
-    < button
-className = {buttonStyles.secondaryButton} > Cancel < /button>
-
-    // Close button (text style)
-    < button
-className = {buttonStyles.closeButton} >✕</button>
-```
-
-### Text Styles (`textStyles`)
-
-```typescript
-import {textStyles} from '../../theme/designTokens'
-
-// Section heading with margin
-<h3 className = {textStyles.sectionHeading} > Available
-Actions < /h3>
-
-// Form display title
-< h4
-className = {textStyles.formTitle} > Form
-Title < /h4>
-
-// Secondary text color
-< p
-className = {textStyles.secondaryText} > Subtitle < /p>
-```
-
 ### Layout Styles (`layoutStyles`)
 
 ```typescript
@@ -119,28 +79,6 @@ className = {layoutStyles.verticalStack} >
 </div>
 ```
 
-### Spinner Styles (`spinnerStyles`)
-
-```typescript
-import {spinnerStyles} from '../../theme/designTokens'
-
-// Loading spinner
-<div className = {spinnerStyles.spinner} > </div>
-
-    // Loading state text
-    < span
-className = {spinnerStyles.loadingText} > Loading
-...
-</span>
-
-// Loading state message color
-< div
-className = {spinnerStyles.loadingMessage} > Loading
-data
-...
-</div>
-```
-
 ### Link Section Styles (`linkSectionStyles`)
 
 Used by `HalLinksSection` component:
@@ -162,9 +100,8 @@ className = {linkSectionStyles.buttonContainer} >
 ...
 </div>
 
-// Individual link button
-< button
-className = {linkSectionStyles.linkButton} > Next < /button>
+// Individual link buttons have no token, they are the shared Button component
+<Button variant="primary" size="sm">Next</Button>
 ```
 
 ### Forms Section Styles (`formsSectionStyles`)
@@ -185,23 +122,6 @@ Forms < /h3>
 // Button container
 < div
 className = {formsSectionStyles.buttonContainer} >
-...
-</div>
-```
-
-### Modal Styles (`modalStyles`)
-
-Used by `ModalOverlay` component:
-
-```typescript
-// Modal backdrop overlay
-<div className = {modalStyles.backdrop} >
-...
-</div>
-
-// Modal content container
-< div
-className = {modalStyles.content} >
 ...
 </div>
 ```
@@ -251,10 +171,10 @@ Example modification:
 
 ```typescript
 // Before
-primaryButton: 'px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm'
+heading: 'font-semibold mb-2'
 
 // After
-primaryButton: 'px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm shadow-md'
+heading: 'font-semibold text-lg mb-2'
 ```
 
 ## Best Practices
@@ -263,7 +183,7 @@ primaryButton: 'px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 te
 2. **Group related styles**: Keep similar styles in the same object
 3. **Document tokens**: Add comments explaining when to use each token
 4. **Keep tokens simple**: Don't create a token for everything, only reused patterns
-5. **Naming**: Use clear, descriptive names (e.g., `primaryButton`, not `btn1`)
+5. **Naming**: Use clear, descriptive names (e.g., `validationMessage`, not `msg1`)
 
 ## Migration Guide
 
@@ -301,7 +221,7 @@ export function HalLinksSection() {
     Links < /h3>
     < div
     className = {linkSectionStyles.buttonContainer} >
-    <button className = {linkSectionStyles.linkButton} > Link < /button>
+    <Button variant="primary" size="sm">Link</Button>
         < /div>
         < /div>
 )
@@ -311,7 +231,7 @@ export function HalLinksSection() {
 ### ErrorDisplay
 
 ```typescript
-import {buttonStyles, layoutStyles, errorStyles} from '../../theme/designTokens'
+import {layoutStyles, errorStyles} from '../../theme/designTokens'
 
 export function ErrorDisplay({error, onRetry, onCancel}) {
     return (
@@ -324,11 +244,6 @@ export function ErrorDisplay({error, onRetry, onCancel}) {
                 < /ul>
         )
     }
-    <div className = {layoutStyles.formControls} >
-    <button className = {buttonStyles.primaryButtonWithTransition} > Retry < /button>
-        < button
-    className = {buttonStyles.secondaryButton} > Cancel < /button>
-        < /div>
         < /div>
 )
 }

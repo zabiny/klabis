@@ -7,6 +7,7 @@ import {HalFormsSection} from '../components/HalNavigator2/HalFormsSection.tsx';
 import {useHalPageData} from '../hooks/useHalPageData';
 import {useIsAdmin} from '../hooks/useIsAdmin';
 import {TABLE_HEADERS, UI_MESSAGES} from '../constants/messages';
+import {getFieldLabel} from '../localization';
 import {HalPageGate} from './HalPageGate.tsx';
 
 /**
@@ -119,7 +120,7 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
                         <tr>
                             {attributes.map(attr => (
                                 <th key={attr} className="px-4 py-2 text-left font-semibold">
-                                    {attr}
+                                    {getFieldLabel(attr)}
                                 </th>
                             ))}
                             <th className="px-4 py-2 text-left font-semibold w-fit">{TABLE_HEADERS.ACTIONS}</th>
@@ -139,8 +140,8 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
                                     <button
                                         onClick={() => setSelectedItemForJsonView(item as Record<string, unknown>)}
                                         className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors mr-3"
-                                        title="View full JSON"
-                                        aria-label="View full JSON"
+                                        title={UI_MESSAGES.VIEW_FULL_JSON}
+                                        aria-label={UI_MESSAGES.VIEW_FULL_JSON}
                                     >
                                         <svg
                                             className="w-4 h-4 inline"
@@ -246,7 +247,7 @@ const GenericItemDisplay = ({data}: GenericItemDisplayProps): ReactElement => {
                         .filter(([key, value]) => !key.startsWith('_') && value !== null && value !== undefined)
                         .map(([key, value]: [string, unknown]) => (
                             <tr key={key} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                <td className="px-4 py-2 font-mono text-sm text-gray-600 dark:text-gray-400">{key}</td>
+                                <td className="px-4 py-2 font-mono text-sm text-gray-600 dark:text-gray-400">{getFieldLabel(key)}</td>
                                 <td className="px-4 py-2">
                                     {typeof value === 'object' ? (
                                         <code className="text-xs text-gray-600 dark:text-gray-400">

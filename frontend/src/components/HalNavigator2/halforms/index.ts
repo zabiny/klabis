@@ -1,4 +1,6 @@
-export {HalFormsForm, HalFormsFormField, HalFormsFormInput, HalFormsFormContext, ReadOnlyDisplay, type RenderFormCallback, type FormRenderHelpers, type HalFormsFormProps} from './HalFormsForm.tsx';
+export {HalFormsForm, HalFormsFormField, HalFormsFormContext, type RenderFormCallback, type FormRenderHelpers, type HalFormsFormProps} from './HalFormsForm.tsx';
+export {ReadOnlyDisplay} from './ReadOnlyDisplay.tsx';
+export {serverFieldErrors} from './serverFieldErrors.ts';
 
 export {type HalFormsInputProps, type HalFormFieldFactory} from './types.ts';
 export {halFormsFieldsFactory, expandHalFormsFieldFactory, type CustomFieldFactory} from "./HalFormsFieldFactory.tsx";

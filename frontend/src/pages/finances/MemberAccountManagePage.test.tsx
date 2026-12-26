@@ -23,14 +23,11 @@ vi.mock('../api/klabisUserManager', () => ({
 vi.mock('../../components/finance/FinanceTransactionDialog.tsx', () => ({
     FinanceTransactionDialog: ({
         accountLink,
-        isOpen,
         onClose,
     }: {
         accountLink: Link;
-        isOpen: boolean;
         onClose: () => void;
     }) => {
-        if (!isOpen) return null;
         return (
             <div data-testid="finance-transaction-dialog">
                 <span data-testid="dialog-account-href">{accountLink.href}</span>

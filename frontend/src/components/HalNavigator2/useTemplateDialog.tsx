@@ -24,7 +24,7 @@ export interface TemplateDialogOptions {
 
 export type TemplateDialogOverrides = Pick<
     TemplateDialogOptions,
-    'title' | 'note' | 'onSubmitSuccess' | 'successMessage' | 'navigateOnSuccess' | 'initialData'
+    'title' | 'note' | 'onSubmitSuccess' | 'successMessage' | 'navigateOnSuccess' | 'initialData' | 'fieldsFactory'
 > & {
     /** Renders a variant of the action's template (e.g. a client-injected property) without touching the resource. */
     template?: HalFormsTemplate;
@@ -71,7 +71,7 @@ export function useTemplateDialog(options: TemplateDialogOptions = {}): Template
                     template={template}
                     templateName={action.name}
                     href={action.href}
-                    resourceData={(effective.initialData ?? action.resource) as Record<string, unknown>}
+                    resourceData={effective.initialData ?? action.resource}
                     resourceUrl={selfHref(action.resource)}
                     onClose={close}
                     onSubmitSuccess={(data) => {

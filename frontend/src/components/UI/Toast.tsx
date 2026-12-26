@@ -1,4 +1,5 @@
 import {useEffect} from 'react'
+import {labels} from '../../localization'
 
 export interface ToastMessage {
     id: string
@@ -104,7 +105,7 @@ export const Toast = ({toast, onClose}: ToastProps) => {
             <button
                 onClick={() => onClose(toast.id)}
                 className={`flex-shrink-0 ${textClass} hover:opacity-75 transition-opacity`}
-                aria-label="Close"
+                aria-label={labels.ui.closeNotification}
             >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                     <path
@@ -117,42 +118,3 @@ export const Toast = ({toast, onClose}: ToastProps) => {
         </div>
     )
 }
-
-/**
- * ToastContainer - Container for displaying multiple toasts
- * Usually rendered at the top-right or bottom-right of the page
- */
-interface ToastContainerProps {
-    toasts: ToastMessage[]
-    onClose: (id: string) => void
-    position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
-}
-
-export const ToastContainer = ({
-                                   toasts,
-                                   onClose,
-                                   position = 'top-right'
-                               }: ToastContainerProps) => {
-    const positionClass = {
-        'top-right': 'top-4 right-4',
-        'top-left': 'top-4 left-4',
-        'bottom-right': 'bottom-4 right-4',
-        'bottom-left': 'bottom-4 left-4'
-    }[position]
-
-    return (
-        <div
-            className={`fixed ${positionClass} z-50 flex flex-col gap-2 max-w-sm pointer-events-none`}
-            role="region"
-            aria-label="Notifications"
-        >
-            {toasts.map((toast) => (
-                <div key={toast.id} className="pointer-events-auto">
-                    <Toast toast={toast} onClose={onClose}/>
-                </div>
-            ))}
-        </div>
-    )
-}
-
-ToastContainer.displayName = 'ToastContainer'

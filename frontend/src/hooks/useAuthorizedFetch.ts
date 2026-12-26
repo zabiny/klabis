@@ -128,6 +128,11 @@ export interface UseAuthorizedMutationOptions {
      * HTTP method for the mutation (POST, PUT, DELETE, etc.)
      */
     method: string;
+    /**
+     * Called once for each successful request, also when the calling component has unmounted by then
+     * (per-call mutate callbacks are skipped in that case). Runs before those callbacks.
+     */
+    onResponse?: (result: MutationResult) => void;
 }
 
 /**
@@ -202,7 +207,14 @@ export function useAuthorizedMutation(
 
             void invalidateAuthorizedQueries(queryClient).catch(() => undefined);
 
-            return {data: parsedData, location};
+            const result = {data: parsedData, location};
+            // The request is already saved; a failing callback must not report it as failed.
+            try {
+                options.onResponse?.(result);
+            } catch (error) {
+                console.error('onResponse callback failed after a successful request:', error);
+            }
+            return result;
         },
     });
 }

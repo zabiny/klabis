@@ -4,12 +4,13 @@ import {FinanceTransactionDialog} from "../../components/finance/FinanceTransact
 import {TableCell} from "../../components/KlabisTable";
 import {HalEmbeddedTable} from "../../components/HalNavigator2/HalEmbeddedTable.tsx";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
-import {PermissionsDialog} from "../../components/members/PermissionsDialog.tsx";
+import {MemberPermissionsDialog} from "../../components/members/MemberPermissionsDialog.tsx";
 import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialog.tsx";
-import {halResource, type HalLinkAction} from "../../api/halResource";
-import {Badge, Button} from "../../components/UI";
+import {halResource} from "../../api/halResource";
+import {Badge, Button, RowActionButton} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
-import {SyncMembersFromOrisModal} from "../../components/members/SyncMembersFromOrisModal.tsx";
+import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
+import {useAuthorizedMutation} from "../../hooks/useAuthorizedFetch.ts";
 import {DisplayContactText} from "./DisplayContactText.tsx";
 import {Banknote, Pencil, RefreshCw, Shield, UserCheck, UserX} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
@@ -26,7 +27,6 @@ import {useUrlFilters} from "../../hooks/useUrlFilters.ts";
 import {toQuery} from "./membersQuery.ts";
 import {useTakeOverRegistration} from "./useTakeOverRegistration.ts";
 import {renderRegistrationForm} from "./RegistrationForm.tsx";
-import {usePermissionsEditor} from "../../hooks/usePermissionsEditor.ts";
 import {HalPageGate} from "../HalPageGate.tsx";
 
 type MemberSummaryData = ListMembersItemResource;
@@ -40,11 +40,19 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const {navigateToResource, refetch} = useHalPageData();
     const [permissionsDialog, setPermissionsDialog] = useState<MemberPermissionsDialogState | null>(null);
     const [transactionDialogAccount, setTransactionDialogAccount] = useState<Link | null>(null);
-    const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+    const [isSyncDialogOpen, setIsSyncDialogOpen] = useState(false);
+    const orisSync = useAuthorizedMutation({method: 'POST'});
 
     const importFromOrisTemplate = resourceData._templates?.importFromOris;
     const importFromOrisTarget = importFromOrisTemplate?.target;
     const hasImportFromOris = !!importFromOrisTemplate;
+
+    const startOrisSync = () => {
+        setIsSyncDialogOpen(true);
+        if (importFromOrisTarget) {
+            orisSync.mutate({url: importFromOrisTarget}, {onSuccess: () => refetch()});
+        }
+    };
 
     const suspension = useMembershipSuspension();
 
@@ -63,10 +71,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const filterValue = values as MembersFilterValue;
     const extraParams = useMemo(() => toQuery(filterValue), [filterValue]);
 
-    const openPermissionsDialog = (member: MemberSummaryData, permissionsAction: HalLinkAction) => {
-        setPermissionsDialog({member, permissionsUrl: permissionsAction.href});
-    };
-
     useTakeOverRegistration(resourceData);
 
     const renderActionsCell = ({item: member}: TableCellRenderProps<MemberSummaryData>) => {
@@ -80,74 +84,44 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 {accountAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.finance.openTransactionDialogAriaLabel}
+                    <RowActionButton
+                        icon={Banknote}
+                        label={labels.finance.openTransactionDialogAriaLabel}
                         className="text-primary"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setTransactionDialogAccount(accountAction.link);
-                        }}
-                    >
-                        <Banknote className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => setTransactionDialogAccount(accountAction.link)}
+                    />
                 )}
                 {editAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.buttons.edit}
+                    <RowActionButton
+                        icon={Pencil}
+                        label={labels.buttons.edit}
                         className="text-primary"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            navigateToResource(member, {state: {editing: true}});
-                        }}
-                    >
-                        <Pencil className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => navigateToResource(member, {state: {editing: true}})}
+                    />
                 )}
                 {permissionsAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.permissions['MEMBERS:PERMISSIONS'].label}
+                    <RowActionButton
+                        icon={Shield}
+                        label={labels.permissions['MEMBERS:PERMISSIONS'].label}
                         className="text-gray-500"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            openPermissionsDialog(member, permissionsAction);
-                        }}
-                    >
-                        <Shield className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => setPermissionsDialog({member, permissionsUrl: permissionsAction.href})}
+                    />
                 )}
                 {suspendAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.suspendMember}
+                    <RowActionButton
+                        icon={UserX}
+                        label={labels.templates.suspendMember}
                         className="text-red-600"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            suspension.open(suspendAction, member);
-                        }}
-                    >
-                        <UserX className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => suspension.open(suspendAction, member)}
+                    />
                 )}
                 {resumeAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.resumeMember}
+                    <RowActionButton
+                        icon={UserCheck}
+                        label={labels.templates.resumeMember}
                         className="text-green-600"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(resumeAction);
-                        }}
-                    >
-                        <UserCheck className="w-4 h-4"/>
-                    </Button>
+                        onClick={() => actionDialog.open(resumeAction)}
+                    />
                 )}
                 <SyncStatusIndicator syncLink={member._links?.sync} mode="icon"/>
             </div>
@@ -170,19 +144,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         return <Badge variant="orange" size="sm">{labels.membersFilter.incompleteBadge}</Badge>;
     };
 
-    const memberName = permissionsDialog
-        ? formatPersonName(permissionsDialog.member)
-        : '';
-
-    const memberRegistrationNumber = permissionsDialog
-        ? permissionsDialog.member.registrationNumber ?? undefined
-        : undefined;
-
-    const permissionsEditor = usePermissionsEditor(
-        permissionsDialog?.permissionsUrl,
-        {enabled: !!permissionsDialog, onSaved: () => setPermissionsDialog(null)},
-    );
-
     return (
         <div className="flex flex-col gap-8">
             <h1 className="text-3xl font-bold text-text-primary">{labels.sections.members}</h1>
@@ -196,7 +157,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                                 variant="ghost"
                                 startIcon={<RefreshCw className="w-4 h-4"/>}
                                 data-testid="form-template-button-importFromOris"
-                                onClick={() => setIsSyncModalOpen(true)}
+                                onClick={startOrisSync}
                             >
                                 {labels.templates.importFromOris}
                             </Button>
@@ -228,27 +189,34 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                 </HalEmbeddedTable>
             </div>
 
-            <PermissionsDialog
-                isOpen={!!permissionsDialog}
-                onClose={() => setPermissionsDialog(null)}
-                memberName={memberName}
-                memberRegistrationNumber={memberRegistrationNumber}
-                {...permissionsEditor}
-            />
+            {permissionsDialog && (
+                <MemberPermissionsDialog
+                    key={permissionsDialog.permissionsUrl}
+                    permissionsUrl={permissionsDialog.permissionsUrl}
+                    onClose={() => setPermissionsDialog(null)}
+                    memberName={formatPersonName(permissionsDialog.member)}
+                    memberRegistrationNumber={permissionsDialog.member.registrationNumber ?? undefined}
+                />
+            )}
 
             {actionDialog.dialog}
             {suspension.dialog}
-            <FinanceTransactionDialog
-                accountLink={transactionDialogAccount ?? {href: ''}}
-                isOpen={transactionDialogAccount !== null}
-                onClose={() => setTransactionDialogAccount(null)}
-            />
-            <SyncMembersFromOrisModal
-                isOpen={isSyncModalOpen}
-                onClose={() => setIsSyncModalOpen(false)}
-                targetUrl={importFromOrisTarget}
-                onSyncComplete={() => refetch()}
-            />
+            {transactionDialogAccount && (
+                <FinanceTransactionDialog
+                    key={transactionDialogAccount.href}
+                    accountLink={transactionDialogAccount}
+                    onClose={() => setTransactionDialogAccount(null)}
+                />
+            )}
+            {isSyncDialogOpen && (
+                <OrisSyncDialog
+                    title={labels.dialogTitles.importFromOris}
+                    sync={orisSync}
+                    onClose={() => setIsSyncDialogOpen(false)}
+                >
+                    {() => <p className="text-text-primary">{labels.bulkSync.membersCompleted}</p>}
+                </OrisSyncDialog>
+            )}
         </div>
     );
 };

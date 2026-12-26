@@ -9,6 +9,7 @@ export interface UsePermissionsEditorResult {
     permissions: string[] | undefined;
     assignableAuthorities: string[];
     isLoading: boolean;
+    loadError: Error | null | undefined;
     onSave: (authorities: string[]) => void;
     isSaving: boolean;
     error: Error | null | undefined;
@@ -21,7 +22,7 @@ function extractAssignableAuthorities(resource: GetUserPermissionsResource | und
 }
 
 export interface UsePermissionsEditorOptions {
-    enabled?: boolean;
+    /** Skipped when the editor was closed before the save finished. */
     onSaved?: () => void;
 }
 
@@ -39,39 +40,33 @@ export function resolvePermissionErrorMessage(error: Error): string {
 }
 
 export function usePermissionsEditor(
-    permissionsUrl: string | undefined,
+    permissionsUrl: string,
     options?: UsePermissionsEditorOptions,
 ): UsePermissionsEditorResult {
     const {addToast} = useToast();
 
-    const {data, isLoading} = useAuthorizedQuery<GetUserPermissionsResource>(permissionsUrl, {
-        enabled: options?.enabled ?? true,
+    const {data, isLoading, error: loadError} = useAuthorizedQuery<GetUserPermissionsResource>(permissionsUrl, {
         staleTime: 60_000,
     });
 
-    const putUrl = (data?._links?.self && toHref(data._links.self)) ?? permissionsUrl ?? '';
+    const putUrl = (data?._links?.self && toHref(data._links.self)) ?? permissionsUrl;
 
     const {mutate, isPending, error: mutationError} = useAuthorizedMutation({
         method: 'PUT',
+        onResponse: () => addToast(labels.ui.permissionsSaved, 'success'),
     });
 
     const onSave = (authorities: string[]) => {
-        if (isPending) return;
-        mutate(
-            {url: putUrl, data: {authorities}},
-            {
-                onSuccess: () => {
-                    addToast(labels.ui.permissionsSaved, 'success');
-                    options?.onSaved?.();
-                },
-            },
-        );
+        // Saving before the permissions are loaded would replace them with a selection made from nothing.
+        if (!data || isPending) return;
+        mutate({url: putUrl, data: {authorities}}, {onSuccess: () => options?.onSaved?.()});
     };
 
     return {
-        permissions: data?.authorities,
+        permissions: data && (data.authorities ?? []),
         assignableAuthorities: extractAssignableAuthorities(data),
         isLoading,
+        loadError,
         onSave,
         isSaving: isPending,
         error: mutationError,

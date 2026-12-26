@@ -159,8 +159,8 @@ public void on(MemberCreatedEvent event) { … }</code></pre>
 
     <dt>TanStack Query (React Query)</dt>
     <dd>Server-state management — cache, deduplication, refetching. Konvence:
-        <code>refetchOnWindowFocus: false</code>, <code>retry: 1</code>, query keys jako
-        <code>['members']</code>, <code>['members', id]</code>.
+        <code>refetchOnWindowFocus: false</code>, <code>retry: 1</code>, query key autorizovaných
+        dotazů je <code>['authorized', href]</code>.
         <a class="ext" href="https://tanstack.com/query/latest" target="_blank" rel="noopener">docs</a></dd>
 
     <dt>React Router DOM</dt>
@@ -183,10 +183,10 @@ public void on(MemberCreatedEvent event) { … }</code></pre>
         <code>src/api/klabisUserManager.ts</code>.
         <a class="ext" href="https://github.com/authts/oidc-client-ts" target="_blank" rel="noopener">docs</a></dd>
 
-    <dt>openapi-fetch + openapi-react-query</dt>
-    <dd>Typesafe HTTP klient nad TanStack Query, generovaný z OpenAPI specifikace
-        (<code>npm run openapi</code> generuje <code>src/api/klabisApi.d.ts</code>).
-        <a class="ext" href="https://openapi-ts.dev/openapi-fetch/" target="_blank" rel="noopener">openapi-fetch</a></dd>
+    <dt>openapi-typescript</dt>
+    <dd>Generuje z OpenAPI specifikace jen TypeScript typy (<code>npm run openapi</code> →
+        <code>src/api/klabisApi.d.ts</code>); HTTP volání jdou přes <code>authorizedFetch</code>.
+        <a class="ext" href="https://openapi-ts.dev/" target="_blank" rel="noopener">docs</a></dd>
 
     <dt>Vitest + Testing Library</dt>
     <dd>Frontend testovací runner (jsdom environment). Testy v <code>src/**/*.{test,spec}.{ts,tsx}</code>.

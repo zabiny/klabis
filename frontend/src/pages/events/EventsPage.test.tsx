@@ -45,16 +45,6 @@ vi.mock('../../contexts/halFormContext.ts', () => ({
     }),
 }));
 
-vi.mock('../../components/events/BulkSyncOrisModal', () => ({
-    BulkSyncOrisModal: ({isOpen, onClose}: {isOpen: boolean; onClose: () => void}) =>
-        isOpen ? (
-            <div data-testid="bulk-sync-oris-modal">
-                <span>Synchronizuji...</span>
-                <button onClick={onClose}>Zavřít</button>
-            </div>
-        ) : null,
-}));
-
 vi.mock('../../hooks/useAuthorizedFetch', () => ({
     useAuthorizedQuery: vi.fn().mockReturnValue({data: undefined, error: null}),
     useAuthorizedMutation: vi.fn().mockReturnValue({
@@ -762,7 +752,7 @@ describe('EventsPage', () => {
             expect(screen.queryByRole('button', {name: labels.templates.syncAllUpcomingFromOris})).not.toBeInTheDocument();
         });
 
-        it('opens BulkSyncOrisModal when button is clicked', async () => {
+        it('opens the synchronisation dialog when button is clicked', async () => {
             const user = userEvent.setup();
             const resourceData: HalResponse = {
                 _links: {self: {href: '/api/events'}},
@@ -778,7 +768,7 @@ describe('EventsPage', () => {
 
             await user.click(screen.getByRole('button', {name: labels.templates.syncAllUpcomingFromOris}));
 
-            expect(screen.getByTestId('bulk-sync-oris-modal')).toBeInTheDocument();
+            expect(screen.getByRole('dialog', {name: labels.dialogTitles.syncAllUpcomingFromOris})).toBeInTheDocument();
         });
     });
 

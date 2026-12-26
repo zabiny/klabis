@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {HalFormsProperty, HalFormsTemplate} from '../../../api';
-import {HalFormsForm} from './HalFormsForm.tsx';
+import {HalFormsForm, HalFormsFormField} from './HalFormsForm.tsx';
 import {vi} from 'vitest';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {HalFormFieldFactory, HalFormsInputProps} from './types.ts';
@@ -336,6 +336,22 @@ describe('HalFormsForm — conditional boolean checkboxes (event-shared-transpor
         ]);
         renderForm(template);
         expect(screen.getByRole('checkbox')).not.toBeChecked();
+    });
+});
+
+describe('HalFormsForm custom layout with HalFormsFormField', () => {
+    it('shows a changed submitButtonLabel', () => {
+        const template = createTemplate([createProperty()]);
+        const ui = (label: string) => (
+            <HalFormsForm data={{}} template={template} onSubmit={vi.fn()} submitButtonLabel={label}>
+                <HalFormsFormField fieldName="submit"/>
+            </HalFormsForm>
+        );
+        const {rerender} = render(ui('Uložit'));
+
+        rerender(ui('Potvrdit'));
+
+        expect(screen.getByRole('button', {name: 'Potvrdit'})).toBeInTheDocument();
     });
 });
 

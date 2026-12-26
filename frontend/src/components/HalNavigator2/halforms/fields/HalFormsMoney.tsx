@@ -3,7 +3,7 @@ import {useField} from 'formik';
 import {MoneyInput} from '../../../money/MoneyInput.tsx';
 import {moneyInputError, type MoneyRules} from '../../../money/moneyInputError.ts';
 import {formatMoney} from '../../../../utils/money.ts';
-import {ReadOnlyDisplay} from '../HalFormsForm.tsx';
+import {ReadOnlyDisplay} from '../ReadOnlyDisplay.tsx';
 import {formErrorText} from '../formErrorText.ts';
 import type {HalFormsInputProps} from '../types.ts';
 import {fieldLabel} from './fieldLabel.ts';

@@ -2,6 +2,7 @@ import {type ReactElement, type ReactNode, useEffect} from 'react';
 import {useFormikContext} from 'formik';
 import {DetailRow} from '../../components/UI';
 import {isCzNationality} from './isCzNationality';
+import {labels} from '../../localization';
 
 interface BirthNumberConditionalFieldProps {
     renderInput: (name: string) => ReactNode;
@@ -23,7 +24,7 @@ export const BirthNumberConditionalField = ({renderInput, fallback}: BirthNumber
     if (!isCz) return null;
 
     return (
-        <DetailRow label="Rodné číslo">
+        <DetailRow label={labels.fields.birthNumber}>
             {renderInput('birthNumber') ?? fallback}
         </DetailRow>
     );

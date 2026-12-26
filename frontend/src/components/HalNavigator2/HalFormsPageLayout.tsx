@@ -49,7 +49,7 @@ export function HalFormsPageLayout({children}: HalFormsPageLayoutProps): ReactEl
         <HalFormDisplay
             template={template}
             templateName={currentFormRequest.templateName}
-            resourceData={(pageResource ?? {}) as Record<string, unknown>}
+            resourceData={pageResource ?? {}}
             onClose={closeForm}
             onSubmitSuccess={closeForm}
             fieldsFactory={currentFormRequest.fieldsFactory}

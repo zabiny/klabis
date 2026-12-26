@@ -7,7 +7,7 @@ import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
-import {Button} from '../../components/UI';
+import {RowActionButton} from '../../components/UI';
 import {labels} from '../../localization';
 
 type DisciplineListItem = components['schemas']['EntityModelDisciplineDto'];
@@ -33,43 +33,25 @@ export const DisciplinesPage = (): ReactElement => {
         return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 {editAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.updateDiscipline}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(editAction);
-                        }}
-                    >
-                        <Pencil className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={Pencil}
+                        label={labels.templates.updateDiscipline}
+                        onClick={() => actionDialog.open(editAction)}
+                    />
                 )}
                 {archiveAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.archiveDiscipline}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(archiveAction);
-                        }}
-                    >
-                        <Archive className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={Archive}
+                        label={labels.templates.archiveDiscipline}
+                        onClick={() => actionDialog.open(archiveAction)}
+                    />
                 )}
                 {restoreAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.restoreDiscipline}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(restoreAction);
-                        }}
-                    >
-                        <ArchiveRestore className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={ArchiveRestore}
+                        label={labels.templates.restoreDiscipline}
+                        onClick={() => actionDialog.open(restoreAction)}
+                    />
                 )}
             </div>
         );

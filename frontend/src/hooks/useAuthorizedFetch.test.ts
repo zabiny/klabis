@@ -437,6 +437,26 @@ describe('useAuthorizedMutation', () => {
         });
     });
 
+    describe('onResponse', () => {
+        it('keeps a saved request successful and logs the error when onResponse throws', async () => {
+            const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            const failure = new Error('toast failed');
+            const onSuccess = vi.fn();
+            fetchSpy.mockResolvedValueOnce(createMockResponse({id: 1}));
+            const {result} = renderHook(
+                () => useAuthorizedMutation({method: 'POST', onResponse: () => { throw failure; }}),
+                {wrapper: createWrapper()}
+            );
+
+            result.current.mutate({url: '/api/items', data: {}}, {onSuccess});
+
+            await waitFor(() => expect(result.current.isSuccess).toBe(true));
+            expect(onSuccess).toHaveBeenCalledTimes(1);
+            expect(consoleError).toHaveBeenCalledWith(expect.any(String), failure);
+            consoleError.mockRestore();
+        });
+    });
+
     describe('Error Handling', () => {
         it('should handle mutation errors', async () => {
             const errorMessage = 'HTTP 400: Bad Request';

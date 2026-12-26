@@ -4,6 +4,7 @@ import {BrowserRouter} from 'react-router-dom';
 import {HalLinksSection} from './HalLinksSection.tsx';
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {vi} from 'vitest';
+import {labels} from '../../localization';
 import type {Link} from '../../api/types';
 
 vi.mock('../../hooks/useHalPageData', () => ({
@@ -327,6 +328,21 @@ describe('HalLinksSection Component', () => {
             await user.click(button);
             // Verify the full href is passed
             expect(mockOnNavigate).toHaveBeenCalledWith('/api/items?page=1&sort=name&filter=active');
+        });
+    });
+
+    describe('Link labels', () => {
+        it('shows the localized label of a known relation and the raw name of an unknown one', () => {
+            renderWithRouter(
+                <HalLinksSection
+                    links={{trainingGroup: {href: '/api/a'}, members: {href: '/api/b'}, somethingElse: {href: '/api/c'}}}
+                    onNavigate={vi.fn()}
+                />
+            );
+
+            expect(screen.getByRole('button', {name: labels.links.trainingGroup})).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: labels.nav.members})).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'somethingElse'})).toBeInTheDocument();
         });
     });
 });

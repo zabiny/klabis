@@ -1,16 +1,15 @@
 import {type ReactElement, useState} from 'react';
 import {Link, useParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
-import {invalidateAuthorizedQueries, useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
+import {invalidateAuthorizedQueries, useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
 import {useHalCollection} from '../../hooks/useHalCollection.ts';
-import {Skeleton} from '../../components/UI';
-import {ErrorPage} from '../ErrorPage.tsx';
+import {useEventSubresource} from '../../hooks/useEventSubresource.ts';
+import {EventSubresourceGate} from './EventSubresourceGate.tsx';
 import {labels} from '../../localization';
 import {describeError} from '../../localization/describeError.ts';
 import {useToast} from '../../contexts/toastContext.ts';
 import {halResource} from '../../api/halResource.ts';
-import {toHref} from '../../api/hateoas.ts';
-import type {GetEventResource, GetRollCallItemResource} from '../../api';
+import type {GetRollCallItemResource} from '../../api';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
 
 const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement => {
@@ -61,58 +60,46 @@ const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement =>
 export const RollCallPage = (): ReactElement => {
     const {id: eventId} = useParams<{ id: string }>();
 
-    const {data: eventData, isLoading: eventLoading, error: eventError} =
-        useAuthorizedQuery<GetEventResource>(`/api/events/${eventId}`);
-
-    const rollCallLink = eventData?._links?.rollCall;
-    const rollCallUrl = rollCallLink ? toHref(rollCallLink) : undefined;
+    const subresource = useEventSubresource(eventId, 'rollCall');
+    const {event: eventData, url: rollCallUrl} = subresource;
 
     const {items, isLoading: listLoading, error: listError} =
         useHalCollection<GetRollCallItemResource>(rollCallUrl);
 
-    if (eventLoading || listLoading) {
-        return <Skeleton/>;
-    }
-
-    const error = eventError ?? listError;
-    if (error) {
-        return <ErrorPage error={error}/>;
-    }
-
-    if (eventData && !rollCallUrl) {
-        return <ErrorPage error={{status: 403}}/>;
-    }
-
     return (
-        <div className="flex flex-col gap-6">
-            <div>
-                <Link to={`/events/${eventId}`} className="text-sm text-primary hover:text-primary-light">
-                    {labels.ui.backToList}
-                </Link>
-            </div>
+        <EventSubresourceGate subresource={subresource} isLoading={listLoading} error={listError}>
+            {() => (
+                <div className="flex flex-col gap-6">
+                    <div>
+                        <Link to={`/events/${eventId}`} className="text-sm text-primary hover:text-primary-light">
+                            {labels.ui.backToList}
+                        </Link>
+                    </div>
 
-            <div>
-                <h1 className="text-2xl font-bold text-text-primary">{labels.sections.rollCall}</h1>
-                {eventData?.name && <p className="text-text-secondary">{eventData.name}</p>}
-            </div>
+                    <div>
+                        <h1 className="text-2xl font-bold text-text-primary">{labels.sections.rollCall}</h1>
+                        {eventData?.name && <p className="text-text-secondary">{eventData.name}</p>}
+                    </div>
 
-            <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
-                    <thead>
-                    <tr className="bg-bg-secondary">
-                        <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.firstName}</th>
-                        <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.lastName}</th>
-                        <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.phone}</th>
-                        <th className="border border-border px-3 py-2 text-left font-semibold">{labels.buttons.rollCall}</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {items.map((item) => (
-                        <RollCallRow key={item.memberId} item={item}/>
-                    ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full border-collapse text-sm">
+                            <thead>
+                            <tr className="bg-bg-secondary">
+                                <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.firstName}</th>
+                                <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.lastName}</th>
+                                <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.phone}</th>
+                                <th className="border border-border px-3 py-2 text-left font-semibold">{labels.buttons.rollCall}</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {items.map((item) => (
+                                <RollCallRow key={item.memberId} item={item}/>
+                            ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+        </EventSubresourceGate>
     );
 };

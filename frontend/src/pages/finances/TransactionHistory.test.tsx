@@ -98,7 +98,7 @@ describe('transaction history table', () => {
         renderTable();
         await screen.findByText('note-t1');
 
-        await userEvent.click(screen.getByRole('button', {name: new RegExp(`Sort by ${labels.finance.amount}`)}));
+        await userEvent.click(screen.getByRole('button', {name: labels.finance.amount}));
 
         await waitFor(() => expect(lastRequest().searchParams.get('sort')).toMatch(/^amount,(asc|desc)$/));
         expect(lastRequest().searchParams.get('page')).toBe('0');
@@ -112,7 +112,7 @@ describe('transaction history table', () => {
         await userEvent.click(screen.getByRole('button', {name: /Další/}));
         await waitFor(() => expect(lastRequest().searchParams.get('page')).toBe('1'));
 
-        await userEvent.click(screen.getByRole('button', {name: new RegExp(`Sort by ${labels.finance.amount}`)}));
+        await userEvent.click(screen.getByRole('button', {name: labels.finance.amount}));
         await waitFor(() => expect(lastRequest().searchParams.get('page')).toBe('0'));
     });
 

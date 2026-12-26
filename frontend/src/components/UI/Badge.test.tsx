@@ -23,23 +23,28 @@ describe('Badge Component', () => {
         it('should render success variant', () => {
             render(<Badge variant="success">Active</Badge>);
             const badge = screen.getByText('Active');
-            expect(badge).toHaveClass('bg-success/20');
+            expect(badge).toHaveClass('bg-success-bg');
             expect(badge).toHaveClass('text-success');
         });
 
         it('should render warning variant', () => {
             render(<Badge variant="warning">Warning</Badge>);
-            expect(screen.getByText('Warning')).toHaveClass('bg-warning/20');
+            expect(screen.getByText('Warning')).toHaveClass('bg-warning-bg');
         });
 
         it('should render error variant', () => {
             render(<Badge variant="error">Error</Badge>);
-            expect(screen.getByText('Error')).toHaveClass('bg-error/20');
+            expect(screen.getByText('Error')).toHaveClass('bg-error-bg');
         });
 
         it('should render info variant', () => {
             render(<Badge variant="info">Info</Badge>);
-            expect(screen.getByText('Info')).toHaveClass('bg-info/20');
+            expect(screen.getByText('Info')).toHaveClass('bg-info-bg');
+        });
+
+        it('should render primary variant', () => {
+            render(<Badge variant="primary">Primary</Badge>);
+            expect(screen.getByText('Primary')).toHaveClass('bg-primary-subtle', 'text-primary');
         });
 
         it('should render orange variant with orange-50 background and orange-700 text', () => {

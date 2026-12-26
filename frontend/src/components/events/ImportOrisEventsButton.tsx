@@ -18,36 +18,30 @@ const ORIS_REGION_OPTIONS = ORIS_REGION_KEYS.map(key => ({value: key, label: lab
 
 type FeedState = 'loading' | 'success' | 'error';
 
-const emptyImportState = () => ({
-    selectedRegion: ORIS_REGION_KEYS[0],
-    selectedIds: new Set<number>() as ReadonlySet<number>,
-    submitError: null as string | null,
-    result: null as BulkImportResult | null,
-});
-
 interface ImportOrisEventsButtonProps {
     resource: HalResponse;
 }
 
+const normalizeStatuses = (result: BulkImportResult): BulkImportResult => ({
+    ...result,
+    results: result.results.map((item) => ({
+        ...item,
+        status: String(item.status).toUpperCase() as BulkImportResultItem['status'],
+    })),
+});
+
 function useImportFlow(template: HalFormsTemplate) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [selectedRegion, setSelectedRegion] = useState<string>(() => emptyImportState().selectedRegion);
-    const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(() => emptyImportState().selectedIds);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [submitError, setSubmitError] = useState<string | null>(() => emptyImportState().submitError);
-    const [result, setResult] = useState<BulkImportResult | null>(() => emptyImportState().result);
+    const [selectedRegion, setSelectedRegion] = useState<string>(ORIS_REGION_KEYS[0]);
+    const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(() => new Set<number>());
 
     const submitMethod = template.method ?? 'POST';
     const multiProperty = template.properties.find(isMultipleProperty);
     const selectionLimit = multiProperty?.max ?? DEFAULT_SELECTION_LIMIT;
     const bodyKey = multiProperty?.name ?? 'orisIds';
 
-    const eventsUrl = isOpen
-        ? `/api/oris/events?region=${encodeURIComponent(selectedRegion)}`
-        : undefined;
-
-    const {data, isError, isSuccess} = useAuthorizedQuery<OrisEvent[]>(eventsUrl);
-    const {mutate} = useAuthorizedMutation({method: submitMethod});
+    const {data, isError, isSuccess} = useAuthorizedQuery<OrisEvent[]>(
+        `/api/oris/events?region=${encodeURIComponent(selectedRegion)}`);
+    const {mutate, isPending, isError: isSubmitFailed, data: submitted} = useAuthorizedMutation({method: submitMethod});
 
     const events = data ?? [];
     const feedState: FeedState = isError ? 'error' : isSuccess ? 'success' : 'loading';
@@ -56,16 +50,6 @@ function useImportFlow(template: HalFormsTemplate) {
         setSelectedRegion(region);
         setSelectedIds(new Set<number>());
     };
-
-    const open = () => {
-        const fresh = emptyImportState();
-        changeRegion(fresh.selectedRegion);
-        setSubmitError(fresh.submitError);
-        setResult(fresh.result);
-        setIsOpen(true);
-    };
-
-    const close = () => setIsOpen(false);
 
     const toggleId = (id: number) => {
         setSelectedIds((previous) => {
@@ -96,53 +80,28 @@ function useImportFlow(template: HalFormsTemplate) {
             return;
         }
 
-        setIsSubmitting(true);
-        setSubmitError(null);
-
-        mutate(
-            {url: template.target, data: {[bodyKey]: Array.from(selectedIds)}},
-            {
-                onSuccess: ({data: payload}) => {
-                    setIsSubmitting(false);
-                    const rawResult = payload as BulkImportResult;
-                    setResult({
-                        ...rawResult,
-                        results: rawResult.results.map((item) => ({
-                            ...item,
-                            status: String(item.status).toUpperCase() as BulkImportResultItem['status'],
-                        })),
-                    });
-                },
-                onError: () => {
-                    setIsSubmitting(false);
-                    setSubmitError(labels.orisImport.importFailed);
-                },
-            },
-        );
+        mutate({url: template.target, data: {[bodyKey]: Array.from(selectedIds)}});
     };
 
     return {
-        isOpen,
-        open,
-        close,
         events,
         feedState,
         selectedRegion,
         changeRegion,
-        isSubmitting,
-        submitError,
+        isSubmitting: isPending,
+        submitError: isSubmitFailed ? labels.orisImport.importFailed : null,
         selectedIds,
         toggleId,
         toggleAll,
         submit,
-        result,
+        result: submitted ? normalizeStatuses(submitted.data as BulkImportResult) : null,
         selectionLimit,
     };
 }
 
 type ImportFlow = ReturnType<typeof useImportFlow>;
 
-const ImportSelectionDialog = ({flow}: {flow: ImportFlow}): ReactElement => {
+const ImportSelectionDialog = ({flow, onClose}: {flow: ImportFlow; onClose: () => void}): ReactElement => {
     const selectedCount = flow.selectedIds.size;
     const isSelectionLimitReached = selectedCount >= flow.selectionLimit;
     const isAllSelected = flow.events.length > 0 && selectedCount === flow.events.length;
@@ -152,7 +111,7 @@ const ImportSelectionDialog = ({flow}: {flow: ImportFlow}): ReactElement => {
     const footer = (
         <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-2">
-                <Button variant="secondary" onClick={flow.close} disabled={flow.isSubmitting}>
+                <Button variant="secondary" onClick={onClose} disabled={flow.isSubmitting}>
                     {labels.buttons.cancel}
                 </Button>
                 <Button onClick={flow.submit} disabled={!canSubmit} loading={flow.isSubmitting}>
@@ -167,7 +126,7 @@ const ImportSelectionDialog = ({flow}: {flow: ImportFlow}): ReactElement => {
     return (
         <Modal
             isOpen
-            onClose={flow.close}
+            onClose={onClose}
             title={labels.orisImport.dialogTitle}
             footer={footer}
             closeOnBackdropClick={!flow.isSubmitting}
@@ -242,7 +201,7 @@ const ImportSelectionDialog = ({flow}: {flow: ImportFlow}): ReactElement => {
                                     key={event.id}
                                     data-event-id={event.id}
                                     className={`flex items-start gap-3 py-2 px-1 rounded cursor-pointer transition-colors
-                                        ${isSelected ? 'bg-primary/10 border border-primary' : 'hover:bg-surface-raised'}`}
+                                        ${isSelected ? 'bg-primary-subtle border border-primary' : 'hover:bg-surface-raised'}`}
                                     onClick={() => !isCheckboxDisabled && flow.toggleId(event.id)}
                                 >
                                     <input
@@ -332,17 +291,24 @@ export function ImportOrisEventsButton({resource}: ImportOrisEventsButtonProps):
     return <ImportOrisEventsButtonInner template={importTemplate.template}/>;
 }
 
-const ImportOrisEventsButtonInner = ({template}: {template: HalFormsTemplate}): ReactElement => {
+/** Mounted only while open, so every opening starts with a fresh selection and no earlier result. */
+const ImportDialog = ({template, onClose}: {template: HalFormsTemplate; onClose: () => void}): ReactElement => {
     const flow = useImportFlow(template);
+
+    return flow.result
+        ? <ImportResultDialog result={flow.result} onClose={onClose}/>
+        : <ImportSelectionDialog flow={flow} onClose={onClose}/>;
+};
+
+const ImportOrisEventsButtonInner = ({template}: {template: HalFormsTemplate}): ReactElement => {
+    const [isOpen, setIsOpen] = useState(false);
 
     return (
         <>
-            <Button variant="secondary" onClick={flow.open}>
+            <Button variant="secondary" onClick={() => setIsOpen(true)}>
                 {labels.templates.importEvent}
             </Button>
-            {flow.isOpen && (flow.result
-                ? <ImportResultDialog result={flow.result} onClose={flow.close}/>
-                : <ImportSelectionDialog flow={flow}/>)}
+            {isOpen && <ImportDialog template={template} onClose={() => setIsOpen(false)}/>}
         </>
     );
 };

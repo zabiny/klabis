@@ -8,6 +8,7 @@ import {labels} from '../../localization';
 import {formatMoney} from '../../utils/money.ts';
 import {ChevronRight, Pencil, Save, Trash2} from 'lucide-react';
 import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
+import {Button} from '../../components/UI';
 import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 
@@ -38,14 +39,14 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
             </nav>
 
             <div className="bg-surface rounded-xl border border-border-subtle p-6">
-                <h2 className="text-base font-bold text-text-primary mb-4">Základní informace</h2>
+                <h2 className="text-base font-bold text-text-primary mb-4">{labels.sections.basicInfo}</h2>
                 <hr className="border-border-subtle mb-5"/>
 
                 {!isEditing ? (
                     <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-5">
                             <div>
-                                <label className="block text-xs font-bold text-text-secondary mb-1">Název typu příspěvku</label>
+                                <label className="block text-xs font-bold text-text-secondary mb-1">{labels.membershipFees.feeTypeName}</label>
                                 <div className="h-[38px] flex items-center px-3 border border-border-subtle rounded-md text-sm text-text-primary">
                                     {resourceData.name}
                                 </div>
@@ -59,25 +60,28 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
                         </div>
                         <div className="flex gap-3">
                             {editTemplate && (
-                                <button
+                                <Button
                                     type="button"
+                                    variant="secondary"
+                                    size="sm"
                                     onClick={() => setIsEditing(true)}
-                                    className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-text-secondary bg-surface border border-border-subtle hover:bg-bg-subtle transition-colors"
+                                    startIcon={<Pencil className="w-[15px] h-[15px]"/>}
                                 >
-                                    <Pencil className="w-[15px] h-[15px]"/>
                                     {labels.buttons.edit}
-                                </button>
+                                </Button>
                             )}
                             {deleteFeeTypeAction && (
-                                <button
+                                <Button
                                     type="button"
+                                    variant="danger-ghost"
+                                    size="sm"
                                     onClick={() => deleteDialog.open(deleteFeeTypeAction, {
                                         title: (template) => template.title ?? labels.templates.deleteMembershipFeeType,
-                                    })}                                    className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-error bg-error-bg border border-error hover:opacity-80 transition-colors"
+                                    })}
+                                    startIcon={<Trash2 className="w-[15px] h-[15px]"/>}
                                 >
-                                    <Trash2 className="w-[15px] h-[15px]"/>
                                     {labels.templates.deleteMembershipFeeType}
-                                </button>
+                                </Button>
                             )}
                         </div>
                     </>
@@ -86,7 +90,7 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
                         <HalFormDisplay
                             template={editTemplate}
                             templateName="editFeeType"
-                            resourceData={resourceData as unknown as Record<string, unknown>}
+                            resourceData={resourceData}
                             onClose={() => setIsEditing(false)}
                             successMessage={labels.ui.savedSuccessfully}
                             submitButtonLabel={labels.buttons.saveChanges}

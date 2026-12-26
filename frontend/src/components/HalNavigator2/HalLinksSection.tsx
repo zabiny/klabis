@@ -13,6 +13,9 @@ import {UI_MESSAGES} from '../../constants/messages.ts';
 import {toRoutePath} from '../../api/apiPath';
 import {linkSectionStyles} from '../../theme/designTokens';
 import {Button} from '../UI';
+import {getLinkLabel, labels} from '../../localization';
+
+const navLabels: Partial<Record<string, string>> = labels.nav;
 
 interface HalLinksSectionProps {
     /** Links object from HAL resource. If not provided, uses resourceData._links */
@@ -84,7 +87,7 @@ export function HalLinksSection({
                                 onClick={() => l.href && onNavigate(l.href)}
                                 title={rel}
                             >
-                                {l.title || rel}
+                                {getLinkLabel(rel) ?? l.title ?? navLabels[rel] ?? rel}
                             </Button>
                         ));
                     })}

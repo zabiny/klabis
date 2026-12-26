@@ -20,9 +20,9 @@ export interface ErrorDisplayProps {
     onRetry?: () => void
     /** Callback when cancel button is clicked */
     onCancel?: () => void
-    /** Text for retry button (default: 'Retry') */
+    /** Text for retry button (default: labels.buttons.retry) */
     retryText?: string
-    /** Text for cancel button (default: 'Cancel') */
+    /** Text for cancel button (default: labels.buttons.cancel) */
     cancelText?: string
     /** Optional subtitle or endpoint information */
     subtitle?: string
@@ -91,8 +91,8 @@ export function ErrorDisplay({
                                  customMessage,
                                  onRetry,
                                  onCancel,
-                                 retryText = 'Retry',
-                                 cancelText = 'Cancel',
+                                 retryText = labels.buttons.retry,
+                                 cancelText = labels.buttons.cancel,
                                  subtitle,
                                  className,
                                  fieldPrompts = {},

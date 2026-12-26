@@ -695,6 +695,7 @@ describe('HalFormDisplay Component', () => {
             await waitFor(() => {
                 expect(screen.getByText(/Nepodařilo se načíst data/i)).toBeInTheDocument();
             });
+            expect(screen.queryByText(/\/api\/events/)).not.toBeInTheDocument();
         });
     });
 

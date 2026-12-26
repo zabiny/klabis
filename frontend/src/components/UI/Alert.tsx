@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react'
 import clsx from 'clsx'
+import {labels} from '../../localization'
 
 interface AlertProps {
     severity?: 'success' | 'error' | 'warning' | 'info'
@@ -38,7 +39,7 @@ export const Alert = ({
                 <button
                     onClick={onClose}
                     className="flex-shrink-0 text-inherit hover:opacity-70 transition-opacity"
-                    aria-label="Close alert"
+                    aria-label={labels.ui.closeAlert}
                 >
                     <span className="text-xl">×</span>
                 </button>

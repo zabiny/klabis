@@ -56,31 +56,7 @@ export function getDefaultSortForTimeWindow(window: TimeWindow): SortState {
     };
 }
 
-/**
- * Infers the active time window from URL date params.
- * If dateFrom is set (and dateTo is not), it's Budoucí.
- * If dateTo is set (and dateFrom is not), it's Proběhlé.
- * Otherwise it's Vše.
- */
-export function getTimeWindowFromParams(
-    dateFrom: string | null | undefined,
-    dateTo: string | null | undefined,
-): TimeWindow {
-    if (dateFrom && !dateTo) return 'budouci';
-    if (dateTo && !dateFrom) return 'probehle';
-    return 'vse';
-}
-
 export {getTodayIso} from '../../utils/dateUtils';
-
-export interface YearDateParams {
-    dateFrom: string;
-    dateTo: string;
-}
-
-export function yearToDateParams(year: number): YearDateParams {
-    return {dateFrom: `${year}-01-01`, dateTo: `${year}-12-31`};
-}
 
 /**
  * Combines year and time-window filters with AND semantics to produce API dateFrom/dateTo params.
@@ -115,19 +91,6 @@ export function combineYearAndTimeWindowToDateParams(
     const yesterday = yesterdayOf(today);
     const dateTo = yesterday < yearEnd ? yesterday : yearEnd;
     return {dateFrom: yearStart, dateTo};
-}
-
-export function getYearFromParams(
-    dateFrom: string | null | undefined,
-    dateTo: string | null | undefined,
-): number | null {
-    if (!dateFrom || !dateTo) return null;
-    if (!dateFrom.endsWith('-01-01') || !dateTo.endsWith('-12-31')) return null;
-    const fromYear = parseInt(dateFrom.slice(0, 4), 10);
-    const toYear = parseInt(dateTo.slice(0, 4), 10);
-    if (Number.isNaN(fromYear) || Number.isNaN(toYear)) return null;
-    if (fromYear !== toYear) return null;
-    return fromYear;
 }
 
 export function isCurrentYear(year: number | null, now: Date): boolean {

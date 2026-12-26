@@ -1,14 +1,15 @@
 import {labels} from '../../localization'
 import type {ReactElement, ReactNode} from 'react'
-import React, {isValidElement, useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import type {ColumnDef, KlabisTableProps, TableCellProps, TableCellRenderProps} from './types'
+import React, {isValidElement, useEffect, useRef, useState} from 'react'
+import type {ColumnDef, KlabisTableProps, TableCellProps} from './types'
 import {Pagination} from './Pagination'
 import {CardView} from './CardView'
 import type {SortDirection} from '../../api'
 import {ErrorDisplay} from '../UI'
 import {useMediaQuery} from '../../hooks/useMediaQuery'
-import {RotateCcw} from 'lucide-react'
 import {cellValue, rowKey} from './rowAccess'
+import {TableHeaderCell} from './TableHeaderCell'
+import {TableRow} from './TableRow'
 
 // Extract column definitions from children (TableCell components)
 const extractColumns = <T extends object>(children: ReactNode): ColumnDef<T>[] => {
@@ -33,11 +34,6 @@ const extractColumns = <T extends object>(children: ReactNode): ColumnDef<T>[] =
     return columns
 }
 
-// Default cell render function
-const defaultRenderCell = (props: Pick<TableCellRenderProps, 'value'>): ReactNode => (
-    <span>{String(props.value)}</span>
-)
-
 // Add rowsPerPage to options if it's not already there
 const ensurePageSizeInOptions = (pageSize: number, options: number[]): number[] => {
     if (options.includes(pageSize)) {
@@ -45,6 +41,8 @@ const ensurePageSizeInOptions = (pageSize: number, options: number[]): number[] 
     }
     return [...options, pageSize].sort((a, b) => a - b)
 }
+
+const noop = () => {}
 
 /**
  * Pure UI table component
@@ -79,11 +77,11 @@ export const KlabisTable = <T extends object>({
                                                                    error,
                                                                    onSortChange,
                                                                    onSortReset,
-                                                                   onPageChange,
-                                                                   onRowsPerPageChange,
+                                                                   onPageChange = noop,
+                                                                   onRowsPerPageChange = noop,
                                                                    onRowClick,
                                                                    children,
-                                                                   emptyMessage = 'Žádná data',
+                                                                   emptyMessage = labels.tables.empty,
                                                                    rowsPerPageOptions = [5, 10, 25, 50],
                                                                    rowsPerPage = 10,
                                                                    currentPage = 0,
@@ -94,21 +92,14 @@ export const KlabisTable = <T extends object>({
     const scrollRef = useRef<HTMLDivElement>(null)
     const [canScrollRight, setCanScrollRight] = useState(false)
 
-    // Extract columns from JSX children
-    const columns = useMemo(() => extractColumns<T>(children), [children])
-
-    // Get visible columns
-    const visibleColumns = useMemo(
-        () => columns.filter(col => !col.hidden),
-        [columns]
-    )
-
-    const rows = useMemo(() => data || [], [data])
+    const columns = extractColumns<T>(children)
+    const visibleColumns = columns.filter(col => !col.hidden)
+    const rows = data || []
 
     // Filter out columns where all values are empty.
-    const effectiveColumns = useMemo(() => {
-        if (!hideEmptyColumns || !rows.length) return visibleColumns
-        return visibleColumns.filter(col => {
+    const effectiveColumns = !hideEmptyColumns || !rows.length
+        ? visibleColumns
+        : visibleColumns.filter(col => {
             if (col.name.startsWith('_')) return true
             if (col.alwaysVisible) return true
             return rows.some(row => {
@@ -116,13 +107,6 @@ export const KlabisTable = <T extends object>({
                 return val !== null && val !== undefined && val !== ''
             })
         })
-    }, [visibleColumns, rows, hideEmptyColumns])
-
-    // Effective rows per page options (ensure current size is in list)
-    const effectiveRowsPerPageOptions = useMemo(
-        () => ensurePageSizeInOptions(rowsPerPage, rowsPerPageOptions),
-        [rowsPerPage, rowsPerPageOptions]
-    )
 
     // Handle sort change
     const handleSort = (column: string) => {
@@ -137,25 +121,14 @@ export const KlabisTable = <T extends object>({
         onSortChange(column, newDirection)
     }
 
-    // Handle pagination change
-    const handleRowsPerPageChange = (newRowsPerPage: number) => {
-        onRowsPerPageChange?.(newRowsPerPage)
-    }
-    const handlePageChange = (newPage: number) => {
-        onPageChange?.(newPage)
-    }
-
     // Scroll shadow detection
-    const updateScrollShadow = useCallback(() => {
-        const el = scrollRef.current
-        if (!el) return
-        setCanScrollRight(el.scrollWidth > el.clientWidth && el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
-    }, [])
-
     useEffect(() => {
         if (isMobile) return
         const el = scrollRef.current
         if (!el) return
+
+        const updateScrollShadow = () =>
+            setCanScrollRight(el.scrollWidth > el.clientWidth && el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
 
         updateScrollShadow()
         el.addEventListener('scroll', updateScrollShadow)
@@ -166,7 +139,7 @@ export const KlabisTable = <T extends object>({
             el.removeEventListener('scroll', updateScrollShadow)
             observer.disconnect()
         }
-    }, [updateScrollShadow, isMobile])
+    }, [isMobile])
 
     // Render error state if present
     if (error) {
@@ -185,47 +158,17 @@ export const KlabisTable = <T extends object>({
             ) : (
                 <div className="relative">
                     <div className="overflow-x-auto" ref={scrollRef}>
-                        <table className="w-full" aria-label="Tabulka dat">
+                        <table className="w-full" aria-label={labels.tables.caption}>
                             <thead>
                             <tr className="bg-surface-base border-b border-border">
                                 {effectiveColumns.map((col) => (
-                                    <th
+                                    <TableHeaderCell
                                         key={col.name}
-                                        className="px-4 py-3 text-left text-sm font-semibold text-text-primary"
-                                    >
-                                        {col.sortable ? (
-                                            <span className="inline-flex items-center gap-1">
-                                                <button
-                                                    className="inline-flex items-center gap-2 cursor-pointer hover:text-text-secondary"
-                                                    onClick={() => handleSort(col.name)}
-                                                    aria-sort={currentSort?.by === col.name ? (currentSort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                                    aria-label={`Sort by ${String(col.label)}${currentSort?.by === col.name ? ` (${currentSort.direction})` : ''}`}
-                                                >
-                                                    {col.label}
-                                                    {currentSort?.by === col.name && (
-                                                        <span className="text-xs" aria-hidden="true">
-                                                            {currentSort.direction === 'asc' ? '↑' : '↓'}
-                                                        </span>
-                                                    )}
-                                                </button>
-                                                {onSortReset && currentSort?.by === col.name && (
-                                                    <button
-                                                        className="inline-flex items-center text-text-secondary hover:text-text-primary"
-                                                        title="Resetovat řazení"
-                                                        aria-label="Resetovat řazení"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation()
-                                                            onSortReset()
-                                                        }}
-                                                    >
-                                                        <RotateCcw size={12}/>
-                                                    </button>
-                                                )}
-                                            </span>
-                                        ) : (
-                                            col.label
-                                        )}
-                                    </th>
+                                        column={col}
+                                        currentSort={currentSort}
+                                        onSort={handleSort}
+                                        onSortReset={onSortReset}
+                                    />
                                 ))}
                             </tr>
                             </thead>
@@ -241,55 +184,14 @@ export const KlabisTable = <T extends object>({
                                     </td>
                                 </tr>
                             ) : (
-                                <>
-                                    {rows.map((item, rowIndex) => {
-                                        return (
-                                        <tr
-                                            key={rowKey(item, rowIndex, 'row')}
-                                            className={`border-b border-border transition-colors ${
-                                                onRowClick
-                                                    ? 'hover:bg-surface-base cursor-pointer'
-                                                    : ''
-                                            }`}
-                                            onClick={() => onRowClick?.(item)}
-                                            onKeyDown={(e) => {
-                                                if ((e.key === 'Enter' || e.key === ' ') && onRowClick) {
-                                                    e.preventDefault()
-                                                    onRowClick(item)
-                                                }
-                                            }}
-                                            tabIndex={onRowClick ? 0 : -1}
-                                            role={onRowClick ? 'button' : undefined}
-                                            aria-label={`Row ${rowIndex + 1}`}
-                                        >
-                                            {effectiveColumns.map((col) => {
-                                                const value = cellValue(item, col.name)
-                                                const renderFn = col.dataRender || defaultRenderCell
-                                                let cellContent: ReactNode
-                                                try {
-                                                    cellContent = renderFn({
-                                                        item,
-                                                        column: col.name,
-                                                        value
-                                                    })
-                                                } catch (renderError) {
-                                                    console.error(`Error rendering cell for column "${col.name}":`, renderError)
-                                                    cellContent = <span className="text-red-500 text-xs">Error</span>
-                                                }
-
-                                                return (
-                                                    <td
-                                                        key={col.name}
-                                                        className="px-4 py-3 text-sm text-text-primary"
-                                                    >
-                                                        {cellContent}
-                                                    </td>
-                                                )
-                                            })}
-                                        </tr>
-                                        )
-                                    })}
-                                </>
+                                rows.map((item, rowIndex) => (
+                                    <TableRow
+                                        key={rowKey(item, rowIndex, 'row')}
+                                        item={item}
+                                        columns={effectiveColumns}
+                                        onRowClick={onRowClick}
+                                    />
+                                ))
                             )}
                             </tbody>
                         </table>
@@ -309,9 +211,9 @@ export const KlabisTable = <T extends object>({
                     count={page.totalElements}
                     page={currentPage}
                     rowsPerPage={rowsPerPage}
-                    onPageChange={(newPage) => handlePageChange(newPage)}
-                    onRowsPerPageChange={(newRowsPerPage) => handleRowsPerPageChange(newRowsPerPage)}
-                    rowsPerPageOptions={effectiveRowsPerPageOptions}
+                    onPageChange={onPageChange}
+                    onRowsPerPageChange={onRowsPerPageChange}
+                    rowsPerPageOptions={ensurePageSizeInOptions(rowsPerPage, rowsPerPageOptions)}
                 />
             )}
         </div>

@@ -25,9 +25,9 @@ export const searchMembers = async (page: Page, text: string, status?: string) =
     await searchBox.fill(text);
 };
 
-// Table rows are exposed as buttons named "Row <n>" (a11y follow-up).
+// Clickable table rows are exposed as buttons; only they contain cells.
 export const namedMemberRow = (page: Page, firstName: string, lastName: string) =>
-    page.getByRole('button', {name: /^Row \d+$/})
+    page.getByRole('button')
         .filter({has: page.getByRole('cell', {name: lastName, exact: true})})
         .filter({has: page.getByRole('cell', {name: firstName, exact: true})});
 

@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react'
 import {X} from 'lucide-react'
+import {labels} from '../../localization'
 
 interface ModalProps {
     isOpen: boolean
@@ -92,7 +93,7 @@ export const Modal = ({
                                             ? 'ml-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-surface text-text-secondary hover:text-text-primary transition-colors duration-base'
                                             : 'ml-auto text-text-secondary hover:text-text-primary transition-colors duration-base'
                                     }
-                                    aria-label="Close modal"
+                                    aria-label={labels.ui.closeDialog}
                                     data-testid="modal-close-button"
                                 >
                                     {headerIcon ? <X className="w-4 h-4"/> : <X className="w-6 h-6"/>}

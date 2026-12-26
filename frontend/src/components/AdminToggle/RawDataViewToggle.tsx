@@ -1,4 +1,5 @@
 import {useAdminMode} from '../../contexts/adminModeContext'
+import {labels} from '../../localization'
 
 interface AdminToggleProps {
     className?: string
@@ -67,8 +68,8 @@ export const RawDataViewToggle = ({className = ''}: AdminToggleProps) => {
     // Get ARIA label based on current mode
     const getAriaLabel = () => {
         return isAdminMode
-            ? 'Disable admin mode'
-            : 'Enable admin mode'
+            ? labels.ui.disableAdminMode
+            : labels.ui.enableAdminMode
     }
 
     // Get title text based on current mode

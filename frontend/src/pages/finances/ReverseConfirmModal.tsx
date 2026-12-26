@@ -1,6 +1,6 @@
 import {type ReactElement, useState} from 'react';
 import {Button, Modal} from '../../components/UI';
-import {describeError, labels} from '../../localization';
+import {describeError, labels, savedMessage} from '../../localization';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
 import {useToast} from '../../contexts/toastContext';
 import type {TransactionReverseRequest} from '../../components/finance/TransactionsTable.tsx';
@@ -8,8 +8,7 @@ import {formatDate} from '../../utils/dateUtils.ts';
 import {formatMoney} from '../../utils/money.ts';
 
 interface ReverseConfirmModalProps {
-    isOpen: boolean;
-    transaction: TransactionReverseRequest | null;
+    transaction: TransactionReverseRequest;
     onClose: () => void;
 }
 
@@ -22,28 +21,25 @@ function toPathname(href: string): string {
 }
 
 /**
+ * Mounted only while a reversal is being confirmed.
  * Confirmation modal for reversing a finance transaction.
  * POSTs to the transaction's `reverse` HAL affordance target with optional note and occurredAt.
  * Bypasses the overdraft limit by design (backend rule).
  */
-export const ReverseConfirmModal = ({isOpen, transaction, onClose}: ReverseConfirmModalProps): ReactElement | null => {
+export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalProps): ReactElement => {
     const [note, setNote] = useState('');
     const [occurredAt, setOccurredAt] = useState('');
     const [submitError, setSubmitError] = useState<string | null>(null);
 
     const {addToast} = useToast();
 
-    const {mutate: submitReverse, isPending} = useAuthorizedMutation({method: 'POST'});
-
-    const handleClose = () => {
-        setNote('');
-        setOccurredAt('');
-        setSubmitError(null);
-        onClose();
-    };
+    const {mutate: submitReverse, isPending} = useAuthorizedMutation({
+        method: 'POST',
+        // Not a mutate() callback: those are dropped once the modal is closed, and the success must still be announced.
+        onResponse: () => addToast(savedMessage({title: labels.finance.reversal}), 'success'),
+    });
 
     const handleConfirm = () => {
-        if (!transaction) return;
         setSubmitError(null);
 
         const url = toPathname(transaction.reverseTarget);
@@ -52,24 +48,17 @@ export const ReverseConfirmModal = ({isOpen, transaction, onClose}: ReverseConfi
         if (occurredAt) data.occurredAt = occurredAt;
 
         submitReverse({url, data}, {
-            onSuccess: () => {
-                addToast(labels.finance.reversal + ' — úspěšně uloženo', 'success');
-                handleClose();
-            },
-            onError: (error: unknown) => {
-                setSubmitError(describeError(error));
-            },
+            onSuccess: onClose,
+            onError: (error) => setSubmitError(describeError(error)),
         });
     };
-
-    if (!isOpen || !transaction) return null;
 
     const txTypeLabel = transaction.type === 'DEPOSIT' ? labels.finance.typeDeposit : labels.finance.typeOther;
 
     return (
         <Modal
-            isOpen={isOpen}
-            onClose={handleClose}
+            isOpen
+            onClose={onClose}
             title={labels.finance.reverseConfirmTitle}
             size="md"
         >
@@ -104,21 +93,21 @@ export const ReverseConfirmModal = ({isOpen, transaction, onClose}: ReverseConfi
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1">
                         <label className="text-sm font-medium text-text-primary" htmlFor="reverse-note">
-                            {labels.finance.description} (nepovinné)
+                            {labels.finance.description} {labels.ui.optional}
                         </label>
                         <input
                             id="reverse-note"
                             type="text"
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
-                            placeholder="Důvod storna..."
+                            placeholder={labels.finance.reverseNotePlaceholder}
                             className="px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                     </div>
 
                     <div className="flex flex-col gap-1">
                         <label className="text-sm font-medium text-text-primary" htmlFor="reverse-date">
-                            {labels.finance.date} (nepovinné)
+                            {labels.finance.date} {labels.ui.optional}
                         </label>
                         <input
                             id="reverse-date"
@@ -137,7 +126,7 @@ export const ReverseConfirmModal = ({isOpen, transaction, onClose}: ReverseConfi
                 )}
 
                 <div className="flex justify-end gap-3 pt-2 border-t border-border">
-                    <Button variant="secondary" onClick={handleClose} disabled={isPending}>
+                    <Button variant="secondary" onClick={onClose} disabled={isPending}>
                         {labels.finance.cancelReverse}
                     </Button>
                     <Button variant="danger" onClick={handleConfirm} disabled={isPending}>

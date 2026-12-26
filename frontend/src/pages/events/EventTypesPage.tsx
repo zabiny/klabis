@@ -6,7 +6,7 @@ import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
 import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialog.tsx";
 import {halResource} from "../../api/halResource";
 import {labels} from "../../localization";
-import {Button} from "../../components/UI";
+import {RowActionButton} from "../../components/UI";
 import {Pencil, Trash2} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
 
@@ -38,30 +38,18 @@ export const EventTypesPage = (): ReactElement => {
         return (
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 {editAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.buttons.edit}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(editAction);
-                        }}
-                    >
-                        <Pencil className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={Pencil}
+                        label={labels.buttons.edit}
+                        onClick={() => actionDialog.open(editAction)}
+                    />
                 )}
                 {deleteAction && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={labels.templates.deleteEventType}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            actionDialog.open(deleteAction);
-                        }}
-                    >
-                        <Trash2 className="w-4 h-4"/>
-                    </Button>
+                    <RowActionButton
+                        icon={Trash2}
+                        label={labels.templates.deleteEventType}
+                        onClick={() => actionDialog.open(deleteAction)}
+                    />
                 )}
             </div>
         );

@@ -7,6 +7,7 @@ import {useAuthorizedMutation, useAuthorizedQuery} from '../../hooks/useAuthoriz
 import {createMockResponse} from '../../__mocks__/mockFetch';
 import {authorizedFetch} from '../../api/authorizedFetch';
 import {ToastProvider} from '../../contexts/ToastContext.tsx';
+import {useToast} from '../../contexts/toastContext';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
 import {
@@ -23,6 +24,7 @@ import {useHalForm} from '../../contexts/halFormContext.ts';
 import type {HalResponse} from '../../api';
 import {labels} from '../../localization';
 import userEvent from '@testing-library/user-event';
+import {ApiError} from '../../api/apiError';
 
 vi.mock('../../hooks/useHalPageData', () => ({
     useHalPageData: vi.fn(),
@@ -79,12 +81,15 @@ const renderPage = (pageData: ReturnType<typeof createMockPageData>, initialUrl 
                 <Link to="/members">menu-members</Link>
                 <ToastProvider>
                     <MembersPage/>
+                    <ToastReader/>
                 </ToastProvider>
                 <SearchReader/>
             </MemoryRouter>
         </QueryClientProvider>
     );
 };
+
+const ToastReader = () => <>{useToast().toasts.map(toast => <p key={toast.id}>{toast.message}</p>)}</>;
 
 const SearchReader = () => {
     const location = useLocation();
@@ -97,12 +102,19 @@ const renderPageWithMembers = (members: unknown[], routeOverrides?: Partial<Retu
     return renderPage(createMockPageData(resourceData, routeOverrides));
 };
 
+// Everything but the members list really fetches. A query still waiting for its url is real too, which keeps the hook order stable.
+const fakeOnlyMembersList = (members: HalResponse, realQuery: typeof useAuthorizedQuery) =>
+    vi.mocked(useAuthorizedQuery).mockImplementation(((url, options) => url !== undefined && new URL(url, MEMBERS_URL).pathname === new URL(MEMBERS_URL).pathname
+        ? {data: members, error: null}
+        : realQuery(url, options)) as typeof useAuthorizedQuery);
+
 const requestedUrlsOf = () => vi.mocked(useAuthorizedQuery).mock.calls.flatMap(([url]) => url ? [String(url)] : []);
 
 beforeEach(() => {
     vi.mocked(useAuthorizedQuery).mockReset().mockReturnValue({data: undefined, error: null} as unknown as ReturnType<typeof useAuthorizedQuery>);
     vi.mocked(useAuthorizedMutation).mockReset().mockReturnValue({
         mutate: vi.fn(),
+        reset: vi.fn(),
         isPending: false,
         error: null,
     } as unknown as ReturnType<typeof useAuthorizedMutation>);
@@ -352,6 +364,93 @@ describe('MembersPage — row data rendering', () => {
         expect(JSON.parse(String(init?.body))).toEqual({authorities: ['MEMBERS:MANAGE', 'FINANCE:MANAGE']});
     });
 
+    it('reopening the permissions dialog does not show the error of the previous attempt to save', async () => {
+        const permissionsUrl = '/api/members/member-1/permissions';
+        const memberResource = membersCollection([buildMemberRow({
+            _links: {self: {href: '/api/members/member-1'}, permissions: {href: permissionsUrl}},
+        })]);
+        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => ({
+            data: url === permissionsUrl ? {authorities: [], _links: {self: {href: permissionsUrl}}} : memberResource,
+            error: null,
+        })) as unknown as typeof useAuthorizedQuery);
+        const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
+        vi.mocked(useAuthorizedMutation).mockImplementation(actualFetchHooks.useAuthorizedMutation);
+        vi.mocked(authorizedFetch).mockRejectedValue(new Error('boom'));
+        renderPage(createMockPageData(memberResource));
+        const openButton = screen.getByRole('button', {name: /oprávnění/i});
+        fireEvent.click(openButton);
+        fireEvent.click(screen.getByRole('button', {name: labels.buttons.savePermissions}));
+        await screen.findByText(labels.errors.savePermissionsFailed);
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.cancel}));
+
+        fireEvent.click(openButton);
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByText(labels.errors.savePermissionsFailed)).not.toBeInTheDocument());
+    });
+
+    const permissionsUrlOf = (id: string) => `/api/members/${id}/permissions`;
+
+    const permissionsOf = (id: string) => ({
+        authorities: ['MEMBERS:MANAGE'],
+        _links: {self: {href: permissionsUrlOf(id)}},
+        _templates: {
+            updatePermissions: mockHalFormsTemplate({
+                method: 'PUT',
+                properties: [{name: 'authorities', type: 'text', options: {inline: ['MEMBERS:MANAGE', 'FINANCE:MANAGE']}}],
+            }),
+        },
+    });
+
+    const renderMembersWithRealPermissions = async (ids: string[]) => {
+        const memberResource = membersCollection(ids.map(id => buildMemberRow({
+            id,
+            registrationNumber: id,
+            _links: {self: {href: `/api/members/${id}`}, permissions: {href: permissionsUrlOf(id)}},
+        })));
+        const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
+        fakeOnlyMembersList(memberResource, actualFetchHooks.useAuthorizedQuery);
+        vi.mocked(useAuthorizedMutation).mockImplementation(actualFetchHooks.useAuthorizedMutation);
+        renderPage(createMockPageData(memberResource));
+        return screen.getAllByRole('button', {name: /oprávnění/i});
+    };
+
+    const saveButtonOfDialog = () =>
+        within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.savePermissions});
+
+    it('shows why the permissions failed to load and does not let them be saved', async () => {
+        vi.mocked(authorizedFetch).mockRejectedValue(new ApiError(500));
+        const [openButton] = await renderMembersWithRealPermissions(['member-1']);
+
+        fireEvent.click(openButton);
+
+        const dialog = within(screen.getByRole('dialog'));
+        expect(await dialog.findByText(labels.errorTypes['/errors/unexpected']({}))).toBeInTheDocument();
+        expect(saveButtonOfDialog()).toBeDisabled();
+        fireEvent.click(saveButtonOfDialog());
+        expect(vi.mocked(authorizedFetch).mock.calls.map(([, init]) => init?.method)).not.toContain('PUT');
+    });
+
+    it('a save still running for a closed dialog neither blocks nor closes the dialog of another member', async () => {
+        let finishSaveOfFirst: () => void = () => undefined;
+        vi.mocked(authorizedFetch).mockImplementation((url, init) => init?.method === 'PUT'
+            ? new Promise<Response>(resolve => { finishSaveOfFirst = () => resolve(createMockResponse(null, 204)); })
+            : Promise.resolve(createMockResponse(permissionsOf(String(url).includes('member-1') ? 'member-1' : 'member-2'))));
+        const [openFirst, openSecond] = await renderMembersWithRealPermissions(['member-1', 'member-2']);
+        fireEvent.click(openFirst);
+        await screen.findByRole('switch', {name: 'Správa financí'});
+        fireEvent.click(saveButtonOfDialog());
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: labels.buttons.cancel}));
+
+        fireEvent.click(openSecond);
+        await screen.findByRole('switch', {name: 'Správa financí'});
+
+        expect(saveButtonOfDialog()).toBeEnabled();
+        await act(async () => finishSaveOfFirst());
+        expect(await screen.findByText(labels.ui.permissionsSaved)).toBeInTheDocument();
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
     it('clicking Banknote button opens the transaction dialog of the member account', async () => {
         const accountUrl = '/api/members/member-1/account';
         const ownerUrl = '/api/members/member-1';
@@ -370,9 +469,12 @@ describe('MembersPage — row data rendering', () => {
                 },
             })
             : respond({firstName: 'Jan', lastName: 'Novák', registrationNumber: 'REG-001'}));
-        renderPageWithMembers([buildMemberRow({
+        const memberResource = membersCollection([buildMemberRow({
             _links: {self: {href: '/api/members/member-1'}, account: {href: accountUrl}},
         })]);
+        const actualFetchHooks = await vi.importActual<typeof import('../../hooks/useAuthorizedFetch')>('../../hooks/useAuthorizedFetch');
+        fakeOnlyMembersList(memberResource, actualFetchHooks.useAuthorizedQuery);
+        renderPage(createMockPageData(memberResource));
 
         fireEvent.click(screen.getByRole('button', {name: labels.finance.openTransactionDialogAriaLabel}));
 

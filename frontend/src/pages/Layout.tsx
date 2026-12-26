@@ -1,11 +1,8 @@
-import {useEffect, useState} from 'react'
 import {NavLink, Outlet, useNavigate} from 'react-router-dom'
 import {useMediaQuery} from '../hooks'
-import {Alert, Button, Spinner, Toast} from '../components/UI'
-import {LogoutIcon} from '../components/UI/icons'
+import {Button, Toast} from '../components/UI'
 import {ThemeToggle} from '../components/ThemeToggle/ThemeToggle'
 import {RawDataViewToggle} from '../components/AdminToggle/RawDataViewToggle.tsx'
-import type {AuthUserDetails} from '../contexts/authContext'
 import {useAuth} from '../contexts/authContext'
 import {useRootLinkHref, useRootNavigation} from '../hooks/useRootNavigation'
 import {NotificationBell} from '../components/notifications/NotificationBell'
@@ -15,48 +12,10 @@ import {HalFormsPageLayout} from "../components/HalNavigator2/HalFormsPageLayout
 import {HalFormProvider} from '../contexts/HalFormContext.tsx'
 import {ToastProvider} from '../contexts/ToastContext.tsx'
 import {useToast} from '../contexts/toastContext'
-import {describeError, labels} from '../localization'
-import type {LucideIcon} from 'lucide-react'
-import {
-    Banknote,
-    Calendar,
-    Dumbbell,
-    Heart,
-    Home,
-    Layers,
-    Trophy,
-    RefreshCw,
-    Settings,
-    Tag,
-    Users,
-    UsersRound,
-    Wrench
-} from 'lucide-react'
-
-const navIcons: Record<string, LucideIcon> = {
-    home: Home,
-    calendar: Calendar,
-    events: Trophy,
-    members: Users,
-    groups: UsersRound,
-    'training-groups': Dumbbell,
-    legalGuardianGroups: Heart,
-    'event-settings': Settings,
-    syncOverview: RefreshCw,
-    tags: Tag,
-    account: Banknote,
-    settings: Settings,
-    'application-management': Wrench,
-}
-
-const getNavIcon = (rel: string): LucideIcon => navIcons[rel] ?? Layers
-
-const bottomNavClassName = ({isActive}: {isActive: boolean}) => {
-    const base = "flex flex-col items-center justify-center flex-1 h-full gap-1 text-[11px] transition-colors duration-fast"
-    const active = "text-blue-600 dark:text-blue-400 font-semibold"
-    const inactive = "text-zinc-400 dark:text-zinc-500"
-    return `${base} ${isActive ? active : inactive}`
-}
+import {labels} from '../localization'
+import {LogOut} from 'lucide-react'
+import {Sidebar} from '../components/navigation/Sidebar.tsx'
+import {BottomNavigation} from '../components/navigation/BottomNavigation.tsx'
 
 const LayoutToasts = () => {
     const {toasts, removeToast} = useToast();
@@ -75,24 +34,13 @@ const LayoutToasts = () => {
 const Layout = () => {
     const navigate = useNavigate()
     const {logout, getUser, isAuthenticated} = useAuth()
-    const [userDetails, setUserDetails] = useState<AuthUserDetails | null>(null)
+    const userDetails = isAuthenticated ? getUser() : null
     const isLargeScreen = useMediaQuery('(min-width: 768px)')
     const {data: menuItems = [], isLoading: menuLoading, error: menuError} = useRootNavigation()
-    const mainItems = menuItems.filter(item => item.section === 'main')
-    const bottomNavItems = mainItems.filter(item => item.bottomNav !== false)
-    const adminItems = menuItems.filter(item => item.section === 'admin')
     const profileHref = menuItems.find(item => item.rel === 'profile')?.href
     const {data: notificationFeedHref} = useRootLinkHref('notificationFeed')
     const {data: settingsApiHref} = useRootLinkHref('settings')
     usePushReregistration(settingsApiHref)
-
-    useEffect(() => {
-        if (isAuthenticated) {
-            setUserDetails(getUser())
-        } else {
-            setUserDetails(null)
-        }
-    }, [isAuthenticated, getUser])
 
     const handleLogout = () => {
         logout()
@@ -180,7 +128,7 @@ const Layout = () => {
                             onClick={handleLogout}
                             title={labels.buttons.logout}
                             className="hidden sm:inline-flex"
-                            startIcon={<LogoutIcon size={16}/>}
+                            startIcon={<LogOut size={16}/>}
                         >
                             <span className="hidden lg:inline">{labels.buttons.logout}</span>
                         </Button>
@@ -193,7 +141,7 @@ const Layout = () => {
                                 onClick={handleLogout}
                                 aria-label={labels.buttons.logout}
                             >
-                                <LogoutIcon size={18}/>
+                                <LogOut size={18}/>
                             </Button>
                         </div>
                     </div>
@@ -203,120 +151,12 @@ const Layout = () => {
             {/* ==========================================
                 BOTTOM NAVIGATION (mobile only)
                 ========================================== */}
-            {!isLargeScreen && (
-                <nav
-                    className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 shadow-[0_-1px_3px_rgba(0,0,0,0.05)] pb-[env(safe-area-inset-bottom)]"
-                    aria-label={labels.ui.navigation}
-                >
-                    <div className="flex items-center justify-around h-16 px-2">
-                        {menuLoading ? (
-                            <div className="flex items-center justify-center w-full">
-                                <Spinner size="sm"/>
-                            </div>
-                        ) : menuError ? (
-                            <div className="text-xs text-red-500 px-2 text-center">
-                                {labels.ui.menuLoadError}
-                            </div>
-                        ) : menuItems.length > 0 ? (
-                            <>
-                                <NavLink to="/" end className={bottomNavClassName}>
-                                    <Home className="w-5 h-5" />
-                                    <span>{labels.nav.home}</span>
-                                </NavLink>
-                                {bottomNavItems.map((item) => {
-                                    const Icon = getNavIcon(item.rel)
-                                    return (
-                                        <NavLink key={item.rel} to={item.href} className={bottomNavClassName}>
-                                            <Icon className="w-5 h-5" />
-                                            <span className="truncate max-w-[5rem]">{item.label}</span>
-                                        </NavLink>
-                                    )
-                                })}
-                            </>
-                        ) : (
-                            <div className="text-xs text-zinc-500 dark:text-zinc-400 px-2 text-center">
-                                {labels.ui.noMenuAvailable}
-                            </div>
-                        )}
-                    </div>
-                </nav>
-            )}
+            {!isLargeScreen && <BottomNavigation menuItems={menuItems} isLoading={menuLoading} error={menuError}/>}
 
             {/* ==========================================
                 SIDEBAR - NAVIGAČNÍ MENU (desktop only)
                 ========================================== */}
-            {isLargeScreen && (
-                <aside className="fixed left-0 top-16 h-[calc(100vh-4rem)] w-60 bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 shadow-sm z-30 flex flex-col">
-                    <nav className="flex flex-col px-3 py-4 gap-1 overflow-y-auto flex-1">
-                        <p className="px-2 pb-2 text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">{labels.ui.navigation}</p>
-                        {menuLoading ? (
-                            <div className="flex items-center gap-3 px-4 py-3 text-text-tertiary text-sm">
-                                <Spinner size="sm"/>
-                                {labels.errors.loadingMenu}
-                            </div>
-                        ) : menuError ? (
-                            <Alert severity="error" className="m-3 text-sm">
-                                {labels.ui.menuLoadError}: {describeError(menuError)}
-                            </Alert>
-                        ) : menuItems.length > 0 ? (
-                            <>
-                                {mainItems.map((item) => {
-                                    const Icon = getNavIcon(item.rel)
-                                    return (
-                                        <NavLink
-                                            key={item.rel}
-                                            to={item.href}
-                                            className={({isActive}: {isActive: boolean}) => {
-                                                const base = "flex items-center gap-3 px-3 rounded-lg text-sm transition-all duration-fast h-10"
-                                                const active = "bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 font-semibold"
-                                                const inactive = "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-medium"
-                                                return `${base} ${isActive ? active : inactive}`
-                                            }}
-                                        >
-                                            <Icon className="w-4 h-4" />
-                                            <span className="flex-1">{item.label}</span>
-                                        </NavLink>
-                                    )
-                                })}
-                                {adminItems.length > 0 && (
-                                    <>
-                                        <p className="px-2 pt-4 pb-2 text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">{labels.ui.navAdminSection}</p>
-                                        {adminItems.map((item) => {
-                                            const Icon = getNavIcon(item.rel)
-                                            return (
-                                                <NavLink
-                                                    key={item.rel}
-                                                    to={item.href}
-                                                    className={({isActive}: {isActive: boolean}) => {
-                                                        const base = "flex items-center gap-3 px-3 rounded-lg text-sm transition-all duration-fast h-10"
-                                                        const active = "bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 font-semibold"
-                                                        const inactive = "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-medium"
-                                                        return `${base} ${isActive ? active : inactive}`
-                                                    }}
-                                                >
-                                                    <Icon className="w-4 h-4" />
-                                                    <span className="flex-1">{item.label}</span>
-                                                </NavLink>
-                                            )
-                                        })}
-                                    </>
-                                )}
-                            </>
-                        ) : (
-                            <div className="text-text-tertiary text-sm px-4 py-3">
-                                {labels.ui.noMenuAvailable}
-                            </div>
-                        )}
-                    </nav>
-
-                    <div className="p-4 border-t border-zinc-200 dark:border-zinc-800">
-                        <div className="text-xs">
-                            <div className="font-semibold text-zinc-500 dark:text-zinc-400 mb-0.5">{labels.ui.appName}</div>
-                            <div className="text-zinc-400 dark:text-zinc-500">{labels.ui.appVersion}</div>
-                        </div>
-                    </div>
-                </aside>
-            )}
+            {isLargeScreen && <Sidebar menuItems={menuItems} isLoading={menuLoading} error={menuError}/>}
 
             {/* ==========================================
                 MAIN CONTENT AREA

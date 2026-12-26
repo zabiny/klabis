@@ -46,14 +46,14 @@ describe('Alert Component', () => {
     describe('Close Button', () => {
         it('should not render close button when onClose is not provided', () => {
             render(<Alert>Test</Alert>);
-            const closeButton = screen.queryByLabelText('Close alert');
+            const closeButton = screen.queryByLabelText('Zavřít upozornění');
             expect(closeButton).not.toBeInTheDocument();
         });
 
         it('should render close button when onClose is provided', () => {
             render(<Alert onClose={() => {
             }}>Test</Alert>);
-            const closeButton = screen.getByLabelText('Close alert');
+            const closeButton = screen.getByLabelText('Zavřít upozornění');
             expect(closeButton).toBeInTheDocument();
         });
 
@@ -61,7 +61,7 @@ describe('Alert Component', () => {
             const user = userEvent.setup();
             const mockOnClose = vi.fn();
             render(<Alert onClose={mockOnClose}>Test</Alert>);
-            const closeButton = screen.getByLabelText('Close alert');
+            const closeButton = screen.getByLabelText('Zavřít upozornění');
             await user.click(closeButton);
             expect(mockOnClose).toHaveBeenCalledTimes(1);
         });
@@ -101,7 +101,7 @@ describe('Alert Component', () => {
         it('should have accessible close button label', () => {
             render(<Alert onClose={() => {
             }}>Test</Alert>);
-            expect(screen.getByLabelText('Close alert')).toBeInTheDocument();
+            expect(screen.getByLabelText('Zavřít upozornění')).toBeInTheDocument();
         });
     });
 });

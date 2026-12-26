@@ -47,25 +47,25 @@ const renderCompositeField = (props: HalFormsInputProps, subFields: SubField[]):
 };
 
 const ADDRESS_FIELDS: SubField[] = [
-    {key: "street", attr: "street", prompt: "Ulice"},
-    {key: "city", attr: "city", prompt: "Město"},
-    {key: "postal", attr: "postalCode", prompt: "PSČ"},
-    {key: "country", attr: "country", prompt: "Stát", type: "Country"},
+    {key: "street", attr: "street", prompt: labels.memberDetail.street},
+    {key: "city", attr: "city", prompt: labels.memberDetail.city},
+    {key: "postal", attr: "postalCode", prompt: labels.memberDetail.postalCode},
+    {key: "country", attr: "country", prompt: labels.memberDetail.country, type: "Country"},
 ];
 
 const IDENTITY_CARD_FIELDS: SubField[] = [
-    {key: "cardNumber", attr: "cardNumber", prompt: "Číslo OP"},
-    {key: "validityDate", attr: "validityDate", prompt: "Platnost OP", type: "date"},
+    {key: "cardNumber", attr: "cardNumber", prompt: labels.tables.identityCardNumber},
+    {key: "validityDate", attr: "validityDate", prompt: labels.tables.identityCardValidityDate, type: "date"},
 ];
 
 const AGE_RANGE_FIELDS: SubField[] = [
-    {key: "minAge", attr: "minAge", prompt: "Min. věk", type: "number"},
-    {key: "maxAge", attr: "maxAge", prompt: "Max. věk", type: "number"},
+    {key: "minAge", attr: "minAge", prompt: labels.fields.minAge, type: "number"},
+    {key: "maxAge", attr: "maxAge", prompt: labels.fields.maxAge, type: "number"},
 ];
 
 const MEDICAL_COURSE_FIELDS: SubField[] = [
-    {key: "completionDate", attr: "completionDate", prompt: "Datum absolvování kurzu", type: "date"},
-    {key: "validityDate", attr: "validityDate", prompt: "Platnost", type: "date"},
+    {key: "completionDate", attr: "completionDate", prompt: labels.memberDetail.courseCompletionDate, type: "date"},
+    {key: "validityDate", attr: "validityDate", prompt: labels.memberDetail.validity, type: "date"},
 ];
 
 const TRAINER_LEVEL_OPTIONS = [
@@ -81,16 +81,16 @@ const REFEREE_LEVEL_OPTIONS = [
 ];
 
 const renderLicenseField = (conf: HalFormsInputProps, levelOptions: {value: string; prompt: string}[], title: string): ReactElement => {
-    const levelSubProps = conf.subElementProps("level", {prompt: "Stupeň"});
+    const levelSubProps = conf.subElementProps("level", {prompt: labels.memberDetail.licenseLevel});
     const levelPropWithOptions = {...levelSubProps.prop, options: {inline: levelOptions}};
-    const validitySubProps = conf.subElementProps("validityDate", {prompt: "Platnost", type: "date"});
+    const validitySubProps = conf.subElementProps("validityDate", {prompt: labels.memberDetail.validity, type: "date"});
 
     if (conf.renderMode === 'input') {
         return <>
-            <DetailRow key="level" label="Stupeň">
+            <DetailRow key="level" label={labels.memberDetail.licenseLevel}>
                 <HalFormsSelect {...levelSubProps} prop={levelPropWithOptions}/>
             </DetailRow>
-            <DetailRow key="validityDate" label="Platnost">
+            <DetailRow key="validityDate" label={labels.memberDetail.validity}>
                 <HalFormsInput {...validitySubProps}/>
             </DetailRow>
         </>;
@@ -102,8 +102,8 @@ const renderLicenseField = (conf: HalFormsInputProps, levelOptions: {value: stri
 };
 
 const RULE_TYPE_OPTIONS = [
-    {value: "PERCENTAGE", prompt: "Procentuální (% ze startovného)"},
-    {value: "FIXED_AMOUNT", prompt: "Fixní částka"},
+    {value: "PERCENTAGE", prompt: labels.membershipFees.percentageRuleOption},
+    {value: "FIXED_AMOUNT", prompt: labels.fields.fixedAmount},
 ];
 
 const FEE_AMOUNT_RULES = {czkOnly: true, positive: true, czkOnlyMessage: labels.memberFee.feesInCzkOnly};
@@ -130,31 +130,31 @@ const PaymentRuleFormFields = (conf: HalFormsInputProps): ReactElement => {
     const {eventTypes} = useEventTypes();
     const eventTypeOptions = eventTypes.map(et => ({value: et.id, prompt: et.name}));
 
-    const eventTypeSubProps = conf.subElementProps("eventTypeId", {prompt: "Typ akce"});
+    const eventTypeSubProps = conf.subElementProps("eventTypeId", {prompt: labels.eventForm.fields.eventTypeId});
     const eventTypePropWithOptions = {...eventTypeSubProps.prop, options: {inline: eventTypeOptions}};
 
-    const ruleTypeSubProps = conf.subElementProps("ruleType", {prompt: "Typ pravidla", type: "CoParticipationRuleType"});
+    const ruleTypeSubProps = conf.subElementProps("ruleType", {prompt: labels.fields.ruleType, type: "CoParticipationRuleType"});
     const ruleTypePropWithOptions = {...ruleTypeSubProps.prop, options: {inline: RULE_TYPE_OPTIONS}};
 
-    const rankingSubProps = conf.subElementProps("rankingShortName", {prompt: "Zkratka žebříčku"});
-    const percentSubProps = conf.subElementProps("percent", {prompt: "Procento (%)", type: "number"});
-    const fixedAmountSubProps = conf.subElementProps("fixedAmount", {prompt: "Fixní částka", type: "Money"});
+    const rankingSubProps = conf.subElementProps("rankingShortName", {prompt: labels.membershipFees.rankingCode});
+    const percentSubProps = conf.subElementProps("percent", {prompt: labels.fields.percent, type: "number"});
+    const fixedAmountSubProps = conf.subElementProps("fixedAmount", {prompt: labels.fields.fixedAmount, type: "Money"});
 
     if (conf.renderMode === 'input') {
         return <>
-            <DetailRow label="Typ akce">
+            <DetailRow label={labels.eventForm.fields.eventTypeId}>
                 <HalFormsSelect {...eventTypeSubProps} prop={eventTypePropWithOptions}/>
             </DetailRow>
-            <DetailRow label="Zkratka žebříčku">
+            <DetailRow label={labels.membershipFees.rankingCode}>
                 <HalFormsInput {...rankingSubProps}/>
             </DetailRow>
-            <DetailRow label="Typ pravidla">
+            <DetailRow label={labels.fields.ruleType}>
                 <HalFormsSelect {...ruleTypeSubProps} prop={ruleTypePropWithOptions}/>
             </DetailRow>
-            <DetailRow label="Procento (%)">
+            <DetailRow label={labels.fields.percent}>
                 <HalFormsInput {...percentSubProps}/>
             </DetailRow>
-            <FixedAmountField {...fixedAmountSubProps} detailLabel="Fixní částka"/>
+            <FixedAmountField {...fixedAmountSubProps} detailLabel={labels.fields.fixedAmount}/>
         </>;
     }
 
@@ -248,9 +248,9 @@ export const klabisCustomFieldFactory: CustomFieldFactory = (fieldType: string, 
         case "MedicalCourseDto":
             return renderCompositeField(conf, MEDICAL_COURSE_FIELDS);
         case "TrainerLicenseDto":
-            return renderLicenseField(conf, TRAINER_LEVEL_OPTIONS, conf.prop.prompt || "Trenérská licence");
+            return renderLicenseField(conf, TRAINER_LEVEL_OPTIONS, conf.prop.prompt || labels.memberDetail.trainerLicense);
         case "RefereeLicenseDto":
-            return renderLicenseField(conf, REFEREE_LEVEL_OPTIONS, conf.prop.prompt || "Rozhodcovská licence");
+            return renderLicenseField(conf, REFEREE_LEVEL_OPTIONS, conf.prop.prompt || labels.memberDetail.refereeLicense);
         default:
             return null;
     }

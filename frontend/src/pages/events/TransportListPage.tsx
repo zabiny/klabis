@@ -1,16 +1,13 @@
 import {type ReactElement} from 'react';
 import {useParams} from 'react-router-dom';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
-import {Skeleton} from '../../components/UI';
-import {ErrorPage} from '../ErrorPage.tsx';
+import {useEventSubresource} from '../../hooks/useEventSubresource.ts';
+import {EventSubresourceGate} from './EventSubresourceGate.tsx';
+import {PrintTable} from './PrintTable.tsx';
 import {labels} from '../../localization';
-import type {GetEventResource, GetTransportListResource} from '../../api';
-import {toHref} from '../../api/hateoas.ts';
+import type {GetTransportListResource} from '../../api';
 import {PrintListHeader} from './PrintListHeader.tsx';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
-
-const CELL = 'border border-border px-3 py-2 print:border-black';
-const HEAD = `${CELL} text-left font-semibold`;
 
 type TransportRow = NonNullable<GetTransportListResource['rows']>[number];
 
@@ -40,55 +37,30 @@ const buildSections = (rows: TransportRow[]): TransportSection[] => {
 };
 
 const TransportTable = ({rows, markSubstitutes = false}: { rows: TransportRow[]; markSubstitutes?: boolean }): ReactElement => (
-    <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm print:text-xs print:text-black">
-            <thead>
-                <tr className="bg-bg-secondary print:bg-white print:border-b-2 print:border-black">
-                    <th className={HEAD}>{labels.fields.firstName}</th>
-                    <th className={HEAD}>{labels.fields.lastName}</th>
-                    <th className={HEAD}>{labels.fields.phone}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {rows.map((row, index) => (
-                    <tr key={index} className="even:bg-bg-secondary print:even:bg-white print:border-b print:border-black">
-                        <td className={CELL}>{formatPersonName(row, 'firstName')}</td>
-                        <td className={CELL}>
-                            {formatPersonName(row, 'lastName')}
-                            {markSubstitutes && row.substitute && ` ${labels.ui.substituteMark}`}
-                        </td>
-                        <td className={CELL}>{row.telephone}</td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
-    </div>
+    <PrintTable
+        headers={[labels.fields.firstName, labels.fields.lastName, labels.fields.phone]}
+        rows={rows.map((row, index) => ({
+            key: index,
+            cells: [
+                formatPersonName(row, 'firstName'),
+                <>
+                    {formatPersonName(row, 'lastName')}
+                    {markSubstitutes && row.substitute && ` ${labels.ui.substituteMark}`}
+                </>,
+                row.telephone,
+            ],
+        }))}
+    />
 );
 
 export const TransportListPage = (): ReactElement => {
     const {id: eventId} = useParams<{ id: string }>();
 
-    const {data: eventData, isLoading: eventLoading, error: eventError} =
-        useAuthorizedQuery<GetEventResource>(`/api/events/${eventId}`);
-
-    const transportListLink = eventData?._links?.transportList;
-    const transportListUrl = transportListLink ? toHref(transportListLink) : undefined;
+    const subresource = useEventSubresource(eventId, 'transportList');
+    const {event: eventData, url: transportListUrl} = subresource;
 
     const {data: list, isLoading: listLoading, error: listError} =
         useAuthorizedQuery<GetTransportListResource>(transportListUrl);
-
-    if (eventLoading || listLoading) {
-        return <Skeleton/>;
-    }
-
-    const error = eventError ?? listError;
-    if (error) {
-        return <ErrorPage error={error}/>;
-    }
-
-    if (eventData && !transportListUrl) {
-        return <ErrorPage error={{status: 403}}/>;
-    }
 
     const rows = list?.rows ?? [];
     const grouped = eventData?.transportMode === 'CARPOOL' || eventData?.transportMode === 'COMBINED';
@@ -96,38 +68,42 @@ export const TransportListPage = (): ReactElement => {
     const substitutes = rows.filter(row => row.substitute);
 
     return (
-        <div className="flex flex-col gap-6 print:gap-4">
-            <PrintListHeader
-                eventId={eventId}
-                title={labels.sections.transportList}
-                eventName={eventData?.name ?? ''}
-                csvUrl={transportListUrl ?? ''}
-                csvFallbackFilename="doprava.csv"
-            >
-                <p className="font-medium text-text-primary print:text-black">
-                    {labels.ui.transportPeopleCount(list?.count ?? 0)}
-                </p>
-            </PrintListHeader>
+        <EventSubresourceGate subresource={subresource} isLoading={listLoading} error={listError}>
+            {() => (
+                <div className="flex flex-col gap-6 print:gap-4">
+                    <PrintListHeader
+                        eventId={eventId}
+                        title={labels.sections.transportList}
+                        eventName={eventData?.name ?? ''}
+                        csvUrl={transportListUrl ?? ''}
+                        csvFallbackFilename="doprava.csv"
+                    >
+                        <p className="font-medium text-text-primary print:text-black">
+                            {labels.ui.transportPeopleCount(list?.count ?? 0)}
+                        </p>
+                    </PrintListHeader>
 
-            {grouped && buildSections(rows).map((section, index) => (
-                <section key={section.key} aria-labelledby={`transport-section-${index}`} className="flex flex-col gap-2">
-                    <h2 id={`transport-section-${index}`} className="text-lg font-semibold print:text-black">
-                        {section.title}
-                    </h2>
-                    <TransportTable rows={section.rows} markSubstitutes/>
-                </section>
-            ))}
+                    {grouped && buildSections(rows).map((section, index) => (
+                        <section key={section.key} aria-labelledby={`transport-section-${index}`} className="flex flex-col gap-2">
+                            <h2 id={`transport-section-${index}`} className="text-lg font-semibold print:text-black">
+                                {section.title}
+                            </h2>
+                            <TransportTable rows={section.rows} markSubstitutes/>
+                        </section>
+                    ))}
 
-            {!grouped && <TransportTable rows={seated}/>}
+                    {!grouped && <TransportTable rows={seated}/>}
 
-            {!grouped && substitutes.length > 0 && (
-                <section aria-labelledby="transport-substitutes" className="flex flex-col gap-2">
-                    <h2 id="transport-substitutes" className="text-lg font-semibold print:text-black">
-                        {labels.sections.transportSubstitutes}
-                    </h2>
-                    <TransportTable rows={substitutes}/>
-                </section>
+                    {!grouped && substitutes.length > 0 && (
+                        <section aria-labelledby="transport-substitutes" className="flex flex-col gap-2">
+                            <h2 id="transport-substitutes" className="text-lg font-semibold print:text-black">
+                                {labels.sections.transportSubstitutes}
+                            </h2>
+                            <TransportTable rows={substitutes}/>
+                        </section>
+                    )}
+                </div>
             )}
-        </div>
+        </EventSubresourceGate>
     );
 };

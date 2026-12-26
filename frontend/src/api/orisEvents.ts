@@ -7,7 +7,6 @@ export interface OrisEvent {
 }
 
 export const ORIS_REGION_KEYS = ['JIHOMORAVSKA', 'MORAVA', 'CR'] as const;
-export type OrisRegionKey = typeof ORIS_REGION_KEYS[number];
 
 export interface BulkImportResultItem {
     orisId: number;

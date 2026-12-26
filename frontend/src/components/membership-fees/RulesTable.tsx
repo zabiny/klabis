@@ -38,7 +38,7 @@ const RuleRow = ({rule, getRankingLabel, getEventTypeById, onEdit, onRemove}: {
                     {onEdit && (
                         <button
                             type="button"
-                            aria-label="Upravit pravidlo"
+                            aria-label={labels.templates.editRule}
                             onClick={onEdit}
                             className="w-8 h-8 flex items-center justify-center rounded-md text-text-secondary bg-bg-subtle hover:bg-bg-subtle transition-colors"
                         >
@@ -48,7 +48,7 @@ const RuleRow = ({rule, getRankingLabel, getEventTypeById, onEdit, onRemove}: {
                     {onRemove && (
                         <button
                             type="button"
-                            aria-label="Smazat pravidlo"
+                            aria-label={labels.templates.removeRule}
                             onClick={onRemove}
                             className="w-8 h-8 flex items-center justify-center rounded-md text-error bg-error-bg hover:opacity-80 transition-colors"
                         >
@@ -88,7 +88,7 @@ export const RulesTable = (): ReactElement => {
         <div className="bg-surface rounded-xl border border-border-subtle overflow-hidden">
             <div className="px-6 py-4">
                 <h2 className="text-base font-bold text-text-primary">{labels.sections.coParticipationRules}</h2>
-                <p className="text-[13px] text-text-secondary mt-0.5">Příplatky ke startovnému na závodech</p>
+                <p className="text-[13px] text-text-secondary mt-0.5">{labels.membershipFees.rulesSubtitle}</p>
             </div>
             <hr className="border-border-subtle"/>
 
@@ -106,7 +106,7 @@ export const RulesTable = (): ReactElement => {
                     {rules.length === 0 ? (
                         <tr>
                             <td colSpan={5} className="px-5 py-8 text-center text-sm text-text-secondary">
-                                Žádná pravidla spoluúčasti
+                                {labels.membershipFees.noRules}
                             </td>
                         </tr>
                     ) : (
@@ -135,13 +135,13 @@ export const RulesTable = (): ReactElement => {
                     <button
                         type="button"
                         onClick={() => addRuleDialog.open(addRuleAction, {
-                            title: (template) => template.title ?? 'Přidat pravidlo',
+                            title: (template) => template.title ?? labels.templates.addRule,
                         })}
                         className="w-full flex items-center gap-2 px-5 bg-bg-subtle hover:bg-bg-subtle transition-colors text-primary font-bold text-sm"
                         style={{height: '48px'}}
                     >
                         <Plus className="w-4 h-4 text-primary"/>
-                        Přidat pravidlo…
+                        {labels.membershipFees.addRuleMore}
                     </button>
                 </>
             )}
