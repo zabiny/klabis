@@ -1,13 +1,25 @@
 import '@testing-library/jest-dom';
 import {render, screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {MemoryRouter} from 'react-router-dom';
 import {Field, Form, Formik} from 'formik';
 import {vi} from 'vitest';
 import {renderRegistrationForm} from './RegistrationForm.tsx';
-import type {HalFormPanelRenderHelpers} from '../../components/HalNavigator2/HalFormPanel.tsx';
+import {HalFormPanel, type HalFormPanelRenderHelpers} from '../../components/HalNavigator2/HalFormPanel.tsx';
+import {ToastProvider} from '../../contexts/ToastContext.tsx';
+import {mockHalFormsTemplate} from '../../__mocks__/halData.ts';
+import {createMockResponse} from '../../__mocks__/mockFetch';
 
 vi.mock('./RegistrationGuardianSections.tsx', () => ({
     RegistrationGuardianSections: () => null,
     RegistrationContactSection: () => null,
+}));
+
+vi.mock('../../api/klabisUserManager', () => ({
+    klabisAuthUserManager: {
+        getUser: vi.fn().mockReturnValue({access_token: 'test-token', token_type: 'Bearer'}),
+    },
 }));
 
 const helpers = {
@@ -52,5 +64,52 @@ describe('renderRegistrationForm address country default', () => {
         renderForm({nationality: 'SK', birthNumber: '', address: {country: 'DE'}});
 
         expect(screen.getByTestId('input-address-country')).toHaveValue('DE');
+    });
+});
+
+describe('member registration refused by the server', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows that no registration number is free and keeps the entered data', async () => {
+        const fetchSpy = vi.fn().mockResolvedValue(createMockResponse(
+            {type: '/errors/no-free-registration-number', status: 400, birthYear: 1995, gender: 'MALE'},
+            400,
+            {'Content-Type': 'application/problem+json'},
+        ));
+        vi.stubGlobal('fetch', fetchSpy);
+        const template = mockHalFormsTemplate({
+            method: 'POST',
+            target: '/api/members',
+            properties: [
+                {name: 'firstName', prompt: 'Jméno', type: 'text'},
+                {name: 'lastName', prompt: 'Příjmení', type: 'text'},
+                {name: 'dateOfBirth', prompt: 'Datum narození', type: 'date'},
+            ],
+        });
+        const onCancel = vi.fn();
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter>
+                    <ToastProvider>
+                        <HalFormPanel collectionUrl="/api/members" templateName="registerMember" template={template} onCancel={onCancel}>
+                            {renderRegistrationForm()}
+                        </HalFormPanel>
+                    </ToastProvider>
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+        const input = (name: string) => document.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+        await userEvent.type(input('firstName'), 'Karel');
+        await userEvent.type(input('lastName'), 'Malý');
+        await userEvent.type(input('dateOfBirth'), '1995-05-05');
+
+        await userEvent.click(screen.getByRole('button', {name: 'Odeslat'}));
+
+        expect(await screen.findByText('Pro muže ročníku 1995 už není volné registrační číslo.')).toBeInTheDocument();
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(input('firstName')).toHaveValue('Karel');
+        expect(input('lastName')).toHaveValue('Malý');
+        expect(input('dateOfBirth')).toHaveValue('1995-05-05');
+        expect(onCancel).not.toHaveBeenCalled();
     });
 });

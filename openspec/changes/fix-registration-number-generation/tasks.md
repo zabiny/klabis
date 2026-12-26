@@ -15,8 +15,8 @@
 
 - [x] 2.1 Write failing tests: the sequence with all 50 numbers in use refuses to choose a number; the registration returns `/errors/no-free-registration-number` with `birthYear` and `gender`
 - [x] 2.2 Implement `NoFreeRegistrationNumberException`, add the type to `docs/openapi/spec/_shared/problem.yaml` and regenerate the bundle and frontend types
-- [ ] 2.3 Write a failing test of the Czech message for men and women in `labels.test.ts` and add the message
-- [ ] 2.4 Verify that the registration form shows the message and keeps the entered data
+- [x] 2.3 Write a failing test of the Czech message for men and women in `labels.test.ts` and add the message
+- [x] 2.4 Verify that the registration form shows the message and keeps the entered data
 
 ## 3. Verification
 
