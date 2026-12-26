@@ -167,6 +167,10 @@ The link leads to the page the user came from, with its query (filters, tab, mon
 `NavigationOriginProvider` in `Layout` keeps the origins in memory; outside it (isolated page tests)
 `BackLink` shows the parent. The transition rules are in `contexts/navigationOrigin.ts`.
 
+Opening a page from the main menu forgets the origin: every link of the main menu (`SidebarLink`,
+`BottomNavigation`) passes `state={MENU_NAVIGATION_STATE}`, and so must a new menu component. Links
+outside the menu (logo, notification bell, user name in the header) pass nothing and keep the origin.
+
 ## Canonical pages
 
 Read the real page for the pattern being implemented instead of reconstructing it:

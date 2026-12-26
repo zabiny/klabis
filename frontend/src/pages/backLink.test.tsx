@@ -141,6 +141,8 @@ const respond = (url: string): unknown => {
                     settings: link('/api/settings'),
                     syncOverview: link('/api/sync/attempts'),
                     scheduledJobs: link('/api/scheduled-jobs'),
+                    // no entry of the real menu leads to a page with a back link
+                    shortcut: {href: '/api/members/1', title: 'Zkratka na člena'},
                     disciplines: link('/api/disciplines'),
                     'event-types': link('/api/event-types'),
                     'category-presets': link('/api/category-presets'),
@@ -337,14 +339,16 @@ const otherPages = [
     {path: '/event-settings/category-presets', api: '/api/category-presets', title: 'Šablony kategorií', shown: cell('Žactvo'), failed: tabFailed},
 ];
 
+const apiResponse = async (url: string | URL) => {
+    const body = respond(String(url));
+    if (body === undefined) throw new ApiError(404);
+    return createMockResponse(body);
+};
+
 describe('Back link', () => {
     beforeEach(() => {
         failingEndpoints.clear();
-        vi.mocked(authorizedFetch).mockImplementation(async (url) => {
-            const body = respond(String(url));
-            if (body === undefined) throw new ApiError(404);
-            return createMockResponse(body);
-        });
+        vi.mocked(authorizedFetch).mockImplementation(apiResponse);
     });
 
     it('returns to the calendar month the event was opened from', async () => {
@@ -709,3 +713,84 @@ describe('Back link', () => {
         expect(backLink('← Kalendář')).toBeInTheDocument();
     });
 });
+
+describe.each([
+    {menu: 'bottom navigation', largeScreen: false},
+    {menu: 'sidebar', largeScreen: true},
+])('Back link after the main menu ($menu)', ({largeScreen}) => {
+    const defaultMatchMedia = vi.mocked(window.matchMedia).getMockImplementation()!;
+
+    beforeEach(() => {
+        failingEndpoints.clear();
+        vi.mocked(authorizedFetch).mockImplementation(apiResponse);
+        vi.mocked(window.matchMedia).mockImplementation((query) => ({
+            ...defaultMatchMedia(query),
+            matches: largeScreen && query === '(min-width: 768px)',
+        }));
+    });
+
+    afterEach(() => {
+        vi.mocked(window.matchMedia).mockImplementation(defaultMatchMedia);
+    });
+
+    const openFromMenu = async (user: ReturnType<typeof userEvent.setup>, item: string) =>
+        user.click(await screen.findByRole('link', {name: item}));
+
+    it('leads to the parent page, not to the page the user left', async () => {
+        const user = openApp('/calendar-items');
+        await screen.findByText('Zimní závod');
+
+        await openFromMenu(user, 'Zkratka na člena');
+        await memberHeading();
+
+        expect(backLink('← Členové')).toHaveAttribute('href', '/members');
+    });
+
+    it('forgets the origin of the open page, which keeps its name', async () => {
+        const user = await openMemberFromEventFromCalendar();
+
+        await openFromMenu(user, 'Zkratka na člena');
+
+        expect(backLink('← Členové')).toHaveAttribute('href', '/members');
+        await go('/events/1');
+        await eventHeading();
+        expect(backLink('← Jan Novák')).toBeInTheDocument();
+    });
+
+    it('is not passed on through a page that could not be displayed', async () => {
+        failingEndpoints.add('/api/events');
+        const user = openApp('/calendar-items');
+        await screen.findByText('Zimní závod');
+
+        await openFromMenu(user, 'Akce');
+        await screen.findByRole('heading', {name: 'Stránka nenalezena'});
+        await go('/events/1');
+
+        await eventHeading();
+        expect(backLink('← Akce')).toHaveAttribute('href', '/events');
+    });
+
+    it('starts a new path', async () => {
+        const user = await openEventFromMarchCalendar();
+
+        await openFromMenu(user, 'Akce');
+        await user.click(await screen.findByRole('cell', {name: 'Jarní závod'}));
+        await eventHeading();
+        await user.click(backLink('← Akce'));
+
+        await pageHeading('Akce');
+        expect(screen.queryByRole('link', {name: /^←/})).not.toBeInTheDocument();
+    });
+
+    it('keeps the links of the positions before it for the browser back button', async () => {
+        const user = await openMemberFromEventFromCalendar();
+        await openFromMenu(user, 'Akce');
+        await pageHeading('Akce');
+
+        await go(-1);
+
+        await memberHeading();
+        expect(backLink('← Jarní závod')).toBeInTheDocument();
+    });
+});
+

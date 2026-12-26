@@ -2,6 +2,7 @@ import {NavLink} from 'react-router-dom'
 import {Home} from 'lucide-react'
 import {Spinner} from '../UI'
 import {labels} from '../../localization'
+import {MENU_NAVIGATION_STATE} from '../../contexts/navigationOrigin'
 import {getNavIcon} from './navIcons.ts'
 import type {NavigationMenuProps} from './types.ts'
 
@@ -31,14 +32,15 @@ export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuPr
                     </div>
                 ) : menuItems.length > 0 ? (
                     <>
-                        <NavLink to="/" end className={bottomNavClassName}>
+                        <NavLink to="/" end state={MENU_NAVIGATION_STATE} className={bottomNavClassName}>
                             <Home className="w-5 h-5" />
                             <span>{labels.nav.home}</span>
                         </NavLink>
                         {bottomNavItems.map((item) => {
                             const Icon = getNavIcon(item.rel)
                             return (
-                                <NavLink key={item.rel} to={item.href} className={bottomNavClassName}>
+                                <NavLink key={item.rel} to={item.href} state={MENU_NAVIGATION_STATE}
+                                         className={bottomNavClassName}>
                                     <Icon className="w-5 h-5" />
                                     <span className="truncate max-w-[5rem]">{item.label}</span>
                                 </NavLink>

@@ -20,12 +20,18 @@ export const EMPTY_PAGE_HISTORY: PageHistory = {currentKey: '', entries: new Map
 /** Marks the navigation of the back link, which otherwise looks like any link to the same page. */
 export const BACK_NAVIGATION_STATE = {backNavigation: true};
 
+/** A page opened from the main menu starts a new path, even when it is the page already open. */
+export const MENU_NAVIGATION_STATE = {menuNavigation: true};
+
 const isTitled = (entry: PageEntry): entry is TitledPageEntry => entry.title !== undefined;
 
 const pathnameOf = (path: string): string => path.split('?')[0];
 
 function enteredFrom(left: PageEntry | undefined, location: Location, type: NavigationType): PageEntry {
     const path = location.pathname + location.search;
+    if (location.state?.menuNavigation) {
+        return {path};
+    }
     if (location.state?.backNavigation) {
         return left?.origin ?? {path};
     }

@@ -30,8 +30,8 @@ Start after `simplify-frontend-components` (PR #513) is merged. Every group ends
 
 ## 6. Main menu forgets the origin
 
-- [ ] 6.1 Write failing tests: a page with a back link opened from the main menu leads to its parent page, not to the page the user left; the same page opened again from the menu loses its origin. Verify: they fail.
-- [ ] 6.2 Mark the navigation of the main menu (desktop and mobile) and give its entry no origin (D1); describe it in the `hal-navigator-patterns` skill. Verify: tests from 6.1 pass.
+- [x] 6.1 Write failing tests: a page with a back link opened from the main menu leads to its parent page, not to the page the user left; the same page opened again from the menu loses its origin. Verify: they fail.
+- [x] 6.2 Mark the navigation of the main menu (desktop and mobile) and give its entry no origin (D1); describe it in the `hal-navigator-patterns` skill. Verify: tests from 6.1 pass.
 
 ## 7. Integration check
 
