@@ -53,6 +53,23 @@ A page the user returned to, by the back link or by the browser's back button, S
 - **WHEN** the user uses the back button of the browser
 - **THEN** the event page shows the back link "← Kalendář"
 
+### Requirement: Main Menu Starts A New Path
+
+Opening a page from the main menu SHALL forget where the user came from. The opened page SHALL NOT offer a way back to the page the user left; if it has a back link, the link leads to its parent page.
+
+#### Scenario: Event list opened from the main menu
+
+- **GIVEN** a member displays the calendar
+- **WHEN** the member clicks "Akce" in the main menu
+- **THEN** the event list shows no back link to the calendar
+
+#### Scenario: Path before the main menu is forgotten
+
+- **GIVEN** a member opened the event "Jarní závod" from the calendar
+- **WHEN** the member clicks "Akce" in the main menu and opens an event from the list
+- **THEN** the event page shows the back link "← Akce"
+- **AND** after clicking it the event list shows no back link
+
 ### Requirement: Back Link Without A Known Origin Leads To The Parent Page
 
 When it is not known where the user came from, for example after opening a link from an e-mail, opening a page in a new tab or reloading it, the back link SHALL lead to the parent page and be named after it. The parent is the list the record belongs to; for lists of an event it is the event, for a membership fee group its membership fee type, for a member's fee history that member.

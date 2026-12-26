@@ -28,6 +28,11 @@ Start after `simplify-frontend-components` (PR #513) is merged. Every group ends
 - [ ] 5.1 Write failing tests: home page → event shows the name of the home page; an error page is skipped as an origin. Verify: they fail.
 - [ ] 5.2 Announce titles on the remaining pages (home, notifications, synchronisation, attendance overview, finance, calendar item, registration management, legal guardian, settings, tags). Verify: tests from 5.1 pass; every route in `App.tsx` with its own page announces a title.
 
-## 6. Integration check
+## 6. Main menu forgets the origin
 
-- [ ] 6.1 Add an E2E scenario calendar → event → step-by-step return and run the full E2E suite. Verify: green.
+- [ ] 6.1 Write failing tests: a page with a back link opened from the main menu leads to its parent page, not to the page the user left; the same page opened again from the menu loses its origin. Verify: they fail.
+- [ ] 6.2 Mark the navigation of the main menu (desktop and mobile) and give its entry no origin (D1); describe it in the `hal-navigator-patterns` skill. Verify: tests from 6.1 pass.
+
+## 7. Integration check
+
+- [ ] 7.1 Add an E2E scenario calendar → event → step-by-step return and run the full E2E suite. Verify: green.

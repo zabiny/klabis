@@ -9,6 +9,7 @@ Detail pages are opened from many places: lists, the calendar, the home page, no
 - The back link leads to the page the user came from, in the state they left it (filters, tab, month).
 - The link is named after that page, for example "← Kalendář" or "← Jan Novák", instead of "← Zpět na seznam".
 - Returning, by the back link or by the browser, does not create a new origin. The user therefore never circles between two pages.
+- Opening a page from the main menu forgets the origin: the page does not lead back to the one the user left.
 - When the origin is not known (link from an e-mail, new tab, page reload), the link leads to the parent page and is named after it. For a fee group the parent is its membership fee type.
 - Applies to every page that has a back link today. The breadcrumb of the membership fee type page, whose two links lead to the same place, is replaced by the back link.
 
