@@ -55,6 +55,11 @@ const event = {
         self: link('/api/events/1'),
         registrations: link('/api/events/1/registrations'),
         transport: link('/api/events/1/transport'),
+        accommodation: link('/api/events/1/accommodation'),
+        registeredList: link('/api/events/1/registered-list'),
+        transportList: link('/api/events/1/transport-list'),
+        'accommodation-list': link('/api/events/1/accommodation-list'),
+        rollCall: link('/api/events/1/roll-call'),
         coordinator: link('/api/members/1'),
     },
     _templates: {
@@ -101,6 +106,16 @@ const respond = (url: string): unknown => {
             return collection(url, 'registrationDtoList');
         case '/api/events/1/transport':
             return {transportMode: 'CLUB_BUS', totals: {count: 0}, cars: [], members: [], _links: {self: link(url)}};
+        case '/api/events/1/accommodation':
+            return {totals: {count: 0}, members: [], _links: {self: link(url)}};
+        case '/api/events/1/registered-list':
+            return collection(url, 'registeredListItemDtoList');
+        case '/api/events/1/transport-list':
+            return {count: 0, rows: [], _links: {self: link(url)}};
+        case '/api/events/1/accommodation-list':
+            return collection(url, 'accommodationListItemDtoList');
+        case '/api/events/1/roll-call':
+            return collection(url, 'rollCallItemDtoList');
         case '/api/event-types':
             return collection(url, 'eventTypeDtoList');
         case '/api/members':
@@ -190,6 +205,13 @@ const groupPages = [
     {listPath: '/groups', listTitle: 'Skupiny', name: 'Žáci A'},
     {listPath: '/training-groups', listTitle: 'Tréninkové skupiny', name: 'Dorost'},
     {listPath: '/legal-guardian-groups', listTitle: 'Zákonní zástupci', name: 'Rodina Nováků'},
+];
+
+const eventLists = [
+    {path: '/events/1/registered-list', title: 'Seznam přihlášených', tab: undefined, eventPath: '/events/1'},
+    {path: '/events/1/transport-list', title: 'Seznam na dopravu', tab: 'Doprava', eventPath: '/events/1?tab=transport'},
+    {path: '/events/1/accommodation-list', title: 'Seznam pro ubytování', tab: 'Ubytování', eventPath: '/events/1?tab=accommodation'},
+    {path: '/events/1/roll-call', title: 'Prezenčka', tab: undefined, eventPath: '/events/1'},
 ];
 
 describe('Back link', () => {
@@ -389,5 +411,49 @@ describe('Back link', () => {
         await go('/events/1');
         await eventHeading();
         expect(backLink(`← ${name}`)).toHaveAttribute('href', `${listPath}/1`);
+    });
+
+    it.each(eventLists)('leads to the event when its page $title is opened directly', async ({path, title}) => {
+        const user = openApp(path);
+        await pageHeading(title);
+
+        await user.click(await screen.findByRole('link', {name: '← Jarní závod'}));
+
+        await eventHeading();
+    });
+
+    it.each(eventLists)('returns from the page $title to the event as it was left', async ({title, tab, eventPath}) => {
+        const user = await openEventFromMarchCalendar();
+        if (tab) await user.click(screen.getByRole('tab', {name: tab}));
+        await user.click(await screen.findByRole('link', {name: title}));
+        await pageHeading(title);
+        expect(backLink('← Jarní závod')).toHaveAttribute('href', eventPath);
+
+        await user.click(backLink('← Jarní závod'));
+
+        await eventHeading();
+        expect(backLink('← Kalendář')).toBeInTheDocument();
+    });
+
+    it.each(eventLists)('offers the page $title as an origin', async ({path, title}) => {
+        openApp(path);
+        await pageHeading(title);
+
+        await go('/events/1');
+
+        await eventHeading();
+        expect(backLink(`← ${title}`)).toHaveAttribute('href', path);
+    });
+
+    it.each(eventLists)('does not offer the page $title that could not be displayed', async ({path}) => {
+        openApp('/calendar-items');
+        await screen.findByText('Zimní závod');
+
+        await go(path.replace('/1/', '/404/'));
+        await screen.findByRole('heading', {name: 'Stránka nenalezena'});
+        await go('/events/1');
+
+        await eventHeading();
+        expect(backLink('← Kalendář')).toBeInTheDocument();
     });
 });

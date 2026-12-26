@@ -1,8 +1,9 @@
 import type {ReactElement, ReactNode} from 'react';
-import {Link} from 'react-router-dom';
 import {Download, Printer} from 'lucide-react';
 import {Button} from '../../components/UI';
 import {useCsvDownload} from '../../hooks/useCsvDownload.ts';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {labels} from '../../localization';
 
 interface PrintListHeaderProps {
@@ -18,13 +19,12 @@ export const PrintListHeader = ({
     eventId, title, eventName, csvUrl, csvFallbackFilename, children,
 }: PrintListHeaderProps): ReactElement => {
     const {download, isDownloading} = useCsvDownload();
+    usePageTitle(title);
 
     return (
         <>
             <div className="print:hidden">
-                <Link to={`/events/${eventId}`} className="text-sm text-primary hover:text-primary-light">
-                    {labels.ui.backToList}
-                </Link>
+                <BackLink parent={{path: `/events/${eventId}`, title: eventName}}/>
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:flex-col">

@@ -15,8 +15,8 @@ Start after `simplify-frontend-components` (PR #513) is merged. Every group ends
 
 ## 3. Lists of an event
 
-- [ ] 3.1 Write failing tests for the link of the transport, accommodation and registered lists and the roll call, opened from the event and directly. Verify: they fail.
-- [ ] 3.2 Use `BackLink` on these pages; it stays hidden in print. Verify: tests from 3.1 pass.
+- [x] 3.1 Write failing tests for the link of the transport, accommodation and registered lists and the roll call, opened from the event and directly. Verify: they fail.
+- [x] 3.2 Use `BackLink` on these pages; on the printable lists it stays hidden in print. Verify: tests from 3.1 pass.
 
 ## 4. Membership fees
 

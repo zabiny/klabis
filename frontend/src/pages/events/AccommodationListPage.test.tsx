@@ -189,7 +189,7 @@ describe('AccommodationListPage', () => {
         it('renders back link to event detail page', () => {
             setupQueryMocks(buildEventData(), buildListData([]));
             renderPage();
-            const backLink = screen.getByRole('link', {name: /zpět/i});
+            const backLink = screen.getByRole('link', {name: '← Jarní závod 2025'});
             expect(backLink).toHaveAttribute('href', '/events/42');
         });
 

@@ -1,9 +1,11 @@
 import {type ReactElement, useState} from 'react';
-import {Link, useParams} from 'react-router-dom';
+import {useParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
 import {invalidateAuthorizedQueries, useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
 import {useHalCollection} from '../../hooks/useHalCollection.ts';
 import {useEventSubresource} from '../../hooks/useEventSubresource.ts';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {EventSubresourceGate} from './EventSubresourceGate.tsx';
 import {labels} from '../../localization';
 import {describeError} from '../../localization/describeError.ts';
@@ -57,6 +59,23 @@ const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement =>
     );
 };
 
+const RollCallHeader = ({eventId, eventName}: { eventId: string | undefined; eventName: string }): ReactElement => {
+    usePageTitle(labels.sections.rollCall);
+
+    return (
+        <>
+            <div>
+                <BackLink parent={{path: `/events/${eventId}`, title: eventName}}/>
+            </div>
+
+            <div>
+                <h1 className="text-2xl font-bold text-text-primary">{labels.sections.rollCall}</h1>
+                {eventName && <p className="text-text-secondary">{eventName}</p>}
+            </div>
+        </>
+    );
+};
+
 export const RollCallPage = (): ReactElement => {
     const {id: eventId} = useParams<{ id: string }>();
 
@@ -70,16 +89,7 @@ export const RollCallPage = (): ReactElement => {
         <EventSubresourceGate subresource={subresource} isLoading={listLoading} error={listError}>
             {() => (
                 <div className="flex flex-col gap-6">
-                    <div>
-                        <Link to={`/events/${eventId}`} className="text-sm text-primary hover:text-primary-light">
-                            {labels.ui.backToList}
-                        </Link>
-                    </div>
-
-                    <div>
-                        <h1 className="text-2xl font-bold text-text-primary">{labels.sections.rollCall}</h1>
-                        {eventData?.name && <p className="text-text-secondary">{eventData.name}</p>}
-                    </div>
+                    <RollCallHeader eventId={eventId} eventName={eventData?.name ?? ''}/>
 
                     <div className="overflow-x-auto">
                         <table className="w-full border-collapse text-sm">

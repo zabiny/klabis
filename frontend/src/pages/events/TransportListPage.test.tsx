@@ -85,7 +85,7 @@ describe('TransportListPage', () => {
         expect(screen.getByRole('heading', {name: 'Seznam na dopravu'})).toBeInTheDocument();
         expect(screen.getByText('Jarní závod 2025')).toBeInTheDocument();
         expect(screen.getByText('Počet osob: 2')).toBeInTheDocument();
-        expect(screen.getByRole('link', {name: /zpět/i})).toHaveAttribute('href', '/events/42');
+        expect(screen.getByRole('link', {name: '← Jarní závod 2025'})).toHaveAttribute('href', '/events/42');
         expect(screen.getByRole('button', {name: /tisknout/i})).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /stáhnout csv/i})).toBeInTheDocument();
     });

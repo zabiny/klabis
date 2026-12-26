@@ -97,7 +97,7 @@ describe('RegisteredListPage', () => {
         renderPage();
         expect(screen.getByRole('heading', {name: 'Seznam přihlášených'})).toBeInTheDocument();
         expect(screen.getByText('Jarní závod 2025')).toBeInTheDocument();
-        expect(screen.getByRole('link', {name: /zpět/i})).toHaveAttribute('href', '/events/42');
+        expect(screen.getByRole('link', {name: '← Jarní závod 2025'})).toHaveAttribute('href', '/events/42');
         expect(screen.getByRole('button', {name: /tisknout/i})).toBeInTheDocument();
     });
 
