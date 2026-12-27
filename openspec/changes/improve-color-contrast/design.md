@@ -36,7 +36,7 @@ Success and the other dark status colours stay as they are. The test showed that
 
 ### D2: Own token for primary text on a tint
 
-New `primary-on-subtle`: `#1D4ED8` in light mode, `#60A5FA` in dark mode. Used by the primary `Badge`, `primary-ghost` button, multiselect chips, co-participation badge and calendar entries. The primary colour itself does not change, it is readable on white and defines the look of the application.
+New `primary-on-subtle`: `#1D4ED8` in light mode, `#60A5FA` in dark mode. Used by the primary `Badge`, `primary-ghost` button, multiselect chips, co-participation badge, calendar entries and the "unread" label of a notification (its card has the primary tint). The primary colour itself does not change, it is readable on white and defines the look of the application.
 
 ### D3: Explicit hover tokens
 

@@ -38,6 +38,7 @@ const config: Config = {
                     hover: 'var(--color-primary-hover)',
                     active: 'var(--color-primary-active)',
                     subtle: 'var(--color-primary-subtle)',
+                    'on-subtle': 'var(--color-primary-on-subtle)',
                 },
                 secondary: {
                     DEFAULT: 'var(--color-secondary)',

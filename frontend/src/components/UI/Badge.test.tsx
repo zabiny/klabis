@@ -44,7 +44,7 @@ describe('Badge Component', () => {
 
         it('should render primary variant', () => {
             render(<Badge variant="primary">Primary</Badge>);
-            expect(screen.getByText('Primary')).toHaveClass('bg-primary-subtle', 'text-primary');
+            expect(screen.getByText('Primary')).toHaveClass('bg-primary-subtle', 'text-primary-on-subtle');
         });
 
         it('should render orange variant with orange-50 background and orange-700 text', () => {

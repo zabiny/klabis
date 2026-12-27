@@ -47,7 +47,7 @@ describe('Button Component', () => {
         it('should render primary-ghost variant with primary text on subtle background', () => {
             render(<Button variant="primary-ghost">Přihlásit se</Button>);
             const btn = screen.getByRole('button', {name: 'Přihlásit se'});
-            expect(btn).toHaveClass('text-primary');
+            expect(btn).toHaveClass('text-primary-on-subtle');
             expect(btn).toHaveClass('bg-primary-subtle');
         });
 

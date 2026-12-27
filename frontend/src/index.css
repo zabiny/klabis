@@ -54,6 +54,7 @@
         --color-primary-hover: #1D4ED8;          /* Darker blue */
         --color-primary-active: #1E40AF;          /* Even darker blue */
         --color-primary-subtle: rgba(37, 99, 235, 0.10); /* Blue tint */
+        --color-primary-on-subtle: #1D4ED8;     /* Primary text on a tint */
 
         /* Secondary action */
         --color-secondary: #6B7280;              /* Gray */
@@ -107,6 +108,7 @@
         --color-primary-hover: #60A5FA;           /* Blue-400 - lighter on hover */
         --color-primary-active: #2563EB;           /* Blue-600 */
         --color-primary-subtle: rgba(59, 130, 246, 0.15);
+        --color-primary-on-subtle: #60A5FA;     /* Primary text on a tint */
 
         /* Secondary action */
         --color-secondary: #9CA3AF;               /* Gray-400 */

@@ -81,7 +81,7 @@ const NotificationRow = ({notification, onOpen}: {
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">
                     {!notification.read && (
-                        <span className="text-xs font-semibold text-primary">
+                        <span className="text-xs font-semibold text-primary-on-subtle">
                             {labels.notifications.unread}
                         </span>
                     )}

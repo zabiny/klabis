@@ -77,9 +77,15 @@ const PAIRS: Pair[] = [
     {text: 'error', background: 'warning-bg'},
     // Hovered remove icon of a multiselect chip
     {text: 'error', background: 'primary-subtle'},
+    // Primary text on a tint: badges, buttons, chips, unread notification, calendar entries
+    {text: 'primary-on-subtle', background: 'primary-subtle'},
+    {text: 'primary-on-subtle', background: 'accent-subtle'},
+    // Plain primary text; in dark mode it is 4.49 : 1 on a card, the primary colour is out of scope
+    {text: 'primary', modes: ['light']},
     // Solid buttons; white on solid colours in dark mode is out of scope
     {text: 'white', background: 'error', modes: ['light']},
     {text: 'white', background: 'warning', modes: ['light']},
+    {text: 'white', background: 'primary', modes: ['light']},
 ];
 
 const cases = PAIRS.flatMap(({text, background, modes = ['light', 'dark']}) =>

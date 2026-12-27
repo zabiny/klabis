@@ -560,12 +560,12 @@ describe('EventsPage', () => {
             expect(await screen.findByTitle(labels.templates.cancelEvent)).toBeInTheDocument();
         });
 
-        it('renders registerForEvent button with primary-ghost (text-primary) class', async () => {
+        it('renders registerForEvent button with primary-ghost (text-primary-on-subtle) class', async () => {
             renderWithEventTemplates({
                 registerForEvent: mockHalFormsTemplate({method: 'POST', target: '/api/events/evt-color/registrations/M001'}),
             });
             const btn = await screen.findByTitle(labels.templates.registerForEvent);
-            expect(btn).toHaveClass('text-primary');
+            expect(btn).toHaveClass('text-primary-on-subtle');
         });
     });
 

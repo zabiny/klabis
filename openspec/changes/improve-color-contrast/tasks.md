@@ -10,8 +10,8 @@ Start after PR #513 is merged. Every group ends with green lint, build and front
 
 ## 2. Primary colour on a tint
 
-- [ ] 2.1 Add the primary pairs to the contrast test. Verify: it fails in both modes.
-- [ ] 2.2 Add `primary-on-subtle` and use it in the places listed in D2. Verify: the test passes; tests of `Badge`, `Button` and the event list are adapted.
+- [x] 2.1 Add the primary pairs to the contrast test. Verify: it fails in both modes.
+- [x] 2.2 Add `primary-on-subtle` and use it in the places listed in D2. Verify: the test passes; tests of `Badge`, `Button` and the event list are adapted.
 
 ## 3. Visible hover
 
