@@ -63,7 +63,7 @@ export const CampaignDetail = (): ReactElement | null => {
                             <button
                                 type="button"
                                 onClick={() => closeCampaignDialog.open(closeCampaignAction)}
-                                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-white bg-error hover:brightness-110 transition-colors"
+                                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-white bg-error hover:bg-error-solid-hover transition-colors"
                                 aria-label={labels.templates.closeCampaign}
                             >
                                 <Lock className="w-[15px] h-[15px]"/>

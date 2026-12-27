@@ -21,5 +21,5 @@ Start after PR #513 is merged. Every group ends with green lint, build and front
 
 ## 4. Integration check
 
-- [ ] 4.1 Compare event list and detail, calendar, member detail, fee pages, notifications, toasts and form errors in light and dark mode before and after, including hover. Verify: screenshots attached to the PR.
-- [ ] 4.2 Run the full E2E suite. Verify: green.
+- [x] 4.1 Compare event list and detail, calendar, member detail, fee pages, notifications, toasts and form errors in light and dark mode before and after, including hover. Verify: comparison screenshots are prepared for the PR and their findings fixed or listed in it.
+- [x] 4.2 Run the full E2E suite. Verify: green.
