@@ -31,7 +31,7 @@ const UserDashboard = ({profileHref, menuItems}: {
             <div className="hidden sm:grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {profileHref && (
                     <RouterLink to={profileHref} className="group block">
-                        <Card className="card-hoverable h-full p-5">
+                        <Card className="card-hoverable h-full p-5 group-hover:border-primary">
                             <div className="flex items-center gap-4">
                                 <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl">
                                     <User className="w-6 h-6 text-emerald-600 dark:text-emerald-400"/>
@@ -48,7 +48,7 @@ const UserDashboard = ({profileHref, menuItems}: {
 
                 {containsRel(menuItems, 'events') && (
                     <RouterLink to="/events" className="group block">
-                        <Card className="card-hoverable h-full p-5">
+                        <Card className="card-hoverable h-full p-5 group-hover:border-primary">
                             <div className="flex items-center gap-4">
                                 <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-xl">
                                     <Calendar className="w-6 h-6 text-blue-600 dark:text-blue-400"/>
@@ -79,7 +79,7 @@ const UserDashboard = ({profileHref, menuItems}: {
                                         <RouterLink
                                             key={event.selfHref}
                                             to={toRoutePath(event.selfHref)}
-                                            className="flex items-center justify-between p-4 hover:bg-surface-hover transition-colors"
+                                            className="flex items-center justify-between p-4 hover:bg-surface-base transition-colors"
                                         >
                                             <div className="flex items-center gap-4 flex-1 min-w-0">
                                                 <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg shrink-0">

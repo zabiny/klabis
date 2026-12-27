@@ -78,7 +78,7 @@ export const GroupMembersTable = ({members, emptyMessage, linkMembers = false, n
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="text-red-600"
+                                    className="text-error"
                                     aria-label={member.removeAriaLabel}
                                     onClick={member.onRemove}
                                 >

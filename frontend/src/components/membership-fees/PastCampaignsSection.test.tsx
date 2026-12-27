@@ -86,6 +86,13 @@ describe('PastCampaignsSection', () => {
             const campaignLinks = links.filter(l => l.getAttribute('href')?.includes('fee-selection-campaigns'));
             expect(campaignLinks.length).toBeGreaterThan(0);
         });
+
+        it('changes the colour of the links under the mouse pointer', () => {
+            renderSection('/api/fee-selection-campaigns?status=closed');
+            const [nameLink, arrowLink] = screen.getAllByRole('link');
+            expect(nameLink).toHaveClass('hover:text-primary-hover');
+            expect(arrowLink).toHaveClass('hover:bg-primary-subtle');
+        });
     });
 
     describe('when pastCampaignsHref is null', () => {

@@ -109,7 +109,7 @@ const TransactionsTableContent = ({
         return (
             <span className={`${(isReversal || isReversed) ? 'line-through opacity-60' : ''}`}>
                 {isReversal && (
-                    <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 text-xs font-medium no-underline mr-1" style={{textDecoration: 'none'}}>
+                    <span className="flex items-center gap-1 text-warning text-xs font-medium no-underline mr-1" style={{textDecoration: 'none'}}>
                         <ArrowLeftRight className="w-3 h-3 flex-shrink-0" style={{textDecoration: 'none'}} />
                         {labels.finance.reversal}
                     </span>
@@ -133,7 +133,7 @@ const TransactionsTableContent = ({
             <RowActionButton
                 icon={RotateCcw}
                 label={labels.finance.reverse}
-                className="text-amber-600 dark:text-amber-400"
+                className="text-warning"
                 onClick={() => onReverseRequest({
                     reverseTarget,
                     txId: tx.id ?? '',

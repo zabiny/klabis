@@ -21,7 +21,7 @@ export const TypeCatalogSection = (): ReactElement => {
                     name="createFeeType"
                     modal={true}
                     icon={<Plus size={16} className="text-white"/>}
-                    className="flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-[13px] font-bold h-[38px] px-3.5 rounded-lg"
+                    className="flex items-center gap-1.5 bg-primary hover:bg-primary-solid-hover text-white text-[13px] font-bold h-[38px] px-3.5 rounded-lg"
                 />
             </div>
 
@@ -55,7 +55,7 @@ export const TypeCatalogSection = (): ReactElement => {
                         dataRender={() => (
                             <button
                                 type="button"
-                                className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-bg-subtle text-text-secondary hover:bg-bg-subtle"
+                                className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-bg-subtle text-text-secondary hover:bg-primary-subtle"
                                 aria-label={labels.membershipFees.openDetail}
                             >
                                 <ArrowRight size={16}/>

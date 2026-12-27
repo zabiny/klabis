@@ -75,7 +75,7 @@ const Layout = () => {
                                 </svg>
                             </div>
 
-                            <h1 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">
+                            <h1 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 group-hover:text-primary dark:group-hover:text-primary">
                                 Klabis
                             </h1>
                         </NavLink>

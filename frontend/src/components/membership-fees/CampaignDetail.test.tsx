@@ -118,6 +118,22 @@ describe('CampaignDetail', () => {
         expect(await screen.findByText('Základní členství')).toBeInTheDocument();
     });
 
+    it('changes the background of the change deadline button under the mouse pointer', () => {
+        renderComponent(createMockPageData(buildCampaignDetail({
+            _templates: {changeDeadline: mockHalFormsTemplate({title: 'Změnit deadline', method: 'PATCH'})},
+        })));
+
+        expect(screen.getByRole('button', {name: /změnit deadline/i})).toHaveClass('hover:bg-primary-subtle-hover');
+    });
+
+    it('darkens the close campaign button under the mouse pointer', () => {
+        renderComponent(createMockPageData(buildCampaignDetail({
+            _templates: {closeCampaign: mockHalFormsTemplate({title: 'Uzavřít kampaň', method: 'POST'})},
+        })));
+
+        expect(screen.getByRole('button', {name: /uzavřít kampaň/i})).toHaveClass('hover:bg-error-solid-hover');
+    });
+
     it('opens the change deadline dialog and submits to the template target', async () => {
         const user = userEvent.setup();
         renderComponent(createMockPageData(buildCampaignDetail({

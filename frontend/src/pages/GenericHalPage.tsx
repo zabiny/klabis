@@ -166,7 +166,7 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
                                     {!Array.isArray(item._links?.['self']) && item._links?.['self']?.href && (
                                         <button
                                             onClick={() => navigateToResource({href: (item._links!['self'] as Link).href!})}
-                                            className="text-blue-600 hover:underline dark:text-blue-400 bg-none border-none cursor-pointer"
+                                            className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300 bg-none border-none cursor-pointer"
                                         >
                                             Zobrazit
                                         </button>

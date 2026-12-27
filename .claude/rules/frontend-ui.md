@@ -13,3 +13,4 @@ paths:
 - TanStack Query: pass `onSuccess` per call (`mutate(data, { onSuccess })`), not on the `useMutation` hook — the hook-level callback can fire several times in StrictMode. Query keys are domain-based arrays (`['members', id]`). Global defaults (`src/main.tsx`): `refetchOnWindowFocus: false`, `retry: 1`.
 - Forms: Formik + Yup.
 - Before committing, run `npm run lint`, the tests and `npm run build`, as CI does. `npm run build` (`tsc -b`) reports errors that `tsc --noEmit` misses (duplicate declarations), and only lint catches `react-refresh/only-export-components`.
+- Semantic colours (CSS variables, `tailwind.config.ts`) silently generate no CSS with an opacity modifier (`bg-primary/20`) or an undefined shade (`primary-light`). Use a defined token; add one (`index.css` for both modes, config, `colorContrast.test.ts`) if none fits.

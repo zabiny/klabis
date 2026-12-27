@@ -40,7 +40,7 @@ const RuleRow = ({rule, getRankingLabel, getEventTypeById, onEdit, onRemove}: {
                             type="button"
                             aria-label={labels.templates.editRule}
                             onClick={onEdit}
-                            className="w-8 h-8 flex items-center justify-center rounded-md text-text-secondary bg-bg-subtle hover:bg-bg-subtle transition-colors"
+                            className="w-8 h-8 flex items-center justify-center rounded-md text-text-secondary bg-bg-subtle hover:bg-primary-subtle transition-colors"
                         >
                             <Pencil className="w-4 h-4"/>
                         </button>
@@ -50,7 +50,7 @@ const RuleRow = ({rule, getRankingLabel, getEventTypeById, onEdit, onRemove}: {
                             type="button"
                             aria-label={labels.templates.removeRule}
                             onClick={onRemove}
-                            className="w-8 h-8 flex items-center justify-center rounded-md text-error bg-error-bg hover:opacity-80 transition-colors"
+                            className="w-8 h-8 flex items-center justify-center rounded-md text-error bg-error-bg hover:bg-error-bg-hover hover:ring-1 hover:ring-error transition-colors"
                         >
                             <X className="w-4 h-4"/>
                         </button>
@@ -137,7 +137,7 @@ export const RulesTable = (): ReactElement => {
                         onClick={() => addRuleDialog.open(addRuleAction, {
                             title: (template) => template.title ?? labels.templates.addRule,
                         })}
-                        className="w-full flex items-center gap-2 px-5 bg-bg-subtle hover:bg-bg-subtle transition-colors text-primary font-bold text-sm"
+                        className="w-full flex items-center gap-2 px-5 bg-bg-subtle hover:bg-primary-subtle hover:text-primary-hover transition-colors text-primary font-bold text-sm"
                         style={{height: '48px'}}
                     >
                         <Plus className="w-4 h-4 text-primary"/>

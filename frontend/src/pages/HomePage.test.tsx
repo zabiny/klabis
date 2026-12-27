@@ -199,6 +199,7 @@ describe('HomePage - Regular User Dashboard', () => {
         renderHomePage()
         const profileLink = screen.getByRole('link', {name: /Můj profil/i})
         expect(profileLink).toHaveAttribute('href', '/members/member-uuid-123')
+        expect(profileLink.firstElementChild).toHaveClass('group-hover:border-primary')
     })
 
     it('should link my profile to the legal guardian profile from the profile link', () => {

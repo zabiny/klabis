@@ -113,7 +113,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     <RowActionButton
                         icon={UserX}
                         label={labels.templates.suspendMember}
-                        className="text-red-600"
+                        className="text-error"
                         onClick={() => suspension.open(suspendAction, member)}
                     />
                 )}
@@ -121,7 +121,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     <RowActionButton
                         icon={UserCheck}
                         label={labels.templates.resumeMember}
-                        className="text-green-600"
+                        className="text-success"
                         onClick={() => actionDialog.open(resumeAction)}
                     />
                 )}

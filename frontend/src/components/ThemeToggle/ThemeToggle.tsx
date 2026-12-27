@@ -12,7 +12,7 @@ export const ThemeToggle = ({className = '', variant = 'icon'}: ThemeToggleProps
 
     const baseClasses = variant === 'icon'
         ? 'p-2.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-subtle transition-all duration-fast focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2'
-        : 'px-4 py-2 rounded-lg text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-bg-subtle border border-border-subtle hover:border-border-default transition-all duration-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2'
+        : 'px-4 py-2 rounded-lg text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-bg-subtle border border-border-subtle hover:border-border-strong transition-all duration-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2'
 
     return (
         <button

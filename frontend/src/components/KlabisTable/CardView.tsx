@@ -51,7 +51,7 @@ export const CardView = <T extends object>({
                         try {
                             cellContent = renderFn({item, column: col.name, value})
                         } catch {
-                            cellContent = <span className="text-red-500 text-xs">{labels.ui.error}</span>
+                            cellContent = <span className="text-error text-xs">{labels.ui.error}</span>
                         }
 
                         return (

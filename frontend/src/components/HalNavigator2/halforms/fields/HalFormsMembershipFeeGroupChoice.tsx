@@ -36,12 +36,11 @@ const RadioCard = ({option, selected, onSelect}: {
         role="radio"
         aria-checked={selected}
         onClick={() => onSelect(option.id)}
-        className="w-full flex items-center gap-3 px-4 h-14 rounded-lg border transition-colors cursor-pointer text-left"
-        style={{
-            background: selected ? 'var(--color-primary-subtle)' : 'var(--color-bg-elevated)',
-            borderWidth: selected ? '1.5px' : '1px',
-            borderColor: selected ? 'var(--color-primary)' : 'var(--color-border-subtle)',
-        }}
+        className={`w-full flex items-center gap-3 px-4 h-14 rounded-lg transition-colors cursor-pointer text-left ${
+            selected
+                ? 'border-[1.5px] border-primary bg-primary-subtle hover:bg-primary-subtle-hover'
+                : 'border border-border-subtle bg-surface hover:bg-primary-subtle'
+        }`}
     >
         <div
             className="flex-shrink-0 flex items-center justify-center w-[18px] h-[18px] rounded-full"

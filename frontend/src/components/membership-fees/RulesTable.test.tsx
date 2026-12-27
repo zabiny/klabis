@@ -97,6 +97,13 @@ describe('RulesTable', () => {
         expect(screen.getByRole('columnheader', {name: 'Typ pravidla'})).toBeInTheDocument();
     });
 
+    it('changes the colour of the add rule button under the mouse pointer', async () => {
+        renderTable(buildRulesCollection([], {addRule: template('Přidat pravidlo', 'POST')}));
+
+        expect(await screen.findByRole('button', {name: /přidat pravidlo/i}))
+            .toHaveClass('hover:bg-primary-subtle', 'hover:text-primary-hover');
+    });
+
     it('renders percentage and fixed amount rules', () => {
         renderTable(buildRulesCollection([sprintRule, relayRule]));
 
@@ -144,6 +151,14 @@ describe('RulesTable', () => {
         renderTable(collection);
 
         expect(screen.queryAllByRole('button', {name})).toHaveLength(count);
+    });
+
+    it('marks the delete button under the mouse pointer with the error hover colour', () => {
+        renderTable(buildRulesCollection([
+            {...sprintRule, _templates: {removeRule: template('Smazat pravidlo', 'DELETE')}},
+        ]));
+
+        expect(screen.getByRole('button', {name: /smazat pravidlo/i})).toHaveClass('hover:bg-error-bg-hover');
     });
 
     describe('dialog submits', () => {

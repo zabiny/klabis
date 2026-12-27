@@ -66,7 +66,7 @@ const SiCardNumberField = ({prop, mode, requirement, serverError}: {
                 className="flex items-center gap-1 text-sm font-semibold text-gray-700 dark:text-gray-300"
             >
                 {labels.events.registrationModal.siChip}
-                {showRequiredMarker && <span className="text-sm font-bold text-red-600">*</span>}
+                {showRequiredMarker && <span className="text-sm font-bold text-error">*</span>}
             </label>
             <div className="relative">
                 <CreditCard className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"/>
@@ -104,7 +104,7 @@ const CategoryField = ({prop, serverError}: {
                 className="flex items-center gap-1 text-sm font-semibold text-gray-700 dark:text-gray-300"
             >
                 {labels.events.registrationModal.category}
-                {prop.required && <span className="text-sm font-bold text-red-600">*</span>}
+                {prop.required && <span className="text-sm font-bold text-error">*</span>}
             </label>
             <div className="relative">
                 <select

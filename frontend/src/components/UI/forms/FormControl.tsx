@@ -29,7 +29,7 @@ export const FormHelperText = ({
             className={clsx(
                 'text-sm font-medium',
                 error
-                    ? 'text-red-600 dark:text-red-400'
+                    ? 'text-error'
                     : 'text-gray-500 dark:text-gray-400',
                 className
             )}

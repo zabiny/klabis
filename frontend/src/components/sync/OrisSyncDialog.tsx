@@ -40,7 +40,7 @@ export const OrisSyncDialog = ({title, sync, onClose, children}: OrisSyncDialogP
                 </div>
             )}
             {isSuccess && children(data?.data)}
-            {isError && <p className="text-red-600">{describeError(error)}</p>}
+            {isError && <p className="text-error">{describeError(error)}</p>}
         </Modal>
     );
 };

@@ -209,7 +209,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    onClick={(e) => e.stopPropagation()}
-                                   className="inline-flex text-primary hover:text-primary-light"
+                                   className="inline-flex text-primary hover:text-primary-hover"
                                    title={value as string}
                                >
                                    <ExternalLink className="w-4 h-4"/>

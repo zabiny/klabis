@@ -40,7 +40,7 @@ const entityLabelCell = ({value, item}: {value: unknown; item: {_links?: unknown
     return links?.entity
         ? <Link to={toRoutePath(toHref(links.entity))}
                 onClick={(e) => e.stopPropagation()}
-                className="hover:text-primary hover:underline">{label}</Link>
+                className="hover:text-primary-hover hover:underline">{label}</Link>
         : label;
 };
 

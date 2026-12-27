@@ -121,7 +121,7 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                         {selectedOptions.map((option) => (
                             <span
                                 key={String(option.value)}
-                                className="inline-flex items-center gap-1 rounded-full bg-primary-subtle text-primary px-2.5 py-1 text-sm"
+                                className="inline-flex items-center gap-1 rounded-full bg-primary-subtle text-primary-on-subtle px-2.5 py-1 text-sm"
                             >
                                 {option.label}
                                 <button

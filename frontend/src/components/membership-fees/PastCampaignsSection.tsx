@@ -56,7 +56,7 @@ export const PastCampaignsSection = ({pastCampaignsHref}: PastCampaignsSectionPr
                                     <td className="px-5 text-text-primary font-medium">
                                         <Link
                                             to={toRoutePath(campaign._links.self.href)}
-                                            className="hover:text-primary"
+                                            className="hover:text-primary-hover"
                                         >
                                             {campaign.year}
                                         </Link>
@@ -67,7 +67,7 @@ export const PastCampaignsSection = ({pastCampaignsHref}: PastCampaignsSectionPr
                                     <td className="px-5">
                                         <Link
                                             to={toRoutePath(campaign._links.self.href)}
-                                            className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-bg-subtle text-text-secondary hover:bg-bg-subtle"
+                                            className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-bg-subtle text-text-secondary hover:bg-primary-subtle"
                                             aria-label={labels.membershipFees.openCampaignDetail}
                                         >
                                             <ArrowRight size={16}/>

@@ -542,12 +542,12 @@ describe('EventsPage', () => {
             }));
         };
 
-        it('renders cancelEvent button with danger-ghost (text-red-600) class', async () => {
+        it('renders cancelEvent button with danger-ghost (text-error) class', async () => {
             renderWithEventTemplates({
                 cancelEvent: mockHalFormsTemplate({method: 'POST', target: '/api/events/evt-color/cancel'}),
             });
             const btn = await screen.findByTitle(labels.templates.cancelEvent);
-            expect(btn).toHaveClass('text-red-600');
+            expect(btn).toHaveClass('text-error');
         });
 
         it('renders publishEvent and cancelEvent row buttons for a coordinator without manager-only affordances', async () => {
@@ -560,12 +560,12 @@ describe('EventsPage', () => {
             expect(await screen.findByTitle(labels.templates.cancelEvent)).toBeInTheDocument();
         });
 
-        it('renders registerForEvent button with primary-ghost (text-primary) class', async () => {
+        it('renders registerForEvent button with primary-ghost (text-primary-on-subtle) class', async () => {
             renderWithEventTemplates({
                 registerForEvent: mockHalFormsTemplate({method: 'POST', target: '/api/events/evt-color/registrations/M001'}),
             });
             const btn = await screen.findByTitle(labels.templates.registerForEvent);
-            expect(btn).toHaveClass('text-primary');
+            expect(btn).toHaveClass('text-primary-on-subtle');
         });
     });
 

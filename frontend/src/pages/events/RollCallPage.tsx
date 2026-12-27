@@ -41,7 +41,7 @@ const RollCallRow = ({item}: { item: GetRollCallItemResource }): ReactElement =>
     };
 
     return (
-        <tr className="even:bg-bg-secondary">
+        <tr className="even:bg-bg-subtle print:even:bg-white">
             <td className="border border-border px-3 py-2">{formatPersonName(item, 'firstName')}</td>
             <td className="border border-border px-3 py-2">{formatPersonName(item, 'lastName')}</td>
             <td className="border border-border px-3 py-2">{item.telephone ?? labels.ui.notProvided}</td>
@@ -92,7 +92,7 @@ export const RollCallPage = (): ReactElement => {
                     <div className="overflow-x-auto">
                         <table className="w-full border-collapse text-sm">
                             <thead>
-                            <tr className="bg-bg-secondary">
+                            <tr className="bg-bg-subtle print:bg-white">
                                 <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.firstName}</th>
                                 <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.lastName}</th>
                                 <th className="border border-border px-3 py-2 text-left font-semibold">{labels.fields.phone}</th>
