@@ -80,7 +80,6 @@ const PAIRS: Pair[] = [
     {text: 'error', background: 'primary-subtle'},
     // Primary text on a tint: badges, buttons, chips, unread notification, calendar entries
     {text: 'primary-on-subtle', background: 'primary-subtle'},
-    {text: 'primary-on-subtle', background: 'accent-subtle'},
     // Plain primary and accent text
     {text: 'primary'},
     {text: 'accent'},
@@ -88,7 +87,10 @@ const PAIRS: Pair[] = [
     {text: 'white', background: 'error', modes: ['light']},
     {text: 'white', background: 'warning', modes: ['light']},
     {text: 'white', background: 'primary', modes: ['light']},
-    // Under the mouse pointer: ghost buttons, calendar entries, links, primary button
+    // Hovered solid buttons
+    {text: 'white', background: 'error-solid-hover', modes: ['light']},
+    {text: 'white', background: 'warning-solid-hover', modes: ['light']},
+    // Under the mouse pointer: ghost buttons, calendar entries, links
     {text: 'primary-on-subtle', background: 'primary-subtle-hover'},
     {text: 'warning', background: 'warning-bg-hover'},
     {text: 'error', background: 'error-bg-hover'},
@@ -96,22 +98,26 @@ const PAIRS: Pair[] = [
     // Under the mouse pointer: ghost and secondary buttons, icon links, "add rule" button
     {text: 'warning', background: 'primary-subtle'},
     {text: 'primary-hover', background: 'primary-subtle'},
-    {text: 'white', background: 'primary-hover', modes: ['light']},
-    // Hovered primary button darkens in dark mode, so the white text stays readable
-    {text: 'white', background: 'primary-active', modes: ['dark']},
+    // Hovered primary button, darker than at rest in both modes
+    {text: 'white', background: 'primary-solid-hover'},
 ];
 
 /** Below this the eye hardly notices that the background has changed. */
 const MIN_HOVER_CHANGE = 1.08;
 
-const HOVERS: [rest: string, hover: string][] = [
-    ['primary-subtle', 'primary-subtle-hover'],
-    // Calendar entry
-    ['accent-subtle', 'primary-subtle-hover'],
+/** For pairs that can afford a change which is noticed at once. */
+const CLEAR_HOVER_CHANGE = 1.15;
+
+const HOVERS: [rest: string, hover: string, minChange?: number][] = [
+    // Primary ghost button and calendar entry
+    ['primary-subtle', 'primary-subtle-hover', CLEAR_HOVER_CHANGE],
     ['warning-bg', 'warning-bg-hover'],
+    // danger-ghost cannot change more without losing the text contrast, so it is also outlined
     ['error-bg', 'error-bg-hover'],
-    // Primary button in dark mode
-    ['primary', 'primary-active'],
+    // Solid buttons
+    ['primary', 'primary-solid-hover', CLEAR_HOVER_CHANGE],
+    ['error', 'error-solid-hover', CLEAR_HOVER_CHANGE],
+    ['warning', 'warning-solid-hover', CLEAR_HOVER_CHANGE],
     // Ghost button and elements resting on a card
     ['transparent', 'primary-subtle'],
     // Secondary button: rests on the card colour, the hover tint lies on whatever is behind it
@@ -122,12 +128,16 @@ const HOVERS: [rest: string, hover: string][] = [
     ['bg-elevated', 'bg-base'],
 ];
 
+/** The text of solid buttons is white, so in dark mode their hover must not get lighter than the resting colour. */
+const SOLID_BUTTONS = ['primary', 'error', 'warning'];
+
 const cases = PAIRS.flatMap(({text, background, modes = ['light', 'dark']}) =>
     modes.flatMap((mode) => SURFACES.map((surface) =>
         ({mode, text, background, surface, on: background ?? 'no tint'}))));
 
-const hoverCases = HOVERS.flatMap(([rest, hover]) =>
-    (['light', 'dark'] as const).flatMap((mode) => SURFACES.map((surface) => ({mode, rest, hover, surface}))));
+const hoverCases = HOVERS.flatMap(([rest, hover, minChange = MIN_HOVER_CHANGE]) =>
+    (['light', 'dark'] as const).flatMap((mode) =>
+        SURFACES.map((surface) => ({mode, rest, hover, surface, minChange}))));
 
 describe('colour token contrast', () => {
     it.each(cases)('$mode: $text on $on over $surface', ({mode, text, background, surface}) => {
@@ -137,10 +147,17 @@ describe('colour token contrast', () => {
         expect(contrast(blend(color(mode, text), shown), shown)).toBeGreaterThanOrEqual(MIN_CONTRAST);
     });
 
-    it.each(hoverCases)('$mode: $hover differs from $rest over $surface', ({mode, rest, hover, surface}) => {
+    it.each(hoverCases)('$mode: $hover differs from $rest over $surface', ({mode, rest, hover, surface, minChange}) => {
         const page = color(mode, surface);
 
         expect(contrast(blend(color(mode, hover), page), blend(color(mode, rest), page)))
-            .toBeGreaterThanOrEqual(MIN_HOVER_CHANGE);
+            .toBeGreaterThanOrEqual(minChange);
+    });
+
+    it.each(SOLID_BUTTONS)('dark: white text on the hovered %s button is not weaker than at rest', (name) => {
+        const white = color('dark', 'white');
+
+        expect(contrast(white, color('dark', `${name}-solid-hover`)))
+            .toBeGreaterThanOrEqual(contrast(white, color('dark', name)));
     });
 });

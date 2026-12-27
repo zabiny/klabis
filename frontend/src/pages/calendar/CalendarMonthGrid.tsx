@@ -85,7 +85,7 @@ export const CalendarMonthGrid = ({year, month, todayDay, items, onItemClick}: C
                                         <div
                                             key={itemIndex}
                                             onClick={() => onItemClick(item)}
-                                            className="text-xs bg-accent-subtle text-primary-on-subtle p-1 rounded cursor-pointer hover:bg-primary-subtle-hover transition-colors"
+                                            className="text-xs bg-primary-subtle text-primary-on-subtle p-1 rounded cursor-pointer hover:bg-primary-subtle-hover transition-colors"
                                         >
                                             <div
                                                 className="truncate"
@@ -95,7 +95,7 @@ export const CalendarMonthGrid = ({year, month, todayDay, items, onItemClick}: C
                                             </div>
                                             {item.tags && item.tags.length > 0 && (
                                                 <div data-testid="calendar-item-tags"
-                                                     className="mt-0.5 break-words text-text-secondary">
+                                                     className="mt-0.5 break-words">
                                                     {item.tags.map(tag => tag.name).join(', ')}
                                                 </div>
                                             )}

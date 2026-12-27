@@ -57,8 +57,9 @@ Věchné barvy jsou definovány jako CSS variables pro jednoduchou perzistenci t
 --color-text-tertiary  /* Subtle text, placeholdery */
 
 /* Primary Action */
---color-primary         /* Sage green (light), Electric emerald (dark) */
+--color-primary         /* Blue, a lighter step in dark mode */
 --color-primary-hover
+--color-primary-solid-hover  /* Hover of a background under white text */
 --color-primary-active
 --color-primary-subtle
 
@@ -175,7 +176,7 @@ Věchné barvy jsou definovány jako CSS variables pro jednoduchou perzistenci t
 
 ### Header (AppBar)
 - **Fixed positioning** (top-0, z-50)
-- **Glass morphism** effect (backdrop-blur)
+- **Solid background** with a bottom border
 - **Logo**: Gradient background (primary → secondary)
 - **User info**: Kliknutelné pro členy
 - **Theme toggle**: Icon-based tlačítko
@@ -314,13 +315,6 @@ const {theme, effectiveTheme, toggleTheme, isDark} = useTheme()
 <h1 className="text-gradient-primary">
   Gradient Heading
 </h1>
-```
-
-### Glass Effect
-```tsx
-<div className="glass">
-  Glass morphism container
-</div>
 ```
 
 ## Future Enhancements

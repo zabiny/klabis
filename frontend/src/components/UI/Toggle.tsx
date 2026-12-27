@@ -7,7 +7,7 @@ export const Toggle = ({checked, onChange, disabled, label}: { checked: boolean;
         onClick={onChange}
         disabled={disabled}
         className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
-            checked ? 'bg-primary hover:bg-primary-hover dark:hover:bg-primary-active' : 'bg-border hover:bg-border-strong'
+            checked ? 'bg-primary hover:bg-primary-solid-hover' : 'bg-border hover:bg-border-strong'
         }`}
     >
         <span

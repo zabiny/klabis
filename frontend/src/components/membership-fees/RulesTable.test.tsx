@@ -153,6 +153,14 @@ describe('RulesTable', () => {
         expect(screen.queryAllByRole('button', {name})).toHaveLength(count);
     });
 
+    it('marks the delete button under the mouse pointer with the error hover colour', () => {
+        renderTable(buildRulesCollection([
+            {...sprintRule, _templates: {removeRule: template('Smazat pravidlo', 'DELETE')}},
+        ]));
+
+        expect(screen.getByRole('button', {name: /smazat pravidlo/i})).toHaveClass('hover:bg-error-bg-hover');
+    });
+
     describe('dialog submits', () => {
         it('submits editRule to the rule self link and shows the default toast', async () => {
             const user = userEvent.setup();

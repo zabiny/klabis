@@ -15,12 +15,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-    primary: 'bg-primary hover:bg-primary-hover dark:hover:bg-primary-active text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
+    primary: 'bg-primary hover:bg-primary-solid-hover text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
     secondary: 'bg-surface text-text-primary border border-border hover:border-border-strong hover:bg-primary-subtle-hover active:bg-surface disabled:opacity-50',
-    danger: 'bg-error hover:bg-red-500 text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
-    warning: 'bg-warning hover:bg-amber-600 text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
+    danger: 'bg-error hover:bg-error-solid-hover text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
+    warning: 'bg-warning hover:bg-warning-solid-hover text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
     ghost: 'bg-transparent hover:bg-primary-subtle text-text-primary active:bg-surface-raised disabled:opacity-50',
-    'danger-ghost': 'text-error bg-error-bg hover:bg-error-bg-hover disabled:opacity-50',
+    'danger-ghost': 'text-error bg-error-bg hover:bg-error-bg-hover hover:ring-1 hover:ring-error disabled:opacity-50',
     'primary-ghost': 'text-primary-on-subtle bg-primary-subtle hover:bg-primary-subtle-hover disabled:opacity-50',
     'warning-ghost': 'text-warning bg-warning-bg hover:bg-warning-bg-hover disabled:opacity-50',
 }

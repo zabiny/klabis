@@ -366,8 +366,14 @@ describe('NotificationFeedPage', () => {
         renderFeed(feed([item({id: 'a'}), item({id: 'b', read: true})]));
 
         const [unreadCard, readCard] = screen.getAllByRole('listitem').map(li => li.querySelector('button > div'));
-        expect(unreadCard).toHaveClass('group-hover:bg-primary-subtle-hover');
+        expect(unreadCard).toHaveClass('group-hover:border-primary');
         expect(readCard).toHaveClass('group-hover:border-primary');
+    });
+
+    it('keeps the text of an unread notification readable on its tint', () => {
+        renderFeed(feed([item({id: 'a', text: 'Termín se blíží'})]));
+
+        expect(screen.getByText('Termín se blíží')).toHaveClass('text-text-primary');
     });
 
     it('marks only unread notifications', () => {

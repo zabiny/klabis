@@ -349,11 +349,11 @@ describe('ImportOrisEventsButton', () => {
 
             const imported = (await screen.findByText('Jarní sprint')).closest('li');
             expect(imported?.querySelector('svg')).toHaveClass('text-green-600');
-            expect(screen.getByText('Jarní sprint')).not.toHaveClass('text-red-700');
+            expect(screen.getByText('Jarní sprint')).not.toHaveClass('text-error');
 
             const failed = screen.getByText('Letní závod').closest('li');
             expect(failed?.querySelector('svg')).toHaveClass('text-red-600');
-            expect(screen.getByText('Letní závod')).toHaveClass('text-red-700');
+            expect(screen.getByText('Letní závod')).toHaveClass('text-error');
         });
 
         it('falls back to POST when the template carries no method', async () => {

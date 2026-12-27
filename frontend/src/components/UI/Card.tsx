@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react'
 import clsx from 'clsx'
+import {twMerge} from 'tailwind-merge'
 
 interface CardProps {
     children: ReactNode
@@ -30,13 +31,13 @@ export const Card = ({
     const hoverClass = hoverable ? 'hover:shadow-md hover:border-border-light cursor-pointer' : ''
     const transitionClass = hoverable ? 'transition-all duration-base' : ''
 
-    const classes = clsx(
+    const classes = twMerge(clsx(
         'bg-surface-raised rounded-md border border-border',
         shadowClass,
         hoverClass,
         transitionClass,
         className
-    )
+    ))
 
     return (
         <div className={classes} data-testid={testId}>

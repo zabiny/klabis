@@ -263,7 +263,7 @@ const ImportResultDialog = ({result, onClose}: {result: BulkImportResult; onClos
                             <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5"/>
                         )}
                         <div className="flex flex-col gap-0.5 min-w-0">
-                            <span className={`font-medium text-sm ${item.status === 'FAILED' ? 'text-red-700' : 'text-text-primary'}`}>
+                            <span className={`font-medium text-sm ${item.status === 'FAILED' ? 'text-error' : 'text-text-primary'}`}>
                                 {item.name ?? `ORIS #${item.orisId}`}
                             </span>
                             {item.date && (

@@ -70,9 +70,12 @@ const NotificationRow = ({notification, onOpen}: {
     const markReadTarget = halResource(notification).template('markNotificationRead')?.href;
     const interactive = !!notification.targetPath || !!markReadTarget;
     const card = (
-        <Card className={notification.read
-            ? clsx('p-4', interactive && 'group-hover:border-primary')
-            : clsx('p-4 border-l-4 border-l-primary bg-primary-subtle', interactive && 'group-hover:bg-primary-subtle-hover')}>
+        <Card className={clsx(
+            'p-4',
+            !notification.read && 'border-l-4 border-l-primary bg-primary-subtle',
+            // Only the border reacts: a stronger tint would make the grey date even harder to read
+            interactive && 'group-hover:border-primary',
+        )}>
             <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                     <span className={notification.read
@@ -80,7 +83,9 @@ const NotificationRow = ({notification, onOpen}: {
                         : 'font-bold text-text-primary'}>
                         {notification.title}
                     </span>
-                    <span className="text-sm text-text-secondary">{notification.text}</span>
+                    <span className={clsx('text-sm', notification.read ? 'text-text-secondary' : 'text-text-primary')}>
+                        {notification.text}
+                    </span>
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">
                     {!notification.read && (

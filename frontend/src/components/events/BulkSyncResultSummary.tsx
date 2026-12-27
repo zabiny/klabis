@@ -14,7 +14,7 @@ const EventList = ({heading, events}: {heading: string; events: EventSyncEntry[]
             <ul aria-labelledby={headingId} className="flex flex-col gap-1">
                 {events.map(({eventId, name, error}) => (
                     <li key={eventId} className="text-sm">
-                        <span className={`font-medium ${error ? 'text-red-600' : 'text-text-primary'}`}>{name}</span>
+                        <span className={`font-medium ${error ? 'text-error' : 'text-text-primary'}`}>{name}</span>
                         {error && <>: <span className="text-text-secondary">{error}</span></>}
                     </li>
                 ))}

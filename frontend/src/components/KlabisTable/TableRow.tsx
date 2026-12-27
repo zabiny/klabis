@@ -32,7 +32,7 @@ export const TableRow = <T extends object>({item, columns, onRowClick}: TableRow
                 cellContent = renderFn({item, column: col.name, value})
             } catch (renderError) {
                 console.error(`Error rendering cell for column "${col.name}":`, renderError)
-                cellContent = <span className="text-red-500 text-xs">{labels.ui.error}</span>
+                cellContent = <span className="text-error text-xs">{labels.ui.error}</span>
             }
 
             return (

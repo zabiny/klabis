@@ -42,7 +42,7 @@ export function PillGroup<T>({
                         onClick={isDisabled ? undefined : () => onChange(value)}
                         className={`px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-inset ${
                             isDisabled
-                                ? 'bg-surface text-text-disabled cursor-not-allowed opacity-50'
+                                ? 'bg-surface text-text-tertiary cursor-not-allowed opacity-50'
                                 : selectedValue === value
                                   ? 'bg-primary text-white'
                                   : 'bg-surface text-text-primary hover:bg-surface-base'

@@ -52,7 +52,7 @@ const GroupRowFrame = ({group, children}: {group: AffectedGroup; children: React
 );
 
 const ResolvedMarker = ({text = labels.suspensionWarning.resolved}: {text?: string}) => (
-    <span className="text-sm font-medium text-green-700">✓ {text}</span>
+    <span className="text-sm font-medium text-success">✓ {text}</span>
 );
 
 const useGroupResource = (group: AffectedGroup) => {
@@ -62,7 +62,7 @@ const useGroupResource = (group: AffectedGroup) => {
 
 const GroupLoadStatus = ({isLoading, error}: {isLoading: boolean; error: unknown}) => {
     if (isLoading) return <span className="text-sm text-text-secondary">{labels.suspensionWarning.loadingGroup}</span>;
-    if (error) return <span className="text-sm text-red-600">{labels.suspensionWarning.groupLoadFailed}</span>;
+    if (error) return <span className="text-sm text-error">{labels.suspensionWarning.groupLoadFailed}</span>;
     return null;
 };
 
@@ -228,7 +228,7 @@ const DependentMembersSection = ({dependents}: {dependents: DependentMemberWarni
                 <li key={dependent.memberId} className="border border-border rounded-md p-3 flex flex-col gap-1">
                     <span className="font-semibold text-text-primary">{dependent.memberName}</span>
                     {dependent.debt && (
-                        <span className="text-sm text-red-600">
+                        <span className="text-sm text-error">
                             {labels.suspensionWarning.dependentDebt}: {formatMoney(dependent.debt.balance)}
                         </span>
                     )}
@@ -246,10 +246,10 @@ const DependentMembersSection = ({dependents}: {dependents: DependentMemberWarni
 const DebtSection = ({debt, onOpenAccount}: {debt: NegativeBalanceWarning; onOpenAccount: () => void}) => (
     <div className="flex flex-col gap-3">
         <p className="text-sm text-text-secondary">{labels.negativeBalanceWarning.description}</p>
-        <div className="rounded-md border border-border bg-surface-secondary p-4 flex items-center justify-between gap-3">
+        <div className="rounded-md border border-border bg-bg-subtle p-4 flex items-center justify-between gap-3">
             <div>
                 <span className="text-sm text-text-secondary">{labels.negativeBalanceWarning.currentBalance}: </span>
-                <span className="font-semibold text-red-600">
+                <span className="font-semibold text-error">
                     {formatMoney(debt.balance)}
                 </span>
             </div>

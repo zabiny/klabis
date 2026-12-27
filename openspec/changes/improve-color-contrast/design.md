@@ -36,11 +36,15 @@ Success and the other dark status colours stay as they are. The test showed that
 
 ### D2: Own token for primary text on a tint
 
-New `primary-on-subtle`: `#1D4ED8` in light mode, `#60A5FA` in dark mode. Used by the primary `Badge`, `primary-ghost` button, multiselect chips, co-participation badge, calendar entries and the "unread" label of a notification (its card has the primary tint). The primary colour itself defines the look of the application and does not change in light mode, where it is readable on white. In dark mode it is lightened imperceptibly, because plain primary text on a card has only 4.49 : 1.
+New `primary-on-subtle`: `#1D4ED8` in light mode, `#60A5FA` in dark mode. Used by the primary `Badge`, `primary-ghost` button, multiselect chips, co-participation badge, calendar entries (resting on the primary tint) and the "unread" label of a notification (its card has the primary tint). The primary colour itself defines the look of the application and does not change in light mode, where it is readable on white. In dark mode it is lightened imperceptibly, because plain primary text on a card has only 4.49 : 1.
 
 ### D3: Explicit hover tokens
 
-New `primary-subtle-hover`, `warning-bg-hover` and `error-bg-hover` for both modes. The first two replace the opacity modifiers in `Button` and `CalendarMonthGrid`; `danger-ghost` uses the error tokens with `error-bg-hover` instead of its own red shades. The existing `primary-hover` replaces `primary-light`. Only the solid primary button in dark mode darkens to `primary-active` instead, because white text on the lighter `primary-hover` would drop to 2.5 : 1.
+New `primary-subtle-hover`, `warning-bg-hover` and `error-bg-hover` for both modes. The first two replace the opacity modifiers in `Button` and `CalendarMonthGrid`; `danger-ghost` uses the error tokens with `error-bg-hover` instead of its own red shades. The existing `primary-hover` replaces `primary-light` in links.
+
+Solid buttons hover with `primary-solid-hover`, `error-solid-hover` and `warning-solid-hover`. They are darker than the resting colour in both modes, so white text never gets weaker (`primary-hover` is lighter in dark mode and would drop it to 2.5 : 1). One `hover:` class per button also lets a caller override it.
+
+A stronger `error-bg-hover` would push the text of `danger-ghost` below 4.5 : 1, so the button and the alike remove button of a rule also get an outline in the error colour. A clickable unread notification reacts by its border only, because a stronger tint would lower its grey date further; its body text uses the primary text colour, which stays readable on the tint.
 
 Elements whose hover colour exists but equals the resting one (secondary and ghost buttons, some name links) get a visibly different one as well.
 
@@ -48,11 +52,11 @@ Elements whose hover colour exists but equals the resting one (secondary and gho
 
 ### D4: Contrast test over the tokens
 
-A unit test reads the variables from `index.css`, blends translucent tints with the page and card background and checks the text and background pairs, including hover, against 4.5 : 1 in both modes.
+A unit test reads the variables from `index.css`, blends translucent tints with the page and card background and checks the text and background pairs, including hover, against 4.5 : 1 in both modes. White text on solid buttons is checked in light mode (and on the hovered primary button in both); in dark mode the hovered solid button must not be worse than the resting one.
 
 ### D5: Prevent the return of classes without effect
 
-The frontend rules state that opacity modifiers and undefined shades must not be used with the semantic colours. The unused `.glass` style, which has the same defect, is removed.
+The frontend rules state that opacity modifiers and undefined shades must not be used with the semantic colours, and a unit test scans the sources for such classes. The unused `.glass` style, which has the same defect, is removed.
 
 ### UI wireframes
 

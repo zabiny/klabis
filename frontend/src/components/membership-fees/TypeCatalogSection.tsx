@@ -21,7 +21,7 @@ export const TypeCatalogSection = (): ReactElement => {
                     name="createFeeType"
                     modal={true}
                     icon={<Plus size={16} className="text-white"/>}
-                    className="flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-[13px] font-bold h-[38px] px-3.5 rounded-lg"
+                    className="flex items-center gap-1.5 bg-primary hover:bg-primary-solid-hover text-white text-[13px] font-bold h-[38px] px-3.5 rounded-lg"
                 />
             </div>
 

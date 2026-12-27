@@ -121,7 +121,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     <RowActionButton
                         icon={UserCheck}
                         label={labels.templates.resumeMember}
-                        className="text-green-600"
+                        className="text-success"
                         onClick={() => actionDialog.open(resumeAction)}
                     />
                 )}

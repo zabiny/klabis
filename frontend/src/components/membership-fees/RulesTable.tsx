@@ -50,7 +50,7 @@ const RuleRow = ({rule, getRankingLabel, getEventTypeById, onEdit, onRemove}: {
                             type="button"
                             aria-label={labels.templates.removeRule}
                             onClick={onRemove}
-                            className="w-8 h-8 flex items-center justify-center rounded-md text-error bg-error-bg hover:opacity-80 transition-colors"
+                            className="w-8 h-8 flex items-center justify-center rounded-md text-error bg-error-bg hover:bg-error-bg-hover hover:ring-1 hover:ring-error transition-colors"
                         >
                             <X className="w-4 h-4"/>
                         </button>

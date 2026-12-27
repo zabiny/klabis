@@ -27,7 +27,7 @@ export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuPr
                         <Spinner size="sm"/>
                     </div>
                 ) : error ? (
-                    <div className="text-xs text-red-500 px-2 text-center">
+                    <div className="text-xs text-error px-2 text-center">
                         {labels.ui.menuLoadError}
                     </div>
                 ) : menuItems.length > 0 ? (

@@ -51,7 +51,9 @@ describe('Button Component', () => {
 
     describe('Hover', () => {
         it.each([
-            ['primary', 'hover:bg-primary-hover'],
+            ['primary', 'hover:bg-primary-solid-hover'],
+            ['danger', 'hover:bg-error-solid-hover'],
+            ['warning', 'hover:bg-warning-solid-hover'],
             ['primary-ghost', 'hover:bg-primary-subtle-hover'],
             ['warning-ghost', 'hover:bg-warning-bg-hover'],
             ['danger-ghost', 'hover:bg-error-bg-hover'],
@@ -63,9 +65,15 @@ describe('Button Component', () => {
         });
     });
 
-    it('darkens the primary variant under the mouse pointer in dark mode', () => {
-        render(<Button>Akce</Button>);
-        expect(screen.getByRole('button', {name: 'Akce'})).toHaveClass('dark:hover:bg-primary-active');
+    it('lets a caller replace the background of the primary variant, also under the mouse pointer', () => {
+        render(<Button className="bg-red-600 hover:bg-red-700">Vybrat</Button>);
+        const classes = screen.getByRole('button', {name: 'Vybrat'}).className;
+        expect(classes).not.toMatch(/bg-primary/);
+    });
+
+    it('outlines the danger-ghost variant under the mouse pointer', () => {
+        render(<Button variant="danger-ghost">Akce</Button>);
+        expect(screen.getByRole('button', {name: 'Akce'})).toHaveClass('hover:ring-1', 'hover:ring-error');
     });
 
     describe('Loading state', () => {
