@@ -1,7 +1,6 @@
 package com.klabis.common.users.application;
 
 import com.klabis.common.email.EmailService;
-import com.klabis.common.ratelimit.PerKeyRateLimiter;
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.domain.UserRepository;
 import com.klabis.common.users.domain.PasswordSetupTokenRepository;
@@ -34,9 +33,6 @@ public abstract class PasswordSetupServiceTestBase {
     protected PasswordComplexityValidator passwordValidator;
 
     @Mock
-    protected PerKeyRateLimiter rateLimiter;
-
-    @Mock
     protected ActivationContactVerifier activationContactVerifier;
 
     protected PasswordSetupService createService() {
@@ -51,7 +47,6 @@ public abstract class PasswordSetupServiceTestBase {
                 templateRenderer,
                 passwordEncoder,
                 passwordValidator,
-                rateLimiter,
                 activationContactVerifierProvider,
                 TestConfigurationHelper.createDefaultPasswordSetupProperties(),
                 TestConfigurationHelper.createDefaultClubProperties()

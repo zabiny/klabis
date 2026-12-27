@@ -46,7 +46,7 @@ class TimeTravelServiceTest {
     @Mock
     DatabaseSnapshot databaseSnapshot;
 
-    CacheManager cacheManager = new ConcurrentMapCacheManager("rateLimits", "memberRegistrationBlocks");
+    CacheManager cacheManager = new ConcurrentMapCacheManager("orisEventEntries", "memberRegistrationBlocks");
 
     @AfterEach
     void resetClock() {
@@ -192,7 +192,7 @@ class TimeTravelServiceTest {
         TimeTravelService service = travellingService(3);
         Cache blocks = cacheManager.getCache("memberRegistrationBlocks");
         blocks.put("member", "blocked");
-        cacheManager.getCache("rateLimits").put("ip", "bucket");
+        cacheManager.getCache("orisEventEntries").put("entry", "cached");
         when(databaseSnapshot.restoreSnapshot()).thenReturn(true);
 
         TimeTravelState state = service.reset();
@@ -202,7 +202,7 @@ class TimeTravelServiceTest {
         assertThat(service.currentState().offset()).isEqualTo(TimeOffset.none());
         assertThat(ApplicationClock.today()).isEqualTo(LocalDate.now());
         assertThat(blocks.get("member")).isNull();
-        assertThat(cacheManager.getCache("rateLimits").get("ip")).isNull();
+        assertThat(cacheManager.getCache("orisEventEntries").get("entry")).isNull();
         verify(publisher, never()).publishEvent(any(Object.class));
     }
 

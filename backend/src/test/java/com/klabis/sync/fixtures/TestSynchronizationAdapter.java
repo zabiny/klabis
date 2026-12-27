@@ -75,8 +75,8 @@ public class TestSynchronizationAdapter implements SynchronizationAdapter {
      * into unrelated tests once the queue is drained.
      * <p>
      * A production call to the adapter goes through {@code ResilientAdapterExecutor},
-     * which retries a retryable failure in-attempt (the {@code sync-adapter}
-     * Resilience4j retry, up to 3 attempts by default — design.md D10). To simulate
+     * which retries a retryable failure in-attempt ({@code
+     * klabis.sync.in-attempt-retry}, up to 3 attempts by default — design.md D10). To simulate
      * one genuinely failed pass-level attempt, queue the failure enough times to
      * exhaust that in-attempt retry budget, e.g. {@link #failNextReadExternalWith(int, RuntimeException)}.
      */
@@ -88,7 +88,7 @@ public class TestSynchronizationAdapter implements SynchronizationAdapter {
     /**
      * Queues the same exception {@code times} times — the usual way to simulate one
      * failed pass-level attempt when the failure is itself retryable and would
-     * otherwise be absorbed by the in-attempt Resilience4j retry (see
+     * otherwise be absorbed by the in-attempt retry (see
      * {@link #failNextReadExternalWith(RuntimeException)}).
      */
     public TestSynchronizationAdapter failNextReadExternalWith(int times, RuntimeException failure) {

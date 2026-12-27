@@ -5,10 +5,10 @@ import com.klabis.common.PIDataMaskingUtil;
 import com.klabis.common.email.EmailMessage;
 import com.klabis.common.email.EmailService;
 import com.klabis.common.email.EmailTemplate;
-import com.klabis.common.ratelimit.PerKeyRateLimiter;
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.domain.*;
 import com.klabis.common.users.domain.PasswordSetupTokenRepository;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -33,7 +33,6 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
     private final ThymeleafTemplateRenderer templateRenderer;
     private final PasswordEncoder passwordEncoder;
     private final PasswordComplexityValidator passwordValidator;
-    private final PerKeyRateLimiter rateLimiter;
     private final ObjectProvider<ActivationContactVerifier> activationContactVerifier;
     private final PasswordSetupProperties passwordSetupProperties;
     private final ClubProperties clubProperties;
@@ -45,7 +44,6 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
             ThymeleafTemplateRenderer templateRenderer,
             PasswordEncoder passwordEncoder,
             PasswordComplexityValidator passwordValidator,
-            PerKeyRateLimiter rateLimiter,
             ObjectProvider<ActivationContactVerifier> activationContactVerifier,
             PasswordSetupProperties passwordSetupProperties,
             ClubProperties clubProperties) {
@@ -55,7 +53,6 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
         this.templateRenderer = templateRenderer;
         this.passwordEncoder = passwordEncoder;
         this.passwordValidator = passwordValidator;
-        this.rateLimiter = rateLimiter;
         this.activationContactVerifier = activationContactVerifier;
         this.passwordSetupProperties = passwordSetupProperties;
         this.clubProperties = clubProperties;
@@ -164,10 +161,9 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
 
     @Override
     @Transactional
+    @RateLimiter(name = "#p0")
     public void requestNewToken(String registrationNumber, String email) {
         Assert.hasText(email, "Email is required");
-
-        rateLimiter.checkLimit(registrationNumber);
 
         User user = userRepository.findByAnyUsername(registrationNumber)
                 .orElseThrow(() -> new TokenValidationException("User not found"));

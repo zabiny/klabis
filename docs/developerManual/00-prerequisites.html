@@ -139,7 +139,7 @@ public void on(MemberCreatedEvent event) { … }</code></pre>
 <h2>Resilience4j, Spring Security Crypto, Flyway</h2>
 <dl class="api-list">
     <dt>Resilience4j</dt>
-    <dd>Knihovna pro fault tolerance — Klabis ji používá pro per-key rate limiting (viz kap. 09). <a class="ext" href="https://resilience4j.readme.io/" target="_blank" rel="noopener">docs</a></dd>
+    <dd>Knihovna pro fault tolerance — Klabis ji používá pro circuit breaker volání externích systémů a pro rate limiting (viz kap. 09). <a class="ext" href="https://resilience4j.readme.io/" target="_blank" rel="noopener">docs</a></dd>
     <dt>Spring Security Crypto</dt>
     <dd>Šifrování řetězců (<code>AesGcmBytesEncryptor</code>, AES-256-GCM) — používá se pro GDPR-citlivá pole (viz <code>EncryptedString</code> v kap. 02). <a class="ext" href="https://docs.spring.io/spring-security/reference/features/integrations/cryptography.html" target="_blank" rel="noopener">docs</a></dd>
     <dt>Flyway</dt>

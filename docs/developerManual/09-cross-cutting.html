@@ -20,7 +20,7 @@
 
 <p class="lead">
     Sdílená infrastruktura napříč moduly: bootstrap dat při startu, MDC logování s correlation ID
-    a per-key rate limiting. Spring Modulith eventy a metriky popisuje kap. 08; výjimky a Encryption
+    a rate limiting. Spring Modulith eventy a metriky popisuje kap. 08; výjimky a Encryption
     najdete v kap. 07 resp. kap. 03.
 </p>
 
@@ -73,31 +73,45 @@ class MembersDataBootstrap implements BootstrapDataInitializer {
     jsou v stejném package.
 </p>
 
-<h2>PerKeyRateLimiter</h2>
+<h2>Rate limiting</h2>
 
 <p>
-    Cache-driven rate limiter — každý klíč (např. registrační číslo, IP) má vlastní counter
-    s periodickým resetem. Vyžaduje nakonfigurovanou Spring Cache s názvem <code>rateLimitCache</code>.
+    Rate limiting zajišťuje anotace <code>@RateLimiter</code> z Resilience4j. Jméno limiteru
+    <code>#p0</code> je první parametr metody, takže každé registrační číslo má vlastní limit.
+    Jediné použití je dnes žádost o nový aktivační odkaz v <code>PasswordSetupServiceImpl</code>:
 </p>
 
-<pre class="signature"><code>public class PerKeyRateLimiter {
-    public PerKeyRateLimiter(int limit, Duration duration, CacheManager cacheManager);
+<pre class="signature"><code>@Transactional
+@RateLimiter(name = "#p0")
+public void requestNewToken(String registrationNumber, String email)</code></pre>
 
-    public void checkLimit(String key);   // throws RateLimitExceededException
-}</code></pre>
+<pre class="signature"><code>resilience4j:
+  ratelimiter:
+    configs:
+      default:
+        limit-for-period: 3
+        limit-refresh-period: 1h
+        timeout-duration: 0s</code></pre>
 
-<pre class="signature"><code>// Konfigurace beanu
-@Bean
-PerKeyRateLimiter passwordSetupRateLimiter(CacheManager cm) {
-    return new PerKeyRateLimiter(5, Duration.ofMinutes(15), cm);
-}
-
-// Použití
-rateLimiter.checkLimit(registrationNumber);  // throws if exceeded</code></pre>
+<ul>
+    <li>Limit platí pro pevná hodinová období, takže kolem jejich hranice projde až 6 požadavků
+        v krátkém čase.</li>
+    <li>Všechny limitery používají konfiguraci <code>default</code>. Další anotovaná metoda by ji
+        sdílela a při stejném jménu limiteru i jeho počítadlo.</li>
+    <li>Limitery drží Resilience4j v paměti do restartu aplikace.</li>
+</ul>
 
 <aside class="note">
-    <code>RateLimitExceededException</code> se mapuje v <code>MvcExceptionHandler</code> na HTTP 429.
+    Odmítnuté volání vyhodí <code>RequestNotPermitted</code>. <code>RateLimitExceptionHandler</code>
+    (<code>common.ratelimit</code>) ji mapuje na HTTP 429 s typem <code>/errors/rate-limit-exceeded</code>
+    a hlavičkou <code>Retry-After: 3600</code>.
 </aside>
+
+<p>
+    Retry řeší Spring Framework (listenery viz <a href="08-modules.html#retry">kap. 08</a>, volání
+    externích systémů v modulu <code>sync</code> přes <code>RetryTemplate</code>), circuit breaker
+    Resilience4j.
+</p>
 
 <h2>Související zdroje</h2>
 <ul>

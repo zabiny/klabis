@@ -15,10 +15,12 @@ public final class CommonErrorTypes {
     public static final String CONFLICT = uri("conflict");
     public static final String CONCURRENT_UPDATE = uri("concurrent-update");
     public static final String UNEXPECTED = uri("unexpected");
+    public static final String RATE_LIMIT_EXCEEDED = uri("rate-limit-exceeded");
 
     public static final List<String> ALL = List.of(
             VALIDATION_FAILED, INVALID_REQUEST, UNAUTHORIZED, FORBIDDEN, ACCOUNT_INACTIVE,
-            NOT_FOUND, CONFLICT, CONCURRENT_UPDATE, UNEXPECTED);
+            NOT_FOUND, CONFLICT, CONCURRENT_UPDATE, UNEXPECTED,
+            RATE_LIMIT_EXCEEDED);
 
     private CommonErrorTypes() {
     }

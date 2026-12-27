@@ -104,9 +104,9 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 ### `09-cross-cutting.html` — Cross-cutting concerns
 - Bootstrap dat (`BootstrapDataInitializer`, `BootstrapDataLoader`)
 - MDC logging (`RequestLoggingFilter`)
-- `PerKeyRateLimiter`
+- Rate limiting (`@RateLimiter` z Resilience4j, `RateLimitExceptionHandler`)
 
-**Zdroj:** `backend/src/main/java/com/klabis/common/bootstrap/` (implementace v `<module>/application/bootstrap/`), `common/logging/`, `common/ratelimit/`
+**Zdroj:** `backend/src/main/java/com/klabis/common/bootstrap/` (implementace v `<module>/application/bootstrap/`), `common/logging/`, `common/ratelimit/`, `common/users/application/PasswordSetupServiceImpl.java`, blok `resilience4j.ratelimiter` v `application.yml`
 
 ### `10-testing.html` — Testování
 - Pyramidový přehled (odkaz na docs/testing-pyramid.md)

@@ -336,7 +336,7 @@ The system SHALL allow users to set their password using a valid token and activ
 
 ### Requirement: Password Setup Token Reissuance
 
-The system SHALL allow users with PENDING_ACTIVATION status to request an activation link, with rate limiting (3 requests per hour, minimum 10 minutes between requests). The link SHALL be sent only when the e-mail address entered matches the account holder's own e-mail as held in Klabis: an adult member's own e-mail, or a non-member legal guardian's e-mail. No link SHALL be sent through this request for the account of a minor, neither to the minor's nor to a guardian's e-mail. The response SHALL look the same whether or not a link was sent, so the form cannot reveal which e-mail addresses or accounts exist.
+The system SHALL allow users with PENDING_ACTIVATION status to request an activation link, with rate limiting (3 requests in each hourly period). The link SHALL be sent only when the e-mail address entered matches the account holder's own e-mail as held in Klabis: an adult member's own e-mail, or a non-member legal guardian's e-mail. No link SHALL be sent through this request for the account of a minor, neither to the minor's nor to a guardian's e-mail. The response SHALL look the same whether or not a link was sent, so the form cannot reveal which e-mail addresses or accounts exist.
 
 #### Scenario: Member reaches account activation from the login page
 
@@ -383,7 +383,7 @@ The system SHALL allow users with PENDING_ACTIVATION status to request an activa
 
 #### Scenario: Rate limit exceeded shows retry information
 
-- **WHEN** member has already requested 3 tokens in the past hour
+- **WHEN** member has already requested 3 tokens in the current hourly period
 - **THEN** the system shows an error with information about when they can try again
 
 #### Scenario: Account already active shows appropriate message

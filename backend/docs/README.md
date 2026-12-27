@@ -44,5 +44,5 @@ The references below explain the general principles, patterns and APIs the backe
 - [Flyway documentation](https://documentation.red-gate.com/fd) — DB migrations (V001/V002/V003)
 - [TestContainers for Java](https://java.testcontainers.org/) — PostgreSQL integration tests
 - [MapStruct documentation](https://mapstruct.org/documentation/) — DTO ↔ command/domain mapping
-- [Resilience4j documentation](https://resilience4j.readme.io/) — rate limiting on sensitive endpoints
+- [Resilience4j documentation](https://resilience4j.readme.io/) — circuit breaker around external system calls, rate limiting of activation link requests
 - [jMolecules](https://github.com/xmolecules/jmolecules) — DDD/hexagonal annotations used in the codebase

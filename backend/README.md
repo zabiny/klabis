@@ -144,6 +144,7 @@ curl -k https://localhost:8443/actuator/health
 - Actuator: `https://localhost:8443/actuator`
 - Actuator Health: `https://localhost:8443/actuator/health`
 - Actuator Modulith: `https://localhost:8443/actuator/modulith`
+- Actuator Metrics: `https://localhost:8443/actuator/metrics` (requires a Bearer access token)
 
 ### Building
 

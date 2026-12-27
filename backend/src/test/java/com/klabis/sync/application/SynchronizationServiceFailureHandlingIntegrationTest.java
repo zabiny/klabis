@@ -97,8 +97,8 @@ class SynchronizationServiceFailureHandlingIntegrationTest {
                 // across iterations would otherwise trip it for reasons unrelated to
                 // what this test means to exercise.
                 resetCircuitBreaker();
-                // 3 failures: exhausts the sync-adapter Resilience4j in-attempt retry
-                // budget (application.yml, max-attempts: 3) so this becomes one
+                // 3 failures: exhausts the in-attempt retry budget
+                // (klabis.sync.in-attempt-retry.max-attempts: 3) so this becomes one
                 // genuinely failed pass-level attempt, not one absorbed transparently.
                 adapter.failNextReadExternalWith(3, new RetryableSyncFailureException("HTTP 503"));
                 record = synchronizationPort.synchronizeNow(record.getId(), "test-user");

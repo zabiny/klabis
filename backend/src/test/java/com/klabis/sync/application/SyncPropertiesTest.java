@@ -47,6 +47,8 @@ class SyncPropertiesTest {
                 assertThat(properties.getRetryDelay().getInitial()).isEqualTo(Duration.ofMinutes(15));
                 assertThat(properties.getRetryDelay().getMultiplier()).isEqualTo(2);
                 assertThat(properties.getRetryDelay().getMax()).isEqualTo(Duration.ofHours(24));
+                assertThat(properties.getInAttemptRetry().getMaxAttempts()).isEqualTo(3);
+                assertThat(properties.getInAttemptRetry().getDelay()).isEqualTo(Duration.ofSeconds(1));
             });
         }
     }
@@ -62,12 +64,16 @@ class SyncPropertiesTest {
                     .withPropertyValues(
                             "klabis.sync.scan-cron=0 30 3 * * *",
                             "klabis.sync.due-scan-interval=5m",
-                            "klabis.sync.history-retention=7d")
+                            "klabis.sync.history-retention=7d",
+                            "klabis.sync.in-attempt-retry.max-attempts=4",
+                            "klabis.sync.in-attempt-retry.delay=2s")
                     .run(context -> {
                         SyncProperties properties = context.getBean(SyncProperties.class);
                         assertThat(properties.getScanCron()).isEqualTo("0 30 3 * * *");
                         assertThat(properties.getDueScanInterval()).isEqualTo(Duration.ofMinutes(5));
                         assertThat(properties.getHistoryRetention()).isEqualTo(Duration.ofDays(7));
+                        assertThat(properties.getInAttemptRetry().getMaxAttempts()).isEqualTo(4);
+                        assertThat(properties.getInAttemptRetry().getDelay()).isEqualTo(Duration.ofSeconds(2));
                     });
         }
     }
