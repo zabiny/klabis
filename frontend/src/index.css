@@ -55,6 +55,7 @@
         --color-primary-active: #1E40AF;          /* Even darker blue */
         --color-primary-subtle: rgba(37, 99, 235, 0.10); /* Blue tint */
         --color-primary-on-subtle: #1D4ED8;     /* Primary text on a tint */
+        --color-primary-subtle-hover: rgba(37, 99, 235, 0.20);
 
         /* Secondary action */
         --color-secondary: #6B7280;              /* Gray */
@@ -72,8 +73,10 @@
         --color-success-bg: #E8F5EB;             /* Success background */
         --color-warning: #85590B;               /* Dark orange - warning */
         --color-warning-bg: #FDF3E8;             /* Warning background */
+        --color-warning-bg-hover: #FBE6CC;
         --color-error: #C81E1E;                 /* Red - error */
         --color-error-bg: #FEF2F2;               /* red-50 - error background */
+        --color-error-bg-hover: #FEE2E2;         /* red-100 */
         --color-info: #33708F;                  /* Teal - info */
         --color-info-bg: #EBF5F1;                /* Info background */
 
@@ -104,11 +107,12 @@
         --color-border-strong: rgba(255, 255, 255, 0.15);
 
         /* Primary action - blue (matches design, visible on dark bg) */
-        --color-primary: #3B82F6;                 /* Blue-500 - visible on dark */
+        --color-primary: #3B83F6;                 /* Blue-500, a step lighter to read on cards */
         --color-primary-hover: #60A5FA;           /* Blue-400 - lighter on hover */
         --color-primary-active: #2563EB;           /* Blue-600 */
-        --color-primary-subtle: rgba(59, 130, 246, 0.15);
+        --color-primary-subtle: rgba(59, 131, 246, 0.15);
         --color-primary-on-subtle: #60A5FA;     /* Primary text on a tint */
+        --color-primary-subtle-hover: rgba(59, 131, 246, 0.26);
 
         /* Secondary action */
         --color-secondary: #9CA3AF;               /* Gray-400 */
@@ -117,17 +121,19 @@
         --color-secondary-subtle: rgba(156, 163, 175, 0.15);
 
         /* Accent - blue for dark mode */
-        --color-accent: #3B82F6;                 /* blue-500 */
+        --color-accent: #3B83F6;                 /* same as primary */
         --color-accent-hover: #60A5FA;           /* blue-400 */
-        --color-accent-subtle: rgba(59, 130, 246, 0.20);
+        --color-accent-subtle: rgba(59, 131, 246, 0.20);
 
         /* Semantic colors - elevated */
         --color-success: #2DDF6F;               /* Bright green */
         --color-success-bg: rgba(45, 223, 111, 0.15);
         --color-warning: #FFB347;               /* Bright orange */
         --color-warning-bg: rgba(255, 179, 71, 0.15);
+        --color-warning-bg-hover: rgba(255, 179, 71, 0.22);
         --color-error: #FF718F;                 /* Bright red-pink */
         --color-error-bg: rgba(255, 107, 138, 0.15);
+        --color-error-bg-hover: rgba(255, 107, 138, 0.20);
         --color-info: #4DDFF8;                  /* Bright teal */
         --color-info-bg: rgba(77, 223, 248, 0.15);
 
@@ -426,12 +432,6 @@
     .text-gradient-primary {
         @apply bg-clip-text text-transparent bg-gradient-to-r;
         @apply from-[var(--color-primary)] to-[var(--color-secondary)];
-    }
-
-    /* Glass morphism effect */
-    .glass {
-        @apply bg-[var(--color-bg-elevated)] backdrop-blur-md bg-opacity-80;
-        @apply border border-[var(--color-border-subtle)];
     }
 
     /* Subtle noise texture overlay */

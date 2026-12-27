@@ -39,6 +39,7 @@ const config: Config = {
                     active: 'var(--color-primary-active)',
                     subtle: 'var(--color-primary-subtle)',
                     'on-subtle': 'var(--color-primary-on-subtle)',
+                    'subtle-hover': 'var(--color-primary-subtle-hover)',
                 },
                 secondary: {
                     DEFAULT: 'var(--color-secondary)',
@@ -58,10 +59,12 @@ const config: Config = {
                 warning: {
                     DEFAULT: 'var(--color-warning)',
                     bg: 'var(--color-warning-bg)',
+                    'bg-hover': 'var(--color-warning-bg-hover)',
                 },
                 error: {
                     DEFAULT: 'var(--color-error)',
                     bg: 'var(--color-error-bg)',
+                    'bg-hover': 'var(--color-error-bg-hover)',
                 },
                 info: {
                     DEFAULT: 'var(--color-info)',

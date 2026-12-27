@@ -9,7 +9,7 @@ import type {NavigationMenuProps} from './types.ts'
 const bottomNavClassName = ({isActive}: {isActive: boolean}) => {
     const base = "flex flex-col items-center justify-center flex-1 h-full gap-1 text-[11px] transition-colors duration-fast"
     const active = "text-blue-600 dark:text-blue-400 font-semibold"
-    const inactive = "text-zinc-400 dark:text-zinc-500"
+    const inactive = "text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300"
     return `${base} ${isActive ? active : inactive}`
 }
 

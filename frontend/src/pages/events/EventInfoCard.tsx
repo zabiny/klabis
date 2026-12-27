@@ -28,7 +28,7 @@ export const EventInfoCard = ({event}: {event: GetEventResource}): ReactElement 
                             href={event.websiteUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary hover:text-primary-light underline"
+                            className="text-primary hover:text-primary-hover underline"
                         >
                             {event.websiteUrl}
                         </a>

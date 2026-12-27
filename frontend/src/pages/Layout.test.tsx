@@ -302,6 +302,16 @@ describe('Layout - Responsive Sidebar', () => {
         })
     })
 
+    describe('Logo', () => {
+        it('changes colour under the mouse pointer', () => {
+            mockMatchMedia(true)
+            renderLayout()
+
+            expect(screen.getByRole('heading', {name: 'Klabis'}))
+                .toHaveClass('group-hover:text-primary', 'dark:group-hover:text-primary')
+        })
+    })
+
     describe('Header and user info', () => {
         beforeEach(() => {
             mockMatchMedia(true)

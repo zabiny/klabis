@@ -515,6 +515,25 @@ describe('GenericHalPage Component', () => {
         });
     });
 
+    describe('Mouse pointer', () => {
+        it('changes the colour of the item link under the pointer in dark mode too', () => {
+            useHalRoute.mockReturnValue({
+                resourceData: mockHalCollectionResponse(1),
+                navigateToResource: vi.fn(),
+                isLoading: false,
+                error: null,
+                refetch: vi.fn(),
+                pathname: '/items',
+                queryState: 'success',
+                getResourceLink: vi.fn(),
+            } as never);
+
+            renderWithRouter(<GenericHalPage/>);
+
+            expect(screen.getByRole('button', {name: 'Zobrazit'})).toHaveClass('dark:hover:text-blue-300');
+        });
+    });
+
     describe('Form Handling', () => {
         it('should display modal for viewing full JSON', async () => {
             const collectionData = mockHalCollectionResponse(2);

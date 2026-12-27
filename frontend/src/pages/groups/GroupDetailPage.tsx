@@ -225,7 +225,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            className="text-red-600"
+                                            className="text-error"
                                             aria-label={labels.templates.cancelInvitation}
                                             onClick={() => openCancelInvitation(cancelInvitationAction)}
                                         >

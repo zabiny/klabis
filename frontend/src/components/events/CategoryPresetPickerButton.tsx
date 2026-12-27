@@ -59,7 +59,7 @@ export const CategoryPresetPickerButton = (): ReactElement | null => {
                             <button
                                 type="button"
                                 onClick={() => handleSelect(preset)}
-                                className="w-full text-left px-3 py-2 rounded hover:bg-surface-hover text-text-primary"
+                                className="w-full text-left px-3 py-2 rounded hover:bg-surface-base text-text-primary"
                             >
                                 {preset.name}
                             </button>

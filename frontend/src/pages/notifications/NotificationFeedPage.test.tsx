@@ -362,6 +362,14 @@ describe('NotificationFeedPage', () => {
         });
     });
 
+    it('changes the colour of a clickable notification under the mouse pointer', () => {
+        renderFeed(feed([item({id: 'a'}), item({id: 'b', read: true})]));
+
+        const [unreadCard, readCard] = screen.getAllByRole('listitem').map(li => li.querySelector('button > div'));
+        expect(unreadCard).toHaveClass('group-hover:bg-primary-subtle-hover');
+        expect(readCard).toHaveClass('group-hover:border-primary');
+    });
+
     it('marks only unread notifications', () => {
         renderFeed(feed([
             item({id: 'a'}),

@@ -11,7 +11,7 @@ export const MaskedBirthNumber = ({value}: { value: string }) => {
             {revealed ? formatted : '••••••/••••'}
             <button
                 type="button"
-                className="text-xs text-primary hover:text-primary-light underline"
+                className="text-xs text-primary hover:text-primary-hover underline"
                 onClick={() => setRevealed(!revealed)}
             >
                 {revealed ? labels.ui.hide : labels.ui.reveal}

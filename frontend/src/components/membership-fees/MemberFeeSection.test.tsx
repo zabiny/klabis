@@ -206,6 +206,8 @@ describe('MemberFeeSection', () => {
 
             expect(await screen.findByRole('radio', {name: /Základ.*500 Kč \/ rok/})).toBeInTheDocument();
             expect(screen.getByRole('radio', {name: /Plný.*1 200 Kč/})).toBeInTheDocument();
+            expect(screen.getByRole('radio', {name: /Základ/})).toHaveClass('hover:bg-primary-subtle');
+            expect(screen.getByRole('radio', {name: /Plný.*1 200 Kč/})).toHaveClass('hover:bg-primary-subtle-hover');
         });
 
         it('pre-selects the recommended fee type', async () => {

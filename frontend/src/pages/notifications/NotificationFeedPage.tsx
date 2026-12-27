@@ -1,6 +1,7 @@
 import type {ReactElement} from 'react';
 import {Settings} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
+import clsx from 'clsx';
 import type {GetNotificationCategoriesResource, GetNotificationFeedItemResource, GetNotificationFeedResource} from '../../api';
 import {expandHref, toHref} from '../../api/hateoas';
 import {halResource} from '../../api/halResource';
@@ -69,7 +70,9 @@ const NotificationRow = ({notification, onOpen}: {
     const markReadTarget = halResource(notification).template('markNotificationRead')?.href;
     const interactive = !!notification.targetPath || !!markReadTarget;
     const card = (
-        <Card className={notification.read ? 'p-4' : 'p-4 border-l-4 border-l-primary bg-primary-subtle'}>
+        <Card className={notification.read
+            ? clsx('p-4', interactive && 'group-hover:border-primary')
+            : clsx('p-4 border-l-4 border-l-primary bg-primary-subtle', interactive && 'group-hover:bg-primary-subtle-hover')}>
             <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                     <span className={notification.read
@@ -94,7 +97,7 @@ const NotificationRow = ({notification, onOpen}: {
     );
 
     return interactive
-        ? <button type="button" className="w-full text-left" onClick={() => onOpen(notification, markReadTarget)}>{card}</button>
+        ? <button type="button" className="group w-full text-left" onClick={() => onOpen(notification, markReadTarget)}>{card}</button>
         : card;
 };
 

@@ -65,6 +65,13 @@ describe('FeeGroupsTable', () => {
     });
 
     describe('navigation', () => {
+        it('changes the colour of the links under the mouse pointer', () => {
+            renderTable([mockGroups[0]]);
+            const [nameLink, arrowLink] = screen.getAllByRole('link');
+            expect(nameLink).toHaveClass('hover:text-primary-hover');
+            expect(arrowLink).toHaveClass('hover:bg-primary-subtle');
+        });
+
         it('renders name link and arrow link to group detail for each row', () => {
             renderTable();
             const links = screen.getAllByRole('link');

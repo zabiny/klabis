@@ -97,6 +97,13 @@ describe('RulesTable', () => {
         expect(screen.getByRole('columnheader', {name: 'Typ pravidla'})).toBeInTheDocument();
     });
 
+    it('changes the colour of the add rule button under the mouse pointer', async () => {
+        renderTable(buildRulesCollection([], {addRule: template('Přidat pravidlo', 'POST')}));
+
+        expect(await screen.findByRole('button', {name: /přidat pravidlo/i}))
+            .toHaveClass('hover:bg-primary-subtle', 'hover:text-primary-hover');
+    });
+
     it('renders percentage and fixed amount rules', () => {
         renderTable(buildRulesCollection([sprintRule, relayRule]));
 

@@ -125,6 +125,17 @@ describe('PermissionsDialog', () => {
         });
     });
 
+    describe('Mouse pointer', () => {
+        it('changes the colour of a switch under the pointer', () => {
+            renderDialog();
+
+            const [toggle] = screen.getAllByRole('switch');
+            expect(toggle.className).toMatch(/hover:bg-(primary-hover|border-strong)/);
+            screen.getAllByRole('switch', {checked: true}).forEach(checked =>
+                expect(checked).toHaveClass('dark:hover:bg-primary-active'));
+        });
+    });
+
     describe('Save action', () => {
         it('calls onSave once with the selected authorities', async () => {
             const user = userEvent.setup();

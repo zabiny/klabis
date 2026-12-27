@@ -150,6 +150,12 @@ describe('ImportOrisEventsButton', () => {
             expect(useAuthorizedQuery).not.toHaveBeenCalled();
         });
 
+        it('changes the background of an event row under the mouse pointer', async () => {
+            await openModule();
+
+            expect(screen.getByText('Jarní sprint').closest('li')).toHaveClass('hover:bg-surface-base');
+        });
+
         it('loads the ORIS feed for the default region when the dialog opens', async () => {
             await openModule();
 

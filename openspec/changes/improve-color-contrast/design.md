@@ -36,11 +36,13 @@ Success and the other dark status colours stay as they are. The test showed that
 
 ### D2: Own token for primary text on a tint
 
-New `primary-on-subtle`: `#1D4ED8` in light mode, `#60A5FA` in dark mode. Used by the primary `Badge`, `primary-ghost` button, multiselect chips, co-participation badge, calendar entries and the "unread" label of a notification (its card has the primary tint). The primary colour itself does not change, it is readable on white and defines the look of the application.
+New `primary-on-subtle`: `#1D4ED8` in light mode, `#60A5FA` in dark mode. Used by the primary `Badge`, `primary-ghost` button, multiselect chips, co-participation badge, calendar entries and the "unread" label of a notification (its card has the primary tint). The primary colour itself defines the look of the application and does not change in light mode, where it is readable on white. In dark mode it is lightened imperceptibly, because plain primary text on a card has only 4.49 : 1.
 
 ### D3: Explicit hover tokens
 
-New `primary-subtle-hover`, `warning-bg-hover` and `error-bg-hover` for both modes. The first two replace the opacity modifiers in `Button` and `CalendarMonthGrid`; `danger-ghost` uses the error tokens with `error-bg-hover` instead of its own red shades. The existing `primary-hover` replaces `primary-light`.
+New `primary-subtle-hover`, `warning-bg-hover` and `error-bg-hover` for both modes. The first two replace the opacity modifiers in `Button` and `CalendarMonthGrid`; `danger-ghost` uses the error tokens with `error-bg-hover` instead of its own red shades. The existing `primary-hover` replaces `primary-light`. Only the solid primary button in dark mode darkens to `primary-active` instead, because white text on the lighter `primary-hover` would drop to 2.5 : 1.
+
+Elements whose hover colour exists but equals the resting one (secondary and ghost buttons, some name links) get a visibly different one as well.
 
 *Alternative:* `color-mix()` in the Tailwind configuration, which would make opacity modifiers work. Rejected: contrast of a mixed colour is not visible in the tokens and cannot be simply tested.
 

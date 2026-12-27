@@ -15,9 +15,9 @@ Start after PR #513 is merged. Every group ends with green lint, build and front
 
 ## 3. Visible hover
 
-- [ ] 3.1 Add the hover pairs to the contrast test and tests that ghost buttons, the primary button, calendar entries and links use the hover tokens. Verify: they fail.
-- [ ] 3.2 Add the hover tokens (D3), replace opacity modifiers, `primary-light` and the red shades of `danger-ghost`. Verify: tests from 3.1 pass, the built CSS contains the hover classes and a search finds no opacity modifier on semantic colours and no `primary-light`.
-- [ ] 3.3 Remove the unused `.glass` style and add the rule from D5 to `.claude/rules/frontend-ui.md`. Verify: build passes and the rule names both kinds of classes.
+- [x] 3.1 Add the hover pairs to the contrast test and tests that ghost buttons, the primary button, calendar entries and links use the hover tokens. Verify: they fail.
+- [x] 3.2 Add the hover tokens (D3), replace opacity modifiers, `primary-light` and the red shades of `danger-ghost`, and give a visible hover to clickable elements whose hover colour equals the resting one. Verify: tests from 3.1 pass, the built CSS contains the hover classes and a search finds no opacity modifier on semantic colours and no `primary-light`.
+- [x] 3.3 Remove the unused `.glass` style and add the rule from D5 to `.claude/rules/frontend-ui.md`. Verify: build passes and the rule names both kinds of classes.
 
 ## 4. Integration check
 

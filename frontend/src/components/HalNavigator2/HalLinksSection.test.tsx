@@ -296,7 +296,7 @@ describe('HalLinksSection Component', () => {
                 }}/>
             );
             const button = screen.getByRole('button', {name: 'next'});
-            expect(button).toHaveClass('hover:bg-primary-light');
+            expect(button).toHaveClass('hover:bg-primary-hover');
         });
     });
 

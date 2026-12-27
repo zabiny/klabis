@@ -15,14 +15,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-    primary: 'bg-primary hover:bg-primary-light text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
-    secondary: 'bg-surface text-text-primary border border-border hover:border-border-light hover:bg-surface-raised active:bg-surface disabled:opacity-50',
+    primary: 'bg-primary hover:bg-primary-hover dark:hover:bg-primary-active text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
+    secondary: 'bg-surface text-text-primary border border-border hover:border-border-strong hover:bg-primary-subtle-hover active:bg-surface disabled:opacity-50',
     danger: 'bg-error hover:bg-red-500 text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
     warning: 'bg-warning hover:bg-amber-600 text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
-    ghost: 'bg-transparent hover:bg-surface-base text-text-primary active:bg-surface-raised disabled:opacity-50',
-    'danger-ghost': 'text-red-600 bg-red-50 hover:bg-red-100 dark:text-red-400 dark:bg-red-950/50 dark:hover:bg-red-950 disabled:opacity-50',
-    'primary-ghost': 'text-primary-on-subtle bg-primary-subtle hover:bg-primary/20 dark:bg-primary/10 dark:hover:bg-primary/20 disabled:opacity-50',
-    'warning-ghost': 'text-warning bg-warning-bg hover:bg-warning/20 dark:text-warning dark:bg-warning/10 dark:hover:bg-warning/20 disabled:opacity-50',
+    ghost: 'bg-transparent hover:bg-primary-subtle text-text-primary active:bg-surface-raised disabled:opacity-50',
+    'danger-ghost': 'text-error bg-error-bg hover:bg-error-bg-hover disabled:opacity-50',
+    'primary-ghost': 'text-primary-on-subtle bg-primary-subtle hover:bg-primary-subtle-hover disabled:opacity-50',
+    'warning-ghost': 'text-warning bg-warning-bg hover:bg-warning-bg-hover disabled:opacity-50',
 }
 
 const sizeClasses = {

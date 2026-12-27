@@ -61,6 +61,23 @@ describe('TypeCatalogSection', () => {
         expect(screen.getByText('Roční poplatek')).toBeInTheDocument();
     });
 
+    it('changes the background of the detail link under the mouse pointer', () => {
+        vi.mocked(useAuthorizedQuery).mockReturnValue({data: {
+            _links: {self: {href: '/api/membership-fee-types'}},
+            _embedded: {
+                membershipFeeTypeSummaryResponseList: [{
+                    id: 'type-1', name: 'Plný', yearlyFee: '1200 CZK',
+                    _links: {self: {href: '/api/membership-fee-types/type-1'}},
+                }],
+            },
+            page: {size: 10, totalElements: 1, totalPages: 1, number: 0},
+        }, error: null} as unknown as ReturnType<typeof useAuthorizedQuery>);
+
+        renderSection(createMockPageData({_links: {self: {href: '/api/membership-fee-types'}}}));
+
+        expect(screen.getByRole('button', {name: 'Otevřít detail'})).toHaveClass('hover:bg-primary-subtle');
+    });
+
     it('renders "Přidat typ členského příspěvku" create button when createFeeType template is present', () => {
         const resourceData: HalResponse = {
             _links: {self: {href: '/api/membership-fee-types'}},

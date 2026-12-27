@@ -37,7 +37,7 @@ export const UpcomingDeadlinesWidget = ({upcomingDeadlinesHref}: UpcomingDeadlin
                             <RouterLink
                                 key={item.selfHref}
                                 to={toRoutePath(item.selfHref)}
-                                className="flex items-center justify-between p-4 hover:bg-surface-hover transition-colors"
+                                className="flex items-center justify-between p-4 hover:bg-surface-base transition-colors"
                             >
                                 <div className="flex items-center gap-4 flex-1 min-w-0">
                                     <div className="p-2 bg-amber-100 dark:bg-amber-900/30 rounded-lg shrink-0">

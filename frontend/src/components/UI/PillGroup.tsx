@@ -45,7 +45,7 @@ export function PillGroup<T>({
                                 ? 'bg-surface text-text-disabled cursor-not-allowed opacity-50'
                                 : selectedValue === value
                                   ? 'bg-primary text-white'
-                                  : 'bg-surface text-text-primary hover:bg-surface-hover'
+                                  : 'bg-surface text-text-primary hover:bg-surface-base'
                         }`}
                     >
                         {label}

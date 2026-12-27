@@ -27,6 +27,7 @@ const parseColor = (value: string): Rgba => {
 
 const color = (mode: Mode, name: string): Rgba => {
     if (name === 'white') return [255, 255, 255, 1];
+    if (name === 'transparent') return [0, 0, 0, 0];
     const value = tokens[mode].get(name);
     if (!value) throw new Error(`Unknown colour token ${name} in ${mode} mode`);
     return parseColor(value);
@@ -80,17 +81,53 @@ const PAIRS: Pair[] = [
     // Primary text on a tint: badges, buttons, chips, unread notification, calendar entries
     {text: 'primary-on-subtle', background: 'primary-subtle'},
     {text: 'primary-on-subtle', background: 'accent-subtle'},
-    // Plain primary text; in dark mode it is 4.49 : 1 on a card, the primary colour is out of scope
-    {text: 'primary', modes: ['light']},
+    // Plain primary and accent text
+    {text: 'primary'},
+    {text: 'accent'},
     // Solid buttons; white on solid colours in dark mode is out of scope
     {text: 'white', background: 'error', modes: ['light']},
     {text: 'white', background: 'warning', modes: ['light']},
     {text: 'white', background: 'primary', modes: ['light']},
+    // Under the mouse pointer: ghost buttons, calendar entries, links, primary button
+    {text: 'primary-on-subtle', background: 'primary-subtle-hover'},
+    {text: 'warning', background: 'warning-bg-hover'},
+    {text: 'error', background: 'error-bg-hover'},
+    {text: 'primary-hover'},
+    // Under the mouse pointer: ghost and secondary buttons, icon links, "add rule" button
+    {text: 'warning', background: 'primary-subtle'},
+    {text: 'primary-hover', background: 'primary-subtle'},
+    {text: 'white', background: 'primary-hover', modes: ['light']},
+    // Hovered primary button darkens in dark mode, so the white text stays readable
+    {text: 'white', background: 'primary-active', modes: ['dark']},
+];
+
+/** Below this the eye hardly notices that the background has changed. */
+const MIN_HOVER_CHANGE = 1.08;
+
+const HOVERS: [rest: string, hover: string][] = [
+    ['primary-subtle', 'primary-subtle-hover'],
+    // Calendar entry
+    ['accent-subtle', 'primary-subtle-hover'],
+    ['warning-bg', 'warning-bg-hover'],
+    ['error-bg', 'error-bg-hover'],
+    // Primary button in dark mode
+    ['primary', 'primary-active'],
+    // Ghost button and elements resting on a card
+    ['transparent', 'primary-subtle'],
+    // Secondary button: rests on the card colour, the hover tint lies on whatever is behind it
+    ['bg-elevated', 'primary-subtle-hover'],
+    // Icon links and "add rule" button resting on a nested section colour
+    ['bg-subtle', 'primary-subtle'],
+    // Rows of the ORIS import dialog
+    ['bg-elevated', 'bg-base'],
 ];
 
 const cases = PAIRS.flatMap(({text, background, modes = ['light', 'dark']}) =>
     modes.flatMap((mode) => SURFACES.map((surface) =>
         ({mode, text, background, surface, on: background ?? 'no tint'}))));
+
+const hoverCases = HOVERS.flatMap(([rest, hover]) =>
+    (['light', 'dark'] as const).flatMap((mode) => SURFACES.map((surface) => ({mode, rest, hover, surface}))));
 
 describe('colour token contrast', () => {
     it.each(cases)('$mode: $text on $on over $surface', ({mode, text, background, surface}) => {
@@ -98,5 +135,12 @@ describe('colour token contrast', () => {
         const shown = background ? blend(color(mode, background), page) : page;
 
         expect(contrast(blend(color(mode, text), shown), shown)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    });
+
+    it.each(hoverCases)('$mode: $hover differs from $rest over $surface', ({mode, rest, hover, surface}) => {
+        const page = color(mode, surface);
+
+        expect(contrast(blend(color(mode, hover), page), blend(color(mode, rest), page)))
+            .toBeGreaterThanOrEqual(MIN_HOVER_CHANGE);
     });
 });

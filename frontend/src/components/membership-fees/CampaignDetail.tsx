@@ -52,7 +52,7 @@ export const CampaignDetail = (): ReactElement | null => {
                             <button
                                 type="button"
                                 onClick={() => changeDeadlineDialog.open(changeDeadlineAction)}
-                                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-text-secondary bg-surface border border-border-subtle hover:bg-bg-subtle transition-colors"
+                                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-text-secondary bg-surface border border-border-subtle hover:bg-primary-subtle-hover hover:text-text-primary transition-colors"
                                 aria-label={labels.templates.changeDeadline}
                             >
                                 <Calendar className="w-[15px] h-[15px]"/>
