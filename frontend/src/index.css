@@ -69,11 +69,11 @@
         /* Semantic colors - refined palette */
         --color-success: #2D7A4F;               /* Green - success */
         --color-success-bg: #E8F5EB;             /* Success background */
-        --color-warning: #C4912D;               /* Warm orange - warning */
+        --color-warning: #85590B;               /* Dark orange - warning */
         --color-warning-bg: #FDF3E8;             /* Warning background */
-        --color-error: #DC2626;                 /* red-600 - error */
+        --color-error: #C81E1E;                 /* Red - error */
         --color-error-bg: #FEF2F2;               /* red-50 - error background */
-        --color-info: #3D7FA4;                  /* Teal - info */
+        --color-info: #33708F;                  /* Teal - info */
         --color-info-bg: #EBF5F1;                /* Info background */
 
         /* Shadow system - warm subtle */
@@ -124,7 +124,7 @@
         --color-success-bg: rgba(45, 223, 111, 0.15);
         --color-warning: #FFB347;               /* Bright orange */
         --color-warning-bg: rgba(255, 179, 71, 0.15);
-        --color-error: #FF6B8A;                 /* Bright red-pink */
+        --color-error: #FF718F;                 /* Bright red-pink */
         --color-error-bg: rgba(255, 107, 138, 0.15);
         --color-info: #4DDFF8;                  /* Bright teal */
         --color-info-bg: rgba(77, 223, 248, 0.15);

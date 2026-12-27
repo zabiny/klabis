@@ -1,0 +1,96 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {describe, expect, it} from 'vitest';
+
+const MIN_CONTRAST = 4.5;
+
+type Mode = 'light' | 'dark';
+type Rgba = [red: number, green: number, blue: number, alpha: number];
+
+const css = readFileSync(join(__dirname, '../index.css'), 'utf-8');
+
+const readTokens = (selector: string): Map<string, string> => {
+    const block = new RegExp(`^\\s*${selector.replace('.', '\\.')} \\{([^}]*--color-[^}]*)\\}`, 'm').exec(css);
+    if (!block) throw new Error(`No colour tokens for ${selector} in index.css`);
+    return new Map(Array.from(block[1].matchAll(/--color-([\w-]+):\s*([^;]+);/g), ([, name, value]) => [name, value.trim()]));
+};
+
+const tokens: Record<Mode, Map<string, string>> = {light: readTokens(':root'), dark: readTokens('.dark')};
+
+const parseColor = (value: string): Rgba => {
+    const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
+    if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1];
+    const rgba = /^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/.exec(value);
+    if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Number(rgba[4])];
+    throw new Error(`Unsupported colour value: ${value}`);
+};
+
+const color = (mode: Mode, name: string): Rgba => {
+    if (name === 'white') return [255, 255, 255, 1];
+    const value = tokens[mode].get(name);
+    if (!value) throw new Error(`Unknown colour token ${name} in ${mode} mode`);
+    return parseColor(value);
+};
+
+const blend = ([red, green, blue, alpha]: Rgba, under: Rgba): Rgba => [
+    red * alpha + under[0] * (1 - alpha),
+    green * alpha + under[1] * (1 - alpha),
+    blue * alpha + under[2] * (1 - alpha),
+    1,
+];
+
+const luminance = (rgba: Rgba): number => {
+    const [red, green, blue] = rgba.slice(0, 3).map((channel) => {
+        const c = channel / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+};
+
+const contrast = (first: Rgba, second: Rgba): number => {
+    const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+};
+
+/** Backgrounds a translucent tint or a plain coloured text can lie on: page, card and nested section. */
+const SURFACES = ['bg-base', 'bg-elevated', 'bg-subtle'];
+
+interface Pair {
+    text: string;
+    /** Tint or solid colour under the text; without it the text lies directly on a surface. */
+    background?: string;
+    modes?: Mode[];
+}
+
+// Every pair is used by some component in src; extend the list together with the components.
+const PAIRS: Pair[] = [
+    // Messages, validation errors, icons
+    {text: 'success'},
+    {text: 'warning'},
+    {text: 'error'},
+    // Badges, ghost buttons, toast icons, tinted icon circles
+    {text: 'success', background: 'success-bg'},
+    {text: 'warning', background: 'warning-bg'},
+    {text: 'error', background: 'error-bg'},
+    {text: 'info', background: 'info-bg'},
+    // Row error in a registration row marked for unregistering
+    {text: 'error', background: 'warning-bg'},
+    // Hovered remove icon of a multiselect chip
+    {text: 'error', background: 'primary-subtle'},
+    // Solid buttons; white on solid colours in dark mode is out of scope
+    {text: 'white', background: 'error', modes: ['light']},
+    {text: 'white', background: 'warning', modes: ['light']},
+];
+
+const cases = PAIRS.flatMap(({text, background, modes = ['light', 'dark']}) =>
+    modes.flatMap((mode) => SURFACES.map((surface) =>
+        ({mode, text, background, surface, on: background ?? 'no tint'}))));
+
+describe('colour token contrast', () => {
+    it.each(cases)('$mode: $text on $on over $surface', ({mode, text, background, surface}) => {
+        const page = color(mode, surface);
+        const shown = background ? blend(color(mode, background), page) : page;
+
+        expect(contrast(blend(color(mode, text), shown), shown)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    });
+});

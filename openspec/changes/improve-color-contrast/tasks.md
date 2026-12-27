@@ -4,9 +4,9 @@ Start after PR #513 is merged. Every group ends with green lint, build and front
 
 ## 1. Readable status colours
 
-- [ ] 1.1 List the text and background pairs of the status colours in `frontend/src` and write the contrast test over the tokens (D4) for both modes. Verify: it fails for warning, info and error in light mode.
-- [ ] 1.2 Change the token values (D1). Verify: the test from 1.1 passes.
-- [ ] 1.3 Update the colours in `DESIGN_TOKENS.md`, if listed there. Verify: values match `index.css`.
+- [x] 1.1 List the text and background pairs of the status colours in `frontend/src` and write the contrast test over the tokens (D4) for both modes. Verify: it fails for warning, info and error in light mode.
+- [x] 1.2 Change the token values (D1). Verify: the test from 1.1 passes.
+- [x] 1.3 Update the colours in `DESIGN_TOKENS.md`, if listed there. Verify: values match `index.css`.
 
 ## 2. Primary colour on a tint
 

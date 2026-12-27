@@ -28,8 +28,9 @@ One token stays for text, border and solid background of a status. Values are a 
 | `warning` | light | `#C4912D` | `#85590B` | 2.6 → 5.6 |
 | `info` | light | `#3D7FA4` | `#33708F` | 4.0 → 4.9 |
 | `error` | light | `#DC2626` | `#C81E1E` | 4.4 → 5.2 |
+| `error` | dark | `#FF6B8A` | `#FF718F` | 4.4 → 4.6 (on the warning tint) |
 
-Success and the dark status colours stay as they are, unless the test shows otherwise.
+Success and the other dark status colours stay as they are. The test showed that dark `error` is too weak for an error message in a registration row marked for unregistering.
 
 *Alternative:* a separate token for status text, keeping the brighter colour for borders. More tokens and a choice in every component for a small visual gain.
 
@@ -39,7 +40,7 @@ New `primary-on-subtle`: `#1D4ED8` in light mode, `#60A5FA` in dark mode. Used b
 
 ### D3: Explicit hover tokens
 
-New `primary-subtle-hover` and `warning-bg-hover` for both modes replace the opacity modifiers in `Button` and `CalendarMonthGrid`. The existing `primary-hover` replaces `primary-light`. `danger-ghost` uses the error tokens with `error-bg-hover` instead of its own red shades.
+New `primary-subtle-hover`, `warning-bg-hover` and `error-bg-hover` for both modes. The first two replace the opacity modifiers in `Button` and `CalendarMonthGrid`; `danger-ghost` uses the error tokens with `error-bg-hover` instead of its own red shades. The existing `primary-hover` replaces `primary-light`.
 
 *Alternative:* `color-mix()` in the Tailwind configuration, which would make opacity modifiers work. Rejected: contrast of a mixed colour is not visible in the tokens and cannot be simply tested.
 
