@@ -56,8 +56,8 @@
         autorizační server matcher (<code>@Order(1)</code>), <code>/login</code> form chain
         (<code>@Order(2)</code>), <code>/docs/**</code> session-auth chain (<code>@Order(3)</code>),
         <code>/h2-console/**</code> chain (<code>@Order(2)</code>, dev only),
-        SPA <code>text/html</code> chain (<code>@Order(4)</code>), API + actuator + Swagger chain
-        (<code>@Order(5)</code>). První, jehož <code>securityMatcher</code> sedí, request zpracuje;
+        SPA <code>text/html</code> chain (<code>@Order(4)</code>, mimo <code>/ical/**</code> a <code>/actuator/**</code>), API + actuator + Swagger chain
+        (<code>@Order(5)</code>; <code>/actuator/metrics</code> vyžaduje Bearer token, ostatní actuator je veřejný). První, jehož <code>securityMatcher</code> sedí, request zpracuje;
         ostatní jsou přeskočeny.</li>
     <li><strong>DispatcherServlet</strong> mapuje request na <code>@Controller</code> /
         <code>@RequestMapping</code> handler. Pokud najde, zavolá ho.</li>

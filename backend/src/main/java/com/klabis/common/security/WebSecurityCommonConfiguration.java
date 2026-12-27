@@ -25,6 +25,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.accept.ContentNegotiationStrategy;
@@ -88,6 +89,8 @@ public class WebSecurityCommonConfiguration implements WebMvcConfigurer {
         http
                 .securityMatcher(PATHS)
                 .authorizeHttpRequests(authorize -> authorize
+                        // meter tags carry registration numbers (rate limiter names)
+                        .requestMatchers("/actuator/metrics", "/actuator/metrics/**").authenticated()
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/auth/password-setup/**").permitAll()
@@ -236,6 +239,9 @@ public class WebSecurityCommonConfiguration implements WebMvcConfigurer {
      * and browsers both request iCal feeds with {@code text/html} or {@code *}{@code /*}, which would
      * otherwise match the {@code /{path1}/{path2}} SPA pattern and bypass the resource-server
      * chain where {@code IcalTokenAuthenticationFilter} lives.
+     * <p>
+     * {@code /actuator/**} is excluded for the same reason: this chain permits everything, so it would
+     * open the endpoints which the resource-server chain protects.
      */
     private RequestMatcher createHtmlRequestMatcher() {
         ContentNegotiationStrategy negotiationStrategy = new HeaderContentNegotiationStrategy();
@@ -257,13 +263,16 @@ public class WebSecurityCommonConfiguration implements WebMvcConfigurer {
                 matcher.matcher("/{path1}/{path2}/{path3}")
         );
 
-        // /ical/** must never be claimed by the SPA chain: calendar clients send text/html or */*
-        // which would match /{path1}/{path2} and prevent IcalTokenAuthenticationFilter from running.
-        RequestMatcher notIcal = request -> !request.getRequestURI().startsWith("/ical/");
+        // Both would match /{path1}/{path2} with an Accept header containing text/html. Excluded by path pattern:
+        // the raw request URI is not percent-decoded, so comparing it would let /%61ctuator through
+        RequestMatcher notResourceServer = new NegatedRequestMatcher(new OrRequestMatcher(
+                matcher.matcher("/ical/**"),
+                matcher.matcher("/actuator/**")
+        ));
 
-        // Combine: (SPA routes AND not /ical/** AND accepts HTML) OR static resources
+        // Combine: (SPA routes AND not /ical/** or /actuator/** AND accepts HTML) OR static resources
         return new OrRequestMatcher(
-                request -> spaRoutesMatcher.matches(request) && notIcal.matches(request) && htmlMatcher.matches(request),
+                request -> spaRoutesMatcher.matches(request) && notResourceServer.matches(request) && htmlMatcher.matches(request),
                 matcher.matcher("/static/**"),
                 matcher.matcher("/index.html"),
                 matcher.matcher("/favicon.ico")

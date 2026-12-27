@@ -734,12 +734,12 @@ One mechanism per concern:
 
 **Consequences:**
 
-- Resilience4j stays a dependency. Its Spring module (2.3.0) targets Spring Boot 3; the rate limiter annotation was checked to work with Spring Boot 4.1.1.
+- Resilience4j stays a dependency. Its Spring module (2.3.0) targets Spring Boot 3; the rate limiter annotation was checked to work with Spring Boot 4.1.1, its metrics publisher does not, so `RateLimiterMetricsAutoConfiguration` provides it.
 - A rate limit applies to fixed periods, so twice the limit can pass around the end of a period.
 - A limiter is kept for every key ever entered, including made-up ones, until the restart.
 - A time travel reset does not clear the limits.
-- Rate limiter metrics are disabled, because limiter names are registration numbers and `/actuator/metrics` is public.
 - All limiters use the `default` configuration. A named configuration for a computed limiter name needs Resilience4j 2.4.0.
+- Rate limiter meters are tagged with the registration number, so `/actuator/metrics` requires login. With the `metrics` profile they also leave through the OTLP export, and made-up numbers add meters until the restart.
 
 **Alternatives considered:**
 
