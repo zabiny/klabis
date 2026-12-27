@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import {render, screen} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {useHalPageData} from '../../hooks/useHalPageData';
@@ -28,7 +29,7 @@ const resource: HalResponse = {_links: {self: {href: 'http://localhost/api/legal
 describe('LegalGuardianGroupsPage', () => {
     it('renders heading and the group table without a create button', () => {
         vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resource}));
-        render(<LegalGuardianGroupsPage/>);
+        render(<LegalGuardianGroupsPage/>, {wrapper: MemoryRouter});
         expect(screen.getByRole('heading', {name: 'Zákonní zástupci'})).toBeInTheDocument();
         expect(screen.getByTestId('groups-table')).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -36,7 +37,7 @@ describe('LegalGuardianGroupsPage', () => {
 
     it('shows guardian names column between name and minor count', () => {
         vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resource}));
-        render(<LegalGuardianGroupsPage/>);
+        render(<LegalGuardianGroupsPage/>, {wrapper: MemoryRouter});
         expect(screen.getByText('Zástupci')).toBeInTheDocument();
         expect(screen.getByTestId('guardians-cell')).toHaveTextContent('Ondřej Kratochvíl, Lenka Kratochvílová');
     });

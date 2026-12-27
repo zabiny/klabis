@@ -12,6 +12,7 @@ import {expandHref, selfHref, toHref} from '../../api/hateoas.ts';
 import type {GetAttendanceOverviewResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {labels} from '../../localization';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 type Row = components['schemas']['EntityModelAttendanceOverviewRowDto'];
 type Option = {value: string; prompt: string};
@@ -25,6 +26,7 @@ const useOptions = (href: string | undefined): Option[] =>
 const withoutQuery = (href: string): string => href.replace(/[?{].*$/, '');
 
 const AttendanceOverviewContent = ({resourceData}: {resourceData: GetAttendanceOverviewResource}): ReactElement => {
+    usePageTitle(labels.nav.attendanceOverview);
     const currentYear = useNow().getFullYear();
     const years = Array.from({length: YEARS_BACK + 1}, (_, i) => currentYear - i);
     const [year, setYear] = useState(String(currentYear));

@@ -10,6 +10,7 @@ import {HalPageGate} from '../HalPageGate';
 import {NotificationDevices} from './NotificationDevices';
 import {NotificationPreferencesTable} from './NotificationPreferencesTable';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 type TabId = 'notifications';
 
@@ -35,6 +36,7 @@ const NotificationSettingsTab = ({settings}: {settings: GetNotificationSettingsR
 );
 
 const SettingsContent = ({settings}: {settings: GetNotificationSettingsResource}): ReactElement => {
+    usePageTitle(labels.settings.title);
     const [searchParams] = useSearchParams();
     const tabs: {id: TabId; label: string}[] = [
         {id: 'notifications', label: labels.settings.tabNotifications},

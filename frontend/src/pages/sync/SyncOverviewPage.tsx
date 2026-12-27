@@ -19,6 +19,7 @@ import {SyncAttemptFilterBar} from './SyncAttemptFilterBar.tsx';
 import {toQuery, type SyncAttemptFilters} from './syncAttemptsQuery.ts';
 import {useUrlFilters} from '../../hooks/useUrlFilters.ts';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 type SyncRecordItem = components['schemas']['SyncRecordSummaryResponse'];
 type SyncAttemptItem = components['schemas']['EntityModelSyncAttemptResponse'];
@@ -145,6 +146,7 @@ const ClubKeySection = ({href}: {href: string}): ReactElement => {
 type TabId = 'attention' | 'attempts' | 'settings';
 
 const SyncOverviewContent = ({resourceData}: {resourceData?: HalResponse}): ReactElement => {
+    usePageTitle(labels.syncOverview.title);
     const [searchParams, setSearchParams] = useSearchParams();
     const {data: root} = useRootResource();
 

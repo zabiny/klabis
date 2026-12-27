@@ -1,8 +1,10 @@
 import {type ReactElement, useState} from 'react';
-import {Link, useLocation, useNavigate} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 import {Check} from 'lucide-react';
 import {MemberPermissionsDialog} from '../../components/members/MemberPermissionsDialog';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {Alert, Button} from '../../components/UI';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
@@ -55,6 +57,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
     const navigate = useNavigate();
 
     const member = resourceData;
+    usePageTitle(formatPersonName(member));
     const showDeactivation = member.active === false;
     const setGuardiansTemplate = resourceData._templates?.setMemberLegalGuardians ?? null;
     const showGuardiansSection = !!resourceData._links?.legalGuardians || setGuardiansTemplate !== null;
@@ -101,11 +104,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
 
         return (
             <div className="flex flex-col gap-8">
-                <div>
-                    <Link to="/members" className="text-sm text-primary hover:text-primary-light">
-                        {labels.ui.backToList}
-                    </Link>
-                </div>
+                <BackLink parent={{path: '/members', title: labels.nav.members}}/>
 
                 <MemberDetailHeader
                     member={member}

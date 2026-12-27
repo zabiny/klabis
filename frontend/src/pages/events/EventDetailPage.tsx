@@ -1,5 +1,5 @@
 import {type ReactElement, useMemo, useState} from 'react';
-import {Link, useLocation} from 'react-router-dom';
+import {useLocation} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {EventRegistrationDialog} from '../../components/events/EventRegistrationDialog.tsx';
 import {OwnRegistrationColumn} from '../../components/events/OwnRegistrationColumn.tsx';
@@ -7,6 +7,8 @@ import {FinanceTransactionDialog} from '../../components/finance/FinanceTransact
 import {HalPageGate} from '../HalPageGate.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
 import type {GetEventResource, HalFormsTemplate, Link as HalLink} from '../../api';
 import {labels} from '../../localization';
 import {EventDeadlinesCard} from './EventDeadlinesCard.tsx';
@@ -42,6 +44,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const openRegistrationDialog = (link: HalLink | null) => setRegistrationDialog(link && {link});
 
     const event = resourceData;
+    usePageTitle(event.name);
     const ownRegistrationLink = event._links?.ownRegistration;
     const template: HalFormsTemplate | null = event._templates?.updateEvent ?? null;
 
@@ -59,11 +62,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
 
         return (
             <div className="flex flex-col gap-8">
-                <div>
-                    <Link to="/events" className="text-sm text-primary hover:text-primary-light">
-                        {labels.ui.backToList}
-                    </Link>
-                </div>
+                <BackLink parent={{path: '/events', title: labels.nav.events}}/>
 
                 <EventDetailHeader
                     event={event}

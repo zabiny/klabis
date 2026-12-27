@@ -1187,7 +1187,6 @@ export const labels = {
         appName: 'Klabis Club Manager',
         appVersion: 'Verze 1.0.0',
         showMemberDetails: 'Zobrazit detail člena',
-        backToList: '← Zpět na seznam',
         noLegalGuardianGroups: 'Zatím neexistuje žádná skupina zákonných zástupců.',
         noMinorsInGroup: 'Skupina nemá žádné nezletilé.',
         noLegalGuardians: 'Bez zákonného zástupce',
@@ -1329,6 +1328,8 @@ export const labels = {
         eventDeadlines: 'Uzávěrky přihlášek',
         eventCategories: 'Kategorie',
         eventTransportAndAccommodation: 'Doprava a ubytování',
+        memberDetail: 'Detail člena',
+        membershipFeeType: 'Typ členského příspěvku',
         membershipFeeTypesList: 'Katalog typů členského příspěvku',
         membershipFeeGroups: 'Skupiny',
         membershipFeeGroupMembers: 'ČLENOVÉ',
@@ -1705,7 +1706,6 @@ export const labels = {
         historyFee: 'Cena',
         historySource: 'Způsob přiřazení',
         noHistory: 'Zatím nemáte žádnou historii členských příspěvků.',
-        backToMember: '← Zpět na detail člena',
     },
 
     timeTravel: {

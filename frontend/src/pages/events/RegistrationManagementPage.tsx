@@ -11,6 +11,7 @@ import {labels} from '../../localization';
 import {transportModeOffersTransport} from '../../utils/transportMode';
 import {type RegistrationColumns, RegistrationRow} from './RegistrationRow.tsx';
 import {hasProperty, type Row, useRegistrationDrafts, writeAction} from './useRegistrationDrafts.ts';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 const t = labels.events.registrationManagement;
 
@@ -28,6 +29,7 @@ export const RegistrationManagementPage = (): ReactElement => (
 );
 
 const RegistrationManagementContent = ({resource}: {resource: GetRegistrationManagementResource}): ReactElement => {
+    usePageTitle(t.title);
     const {refetch} = useHalPageData();
     const [search, setSearch] = useState('');
     const [groupFilterId, setGroupFilterId] = useState('');

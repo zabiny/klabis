@@ -1,5 +1,6 @@
 import {NavLink} from 'react-router-dom'
 import type {NavigationItem} from '../../hooks/useRootNavigation'
+import {MENU_NAVIGATION_STATE} from '../../contexts/navigationOrigin'
 import {getNavIcon} from './navIcons.ts'
 
 const sidebarLinkClassName = ({isActive}: {isActive: boolean}) => {
@@ -12,7 +13,7 @@ const sidebarLinkClassName = ({isActive}: {isActive: boolean}) => {
 export const SidebarLink = ({item}: {item: NavigationItem}) => {
     const Icon = getNavIcon(item.rel)
     return (
-        <NavLink to={item.href} className={sidebarLinkClassName}>
+        <NavLink to={item.href} state={MENU_NAVIGATION_STATE} className={sidebarLinkClassName}>
             <Icon className="w-4 h-4" />
             <span className="flex-1">{item.label}</span>
         </NavLink>

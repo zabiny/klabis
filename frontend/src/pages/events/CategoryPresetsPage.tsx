@@ -8,6 +8,8 @@ import {halResource} from "../../api/halResource";
 import {useEventSettingsTabs} from "../../hooks/useRootNavigation.ts";
 import ForbiddenPage from "../ForbiddenPage.tsx";
 import {labels} from "../../localization";
+import {useHalPageData} from "../../hooks/useHalPageData.ts";
+import {usePageTitle} from "../../hooks/usePageTitle.ts";
 import {Badge, RowActionButton} from "../../components/UI";
 import {Pencil, Trash2} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
@@ -29,6 +31,8 @@ export const CategoryPresetsPage = (): ReactElement | null => {
 };
 
 const CategoryPresetsContent = (): ReactElement => {
+    const {resourceData} = useHalPageData();
+    usePageTitle(resourceData ? labels.nav['category-presets'] : undefined);
     const actionDialog = useTemplateDialog({
         size: 'md',
         title: (template, name) => template.title ?? labels.templates[name as keyof typeof labels.templates],

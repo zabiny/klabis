@@ -11,6 +11,8 @@ import {usePushReregistration} from '../pwa/usePushReregistration'
 import {HalFormsPageLayout} from "../components/HalNavigator2/HalFormsPageLayout.tsx"
 import {HalFormProvider} from '../contexts/HalFormContext.tsx'
 import {ToastProvider} from '../contexts/ToastContext.tsx'
+import {NavigationOriginProvider} from '../contexts/NavigationOriginProvider.tsx'
+import {MENU_NAVIGATION_STATE} from '../contexts/navigationOrigin'
 import {useToast} from '../contexts/toastContext'
 import {labels} from '../localization'
 import {LogOut} from 'lucide-react'
@@ -48,7 +50,7 @@ const Layout = () => {
 
     const handleUserNameClick = () => {
         if (profileHref) {
-            navigate(profileHref)
+            navigate(profileHref, {state: MENU_NAVIGATION_STATE})
         }
     }
 
@@ -161,17 +163,19 @@ const Layout = () => {
             {/* ==========================================
                 MAIN CONTENT AREA
                 ========================================== */}
-            <ToastProvider>
-                <LayoutToasts />
-                {/* lg:pl-[17rem] = sidebar w-60 (15rem) + 2rem gap */}
-                <main className="flex-1 pt-20 px-4 sm:px-6 md:px-8 pb-20 md:pb-6 md:pl-[17rem] overflow-auto bg-slate-100 dark:bg-zinc-950 min-h-screen">
-                    <HalFormProvider>
-                        <HalFormsPageLayout>
-                            <Outlet />
-                        </HalFormsPageLayout>
-                    </HalFormProvider>
-                </main>
-            </ToastProvider>
+            <NavigationOriginProvider>
+                <ToastProvider>
+                    <LayoutToasts />
+                    {/* lg:pl-[17rem] = sidebar w-60 (15rem) + 2rem gap */}
+                    <main className="flex-1 pt-20 px-4 sm:px-6 md:px-8 pb-20 md:pb-6 md:pl-[17rem] overflow-auto bg-slate-100 dark:bg-zinc-950 min-h-screen">
+                        <HalFormProvider>
+                            <HalFormsPageLayout>
+                                <Outlet />
+                            </HalFormsPageLayout>
+                        </HalFormProvider>
+                    </main>
+                </ToastProvider>
+            </NavigationOriginProvider>
         </div>
     )
 }

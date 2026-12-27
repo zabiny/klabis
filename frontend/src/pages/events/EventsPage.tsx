@@ -31,6 +31,7 @@ import {useEventTypes} from "../../hooks/useEventTypes.ts";
 import {useTodayIso} from "../../hooks/useNow.ts";
 import {useEventsFilterState} from "./useEventsFilterState.ts";
 import {HalPageGate} from "../HalPageGate.tsx";
+import {usePageTitle} from "../../hooks/usePageTitle.ts";
 
 type EventListData = ListEventsItemResource;
 
@@ -63,6 +64,7 @@ const CoordinatorCellContent = ({coordinatorLinks}: CoordinatorCellProps): React
 };
 
 const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
+    usePageTitle(labels.sections.events);
     const today = useTodayIso();
     const {navigateToResource, refetch} = useHalPageData();
     const {getUser} = useAuth();

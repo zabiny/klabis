@@ -5,6 +5,7 @@ import {TableCell} from '../../components/KlabisTable';
 import type {components} from '../../api/klabisApi';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 import {formatPersonName, hasPersonName} from '../../components/members/formatPersonName.ts';
 
 type LegalGuardianGroupSummaryItem = components['schemas']['EntityModelLegalGuardianGroupSummaryResponse'];
@@ -16,6 +17,7 @@ const formatGuardianNames = ({value}: {value: unknown}): string =>
         .join(', ');
 
 const LegalGuardianGroupsPageContent = (): ReactElement => {
+    usePageTitle(labels.sections.legalGuardianGroups);
     const {navigateToResource} = useHalPageData();
 
     return (

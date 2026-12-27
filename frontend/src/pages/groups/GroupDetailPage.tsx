@@ -21,6 +21,7 @@ import {
 } from '../../components/groups/DelegatedAuthorities.tsx';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
 import {formatPersonName, hasPersonName} from '../../components/members/formatPersonName.ts';
 import {matchesNameSearch} from '../../utils/nameSearch.ts';
@@ -38,6 +39,7 @@ const withReasonProperty = (template: HalFormsTemplate, prompt: string = labels.
 };
 
 const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): ReactElement => {
+    usePageTitle(resourceData.name);
     const navigate = useNavigate();
     const [isEditingName, setIsEditingName] = useState(false);
 
@@ -79,7 +81,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const openDeleteGroup = (action: HalTemplateAction) => {
         actionDialog.open(action, {
             title: (template) => template.title ?? labels.templates.deleteGroup,
-            onSubmitSuccess: () => navigate('/groups'),
+            onSubmitSuccess: () => navigate('/groups', {replace: true}),
         });
     };
 
@@ -106,7 +108,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
             template: withReasonProperty(leaveGroupAction.template, labels.fields.leaveReason),
             note: <span className="text-sm text-text-secondary">{labels.templates.leaveGroupConfirm}</span>,
             navigateOnSuccess: false,
-            onSubmitSuccess: () => navigate('/groups'),
+            onSubmitSuccess: () => navigate('/groups', {replace: true}),
         });
     };
 
@@ -122,7 +124,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     return (
         <div className="flex flex-col gap-8">
             <GroupDetailHeader
-                listPath="/groups"
+                parent={{path: '/groups', title: labels.nav.groups}}
                 actions={(
                     <>
                         {editTemplate && !isEditingName && (

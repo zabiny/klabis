@@ -1,5 +1,5 @@
 import {type ReactElement, useEffect, useState} from 'react';
-import {Link, useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {Skeleton} from '../../components/UI';
 import {LegalGuardiansSection} from '../../components/legal-guardians/LegalGuardiansSection.tsx';
@@ -9,20 +9,19 @@ import {labels} from '../../localization';
 import {ApiError} from '../../api/apiError.ts';
 import {useToast} from '../../contexts/toastContext.ts';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
 
 const LegalGuardianGroupDetailContent = ({resourceData, onEditStarted}: {
     resourceData: GetLegalGuardianGroupResource;
     onEditStarted: () => void;
 }): ReactElement => {
+    usePageTitle(resourceData.name);
     const minors = resourceData.minors ?? [];
 
     return (
         <div className="flex flex-col gap-8">
-            <div>
-                <Link to="/legal-guardian-groups" className="text-sm text-primary hover:text-primary-light">
-                    {labels.ui.backToList}
-                </Link>
-            </div>
+            <BackLink parent={{path: '/legal-guardian-groups', title: labels.nav.legalGuardianGroups}}/>
 
             <h1 className="text-3xl font-bold text-text-primary">{resourceData.name}</h1>
 

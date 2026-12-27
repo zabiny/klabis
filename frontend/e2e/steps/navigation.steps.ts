@@ -1,10 +1,29 @@
-import {expect} from '@playwright/test';
+import {expect, type Page} from '@playwright/test';
 import {createBdd, type DataTable} from 'playwright-bdd';
 import {test} from '../support/fixtures';
-import type {Persona} from '../support/personas';
+import {memberIdentity} from '../support/halApi';
+import {expectActing, personas, type Persona} from '../support/personas';
 import {heading, menuEntry} from '../support/ui';
 
-const {When, Then} = createBdd(test);
+const {Given, When, Then} = createBdd(test);
+
+const backLink = (page: Page, origin: string) => page.getByRole('link', {name: `← ${origin}`, exact: true});
+
+Given('{persona} has opened coordinator {persona} from event {name}', async ({page, currentRole, apiAs}, persona: Persona, coordinator: Persona, event: string) => {
+    expectActing(currentRole, persona);
+    await expect(heading(page, event)).toBeVisible();
+    const {firstName, lastName} = await memberIdentity(apiAs(personas[coordinator]));
+    const fullName = new RegExp(`${firstName} ${lastName}`);
+    await page.getByRole('link', {name: fullName}).click();
+    await expect(heading(page, fullName)).toBeVisible();
+});
+
+When('{persona} returns by the back links {name} and then {string}', async ({page, currentRole}, persona: Persona, first: string, second: string) => {
+    expectActing(currentRole, persona);
+    await backLink(page, first).click();
+    await expect(heading(page, first)).toBeVisible();
+    await backLink(page, second).click();
+});
 
 When('{persona} opens the application', async ({actAs}, persona: Persona) => {
     await actAs(persona);

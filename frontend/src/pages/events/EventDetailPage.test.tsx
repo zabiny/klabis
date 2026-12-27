@@ -514,8 +514,7 @@ describe('EventDetailPage', () => {
 
     it('renders back link to events list', () => {
         renderPage(createMockPageData(mockEventDetailData()));
-        expect(screen.getByText(/zpět na seznam/i)).toBeInTheDocument();
-        expect(screen.getByText(/zpět na seznam/i).closest('a')).toHaveAttribute('href', '/events');
+        expect(screen.getByRole('link', {name: '← Akce'})).toHaveAttribute('href', '/events');
     });
 
     it('renders event name as page heading', () => {

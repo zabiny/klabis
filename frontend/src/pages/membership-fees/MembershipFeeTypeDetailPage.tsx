@@ -1,42 +1,35 @@
 import {type ReactElement, useState} from 'react';
-import {Link, useNavigate} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom';
 import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import type {GetFeeTypeResource} from '../../api';
 import {labels} from '../../localization';
 import {formatMoney} from '../../utils/money.ts';
-import {ChevronRight, Pencil, Save, Trash2} from 'lucide-react';
+import {Pencil, Save, Trash2} from 'lucide-react';
 import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
 import {Button} from '../../components/UI';
 import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 type FeeTypeDetail = GetFeeTypeResource;
 
 const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): ReactElement => {
+    usePageTitle(resourceData.name);
     const navigate = useNavigate();
     const [isEditing, setIsEditing] = useState(false);
     const deleteFeeTypeAction = halResource(resourceData).template('deleteFeeType');
     const deleteDialog = useTemplateDialog({
-        onSubmitSuccess: () => navigate('/membership-fee-types'),
+        onSubmitSuccess: () => navigate('/membership-fee-types', {replace: true}),
     });
 
     const editTemplate = resourceData._templates?.editFeeType ?? null;
 
     return (
         <div className="flex flex-col gap-6">
-            <nav className="flex items-center gap-1 text-sm text-text-secondary">
-                <Link to="/membership-fee-types" className="hover:text-text-primary transition-colors">
-                    {labels.nav['membership-fees']}
-                </Link>
-                <ChevronRight className="w-4 h-4 text-text-tertiary"/>
-                <Link to="/membership-fee-types" className="hover:text-text-primary transition-colors">
-                    {labels.nav['membership-fee-types']}
-                </Link>
-                <ChevronRight className="w-4 h-4 text-text-tertiary"/>
-                <span className="text-text-primary font-medium">{resourceData.name}</span>
-            </nav>
+            <BackLink parent={{path: '/membership-fee-types', title: labels.nav['membership-fees']}}/>
 
             <div className="bg-surface rounded-xl border border-border-subtle p-6">
                 <h2 className="text-base font-bold text-text-primary mb-4">{labels.sections.basicInfo}</h2>

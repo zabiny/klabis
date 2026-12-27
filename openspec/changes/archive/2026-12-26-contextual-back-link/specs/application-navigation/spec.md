@@ -21,8 +21,8 @@ A page with a back link SHALL lead the user to the page from which they opened i
 
 #### Scenario: Back link is named after a record
 
-- **WHEN** a user opens a member from the detail of the training group "Žáci A"
-- **THEN** the member page shows the back link "← Žáci A"
+- **WHEN** an administrator opens a member from the detail of the legal guardian group "Novák a Svobodová"
+- **THEN** the member page shows the back link "← Novák a Svobodová"
 - **AND** clicking it shows the detail of that group
 
 #### Scenario: Switching a tab does not change the back link
@@ -52,6 +52,29 @@ A page the user returned to, by the back link or by the browser's back button, S
 - **GIVEN** a user opened the event "Jarní závod" from the calendar and from the event opened the member Jan Novák
 - **WHEN** the user uses the back button of the browser
 - **THEN** the event page shows the back link "← Kalendář"
+
+### Requirement: Main Menu Starts A New Path
+
+Opening a page from the main menu, or the user's own profile by clicking their name in the page header, SHALL forget where the user came from. The opened page SHALL NOT offer a way back to the page the user left; if it has a back link, the link leads to its parent page.
+
+#### Scenario: Event list opened from the main menu
+
+- **GIVEN** a member displays the calendar
+- **WHEN** the member clicks "Akce" in the main menu
+- **THEN** the event list shows no back link to the calendar
+
+#### Scenario: Path before the main menu is forgotten
+
+- **GIVEN** a member opened the event "Jarní závod" from the calendar
+- **WHEN** the member clicks "Akce" in the main menu and opens an event from the list
+- **THEN** the event page shows the back link "← Akce"
+- **AND** after clicking it the event list shows no back link
+
+#### Scenario: Own profile opened from the page header
+
+- **GIVEN** a member displays the calendar
+- **WHEN** the member clicks their name in the page header
+- **THEN** their member detail shows the back link "← Členové", not "← Kalendář"
 
 ### Requirement: Back Link Without A Known Origin Leads To The Parent Page
 

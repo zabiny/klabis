@@ -189,10 +189,9 @@ describe('MemberDetailPage', () => {
         vi.clearAllMocks();
     });
 
-    it('renders back link "Zpět na seznam"', () => {
+    it('renders back link to members list', () => {
         renderPage(createMockPageData(mockMemberDetailData()));
-        expect(screen.getByText(/zpět na seznam/i)).toBeInTheDocument();
-        expect(screen.getByText(/zpět na seznam/i).closest('a')).toHaveAttribute('href', '/members');
+        expect(screen.getByRole('link', {name: '← Členové'})).toHaveAttribute('href', '/members');
     });
 
     it('renders member name and registration number', () => {

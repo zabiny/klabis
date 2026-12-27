@@ -2,7 +2,7 @@
 Feature: Application navigation
   The main menu is derived from the destinations the signed-in user is authorized for.
   Jan administers the club, Eva is a club member without administration permissions,
-  Ivana is a legal guardian who is not a club member.
+  Ivana is a legal guardian who is not a club member, Tomáš is a club member who coordinates events.
 
   Rule: The main menu offers exactly the destinations the user is authorized for
 
@@ -73,3 +73,15 @@ Feature: Application navigation
     Scenario: Following the entry opens the tag list
       When Jan opens "Štítky" from the main menu
       Then the tag list is shown
+
+  Rule: Returning does not change where the back link leads
+
+    # Not automated here: the remaining scenarios of the back link requirements (other pages, tabs, error pages, the
+    # browser's back button, parent pages and the main menu) are covered by frontend tests.
+
+    Scenario: User returns step by step
+      Given Tomáš coordinates the open event "Spring race"
+      And Eva has opened event "Spring race" from its month in the calendar
+      And Eva has opened coordinator Tomáš from event "Spring race"
+      When Eva returns by the back links "Spring race" and then "Kalendář"
+      Then Eva sees the month of event "Spring race" in the calendar

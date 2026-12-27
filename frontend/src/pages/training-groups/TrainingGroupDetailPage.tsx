@@ -16,8 +16,10 @@ import {GroupMembersSection} from '../../components/groups/GroupMembersSection.t
 import {memberIdsOf} from '../../components/groups/memberIds.ts';
 import {MemberRowWithRemove} from '../../components/groups/MemberRowWithRemove.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGroupResource}): ReactElement => {
+    usePageTitle(resourceData.name);
     const navigate = useNavigate();
     const [isEditing, setIsEditing] = useState(false);
 
@@ -55,7 +57,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     const openDeleteTrainingGroup = (action: HalTemplateAction) => {
         actionDialog.open(action, {
             title: (template) => template.title ?? labels.templates.deleteTrainingGroup,
-            onSubmitSuccess: () => navigate('/training-groups'),
+            onSubmitSuccess: () => navigate('/training-groups', {replace: true}),
         });
     };
 
@@ -75,7 +77,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
     return (
         <div className="flex flex-col gap-8">
             <GroupDetailHeader
-                listPath="/training-groups"
+                parent={{path: '/training-groups', title: labels.nav['training-groups']}}
                 actions={(
                     <>
                         {editTemplate && !isEditing && (

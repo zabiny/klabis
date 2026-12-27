@@ -123,7 +123,7 @@ describe('GroupDetailPage', () => {
 
     it('renders back link to /groups', () => {
         renderPage(buildGroupDetail());
-        const backLink = screen.getByRole('link', {name: /zpět na seznam/i});
+        const backLink = screen.getByRole('link', {name: '← Skupiny'});
         expect(backLink).toHaveAttribute('href', '/groups');
     });
 

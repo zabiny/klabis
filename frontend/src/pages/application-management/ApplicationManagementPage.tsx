@@ -7,6 +7,7 @@ import {Skeleton, TabButton} from '../../components/UI';
 import {useToast} from '../../contexts/toastContext';
 import {invalidateAuthorizedQueries, useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 import {useHalCollection} from '../../hooks/useHalCollection';
+import {usePageTitle} from '../../hooks/usePageTitle';
 import {useRootLinkHref} from '../../hooks/useRootNavigation';
 import {describeError, labels} from '../../localization';
 import {ErrorPage} from '../ErrorPage';
@@ -58,12 +59,14 @@ const ScheduledJobsTab = ({href}: {href: string}): ReactElement => {
     const {items, isLoading, error} = useHalCollection<ListScheduledJobsItemResource>(
         href, {refetchInterval: jobsRefreshInterval});
     const {run, startingHrefs} = useRunJob();
+    // A failed reload keeps the loaded jobs on the screen, a refused one does not.
+    const failed = !!error && (items.length === 0 || isRefused(error));
+    usePageTitle(isLoading || failed ? undefined : labels.nav['application-management']);
 
     if (isLoading) {
         return <Skeleton/>;
     }
-    // A failed reload keeps the loaded jobs on the screen, a refused one does not.
-    if (error && (items.length === 0 || isRefused(error))) {
+    if (failed) {
         return <ErrorPage error={error}/>;
     }
     return <ScheduledJobsTable jobs={items} startingHrefs={startingHrefs} onRun={run}/>;

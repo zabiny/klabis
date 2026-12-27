@@ -35,7 +35,7 @@ describe('FeeSelectionCampaignDetailPage', () => {
         );
 
         expect(screen.getByRole('heading', {name: /2025/i})).toBeInTheDocument();
-        expect(screen.getByRole('link', {name: /zpět na seznam/i})).toHaveAttribute('href', '/membership-fee-types');
+        expect(screen.getByRole('link', {name: '← Členské příspěvky'})).toHaveAttribute('href', '/membership-fee-types');
         expect(screen.getByRole('heading', {name: /skupiny/i})).toBeInTheDocument();
     });
 });

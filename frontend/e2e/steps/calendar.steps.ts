@@ -6,7 +6,7 @@ import {test} from '../support/fixtures';
 import {memberIdentity} from '../support/halApi';
 import {createTrainingGroup} from '../support/membersApi';
 import {scenarioPrefix} from '../support/parameters';
-import {type Persona} from '../support/personas';
+import {expectActing, type Persona} from '../support/personas';
 import {attachEventTags} from '../support/tagsApi';
 import {expectTags, tagDialog} from '../support/tagsPages';
 import {click, heading, openAddress, submit} from '../support/ui';
@@ -14,6 +14,12 @@ import {click, heading, openAddress, submit} from '../support/ui';
 const {Given, When, Then} = createBdd(test);
 
 const gridItem = (page: Page, name: string): Locator => page.getByText(name, {exact: true}).first().locator('xpath=..');
+
+// The heading is capitalised by CSS only, so the accessible name may keep the lower case.
+const monthHeading = (isoDate: string) => {
+    const [year, month] = isoDate.split('-').map(Number);
+    return new RegExp(`^${new Intl.DateTimeFormat('cs-CZ', {month: 'long', year: 'numeric'}).format(new Date(year, month - 1))}$`, 'i');
+};
 
 const tagLine = (item: Locator) => item.getByTestId('calendar-item-tags');
 
@@ -56,6 +62,19 @@ When('{persona} tags calendar item {name} with {name}', async ({page, actAs}, pe
     await click(page, 'Upravit štítky');
     await tagDialog(page).getByRole('checkbox', {name: tag, exact: true}).check();
     await submit(page);
+});
+
+Given('{persona} has opened event {name} from its month in the calendar', async ({page, actAs}, persona: Persona, event: string) => {
+    await actAs(persona);
+    await viewMonthOf(page, EVENT_DATE, event);
+    await gridItem(page, event).click();
+    await expect(heading(page, event)).toBeVisible();
+});
+
+Then('{persona} sees the month of event {name} in the calendar', async ({page, currentRole}, persona: Persona, event: string) => {
+    expectActing(currentRole, persona);
+    await expect(heading(page, monthHeading(EVENT_DATE))).toBeVisible();
+    await expect(gridItem(page, event)).toBeVisible();
 });
 
 Then('the item of event {name} shows all these tags wrapped onto several lines:', async ({page}, event: string, table: DataTable) => {

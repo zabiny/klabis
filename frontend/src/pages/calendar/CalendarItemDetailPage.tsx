@@ -10,8 +10,10 @@ import {halResource} from '../../api/halResource';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
 const CalendarItemDetailContent = ({item}: {item: GetCalendarItemResource}): ReactElement => {
+    usePageTitle(item.name);
     const navigate = useNavigate();
     const tagsLink = item._links?.tags;
     const deleteAction = halResource(item).template('deleteCalendarItem');

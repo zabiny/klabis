@@ -9,6 +9,7 @@ import {toRoutePath} from '../../api/apiPath';
 import type {HalResourceLinks, HalResponse} from '../../api';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {usePageTitle} from '../../hooks/usePageTitle.ts';
 import {CalendarFeedSection} from './CalendarFeedSection.tsx';
 import {CalendarMonthGrid} from './CalendarMonthGrid.tsx';
 import {parseDate, parseMonthStart} from './calendarDate.ts';
@@ -27,6 +28,7 @@ type SectionParam = typeof SECTIONS[number]['param'];
  * Shows all calendar items on their respective dates
  */
 const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
+    usePageTitle(labels.nav.calendar);
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
 
