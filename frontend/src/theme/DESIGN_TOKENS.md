@@ -13,6 +13,25 @@ provides:
 - **Scalability**: Easy to theme the application
 - **DRY Principle**: Eliminates duplicate class definitions
 
+## Colour, type and size tokens
+
+The values are CSS variables of Klabis Design System 2.0: neutrals and status colours in `src/index.css` (light `:root`,
+dark `.dark`), club colours in `src/theme/brand.css`. `tailwind.config.ts` exposes them under the same names.
+
+| Use | Tokens |
+|---|---|
+| Backgrounds | `bg`, `surface`, `surface-sunken`, `surface-hover`, `overlay` |
+| Text | `text`, `text-muted`, `link` |
+| Borders and focus | `border`, `border-strong` (form controls), `focus-ring` |
+| Club | `brand` (decoration only), `primary`, `primary-hover`, `primary-subtle`, `primary-subtle-text`, `on-primary` |
+| Status | `success`, `warning`, `danger`, `info`, each with `-subtle`; `on-danger` |
+
+Other utilities: radius `rounded-sm|md|lg|xl|full`, `shadow-sm|md|lg`, `h-control-sm|md|lg` (also `min-h-`), and `num`
+(tabular numerals for amounts, dates and registration numbers). Spacing is Tailwind's default 4 px scale.
+
+The old names (`bg-base`, `text-primary`, `accent`, `error`, …) are temporary aliases in `tailwind.config.ts`; do not
+use them in new code. `colorContrast.test.ts` checks the token pairs in both modes.
+
 ## Available Tokens
 
 ### Container Styles (`containerStyles`)

@@ -80,7 +80,7 @@ export const Modal = ({
                             <div className="flex items-center gap-3 min-w-0">
                                 {headerIcon}
                                 {title && (
-                                    <h2 id="modal-title" className="text-lg font-semibold text-text-primary font-display" data-testid="modal-title">
+                                    <h2 id="modal-title" className="text-lg font-semibold text-text-primary" data-testid="modal-title">
                                         {title}
                                     </h2>
                                 )}

@@ -24,7 +24,7 @@ const JobName = ({job}: {job: Job}): ReactElement => {
 
 const Schedule = ({job}: {job: Job}): ReactElement => {
     if (job.cron) {
-        return <span className="font-mono whitespace-nowrap">{job.cron}</span>;
+        return <span className="num whitespace-nowrap">{job.cron}</span>;
     }
     return <span>{job.interval ? formatInterval(job.interval) : texts.noSchedule}</span>;
 };

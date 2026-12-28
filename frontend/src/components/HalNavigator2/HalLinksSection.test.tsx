@@ -284,7 +284,7 @@ describe('HalLinksSection Component', () => {
                 }}/>
             );
             const section = container.querySelector('div');
-            expect(section).toHaveClass('mt-4', 'p-4', 'border', 'rounded', 'bg-blue-50');
+            expect(section).toHaveClass('mt-4', 'p-4', 'border', 'rounded', 'bg-info-subtle');
         });
 
         it('should have button hover effects', () => {

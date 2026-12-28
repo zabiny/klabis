@@ -199,7 +199,7 @@ export const KlabisTable = <T extends object>({
                     {canScrollRight && (
                         <div
                             className="absolute top-0 right-0 bottom-0 w-8 pointer-events-none"
-                            style={{background: 'linear-gradient(to left, var(--color-bg-elevated), transparent)'}}
+                            style={{background: 'linear-gradient(to left, var(--surface), transparent)'}}
                         />
                     )}
                 </div>

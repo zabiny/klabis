@@ -1,0 +1,18 @@
+/* Club colours. Another club changes this file only. */
+:root {
+    --brand: #e03a35;
+    --primary: #c22f2a;
+    --primary-hover: #a92823;
+    --primary-subtle: #fdecea;
+    --primary-subtle-text: #a42520;
+    --link: #c22f2a;
+}
+
+.dark {
+    --brand: #e5453f;
+    --primary: #d13a34;
+    --primary-hover: #b8302b;
+    --primary-subtle: #3a1a19;
+    --primary-subtle-text: #ff8a84;
+    --link: #ff8a84;
+}

@@ -127,7 +127,7 @@ export const SyncStatusOverlay = ({isOpen, onClose}: SyncStatusOverlayProps): Re
                             <tbody>
                                 {divergedFields.map((field) => (
                                     <tr key={field}>
-                                        <td className="border-b border-border py-1 pr-3 font-mono">{field}</td>
+                                        <td className="border-b border-border py-1 pr-3 num">{field}</td>
                                         <td className="border-b border-border py-1 pr-3">{getFieldValue(syncState.local, field)}</td>
                                         <td className="border-b border-border py-1 pr-3">{getFieldValue(syncState.external, field)}</td>
                                         <td className="border-b border-border py-1 pr-3">{getFieldValue(syncState.baseline, field)}</td>

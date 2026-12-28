@@ -4,11 +4,11 @@ Every group ends green: `npm run lint`, unit tests and `npm run build`. One comm
 
 ## 1. Tokens, brand file and font
 
-- [ ] 1.1 Rewrite `colorContrast.test.ts` for the new token pairs (text on `bg`/`surface`/`surface-sunken`/`*-subtle`, `on-primary` on `primary` and `primary-hover`, `border-strong` and `focus-ring` 3 : 1) in light and dark mode; it fails against the current variables
-- [ ] 1.2 Replace the variables in `index.css` with the design-system tokens (light under `:root`, dark under `.dark`), move brand colours to `src/theme/brand.css`, make 1.1 pass
-- [ ] 1.3 Rename the colour keys in `tailwind.config.ts` to the token names (design D1), add radius, shadow, control-height and `num` (tabular numerals) utilities, drop the unused spacing aliases; keep temporary aliases for the old keys so pages still build
-- [ ] 1.4 Add `@fontsource-variable/inter`, remove the three Google Fonts imports and the `display`/`mono` families
-- [ ] 1.5 Update `colorClasses.test.ts` and `src/theme/designTokens.ts` / `DESIGN_TOKENS.md` to the new names
+- [x] 1.1 Rewrite `colorContrast.test.ts` for the new token pairs (text on `bg`/`surface`/`surface-sunken`/`*-subtle`, `on-primary` on `primary` and `primary-hover`, `border-strong` and `focus-ring` 3 : 1) in light and dark mode; it fails against the current variables
+- [x] 1.2 Replace the variables in `index.css` with the design-system tokens (light under `:root`, dark under `.dark`), move brand colours to `src/theme/brand.css`, make 1.1 pass
+- [x] 1.3 Rename the colour keys in `tailwind.config.ts` to the token names (design D1), add radius, shadow, control-height and `num` (tabular numerals) utilities, drop the unused spacing aliases; keep temporary aliases for the old keys so pages still build
+- [x] 1.4 Add `@fontsource-variable/inter`, remove the three Google Fonts imports and the `display`/`mono` families
+- [x] 1.5 Update `colorClasses.test.ts` and `src/theme/designTokens.ts` / `DESIGN_TOKENS.md` to the new names
 
 ## 2. Component kit (`src/components/UI`)
 

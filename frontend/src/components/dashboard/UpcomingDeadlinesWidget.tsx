@@ -28,7 +28,7 @@ export const UpcomingDeadlinesWidget = ({upcomingDeadlinesHref}: UpcomingDeadlin
     return (
         <>
             <div>
-                <h2 className="text-2xl font-display font-bold text-text-primary mb-4">
+                <h2 className="text-2xl font-bold text-text-primary mb-4">
                     {labels.dashboard.upcomingDeadlinesTitle}
                 </h2>
                 <Card className="overflow-hidden">

@@ -8,13 +8,13 @@
  */
 export const containerStyles = {
     /** Default section container with border and background */
-    section: 'mt-4 p-4 border rounded bg-surface-raised',
+    section: 'mt-4 p-4 border rounded bg-surface',
 
     /** Inline form wrapper with border */
     inlineFormWrapper: 'border rounded-lg p-6',
 
     /** Loading state container */
-    loadingContainer: 'flex items-center gap-2 p-4 bg-surface-raised rounded',
+    loadingContainer: 'flex items-center gap-2 p-4 bg-surface rounded',
 
     /** Main spacing container for form display */
     formContainer: 'space-y-4',
@@ -47,7 +47,7 @@ export const layoutStyles = {
  */
 export const linkSectionStyles = {
     /** Links section container */
-    container: 'mt-4 p-4 border rounded bg-blue-50 dark:bg-blue-900',
+    container: 'mt-4 p-4 border rounded bg-info-subtle',
 
     /** Links heading */
     heading: 'font-semibold mb-2',
@@ -61,7 +61,7 @@ export const linkSectionStyles = {
  */
 export const formsSectionStyles = {
     /** Forms section container */
-    container: 'mt-4 p-4 border border-border rounded bg-surface-raised',
+    container: 'mt-4 p-4 border border-border rounded bg-surface',
 
     /** Forms heading */
     heading: 'font-semibold mb-2',

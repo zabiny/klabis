@@ -230,7 +230,7 @@ function DialogHeader({
                 <div className="flex flex-col">
                     <h2
                         id="finance-dialog-title"
-                        className="text-lg font-semibold text-text-primary font-display"
+                        className="text-lg font-semibold text-text-primary"
                     >
                         {labels.finance.transactionDialogTitle}
                     </h2>

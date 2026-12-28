@@ -1,6 +1,7 @@
 import type {Config} from 'tailwindcss'
 import tailwindForms from '@tailwindcss/forms'
 import tailwindTypography from '@tailwindcss/typography'
+import plugin from 'tailwindcss/plugin'
 
 const config: Config = {
     content: [
@@ -11,96 +12,134 @@ const config: Config = {
     theme: {
         extend: {
             colors: {
-                // Semantic color mapping using CSS variables
                 bg: {
-                    base: 'var(--color-bg-base)',
-                    elevated: 'var(--color-bg-elevated)',
-                    subtle: 'var(--color-bg-subtle)',
+                    DEFAULT: 'var(--bg)',
+                    // Temporary aliases of the old names, removed once every page uses the tokens
+                    base: 'var(--bg)',
+                    elevated: 'var(--surface)',
+                    subtle: 'var(--surface-sunken)',
                 },
                 surface: {
-                    DEFAULT: 'var(--color-bg-elevated)',
-                    base: 'var(--color-bg-base)',
-                    raised: 'var(--color-bg-elevated)',
+                    DEFAULT: 'var(--surface)',
+                    sunken: 'var(--surface-sunken)',
+                    hover: 'var(--surface-hover)',
+                    // temporary
+                    base: 'var(--bg)',
+                    raised: 'var(--surface)',
                 },
                 text: {
-                    primary: 'var(--color-text-primary)',
-                    secondary: 'var(--color-text-secondary)',
-                    tertiary: 'var(--color-text-tertiary)',
+                    DEFAULT: 'var(--text)',
+                    muted: 'var(--text-muted)',
+                    // temporary
+                    primary: 'var(--text)',
+                    secondary: 'var(--text-muted)',
+                    tertiary: 'var(--text-muted)',
                 },
                 border: {
-                    subtle: 'var(--color-border-subtle)',
-                    DEFAULT: 'var(--color-border-default)',
-                    light: 'var(--color-border-subtle)',
-                    strong: 'var(--color-border-strong)',
+                    DEFAULT: 'var(--border)',
+                    strong: 'var(--border-strong)',
+                    // temporary
+                    subtle: 'var(--border)',
+                    light: 'var(--border)',
+                },
+                brand: {
+                    DEFAULT: 'var(--brand)',
                 },
                 primary: {
-                    DEFAULT: 'var(--color-primary)',
-                    hover: 'var(--color-primary-hover)',
-                    'solid-hover': 'var(--color-primary-solid-hover)',
-                    active: 'var(--color-primary-active)',
-                    subtle: 'var(--color-primary-subtle)',
-                    'on-subtle': 'var(--color-primary-on-subtle)',
-                    'subtle-hover': 'var(--color-primary-subtle-hover)',
+                    DEFAULT: 'var(--primary)',
+                    hover: 'var(--primary-hover)',
+                    subtle: 'var(--primary-subtle)',
+                    'subtle-text': 'var(--primary-subtle-text)',
+                    // temporary
+                    'solid-hover': 'var(--primary-hover)',
+                    active: 'var(--primary-hover)',
+                    'on-subtle': 'var(--primary-subtle-text)',
+                    'subtle-hover': 'var(--surface-hover)',
                 },
-                secondary: {
-                    DEFAULT: 'var(--color-secondary)',
-                    hover: 'var(--color-secondary-hover)',
-                    active: 'var(--color-secondary-active)',
-                    subtle: 'var(--color-secondary-subtle)',
+                'on-primary': {
+                    DEFAULT: 'var(--on-primary)',
                 },
-                accent: {
-                    DEFAULT: 'var(--color-accent)',
-                    hover: 'var(--color-accent-hover)',
-                    subtle: 'var(--color-accent-subtle)',
+                link: {
+                    DEFAULT: 'var(--link)',
+                },
+                'focus-ring': {
+                    DEFAULT: 'var(--focus-ring)',
+                },
+                overlay: {
+                    DEFAULT: 'var(--overlay)',
                 },
                 success: {
-                    DEFAULT: 'var(--color-success)',
-                    bg: 'var(--color-success-bg)',
+                    DEFAULT: 'var(--success)',
+                    subtle: 'var(--success-subtle)',
+                    // temporary
+                    bg: 'var(--success-subtle)',
                 },
                 warning: {
-                    DEFAULT: 'var(--color-warning)',
-                    bg: 'var(--color-warning-bg)',
-                    'bg-hover': 'var(--color-warning-bg-hover)',
-                    'solid-hover': 'var(--color-warning-solid-hover)',
+                    DEFAULT: 'var(--warning)',
+                    subtle: 'var(--warning-subtle)',
+                    // temporary
+                    bg: 'var(--warning-subtle)',
+                    'bg-hover': 'color-mix(in srgb, var(--warning) 8%, var(--warning-subtle))',
+                    'solid-hover': 'color-mix(in srgb, var(--warning) 85%, black)',
                 },
-                error: {
-                    DEFAULT: 'var(--color-error)',
-                    bg: 'var(--color-error-bg)',
-                    'bg-hover': 'var(--color-error-bg-hover)',
-                    'solid-hover': 'var(--color-error-solid-hover)',
+                danger: {
+                    DEFAULT: 'var(--danger)',
+                    subtle: 'var(--danger-subtle)',
+                },
+                'on-danger': {
+                    DEFAULT: 'var(--on-danger)',
                 },
                 info: {
-                    DEFAULT: 'var(--color-info)',
-                    bg: 'var(--color-info-bg)',
+                    DEFAULT: 'var(--info)',
+                    subtle: 'var(--info-subtle)',
+                    // temporary
+                    bg: 'var(--info-subtle)',
+                },
+                // temporary
+                secondary: {
+                    DEFAULT: 'var(--text-muted)',
+                    hover: 'var(--text)',
+                    active: 'var(--text)',
+                    subtle: 'var(--surface-hover)',
+                },
+                accent: {
+                    DEFAULT: 'var(--link)',
+                    hover: 'var(--link)',
+                    subtle: 'var(--primary-subtle)',
+                },
+                error: {
+                    DEFAULT: 'var(--danger)',
+                    bg: 'var(--danger-subtle)',
+                    'bg-hover': 'color-mix(in srgb, var(--danger) 8%, var(--danger-subtle))',
+                    'solid-hover': 'color-mix(in srgb, var(--danger) 85%, black)',
                 },
             },
             fontFamily: {
-                sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
-                display: ['Space Grotesk', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
-                mono: ['JetBrains Mono', 'monospace'],
-            },
-            spacing: {
-                'xs': '0.125rem',  // 2px
-                'sm': '0.25rem',   // 4px
-                'md': '0.5rem',    // 8px
-                'lg': '0.75rem',   // 12px
-                'xl': '1rem',       // 16px
-                '2xl': '1.5rem',   // 24px
-                '3xl': '2rem',      // 32px
-                '4xl': '3rem',      // 48px
+                sans: ['var(--font-sans)'],
             },
             borderRadius: {
-                'sm': '6px',
-                'base': '8px',
-                'md': '8px',
-                'lg': '12px',
-                'xl': '16px',
-                'pill': '9999px',
+                'sm': 'var(--radius-sm)',
+                'md': 'var(--radius-md)',
+                'lg': 'var(--radius-lg)',
+                'xl': 'var(--radius-xl)',
+                'full': 'var(--radius-full)',
+                // temporary
+                'base': 'var(--radius-md)',
             },
             boxShadow: {
-                'sm': 'var(--color-shadow-sm)',
-                'md': 'var(--color-shadow-md)',
-                'lg': 'var(--color-shadow-lg)',
+                'sm': 'var(--shadow-sm)',
+                'md': 'var(--shadow-md)',
+                'lg': 'var(--shadow-lg)',
+            },
+            height: {
+                'control-sm': 'var(--control-sm)',
+                'control-md': 'var(--control-md)',
+                'control-lg': 'var(--control-lg)',
+            },
+            minHeight: {
+                'control-sm': 'var(--control-sm)',
+                'control-md': 'var(--control-md)',
+                'control-lg': 'var(--control-lg)',
             },
             transitionDuration: {
                 'fast': '150ms',
@@ -157,6 +196,8 @@ const config: Config = {
     plugins: [
         tailwindForms,
         tailwindTypography,
+        // Tabular numerals for amounts, dates and registration numbers
+        plugin(({addUtilities}) => addUtilities({'.num': {fontVariantNumeric: 'tabular-nums'}})),
     ],
 }
 

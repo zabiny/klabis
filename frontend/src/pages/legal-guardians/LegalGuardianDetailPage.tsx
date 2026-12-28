@@ -46,7 +46,7 @@ const LegalGuardianDetailContent = ({resourceData}: {resourceData: GetLegalGuard
             <Card className="p-6">
                 <dl>
                     <DetailRow label={labels.fields.loginName}>
-                        <span className="font-mono">{resourceData.loginName}</span>
+                        <span className="num">{resourceData.loginName}</span>
                     </DetailRow>
                     <DetailRow label={labels.fields.email}>{resourceData.email}</DetailRow>
                     <DetailRow label={labels.fields.phone}>{resourceData.phone}</DetailRow>

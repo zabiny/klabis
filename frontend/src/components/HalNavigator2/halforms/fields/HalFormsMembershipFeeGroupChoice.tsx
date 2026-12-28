@@ -45,8 +45,8 @@ const RadioCard = ({option, selected, onSelect}: {
         <div
             className="flex-shrink-0 flex items-center justify-center w-[18px] h-[18px] rounded-full"
             style={{
-                background: selected ? 'var(--color-primary)' : 'var(--color-bg-elevated)',
-                border: selected ? 'none' : '1.5px solid var(--color-border-default)',
+                background: selected ? 'var(--primary)' : 'var(--surface)',
+                border: selected ? 'none' : '1.5px solid var(--border)',
             }}
         >
             {selected && <Check className="w-3 h-3 text-white" strokeWidth={3}/>}
