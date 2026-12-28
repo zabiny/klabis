@@ -30,14 +30,11 @@ public interface FeeSelectionCampaignManagementPort {
     }
 
     /**
-     * @param rules {@code null} means no rules
+     * @param rules {@code null} keeps the current rules, an empty list removes them
      */
     record EditGroupSnapshotCommand(Money yearlyFee, @Nullable List<PaymentRuleInput> rules) {
         public EditGroupSnapshotCommand {
             Assert.notNull(yearlyFee, "YearlyFee is required");
-            if (rules == null) {
-                rules = List.of();
-            }
         }
     }
 

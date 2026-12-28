@@ -105,6 +105,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
         if (!leaveGroupAction) return;
         actionDialog.open(leaveGroupAction, {
             title: labels.templates.leaveGroup,
+            submitLabel: labels.templates.leaveGroup,
             template: withReasonProperty(leaveGroupAction.template, labels.fields.leaveReason),
             note: <span className="text-sm text-text-muted">{labels.templates.leaveGroupConfirm}</span>,
             navigateOnSuccess: false,

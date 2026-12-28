@@ -45,7 +45,7 @@ describe('HalFormsDateTime Component', () => {
     describe('Accessible name in input mode', () => {
         it('names the control by the localized field label', () => {
             renderWithFormik(createHalFormsProperty({name: 'votingDeadline', prompt: undefined}), '', 'input');
-            expect(screen.getByLabelText('Uzávěrka hlasování')).toBeInTheDocument();
+            expect(screen.getByLabelText('Uzávěrka výběru')).toBeInTheDocument();
         });
 
         it('prefers prompt over the localized label', () => {
@@ -57,7 +57,7 @@ describe('HalFormsDateTime Component', () => {
     describe('Rendering', () => {
         it('falls back to the localized field label when prompt is missing', () => {
             renderWithFormik(createHalFormsProperty({name: 'votingDeadline', prompt: undefined}));
-            expect(screen.getByText('Uzávěrka hlasování')).toBeInTheDocument();
+            expect(screen.getByText('Uzávěrka výběru')).toBeInTheDocument();
         });
 
         it('should render a datetime-local input field', () => {

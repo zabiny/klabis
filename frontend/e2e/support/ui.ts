@@ -54,6 +54,9 @@ export const submitWith = async (page: Page, trigger: Locator) => {
 
 export const submit = (page: Page, label = 'Odeslat') => submitWith(page, action(page, label).first());
 
+// Confirmation dialogs submit with the verb of the action, which the page behind them often offers too.
+export const confirmDialog = (page: Page, label: string) => submitWith(page, action(page.getByRole('dialog').last(), label));
+
 export const openAddress = async (page: Page, path: string) => {
     await page.goto(path);
     await waitForApp(page);

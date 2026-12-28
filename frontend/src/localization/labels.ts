@@ -106,8 +106,8 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/concurrent-update': () => 'Data mezitím změnil někdo jiný. Načtěte stránku znovu a zopakujte změnu.',
     '/errors/unexpected': () => UNEXPECTED_ERROR_TEXT,
     '/errors/substitutes-without-capacity': () => 'Náhradníky lze zadat jen spolu s kapacitou.',
-    '/errors/voting-deadline-not-in-future': () => 'Termín pro výběr musí být v budoucnosti.',
-    '/errors/voting-deadline-in-past': () => 'Termín pro výběr nesmí být v minulosti.',
+    '/errors/voting-deadline-not-in-future': () => 'Uzávěrka výběru musí být v budoucnosti.',
+    '/errors/voting-deadline-in-past': () => 'Uzávěrka výběru nesmí být v minulosti.',
     '/errors/ranking-not-verified': () => 'Žebříček se nepodařilo ověřit',
     '/errors/duplicate-payment-rule': ({eventTypeName, rankingLabel}) =>
         eventTypeName && rankingLabel
@@ -128,7 +128,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
     '/errors/campaign-closed': () => 'Kampaň je již uzavřena, změnu nelze provést.',
     '/errors/campaign-already-processed': () => 'Kampaň již byla zpracována, akci nelze zopakovat.',
     '/errors/snapshot-frozen': () => 'Typ členského příspěvku je součástí vyhlášené kampaně a již ji nelze měnit.',
-    '/errors/voting-closed': () => 'Hlasování v této kampani již skončilo.',
+    '/errors/voting-closed': () => 'Uzávěrka výběru v této kampani již uplynula.',
     '/errors/membership-fee-type-not-found': () => 'Typ členského příspěvku nebyl nalezen.',
     '/errors/membership-fee-group-not-found': () => 'Skupina členských příspěvků nebyla nalezena.',
     '/errors/fee-selection-campaign-not-found': ({year}) =>
@@ -290,7 +290,7 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
         const balance = messageAmount(currentBalance);
         const limit = messageAmount(overdraftLimit);
         const member = nonEmptyString(memberName);
-        const subject = member ? `Částku${charge ? ` ${charge}` : ''} nelze strhnout z účtu člena ${member}` : `Částku${charge ? ` ${charge}` : ''} nelze strhnout z účtu`;
+        const subject = member ? `Platbu${charge ? ` ${charge}` : ''} nelze zaznamenat na účet člena ${member}` : `Platbu${charge ? ` ${charge}` : ''} nelze zaznamenat na účet`;
         if (balance && limit) return `${subject}, protože by byl překročen povolený debet ${limit} (aktuální zůstatek ${balance}).`;
         if (limit) return `${subject}, protože by byl překročen povolený debet ${limit}.`;
         return `${subject}, protože by byl překročen povolený debet.`;
@@ -315,8 +315,8 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
         const member = nonEmptyString(memberName);
         const where = group ? `Ze skupiny „${group}“` : 'Ze skupiny';
         return member
-            ? `${where} nelze odebrat člena ${member}, protože je jejím posledním vlastníkem.`
-            : `${where} nelze odebrat posledního vlastníka.`;
+            ? `${where} nelze odebrat člena ${member}, protože je jejím posledním správcem.`
+            : `${where} nelze odebrat posledního správce.`;
     },
     '/errors/direct-member-addition-not-allowed': ({groupName}) =>
         nonEmptyString(groupName)
@@ -327,12 +327,12 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
         const member = nonEmptyString(memberName);
         if (member) {
             return group
-                ? `Člen ${member} je vlastníkem skupiny „${group}“ a nemůže být zároveň jejím členem.`
-                : `Člen ${member} je vlastníkem skupiny a nemůže být zároveň jejím členem.`;
+                ? `Člen ${member} je správcem skupiny „${group}“ a nemůže být zároveň jejím členem.`
+                : `Člen ${member} je správcem skupiny a nemůže být zároveň jejím členem.`;
         }
         return group
-            ? `Vlastník skupiny „${group}“ nemůže být zároveň jejím členem.`
-            : 'Vlastník skupiny nemůže být zároveň jejím členem.';
+            ? `Správce skupiny „${group}“ nemůže být zároveň jejím členem.`
+            : 'Správce skupiny nemůže být zároveň jejím členem.';
     },
     '/errors/member-already-in-group': ({groupName, memberName}) => {
         const group = nonEmptyString(groupName);
@@ -371,8 +371,8 @@ const errorTypes: Record<ErrorType, (params: ErrorParams) => string> = {
         const member = nonEmptyString(memberName);
         const who = member ? `Člen ${member} není` : 'Člen není';
         return group
-            ? `${who} členem skupiny „${group}“, proto ho nelze povýšit na vlastníka.`
-            : `${who} členem této skupiny, proto ho nelze povýšit na vlastníka.`;
+            ? `${who} členem skupiny „${group}“, proto ho nelze povýšit na správce.`
+            : `${who} členem této skupiny, proto ho nelze povýšit na správce.`;
     },
     '/errors/invitation-not-cancellable': ({invitationStatus}) =>
         typeof invitationStatus === 'string' && Object.hasOwn(invitationStatusNames, invitationStatus)
@@ -566,7 +566,7 @@ export const labels = {
             },
             'fee-selection-deadline': {
                 name: 'Uzavření volby členských příspěvků',
-                description: 'Po termínu volby zaúčtuje roční příspěvky a vyhodnotí členy, kteří si nevybrali.',
+                description: 'Po uzávěrce výběru zaúčtuje roční příspěvky a vyhodnotí členy, kteří si nevybrali.',
             },
             'sync-history-retention': {
                 name: 'Promazání historie synchronizace',
@@ -636,6 +636,44 @@ export const labels = {
         selectFromTemplates: 'Vybrat ze šablon',
     },
 
+    /** Submit buttons of confirmation dialogs: a verb naming the action. */
+    confirmLabels: {
+        acceptInvitation: 'Přijmout pozvánku',
+        acknowledgeSyncConflict: 'Potvrdit konflikt',
+        archiveDiscipline: 'Archivovat',
+        cancelCar: 'Zrušit auto',
+        cancelEvent: 'Zrušit akci',
+        cancelInvitation: 'Zrušit pozvánku',
+        clearClubKey: 'Zahodit klíč',
+        closeCampaign: 'Uzavřít kampaň',
+        deleteCalendarItem: 'Smazat',
+        deleteCategoryPreset: 'Smazat šablonu',
+        deleteEventType: 'Smazat typ akce',
+        deleteFeeType: 'Smazat typ příspěvku',
+        deleteGroup: 'Smazat skupinu',
+        deleteTrainingGroup: 'Smazat skupinu',
+        discoverOrisRegistrations: 'Načíst přihlášky',
+        excuseRegistration: 'Omluvit',
+        leaveGroup: 'Opustit skupinu',
+        publishEvent: 'Publikovat',
+        rejectInvitation: 'Odmítnout pozvánku',
+        removeChoice: 'Zrušit volbu',
+        removeGroupMember: 'Odebrat',
+        removeGroupOwner: 'Vrátit mezi členy',
+        removeRule: 'Smazat pravidlo',
+        removeTrainer: 'Odebrat trenéra',
+        removeTrainingGroupMember: 'Odebrat',
+        resetSyncRecord: 'Resetovat',
+        restoreDiscipline: 'Obnovit',
+        resumeMember: 'Reaktivovat',
+        runScheduledJob: 'Spustit nyní',
+        suspendMember: 'Ukončit členství',
+        syncAllUpcomingFromOris: 'Synchronizovat',
+        synchronizeNow: 'Synchronizovat',
+        unregisterFromEvent: 'Odhlásit',
+        withdrawExcuse: 'Zrušit omluvenku',
+    } as Record<string, string>,
+
     templates: {
         runScheduledJob: 'Spustit nyní',
         advanceTime: '+1 den',
@@ -686,7 +724,7 @@ export const labels = {
         addOwner: 'Přidat správce',
         addGroupOwner: 'Přidat správce',
         removeGroupOwner: 'Vrátit mezi členy',
-        removeGroupOwnerStaysAsMember: 'Vedoucí zůstane ve skupině jako člen.',
+        removeGroupOwnerStaysAsMember: 'Správce zůstane ve skupině jako člen.',
         leaveGroup: 'Opustit skupinu',
         leaveGroupConfirm: 'Opuštěním skupiny ztratíte členství ve skupině.',
         addTrainer: 'Přidat trenéra',
@@ -706,8 +744,8 @@ export const labels = {
         updateDiscipline: 'Upravit disciplínu',
         archiveDiscipline: 'Archivovat disciplínu',
         restoreDiscipline: 'Obnovit disciplínu',
-        deposit: 'Vložit',
-        charge: 'Strhnout',
+        deposit: 'Vklad',
+        charge: 'Platba',
         reverse: 'Stornovat',
         createFeeType: 'Přidat typ členského příspěvku',
         editFeeType: 'Upravit typ členského příspěvku',
@@ -718,7 +756,7 @@ export const labels = {
         editRule: 'Upravit pravidlo',
         removeRule: 'Smazat pravidlo',
         publishYear: 'Vypsat kampaň',
-        changeDeadline: 'Změnit deadline',
+        changeDeadline: 'Změnit uzávěrku',
         closeCampaign: 'Uzavřít kampaň',
         editSnapshot: 'Upravit skupinu',
         assignMember: 'Přiřadit člena',
@@ -845,6 +883,9 @@ export const labels = {
         seats: 'Počet míst (bez řidiče)',
         tags: 'Štítky',
         tagIds: 'Štítky',
+        trainers: 'Trenéři',
+        startDate: 'Datum začátku',
+        endDate: 'Datum konce',
         legalGuardians: 'Zákonní zástupci',
         guardians: 'Zástupci',
         legalGuardianUserId: 'Zákonný zástupce',
@@ -918,7 +959,7 @@ export const labels = {
         orisNote: 'Poznámka do ORIS',
         yearlyFee: 'Roční poplatek',
         typeIds: 'Typy členského příspěvku',
-        votingDeadline: 'Uzávěrka hlasování',
+        votingDeadline: 'Uzávěrka výběru',
         year: 'Rok',
         membershipFeeGroupId: 'Typ členského příspěvku',
         groupStatus: 'Stav skupiny',
@@ -939,8 +980,8 @@ export const labels = {
         balance: 'Zůstatek',
         transactionHistory: 'Historie transakcí',
         noTransactions: 'Žádné transakce',
-        deposit: 'Vložit',
-        charge: 'Strhnout',
+        deposit: 'Vklad',
+        charge: 'Platba',
         reverse: 'Stornovat',
         confirmReverse: 'Potvrdit storno',
         cancelReverse: 'Zrušit',
@@ -954,16 +995,18 @@ export const labels = {
         reversal: 'Storno',
         navigateToReversal: 'Zobrazit storno',
         navigateToOriginal: 'Zobrazit původní transakci',
+        reversalDetailTitle: 'Storno transakce',
+        originalDetailTitle: 'Původní transakce',
         typeDeposit: 'Vklad',
-        typeOther: 'Výdaj',
+        typeCharge: 'Platba',
         filterDateFrom: 'Datum od',
         filterDateTo: 'Datum do',
         filterType: 'Typ',
         filterTypeAll: 'Vše',
         openMemberAccount: 'Účet',
-        transactionDialogTitle: 'Vložit / Vybrat',
-        tabDeposit: 'Připsání vkladu',
-        tabCharge: 'Stržení částky',
+        transactionDialogTitle: 'Vklad / Platba',
+        tabDeposit: 'Vklad',
+        tabCharge: 'Platba',
         openTransactionDialogAriaLabel: 'Provést finanční transakci',
         amountRequired: 'Částka *',
         accountInCzkOnly: 'Účet je veden v Kč.',
@@ -1138,6 +1181,7 @@ export const labels = {
     },
 
     ui: {
+        adminEditBadge: 'Admin — editace všech polí',
         optional: '(nepovinné)',
         unknownPropertyType: (name: string, type: string) => `${name}: neznámý typ HAL+FORMS property: '${type}'`,
         weekdays: ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'],
@@ -1270,12 +1314,12 @@ export const labels = {
     },
 
     groupDelegation: {
-        ownersMayPrefix: 'Vlastníci skupiny (i budoucí) mohou:',
-        ownersGainNothing: 'Vlastníci skupiny nad členy nezískávají žádná oprávnění.',
-        invitationGrantsPrefix: 'Přijetím pozvánky získají vlastníci skupiny (současní i budoucí) nad vámi oprávnění:',
+        ownersMayPrefix: 'Správci skupiny (i budoucí) mohou:',
+        ownersGainNothing: 'Správci skupiny nad členy nezískávají žádná oprávnění.',
+        invitationGrantsPrefix: 'Přijetím pozvánky získají správci skupiny (současní i budoucí) nad vámi oprávnění:',
         invitedBy: 'Pozval(a):',
         invitationOwners: 'Správci skupiny:',
-        invitationGrantsNothing: 'Přijetím pozvánky nezískají vlastníci skupiny nad vámi žádná oprávnění.',
+        invitationGrantsNothing: 'Přijetím pozvánky nezískají správci skupiny nad vámi žádná oprávnění.',
         fixedAtCreation: 'Nelze měnit po vytvoření skupiny.',
         noneDelegated: 'Žádná',
         membersMayInvite: 'Členové skupiny smí zvát další.',
@@ -1419,12 +1463,14 @@ export const labels = {
         'EVENTS:REGISTER_MEMBER': {label: 'Správa přihlášek člena', description: 'Přihlašování, úprava a odhlašování člena z akcí'},
         'FINANCE:VIEW': {label: 'Zobrazení financí člena', description: 'Zobrazení zůstatku a historie transakcí finančního účtu konkrétního člena'},
         'NOTIFICATIONS:MANAGE_SETTINGS': {label: 'Nastavení notifikací člena', description: 'Změna nastavení notifikací konkrétního člena'},
-        'FINANCE:MANAGE': {label: 'Správa financí', description: 'Vklady, strhávání a storno transakcí na účtech členů a správa členských příspěvků'},
+        'FINANCE:MANAGE': {label: 'Správa financí', description: 'Vklady, platby a storno transakcí na účtech členů a správa členských příspěvků'},
         'TAGS:ASSIGN': {label: 'Přiřazování štítků', description: 'Umožňuje přiřazovat libovolné štítky k akcím a položkám kalendáře'},
         'SYNC:MANAGE': {label: 'Správa synchronizace', description: 'Řešení konfliktů a řízení synchronizace s externími systémy'},
     },
 
     links: {
+        event: 'Akce',
+        showEvent: 'Zobrazit akci',
         trainingGroup: 'Tréninková skupina',
         legalGuardians: 'Zákonní zástupci',
         newRegistration: 'Přihlásit se',
@@ -1599,13 +1645,13 @@ export const labels = {
         loadingGroup: 'Načítám skupinu…',
         groupLoadFailed: 'Skupinu se nepodařilo načíst.',
         contactTrainingGroupAdmin: 'Nástupce může určit pouze správce tréninkových skupin. Obraťte se na něj.',
-        contactFreeGroupAdmin: 'Tuto skupinu nelze z tohoto místa spravovat. Obraťte se na vlastníka skupiny nebo správce klubu.',
+        contactFreeGroupAdmin: 'Tuto skupinu nelze z tohoto místa spravovat. Obraťte se na správce skupiny nebo správce klubu.',
         suspendWholeGroup: 'Pozastavit celou skupinu',
         suspendWholeGroupConfirmTitle: 'Pozastavit celou skupinu?',
         suspendWholeGroupConfirmText: 'Společně s členem budou pozastaveni také všichni nezletilí členové skupiny:',
         suspendWholeGroupGuardian: 'Zákonný zástupce',
         suspendWholeGroupMinors: 'Nezletilí',
-        suspendWholeGroupConfirm: 'Potvrdit',
+        suspendWholeGroupConfirm: 'Pozastavit skupinu',
         suspendWholeGroupMarked: 'Skupina bude pozastavena společně s členem',
         suspendWholeGroupCancel: 'Zrušit',
         dependentMembersTitle: 'Pozastavení nelze dokončit kvůli členům skupiny',
@@ -1692,7 +1738,7 @@ export const labels = {
         choicePageTitle: (year: number) => `Výběr typu členského příspěvku pro rok ${year}`,
         sectionTitle: 'ČLENSKÝ PŘÍSPĚVEK',
         currentTier: 'Aktuální typ členského příspěvku',
-        deadlineExpired: 'Lhůta pro výběr uplynula',
+        deadlineExpired: 'Uzávěrka výběru již uplynula',
         chooseTier: 'Zvolit typ členského příspěvku',
         changeTier: 'Změnit typ členského příspěvku',
         cancelChoice: 'Zrušit volbu',
@@ -1806,6 +1852,10 @@ export function withTemplateFieldPrompts<T extends {properties: Array<{name: str
         ...template,
         properties: template.properties.map(p => (!p.prompt && prompts[p.name] ? {...p, prompt: prompts[p.name]} : p)),
     };
+}
+
+export function getConfirmLabel(templateName: string): string | undefined {
+    return labels.confirmLabels[templateName];
 }
 
 export function getTemplateLabel(templateName: string): string | undefined {

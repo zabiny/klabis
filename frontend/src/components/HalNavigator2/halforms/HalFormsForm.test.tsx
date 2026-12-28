@@ -396,7 +396,7 @@ describe('HalFormsForm server errors', () => {
 
         setError(new ApiError(400, {type: '/errors/voting-deadline-not-in-future', field: 'votingDeadline'}));
 
-        expect(await screen.findByText('Termín pro výběr musí být v budoucnosti.')).toBeInTheDocument();
+        expect(await screen.findByText('Uzávěrka výběru musí být v budoucnosti.')).toBeInTheDocument();
     });
 
     it('keeps the error when another field is left, until the rejected value changes', async () => {
@@ -443,7 +443,7 @@ describe('HalFormsForm server errors', () => {
 
         setError(new ApiError(400, {type: '/errors/voting-deadline-not-in-future', field: 'other'}));
 
-        expect(screen.queryByText('Termín pro výběr musí být v budoucnosti.')).not.toBeInTheDocument();
+        expect(screen.queryByText('Uzávěrka výběru musí být v budoucnosti.')).not.toBeInTheDocument();
     });
 
     it('ignores field errors whose key matches no template property', async () => {

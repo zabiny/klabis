@@ -5,7 +5,7 @@ import {acceptInvitationToFreeGroup, createFreeGroup, freeGroupPath, inviteToFre
 import {memberIdentity} from '../support/halApi';
 import {eventually, openFeed} from '../support/notificationsPages';
 import {personas, type Persona} from '../support/personas';
-import {action, fill, heading, openFromMenu, submit} from '../support/ui';
+import {action, fill, heading, openFromMenu, submit, confirmDialog} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -73,7 +73,7 @@ When('{persona} rejects the invitation to the free group {name} with the reason 
     await action(page.getByRole('row').filter({hasText: name}), 'Odmítnout').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await fill(page, 'Důvod odmítnutí (volitelné)', reason);
-    await submit(page);
+    await confirmDialog(page, 'Odmítnout pozvánku');
 });
 
 When('{persona} leaves the free group {name} with the reason {string}', async ({page, actAs}, member: Persona, name: string, reason: string) => {
@@ -84,7 +84,7 @@ When('{persona} leaves the free group {name} with the reason {string}', async ({
     await action(page, 'Opustit skupinu').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await fill(page, 'Důvod odchodu (volitelné)', reason);
-    await submit(page);
+    await confirmDialog(page, 'Opustit skupinu');
 });
 
 Then('{persona} is notified that {persona} left the free group {name} with the reason {string}', async ({page, actAs}, owner: Persona, _member: Persona, name: string, reason: string) => {
@@ -121,7 +121,7 @@ When('{persona} returns {persona} to the members of the free group {name}', asyn
     const ownerRow = ownersSection(page).locator('dl > *').filter({hasText: `${firstName} ${lastName}`});
     await action(ownerRow, 'Vrátit mezi členy').click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await submit(page);
+    await confirmDialog(page, 'Vrátit mezi členy');
 });
 
 Then('{persona} is listed among the members of the free group {name}, not among the owners', async ({page, apiAs}, member: Persona, name: string) => {

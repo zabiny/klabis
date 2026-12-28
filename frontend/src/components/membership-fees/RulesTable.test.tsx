@@ -185,7 +185,7 @@ describe('RulesTable', () => {
             ]));
 
             await user.click(screen.getByRole('button', {name: /smazat pravidlo/i}));
-            await user.click(await screen.findByRole('button', {name: /odeslat/i}));
+            await user.click(await within(await screen.findByRole('dialog')).findByRole('button', {name: 'Smazat pravidlo'}));
 
             await waitFor(() => expect(writeCalls()).toHaveLength(1));
             expect(writeCalls()[0][0]).toBe(`${collectionHref}/sprint/A`);

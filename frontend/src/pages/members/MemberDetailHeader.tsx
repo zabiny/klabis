@@ -12,6 +12,7 @@ import {type MemberDetail, type MemberLinks, memberRel} from './memberDetailFiel
 interface MemberDetailHeaderProps {
     member: MemberDetail;
     isEditing: boolean;
+    editsAllFields: boolean;
     onEdit: () => void;
     onChangePassword: () => void;
     onOpenRel: (rel: keyof MemberLinks) => void;
@@ -23,6 +24,7 @@ interface MemberDetailHeaderProps {
 export const MemberDetailHeader = ({
     member,
     isEditing,
+    editsAllFields,
     onEdit,
     onChangePassword,
     onOpenRel,
@@ -40,7 +42,9 @@ export const MemberDetailHeader = ({
         <PageHeader
             breadcrumbs={<BackLink parent={{path: '/members', title: labels.nav.members}}/>}
             title={formatPersonName(member)}
-            badges={!isEditing && (
+            badges={isEditing ? editsAllFields && (
+                <Badge variant="warning" size="sm">{labels.ui.adminEditBadge}</Badge>
+            ) : (
                 <>
                     {member.active !== undefined && (
                         <Badge variant={member.active ? 'success' : 'default'} size="sm">

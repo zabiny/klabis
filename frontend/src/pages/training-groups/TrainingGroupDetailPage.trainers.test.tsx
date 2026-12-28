@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {screen, waitFor} from '@testing-library/react';
+import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {TrainingGroupDetailPage} from './TrainingGroupDetailPage';
@@ -138,7 +138,7 @@ describe('TrainingGroupDetailPage — trainer management', () => {
         await user.click(screen.getByRole('button', {name: /odebrat trenéra/i}));
 
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Odebrat trenéra');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Odebrat trenéra'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/training-groups/tg-1/trainers/member-1');
@@ -229,7 +229,7 @@ describe('TrainingGroupDetailPage — trainees and deletion', () => {
         await user.click(screen.getByRole('button', {name: /odebrat/i}));
 
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Odebrat člena');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Odebrat'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/training-groups/tg-1/members/member-2');
@@ -243,7 +243,7 @@ describe('TrainingGroupDetailPage — trainees and deletion', () => {
         await user.click(screen.getByRole('button', {name: /smazat tréninkovou skupinu/i}));
 
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Smazat skupinu');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Smazat skupinu'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/training-groups/tg-1');

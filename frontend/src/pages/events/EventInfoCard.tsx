@@ -50,7 +50,12 @@ export const EventInfoCard = ({event}: {event: GetEventResource}): ReactElement 
                     <DetailRow label={labels.fields.categories}>
                         <div className="flex flex-wrap gap-1.5">
                             {event.categories.map(category => (
-                                <Badge key={category.id} variant="info" size="sm">{category.name}</Badge>
+                                <span key={category.id} className="inline-flex items-center gap-1">
+                                    <Badge variant="info" size="sm">{category.name}</Badge>
+                                    {category.fee && (
+                                        <span className="num text-sm text-text-muted">{formatMoney(category.fee)}</span>
+                                    )}
+                                </span>
                             ))}
                         </div>
                     </DetailRow>

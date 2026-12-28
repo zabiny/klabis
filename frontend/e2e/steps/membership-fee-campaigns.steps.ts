@@ -4,7 +4,7 @@ import {test, type ApiClient, type FeeScenarioState} from '../support/fixtures';
 import {closeActiveCampaign, nextFreeCampaignYear, publishCampaign, reserveCampaignYear} from '../support/membershipFeesApi';
 import {ACTIVE_CAMPAIGN, openFeesPage, PAST_CAMPAIGNS} from '../support/membershipFeesPages';
 import type {Persona} from '../support/personas';
-import {click, displayedDate, fill, heading, pick, section, submit} from '../support/ui';
+import {click, displayedDate, fill, heading, pick, section, submit, confirmDialog} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -13,7 +13,7 @@ const startCampaign = async (page: Page, feeState: FeeScenarioState, admin: ApiC
     await openFeesPage(page);
     await click(page, 'Vypsat kampaň');
     await fill(page, 'Rok', String(feeState.year));
-    await fill(page, 'Uzávěrka hlasování', deadline);
+    await fill(page, 'Uzávěrka výběru', deadline);
     await pick(page, 'Typy členského příspěvku', type);
     await submit(page);
 };
@@ -67,8 +67,8 @@ When('{persona} opens the membership fees page', async ({page, actAs}, persona: 
 When('{persona} changes the voting deadline to {day}', async ({page, actAs}, persona: Persona, deadline: string) => {
     await actAs(persona);
     await openFeesPage(page);
-    await click(page, 'Změnit deadline');
-    await fill(page, 'Uzávěrka hlasování', deadline);
+    await click(page, 'Změnit uzávěrku');
+    await fill(page, 'Uzávěrka výběru', deadline);
     await submit(page);
 });
 
@@ -76,7 +76,7 @@ When('{persona} closes the active campaign', async ({page, actAs, feeState}, per
     await actAs(persona);
     await openFeesPage(page);
     await click(page, 'Uzavřít kampaň');
-    if ((await submit(page)).ok()) {
+    if ((await confirmDialog(page, 'Uzavřít kampaň')).ok()) {
         feeState.closedYear = feeState.year;
     }
 });

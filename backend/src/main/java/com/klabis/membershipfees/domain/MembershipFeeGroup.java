@@ -112,14 +112,14 @@ public class MembershipFeeGroup extends KlabisAggregateRoot<MembershipFeeGroup, 
         return memberships.size();
     }
 
-    public void editSnapshot(Money yearlyFee, List<MembershipPaymentRule> rules) {
+    public void editSnapshot(Money yearlyFee, @Nullable List<MembershipPaymentRule> rules) {
         if (status != PublishedLevelStatus.EDITABLE) {
             throw new SnapshotFrozenException();
         }
         Assert.notNull(yearlyFee, "YearlyFee is required");
         this.yearlyFeeSnapshot = yearlyFee;
-        this.rulesSnapshot.clear();
         if (rules != null) {
+            this.rulesSnapshot.clear();
             this.rulesSnapshot.addAll(rules);
         }
     }

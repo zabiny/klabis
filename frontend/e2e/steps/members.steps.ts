@@ -6,7 +6,7 @@ import {type Linked} from '../support/halApi';
 import {minorDateOfBirth} from '../support/dates';
 import {createTrainingGroup, findMemberPath, guardianEmail, registerMember, REGISTERED_FIRST_NAME, registrationBody} from '../support/membersApi';
 import {expectActing, personas, type Persona} from '../support/personas';
-import {action, chooseCountry, click, dismissDialogs, fill, heading, openFromMenu, section, select, submit} from '../support/ui';
+import {action, chooseCountry, click, dismissDialogs, fill, heading, openFromMenu, section, select, submit, confirmDialog} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -159,7 +159,7 @@ When('{persona} suspends member {name}', async ({page, actAs}, persona: Persona,
     await openMemberDetail(page, lastName);
     await click(page, 'Ukončit členství');
     await select(page, 'Důvod', 'Odhlášení');
-    await submit(page);
+    await confirmDialog(page, 'Ukončit členství');
 });
 
 Then('the member list contains member {name}', async ({page}, lastName: string) => {
@@ -191,7 +191,7 @@ const startSuspension = async (page: Page, firstName: string, lastName: string) 
     await openMemberDetailOf(page, firstName, lastName);
     await click(page, 'Ukončit členství');
     await select(page, 'Důvod', 'Odhlášení');
-    await submit(page);
+    await confirmDialog(page, 'Ukončit členství');
     return page.getByRole('dialog', {name: WARNING});
 };
 
@@ -217,7 +217,7 @@ When('{persona} suspends member {name} designating member {name} as successor of
 const suspendWithWholeGroup = async (page: Page, lastName: string) => {
     const warning = await startSuspension(page, REGISTERED_FIRST_NAME, lastName);
     await action(warning.getByRole('listitem').filter({hasText: 'Skupina zákonných zástupců'}), 'Pozastavit celou skupinu').click();
-    await action(page.getByRole('dialog').last(), 'Potvrdit').click();
+    await action(page.getByRole('dialog').last(), 'Pozastavit skupinu').click();
     await expect(warning.getByText('Skupina bude pozastavena společně s členem')).toBeVisible();
     return warning;
 };

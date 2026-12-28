@@ -7,7 +7,7 @@ import {test} from '../support/fixtures';
 import {memberIdentity} from '../support/halApi';
 import {assignLevel, firstPublishedLevelName, withdrawChoice} from '../support/membershipFeesApi';
 import {personas, type Persona} from '../support/personas';
-import {action, submit} from '../support/ui';
+import {action, confirmDialog} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -21,7 +21,7 @@ const excuse = async (page: Page, name: string, owner: {firstName: string; lastN
     await expect(row).toBeVisible();
     await action(row, 'Omluvit').click();
     await page.getByRole('dialog').getByLabel(/^Důvod omluvy/).fill(reason);
-    await submit(page);
+    await confirmDialog(page, 'Omluvit');
 };
 
 // Earlier campaign scenarios leave members sanctioned, which blocks new registrations; see the same lift in events.steps.ts.

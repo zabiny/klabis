@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {screen, waitFor} from '@testing-library/react';
+import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {GroupDetailPage} from './GroupDetailPage';
 import {vi} from 'vitest';
@@ -145,8 +145,8 @@ describe('GroupDetailPage — owner management (task 6.3)', () => {
         await user.click(screen.getByRole('button', {name: /vrátit mezi členy/i}));
 
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Vrátit mezi členy');
-        expect(screen.getByTestId('modal-context')).toHaveTextContent('Vedoucí zůstane ve skupině jako člen.');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        expect(screen.getByTestId('modal-context')).toHaveTextContent('Správce zůstane ve skupině jako člen.');
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Vrátit mezi členy'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/groups/group-1/owners/owner-1');

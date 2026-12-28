@@ -3,6 +3,7 @@ export {
     t,
     getFieldLabel,
     getTemplateLabel,
+    getConfirmLabel,
     getDialogTitleLabel,
     templateLabel,
     templateDialogTitle,

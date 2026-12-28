@@ -1,5 +1,5 @@
 import {useEffect} from 'react';
-import {Link, useNavigate, useSearchParams} from 'react-router-dom';
+import {Link, useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {Hash, Lock, LogIn} from 'lucide-react';
 import {useAuth} from '../contexts/authContext';
 import {Alert} from '../components/UI/Alert';
@@ -12,6 +12,7 @@ const LoginPage = () => {
     const {isAuthenticated, isLoading} = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
+    const successMessage = (useLocation().state as {message?: string} | null)?.message;
 
     let loginError: string | null = null;
     if (searchParams.has('error')) {
@@ -40,6 +41,7 @@ const LoginPage = () => {
                 <p className="mt-1 text-sm">{labels.login.subtitle}</p>
             </div>
 
+            {successMessage && !loginError && <Alert severity="success">{successMessage}</Alert>}
             {loginError && <Alert severity="error">{loginError}</Alert>}
 
             {/* Form POSTs directly to Spring Security's /login endpoint */}

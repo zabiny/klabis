@@ -159,14 +159,34 @@ class FeeSelectionCampaignManagementServiceTest {
             verify(groupRepository).save(group);
         }
 
-        @Test
-        @DisplayName("absent rules mean no rules")
-        void absentRulesMeanNoRules() {
+        private MembershipFeeGroup anEditableGroupWithRule() {
             MembershipFeeGroup group = anEditableGroup();
+            group.editSnapshot(group.getYearlyFeeSnapshot(), List.of(percentageRule("A", 50).toRule()));
+            return group;
+        }
+
+        @Test
+        @DisplayName("absent rules keep the existing rules")
+        void absentRulesKeepExistingRules() {
+            MembershipFeeGroup group = anEditableGroupWithRule();
+            List<MembershipPaymentRule> original = List.copyOf(group.getRulesSnapshot());
             when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
 
             service.editGroupSnapshot(groupId, new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
                     Money.ofCzk(new BigDecimal("1500")), null));
+
+            assertThat(group.getYearlyFeeSnapshot()).isEqualTo(ofCzk(new BigDecimal("1500")));
+            assertThat(group.getRulesSnapshot()).isEqualTo(original);
+        }
+
+        @Test
+        @DisplayName("empty rules remove all rules")
+        void emptyRulesRemoveAllRules() {
+            MembershipFeeGroup group = anEditableGroupWithRule();
+            when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+
+            service.editGroupSnapshot(groupId, new FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand(
+                    Money.ofCzk(new BigDecimal("1500")), List.of()));
 
             assertThat(group.getRulesSnapshot()).isEmpty();
         }

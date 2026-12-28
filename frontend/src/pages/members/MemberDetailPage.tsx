@@ -90,6 +90,13 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                     />
                 )}
                 <MemberContactSection member={member} isEditing={isEditing} field={field}/>
+                {showGuardiansSection && (
+                    <LegalGuardiansSection
+                        guardiansLink={resourceData._links?.legalGuardians}
+                        resource={resourceData}
+                        editTemplateName="setMemberLegalGuardians"
+                    />
+                )}
                 <MemberAddressSection member={member} isEditing={isEditing} field={field}/>
             </div>
         );
@@ -106,6 +113,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                 <MemberDetailHeader
                     member={member}
                     isEditing={isEditing}
+                    editsAllFields={editableFieldNames.has('firstName')}
                     onEdit={startEditing}
                     onChangePassword={() => setIsChangePasswordOpen(true)}
                     onOpenRel={(rel) => navigateToResource(getResourceLink(rel)!)}
@@ -130,14 +138,6 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                         {rightColumn}
                     </div>
                 ) : leftColumn}
-
-                {showGuardiansSection && (
-                    <LegalGuardiansSection
-                        guardiansLink={resourceData._links?.legalGuardians}
-                        resource={resourceData}
-                        editTemplateName="setMemberLegalGuardians"
-                    />
-                )}
 
                 {showDeactivation && <MemberDeactivationSection member={member}/>}
 

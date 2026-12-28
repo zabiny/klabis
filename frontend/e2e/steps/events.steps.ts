@@ -8,7 +8,7 @@ import {findMemberHrefByName, findMemberIdByName, splitName} from '../support/me
 import {assignLevel, firstPublishedLevelName, withdrawChoice} from '../support/membershipFeesApi';
 import {personas, type Persona} from '../support/personas';
 import {openEvent, openEventList} from '../support/eventsPages';
-import {action, choose, click, fill, heading, openFromMenu, select, submit} from '../support/ui';
+import {action, choose, click, fill, heading, openFromMenu, select, submit, confirmDialog} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -98,7 +98,7 @@ When('{persona} publishes event {name}', async ({page, actAs}, persona: Persona,
     await actAs(persona);
     await openEvent(page, name);
     await click(page, 'Publikovat');
-    await submit(page);
+    await confirmDialog(page, 'Publikovat');
 });
 
 When('{persona} cancels event {name} because of {string}', async ({page, actAs}, persona: Persona, name: string, reason: string) => {
@@ -106,7 +106,7 @@ When('{persona} cancels event {name} because of {string}', async ({page, actAs},
     await openEvent(page, name);
     await click(page, 'Zrušit akci');
     await fill(page, 'Důvod zrušení (volitelné)', reason);
-    await submit(page);
+    await confirmDialog(page, 'Zrušit akci');
 });
 
 When('{persona} registers for event {name} in category {string}', async ({page, actAs}, persona: Persona, name: string, category: string) => {
@@ -119,7 +119,7 @@ When('{persona} registers for event {name} in category {string}', async ({page, 
 
 const confirmUnregistering = async (page: Page) => {
     await action(page.getByRole('dialog'), 'Odhlásit').click();
-    await submit(page);
+    await confirmDialog(page, 'Odhlásit');
 };
 
 When('{persona} unregisters from event {name}', async ({page, actAs, apiAs}, persona: Persona, name: string) => {
@@ -134,7 +134,7 @@ When('{persona} unregisters {persona} from event {name} because of {string}', as
     await openRegistration(page, name, owner);
     await action(page.getByRole('dialog'), 'Odhlásit').click();
     await fill(page, 'Důvod odhlášení', reason);
-    await submit(page);
+    await confirmDialog(page, 'Odhlásit');
 });
 
 Then('{persona} sees event {name} in the event list', async ({page, actAs}, persona: Persona, name: string) => {

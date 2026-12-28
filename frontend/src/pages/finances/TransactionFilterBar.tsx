@@ -19,7 +19,7 @@ export interface TransactionFilterBarProps {
 const TYPE_OPTIONS: {value: TransactionTypeFilter; label: string}[] = [
     {value: '', label: labels.finance.filterTypeAll},
     {value: 'DEPOSIT', label: labels.finance.typeDeposit},
-    {value: 'OTHER', label: labels.finance.typeOther},
+    {value: 'OTHER', label: labels.finance.typeCharge},
 ];
 
 export function TransactionFilterBar({value, onChange}: TransactionFilterBarProps): ReactElement {

@@ -57,7 +57,7 @@ const mockAccountDataWithAffordances = {
         deposit: {
             method: 'POST',
             target: 'https://test.com/api/members/456/account/transactions',
-            title: 'Vložit',
+            title: 'Vklad',
             properties: [
                 {name: 'amount', type: 'Money', required: true},
                 {name: 'occurredAt', type: 'date'},
@@ -67,7 +67,7 @@ const mockAccountDataWithAffordances = {
         charge: {
             method: 'POST',
             target: 'https://test.com/api/members/456/account/transactions/charge',
-            title: 'Strhnout',
+            title: 'Platba',
             properties: [
                 {name: 'amount', type: 'Money', required: true},
                 {name: 'occurredAt', type: 'date'},
@@ -286,17 +286,17 @@ describe('MemberAccountManagePage', () => {
             });
         });
 
-        it('should render a single "Vložit / Vybrat" action button when manager affordances are present', async () => {
+        it('should render a single "Vklad / Platba" action button when manager affordances are present', async () => {
             renderPage(<MemberAccountManagePage/>);
             await waitFor(() => {
                 expect(screen.getByRole('button', {name: /Provést finanční transakci/i})).toBeInTheDocument();
             });
         });
 
-        it('should render action button with visible label text "Vložit / Vybrat"', async () => {
+        it('should render action button with visible label text "Vklad / Platba"', async () => {
             renderPage(<MemberAccountManagePage/>);
             await waitFor(() => {
-                expect(screen.getByText('Vložit / Vybrat')).toBeInTheDocument();
+                expect(screen.getByText('Vklad / Platba')).toBeInTheDocument();
             });
         });
 
@@ -311,8 +311,8 @@ describe('MemberAccountManagePage', () => {
         it('should NOT render separate Deposit or Charge buttons', async () => {
             renderPage(<MemberAccountManagePage/>);
             await waitFor(() => {
-                expect(screen.queryByRole('button', {name: /^Vložit$/i})).not.toBeInTheDocument();
-                expect(screen.queryByRole('button', {name: /^Strhnout$/i})).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: /^Vklad$/i})).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: /^Platba$/i})).not.toBeInTheDocument();
             });
         });
 
@@ -397,7 +397,7 @@ describe('MemberAccountManagePage', () => {
             });
         });
 
-        it('should NOT render "Vložit / Vybrat" button when no manager affordances are present', async () => {
+        it('should NOT render "Vklad / Platba" button when no manager affordances are present', async () => {
             renderPage(<MemberAccountManagePage/>);
             await waitFor(() => {
                 expect(screen.queryByRole('button', {name: /Provést finanční transakci/i})).not.toBeInTheDocument();

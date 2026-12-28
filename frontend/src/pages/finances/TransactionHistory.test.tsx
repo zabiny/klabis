@@ -139,7 +139,7 @@ describe('transaction history table', () => {
 
     it('marks a reversed transaction and its reversal', async () => {
         respondWith(txPage([
-            tx('t1', {note: 'original'}),
+            tx('t1', {note: 'original', _links: {reversedBy: {href: `${TX_URL}/t2`}}}),
             tx('t2', {note: 'storno', reversesTransactionId: 't1', amount: '-500 CZK'}),
         ]));
         renderTable();
@@ -189,7 +189,7 @@ describe('TransactionFilterBar', () => {
     it('marks the selected type', () => {
         render(<TransactionFilterBar value={{...value, type: 'OTHER'}} onChange={vi.fn()}/>);
 
-        expect(screen.getByRole('button', {name: labels.finance.typeOther})).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', {name: labels.finance.typeCharge})).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByRole('button', {name: labels.finance.filterTypeAll})).toHaveAttribute('aria-pressed', 'false');
     });
 });

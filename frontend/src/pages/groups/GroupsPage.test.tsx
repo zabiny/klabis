@@ -202,13 +202,13 @@ describe('GroupsPage', () => {
         it('tells the invitee which permissions current and future owners get by accepting', () => {
             renderPageWithInvitations([buildPendingInvitation({delegatedAuthorities: ['MEMBERS:EDIT_PROFILE']})]);
             expect(screen.getByText(
-                'Přijetím pozvánky získají vlastníci skupiny (současní i budoucí) nad vámi oprávnění: Úprava údajů člena'
+                'Přijetím pozvánky získají správci skupiny (současní i budoucí) nad vámi oprávnění: Úprava údajů člena'
             )).toBeInTheDocument();
         });
 
         it('tells the invitee that owners gain nothing when the group delegates no permission', () => {
             renderPageWithInvitations([buildPendingInvitation({delegatedAuthorities: []})]);
-            expect(screen.getByText('Přijetím pozvánky nezískají vlastníci skupiny nad vámi žádná oprávnění.')).toBeInTheDocument();
+            expect(screen.getByText('Přijetím pozvánky nezískají správci skupiny nad vámi žádná oprávnění.')).toBeInTheDocument();
         });
 
         it('shows "Přijmout" button for each pending invitation', () => {

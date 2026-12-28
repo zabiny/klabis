@@ -7,7 +7,7 @@
 #   `MemberAccountControllerTest.AccountLinkOnForeignResponses.memberDetailHasNoAccountLinkWithoutFinanceManage` (no account link on the detail), and `MemberDetailPage.test` "Účet without the link".
 # - "Member cannot record any transaction on their own account": `MemberAccountControllerTest` (`shouldReturn403WithoutFinanceManage` on deposit, charge and reverse,
 #   `shouldReturnAccountWithoutDepositAffordanceForRegularMember` / `...WithoutChargeAffordanceForRegularMember`, `shouldNotIncludeReverseAffordanceForRegularMember`) and
-#   `MemberAccountManagePage.test` "Without FINANCE:MANAGE affordances (own account view)" (no "Vložit / Vybrat", no reverse action).
+#   `MemberAccountManagePage.test` "Without FINANCE:MANAGE affordances (own account view)" (no "Vklad / Platba", no reverse action).
 # - "Guardian cannot record any transaction on the child's account": `GuardianAccountAccessIntegrationTest` (read-only minor account: no deposit, charge or reverse template, for member and non-member guardian) and
 #   `MemberAccountManagePage.test` "Guardian view of a minor account (read-only)".
 # - "Member guardian opens Finance and sees their own account first": `MemberAccountControllerTest.ViewableAccountLinks.shouldListOwnThenChildrenOnOwnAccount` and

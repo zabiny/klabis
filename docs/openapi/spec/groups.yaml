@@ -1440,6 +1440,26 @@ components:
         memberCount:
           type: integer
           format: int32
+        trainers:
+          type: array
+          x-hal-entity-items: true
+          x-hal-item-links:
+            member:
+              operation: getMember
+              description: The trainer's member resource
+          items:
+            $ref: '#/components/schemas/TrainingGroupTrainerSummaryResponse'
+
+    TrainingGroupTrainerSummaryResponse:
+      type: object
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
 
     # getTrainingGroup's payload — see GroupResponse for why trainers/members resolve to
     # List<EntityModel<X>> via x-hal-entity-items. ageRange and members are omitted

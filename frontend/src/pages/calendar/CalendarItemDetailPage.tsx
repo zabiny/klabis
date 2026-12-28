@@ -1,12 +1,14 @@
 import type {ReactElement} from 'react';
 import {Tags} from 'lucide-react';
-import {useNavigate} from 'react-router-dom';
+import {Link, useNavigate} from 'react-router-dom';
 import {Button, Card, DetailRow, PageHeader} from '../../components/UI';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import type {GetCalendarItemResource} from '../../api';
 import {halResource} from '../../api/halResource';
+import {toHref} from '../../api/hateoas.ts';
+import {toRoutePath} from '../../api/apiPath.ts';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
@@ -16,6 +18,7 @@ const CalendarItemDetailContent = ({item}: {item: GetCalendarItemResource}): Rea
     usePageTitle(item.name);
     const navigate = useNavigate();
     const tagsLink = item._links?.tags;
+    const eventLink = item._links?.event;
     const deleteAction = halResource(item).template('deleteCalendarItem');
     const deleteDialog = useTemplateDialog({
         onSubmitSuccess: () => navigate(`/calendar-items?referenceDate=${item.startDate}`),
@@ -44,6 +47,13 @@ const CalendarItemDetailContent = ({item}: {item: GetCalendarItemResource}): Rea
                             ? formatDate(item.startDate)
                             : `${formatDate(item.startDate)} – ${formatDate(item.endDate)}`}
                     </DetailRow>
+                    {eventLink && (
+                        <DetailRow label={labels.links.event}>
+                            <Link to={toRoutePath(toHref(eventLink))} className="text-link underline">
+                                {labels.links.showEvent}
+                            </Link>
+                        </DetailRow>
+                    )}
                     {tagsLink && <AssignedTagsRow tagsLink={tagsLink}/>}
                     {item.description && (
                         <DetailRow label={labels.fields.description} className="sm:col-span-2">{item.description}</DetailRow>

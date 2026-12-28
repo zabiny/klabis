@@ -19,6 +19,7 @@ import {usePageTitle} from '../../hooks/usePageTitle.ts';
 import {toHref} from '../../api/hateoas.ts';
 import {toRoutePath} from '../../api/apiPath.ts';
 import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
+import {useGroupSnapshotForm} from './useGroupSnapshotForm.ts';
 
 type MembershipFeeGroupDetail = GetFeeGroupResource;
 type MembershipFeeGroupMember = components['schemas']['MemberInGroupResponse'];
@@ -38,6 +39,7 @@ const StatusBadge = ({status}: {status: 'EDITABLE' | 'FROZEN'}): ReactElement =>
 const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: MembershipFeeGroupDetail}): ReactElement => {
     usePageTitle(resourceData.name);
     const [isEditing, setIsEditing] = useState(false);
+    const snapshotForm = useGroupSnapshotForm(resourceData);
     const assignMemberAction = halResource(resourceData).template('assignMember');
     const assignMemberDialog = useTemplateDialog({
         navigateOnSuccess: false,
@@ -90,7 +92,8 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
                     <HalFormDisplay
                         template={editTemplate}
                         templateName="editSnapshot"
-                        resourceData={resourceData}
+                        resourceData={snapshotForm.initialData}
+                        postprocessPayload={snapshotForm.postprocessPayload}
                         onClose={() => setIsEditing(false)}
                         successMessage={labels.ui.savedSuccessfully}
                         submitButtonLabel={labels.buttons.saveChanges}

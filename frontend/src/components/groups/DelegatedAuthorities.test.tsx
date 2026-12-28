@@ -6,34 +6,34 @@ describe('DelegatedAuthoritiesNotice', () => {
     it('lists the delegated permissions for the owners view and says future owners are included', () => {
         render(<DelegatedAuthoritiesNotice authorities={['MEMBERS:EDIT_PROFILE']} audience="owners"/>);
 
-        expect(screen.getByText('Vlastníci skupiny (i budoucí) mohou: Úprava údajů člena')).toBeInTheDocument();
+        expect(screen.getByText('Správci skupiny (i budoucí) mohou: Úprava údajů člena')).toBeInTheDocument();
     });
 
     it('states that owners gain nothing when no permission is delegated', () => {
         render(<DelegatedAuthoritiesNotice authorities={[]} audience="owners"/>);
 
-        expect(screen.getByText('Vlastníci skupiny nad členy nezískávají žádná oprávnění.')).toBeInTheDocument();
+        expect(screen.getByText('Správci skupiny nad členy nezískávají žádná oprávnění.')).toBeInTheDocument();
     });
 
     it('tells the invitee that current and future owners get the permission by accepting', () => {
         render(<DelegatedAuthoritiesNotice authorities={['MEMBERS:EDIT_PROFILE']} audience="invitee"/>);
 
         expect(screen.getByText(
-            'Přijetím pozvánky získají vlastníci skupiny (současní i budoucí) nad vámi oprávnění: Úprava údajů člena'
+            'Přijetím pozvánky získají správci skupiny (současní i budoucí) nad vámi oprávnění: Úprava údajů člena'
         )).toBeInTheDocument();
     });
 
     it('tells the invitee that owners gain nothing when no permission is delegated', () => {
         render(<DelegatedAuthoritiesNotice authorities={[]} audience="invitee"/>);
 
-        expect(screen.getByText('Přijetím pozvánky nezískají vlastníci skupiny nad vámi žádná oprávnění.')).toBeInTheDocument();
+        expect(screen.getByText('Přijetím pozvánky nezískají správci skupiny nad vámi žádná oprávnění.')).toBeInTheDocument();
     });
 
     it('names inviting as a right of members, not of owners over members', () => {
         render(<DelegatedAuthoritiesNotice authorities={['MEMBERS:EDIT_PROFILE', 'GROUPS:INVITATIONS']} audience="owners"/>);
 
         expect(screen.getByText(
-            'Vlastníci skupiny (i budoucí) mohou: Úprava údajů člena Členové skupiny smí zvát další.'
+            'Správci skupiny (i budoucí) mohou: Úprava údajů člena Členové skupiny smí zvát další.'
         )).toBeInTheDocument();
     });
 

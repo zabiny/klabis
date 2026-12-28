@@ -5,8 +5,8 @@ import {labels} from './labels';
 
 describe('describeError', () => {
     it.each([
-        ['/errors/voting-deadline-not-in-future', 'Termín pro výběr musí být v budoucnosti.'],
-        ['/errors/voting-deadline-in-past', 'Termín pro výběr nesmí být v minulosti.'],
+        ['/errors/voting-deadline-not-in-future', 'Uzávěrka výběru musí být v budoucnosti.'],
+        ['/errors/voting-deadline-in-past', 'Uzávěrka výběru nesmí být v minulosti.'],
     ])('uses the Czech template of the known type %s', (type, text) => {
         const error = new ApiError(400, {type, params: {deadline: '2026-10-18'}});
 

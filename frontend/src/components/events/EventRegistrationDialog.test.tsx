@@ -554,7 +554,7 @@ describe('EventRegistrationDialog', () => {
 
             await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
             expect(screen.queryByLabelText(/SI čip/)).not.toBeInTheDocument();
-            await user.click(await screen.findByRole('button', {name: labels.buttons.submit}));
+            await user.click(await screen.findByRole('button', {name: labels.confirmLabels.unregisterFromEvent}));
 
             await waitFor(() => expect(onChanged).toHaveBeenCalled());
             expect(hasDelete()).toBe(true);
@@ -582,7 +582,7 @@ describe('EventRegistrationDialog', () => {
             renderDialog({registration: {href: otherMemberUrl}, onChanged});
 
             await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
-            await user.click(await screen.findByRole('button', {name: labels.buttons.submit}));
+            await user.click(await screen.findByRole('button', {name: labels.confirmLabels.unregisterFromEvent}));
 
             await waitFor(() => expect(onChanged).toHaveBeenCalled());
             const deleteCalls = vi.mocked(authorizedFetch).mock.calls.filter(([, options]) =>
@@ -614,13 +614,13 @@ describe('EventRegistrationDialog', () => {
 
                 await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
                 const reason = await screen.findByLabelText(/Důvod/);
-                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+                await user.click(screen.getByRole('button', {name: labels.confirmLabels.unregisterFromEvent}));
 
                 expect(hasDelete()).toBe(false);
                 expect(onChanged).not.toHaveBeenCalled();
 
                 await user.type(reason, 'Nemoc');
-                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+                await user.click(screen.getByRole('button', {name: labels.confirmLabels.unregisterFromEvent}));
 
                 await waitFor(() => expect(onChanged).toHaveBeenCalled());
                 expect(deleteBody()).toEqual({reason: 'Nemoc'});
@@ -633,10 +633,10 @@ describe('EventRegistrationDialog', () => {
                 renderDialog({registration: {href: EDIT_URL}, onChanged});
 
                 await user.click(await screen.findByRole('button', {name: labels.buttons.unregister}));
-                await screen.findByRole('button', {name: labels.buttons.submit});
+                await screen.findByRole('button', {name: labels.confirmLabels.unregisterFromEvent});
                 expect(screen.queryByLabelText(/Důvod/)).not.toBeInTheDocument();
 
-                await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+                await user.click(screen.getByRole('button', {name: labels.confirmLabels.unregisterFromEvent}));
 
                 await waitFor(() => expect(onChanged).toHaveBeenCalled());
                 expect(deleteBody()?.reason).toBeUndefined();
@@ -709,13 +709,13 @@ describe('EventRegistrationDialog', () => {
             const reason = await screen.findByLabelText(/Důvod omluvy/);
             expect(reason).toBeRequired();
 
-            await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+            await user.click(screen.getByRole('button', {name: labels.confirmLabels.excuseRegistration}));
             expect(await screen.findByText(labels.validation.requiredField)).toBeInTheDocument();
             expect(writeCalls()).toHaveLength(0);
             expect(onChanged).not.toHaveBeenCalled();
 
             await user.type(reason, 'Nemoc');
-            await user.click(screen.getByRole('button', {name: labels.buttons.submit}));
+            await user.click(screen.getByRole('button', {name: labels.confirmLabels.excuseRegistration}));
 
             await waitFor(() => expect(onChanged).toHaveBeenCalled());
             expect(writeCalls()).toHaveLength(1);
@@ -732,7 +732,7 @@ describe('EventRegistrationDialog', () => {
             renderDialog({registration: {href: EDIT_URL}, onChanged});
 
             await user.click(await screen.findByRole('button', {name: labels.templates.withdrawExcuse}));
-            await user.click(await screen.findByRole('button', {name: labels.buttons.submit}));
+            await user.click(await screen.findByRole('button', {name: labels.confirmLabels.withdrawExcuse}));
 
             await waitFor(() => expect(onChanged).toHaveBeenCalled());
             expect(writeCalls()).toHaveLength(1);

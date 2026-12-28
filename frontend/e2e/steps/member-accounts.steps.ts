@@ -81,17 +81,17 @@ When('{persona} opens the account of the minor member {string} from the minor\'s
 When('{persona} records a charge of {int} CZK on the account of {string}', async ({page, actAs}, persona: Persona, amount: number, fullName: string) => {
     const {firstName, lastName} = splitName(fullName);
     await actAs(persona);
-    await recordTransaction(page, lastName, 'Stržení částky', amount, firstName);
+    await recordTransaction(page, lastName, 'Platba', amount, firstName);
 });
 
 When('{persona} records a deposit of {int} CZK for member {name}', async ({page, actAs}, persona: Persona, amount: number, lastName: string) => {
     await actAs(persona);
-    await recordTransaction(page, lastName, 'Připsání vkladu', amount);
+    await recordTransaction(page, lastName, 'Vklad', amount);
 });
 
 When('{persona} records a charge of {int} CZK for member {name}', async ({page, actAs}, persona: Persona, amount: number, lastName: string) => {
     await actAs(persona);
-    await recordTransaction(page, lastName, 'Stržení částky', amount);
+    await recordTransaction(page, lastName, 'Platba', amount);
 });
 
 When('{persona} reverses the deposit of {int} CZK on the account of member {name}', async ({page, actAs}, persona: Persona, amount: number, lastName: string) => {
@@ -151,7 +151,7 @@ Then('the history of member {name} lists the deposit of {int} CZK', async ({page
 });
 
 Then('the history of member {name} lists the charge of {int} CZK', async ({page}, lastName: string, amount: number) => {
-    await expectHistoryRow(page, lastName, 'Výdaj', amount);
+    await expectHistoryRow(page, lastName, 'Platba', amount);
 });
 
 Then('the history of member {name} marks the reversal of the deposit of {int} CZK', async ({page}, lastName: string, amount: number) => {

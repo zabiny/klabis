@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {screen, waitFor} from '@testing-library/react';
+import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {GroupDetailPage} from './GroupDetailPage';
@@ -186,12 +186,12 @@ describe('GroupDetailPage', () => {
     describe('delegated permissions', () => {
         it('shows the permissions owners hold over members', () => {
             renderPage(buildGroupDetail({delegatedAuthorities: ['MEMBERS:EDIT_PROFILE']}));
-            expect(screen.getByText('Vlastníci skupiny (i budoucí) mohou: Úprava údajů člena')).toBeInTheDocument();
+            expect(screen.getByText('Správci skupiny (i budoucí) mohou: Úprava údajů člena')).toBeInTheDocument();
         });
 
         it('states that owners gain nothing when no permission is delegated', () => {
             renderPage(buildGroupDetail({delegatedAuthorities: []}));
-            expect(screen.getByText('Vlastníci skupiny nad členy nezískávají žádná oprávnění.')).toBeInTheDocument();
+            expect(screen.getByText('Správci skupiny nad členy nezískávají žádná oprávnění.')).toBeInTheDocument();
         });
 
         it('shows the delegated permissions read-only inside the edit form', async () => {
@@ -293,7 +293,7 @@ describe('GroupDetailPage', () => {
         await user.click(screen.getByRole('button', {name: /odebrat/i}));
 
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Odebrat člena');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Odebrat'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/groups/group-1/members/member-1');
@@ -308,7 +308,7 @@ describe('GroupDetailPage', () => {
         renderPage(buildGroupDetail({members: [member]}));
         await user.click(screen.getByRole('button', {name: /odebrat/i}));
         await user.type(await screen.findByRole('textbox', {name: 'Důvod odebrání (volitelné)'}), 'Neplatí příspěvky');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Odebrat'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(JSON.parse((writeCalls()[0][1] as RequestInit).body as string)).toEqual({reason: 'Neplatí příspěvky'});
@@ -322,7 +322,7 @@ describe('GroupDetailPage', () => {
         renderPage(buildGroupDetail({members: [member]}));
         await user.click(screen.getByRole('button', {name: /odebrat/i}));
         await screen.findByRole('textbox', {name: 'Důvod odebrání (volitelné)'});
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Odebrat'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         const body = (writeCalls()[0][1] as RequestInit).body;

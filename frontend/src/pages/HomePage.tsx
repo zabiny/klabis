@@ -99,14 +99,16 @@ const UserDashboard = ({profileHref, menuItems}: {
                 <UpcomingDeadlinesWidget upcomingDeadlinesHref={upcomingDeadlinesHref}/>
             </div>
 
-            <div className="order-first hidden content-start gap-3 sm:grid sm:grid-cols-2 lg:order-none lg:grid-cols-1">
+            <div className={`order-first content-start gap-3 sm:grid sm:grid-cols-2 lg:order-none lg:grid-cols-1 ${profileHref ? 'grid' : 'hidden'}`}>
                 {profileHref && (
                     <QuickLink to={profileHref} icon={User} title={labels.dashboard.myProfile}
                                subtitle={labels.dashboard.viewAndEditProfile}/>
                 )}
                 {containsRel(menuItems, 'events') && (
-                    <QuickLink to="/events" icon={Calendar} title={labels.dashboard.eventsPanelTitle}
-                               subtitle={labels.dashboard.eventsPanelSubtitle}/>
+                    <div className="hidden sm:block">
+                        <QuickLink to="/events" icon={Calendar} title={labels.dashboard.eventsPanelTitle}
+                                   subtitle={labels.dashboard.eventsPanelSubtitle}/>
+                    </div>
                 )}
             </div>
 

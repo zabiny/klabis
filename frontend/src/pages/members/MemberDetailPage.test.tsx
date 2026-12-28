@@ -296,6 +296,21 @@ describe('MemberDetailPage', () => {
         });
     });
 
+    it('places the legal guardians between contact and address', () => {
+        renderPage(createMockPageData(mockMemberDetailData({
+            _templates: {updateMember: adminEditTemplate},
+            _links: {
+                self: {href: '/api/members/123e4567-e89b-12d3-a456-426614174000'},
+                legalGuardians: {href: '/api/legal-guardian-groups/g-1/guardians'},
+            },
+        })));
+
+        const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+        const position = (title: string) => headings.findIndex((text) => text === title);
+        expect(position(labels.sections.legalGuardians)).toBeGreaterThan(position(labels.sections.contact));
+        expect(position(labels.sections.legalGuardians)).toBeLessThan(position(labels.sections.address));
+    });
+
     it('shows the legal guardians section for a member with the legalGuardians link', () => {
         const data = mockMemberDetailData({
             _links: {
@@ -587,6 +602,18 @@ describe('MemberDetailPage', () => {
     });
 
     describe('edit mode', () => {
+        it.each([
+            ['a full admin template', adminEditTemplate, 1],
+            ['a self-edit template', selfEditTemplate, 0],
+        ])('shows the admin badge for %s', async (_, template, count) => {
+            const user = userEvent.setup();
+            renderPage(createMockPageData(mockMemberDetailData({_templates: {updateMember: template}})));
+
+            await user.click(screen.getByRole('button', {name: /upravit profil/i}));
+
+            expect(screen.queryAllByText('Admin — editace všech polí')).toHaveLength(count);
+        });
+
         it('switches fields to editable inputs with the action bar and leaves edit mode on "Zrušit"', async () => {
             const user = userEvent.setup();
             const data = mockMemberDetailData({

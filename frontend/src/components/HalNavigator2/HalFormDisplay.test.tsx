@@ -283,7 +283,7 @@ describe('HalFormDisplay Component', () => {
                 expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
             });
 
-            const submitButton = await screen.findByRole('button', {name: /odeslat/i});
+            const submitButton = await screen.findByRole('button', {name: /synchronizovat/i});
             await user.click(submitButton);
 
             await waitFor(() => {
@@ -329,7 +329,7 @@ describe('HalFormDisplay Component', () => {
                 expect(screen.getByTestId('hal-forms-display')).toBeInTheDocument();
             });
 
-            const submitButton = await screen.findByRole('button', {name: /odeslat/i});
+            const submitButton = await screen.findByRole('button', {name: /synchronizovat/i});
             await user.click(submitButton);
 
             await waitFor(() => {

@@ -102,7 +102,8 @@ class FeeSelectionCampaignManagementService implements FeeSelectionCampaignManag
     @Transactional
     @Override
     public void editGroupSnapshot(MembershipFeeGroupId id, EditGroupSnapshotCommand command) {
-        List<MembershipPaymentRule> rules = command.rules().stream().map(PaymentRuleInput::toRule).toList();
+        List<MembershipPaymentRule> rules = command.rules() == null ? null
+                : command.rules().stream().map(PaymentRuleInput::toRule).toList();
         MembershipFeeGroup group = groupRepository.findById(id)
                 .orElseThrow(() -> new MembershipFeeGroupNotFoundException(id));
         group.editSnapshot(command.yearlyFee(), rules);

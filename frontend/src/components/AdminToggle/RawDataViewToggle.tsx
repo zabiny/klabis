@@ -1,4 +1,5 @@
 import {useAdminMode} from '../../contexts/adminModeContext'
+import {useIsAdmin} from '../../hooks/useIsAdmin'
 import {labels} from '../../localization'
 
 interface AdminToggleProps {
@@ -13,12 +14,11 @@ interface AdminToggleProps {
  */
 export const RawDataViewToggle = ({className = ''}: AdminToggleProps) => {
     const {isAdminMode, toggleAdminMode} = useAdminMode()
-    // const {isAdmin} = useIsAdmin()
-    //
-    // // Don't render for non-admin users
-    // if (!isAdmin) {
-    //     return null
-    // }
+    const {isAdmin} = useIsAdmin()
+
+    if (!isAdmin) {
+        return null
+    }
 
     // Get the icon to display based on current mode
     const getIcon = () => {

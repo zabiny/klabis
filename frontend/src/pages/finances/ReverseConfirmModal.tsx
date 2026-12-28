@@ -7,6 +7,7 @@ import {useToast} from '../../contexts/toastContext';
 import type {TransactionReverseRequest} from '../../components/finance/TransactionsTable.tsx';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {formatMoney} from '../../utils/money.ts';
+import {transactionTypeLabel} from '../../components/finance/transactionTypeLabel.ts';
 
 interface ReverseConfirmModalProps {
     transaction: TransactionReverseRequest;
@@ -54,8 +55,6 @@ export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalP
         });
     };
 
-    const txTypeLabel = transaction.type === 'DEPOSIT' ? labels.finance.typeDeposit : labels.finance.typeOther;
-
     return (
         <Modal
             isOpen
@@ -78,7 +77,7 @@ export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalP
 
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                     <dt className="text-text-muted">{labels.finance.type}:</dt>
-                    <dd className="m-0 font-medium">{txTypeLabel}</dd>
+                    <dd className="m-0 font-medium">{transactionTypeLabel(transaction.type)}</dd>
                     <dt className="text-text-muted">{labels.finance.amount}:</dt>
                     <dd className="num m-0 font-medium">{formatMoney(transaction.amount, {absolute: true})}</dd>
                     <dt className="text-text-muted">{labels.finance.date}:</dt>

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import {screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {vi} from 'vitest';
+import {labels} from '../../localization';
 import type {HalResponse} from '../../api';
 import {TrainingGroupDetailPage} from './TrainingGroupDetailPage';
 import {buildTrainee, buildTrainingGroupDetail, renderDetailPage} from '../../__mocks__/halGroupPageTest';
@@ -60,11 +61,11 @@ describe('TrainingGroupDetailPage — outside age range', () => {
         expect(await screen.findByRole('tooltip')).toHaveTextContent('12 let, skupina 8–10');
     });
 
-    it('renders the reduced shape without trainees', () => {
+    it('has no member section when the server withholds the trainees', () => {
         const reduced = buildTrainingGroupDetail();
         delete reduced.members;
         renderPage(reduced);
 
-        expect(screen.getByText('Skupina nemá žádné členy.')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: labels.sections.trainingGroupMembers})).not.toBeInTheDocument();
     });
 });

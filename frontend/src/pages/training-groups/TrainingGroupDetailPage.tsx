@@ -119,7 +119,7 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
                 {showTrainers && (
-                    <div className="min-w-0 lg:col-start-3 lg:row-start-1">
+                    <div className={`min-w-0 ${resourceData.members ? 'lg:col-start-3 lg:row-start-1' : 'lg:col-span-3'}`}>
                         <GroupLeadersCard
                             title={labels.sections.trainingGroupTrainers}
                             addLabel={labels.templates.addTrainer}
@@ -142,46 +142,48 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                     </div>
                 )}
 
-                <GroupMembersSection
-                    className={showTrainers ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-3'}
-                    title={labels.sections.trainingGroupMembers}
-                    searchPlaceholder={labels.trainingGroupMembership.searchTraineesPlaceholder}
-                    searchAriaLabel={labels.trainingGroupMembership.searchTrainees}
-                    actions={addMemberAction && (
-                        <Button
-                            variant="primary"
-                            onClick={() => openAddMember(addMemberAction)}
-                            startIcon={<UserPlus className="w-4 h-4"/>}
-                        >
-                            {labels.templates.addTrainingGroupMember}
-                        </Button>
-                    )}
-                    members={members}
-                    toRow={(member) => {
-                        const removeMemberAction = halResource(member).template('removeTrainingGroupMember');
-                        const canRemove = removeMemberAction !== undefined && member._links?.self !== undefined;
-                        const moveMemberAction = halResource(member).template('moveTrainingGroupMember');
-                        const range = resourceData.ageRange;
-                        const showOutsideAge = member.outsideAgeRange === true;
-                        return {
-                            memberId: member.memberId ?? '',
-                            member,
-                            badge: showOutsideAge ? (
-                                <Tooltip content={member.ageThisYear != null && range
-                                    ? labels.trainingGroupMembership.outsideAgeRangeTooltip(member.ageThisYear, range.minAge ?? 0, range.maxAge ?? 0)
-                                    : labels.trainingGroupMembership.outsideAgeRange}>
-                                    <Badge variant="warning" size="sm">{labels.trainingGroupMembership.outsideAgeRange}</Badge>
-                                </Tooltip>
-                            ) : undefined,
-                            joinedAt: member.joinedAt ?? '',
-                            memberLink: member._links?.member,
-                            removeAriaLabel: labels.templates.removeTrainingGroupMember,
-                            moveAriaLabel: labels.templates.moveTrainingGroupMember,
-                            onMove: moveMemberAction ? () => openMoveMember(moveMemberAction) : undefined,
-                            onRemove: canRemove && removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
-                        };
-                    }}
-                />
+                {resourceData.members && (
+                    <GroupMembersSection
+                        className={showTrainers ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-3'}
+                        title={labels.sections.trainingGroupMembers}
+                        searchPlaceholder={labels.trainingGroupMembership.searchTraineesPlaceholder}
+                        searchAriaLabel={labels.trainingGroupMembership.searchTrainees}
+                        actions={addMemberAction && (
+                            <Button
+                                variant="primary"
+                                onClick={() => openAddMember(addMemberAction)}
+                                startIcon={<UserPlus className="w-4 h-4"/>}
+                            >
+                                {labels.templates.addTrainingGroupMember}
+                            </Button>
+                        )}
+                        members={members}
+                        toRow={(member) => {
+                            const removeMemberAction = halResource(member).template('removeTrainingGroupMember');
+                            const canRemove = removeMemberAction !== undefined && member._links?.self !== undefined;
+                            const moveMemberAction = halResource(member).template('moveTrainingGroupMember');
+                            const range = resourceData.ageRange;
+                            const showOutsideAge = member.outsideAgeRange === true;
+                            return {
+                                memberId: member.memberId ?? '',
+                                member,
+                                badge: showOutsideAge ? (
+                                    <Tooltip content={member.ageThisYear != null && range
+                                        ? labels.trainingGroupMembership.outsideAgeRangeTooltip(member.ageThisYear, range.minAge ?? 0, range.maxAge ?? 0)
+                                        : labels.trainingGroupMembership.outsideAgeRange}>
+                                        <Badge variant="warning" size="sm">{labels.trainingGroupMembership.outsideAgeRange}</Badge>
+                                    </Tooltip>
+                                ) : undefined,
+                                joinedAt: member.joinedAt ?? '',
+                                memberLink: member._links?.member,
+                                removeAriaLabel: labels.templates.removeTrainingGroupMember,
+                                moveAriaLabel: labels.templates.moveTrainingGroupMember,
+                                onMove: moveMemberAction ? () => openMoveMember(moveMemberAction) : undefined,
+                                onRemove: canRemove && removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
+                            };
+                        }}
+                    />
+                )}
             </div>
 
             {actionDialog.dialog}

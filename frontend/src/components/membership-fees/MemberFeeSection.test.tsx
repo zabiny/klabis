@@ -101,7 +101,7 @@ describe('MemberFeeSection', () => {
 
             renderSection();
 
-            expect(screen.getByText(/Lhůta pro výběr uplynula/i)).toBeInTheDocument();
+            expect(screen.getByText(/Uzávěrka výběru již uplynula/i)).toBeInTheDocument();
         });
 
         it('does not show choose link when voting closed and no choice', () => {

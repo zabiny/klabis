@@ -143,7 +143,7 @@ describe('ErrorDisplay Component', () => {
 
             render(<ErrorDisplay error={error} fieldPrompts={{votingDeadline: 'Termín'}}/>)
 
-            expect(screen.getByText('Termín: Termín pro výběr musí být v budoucnosti.')).toBeInTheDocument()
+            expect(screen.getByText('Termín: Uzávěrka výběru musí být v budoucnosti.')).toBeInTheDocument()
         })
 
         it('shows a typed error bound to a field that is not in the form', () => {
@@ -151,7 +151,7 @@ describe('ErrorDisplay Component', () => {
 
             render(<ErrorDisplay error={error} fieldPrompts={{name: 'Název'}}/>)
 
-            expect(screen.getByText('Termín pro výběr musí být v budoucnosti.')).toBeInTheDocument()
+            expect(screen.getByText('Uzávěrka výběru musí být v budoucnosti.')).toBeInTheDocument()
         })
 
         it('keeps the custom message ahead of field errors', () => {

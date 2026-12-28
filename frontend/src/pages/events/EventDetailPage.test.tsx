@@ -1088,7 +1088,7 @@ describe('EventDetailPage', () => {
 
                     const reason = await screen.findByLabelText(/Důvod omluvy/);
                     expect(reason).toBeRequired();
-                    fireEvent.click(screen.getByRole('button', {name: labels.buttons.submit}));
+                    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Omluvit'}));
 
                     await waitFor(() => expect(screen.getByText(labels.validation.requiredField)).toBeInTheDocument());
                     expect(vi.mocked(authorizedFetch)).not.toHaveBeenCalledWith(
@@ -1794,12 +1794,12 @@ describe('EventDetailPage', () => {
             expect(screen.queryByText('Kategorie')).not.toBeInTheDocument();
         });
 
-        it('does not display category fee in read mode even when category has a fee', () => {
+        it('displays the category fee next to the category', () => {
             renderPage(createMockPageData(mockEventDetailData({
                 categories: [{id: 'cat-1', name: 'H21', fee: '200 CZK'}],
             })));
             expect(screen.getByText('H21')).toBeInTheDocument();
-            expect(screen.queryByText('200 Kč')).not.toBeInTheDocument();
+            expect(screen.getByText('200 Kč')).toBeInTheDocument();
         });
     });
 

@@ -1,5 +1,5 @@
-import {type ReactElement, useCallback, useMemo} from "react";
-import type {ListTransactionsItemResource} from "../../api";
+import {type ReactElement, useCallback, useMemo, useState} from "react";
+import type {HalResourceLinks, ListTransactionsItemResource} from "../../api";
 import {KlabisTable, TableCell} from "../KlabisTable";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
 import {useHalTableQuery} from "../../hooks/useHalTableQuery.ts";
@@ -10,7 +10,9 @@ import type {TableCellRenderProps} from "../KlabisTable/types.ts";
 import {RowActionButton} from "../UI";
 import {formatDate} from "../../utils/dateUtils.ts";
 import {formatMoney, parseMoney} from "../../utils/money.ts";
-import {parseHalHref, serializeHalHref} from "../../api/hateoas.ts";
+import {parseHalHref, serializeHalHref, toHref} from "../../api/hateoas.ts";
+import {type LinkedTransaction, LinkedTransactionDialog} from "./LinkedTransactionDialog.tsx";
+import {transactionTypeLabel} from "./transactionTypeLabel.ts";
 import {halResource} from "../../api/halResource.ts";
 import {MemberDisplay} from "../members/MemberDisplay.tsx";
 
@@ -21,14 +23,14 @@ const TypeCell = ({type}: {type: string}): ReactElement => {
         return (
             <span className="flex items-center gap-1 text-success font-medium">
                 <ArrowUpCircle className="w-4 h-4" />
-                {labels.finance.typeDeposit}
+                {transactionTypeLabel(type)}
             </span>
         );
     }
     return (
         <span className="flex items-center gap-1 text-danger font-medium">
             <ArrowDownCircle className="w-4 h-4" />
-            {labels.finance.typeOther}
+            {transactionTypeLabel(type)}
         </span>
     );
 };
@@ -41,6 +43,11 @@ export type TransactionReverseRequest = {
     note: string | null;
     type: string;
 };
+
+const reversalState = (tx: TransactionItem) => ({
+    isReversal: !!(tx.reversesTransactionId || tx._links?.reverses),
+    isReversed: !!tx._links?.reversedBy,
+});
 
 const toReverseRequest = (tx: TransactionItem, reverseTarget: string): TransactionReverseRequest => ({
     reverseTarget,
@@ -78,18 +85,7 @@ const TransactionsTableContent = ({
     const {items: tableData, pageMetadata, error, currentPage, setPage, rowsPerPage, setRowsPerPage} =
         useHalTableQuery<TransactionItem>(link, sort);
 
-    // Build a set of transaction IDs that have been reversed (i.e. another tx on this page targets them).
-    // The list endpoint does not include per-item _links.reversedBy, so we derive it from
-    // reversesTransactionId fields across all visible transactions.
-    const reversedIds = useMemo((): Set<string> => {
-        const ids = new Set<string>();
-        tableData.forEach(tx => {
-            if (tx.reversesTransactionId) {
-                ids.add(tx.reversesTransactionId);
-            }
-        });
-        return ids;
-    }, [tableData]);
+    const [linkedTransaction, setLinkedTransaction] = useState<LinkedTransaction | null>(null);
 
     const renderTypeCell = useCallback(({item: tx}: TableCellRenderProps<TransactionItem>): ReactElement => {
         return <TypeCell type={tx.type as string} />;
@@ -97,41 +93,53 @@ const TransactionsTableContent = ({
 
     const renderAmountCell = useCallback(({item: tx}: TableCellRenderProps<TransactionItem>): ReactElement => {
         const isNegative = !!parseMoney(tx.amount)?.amount.startsWith('-');
-        const isReversal = !!tx.reversesTransactionId;
-        const isReversed = !!tx.id && reversedIds.has(tx.id);
+        const {isReversal, isReversed} = reversalState(tx);
 
         return (
             <span className={`num whitespace-nowrap font-semibold ${isNegative ? 'text-danger' : 'text-success'} ${(isReversal || isReversed) ? 'line-through opacity-60' : ''}`}>
                 {formatMoney(tx.amount)}
             </span>
         );
-    }, [reversedIds]);
+    }, []);
 
     const renderDateCell = useCallback(({item}: TableCellRenderProps<TransactionItem>): string => {
         return formatDate(item.occurredAt as string);
     }, []);
 
     const renderNoteCell = useCallback(({item: tx}: TableCellRenderProps<TransactionItem>): ReactElement => {
-        const isReversal = !!tx.reversesTransactionId;
-        const isReversed = !!tx.id && reversedIds.has(tx.id);
+        const {isReversal, isReversed} = reversalState(tx);
+
+        const linkTo = (link: HalResourceLinks | undefined, label: string, title: string) => link && (
+            <button
+                type="button"
+                className="block text-sm font-medium text-link hover:underline"
+                onClick={() => setLinkedTransaction({href: toHref(link), title})}
+            >
+                {label}
+            </button>
+        );
 
         return (
-            <span className={`${(isReversal || isReversed) ? 'line-through opacity-60' : ''}`}>
-                {isReversal && (
-                    <span className="flex items-center gap-1 text-warning text-xs font-medium no-underline mr-1" style={{textDecoration: 'none'}}>
-                        <ArrowLeftRight className="w-3 h-3 flex-shrink-0" style={{textDecoration: 'none'}} />
-                        {labels.finance.reversal}
-                    </span>
-                )}
-                {isReversed && (
-                    <span className="text-xs text-text-muted font-medium mr-1">
-                        [{labels.finance.reversed}]
-                    </span>
-                )}
-                {(tx.note as string | null) ?? ''}
-            </span>
+            <div>
+                <span className={`${(isReversal || isReversed) ? 'line-through opacity-60' : ''}`}>
+                    {isReversal && (
+                        <span className="inline-flex items-center gap-1 text-warning text-xs font-medium mr-1">
+                            <ArrowLeftRight className="w-3 h-3 flex-shrink-0" />
+                            {labels.finance.reversal}
+                        </span>
+                    )}
+                    {isReversed && (
+                        <span className="text-xs text-text-muted font-medium mr-1">
+                            [{labels.finance.reversed}]
+                        </span>
+                    )}
+                    {(tx.note as string | null) ?? ''}
+                </span>
+                {linkTo(tx._links?.reversedBy, labels.finance.navigateToReversal, labels.finance.reversalDetailTitle)}
+                {linkTo(tx._links?.reverses, labels.finance.navigateToOriginal, labels.finance.originalDetailTitle)}
+            </div>
         );
-    }, [reversedIds]);
+    }, []);
 
     const renderActionsCell = useCallback(({item: tx}: TableCellRenderProps<TransactionItem>): ReactElement | null => {
         if (!onReverseRequest) return null;
@@ -174,44 +182,53 @@ const TransactionsTableContent = ({
     };
 
     return (
-        <KlabisTable<TransactionItem>
-            data={tableData}
-            page={pageMetadata}
-            error={error}
-            onSortChange={(column, direction) => {
-                setSort({by: column, direction});
-                setPage(0);
-            }}
-            onSortReset={reset}
-            onPageChange={setPage}
-            onRowsPerPageChange={setRowsPerPage}
-            currentPage={currentPage}
-            rowsPerPage={rowsPerPage}
-            currentSort={sort}
-            emptyMessage={labels.finance.noTransactions}
-            renderMobileItem={renderMobileItem}
-        >
-            <TableCell sortable column="occurredAt" dataRender={renderDateCell}>
-                {labels.finance.date}
-            </TableCell>
-            <TableCell sortable column="type" dataRender={renderTypeCell}>
-                {labels.finance.type}
-            </TableCell>
-            <TableCell sortable column="amount" dataRender={renderAmountCell}>
-                {labels.finance.amount}
-            </TableCell>
-            <TableCell column="note" dataRender={renderNoteCell}>
-                {labels.finance.description}
-            </TableCell>
-            <TableCell column="_recordedBy" dataRender={renderRecordedByCell}>
-                {labels.finance.recordedBy}
-            </TableCell>
-            {onReverseRequest && (
-                <TableCell column="_actions" dataRender={renderActionsCell}>
-                    {labels.tables.actions}
+        <>
+            <KlabisTable<TransactionItem>
+                data={tableData}
+                page={pageMetadata}
+                error={error}
+                onSortChange={(column, direction) => {
+                    setSort({by: column, direction});
+                    setPage(0);
+                }}
+                onSortReset={reset}
+                onPageChange={setPage}
+                onRowsPerPageChange={setRowsPerPage}
+                currentPage={currentPage}
+                rowsPerPage={rowsPerPage}
+                currentSort={sort}
+                emptyMessage={labels.finance.noTransactions}
+                renderMobileItem={renderMobileItem}
+            >
+                <TableCell sortable column="occurredAt" dataRender={renderDateCell}>
+                    {labels.finance.date}
                 </TableCell>
+                <TableCell sortable column="type" dataRender={renderTypeCell}>
+                    {labels.finance.type}
+                </TableCell>
+                <TableCell sortable column="amount" dataRender={renderAmountCell}>
+                    {labels.finance.amount}
+                </TableCell>
+                <TableCell column="note" dataRender={renderNoteCell}>
+                    {labels.finance.description}
+                </TableCell>
+                <TableCell column="_recordedBy" dataRender={renderRecordedByCell}>
+                    {labels.finance.recordedBy}
+                </TableCell>
+                {onReverseRequest && (
+                    <TableCell column="_actions" dataRender={renderActionsCell}>
+                        {labels.tables.actions}
+                    </TableCell>
+                )}
+            </KlabisTable>
+            {linkedTransaction && (
+                <LinkedTransactionDialog
+                    key={linkedTransaction.href}
+                    transaction={linkedTransaction}
+                    onClose={() => setLinkedTransaction(null)}
+                />
             )}
-        </KlabisTable>
+        </>
     );
 };
 

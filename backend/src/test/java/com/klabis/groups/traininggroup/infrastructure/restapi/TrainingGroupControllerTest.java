@@ -1,5 +1,8 @@
 package com.klabis.groups.traininggroup.infrastructure.restapi;
 
+import java.util.Map;
+import com.klabis.members.Members;
+import com.klabis.members.MemberDto;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
@@ -54,6 +57,9 @@ class TrainingGroupControllerTest {
 
     @Autowired
     private MemberNameLookup memberNames;
+
+    @Autowired
+    private Members members;
 
     @Autowired
     private TrainingGroupViewPort trainingGroupViewService;
@@ -222,6 +228,25 @@ class TrainingGroupControllerTest {
                     .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList.length()").value(1))
                     .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].name").value("Juniors"))
                     .andExpect(jsonPath("$._templates.createTrainingGroup").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("each group lists its trainers with names and a member link")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING, Authority.MEMBERS_READ})
+        void shouldListTrainersOfEachGroup() throws Exception {
+            MemberId trainer = new MemberId(UUID.fromString(TRAINER_ID));
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(
+                    buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID)));
+            when(members.findByIds(Set.of(trainer))).thenReturn(Map.of(trainer,
+                    new MemberDto(trainer.uuid(), "Eva", "Trenérová", "eva@example.com", "ZBM8001", null, null)));
+
+            mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].trainers[0].memberId").value(TRAINER_ID))
+                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].trainers[0].firstName").value("Eva"))
+                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].trainers[0].lastName").value("Trenérová"))
+                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].trainers[0]._links.member.href")
+                            .value("http://localhost/api/members/" + TRAINER_ID));
         }
 
         @Test

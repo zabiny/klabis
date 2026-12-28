@@ -297,6 +297,22 @@ class MembershipFeeGroupControllerTest {
             assertThat(captor.getValue().rules()).isEmpty();
         }
 
+        @Test
+        @DisplayName("should pass absent rules on as absent")
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldPassAbsentRulesAsAbsent() throws Exception {
+            mockMvc.perform(
+                            patch("/api/membership-fee-groups/{id}", GROUP_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"yearlyFee\": \"1500 CZK\"}"))
+                    .andExpect(status().isNoContent());
+
+            var captor = org.mockito.ArgumentCaptor.forClass(FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand.class);
+            verify(managementPort).editGroupSnapshot(eq(new MembershipFeeGroupId(GROUP_UUID)), captor.capture());
+            assertThat(captor.getValue().rules()).isNull();
+        }
+
         @ParameterizedTest(name = "yearlyFee {0}")
         @ValueSource(strings = {"2 EUR", "0", "-5", "abc"})
         @DisplayName("should refuse a yearly fee the field does not admit")

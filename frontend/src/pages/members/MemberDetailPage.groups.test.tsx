@@ -246,7 +246,7 @@ describe('MemberDetailPage — group navigation buttons', () => {
 
 describe('MemberDetailPage - suspension warning dialog', () => {
     const SUSPEND_URL = '/api/members/m1/suspend';
-    const submitButton = /uložit|odeslat|potvrdit/i;
+    const submitButton = /uložit|odeslat|potvrdit|ukončit členství/i;
 
     const dialogTitled = (title: string) =>
         screen.getAllByRole('dialog').find(d => within(d).queryAllByRole('heading', {name: title}).length > 0)!;
