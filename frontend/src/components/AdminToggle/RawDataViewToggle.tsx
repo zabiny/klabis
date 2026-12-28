@@ -81,13 +81,13 @@ export const RawDataViewToggle = ({className = ''}: AdminToggleProps) => {
 
     // Dynamic styling: blue/green when active, normal when inactive
     const activeClass = isAdminMode
-        ? 'text-accent hover:text-accent-hover'
-        : 'text-text-secondary hover:text-text-primary'
+        ? 'text-primary hover:text-primary-hover'
+        : 'text-text-muted hover:text-text'
 
     return (
         <button
             onClick={toggleAdminMode}
-            className={`px-3 py-2 text-sm ${activeClass} hover:bg-surface-base rounded-md transition-colors duration-base focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-0 ${className}`}
+            className={`px-2 sm:px-3 py-2 text-sm ${activeClass} hover:bg-surface-hover rounded-md transition-colors duration-base focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-0 ${className}`}
             aria-label={getAriaLabel()}
             title={getTitle()}
         >

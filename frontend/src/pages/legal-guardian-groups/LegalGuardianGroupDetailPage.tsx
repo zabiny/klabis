@@ -1,7 +1,7 @@
 import {type ReactElement, useEffect, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
-import {Skeleton} from '../../components/UI';
+import {PageHeader, Skeleton} from '../../components/UI';
 import {LegalGuardiansSection} from '../../components/legal-guardians/LegalGuardiansSection.tsx';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
 import type {GetLegalGuardianGroupResource, HalResourceLinks} from '../../api';
@@ -21,9 +21,10 @@ const LegalGuardianGroupDetailContent = ({resourceData, onEditStarted}: {
 
     return (
         <div className="flex flex-col gap-8">
-            <BackLink parent={{path: '/legal-guardian-groups', title: labels.nav.legalGuardianGroups}}/>
-
-            <h1 className="text-3xl font-bold text-text-primary">{resourceData.name}</h1>
+            <PageHeader
+                breadcrumbs={<BackLink parent={{path: '/legal-guardian-groups', title: labels.nav.legalGuardianGroups}}/>}
+                title={resourceData.name}
+            />
 
             <hr className="border-border"/>
 

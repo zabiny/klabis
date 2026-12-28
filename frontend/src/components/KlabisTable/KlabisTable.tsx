@@ -10,6 +10,7 @@ import {useMediaQuery} from '../../hooks/useMediaQuery'
 import {cellValue, rowKey} from './rowAccess'
 import {TableHeaderCell} from './TableHeaderCell'
 import {TableRow} from './TableRow'
+import {TableEmpty} from './TableEmpty'
 
 // Extract column definitions from children (TableCell components)
 const extractColumns = <T extends object>(children: ReactNode): ColumnDef<T>[] => {
@@ -147,7 +148,7 @@ export const KlabisTable = <T extends object>({
     }
 
     return (
-        <div className="shadow-md rounded-md overflow-hidden border border-border bg-surface-raised">
+        <div className="shadow-sm rounded-lg overflow-hidden border border-border bg-surface">
             {isMobile ? (
                 <CardView
                     data={rows}
@@ -160,7 +161,7 @@ export const KlabisTable = <T extends object>({
                     <div className="overflow-x-auto" ref={scrollRef}>
                         <table className="w-full" aria-label={labels.tables.caption}>
                             <thead>
-                            <tr className="bg-surface-base border-b border-border">
+                            <tr className="bg-surface-sunken">
                                 {effectiveColumns.map((col) => (
                                     <TableHeaderCell
                                         key={col.name}
@@ -176,11 +177,8 @@ export const KlabisTable = <T extends object>({
                             <tbody>
                             {rows.length === 0 ? (
                                 <tr>
-                                    <td
-                                        colSpan={effectiveColumns.length}
-                                        className="px-4 py-8 text-center text-sm text-text-secondary"
-                                    >
-                                        {emptyMessage}
+                                    <td colSpan={effectiveColumns.length}>
+                                        <TableEmpty message={emptyMessage}/>
                                     </td>
                                 </tr>
                             ) : (

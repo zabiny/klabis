@@ -100,16 +100,11 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                         )}
                     </>
                 )}
-            >
-                <div>
-                    <h1 className="text-3xl font-bold text-text-primary">{resourceData.name}</h1>
-                    {resourceData.ageRange && (
-                        <p className="text-sm text-text-secondary mt-1">
-                            {labels.fields.ageRange}: {resourceData.ageRange.minAge}–{resourceData.ageRange.maxAge}
-                        </p>
-                    )}
-                </div>
-            </GroupDetailHeader>
+                title={resourceData.name}
+                meta={resourceData.ageRange && (
+                    <span className="text-sm text-text-muted">{labels.fields.ageRange}: {resourceData.ageRange.minAge}–{resourceData.ageRange.maxAge}</span>
+                )}
+            />
 
             {isEditing && editTemplate && (
                 <GroupEditCard

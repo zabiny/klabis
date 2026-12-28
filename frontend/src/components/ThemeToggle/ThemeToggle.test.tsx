@@ -166,4 +166,21 @@ describe('ThemeToggle', () => {
             expect(svg).toHaveAttribute('stroke', 'currentColor')
         })
     })
+
+    describe('Segmented variant', () => {
+        it('marks the current theme and switches to the chosen one, saving the choice', () => {
+            mockLocalStorage.theme = 'light'
+            renderThemeToggle(<ThemeToggle variant="segmented"/>)
+            const light = screen.getByRole('button', {name: 'Světlý'})
+            const dark = screen.getByRole('button', {name: 'Tmavý'})
+            expect(light).toHaveAttribute('aria-pressed', 'true')
+
+            fireEvent.click(dark)
+
+            expect(dark).toHaveAttribute('aria-pressed', 'true')
+            expect(light).toHaveAttribute('aria-pressed', 'false')
+            expect(document.documentElement).toHaveClass('dark')
+            expect(mockLocalStorage.theme).toBe('dark')
+        })
+    })
 })

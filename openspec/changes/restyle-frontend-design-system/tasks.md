@@ -23,13 +23,13 @@ Every group ends green: `npm run lint`, unit tests and `npm run build`. One comm
 
 ## 3. Layout and navigation
 
-- [ ] 3.1 Sidebar and SidebarLink per the App Frame wireframe: club logo and name from `src/theme/brand.ts`, sections, active state; entries and their gating unchanged
-- [ ] 3.2 AppBar / top bar and Layout per the App Frame wireframe: content width, page padding; notification bell, theme switch, user name and logout keep their places
-- [ ] 3.3 BottomNavigation: BottomNav card look with exactly „Domů, Kalendář, Akce, Finance, Členové“; groups leave the bar (`align-spec-contradictions` item 1)
-- [ ] 3.4 Page header (title, breadcrumbs or BackLink, meta, actions) used by `HalFormsPageLayout` and detail pages
-- [ ] 3.5 ThemeToggle as a Světlý / Tmavý segmented control, behaviour unchanged
-- [ ] 3.6 `KlabisTable`: header, rows, sort, pagination, empty and loading states; mobile `CardView` as list items (DataTable and ListItem cards)
-- [ ] 3.7 PWA theme colour, `index.html` theme-color, favicon and PWA icons in club colours
+- [x] 3.1 Sidebar and SidebarLink per the App Frame wireframe: club logo and name from `src/theme/brand.ts`, sections, active state; entries and their gating unchanged
+- [x] 3.2 AppBar / top bar and Layout per the App Frame wireframe: content width, page padding; notification bell, theme switch, user name and logout keep their places
+- [x] 3.3 BottomNavigation: BottomNav card look with exactly „Domů, Kalendář, Akce, Finance, Členové“; groups leave the bar (`align-spec-contradictions` item 1)
+- [x] 3.4 Page header (title, breadcrumbs or BackLink, meta, actions) used by `HalFormsPageLayout` and detail pages
+- [x] 3.5 ThemeToggle as a Světlý / Tmavý segmented control, behaviour unchanged
+- [x] 3.6 `KlabisTable`: header, rows, sort, pagination, empty and loading states; mobile `CardView` as list items (DataTable and ListItem cards)
+- [x] 3.7 PWA theme colour, `index.html` theme-color, favicon and PWA icons in club colours
 
 ## 4. Pages by area
 

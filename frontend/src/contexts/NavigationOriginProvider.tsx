@@ -18,8 +18,8 @@ export const NavigationOriginProvider = ({children}: {children: ReactNode}): Rea
         (locationKey: string, title: string) => setHistory((previous) => withTitle(previous, locationKey, title)),
         [],
     );
-    const origin = current.entries.get(current.currentKey)?.origin;
-    const value = useMemo(() => ({origin, announceTitle}), [origin, announceTitle]);
+    const {origin, title} = current.entries.get(current.currentKey) ?? {};
+    const value = useMemo(() => ({origin, title, announceTitle}), [origin, title, announceTitle]);
 
     return <NavigationOriginContext.Provider value={value}>{children}</NavigationOriginContext.Provider>;
 };

@@ -16,9 +16,9 @@ const defaultRenderCell = (props: Pick<TableCellRenderProps, 'value'>): ReactNod
 
 export const TableRow = <T extends object>({item, columns, onRowClick}: TableRowProps<T>) => (
     <tr
-        className={`border-b border-border transition-colors ${
+        className={`border-b border-border last:border-b-0 transition-colors ${
             onRowClick
-                ? 'hover:bg-surface-base cursor-pointer'
+                ? 'hover:bg-surface-hover cursor-pointer'
                 : ''
         }`}
         {...rowActivationProps(item, onRowClick)}
@@ -32,11 +32,11 @@ export const TableRow = <T extends object>({item, columns, onRowClick}: TableRow
                 cellContent = renderFn({item, column: col.name, value})
             } catch (renderError) {
                 console.error(`Error rendering cell for column "${col.name}":`, renderError)
-                cellContent = <span className="text-error text-xs">{labels.ui.error}</span>
+                cellContent = <span className="text-danger text-xs">{labels.ui.error}</span>
             }
 
             return (
-                <td key={col.name} className="px-4 py-3 text-sm text-text-primary">
+                <td key={col.name} className="h-[52px] px-3 py-2 first:pl-5 last:pr-5 align-middle text-sm text-text">
                     {cellContent}
                 </td>
             )

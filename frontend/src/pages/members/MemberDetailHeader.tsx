@@ -1,6 +1,6 @@
 import type {ReactElement} from 'react';
 import {Banknote, Dumbbell, Heart, KeyRound, Pencil, Shield, UserPlus, UserX, Wallet} from 'lucide-react';
-import {Badge, Button} from '../../components/UI';
+import {Badge, Button, PageHeader} from '../../components/UI';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
@@ -36,26 +36,21 @@ export const MemberDetailHeader = ({
     const hasEditTemplate = !!member._templates?.updateMember;
 
     return (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-4">
-                    <h1 className="text-3xl font-bold text-text-primary">
-                        {formatPersonName(member)}
-                    </h1>
-                    {!isEditing && member.active !== undefined && (
+        <PageHeader
+            title={formatPersonName(member)}
+            badges={!isEditing && (
+                <>
+                    {member.active !== undefined && (
                         <Badge variant={member.active ? 'success' : 'default'} size="sm">
                             {member.active ? labels.enums.memberStatus.active : labels.enums.memberStatus.inactive}
                         </Badge>
                     )}
-                    {!isEditing && (
-                        <SyncStatusIndicator syncLink={member._links?.sync} mode="icon+date"/>
-                    )}
-                </div>
-                <span className="text-sm text-text-secondary">{member.registrationNumber}</span>
-            </div>
-
-            {!isEditing && (
-                <div className="flex flex-wrap gap-3 sm:flex-shrink-0">
+                    <SyncStatusIndicator syncLink={member._links?.sync} mode="icon+date"/>
+                </>
+            )}
+            meta={<span className="num text-sm text-text-muted">{member.registrationNumber}</span>}
+            actions={!isEditing && (
+                <>
                     {hasEditTemplate && (
                         <Button
                             variant="primary"
@@ -138,8 +133,8 @@ export const MemberDetailHeader = ({
                             {labels.templates.sendMemberAccountActivation}
                         </Button>
                     )}
-                </div>
+                </>
             )}
-        </div>
+        />
     );
 };

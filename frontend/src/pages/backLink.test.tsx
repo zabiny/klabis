@@ -164,8 +164,8 @@ const respond = (url: string): unknown => {
                     settings: link('/api/settings'),
                     syncOverview: link('/api/sync/attempts'),
                     scheduledJobs: link('/api/scheduled-jobs'),
-                    // no entry of the real menu leads to a page with a back link
-                    shortcut: {href: '/api/members/1', title: 'Zkratka na člena'},
+                    // no entry of the real menu leads to a page with a back link, so "Finance" points to one here
+                    account: link('/api/members/1'),
                     disciplines: link('/api/disciplines'),
                     'event-types': link('/api/event-types'),
                     'category-presets': link('/api/category-presets'),
@@ -821,7 +821,7 @@ describe.each([
         const user = openApp('/calendar-items');
         await screen.findByText('Zimní závod');
 
-        await openFromMenu(user, 'Zkratka na člena');
+        await openFromMenu(user, 'Finance');
         await memberHeading();
 
         expect(backLink('← Členové')).toHaveAttribute('href', '/members');
@@ -830,7 +830,7 @@ describe.each([
     it('forgets the origin of the open page, which keeps its name', async () => {
         const user = await openMemberFromEventFromCalendar();
 
-        await openFromMenu(user, 'Zkratka na člena');
+        await openFromMenu(user, 'Finance');
 
         expect(backLink('← Členové')).toHaveAttribute('href', '/members');
         await go('/events/1');

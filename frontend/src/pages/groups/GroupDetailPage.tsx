@@ -156,12 +156,9 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                         )}
                     </>
                 )}
-            >
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-3xl font-bold text-text-primary">{resourceData.name}</h1>
-                    <DelegatedAuthoritiesNotice authorities={resourceData.delegatedAuthorities} audience="owners"/>
-                </div>
-            </GroupDetailHeader>
+                title={resourceData.name}
+                meta={<DelegatedAuthoritiesNotice authorities={resourceData.delegatedAuthorities} audience="owners"/>}
+            />
 
             {isEditingName && editTemplate && (
                 <GroupEditCard

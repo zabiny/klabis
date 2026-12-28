@@ -1,6 +1,6 @@
 import type {ReactElement} from 'react';
 import {Check} from 'lucide-react';
-import {Badge} from '../../components/UI';
+import {Badge, PageHeader} from '../../components/UI';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
@@ -26,20 +26,16 @@ export const EventDetailEditForm = ({event, template, fieldNames, postprocessPay
 
     const renderEditForm = (helpers: FormRenderHelpers): ReactElement => (
         <div className="flex flex-col gap-4">
-            <BackLink parent={{path: '/events', title: labels.nav.events}}/>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-3xl font-bold text-text-primary">{event.name}</h1>
-                    <p className="text-sm text-text-secondary">
-                        {labels.eventForm.editSubtitle(event.status ? getEnumLabel('eventStatus', event.status) : '')}
-                    </p>
-                </div>
-                {orisImported && (
+            <PageHeader
+                breadcrumbs={<BackLink parent={{path: '/events', title: labels.nav.events}}/>}
+                title={event.name}
+                meta={<span className="text-sm text-text-muted">{labels.eventForm.editSubtitle(event.status ? getEnumLabel('eventStatus', event.status) : '')}</span>}
+                actions={orisImported && (
                     <Badge variant="info" size="sm" className="self-start !rounded-full border border-info">
                         {labels.eventForm.orisBadge}
                     </Badge>
                 )}
-            </div>
+            />
             <EventFormLayout
                 {...helpers}
                 hasField={(name) => fieldNames.has(name)}

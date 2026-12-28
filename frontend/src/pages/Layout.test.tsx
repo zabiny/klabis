@@ -472,7 +472,7 @@ describe('Layout - Responsive Sidebar', () => {
     describe('Settings menu entry', () => {
         const settingsItems = () => createMockQueryResult<NavigationItem[]>([
             {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-            {rel: 'settings', href: '/settings/notifications', label: 'Nastavení', section: 'main', bottomNav: false},
+            {rel: 'settings', href: '/settings/notifications', label: 'Nastavení', section: 'main'},
         ])
 
         it('is shown in the desktop menu', async () => {

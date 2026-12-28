@@ -16,9 +16,9 @@ const TickingClock = ({highlighted}: {highlighted: boolean}): ReactElement => {
     }, []);
 
     return (
-        <span className={`text-sm tabular-nums ${highlighted
-            ? 'font-semibold text-amber-700 dark:text-amber-400'
-            : 'font-medium text-text-secondary'}`}>
+        <span className={`num whitespace-nowrap text-[13px] font-medium ${highlighted
+            ? 'rounded-full bg-warning-subtle px-2.5 py-0.5 text-warning'
+            : 'text-text-muted'}`}>
             {formatDateTime(useNow().toISOString())}
         </span>
     );

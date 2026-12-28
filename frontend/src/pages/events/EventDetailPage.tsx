@@ -8,9 +8,7 @@ import {HalPageGate} from '../HalPageGate.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
-import {BackLink} from '../../components/navigation/BackLink.tsx';
 import type {GetEventResource, HalFormsTemplate, Link as HalLink} from '../../api';
-import {labels} from '../../localization';
 import {EventDeadlinesCard} from './EventDeadlinesCard.tsx';
 import {EventDetailEditForm} from './EventDetailEditForm.tsx';
 import {EventDetailHeader} from './EventDetailHeader.tsx';
@@ -62,8 +60,6 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
 
         return (
             <div className="flex flex-col gap-8">
-                <BackLink parent={{path: '/events', title: labels.nav.events}}/>
-
                 <EventDetailHeader
                     event={event}
                     eventType={event.eventTypeId ? getEventTypeById(event.eventTypeId) : undefined}
