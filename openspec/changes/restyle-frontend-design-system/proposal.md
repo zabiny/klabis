@@ -10,6 +10,7 @@ The frontend look grew page by page: a blue/teal palette unrelated to the club, 
 - **UI components** in `components/UI` (Button, Badge, Alert, Toast, Card, Skeleton, Spinner, Tooltip, Toggle, TabButton, PillGroup, form fields, FilterSelect/FilterCheckbox, FulltextSearchInput, DetailRow, InfoHint) restyled to the design-system variants and sizes; `MoneyInput` restyled (tone, prefix, compact size, read-only with lock).
 - **Modal** rebuilt on the native `<dialog>` element (`showModal()`), which brings focus trapping, Esc and focus return. Mobile keeps the same dialog content, shown as a bottom sheet.
 - **Layout.** Sidebar, app bar, bottom navigation, page header, back link, `KlabisTable` (desktop table and mobile card view, pagination), calendar month grid and the login page restyled to the design-system screens. Navigation entries, their order and their authorization rules stay as they are.
+- **Page layouts and controls.** Every screen is re-arranged into design-system patterns (page header with actions, cards with description lists, tabs, filter bar, data table on desktop and list rows on mobile, dialog on desktop and bottom sheet on mobile) and uses the design-system controls for the same functions (for example the roll-call becomes a mobile-first list with a large presence toggle). The target layout of each of the 37 screens is a wireframe in Klabis Wireframes, listed in `pages.md`. Where the design system and a spec disagree, the spec wins.
 - **Theme switch** restyled as a Světlý / Tmavý segmented control; the behaviour (saved choice, OS preference until chosen) is unchanged.
 - **PWA and favicon**: theme colour and icons in the club colours.
 - **Tests.** `colorContrast.test.ts` and `colorClasses.test.ts` rewritten against the new tokens; tests that assert old class names updated.
@@ -18,7 +19,7 @@ Not in this change (separate spec-driven proposals later): the mobile "Více" me
 
 ## No Behavior Change Justification
 
-The change touches only how existing screens look. No page gains or loses data, actions, fields, navigation entries or permissions, and no API call changes.
+The change touches how existing screens look and how their content is arranged. No page gains or loses data, actions, fields, navigation entries or permissions, and no API call changes. Design-system sample content that no spec describes (listed at the end of `pages.md`) is left out.
 
 **Specs reviewed:**
 - `openspec/specs/application-navigation/spec.md` — unaffected: sidebar and bottom navigation keep the same entries, order, authorization gating and the desktop/mobile split.
@@ -32,7 +33,7 @@ The change touches only how existing screens look. No page gains or loses data, 
 ## Impact
 
 - `frontend/src/index.css`, `tailwind.config.ts`, `src/theme/*`, `index.html`, `vite.config.ts` (PWA colours), `public/` icons.
-- `frontend/src/components/**` and `frontend/src/pages/**`: class names only, plus the `Modal` internals.
+- `frontend/src/components/**` and `frontend/src/pages/**`: markup and class names of every screen (layout per wireframe), plus the `Modal` internals.
 - `package.json`: add `@fontsource-variable/inter`; no other dependency changes (Tailwind stays on 3, no Radix).
 - Unit tests that query old class names; E2E feature files are expected to pass unchanged (they use roles and texts).
 - One big-bang switch: the old look is removed in the same change.

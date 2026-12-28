@@ -1,4 +1,4 @@
-Visual reference: Klabis Design System 2.0 (https://claude.ai/artifact/4vi94gMDiaGXCKtpMvuHjN) — component cards with READMEs and sample screens. Token values: `tokens.css` in this change folder (snapshot of the design system; its `[data-theme]` selectors map to the app's `.dark` class).
+Visual reference: Klabis Design System 2.0 (https://claude.ai/artifact/4vi94gMDiaGXCKtpMvuHjN) — component cards with READMEs and sample screens. Layout reference: the wireframe of each screen in Klabis Wireframes, mapped in `pages.md`; the spec wins over both. Token values: `tokens.css` in this change folder (snapshot of the design system; its `[data-theme]` selectors map to the app's `.dark` class).
 
 Every group ends green: `npm run lint`, unit tests and `npm run build`. One commit per group.
 
@@ -23,27 +23,30 @@ Every group ends green: `npm run lint`, unit tests and `npm run build`. One comm
 
 ## 3. Layout and navigation
 
-- [ ] 3.1 Sidebar and SidebarLink: club logo and name from `src/theme/brand.ts`, sections, active state, user block at the bottom (Sidebar card); entries and their gating unchanged
-- [ ] 3.2 AppBar / top bar and Layout: content width, page padding; notification bell, theme switch and logout keep their places
+- [ ] 3.1 Sidebar and SidebarLink per the App Frame wireframe: club logo and name from `src/theme/brand.ts`, sections, active state; entries and their gating unchanged
+- [ ] 3.2 AppBar / top bar and Layout per the App Frame wireframe: content width, page padding; notification bell, theme switch, user name and logout keep their places
 - [ ] 3.3 BottomNavigation: BottomNav card look with the current entries
 - [ ] 3.4 Page header (title, breadcrumbs or BackLink, meta, actions) used by `HalFormsPageLayout` and detail pages
 - [ ] 3.5 ThemeToggle as a Světlý / Tmavý segmented control, behaviour unchanged
 - [ ] 3.6 `KlabisTable`: header, rows, sort, pagination, empty and loading states; mobile `CardView` as list items (DataTable and ListItem cards)
-- [ ] 3.7 Login, password setup, password expired, error, forbidden and not-found pages (ScreenLogin and EmptyState cards; contour motif only on login)
-- [ ] 3.8 PWA theme colour, `index.html` theme-color, favicon and PWA icons in club colours
+- [ ] 3.7 PWA theme colour, `index.html` theme-color, favicon and PWA icons in club colours
 
 ## 4. Pages by area
 
-Replace raw palette classes (`text-zinc-*`, `bg-red-*`, …) and old token names with design-system tokens; compose from kit components; no content changes.
+Rebuild each screen to its wireframe (`pages.md`): design-system patterns and controls, same content and actions; replace raw palette classes and old token names with tokens. Desktop and mobile variants as drawn.
 
-- [ ] 4.1 Home / dashboard and `UpcomingDeadlinesWidget` (ScreenDashboard, MobileDashboard)
-- [ ] 4.2 Calendar month grid and calendar item detail (MonthCalendar card; four event categories stay distinguishable)
-- [ ] 4.3 Events list, event detail with tabs, registrations, roll-call, accommodation/transport/registered lists, event types, category presets, print lists (ScreenEvents, ScreenEventDetail, ScreenEventEdit, MobileRegistration, MobileRollCall)
-- [ ] 4.4 Members list and member detail, permissions dialog, legal guardians (ScreenMemberDetail, MobileMembers)
-- [ ] 4.5 Finances and member accounts, transaction dialog with toned amount (ScreenFinance, Dialog card, MobileFinance)
-- [ ] 4.6 Membership fees, groups, training groups, legal-guardian groups, tags, attendance overview
-- [ ] 4.7 Notifications feed and settings, sync pages, application management, time travel (NotificationFeed card, ScreenSync)
-- [ ] 4.8 Remove the temporary aliases from 1.3; confirm no raw palette class and no old token name remains (grep in `src/`)
+- [ ] 4.1 Přehled (screen 5)
+- [ ] 4.2 Kalendář and detail položky kalendáře (screens 6–7; mobile day list)
+- [ ] 4.3 Akce list (screen 8)
+- [ ] 4.4 Detail akce with inline edit, registration dialog / bottom sheet and excuse/unregister dialogs (screen 9)
+- [ ] 4.5 Správa přihlášek, Prezenčka (mobile first, presence toggle only) and the three print lists (screens 10–14)
+- [ ] 4.6 Nastavení akcí tabs (screen 15)
+- [ ] 4.7 Členové, Detail člena with edit mode and its dialogs (screens 16–17)
+- [ ] 4.8 Účet člena with transaction and reversal dialogs, Historie příspěvků, Detail zákonného zástupce (screens 18–19, 26)
+- [ ] 4.9 Skupiny, tréninkové skupiny, skupiny zákonných zástupců with details and dialogs (screens 20–25)
+- [ ] 4.10 Členské příspěvky and their detail pages, Přehled účasti, Štítky (screens 27–32)
+- [ ] 4.11 Notifikace, Nastavení notifikací, Synchronizace, Správa aplikace, Obecná HAL stránka, přihlášení a chybové stránky (screens 1–4, 33–37)
+- [ ] 4.12 Remove the temporary aliases from 1.3; confirm no raw palette class and no old token name remains (grep in `src/`)
 
 ## 5. Verification
 
