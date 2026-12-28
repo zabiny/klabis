@@ -10,6 +10,7 @@ import {ApiError} from '../../api/apiError.ts';
 import {useToast} from '../../contexts/toastContext.ts';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {MainAndSideLayout} from '../../components/UI/layout/MainAndSideLayout.tsx';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
 
 const LegalGuardianGroupDetailContent = ({resourceData, onEditStarted}: {
@@ -26,35 +27,31 @@ const LegalGuardianGroupDetailContent = ({resourceData, onEditStarted}: {
                 title={resourceData.name}
             />
 
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-                <div className="min-w-0 lg:col-start-3 lg:row-start-1">
+            <MainAndSideLayout
+                main={(
+                    <SectionCard caption flush title={labels.sections.legalGuardianGroupMinors}>
+                        <GroupMembersTable
+                            emptyMessage={labels.ui.noMinorsInGroup}
+                            linkMembers
+                            nameVariant="fullNameWithRegNumber"
+                            members={minors.map(minor => ({
+                                memberId: minor.memberId ?? '',
+                                member: minor,
+                                joinedAt: minor.joinedAt ?? '',
+                                memberLink: minor._links?.member as HalResourceLinks | undefined,
+                            }))}
+                        />
+                    </SectionCard>
+                )}
+                side={(
                     <LegalGuardiansSection
                         guardiansLink={resourceData._links?.legalGuardians}
                         resource={resourceData}
                         editTemplateName="setLegalGuardianGroupGuardians"
                         onEditStarted={onEditStarted}
                     />
-                </div>
-
-                <SectionCard
-                    caption
-                    flush
-                    className="lg:col-span-2 lg:col-start-1 lg:row-start-1"
-                    title={labels.sections.legalGuardianGroupMinors}
-                >
-                    <GroupMembersTable
-                        emptyMessage={labels.ui.noMinorsInGroup}
-                        linkMembers
-                        nameVariant="fullNameWithRegNumber"
-                        members={minors.map(minor => ({
-                            memberId: minor.memberId ?? '',
-                            member: minor,
-                            joinedAt: minor.joinedAt ?? '',
-                            memberLink: minor._links?.member as HalResourceLinks | undefined,
-                        }))}
-                    />
-                </SectionCard>
-            </div>
+                )}
+            />
         </div>
     );
 };

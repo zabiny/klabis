@@ -1,3 +1,4 @@
+import {MainAndSideLayout} from '../../components/UI/layout/MainAndSideLayout.tsx';
 import {type ReactElement, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Badge, Button, Tooltip} from '../../components/UI';
@@ -117,34 +118,9 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                 />
             )}
 
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-                {showTrainers && (
-                    <div className={`min-w-0 ${resourceData.members ? 'lg:col-start-3 lg:row-start-1' : 'lg:col-span-3'}`}>
-                        <GroupLeadersCard
-                            title={labels.sections.trainingGroupTrainers}
-                            addLabel={labels.templates.addTrainer}
-                            addIcon={<UserPlus className="w-4 h-4"/>}
-                            onAdd={addTrainerAction ? () => openAddTrainer(addTrainerAction) : undefined}
-                        >
-                            {trainers.map((trainer) => {
-                                const removeTrainerAction = halResource(trainer).template('removeTrainer');
-                                const canRemove = removeTrainerAction !== undefined && trainer._links?.self !== undefined;
-                                return (
-                                    <MemberRowWithRemove
-                                        key={trainer.memberId}
-                                        memberLink={trainer._links?.member}
-                                        removeAriaLabel={labels.templates.removeTrainer}
-                                        onRemove={canRemove && removeTrainerAction ? () => actionDialog.open(removeTrainerAction) : undefined}
-                                    />
-                                );
-                            })}
-                        </GroupLeadersCard>
-                    </div>
-                )}
-
-                {resourceData.members && (
+            <MainAndSideLayout
+                main={resourceData.members && (
                     <GroupMembersSection
-                        className={showTrainers ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-3'}
                         title={labels.sections.trainingGroupMembers}
                         searchPlaceholder={labels.trainingGroupMembership.searchTraineesPlaceholder}
                         searchAriaLabel={labels.trainingGroupMembership.searchTrainees}
@@ -184,7 +160,28 @@ const TrainingGroupDetailContent = ({resourceData}: {resourceData: GetTrainingGr
                         }}
                     />
                 )}
-            </div>
+                side={showTrainers && (
+                        <GroupLeadersCard
+                            title={labels.sections.trainingGroupTrainers}
+                            addLabel={labels.templates.addTrainer}
+                            addIcon={<UserPlus className="w-4 h-4"/>}
+                            onAdd={addTrainerAction ? () => openAddTrainer(addTrainerAction) : undefined}
+                        >
+                            {trainers.map((trainer) => {
+                                const removeTrainerAction = halResource(trainer).template('removeTrainer');
+                                const canRemove = removeTrainerAction !== undefined && trainer._links?.self !== undefined;
+                                return (
+                                    <MemberRowWithRemove
+                                        key={trainer.memberId}
+                                        memberLink={trainer._links?.member}
+                                        removeAriaLabel={labels.templates.removeTrainer}
+                                        onRemove={canRemove && removeTrainerAction ? () => actionDialog.open(removeTrainerAction) : undefined}
+                                    />
+                                );
+                            })}
+                        </GroupLeadersCard>
+                )}
+            />
 
             {actionDialog.dialog}
         </div>

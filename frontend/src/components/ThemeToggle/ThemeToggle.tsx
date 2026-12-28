@@ -29,7 +29,7 @@ export const ThemeToggle = ({className = '', variant = 'icon'}: ThemeToggleProps
     return (
         <button
             onClick={toggleTheme}
-            className={`p-2.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-all duration-fast focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${className}`}
+            className={`p-2.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-hover transition-all duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${className}`}
             aria-label={theme === 'light' ? labels.ui.switchToDark : labels.ui.switchToLight}
             title={theme === 'light' ? labels.ui.switchToDark : labels.ui.switchToLight}
             type="button"

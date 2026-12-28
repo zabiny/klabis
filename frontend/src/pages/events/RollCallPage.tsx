@@ -10,7 +10,7 @@ import {EventSubresourceGate} from './EventSubresourceGate.tsx';
 import {labels} from '../../localization';
 import {PageHeader} from '../../components/UI';
 import {checkboxClasses} from '../../components/UI/forms/controlClasses.ts';
-import {useMediaQuery} from '../../hooks/useMediaQuery.ts';
+import {BELOW_MD_QUERY, useMediaQuery} from '../../hooks/useMediaQuery.ts';
 import clsx from 'clsx';
 import {describeError} from '../../localization/describeError.ts';
 import {useToast} from '../../contexts/toastContext.ts';
@@ -102,7 +102,7 @@ const RollCallHeader = ({eventId, eventName}: { eventId: string | undefined; eve
 export const RollCallPage = (): ReactElement => {
     const {id: eventId} = useParams<{ id: string }>();
 
-    const isMobile = useMediaQuery('(max-width: 639px)');
+    const isMobile = useMediaQuery(BELOW_MD_QUERY);
     const subresource = useEventSubresource(eventId, 'rollCall');
     const {event: eventData, url: rollCallUrl} = subresource;
 

@@ -15,15 +15,25 @@ describe('Badge Component', () => {
     });
 
     describe('Variants and sizes', () => {
-        it.each(['default', 'primary', 'success', 'warning', 'error', 'info', 'orange', 'blue'] as const)(
-            'renders the %s variant', (variant) => {
-                render(<Badge variant={variant}>Štítek</Badge>);
-                expect(screen.getByText('Štítek')).toBeInTheDocument();
-            });
+        it.each([
+            ['default', 'bg-surface-sunken', 'text-text-muted'],
+            ['primary', 'bg-primary-subtle', 'text-primary-subtle-text'],
+            ['success', 'bg-success-subtle', 'text-success'],
+            ['warning', 'bg-warning-subtle', 'text-warning'],
+            ['error', 'bg-danger-subtle', 'text-danger'],
+            ['info', 'bg-info-subtle', 'text-info'],
+        ] as const)('colours the %s variant with %s and %s', (variant, background, text) => {
+            render(<Badge variant={variant}>Štítek</Badge>);
+            expect(screen.getByText('Štítek')).toHaveClass(background, text);
+        });
 
-        it.each(['sm', 'md', 'lg'] as const)('renders the %s size', (size) => {
+        it.each([
+            ['sm', 'h-[22px]', 'text-xs'],
+            ['md', 'h-[22px]', 'text-xs'],
+            ['lg', 'h-7', 'text-sm'],
+        ] as const)('sizes the %s badge', (size, height, fontSize) => {
             render(<Badge size={size}>Štítek</Badge>);
-            expect(screen.getByText('Štítek')).toBeInTheDocument();
+            expect(screen.getByText('Štítek')).toHaveClass(height, fontSize);
         });
     });
 

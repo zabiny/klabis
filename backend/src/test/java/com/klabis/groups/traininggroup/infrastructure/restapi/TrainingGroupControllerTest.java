@@ -1,8 +1,5 @@
 package com.klabis.groups.traininggroup.infrastructure.restapi;
 
-import java.util.Map;
-import com.klabis.members.Members;
-import com.klabis.members.MemberDto;
 import com.klabis.common.TargetGrant;
 import com.klabis.common.WithKlabisMockUser;
 import com.klabis.common.authorization.TargetType;
@@ -16,6 +13,7 @@ import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.groups.traininggroup.application.TrainingGroupDetail;
+import com.klabis.groups.traininggroup.application.TrainingGroupSummary;
 import com.klabis.groups.traininggroup.application.TrainingGroupViewPort;
 import com.klabis.common.exceptions.InsufficientAuthorityException;
 import com.klabis.members.MemberId;
@@ -59,9 +57,6 @@ class TrainingGroupControllerTest {
     private MemberNameLookup memberNames;
 
     @Autowired
-    private Members members;
-
-    @Autowired
     private TrainingGroupViewPort trainingGroupViewService;
 
     @BeforeEach
@@ -81,6 +76,10 @@ class TrainingGroupControllerTest {
 
     private TrainingGroupDetail limitedDetail(TrainingGroup group) {
         return new TrainingGroupDetail(group, false, false, List.of());
+    }
+
+    private TrainingGroupSummary summary(TrainingGroup group) {
+        return new TrainingGroupSummary(group, List.of());
     }
 
     private TrainingGroup buildTrainingGroup(UUID groupUuid, String name, AgeRange ageRange, String trainerUuidStr) {
@@ -192,7 +191,7 @@ class TrainingGroupControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldReturnCollectionWhenAuthorized() throws Exception {
             TrainingGroup group = buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID);
-            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(group));
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(summary(group)));
 
             mockMvc.perform(
                             get("/api/training-groups")
@@ -206,8 +205,8 @@ class TrainingGroupControllerTest {
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldReturnAllGroupsTheViewPortLists() throws Exception {
             when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(
-                    buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID),
-                    buildTrainingGroup(OTHER_GROUP_UUID, "Seniors", new AgeRange(19, 40), TRAINER_ID)));
+                    summary(buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID)),
+                    summary(buildTrainingGroup(OTHER_GROUP_UUID, "Seniors", new AgeRange(19, 40), TRAINER_ID))));
 
             mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -221,7 +220,7 @@ class TrainingGroupControllerTest {
                         ids = "cccccccc-cccc-cccc-cccc-cccccccccccc"))
         void shouldReturnTrainedGroupsToTrainerWithoutCreateTemplate() throws Exception {
             when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(
-                    buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID)));
+                    summary(buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID))));
 
             mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
@@ -231,22 +230,27 @@ class TrainingGroupControllerTest {
         }
 
         @Test
-        @DisplayName("each group lists its trainers with names and a member link")
+        @DisplayName("each group lists its trainers with names and a member link, unresolved ones without names")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING, Authority.MEMBERS_READ})
         void shouldListTrainersOfEachGroup() throws Exception {
-            MemberId trainer = new MemberId(UUID.fromString(TRAINER_ID));
-            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(
-                    buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID)));
-            when(members.findByIds(Set.of(trainer))).thenReturn(Map.of(trainer,
-                    new MemberDto(trainer.uuid(), "Eva", "Trenérová", "eva@example.com", "ZBM8001", null, null)));
+            TrainingGroup group = buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID);
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(new TrainingGroupSummary(group,
+                    List.of(new TrainingGroupSummary.Trainer(new MemberId(UUID.fromString(TRAINER_ID)), "Eva", "Trenérová"),
+                            new TrainingGroupSummary.Trainer(new MemberId(UUID.fromString(OTHER_MEMBER_ID)), null, null)))));
 
+            String trainers = "$._embedded.trainingGroupSummaryResponseList[0].trainers";
             mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].trainers[0].memberId").value(TRAINER_ID))
-                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].trainers[0].firstName").value("Eva"))
-                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].trainers[0].lastName").value("Trenérová"))
-                    .andExpect(jsonPath("$._embedded.trainingGroupSummaryResponseList[0].trainers[0]._links.member.href")
-                            .value("http://localhost/api/members/" + TRAINER_ID));
+                    .andExpect(jsonPath(trainers + "[0].memberId").value(TRAINER_ID))
+                    .andExpect(jsonPath(trainers + "[0].firstName").value("Eva"))
+                    .andExpect(jsonPath(trainers + "[0].lastName").value("Trenérová"))
+                    .andExpect(jsonPath(trainers + "[0]._links.member.href")
+                            .value("http://localhost/api/members/" + TRAINER_ID))
+                    .andExpect(jsonPath(trainers + "[0]._templates").doesNotExist())
+                    .andExpect(jsonPath(trainers + "[1].memberId").value(OTHER_MEMBER_ID))
+                    .andExpect(jsonPath(trainers + "[1].firstName").doesNotExist())
+                    .andExpect(jsonPath(trainers + "[1]._links.member.href")
+                            .value("http://localhost/api/members/" + OTHER_MEMBER_ID));
         }
 
         @Test

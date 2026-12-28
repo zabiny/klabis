@@ -7,14 +7,13 @@ import com.klabis.common.groups.infrastructure.restapi.*;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupDetail;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
+import com.klabis.groups.traininggroup.application.TrainingGroupSummary;
 import com.klabis.groups.traininggroup.application.TrainingGroupViewPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
 import com.klabis.members.CurrentUserData;
-import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.MemberLinks;
-import com.klabis.members.Members;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.*;
@@ -25,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static com.klabis.common.ui.HalFormsSupport.*;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
@@ -40,14 +38,10 @@ class TrainingGroupController implements TrainingGroupsApi {
     private final TrainingGroupManagementPort trainingGroupManagementService;
     private final TrainingGroupViewPort trainingGroupViewService;
 
-    private final Members members;
-
     TrainingGroupController(TrainingGroupManagementPort trainingGroupManagementService,
-                            TrainingGroupViewPort trainingGroupViewService,
-                            Members members) {
+                            TrainingGroupViewPort trainingGroupViewService) {
         this.trainingGroupManagementService = trainingGroupManagementService;
         this.trainingGroupViewService = trainingGroupViewService;
-        this.members = members;
     }
 
     @Override
@@ -66,15 +60,10 @@ class TrainingGroupController implements TrainingGroupsApi {
     @Override
     public ResponseEntity<List<TrainingGroupSummaryResponse>> listTrainingGroups() {
 
-        List<TrainingGroup> groups = trainingGroupViewService.listTrainingGroups();
+        List<TrainingGroupSummary> summaries = trainingGroupViewService.listTrainingGroups();
 
-        Set<MemberId> trainerIds = groups.stream()
-                .flatMap(group -> group.getTrainers().stream())
-                .collect(Collectors.toSet());
-        Map<MemberId, MemberDto> trainers = members.findByIds(trainerIds);
-
-        HalResponseContext.setDomainList(groups);
-        return ResponseEntity.ok(groups.stream().map(group -> toSummaryResponse(group, trainers)).toList());
+        HalResponseContext.setDomainList(summaries.stream().map(TrainingGroupSummary::group).toList());
+        return ResponseEntity.ok(summaries.stream().map(this::toSummaryResponse).toList());
     }
 
     // The response record is hand-written because trainers/members are List<EntityModel<X>> — each
@@ -171,29 +160,22 @@ class TrainingGroupController implements TrainingGroupsApi {
         return ResponseEntity.noContent().build();
     }
 
-    private TrainingGroupSummaryResponse toSummaryResponse(TrainingGroup group, Map<MemberId, MemberDto> trainers) {
+    private TrainingGroupSummaryResponse toSummaryResponse(TrainingGroupSummary summary) {
+        TrainingGroup group = summary.group();
         return TrainingGroupSummaryResponseBuilder.builder()
                 .id(group.getId().uuid())
                 .name(group.getName())
                 .minAge(group.getAgeRange().minAge())
                 .maxAge(group.getAgeRange().maxAge())
                 .memberCount(group.getMembers().size())
-                .trainers(trainerSummaryModels(group, trainers))
+                .trainers(summary.trainers().stream()
+                        .map(trainer -> EntityModel.of(TrainerResponseBuilder.builder()
+                                .memberId(trainer.memberId().uuid())
+                                .firstName(trainer.firstName())
+                                .lastName(trainer.lastName())
+                                .build()))
+                        .toList())
                 .build();
-    }
-
-    private List<EntityModel<TrainingGroupTrainerSummaryResponse>> trainerSummaryModels(
-            TrainingGroup group, Map<MemberId, MemberDto> trainers) {
-        return group.getTrainers().stream()
-                .map(trainers::get)
-                .filter(Objects::nonNull)
-                .sorted(Comparator.comparing(MemberDto::lastName).thenComparing(MemberDto::firstName))
-                .map(trainer -> EntityModel.of(TrainingGroupTrainerSummaryResponseBuilder.builder()
-                        .memberId(trainer.memberId())
-                        .firstName(trainer.firstName())
-                        .lastName(trainer.lastName())
-                        .build()))
-                .toList();
     }
 
     private TrainingGroupResponse toTrainingGroupResponse(TrainingGroupDetail detail) {
@@ -261,42 +243,23 @@ class TrainerItemPostprocessor implements RepresentationModelProcessor<EntityMod
 
     @Override
     public EntityModel<TrainerResponse> process(EntityModel<TrainerResponse> model) {
+        UUID trainerUuid = model.getContent().memberId();
+        memberLinks.memberItem(trainerUuid)
+                .map(link -> link.withRel("member"))
+                .ifPresent(model::add);
+
+        // the training group list renders trainers too, but offers no removal
         TrainingGroupItemContext context = TrainingGroupItemContext.current();
         if (context == null) {
             return model;
         }
         UUID groupUuid = context.group().getId().uuid();
-        UUID trainerUuid = model.getContent().memberId();
-
-        memberLinks.memberItem(trainerUuid)
-                .map(link -> link.withRel("member"))
-                .ifPresent(model::add);
         if (context.hasTrainingAuthority() && context.group().canRemoveTrainer()) {
             klabisLinkTo(methodOn(TrainingGroupsApi.class).removeTrainer(groupUuid, trainerUuid))
                     .ifPresent(link -> model.add(link.withSelfRel()
                             .andAffordances(klabisAfford(methodOn(TrainingGroupsApi.class)
                                     .removeTrainer(groupUuid, trainerUuid)))));
         }
-        return model;
-    }
-}
-
-@MvcComponent
-class TrainingGroupTrainerSummaryPostprocessor
-        implements RepresentationModelProcessor<EntityModel<TrainingGroupTrainerSummaryResponse>> {
-
-    private final MemberLinks memberLinks;
-
-    TrainingGroupTrainerSummaryPostprocessor(MemberLinks memberLinks) {
-        this.memberLinks = memberLinks;
-    }
-
-    @Override
-    public EntityModel<TrainingGroupTrainerSummaryResponse> process(
-            EntityModel<TrainingGroupTrainerSummaryResponse> model) {
-        memberLinks.memberItem(model.getContent().memberId())
-                .map(link -> link.withRel("member"))
-                .ifPresent(model::add);
         return model;
     }
 }

@@ -130,13 +130,29 @@ class TrainingGroupViewServiceTest {
         }
 
         @Test
+        @DisplayName("lists every trainer with their name, keeping those whose name cannot be resolved")
+        void listsTrainersIncludingUnresolved() {
+            authenticateAs(Set.of(Authority.GROUPS_TRAINING), Map.of());
+            TrainingGroup group = TrainingGroup.reconstruct(GROUP_ID, "Juniors",
+                    Set.of(TRAINER, OTHER_TRAINEE), Set.of(), new AgeRange(10, 18), null);
+            when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(group));
+            when(members.findByIds(Set.of(TRAINER, OTHER_TRAINEE))).thenReturn(Map.of(TRAINER,
+                    new MemberDto(TRAINER.uuid(), "Eva", "Trenérová", "eva@example.com", "ZBM8001", null, null)));
+
+            assertThat(service.listTrainingGroups()).singleElement()
+                    .satisfies(summary -> assertThat(summary.trainers()).containsExactly(
+                            new TrainingGroupSummary.Trainer(TRAINER, "Eva", "Trenérová"),
+                            new TrainingGroupSummary.Trainer(OTHER_TRAINEE, null, null)));
+        }
+
+        @Test
         @DisplayName("a trainer lists only the groups they train")
         void trainerListsTrainedGroups() {
             authenticateAsTrainerOf(GROUP_ID);
             when(repository.findAll(any(TrainingGroupFilter.class))).thenReturn(List.of(juniors(), seniors()));
             when(repository.findById(GROUP_ID)).thenReturn(Optional.of(juniors()));
 
-            assertThat(service.listTrainingGroups()).extracting(TrainingGroup::getName)
+            assertThat(service.listTrainingGroups()).extracting(summary -> summary.group().getName())
                     .containsExactly("Juniors");
             assertThat(service.mayListTrainingGroups()).isTrue();
         }

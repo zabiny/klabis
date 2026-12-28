@@ -140,7 +140,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
 
     const renderDataIncompleteCell = ({item: member}: TableCellRenderProps<MemberSummaryData>) => {
         if (!member.dataIncomplete) return null;
-        return <Badge variant="orange" size="sm">{labels.membersFilter.incompleteBadge}</Badge>;
+        return <Badge variant="warning" size="sm">{labels.membersFilter.incompleteBadge}</Badge>;
     };
 
     const renderMobileItem = (member: MemberSummaryData): ReactNode => (

@@ -16,9 +16,17 @@ describe('Alert Component', () => {
             expect(alertElement).toBeInTheDocument();
         });
 
-        it.each(['error', 'warning', 'success'] as const)('should render alert with %s severity', (severity) => {
+        it.each([
+            ['info', 'bg-info-subtle', 'text-info'],
+            ['error', 'bg-danger-subtle', 'text-danger'],
+            ['warning', 'bg-warning-subtle', 'text-warning'],
+            ['success', 'bg-success-subtle', 'text-success'],
+        ] as const)('colours the %s alert and its icon', (severity, background, iconColour) => {
             render(<Alert severity={severity}>Zpráva</Alert>);
-            expect(screen.getByRole('alert')).toHaveTextContent('Zpráva');
+            const alert = screen.getByRole('alert');
+            expect(alert).toHaveTextContent('Zpráva');
+            expect(alert).toHaveClass(background);
+            expect(alert.querySelector('svg')).toHaveClass(iconColour);
         });
 
         it('should render with custom className', () => {

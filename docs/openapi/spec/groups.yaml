@@ -1446,20 +1446,9 @@ components:
           x-hal-item-links:
             member:
               operation: getMember
-              description: The trainer's member resource
+              description: The trainer's member resource. Present only when the caller may view the member
           items:
-            $ref: '#/components/schemas/TrainingGroupTrainerSummaryResponse'
-
-    TrainingGroupTrainerSummaryResponse:
-      type: object
-      properties:
-        memberId:
-          type: string
-          format: uuid
-        firstName:
-          type: string
-        lastName:
-          type: string
+            $ref: '#/components/schemas/TrainerResponse'
 
     # getTrainingGroup's payload — see GroupResponse for why trainers/members resolve to
     # List<EntityModel<X>> via x-hal-entity-items. ageRange and members are omitted
@@ -1482,7 +1471,7 @@ components:
           x-hal-item-links:
             member:
               operation: getMember
-              description: The trainer's member resource
+              description: The trainer's member resource. Present only when the caller may view the member
             self:
               operation: removeTrainer
               description: The href is the endpoint that removes the trainer (removeTrainer). Present only for callers with GROUPS:TRAINING when the group has more than one trainer
@@ -1530,6 +1519,12 @@ components:
         memberId:
           type: string
           format: uuid
+        firstName:
+          type: string
+          description: Sent in the training group list only; omitted when the name cannot be resolved
+        lastName:
+          type: string
+          description: Sent in the training group list only; omitted when the name cannot be resolved
 
     MoveTrainingGroupMemberRequest:
       type: object

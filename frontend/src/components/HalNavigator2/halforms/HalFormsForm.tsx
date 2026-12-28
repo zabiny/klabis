@@ -57,9 +57,13 @@ function subElementInputProps(attrName: string, parentProps: HalFormsInputProps,
 }
 
 
-/** Lists, long texts and composite values take both columns of the form grid. */
-const isFullWidth = (prop: HalFormsProperty): boolean =>
-    isMultipleProperty(prop) || /^(textarea|radioGroup|checkboxGroup|MembershipFeeGroupChoice)$|(Request|Dto)$/.test(prop.type);
+const FULL_WIDTH_TYPES = new Set(['textarea', 'radioGroup', 'checkboxGroup']);
+
+/** Lists and long texts take both columns of the form grid; a custom renderer asks for it with `data-full-width`. */
+const columnSpanClass = (prop: HalFormsProperty): string =>
+    isMultipleProperty(prop) || FULL_WIDTH_TYPES.has(prop.type)
+        ? '[@container(min-width:36rem)]:col-span-2'
+        : 'has-[[data-full-width]]:[@container(min-width:36rem)]:col-span-2';
 
 // --- Render funkce pro pole ---
 function renderFieldInternal(
@@ -228,7 +232,7 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
                 <div className="grid grid-cols-1 gap-x-5 gap-y-4 [@container(min-width:36rem)]:grid-cols-2">
                     {template.properties.map((prop) => (
                         <div key={prop.name}
-                             className={`min-w-0 empty:hidden transition-all duration-200 ${isFullWidth(prop) ? '[@container(min-width:36rem)]:col-span-2' : ''} ${isFormProcessing ? 'opacity-60 pointer-events-none' : ''}`}>
+                             className={`min-w-0 empty:hidden transition-all duration-200 ${columnSpanClass(prop)} ${isFormProcessing ? 'opacity-60 pointer-events-none' : ''}`}>
                             {renderFieldInternal(prop, errors, touched, submitted, fieldsFactory)}
                         </div>
                     ))}

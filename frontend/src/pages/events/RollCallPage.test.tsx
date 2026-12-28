@@ -94,9 +94,9 @@ describe('RollCallPage', () => {
         expect(screen.getByLabelText(labels.ui.rollCallPresence('Petr Novák'))).toBeChecked();
     });
 
-    it('shows a list with the telephone under the name on a small screen', () => {
-        const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue(
-            {matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn()} as unknown as MediaQueryList);
+    it('shows a list with the telephone under the name below the md breakpoint', () => {
+        const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((query) => (
+            {matches: query === '(max-width: 767px)', addEventListener: vi.fn(), removeEventListener: vi.fn()} as unknown as MediaQueryList));
         setupQueries([buildItem('m1')]);
         renderPage();
 

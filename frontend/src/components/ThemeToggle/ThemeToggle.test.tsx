@@ -137,8 +137,7 @@ describe('ThemeToggle', () => {
         it('should have focus ring classes', () => {
             renderThemeToggle(<ThemeToggle/>)
             const button = screen.getByRole('button')
-            expect(button.className).toContain('focus:ring-2')
-            expect(button.className).toContain('focus:ring-primary')
+            expect(button).toHaveClass('focus-visible:outline-focus-ring')
         })
 
         it('should have transition classes', () => {

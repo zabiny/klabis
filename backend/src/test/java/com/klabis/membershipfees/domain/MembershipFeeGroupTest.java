@@ -95,6 +95,34 @@ class MembershipFeeGroupTest {
         }
 
         @Test
+        @DisplayName("should keep the existing rules when rules are null")
+        void shouldKeepRulesWhenNull() {
+            MembershipFeeGroup group = buildGroupWithRule();
+            List<MembershipPaymentRule> original = List.copyOf(group.getRulesSnapshot());
+
+            group.editSnapshot(Money.ofCzk(new BigDecimal("1500.00")), null);
+
+            assertThat(group.getRulesSnapshot()).isEqualTo(original);
+        }
+
+        @Test
+        @DisplayName("should remove all rules when rules are empty")
+        void shouldClearRulesWhenEmpty() {
+            MembershipFeeGroup group = buildGroupWithRule();
+
+            group.editSnapshot(Money.ofCzk(new BigDecimal("1500.00")), List.of());
+
+            assertThat(group.getRulesSnapshot()).isEmpty();
+        }
+
+        private MembershipFeeGroup buildGroupWithRule() {
+            MembershipFeeGroup group = buildGroup();
+            group.editSnapshot(group.getYearlyFeeSnapshot(), List.of(new MembershipPaymentRule(
+                    EVENT_TYPE, "A", new MembershipPaymentRule.RuleValue.Percentage(60))));
+            return group;
+        }
+
+        @Test
         @DisplayName("should throw SnapshotFrozenException when group is FROZEN")
         void shouldThrowWhenFrozen() {
             MembershipFeeGroup group = buildGroup();

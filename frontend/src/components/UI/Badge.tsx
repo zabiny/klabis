@@ -3,7 +3,7 @@ import type {HTMLAttributes, ReactNode} from 'react'
 
 interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
     children: ReactNode
-    variant?: 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info' | 'orange' | 'blue'
+    variant?: 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info'
     size?: 'sm' | 'md' | 'lg'
     className?: string
 }
@@ -17,9 +17,6 @@ const variantClasses = {
     warning: `bg-warning-subtle text-warning ${subtle}`,
     error: `bg-danger-subtle text-danger ${subtle}`,
     info: `bg-info-subtle text-info ${subtle}`,
-    // The design system has no extra hues; these two keep two licence kinds apart.
-    orange: `bg-warning-subtle text-warning ${subtle}`,
-    blue: `bg-info-subtle text-info ${subtle}`,
 }
 
 const sizeClasses = {

@@ -1,3 +1,4 @@
+import {MainAndSideLayout} from '../../components/UI/layout/MainAndSideLayout.tsx';
 import {type ReactElement, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Button, SectionCard} from '../../components/UI';
@@ -175,9 +176,50 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                 </GroupEditCard>
             )}
 
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-                {hasSidebar && (
-                    <div className="flex min-w-0 flex-col gap-4 lg:col-start-3 lg:row-start-1">
+            <MainAndSideLayout
+                main={(
+                    <GroupMembersSection
+                        title={labels.sections.groupMembers}
+                        searchPlaceholder={labels.groupSearch.placeholder}
+                        searchAriaLabel={labels.groupSearch.searchMembers}
+                        actions={(
+                            <div className="flex gap-2">
+                                {inviteMemberAction && (
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => openInviteMember(inviteMemberAction)}
+                                        startIcon={<UserPlus className="w-4 h-4"/>}
+                                    >
+                                        {labels.templates.inviteMember}
+                                    </Button>
+                                )}
+                                {addMemberAction && (
+                                    <Button
+                                        variant="primary"
+                                        onClick={() => openAddMember(addMemberAction)}
+                                        startIcon={<UserPlus className="w-4 h-4"/>}
+                                    >
+                                        {labels.templates.addGroupMember}
+                                    </Button>
+                                )}
+                            </div>
+                        )}
+                        members={resourceData.members ?? []}
+                        toRow={(member) => {
+                            const removeMemberAction = halResource(member).template('removeGroupMember');
+                            return {
+                                memberId: member.memberId ?? '',
+                                joinedAt: member.joinedAt ?? '',
+                                memberLink: member._links?.member,
+                                member: hasPersonName(member) ? member : undefined,
+                                removeAriaLabel: labels.templates.removeGroupMember,
+                                onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
+                            };
+                        }}
+                    />
+                )}
+                side={hasSidebar && (
+                    <>
                         {showOwners && (
                             <GroupLeadersCard
                                 title={labels.sections.groupOwners}
@@ -237,50 +279,9 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                                 </ul>
                             </SectionCard>
                         )}
-                    </div>
+                    </>
                 )}
-
-                <GroupMembersSection
-                    className={hasSidebar ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-3'}
-                    title={labels.sections.groupMembers}
-                    searchPlaceholder={labels.groupSearch.placeholder}
-                    searchAriaLabel={labels.groupSearch.searchMembers}
-                    actions={(
-                        <div className="flex gap-2">
-                            {inviteMemberAction && (
-                                <Button
-                                    variant="secondary"
-                                    onClick={() => openInviteMember(inviteMemberAction)}
-                                    startIcon={<UserPlus className="w-4 h-4"/>}
-                                >
-                                    {labels.templates.inviteMember}
-                                </Button>
-                            )}
-                            {addMemberAction && (
-                                <Button
-                                    variant="primary"
-                                    onClick={() => openAddMember(addMemberAction)}
-                                    startIcon={<UserPlus className="w-4 h-4"/>}
-                                >
-                                    {labels.templates.addGroupMember}
-                                </Button>
-                            )}
-                        </div>
-                    )}
-                    members={resourceData.members ?? []}
-                    toRow={(member) => {
-                        const removeMemberAction = halResource(member).template('removeGroupMember');
-                        return {
-                            memberId: member.memberId ?? '',
-                            joinedAt: member.joinedAt ?? '',
-                            memberLink: member._links?.member,
-                            member: hasPersonName(member) ? member : undefined,
-                            removeAriaLabel: labels.templates.removeGroupMember,
-                            onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
-                        };
-                    }}
-                />
-            </div>
+            />
 
             {actionDialog.dialog}
         </div>

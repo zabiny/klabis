@@ -1,6 +1,6 @@
 import {useContext} from 'react'
 import {NavLink, Outlet, useNavigate} from 'react-router-dom'
-import {useMediaQuery} from '../hooks'
+import {MD_AND_UP_QUERY, useMediaQuery} from '../hooks'
 import {Button, Toast} from '../components/UI'
 import {AboveModals} from '../components/UI/AboveModals.tsx'
 import {ThemeToggle} from '../components/ThemeToggle/ThemeToggle'
@@ -25,10 +25,11 @@ import {BottomNavigation} from '../components/navigation/BottomNavigation.tsx'
 
 const LayoutToasts = () => {
     const {toasts, removeToast} = useToast();
-    if (toasts.length === 0) return null;
     return (
         <AboveModals>
-            <div className="fixed top-[72px] right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none">
+            {/* Mounted before the first toast, so that screen readers announce it. */}
+            <div role="status" aria-live="polite" data-testid="toast-region"
+                 className="fixed top-[72px] right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none">
                 {toasts.map(toast => (
                     <div key={toast.id} className="pointer-events-auto">
                         <Toast toast={toast} onClose={removeToast}/>
@@ -56,7 +57,7 @@ const Layout = () => {
     const navigate = useNavigate()
     const {logout, getUser, isAuthenticated} = useAuth()
     const userDetails = isAuthenticated ? getUser() : null
-    const isLargeScreen = useMediaQuery('(min-width: 768px)')
+    const isLargeScreen = useMediaQuery(MD_AND_UP_QUERY)
     const {data: menuItems = [], isLoading: menuLoading, error: menuError} = useRootNavigation()
     const profileHref = menuItems.find(item => item.rel === 'profile')?.href
     const {data: notificationFeedHref} = useRootLinkHref('notificationFeed')

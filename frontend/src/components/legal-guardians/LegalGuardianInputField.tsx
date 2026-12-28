@@ -42,7 +42,7 @@ export const LegalGuardianInputField = (conf: HalFormsInputProps): ReactElement 
         <HalFormsInput key={attr} {...conf.subElementProps(attr, {prompt, type})} />;
 
     return (
-        <div className="space-y-3">
+        <div className="space-y-3" data-full-width>
             <PillGroup<Mode>
                 ariaLabel={conf.prop.prompt || labels.fields.legalGuardianUserId}
                 selectedValue={mode}

@@ -588,8 +588,8 @@ describe('SyncStatusOverlay', () => {
 
             const formTitle = (await screen.findAllByTestId('modal-title'))
                 .find(t => t.textContent === 'Synchronizovat')!;
-            const overlayDialog = overlay.closest('[role="dialog"]')!;
-            const formDialog = formTitle.closest('[role="dialog"]')!;
+            const overlayDialog = overlay.closest('dialog')!;
+            const formDialog = formTitle.closest('dialog')!;
 
             expect(formDialog).not.toBe(overlayDialog);
             expect(overlayDialog.contains(formDialog)).toBe(false);

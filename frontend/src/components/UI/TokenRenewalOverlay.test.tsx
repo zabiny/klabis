@@ -49,6 +49,21 @@ describe('TokenRenewalOverlay', () => {
         });
     });
 
+    describe('dialog', () => {
+        it('is named by the renewal message and stays hidden once closed', () => {
+            render(<TokenRenewalOverlay/>);
+
+            act(() => {
+                showRenewalOverlay();
+            });
+
+            const dialog = screen.getByRole('dialog', {name: 'Obnovuji přihlášení...'});
+            const classes = dialog.className.split(' ');
+            expect(classes).toContain('open:flex');
+            expect(classes).not.toContain('flex');
+        });
+    });
+
     describe('above an open modal dialog', () => {
         it('opens as a modal dialog of its own, which Escape does not close', async () => {
             const user = userEvent.setup();

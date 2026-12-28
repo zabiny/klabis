@@ -586,4 +586,14 @@ describe('Layout - Responsive Sidebar', () => {
             expect(screen.queryByRole('link', {name: /finance/i})).not.toBeInTheDocument()
         })
     })
+
+    it('keeps a polite live region for toasts mounted before any toast appears', () => {
+        mockMatchMedia(true)
+        renderLayout()
+
+        const region = screen.getByTestId('toast-region')
+        expect(region).toHaveAttribute('role', 'status')
+        expect(region).toHaveAttribute('aria-live', 'polite')
+        expect(region).toBeEmptyDOMElement()
+    })
 })

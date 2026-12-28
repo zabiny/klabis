@@ -89,7 +89,7 @@ export const HalFormsMembershipFeeGroupChoice = ({prop, errorText}: HalFormsInpu
     }, [isLoading, groups, value])
 
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2" data-full-width>
             <p className="text-sm font-medium text-text">{label}</p>
             {isLoading && <p className="text-sm text-text-muted">{labels.ui.loading}</p>}
             {(unavailable || error) && (

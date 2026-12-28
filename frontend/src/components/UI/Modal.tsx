@@ -1,7 +1,8 @@
-import {type ReactNode, type SyntheticEvent, useLayoutEffect, useRef, useState} from 'react'
+import {type ReactNode, type SyntheticEvent, useId, useLayoutEffect, useState} from 'react'
 import {X} from 'lucide-react'
 import {labels} from '../../localization'
 import {registerModalDialog} from './topLayer.ts'
+import {useModalDialog} from './useModalDialog.ts'
 
 interface ModalProps {
     isOpen: boolean
@@ -47,20 +48,18 @@ const ModalDialog = ({
                          context,
                          footerNote,
                      }: ModalProps) => {
-    const dialogRef = useRef<HTMLDialogElement>(null)
+    const {dialogRef, reopenIfClosed} = useModalDialog()
+    const titleId = useId()
     // Read while rendering: once the dialog is open, the focus is already inside it.
     const [trigger] = useState(() => document.activeElement as HTMLElement | null)
 
     useLayoutEffect(() => {
-        const dialog = dialogRef.current!
-        dialog.showModal()
-        const unregister = registerModalDialog(dialog)
+        const unregister = registerModalDialog(dialogRef.current!)
         return () => {
             unregister()
-            dialog.close()
             if (trigger?.isConnected) trigger.focus()
         }
-    }, [trigger])
+    }, [dialogRef, trigger])
 
     // `cancel` and `close` of nested elements (file inputs, inner dialogs) bubble through React.
     const isOwnEvent = (e: SyntheticEvent) => e.target === e.currentTarget
@@ -71,23 +70,18 @@ const ModalDialog = ({
         onClose()
     }
 
-    // A browser may close the dialog despite a prevented `cancel` (repeated Escape); the owner still decides.
+    // Closed by the browser rather than by the owner: the owner still decides.
     const handleNativeClose = (e: SyntheticEvent) => {
-        const dialog = dialogRef.current
-        if (!isOwnEvent(e) || !dialog || dialog.open || !dialog.isConnected) return
-        dialog.showModal()
-        onClose()
+        if (isOwnEvent(e) && reopenIfClosed()) onClose()
     }
 
     return (
         <dialog
             ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={title ? 'modal-title' : undefined}
+            aria-labelledby={title ? titleId : undefined}
             onCancel={handleCancel}
             onClose={handleNativeClose}
-            className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-overlay p-0 text-text backdrop:bg-transparent md:items-center md:p-6"
+            className="fixed inset-0 z-50 m-0 open:flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-overlay p-0 text-text backdrop:bg-transparent md:items-center md:p-6"
         >
             <div
                 className={`flex max-h-[88vh] w-full flex-col rounded-t-xl border border-border bg-surface shadow-lg animate-slide-up md:max-h-full md:rounded-lg md:animate-scale-in ${sizeClasses[size]} ${className}`}
@@ -101,7 +95,7 @@ const ModalDialog = ({
                         <div className="flex items-center gap-3 min-w-0">
                             {headerIcon}
                             {title && (
-                                <h2 id="modal-title" className="text-lg font-semibold text-text" data-testid="modal-title">
+                                <h2 id={titleId} className="text-lg font-semibold text-text" data-testid="modal-title">
                                     {title}
                                 </h2>
                             )}

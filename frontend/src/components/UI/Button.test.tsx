@@ -2,11 +2,19 @@ import {render, screen} from '@testing-library/react';
 import {Button} from './Button';
 
 describe('Button Component', () => {
-    it.each(['primary', 'secondary', 'ghost', 'danger', 'warning', 'danger-ghost', 'primary-ghost', 'warning-ghost'] as const)(
-        'renders the %s variant as a button named by its text', (variant) => {
-            render(<Button variant={variant}>Akce</Button>);
-            expect(screen.getByRole('button', {name: 'Akce'})).toBeEnabled();
-        });
+    it.each([
+        ['primary', ['bg-primary', 'text-on-primary']],
+        ['secondary', ['bg-surface', 'text-text', 'border-border-strong']],
+        ['ghost', ['bg-transparent', 'text-text']],
+        ['danger', ['bg-danger', 'text-on-danger']],
+        ['warning', ['bg-warning', 'text-surface']],
+        ['danger-ghost', ['bg-transparent', 'text-danger', 'border-border-strong']],
+        ['primary-ghost', ['bg-primary-subtle', 'text-primary-subtle-text']],
+        ['warning-ghost', ['bg-warning-subtle', 'text-warning']],
+    ] as const)('colours the %s variant', (variant, classes) => {
+        render(<Button variant={variant}>Akce</Button>);
+        expect(screen.getByRole('button', {name: 'Akce'})).toHaveClass(...classes);
+    });
 
     it('lets a caller replace the background of the primary variant, also under the mouse pointer', () => {
         render(<Button className="bg-red-600 hover:bg-red-700">Vybrat</Button>);
@@ -28,9 +36,13 @@ describe('Button Component', () => {
     });
 
     describe('Sizes', () => {
-        it.each(['sm', 'md', 'lg'] as const)('renders the %s size as a button named by its text', (size) => {
+        it.each([
+            ['sm', 'min-h-control-sm', 'text-sm'],
+            ['md', 'min-h-control-md', 'text-sm'],
+            ['lg', 'min-h-control-lg', 'text-base'],
+        ] as const)('sizes the %s button', (size, height, fontSize) => {
             render(<Button size={size}>Akce</Button>);
-            expect(screen.getByRole('button', {name: 'Akce'})).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Akce'})).toHaveClass(height, fontSize);
         });
     });
 

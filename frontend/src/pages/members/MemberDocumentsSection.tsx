@@ -53,7 +53,7 @@ export const MemberDocumentsSection = ({member, isEditing, field}: MemberDocumen
                 <DetailRow label={labels.memberDetail.trainer}>
                     {trainerLicense?.level ? (
                         <span className="inline-flex items-center gap-2">
-                            <Badge variant="orange" size="sm">{trainerLicense.level}</Badge>
+                            <Badge variant="warning" size="sm">{trainerLicense.level}</Badge>
                             {trainerLicense.validityDate && <span className="text-text-muted text-sm">{labels.memberDetail.licenseValidUntil(formatDate(trainerLicense.validityDate))}</span>}
                         </span>
                     ) : '\u2014'}
@@ -68,7 +68,7 @@ export const MemberDocumentsSection = ({member, isEditing, field}: MemberDocumen
                 <DetailRow label={labels.memberDetail.referee}>
                     {refereeLicense?.level ? (
                         <span className="inline-flex items-center gap-2">
-                            <Badge variant="blue" size="sm">{refereeLicense.level}</Badge>
+                            <Badge variant="info" size="sm">{refereeLicense.level}</Badge>
                             {refereeLicense.validityDate && <span className="text-text-muted text-sm">{labels.memberDetail.licenseValidUntil(formatDate(refereeLicense.validityDate))}</span>}
                         </span>
                     ) : '\u2014'}

@@ -33,7 +33,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const dialog = container.querySelector('[role="dialog"]');
+            const dialog = container.querySelector('dialog');
             expect(dialog).toBeInTheDocument();
         });
     });
@@ -60,14 +60,14 @@ describe('Modal Component', () => {
             expect(titleElement).not.toBeInTheDocument();
         });
 
-        it('should have modal-title id on title element', () => {
-            const {container} = render(
+        it('should render the title element', () => {
+            render(
                 <Modal isOpen={true} onClose={() => {
                 }} title="Test">
                     Content
                 </Modal>,
             );
-            const title = container.querySelector('#modal-title');
+            const title = screen.getByTestId('modal-title');
             expect(title).toBeInTheDocument();
             expect(title?.textContent).toBe('Test');
         });
@@ -252,26 +252,33 @@ describe('Modal Component', () => {
     });
 
     describe('Accessibility', () => {
-        it('should have dialog role and aria-modal', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {
-                }}>
-                    Content
-                </Modal>,
-            );
-            const dialog = container.querySelector('[role="dialog"]');
-            expect(dialog).toHaveAttribute('aria-modal', 'true');
+        it('leaves the dialog semantics to the native element', () => {
+            render(<Modal isOpen onClose={() => {}}>Content</Modal>);
+
+            const dialog = screen.getByRole('dialog');
+            expect(dialog.tagName).toBe('DIALOG');
+            expect(dialog).not.toHaveAttribute('role');
+            expect(dialog).not.toHaveAttribute('aria-modal');
         });
 
-        it('should have aria-labelledby when title is provided', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {
-                }} title="Modal Title">
-                    Content
-                </Modal>,
+        it('names each of two stacked dialogs by its own title', () => {
+            render(
+                <>
+                    <Modal isOpen onClose={() => {}} title="Spodní">A</Modal>
+                    <Modal isOpen onClose={() => {}} title="Horní">B</Modal>
+                </>,
             );
-            const dialog = container.querySelector('[role="dialog"]');
-            expect(dialog).toHaveAttribute('aria-labelledby', 'modal-title');
+
+            expect(screen.getByRole('dialog', {name: 'Spodní'})).toHaveTextContent('A');
+            expect(screen.getByRole('dialog', {name: 'Horní'})).toHaveTextContent('B');
+        });
+
+        it('does not override the hidden state of a closed dialog', () => {
+            render(<Modal isOpen onClose={() => {}}>Content</Modal>);
+
+            const classes = screen.getByRole('dialog').className.split(' ');
+            expect(classes).toContain('open:flex');
+            expect(classes).not.toContain('flex');
         });
 
         it('should not have aria-labelledby when title is not provided', () => {
@@ -281,7 +288,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const dialog = container.querySelector('[role="dialog"]');
+            const dialog = container.querySelector('dialog');
             expect(dialog).not.toHaveAttribute('aria-labelledby');
         });
     });
@@ -321,13 +328,13 @@ describe('Modal Component', () => {
 
     describe('Header Icon Prop', () => {
         it('should render icon before the title', () => {
-            const {container} = render(
+            render(
                 <Modal isOpen={true} onClose={() => {}} title="Nadpis" headerIcon={<svg data-testid="header-icon"/>}>
                     Content
                 </Modal>,
             );
             const icon = screen.getByTestId('header-icon');
-            const title = container.querySelector('#modal-title');
+            const title = screen.getByTestId('modal-title');
             expect(icon).toBeInTheDocument();
             expect(icon.compareDocumentPosition(title!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         });
