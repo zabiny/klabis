@@ -52,7 +52,7 @@ Radius (`sm 4`, `md 8`, `lg 12`, `xl 16`, `full`), shadows (`sm`, `md`, `lg`) an
 `@fontsource-variable/inter` (latin + latin-ext) is bundled, so the PWA works offline and no visitor IP goes to Google. `font-feature-settings: "tnum"` through a `num` utility for amounts, dates and registration numbers. `font-display` and `font-mono` uses are replaced by Inter weights / `tnum`.
 
 ### D4 Dialog on native `<dialog>`
-`Modal` keeps its props, but renders `<dialog>` opened with `showModal()`. The browser provides the top layer, inert background, focus trap and Esc (mapped to `onClose`); the component returns focus to the trigger on close. Backdrop click keeps working through a click on the `<dialog>` element itself. On small screens the same dialog is styled as a bottom sheet (CSS only).
+`Modal` keeps its props, but renders `<dialog>` opened with `showModal()`. The browser provides the top layer, inert background, focus trap and Esc (mapped to `onClose`); the component returns focus to the trigger on close. A click outside the dialog does not close it, as today (the old full-screen wrapper never let a backdrop click through, and closing would lose typed input). Toasts and the token-renewal overlay are placed in the top layer above an open dialog. On small screens the same dialog is styled as a bottom sheet (CSS only).
 *Alternative:* Radix Dialog. Rejected by the product owner to keep dependencies minimal; the native element covers the same behaviour.
 
 ### D5 Keyboard support stays as it is

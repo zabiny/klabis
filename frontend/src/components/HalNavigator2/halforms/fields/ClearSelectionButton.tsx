@@ -10,7 +10,7 @@ export const ClearSelectionButton = ({onClick, className = 'right-20'}: ClearSel
     <button
         type="button"
         onClick={onClick}
-        className={`absolute ${className} top-1/2 transform -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors`}
+        className={`absolute ${className} top-1/2 transform -translate-y-1/2 text-text-muted hover:text-text transition-colors`}
         title={labels.ui.clearSelection}
         aria-label={labels.ui.clearSelection}
         data-testid="clear-member-button"

@@ -127,7 +127,6 @@ export const EventRegistrationDialog = ({
         <Modal
             isOpen={true}
             onClose={onClose}
-            closeOnBackdropClick={true}
             size="lg"
             title={modalTitle}
             headerIcon={<HeaderIcon className="h-5 w-5 text-primary"/>}

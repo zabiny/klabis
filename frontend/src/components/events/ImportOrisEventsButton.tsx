@@ -129,7 +129,6 @@ const ImportSelectionDialog = ({flow, onClose}: {flow: ImportFlow; onClose: () =
             onClose={onClose}
             title={labels.orisImport.dialogTitle}
             footer={footer}
-            closeOnBackdropClick={!flow.isSubmitting}
             size="lg"
         >
             <div className="mb-3">

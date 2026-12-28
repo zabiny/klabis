@@ -1,6 +1,7 @@
 import {NavLink, Outlet, useNavigate} from 'react-router-dom'
 import {useMediaQuery} from '../hooks'
 import {Button, Toast} from '../components/UI'
+import {AboveModals} from '../components/UI/AboveModals.tsx'
 import {ThemeToggle} from '../components/ThemeToggle/ThemeToggle'
 import {RawDataViewToggle} from '../components/AdminToggle/RawDataViewToggle.tsx'
 import {useAuth} from '../contexts/authContext'
@@ -23,13 +24,15 @@ const LayoutToasts = () => {
     const {toasts, removeToast} = useToast();
     if (toasts.length === 0) return null;
     return (
-        <div className="fixed top-20 right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none">
-            {toasts.map(toast => (
-                <div key={toast.id} className="pointer-events-auto">
-                    <Toast toast={toast} onClose={removeToast}/>
-                </div>
-            ))}
-        </div>
+        <AboveModals>
+            <div className="fixed top-20 right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none">
+                {toasts.map(toast => (
+                    <div key={toast.id} className="pointer-events-auto">
+                        <Toast toast={toast} onClose={removeToast}/>
+                    </div>
+                ))}
+            </div>
+        </AboveModals>
     );
 };
 

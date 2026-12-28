@@ -488,7 +488,7 @@ describe('SyncStatusOverlay', () => {
             expect(screen.queryByTestId('sync-overlay-modal')).not.toBeInTheDocument();
         });
 
-        it('closes the overlay when backdrop is clicked', async () => {
+        it('keeps the overlay open when the backdrop is clicked', async () => {
             const user = userEvent.setup();
             renderIndicator({
                 syncLink: buildSyncLink(),
@@ -504,9 +504,9 @@ describe('SyncStatusOverlay', () => {
             });
 
             await openOverlay(user);
-            const backdrop = screen.getByTestId('modal-backdrop');
+            const backdrop = screen.getByRole('dialog');
             await user.click(backdrop);
-            expect(screen.queryByTestId('sync-overlay-modal')).not.toBeInTheDocument();
+            expect(screen.getByTestId('sync-overlay-modal')).toBeInTheDocument();
         });
     });
 

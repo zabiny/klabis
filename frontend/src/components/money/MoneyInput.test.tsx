@@ -220,3 +220,23 @@ describe('MoneyInput', () => {
         expect(input).toHaveAttribute('placeholder', 'např. 250 Kč');
     });
 });
+
+describe('MoneyInput appearance options', () => {
+    it('is locked against typing when read-only', async () => {
+        const onChange = vi.fn();
+        render(<MoneyInput value="250 CZK" onChange={onChange} ariaLabel="Částka" readOnly/>);
+
+        await userEvent.type(screen.getByRole('textbox', {name: 'Částka'}), '1');
+
+        expect(screen.getByRole('textbox', {name: 'Částka'})).toHaveAttribute('readonly');
+        expect(screen.getByTestId('money-input-lock')).toBeInTheDocument();
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('shows the sign beside the field without making it part of the value', () => {
+        render(<MoneyInput value="250 CZK" onChange={vi.fn()} ariaLabel="Částka" tone="danger" sign="−"/>);
+
+        expect(screen.getByText('−').closest('[aria-hidden="true"]')).not.toBeNull();
+        expect(screen.getByRole('textbox', {name: 'Částka'})).toHaveValue('250 Kč');
+    });
+});

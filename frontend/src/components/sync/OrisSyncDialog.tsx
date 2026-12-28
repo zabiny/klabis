@@ -23,7 +23,6 @@ export const OrisSyncDialog = ({title, sync, onClose, children}: OrisSyncDialogP
             onClose={onClose}
             title={title}
             closeButton={!isPending}
-            closeOnBackdropClick={!isPending}
             size="md"
             footer={
                 (isSuccess || isError) ? (

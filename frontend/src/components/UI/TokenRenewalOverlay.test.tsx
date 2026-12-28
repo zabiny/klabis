@@ -1,5 +1,7 @@
 import {act, render, screen} from '@testing-library/react';
-import {beforeEach, describe, expect, it} from 'vitest';
+import userEvent from '@testing-library/user-event';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {Modal} from './Modal';
 import {TokenRenewalOverlay} from './TokenRenewalOverlay';
 import {hideRenewalOverlay, showRenewalOverlay} from '../../api/tokenRenewalState';
 
@@ -44,6 +46,29 @@ describe('TokenRenewalOverlay', () => {
             });
 
             expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Obnovuji přihlášení...');
+        });
+    });
+
+    describe('above an open modal dialog', () => {
+        it('opens as a modal dialog of its own, which Escape does not close', async () => {
+            const user = userEvent.setup();
+            const onClose = vi.fn();
+            render(
+                <>
+                    <Modal isOpen onClose={onClose}>Obsah</Modal>
+                    <TokenRenewalOverlay/>
+                </>,
+            );
+
+            act(() => {
+                showRenewalOverlay();
+            });
+            const overlay = screen.getByRole('status').closest('dialog')!;
+            overlay.dispatchEvent(new Event('cancel', {cancelable: true}));
+            await user.click(overlay);
+
+            expect(overlay).toHaveAttribute('open');
+            expect(onClose).not.toHaveBeenCalled();
         });
     });
 

@@ -5,6 +5,7 @@ import {useHalCollection} from '../../../../hooks/useHalCollection.ts'
 import {describeError, labels} from '../../../../localization'
 import {formatMoney} from '../../../../utils/money.ts'
 import {Alert} from '../../../UI'
+import {FieldError} from '../../../UI/forms'
 import type {HalFormsInputProps} from '../types.ts'
 import {fieldLabel} from './fieldLabel.ts'
 
@@ -38,22 +39,22 @@ const RadioCard = ({option, selected, onSelect}: {
         onClick={() => onSelect(option.id)}
         className={`w-full flex items-center gap-3 px-4 h-14 rounded-lg transition-colors cursor-pointer text-left ${
             selected
-                ? 'border-[1.5px] border-primary bg-primary-subtle hover:bg-primary-subtle-hover'
-                : 'border border-border-subtle bg-surface hover:bg-primary-subtle'
+                ? 'border-[1.5px] border-primary bg-primary-subtle hover:brightness-95'
+                : 'border border-border-strong bg-surface hover:bg-surface-hover'
         }`}
     >
         <div
             className="flex-shrink-0 flex items-center justify-center w-[18px] h-[18px] rounded-full"
             style={{
                 background: selected ? 'var(--primary)' : 'var(--surface)',
-                border: selected ? 'none' : '1.5px solid var(--border)',
+                border: selected ? 'none' : '1.5px solid var(--border-strong)',
             }}
         >
-            {selected && <Check className="w-3 h-3 text-white" strokeWidth={3}/>}
+            {selected && <Check className="w-3 h-3 text-on-primary" strokeWidth={3}/>}
         </div>
-        <span className="flex-1 font-bold text-sm text-text-primary">{option.name}</span>
+        <span className="flex-1 font-semibold text-sm text-text">{option.name}</span>
         {option.yearlyFee !== undefined && (
-            <span className="text-sm text-text-secondary">
+            <span className="num text-sm text-text-muted">
                 {formatMoney(option.yearlyFee)} / rok
             </span>
         )}
@@ -89,8 +90,8 @@ export const HalFormsMembershipFeeGroupChoice = ({prop, errorText}: HalFormsInpu
 
     return (
         <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-text-secondary">{label}</p>
-            {isLoading && <p className="text-sm text-text-tertiary">{labels.ui.loading}</p>}
+            <p className="text-sm font-medium text-text">{label}</p>
+            {isLoading && <p className="text-sm text-text-muted">{labels.ui.loading}</p>}
             {(unavailable || error) && (
                 <Alert severity="error">{error ? describeError(error) : labels.memberFee.optionsUnavailable}</Alert>
             )}
@@ -100,7 +101,7 @@ export const HalFormsMembershipFeeGroupChoice = ({prop, errorText}: HalFormsInpu
                 onChange={id => helpers.setValue(id)}
                 ariaLabel={label}
             />
-            {errorText && <p className="text-sm text-error font-medium">{errorText}</p>}
+            {errorText && <FieldError>{errorText}</FieldError>}
         </div>
     )
 }

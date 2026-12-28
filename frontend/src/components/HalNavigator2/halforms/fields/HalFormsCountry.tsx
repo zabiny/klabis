@@ -76,7 +76,7 @@ export const CountryPicker = ({
                         className="w-20"
                     />
                     {value.length === 2 && (
-                        <span className={resolvedName ? 'text-sm text-text-secondary' : 'text-sm text-error'}>
+                        <span className={resolvedName ? 'text-sm text-text-muted' : 'text-sm text-danger'}>
                             {resolvedName ?? 'Neznámý kód státu'}
                         </span>
                     )}

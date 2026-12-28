@@ -15,6 +15,7 @@ export type {
 
 // Components
 export {FieldWrapper} from './FieldWrapper.tsx'
+export {FieldError} from './FieldError.tsx'
 export {TextField, TextAreaField} from './TextField.tsx'
 export {SelectField} from './SelectField.tsx'
 export {RadioGroup} from './RadioGroup.tsx'

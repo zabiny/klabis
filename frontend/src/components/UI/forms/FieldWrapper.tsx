@@ -1,5 +1,6 @@
 import {type ReactNode, useContext} from 'react'
 import clsx from 'clsx'
+import {FieldError} from './FieldError.tsx'
 import {FieldLabelAdornmentContext} from './fieldLabelAdornment.ts'
 
 interface FieldWrapperInternalProps {
@@ -33,11 +34,11 @@ export const FieldWrapper = ({
     return (
         <div className={clsx('w-full', className)}>
             {label && (
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex items-center gap-2 mb-1.5">
                     <label htmlFor={id}
-                           className="block text-xs font-semibold text-text-secondary uppercase tracking-wider">
+                           className="block text-sm font-medium text-text">
                         {label}
-                        {required && <span className="text-error ml-1">*</span>}
+                        {required && <span className="text-danger ml-0.5">*</span>}
                     </label>
                     {/* The negative margin keeps the row as high as a label without an adornment. */}
                     {adornment && <span className="-my-1 inline-flex">{adornment}</span>}
@@ -45,20 +46,15 @@ export const FieldWrapper = ({
             )}
 
             {/* Field content */}
-            <div className={clsx('relative', error && 'mb-1')}>
+            <div className="relative">
                 {children}
             </div>
 
-            {/* Error message */}
-            {error && (
-                <p className="mt-1 text-sm text-error font-medium animate-fade-in">
-                    {error}
-                </p>
-            )}
+            {error && <FieldError>{error}</FieldError>}
 
             {/* Help text (only shown if no error) */}
             {helpText && !error && (
-                <p className="mt-1 text-sm text-text-tertiary">
+                <p className="m-0 mt-1.5 text-[13px] leading-[18px] text-text-muted">
                     {helpText}
                 </p>
             )}

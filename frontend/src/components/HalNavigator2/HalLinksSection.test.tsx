@@ -270,7 +270,7 @@ describe('HalLinksSection Component', () => {
                 }}/>
             );
             const button = screen.getByRole('button', {name: 'next'});
-            expect(button).toHaveClass('bg-primary', 'text-white');
+            expect(button).toHaveClass('bg-primary', 'text-on-primary');
         });
     });
 
@@ -296,7 +296,7 @@ describe('HalLinksSection Component', () => {
                 }}/>
             );
             const button = screen.getByRole('button', {name: 'next'});
-            expect(button).toHaveClass('hover:bg-primary-solid-hover');
+            expect(button).toHaveClass('hover:bg-primary-hover');
         });
     });
 

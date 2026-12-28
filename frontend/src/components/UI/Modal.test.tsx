@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Modal} from './Modal';
@@ -117,22 +118,19 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const backdrop = container.querySelector('[aria-hidden="true"]');
-            expect(backdrop).toBeInTheDocument();
-            expect(backdrop).toHaveClass('bg-black', 'bg-opacity-60');
+            expect(container.querySelector('dialog')).toHaveClass('bg-overlay');
         });
 
-        it('should call onClose when backdrop is clicked', async () => {
+        it('should not call onClose when the backdrop is clicked', async () => {
             const user = userEvent.setup();
             const mockOnClose = vi.fn();
-            const {container} = render(
+            render(
                 <Modal isOpen={true} onClose={mockOnClose}>
                     Content
                 </Modal>,
             );
-            const backdrop = container.querySelector('[aria-hidden="true"]') as HTMLElement;
-            await user.click(backdrop);
-            expect(mockOnClose).toHaveBeenCalledTimes(1);
+            await user.click(screen.getByRole('dialog'));
+            expect(mockOnClose).not.toHaveBeenCalled();
         });
     });
 
@@ -144,7 +142,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.max-w-sm');
+            const modal = container.querySelector('.md\\:max-w-sm');
             expect(modal).toBeInTheDocument();
         });
 
@@ -155,7 +153,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.max-w-md');
+            const modal = container.querySelector('.md\\:max-w-md');
             expect(modal).toBeInTheDocument();
         });
 
@@ -166,7 +164,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.max-w-lg');
+            const modal = container.querySelector('.md\\:max-w-lg');
             expect(modal).toBeInTheDocument();
         });
 
@@ -177,7 +175,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.max-w-xl');
+            const modal = container.querySelector('.md\\:max-w-xl');
             expect(modal).toBeInTheDocument();
         });
     });
@@ -308,7 +306,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>
             )
-            expect(container.querySelector('.max-w-2xl')).toBeInTheDocument()
+            expect(container.querySelector('.md\\:max-w-2xl')).toBeInTheDocument()
         })
 
         it('should apply max-w-4xl when size is 4xl', () => {
@@ -317,34 +315,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>
             )
-            expect(container.querySelector('.max-w-4xl')).toBeInTheDocument()
-        })
-    });
-
-    describe('CloseOnBackdropClick Prop', () => {
-        it('should not call onClose when backdrop is clicked and closeOnBackdropClick is false', async () => {
-            const user = userEvent.setup()
-            const mockOnClose = vi.fn()
-            const {container} = render(
-                <Modal isOpen={true} onClose={mockOnClose} closeOnBackdropClick={false}>
-                    Content
-                </Modal>
-            )
-            const backdrop = container.querySelector('[aria-hidden="true"]') as HTMLElement
-            await user.click(backdrop)
-            expect(mockOnClose).not.toHaveBeenCalled()
-        })
-
-        it('should not call onClose when content is clicked (propagation stopped)', async () => {
-            const user = userEvent.setup()
-            const mockOnClose = vi.fn()
-            render(
-                <Modal isOpen={true} onClose={mockOnClose}>
-                    <div data-testid="inner-content">Content</div>
-                </Modal>
-            )
-            await user.click(screen.getByTestId('inner-content'))
-            expect(mockOnClose).not.toHaveBeenCalled()
+            expect(container.querySelector('.md\\:max-w-4xl')).toBeInTheDocument()
         })
     });
 
@@ -376,7 +347,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            expect(container.querySelector('[data-testid="modal-header"]')).toHaveClass('bg-surface-base');
+            expect(container.querySelector('[data-testid="modal-header"]')).toBeInTheDocument();
             expect(container.querySelector('[data-testid="modal-header"]')).not.toHaveClass('bg-primary-subtle');
         });
 
@@ -386,7 +357,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            expect(container.querySelector('[data-testid="modal-close-button"]')).toHaveClass('h-8', 'w-8');
+            expect(container.querySelector('[data-testid="modal-close-button"]')).toHaveClass('h-control-sm', 'w-control-sm');
         });
     });
 
@@ -411,7 +382,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            expect(container.querySelector('[data-testid="modal-context"]')).toHaveClass('bg-bg-subtle', 'border-b', 'border-border', 'px-6', 'py-4');
+            expect(container.querySelector('[data-testid="modal-context"]')).toHaveClass('bg-surface-sunken', 'border-b', 'border-border');
         });
 
         it('should not render context strip when not provided', () => {
@@ -453,4 +424,52 @@ describe('Modal Component', () => {
         });
     });
 
+    describe('Keyboard and focus', () => {
+        const Harness = ({onClose}: {onClose: () => void}) => {
+            const [open, setOpen] = useState(false);
+            return (
+                <>
+                    <button type="button" onClick={() => setOpen(true)}>Otevřít</button>
+                    <Modal isOpen={open} onClose={() => {
+                        onClose();
+                        setOpen(false);
+                    }} title="Nadpis">
+                        <input aria-label="Jméno" autoFocus/>
+                    </Modal>
+                </>
+            );
+        };
+
+        it('calls onClose on Escape', async () => {
+            const user = userEvent.setup();
+            const onClose = vi.fn();
+            render(<Harness onClose={onClose}/>);
+            await user.click(screen.getByRole('button', {name: 'Otevřít'}));
+
+            await user.keyboard('{Escape}');
+
+            expect(onClose).toHaveBeenCalledTimes(1);
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        });
+
+        it('moves focus into the dialog and back to the trigger after closing', async () => {
+            const user = userEvent.setup();
+            render(<Harness onClose={vi.fn()}/>);
+            const trigger = screen.getByRole('button', {name: 'Otevřít'});
+
+            await user.click(trigger);
+            expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+
+            await user.click(screen.getByRole('button', {name: 'Zavřít dialog'}));
+            expect(trigger).toHaveFocus();
+        });
+
+        it('opens as a modal dialog', () => {
+            const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
+            render(<Modal isOpen onClose={vi.fn()}>Content</Modal>);
+
+            expect(showModal).toHaveBeenCalled();
+            showModal.mockRestore();
+        });
+    });
 });

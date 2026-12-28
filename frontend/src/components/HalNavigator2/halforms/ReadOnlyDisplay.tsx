@@ -29,11 +29,11 @@ export const ReadOnlyDisplay: React.FC<{ label?: string, value: ReactNode, rende
     if (renderMode === 'field') {
         return (
             <FieldWrapper label={label}>
-                <span className="py-2.5 text-text-primary">{value}</span>
+                <span className="py-2.5 text-text">{value}</span>
             </FieldWrapper>
         );
     }
-    return <span className="text-text-primary">{value}</span>;
+    return <span className="text-text">{value}</span>;
 };
 
 export const ReadOnlyField: React.FC<{ prop: HalFormsProperty, renderMode: RenderMode }> = ({prop, renderMode}) => {

@@ -18,12 +18,15 @@ export const Tooltip = ({content, children, className}: TooltipProps) => {
     const tooltipId = useId()
     const triggerRef = useRef<HTMLSpanElement>(null)
     const [open, setOpen] = useState(false)
-    const [coords, setCoords] = useState({top: 0, left: 0})
+    const [coords, setCoords] = useState({top: 0, left: 0, container: document.body})
 
     useLayoutEffect(() => {
         if (!open || !triggerRef.current) return
         const rect = triggerRef.current.getBoundingClientRect()
-        setCoords({top: rect.top, left: rect.left + rect.width / 2})
+        setCoords({top: rect.top, left: rect.left + rect.width / 2,
+            // A modal dialog is in the top layer: anything portalled outside it would be hidden behind it.
+            container: triggerRef.current.closest('dialog') ?? document.body,
+        })
     }, [open])
 
     return (
@@ -48,12 +51,12 @@ export const Tooltip = ({content, children, className}: TooltipProps) => {
                     className={clsx(
                         'pointer-events-none z-50 -translate-x-1/2 -translate-y-full -mt-1.5',
                         'whitespace-pre rounded-md px-2.5 py-1.5 text-xs leading-relaxed',
-                        'bg-surface-raised text-text-primary border border-border shadow-lg'
+                        'bg-surface text-text border border-border shadow-md'
                     )}
                 >
                     {content}
                 </span>,
-                document.body,
+                coords.container,
             )}
         </span>
     )

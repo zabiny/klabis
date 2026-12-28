@@ -11,6 +11,7 @@ import {ReadOnlyDisplay} from '../ReadOnlyDisplay.tsx';
 import {normalizeArrayValue} from './normalizeArrayValue.ts'
 import {needsNormalization, toSubmitValue} from './multiValueSubmit.ts'
 import {labels} from '../../../../localization';
+import {controlClasses, controlSizeClasses} from '../../../UI/forms/controlClasses.ts'
 
 /**
  * Generic multi-value HAL-FORMS widget (design.md D7): a searchable dropdown with the
@@ -93,6 +94,8 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                 }
                 break;
             case 'Escape':
+                // With the list open, Escape closes the list only, not the dialog around the form.
+                if (isOpen && filteredOptions.length > 0) e.preventDefault();
                 setIsOpen(false);
                 break;
             case 'Backspace':
@@ -121,14 +124,14 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                         {selectedOptions.map((option) => (
                             <span
                                 key={String(option.value)}
-                                className="inline-flex items-center gap-1 rounded-full bg-primary-subtle text-primary-on-subtle px-2.5 py-1 text-sm"
+                                className="inline-flex items-center gap-1 h-7 rounded-full border border-border bg-surface-sunken pl-2.5 pr-1.5 text-sm text-text"
                             >
                                 {option.label}
                                 <button
                                     type="button"
                                     onClick={() => handleRemove(String(option.value))}
                                     aria-label={`${labels.buttons.removeItem} ${option.label}`}
-                                    className="hover:text-error"
+                                    className="rounded-full text-text-muted hover:text-danger"
                                 >
                                     <X className="w-3.5 h-3.5" />
                                 </button>
@@ -159,13 +162,13 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                         }}
                         onKeyDown={handleKeyDown}
                         onBlur={() => setIsOpen(false)}
-                        className="w-full px-3 py-1.5 border rounded-md font-normal text-sm text-text-primary bg-surface-raised border-border placeholder-text-tertiary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-0 disabled:opacity-50"
+                        className={`${controlClasses} ${controlSizeClasses.default}`}
                     />
                     {isOpen && filteredOptions.length > 0 && (
                         <ul
                             id={listboxId}
                             role="listbox"
-                            className="absolute z-10 mt-1 w-full max-h-56 overflow-auto rounded-md border border-border bg-surface-raised shadow-lg"
+                            className="absolute z-10 m-0 mt-1 w-full max-h-56 list-none overflow-auto rounded-lg border border-border bg-surface p-1 shadow-md"
                         >
                             {filteredOptions.map((option, index) => (
                                 <li
@@ -179,7 +182,7 @@ export const HalFormsMultiSelect = ({prop, errorText, renderMode = 'field'}: Hal
                                         e.preventDefault();
                                         handleSelect(option.value);
                                     }}
-                                    className={`px-3 py-1.5 text-sm text-text-primary cursor-pointer hover:bg-primary-subtle ${index === activeIndex ? 'bg-primary-subtle' : ''}`}
+                                    className={`rounded-md px-2.5 py-2 text-sm text-text cursor-pointer hover:bg-surface-hover ${index === activeIndex ? 'bg-surface-hover' : ''}`}
                                 >
                                     {option.label}
                                 </li>

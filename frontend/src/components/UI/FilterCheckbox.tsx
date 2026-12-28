@@ -1,4 +1,5 @@
 import type {ReactElement} from 'react';
+import {checkboxClasses} from './forms/controlClasses.ts';
 
 interface FilterCheckboxProps {
     label: string;
@@ -8,12 +9,12 @@ interface FilterCheckboxProps {
 
 export function FilterCheckbox({label, checked, onChange}: FilterCheckboxProps): ReactElement {
     return (
-        <label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer select-none">
+        <label className="inline-flex items-center gap-2 text-sm text-text cursor-pointer select-none">
             <input
                 type="checkbox"
                 checked={checked}
                 onChange={(e) => onChange(e.target.checked)}
-                className="w-4 h-4 accent-primary"
+                className={`${checkboxClasses} rounded-sm`}
             />
             {label}
         </label>

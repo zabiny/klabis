@@ -6,6 +6,6 @@ describe('Card', () => {
         render(<Card className="bg-primary-subtle" data-testid="card">Obsah</Card>);
 
         expect(screen.getByTestId('card')).toHaveClass('bg-primary-subtle');
-        expect(screen.getByTestId('card')).not.toHaveClass('bg-surface-raised');
+        expect(screen.getByTestId('card')).not.toHaveClass('bg-surface');
     });
 });

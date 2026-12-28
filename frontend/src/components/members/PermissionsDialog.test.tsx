@@ -130,9 +130,9 @@ describe('PermissionsDialog', () => {
             renderDialog();
 
             const [toggle] = screen.getAllByRole('switch');
-            expect(toggle.className).toMatch(/hover:bg-(primary-solid-hover|border-strong)/);
+            expect(toggle.className).toMatch(/hover:bg-(primary-hover|text-muted)/);
             screen.getAllByRole('switch', {checked: true}).forEach(checked =>
-                expect(checked).toHaveClass('hover:bg-primary-solid-hover'));
+                expect(checked).toHaveClass('hover:bg-primary-hover'));
         });
     });
 

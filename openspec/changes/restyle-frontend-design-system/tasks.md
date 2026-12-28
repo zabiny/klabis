@@ -12,14 +12,14 @@ Every group ends green: `npm run lint`, unit tests and `npm run build`. One comm
 
 ## 2. Component kit (`src/components/UI`)
 
-- [ ] 2.1 Button and RowActionButton: variants primary, secondary, ghost, danger, danger-ghost; sizes sm/md/lg; loading state
-- [ ] 2.2 Badge, Alert, Toast, Skeleton, Spinner, Tooltip, InfoHint per their design-system cards
-- [ ] 2.3 Card, DetailRow (DescriptionList look), TabButton and PillGroup (Tabs / SegmentedControl look)
-- [ ] 2.4 Form fields (`forms/*`: TextField, SelectField, CheckboxField, RadioGroup, SwitchField, FieldWrapper), FilterSelect, FilterCheckbox, FulltextSearchInput: label above, help or error below with icon, `border-strong`, focus ring, compact size
-- [ ] 2.5 `MoneyInput`: tone (success/danger) and sign prefix, compact size, read-only with lock (MoneyInput card)
-- [ ] 2.6 Write failing tests for `Modal`: Esc calls `onClose`, focus moves into the dialog and returns to the trigger; polyfill `showModal`/`close` in `setupTests.ts`
-- [ ] 2.7 Rebuild `Modal` on `<dialog>` + `showModal()` with the same props (design D4), bottom-sheet styling below the mobile breakpoint; make 2.6 pass
-- [ ] 2.8 HAL+FORMS field rendering (`KlabisFieldsFactory`, `HalNavigator2/halforms/*`, `HalFormsMultiSelect`) picks up the kit look; form grid one column on mobile, two on desktop
+- [x] 2.1 Button and RowActionButton: variants primary, secondary, ghost, danger, danger-ghost; sizes sm/md/lg; loading state
+- [x] 2.2 Badge, Alert, Toast, Skeleton, Spinner, Tooltip, InfoHint per their design-system cards
+- [x] 2.3 Card, DetailRow (DescriptionList look), TabButton and PillGroup (Tabs / SegmentedControl look)
+- [x] 2.4 Form fields (`forms/*`: TextField, SelectField, CheckboxField, RadioGroup, SwitchField, FieldWrapper), FilterSelect, FilterCheckbox, FulltextSearchInput: label above, help or error below with icon, `border-strong`, focus ring, compact size
+- [x] 2.5 `MoneyInput`: tone (success/danger) and sign prefix, compact size, read-only with lock (MoneyInput card)
+- [x] 2.6 Write failing tests for `Modal`: Esc calls `onClose`, focus moves into the dialog and returns to the trigger; polyfill `showModal`/`close` in `setupTests.ts`
+- [x] 2.7 Rebuild `Modal` on `<dialog>` + `showModal()` with the same props (design D4), bottom-sheet styling below the mobile breakpoint; make 2.6 pass
+- [x] 2.8 HAL+FORMS field rendering (`KlabisFieldsFactory`, `HalNavigator2/halforms/*`, `HalFormsMultiSelect`) picks up the kit look; form grid one column on mobile, two on desktop
 
 ## 3. Layout and navigation
 

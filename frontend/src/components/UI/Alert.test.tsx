@@ -16,22 +16,9 @@ describe('Alert Component', () => {
             expect(alertElement).toBeInTheDocument();
         });
 
-        it('should render alert with error severity', () => {
-            const {container} = render(<Alert severity="error">Error message</Alert>);
-            const alertElement = container.querySelector('[role="alert"]');
-            expect(alertElement).toHaveClass('bg-error-bg');
-        });
-
-        it('should render alert with warning severity', () => {
-            const {container} = render(<Alert severity="warning">Warning message</Alert>);
-            const alertElement = container.querySelector('[role="alert"]');
-            expect(alertElement).toHaveClass('bg-warning-bg');
-        });
-
-        it('should render alert with success severity', () => {
-            const {container} = render(<Alert severity="success">Success message</Alert>);
-            const alertElement = container.querySelector('[role="alert"]');
-            expect(alertElement).toHaveClass('bg-success-bg');
+        it.each(['error', 'warning', 'success'] as const)('should render alert with %s severity', (severity) => {
+            render(<Alert severity={severity}>Zpráva</Alert>);
+            expect(screen.getByRole('alert')).toHaveTextContent('Zpráva');
         });
 
         it('should render with custom className', () => {

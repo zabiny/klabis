@@ -18,6 +18,11 @@ export interface FieldWrapperProps {
 export interface TextFieldProps extends FieldWrapperProps, Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'disabled'> {
     type?: 'text' | 'email' | 'password' | 'number' | 'date' | 'datetime-local' | 'url' | 'tel'
     placeholder?: string
+    /** Smaller control for dense rows and filter bars. */
+    compact?: boolean
+    /** Decorations inside the field; the start one is hidden from assistive technology. */
+    startAdornment?: ReactNode
+    endAdornment?: ReactNode
 }
 
 /**
@@ -44,6 +49,7 @@ export interface SelectFieldProps extends FieldWrapperProps, Omit<SelectHTMLAttr
     options: SelectOption[]
     placeholder?: string
     multiple?: boolean
+    compact?: boolean
 }
 
 /**

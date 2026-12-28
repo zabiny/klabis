@@ -11,6 +11,33 @@ window.ResizeObserver = vi.fn().mockImplementation(() => ({
 // jsdom does not implement scrollIntoView
 Element.prototype.scrollIntoView = vi.fn();
 
+// jsdom does not implement modal dialogs. Like a browser: showModal() focuses the autofocus or first
+// focusable element and Escape fires a cancelable `cancel`. Returning focus on close is left to the app.
+const escapeListeners = new WeakMap<HTMLDialogElement, (event: KeyboardEvent) => void>();
+
+HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+    const target = this.querySelector<HTMLElement>('[autofocus]')
+        ?? this.querySelector<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]');
+    target?.focus();
+
+    const onEscape = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        if (this.dispatchEvent(new Event('cancel', {cancelable: true}))) this.close();
+    };
+    escapeListeners.set(this, onEscape);
+    window.addEventListener('keydown', onEscape);
+};
+
+HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    const onEscape = escapeListeners.get(this);
+    if (onEscape) window.removeEventListener('keydown', onEscape);
+    if (!this.open) return;
+    this.removeAttribute('open');
+    // Queued, not synchronous, as in a browser.
+    queueMicrotask(() => this.dispatchEvent(new Event('close')));
+};
+
 // Global matchMedia mock (defaults to desktop)
 Object.defineProperty(window, 'matchMedia', {
     writable: true,

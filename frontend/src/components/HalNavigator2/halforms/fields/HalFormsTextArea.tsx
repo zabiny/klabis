@@ -36,7 +36,7 @@ export const HalFormsTextArea = ({
                         />
                         {maxLength !== undefined && (
                             <span
-                                className="text-xs text-text-secondary mt-1 block text-right"
+                                className="num text-[13px] text-text-muted mt-1 block text-right"
                                 aria-label={`${currentLength} z ${maxLength} znaků`}
                             >
                                 {currentLength} / {maxLength}

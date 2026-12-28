@@ -90,7 +90,7 @@ export const HalFormsCollectionField = ({
     return (
         <div className="space-y-2">
             {renderMode === 'field' && (
-                <span className="block text-sm font-medium text-text-primary">{fieldLabel(prop)}</span>
+                <span className="block text-sm font-medium text-text">{fieldLabel(prop)}</span>
             )}
 
             {items.map((_, index) => (
