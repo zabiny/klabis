@@ -1112,3 +1112,37 @@ describe('EventsPage', () => {
         });
     });
 });
+
+describe('EventsPage on a small screen', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useAuthorizedQuery).mockReset();
+        vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+            matches: query === '(max-width: 639px)',
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList);
+        mockListQuery({
+            _embedded: {
+                eventSummaryDtoList: [{
+                    id: 'evt-1',
+                    name: 'Jarní závod',
+                    eventDate: '2026-05-01',
+                    location: 'Jihlava',
+                    status: 'ACTIVE',
+                    _links: {self: {href: '/api/events/evt-1'}},
+                    _templates: {cancelEvent: mockHalFormsTemplate({title: 'Zrušit akci'})},
+                }],
+            },
+        });
+    });
+
+    it('offers the row actions in the list item', () => {
+        renderPage(createMockPageData(eventsListResource));
+
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.getByText('Jarní závod')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: labels.templates.cancelEvent})).toBeInTheDocument();
+    });
+});

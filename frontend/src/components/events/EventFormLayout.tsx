@@ -25,9 +25,9 @@ const ORIS_OWNED_FIELDS = new Set(['name', 'eventDate', 'organizer', 'location',
 const FormSection = ({title, marker, children}: {title: string; marker?: ReactNode; children: ReactNode}): ReactElement => {
     const headingId = useId();
     return (
-        <section aria-labelledby={headingId} className="flex flex-col gap-4">
+        <section aria-labelledby={headingId} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-6">
             <div className="flex items-center gap-2 border-b border-border pb-1">
-                <h2 id={headingId} className="text-base font-bold text-text-primary">{title}</h2>
+                <h2 id={headingId} className="text-base font-bold text-text">{title}</h2>
                 {marker}
             </div>
             {children}
@@ -54,8 +54,8 @@ export const EventFormLayout = ({
 
     return (
         <div className="flex flex-col gap-4">
-            {intro && <p className="text-sm text-text-secondary">{intro}</p>}
-            <div className="bg-surface-raised rounded-md border border-border p-4 sm:p-6 flex flex-col gap-8">
+            {intro && <p className="text-sm text-text-muted">{intro}</p>}
+            <div className="flex flex-col gap-4">
                 {hasAny('name', 'eventDate', 'organizer', 'location', 'websiteUrl', 'eventTypeId', 'baseEntryFee', 'ranking', 'coordinators') && (
                     <FormSection title={labels.sections.eventBasicInfo}>
                         {field('name')}
@@ -73,7 +73,7 @@ export const EventFormLayout = ({
                 )}
                 {hasField('categories') && (
                     <FormSection title={labels.sections.eventCategories}>
-                        {orisImported && <p className="text-sm text-text-secondary">{labels.eventForm.orisCategoriesNote}</p>}
+                        {orisImported && <p className="text-sm text-text-muted">{labels.eventForm.orisCategoriesNote}</p>}
                         {renderInput('categories')}
                         {categoriesWarning}
                     </FormSection>
@@ -94,8 +94,8 @@ export const EventFormLayout = ({
                 {hasField('memberInfo') && (
                     <FormSection title={labels.sections.memberInfo}>{renderInput('memberInfo')}</FormSection>
                 )}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center pt-4 border-t border-border">
-                    <div className="min-w-0 sm:flex-1 flex flex-col gap-1 text-sm text-text-secondary">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 sm:flex-1 flex flex-col gap-1 text-sm text-text-muted">
                         {orisImported && (
                             <p className="flex items-center gap-2"><OrisMarker/>{labels.eventForm.orisSyncNote}</p>
                         )}

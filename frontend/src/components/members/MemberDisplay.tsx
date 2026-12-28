@@ -31,7 +31,7 @@ const MemberText = ({member, variant, detailLink}: MemberTextProps): ReactElemen
             {text}
         </Link>
     ) : (
-        <span className="text-text-primary">{text}</span>
+        <span className="text-text">{text}</span>
     );
 };
 

@@ -11,6 +11,7 @@ interface CardViewProps<T extends object> {
     columns: ColumnDef<T>[]
     onRowClick?: (item: T) => void
     emptyMessage: string
+    renderItem?: (item: T) => ReactNode
 }
 
 const defaultRenderCell = (props: Pick<TableCellRenderProps, 'value'>): ReactNode => (
@@ -22,6 +23,7 @@ export const CardView = <T extends object>({
     columns,
     onRowClick,
     emptyMessage,
+    renderItem,
 }: CardViewProps<T>) => {
     // Filter out action columns (prefixed with _) on mobile
     const dataColumns = columns.filter(col => !col.name.startsWith('_'))
@@ -43,7 +45,7 @@ export const CardView = <T extends object>({
                     role={onRowClick ? 'button' : undefined}
                 >
                     <div className="flex-1 min-w-0">
-                    {dataColumns.map((col, columnIndex) => {
+                    {renderItem ? renderItem(item) : dataColumns.map((col, columnIndex) => {
                         const value = cellValue(item, col.name)
                         const renderFn = col.dataRender || defaultRenderCell
                         let cellContent: ReactNode
@@ -61,7 +63,7 @@ export const CardView = <T extends object>({
                         )
                     })}
                     </div>
-                    {onRowClick && <ChevronRight className="w-[18px] h-[18px] flex-none text-text-muted" aria-hidden="true"/>}
+                    {onRowClick && !renderItem && <ChevronRight className="w-[18px] h-[18px] flex-none text-text-muted" aria-hidden="true"/>}
                 </div>
                 )
             })}

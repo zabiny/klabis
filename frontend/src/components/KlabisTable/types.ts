@@ -56,6 +56,8 @@ export interface KlabisTableProps<T extends object> {
     onRowClick?: (item: T) => void;
 
     // UI configuration
+    /** Content of a row on a small screen, in place of the label/value pairs of the columns. */
+    renderMobileItem?: (item: T) => React.ReactNode;
     children: React.ReactNode;
     emptyMessage?: string;
     hideEmptyColumns?: boolean;

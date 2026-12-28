@@ -87,7 +87,8 @@ export const KlabisTable = <T extends object>({
                                                                    rowsPerPage = 10,
                                                                    currentPage = 0,
                                                                    currentSort,
-                                                                   hideEmptyColumns = false
+                                                                   hideEmptyColumns = false,
+                                                               renderMobileItem
                                                                }: KlabisTableProps<T>): ReactElement => {
     const isMobile = useMediaQuery('(max-width: 639px)')
     const scrollRef = useRef<HTMLDivElement>(null)
@@ -155,6 +156,7 @@ export const KlabisTable = <T extends object>({
                     columns={effectiveColumns}
                     onRowClick={onRowClick}
                     emptyMessage={emptyMessage}
+                    renderItem={renderMobileItem}
                 />
             ) : (
                 <div className="relative">

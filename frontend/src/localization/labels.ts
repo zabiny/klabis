@@ -1286,7 +1286,6 @@ export const labels = {
         members: 'Členové',
         membersList: 'Seznam členů',
         events: 'Akce',
-        eventsList: 'Seznam akcí',
         eventInfo: 'INFORMACE O AKCI',
         ownRegistration: 'MOJE PŘIHLÁŠKA',
         memberInfo: 'Informace pro členy',

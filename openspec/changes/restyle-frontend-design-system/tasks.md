@@ -35,9 +35,9 @@ Every group ends green: `npm run lint`, unit tests and `npm run build`. One comm
 
 Rebuild each screen to its wireframe (`pages.md`): design-system patterns and controls, same content and actions; replace raw palette classes and old token names with tokens. Desktop and mobile variants as drawn.
 
-- [ ] 4.1 Přehled (screen 5)
-- [ ] 4.2 Kalendář and detail položky kalendáře (screens 6–7; mobile day list)
-- [ ] 4.3 Akce list (screen 8)
+- [x] 4.1 Přehled (screen 5)
+- [x] 4.2 Kalendář and detail položky kalendáře (screens 6–7; mobile day list)
+- [x] 4.3 Akce list (screen 8)
 - [ ] 4.4 Detail akce with inline edit, registration dialog / bottom sheet and excuse/unregister dialogs (screen 9)
 - [ ] 4.5 Správa přihlášek, Prezenčka (mobile first, presence toggle only) and the three print lists (screens 10–14)
 - [ ] 4.6 Nastavení akcí tabs (screen 15)

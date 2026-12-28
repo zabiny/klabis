@@ -10,12 +10,12 @@ const EventList = ({heading, events}: {heading: string; events: EventSyncEntry[]
 
     return (
         <div className="flex flex-col gap-2">
-            <p id={headingId} className="text-sm font-medium text-text-secondary">{heading}</p>
+            <p id={headingId} className="text-sm font-medium text-text-muted">{heading}</p>
             <ul aria-labelledby={headingId} className="flex flex-col gap-1">
                 {events.map(({eventId, name, error}) => (
                     <li key={eventId} className="text-sm">
-                        <span className={`font-medium ${error ? 'text-error' : 'text-text-primary'}`}>{name}</span>
-                        {error && <>: <span className="text-text-secondary">{error}</span></>}
+                        <span className={`font-medium ${error ? 'text-danger' : 'text-text'}`}>{name}</span>
+                        {error && <>: <span className="text-text-muted">{error}</span></>}
                     </li>
                 ))}
             </ul>
@@ -24,11 +24,11 @@ const EventList = ({heading, events}: {heading: string; events: EventSyncEntry[]
 };
 
 export const BulkSyncResultSummary = ({result}: {result: components['schemas']['BulkSyncResult'] | null}): ReactElement => {
-    if (!result) return <p className="text-text-primary">{labels.bulkSync.noResult}</p>;
+    if (!result) return <p className="text-text">{labels.bulkSync.noResult}</p>;
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="text-text-primary">
+            <p className="text-text">
                 {`${labels.bulkSync.successCount(result.successCount ?? 0)}, ${labels.bulkSync.failureCount(result.failureCount ?? 0)}`}
             </p>
             <EventList heading={labels.bulkSync.failuresHeading}

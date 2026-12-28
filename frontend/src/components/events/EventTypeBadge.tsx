@@ -19,7 +19,7 @@ export function EventTypeBadge({eventType}: EventTypeBadgeProps): ReactElement {
                     aria-hidden="true"
                 />
             )}
-            <span className="text-sm text-text-primary">{eventType.name}</span>
+            <span className="text-sm text-text">{eventType.name}</span>
         </span>
     );
 }

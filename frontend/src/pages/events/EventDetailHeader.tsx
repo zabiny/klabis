@@ -11,13 +11,7 @@ import {asLinkArray} from '../../api/hateoas.ts';
 import {getActionVariant} from '../../utils/actionVariants.ts';
 import {labels, getEnumLabel} from '../../localization';
 import {EventActionLink} from './EventActionLink.tsx';
-
-const STATUS_VARIANT: Record<string, 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info'> = {
-    DRAFT: 'default',
-    ACTIVE: 'success',
-    FINISHED: 'info',
-    CANCELLED: 'error',
-};
+import {EVENT_STATUS_VARIANT} from './eventStatusVariant.ts';
 
 interface EventDetailHeaderProps {
     event: GetEventResource;
@@ -27,7 +21,7 @@ interface EventDetailHeaderProps {
 }
 
 export const EventDetailHeader = ({event, eventType, onEdit, onRegister}: EventDetailHeaderProps): ReactElement => {
-    const statusVariant = event.status ? (STATUS_VARIANT[event.status] ?? 'default') : 'default';
+    const statusVariant = event.status ? (EVENT_STATUS_VARIANT[event.status] ?? 'default') : 'default';
     const isCancelled = event.status === 'CANCELLED';
     const hasEditTemplate = !!event._templates?.updateEvent;
     const rollCallLink = event._links?.rollCall;

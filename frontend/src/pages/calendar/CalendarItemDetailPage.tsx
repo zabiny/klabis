@@ -30,24 +30,24 @@ const CalendarItemDetailContent = ({item}: {item: GetCalendarItemResource}): Rea
                         <HalFormButton name="changeCalendarItemTags" modal={true} variant="secondary" icon={<Tags className="w-4 h-4"/>}/>
                         <HalFormButton name="updateCalendarItem" modal={true} variant="secondary"/>
                         {deleteAction && (
-                            <Button variant="danger" onClick={() => deleteDialog.open(deleteAction)}>
+                            <Button variant="danger-ghost" onClick={() => deleteDialog.open(deleteAction)}>
                                 {labels.templates.deleteCalendarItem}
                             </Button>
                         )}
                     </>
                 }
             />
-            <Card>
-                <dl>
+            <Card className="px-5 py-3">
+                <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                     <DetailRow label={labels.fields.eventDate}>
                         {item.startDate === item.endDate
                             ? formatDate(item.startDate)
                             : `${formatDate(item.startDate)} – ${formatDate(item.endDate)}`}
                     </DetailRow>
-                    {item.description && (
-                        <DetailRow label={labels.fields.description}>{item.description}</DetailRow>
-                    )}
                     {tagsLink && <AssignedTagsRow tagsLink={tagsLink}/>}
+                    {item.description && (
+                        <DetailRow label={labels.fields.description} className="sm:col-span-2">{item.description}</DetailRow>
+                    )}
                 </dl>
             </Card>
             {deleteDialog.dialog}

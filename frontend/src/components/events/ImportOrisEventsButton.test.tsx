@@ -153,7 +153,7 @@ describe('ImportOrisEventsButton', () => {
         it('changes the background of an event row under the mouse pointer', async () => {
             await openModule();
 
-            expect(screen.getByText('Jarní sprint').closest('li')).toHaveClass('hover:bg-surface-base');
+            expect(screen.getByText('Jarní sprint').closest('li')).toHaveClass('hover:bg-surface-sunken');
         });
 
         it('loads the ORIS feed for the default region when the dialog opens', async () => {
@@ -348,12 +348,12 @@ describe('ImportOrisEventsButton', () => {
             await importTwoEvents(user);
 
             const imported = (await screen.findByText('Jarní sprint')).closest('li');
-            expect(imported?.querySelector('svg')).toHaveClass('text-green-600');
-            expect(screen.getByText('Jarní sprint')).not.toHaveClass('text-error');
+            expect(imported?.querySelector('svg')).toHaveClass('text-success');
+            expect(screen.getByText('Jarní sprint')).not.toHaveClass('text-danger');
 
             const failed = screen.getByText('Letní závod').closest('li');
-            expect(failed?.querySelector('svg')).toHaveClass('text-red-600');
-            expect(screen.getByText('Letní závod')).toHaveClass('text-error');
+            expect(failed?.querySelector('svg')).toHaveClass('text-danger');
+            expect(screen.getByText('Letní závod')).toHaveClass('text-danger');
         });
 
         it('falls back to POST when the template carries no method', async () => {

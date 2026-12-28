@@ -31,6 +31,9 @@ export interface KlabisTableWithQueryProps<T extends object = Record<string, unk
     defaultOrderDirection?: SortDirection
     emptyMessage?: string
     hideEmptyColumns?: boolean
+
+    /** Content of a row on a small screen */
+    renderMobileItem?: (item: T) => React.ReactNode
     rowsPerPageOptions?: number[]
     defaultRowsPerPage?: number
 
