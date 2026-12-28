@@ -90,8 +90,8 @@ describe('PastCampaignsSection', () => {
         it('changes the colour of the links under the mouse pointer', () => {
             renderSection('/api/fee-selection-campaigns?status=closed');
             const [nameLink, arrowLink] = screen.getAllByRole('link');
-            expect(nameLink).toHaveClass('hover:text-primary-hover');
-            expect(arrowLink).toHaveClass('hover:bg-primary-subtle');
+            expect(nameLink).toHaveClass('hover:underline');
+            expect(arrowLink).toHaveClass('hover:bg-surface-hover');
         });
     });
 

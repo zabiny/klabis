@@ -1,5 +1,6 @@
 import type {ReactElement} from 'react';
-import {Button, Card} from '../UI';
+import {ListItem, RowActionButton} from '../UI';
+import {KlabisTable, TableCell} from '../KlabisTable';
 import {MemberDisplay} from '../members/MemberDisplay.tsx';
 import type {PersonName, PersonNameVariant} from '../members/formatPersonName.ts';
 import {formatDate} from '../../utils/dateUtils.ts';
@@ -29,67 +30,60 @@ interface GroupMembersTableProps {
 }
 
 export const GroupMembersTable = ({members, emptyMessage, linkMembers = false, nameVariant}: GroupMembersTableProps): ReactElement => {
-    if (members.length === 0) {
-        return <p className="text-sm text-text-tertiary">{emptyMessage}</p>;
-    }
+    const rows = members.map(member => ({...member, id: member.memberId}));
+
+    const renderName = (member: GroupMemberRow): ReactElement => (
+        <span className="flex flex-wrap items-center gap-2">
+            <MemberDisplay
+                member={member.member}
+                link={member.memberLink}
+                variant={nameVariant ?? (member.member ? 'fullName' : 'fullNameWithRegNumber')}
+                linkToDetail={linkMembers}
+            />
+            {member.badge}
+        </span>
+    );
+
+    const renderActions = (member: GroupMemberRow): ReactElement => (
+        <span className="flex justify-end gap-1">
+            {member.onMove && (
+                <RowActionButton icon={ArrowRightLeft} label={member.moveAriaLabel ?? ''} onClick={member.onMove}/>
+            )}
+            {member.onRemove && (
+                <RowActionButton
+                    icon={UserMinus}
+                    label={member.removeAriaLabel ?? ''}
+                    className="text-danger hover:text-danger"
+                    onClick={member.onRemove}
+                />
+            )}
+        </span>
+    );
 
     return (
-        <Card className="p-0 overflow-hidden">
-            <table className="w-full text-sm">
-                <thead>
-                <tr className="border-b border-border bg-slate-50 dark:bg-zinc-800">
-                    <th className="text-left px-4 py-3 font-medium text-text-secondary">
-                        {labels.fields.memberId}
-                    </th>
-                    <th className="text-left px-4 py-3 font-medium text-text-secondary">
-                        {labels.tables.joinedAt}
-                    </th>
-                    <th className="px-4 py-3"/>
-                </tr>
-                </thead>
-                <tbody>
-                {members.map((member) => (
-                    <tr key={member.memberId}
-                        className="border-b border-border last:border-0 hover:bg-slate-50 dark:hover:bg-zinc-800/50">
-                        <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                                <MemberDisplay
-                                    member={member.member}
-                                    link={member.memberLink}
-                                    variant={nameVariant ?? (member.member ? 'fullName' : 'fullNameWithRegNumber')}
-                                    linkToDetail={linkMembers}
-                                />
-                                {member.badge}
-                            </div>
-                        </td>
-                        <td className="px-4 py-3 text-text-secondary">{formatDate(member.joinedAt)}</td>
-                        <td className="px-4 py-3 text-right">
-                            {member.onMove && (
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    aria-label={member.moveAriaLabel}
-                                    onClick={member.onMove}
-                                >
-                                    <ArrowRightLeft className="w-4 h-4"/>
-                                </Button>
-                            )}
-                            {member.onRemove && (
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="text-error"
-                                    aria-label={member.removeAriaLabel}
-                                    onClick={member.onRemove}
-                                >
-                                    <UserMinus className="w-4 h-4"/>
-                                </Button>
-                            )}
-                        </td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
-        </Card>
+        <KlabisTable<GroupMemberRow>
+            data={rows}
+            emptyMessage={emptyMessage}
+            renderMobileItem={(member) => (
+                <ListItem
+                    title={renderName(member)}
+                    meta={<span className="num">{labels.tables.joinedAt}: {formatDate(member.joinedAt)}</span>}
+                    trailing={(member.onMove || member.onRemove) && renderActions(member)}
+                />
+            )}
+        >
+            <TableCell<GroupMemberRow> column="memberId" dataRender={({item}) => renderName(item)}>
+                {labels.fields.memberId}
+            </TableCell>
+            <TableCell<GroupMemberRow>
+                column="joinedAt"
+                dataRender={({item}) => <span className="num">{formatDate(item.joinedAt)}</span>}
+            >
+                {labels.tables.joinedAt}
+            </TableCell>
+            <TableCell<GroupMemberRow> column="_actions" dataRender={({item}) => renderActions(item)}>
+                {''}
+            </TableCell>
+        </KlabisTable>
     );
 };

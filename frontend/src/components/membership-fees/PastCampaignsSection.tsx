@@ -5,6 +5,8 @@ import {useHalCollection} from '../../hooks/useHalCollection.ts';
 import {toRoutePath} from '../../api/apiPath';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {labels} from '../../localization';
+import {ListItem, SectionCard} from '../UI';
+import {KlabisTable, TableCell} from '../KlabisTable';
 
 interface CampaignSummary {
     id: string;
@@ -19,6 +21,25 @@ interface PastCampaignsSectionProps {
     pastCampaignsHref: string | null;
 }
 
+const YearLink = ({campaign}: {campaign: CampaignSummary}): ReactElement => (
+    <Link to={toRoutePath(campaign._links.self.href)} className="num font-medium text-link hover:underline">
+        {campaign.year}
+    </Link>
+);
+
+const DetailLink = ({campaign}: {campaign: CampaignSummary}): ReactElement => (
+    <Link
+        to={toRoutePath(campaign._links.self.href)}
+        className="ml-auto flex h-control-sm w-control-sm items-center justify-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text"
+        aria-label={labels.membershipFees.openCampaignDetail}
+    >
+        <ArrowRight size={16}/>
+    </Link>
+);
+
+const deadline = (campaign: CampaignSummary): string =>
+    campaign.votingDeadline ? formatDate(campaign.votingDeadline) : '—';
+
 export const PastCampaignsSection = ({pastCampaignsHref}: PastCampaignsSectionProps): ReactElement | null => {
     const {items: campaigns, isLoading} = useHalCollection<CampaignSummary>(pastCampaignsHref ?? undefined);
 
@@ -31,54 +52,31 @@ export const PastCampaignsSection = ({pastCampaignsHref}: PastCampaignsSectionPr
     }
 
     return (
-        <div className="flex flex-col gap-4">
-            <h2 className="text-xl font-bold text-text-primary">{labels.sections.pastCampaigns}</h2>
-
-            {campaigns.length === 0 ? (
-                <p className="text-sm text-text-secondary">{labels.membershipFees.noPastCampaigns}</p>
-            ) : (
-                <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="bg-bg-subtle border-b border-border-subtle" style={{height: '44px'}}>
-                                <th className="px-5 text-left text-xs font-semibold text-text-secondary">{labels.fields.year}</th>
-                                <th className="px-5 text-left text-xs font-semibold text-text-secondary">{labels.fields.votingDeadline}</th>
-                                <th className="px-5 w-12"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {campaigns.map((campaign) => (
-                                <tr
-                                    key={campaign.id}
-                                    className="border-b border-border-subtle last:border-0 hover:bg-bg-subtle"
-                                    style={{height: '60px'}}
-                                >
-                                    <td className="px-5 text-text-primary font-medium">
-                                        <Link
-                                            to={toRoutePath(campaign._links.self.href)}
-                                            className="hover:text-primary-hover"
-                                        >
-                                            {campaign.year}
-                                        </Link>
-                                    </td>
-                                    <td className="px-5 text-text-primary">
-                                        {campaign.votingDeadline ? formatDate(campaign.votingDeadline) : '—'}
-                                    </td>
-                                    <td className="px-5">
-                                        <Link
-                                            to={toRoutePath(campaign._links.self.href)}
-                                            className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-bg-subtle text-text-secondary hover:bg-primary-subtle"
-                                            aria-label={labels.membershipFees.openCampaignDetail}
-                                        >
-                                            <ArrowRight size={16}/>
-                                        </Link>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-        </div>
+        <SectionCard flush title={labels.sections.pastCampaigns}>
+            <KlabisTable<CampaignSummary>
+                data={campaigns}
+                emptyMessage={labels.membershipFees.noPastCampaigns}
+                renderMobileItem={(campaign) => (
+                    <ListItem
+                        title={<YearLink campaign={campaign}/>}
+                        meta={<span className="num">{labels.fields.votingDeadline}: {deadline(campaign)}</span>}
+                        trailing={<DetailLink campaign={campaign}/>}
+                    />
+                )}
+            >
+                <TableCell<CampaignSummary> column="year" dataRender={({item}) => <YearLink campaign={item}/>}>
+                    {labels.fields.year}
+                </TableCell>
+                <TableCell<CampaignSummary>
+                    column="votingDeadline"
+                    dataRender={({item}) => <span className="num">{deadline(item)}</span>}
+                >
+                    {labels.fields.votingDeadline}
+                </TableCell>
+                <TableCell<CampaignSummary> column="_actions" dataRender={({item}) => <DetailLink campaign={item}/>}>
+                    {''}
+                </TableCell>
+            </KlabisTable>
+        </SectionCard>
     );
 };

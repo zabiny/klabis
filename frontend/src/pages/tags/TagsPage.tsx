@@ -6,6 +6,7 @@ import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.
 import {getEnumLabel, labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {ListItem, PageHeader} from '../../components/UI';
 
 type TagItem = components['schemas']['TagResponse'];
 
@@ -19,9 +20,18 @@ const TagsContent = (): ReactElement => {
     usePageTitle(labels.nav.tags);
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.nav.tags}</h1>
-            <HalEmbeddedTable<TagItem> tableId="tags" defaultOrderBy="name">
+        <div className="flex flex-col gap-4">
+            <PageHeader title={labels.nav.tags}/>
+            <HalEmbeddedTable<TagItem>
+                tableId="tags"
+                defaultOrderBy="name"
+                renderMobileItem={(tag) => (
+                    <ListItem
+                        title={tag.name}
+                        meta={`${getEnumLabel('tagSourceKind', tag.sourceKind)} · ${tag.objectTypes.map(type => getEnumLabel('tagObjectType', type)).join(', ')}`}
+                    />
+                )}
+            >
                 <TableCell sortable column="name">{labels.fields.name}</TableCell>
                 <TableCell column="sourceKind" dataRender={renderSourceCell}>{labels.fields.tagSource}</TableCell>
                 <TableCell column="objectTypes" dataRender={renderObjectTypesCell}>{labels.fields.tagObjectTypes}</TableCell>

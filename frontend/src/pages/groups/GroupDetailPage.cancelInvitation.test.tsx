@@ -95,7 +95,7 @@ describe('GroupDetailPage — cancel invitation (task 7)', () => {
         it('shows "Zrušit pozvánku" button when cancelInvitation affordance is present on invitation row', () => {
             renderPage(buildGroupDetail({pendingInvitations: [buildPendingInvitationWithAffordance()]}));
             expect(screen.getByRole('button', {name: /zrušit pozvánku/i})).toBeInTheDocument();
-            expect(screen.getByRole('button', {name: /zrušit pozvánku/i})).toHaveClass('text-error');
+            expect(screen.getByRole('button', {name: /zrušit pozvánku/i})).toHaveClass('text-danger');
         });
 
         it('does NOT show "Zrušit pozvánku" button when cancelInvitation affordance is absent (non-owner view)', () => {

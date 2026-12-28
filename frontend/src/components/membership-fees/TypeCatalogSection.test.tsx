@@ -75,7 +75,7 @@ describe('TypeCatalogSection', () => {
 
         renderSection(createMockPageData({_links: {self: {href: '/api/membership-fee-types'}}}));
 
-        expect(screen.getByRole('button', {name: 'Otevřít detail'})).toHaveClass('hover:bg-primary-subtle');
+        expect(screen.getByRole('button', {name: 'Otevřít detail'})).toHaveClass('hover:bg-surface-hover');
     });
 
     it('renders "Přidat typ členského příspěvku" create button when createFeeType template is present', () => {

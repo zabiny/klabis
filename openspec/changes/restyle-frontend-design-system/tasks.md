@@ -43,8 +43,8 @@ Rebuild each screen to its wireframe (`pages.md`): design-system patterns and co
 - [x] 4.6 Nastavení akcí tabs (screen 15)
 - [x] 4.7 Členové, Detail člena with edit mode and its dialogs (screens 16–17)
 - [x] 4.8 Účet člena with transaction and reversal dialogs, Historie příspěvků, Detail zákonného zástupce (screens 18–19, 26)
-- [ ] 4.9 Skupiny, tréninkové skupiny, skupiny zákonných zástupců with details and dialogs (screens 20–25)
-- [ ] 4.10 Členské příspěvky and their detail pages, Přehled účasti, Štítky (screens 27–32)
+- [x] 4.9 Skupiny, tréninkové skupiny, skupiny zákonných zástupců with details and dialogs (screens 20–25)
+- [x] 4.10 Členské příspěvky and their detail pages, Přehled účasti, Štítky (screens 27–32)
 - [ ] 4.11 Notifikace, Nastavení notifikací, Synchronizace, Správa aplikace, Obecná HAL stránka, přihlášení a chybové stránky (screens 1–4, 33–37)
 - [ ] 4.12 Remove the temporary aliases from 1.3; confirm no raw palette class and no old token name remains (grep in `src/`)
 

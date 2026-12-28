@@ -123,7 +123,7 @@ describe('CampaignDetail', () => {
             _templates: {changeDeadline: mockHalFormsTemplate({title: 'Změnit deadline', method: 'PATCH'})},
         })));
 
-        expect(screen.getByRole('button', {name: /změnit deadline/i})).toHaveClass('hover:bg-primary-subtle-hover');
+        expect(screen.getByRole('button', {name: /změnit deadline/i})).toHaveClass('hover:bg-surface-hover');
     });
 
     it('darkens the close campaign button under the mouse pointer', () => {
@@ -131,7 +131,7 @@ describe('CampaignDetail', () => {
             _templates: {closeCampaign: mockHalFormsTemplate({title: 'Uzavřít kampaň', method: 'POST'})},
         })));
 
-        expect(screen.getByRole('button', {name: /uzavřít kampaň/i})).toHaveClass('hover:bg-error-solid-hover');
+        expect(screen.getByRole('button', {name: /uzavřít kampaň/i})).toHaveClass('hover:bg-danger-subtle');
     });
 
     it('opens the change deadline dialog and submits to the template target', async () => {

@@ -1,6 +1,6 @@
 import {type ReactElement, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Button, Card} from '../../components/UI';
+import {Button, SectionCard} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {createMemberFilteredFactory} from '../../components/KlabisFieldsFactory.tsx';
 import type {
@@ -88,7 +88,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const openReturnOwnerToMembers = (action: HalTemplateAction) => {
         actionDialog.open(action, {
             title: labels.templates.removeGroupOwner,
-            note: <span className="text-sm text-text-secondary">{labels.templates.removeGroupOwnerStaysAsMember}</span>,
+            note: <span className="text-sm text-text-muted">{labels.templates.removeGroupOwnerStaysAsMember}</span>,
         });
     };
 
@@ -106,7 +106,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
         actionDialog.open(leaveGroupAction, {
             title: labels.templates.leaveGroup,
             template: withReasonProperty(leaveGroupAction.template, labels.fields.leaveReason),
-            note: <span className="text-sm text-text-secondary">{labels.templates.leaveGroupConfirm}</span>,
+            note: <span className="text-sm text-text-muted">{labels.templates.leaveGroupConfirm}</span>,
             navigateOnSuccess: false,
             onSubmitSuccess: () => navigate('/groups', {replace: true}),
         });
@@ -121,8 +121,11 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
         });
     };
 
+    const showOwners = (resourceData.owners?.length ?? 0) > 0 || !!addOwnerAction;
+    const hasSidebar = showOwners || pendingInvitations.length > 0;
+
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-4">
             <GroupDetailHeader
                 parent={{path: '/groups', title: labels.nav.groups}}
                 actions={(
@@ -138,7 +141,7 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                         )}
                         {deleteGroupAction && (
                             <Button
-                                variant="danger"
+                                variant="danger-ghost"
                                 onClick={() => openDeleteGroup(deleteGroupAction)}
                                 startIcon={<Trash2 className="w-4 h-4"/>}
                             >
@@ -171,111 +174,112 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                 </GroupEditCard>
             )}
 
-            <hr className="border-border"/>
-
-            {(resourceData.owners && resourceData.owners.length > 0 || addOwnerAction) && (
-                <GroupLeadersCard
-                    title={labels.sections.groupOwners}
-                    addLabel={labels.templates.addOwner}
-                    addIcon={<Crown className="w-4 h-4"/>}
-                    onAdd={addOwnerAction ? () => actionDialog.open(addOwnerAction) : undefined}
-                >
-                    {(resourceData.owners ?? []).map((owner) => {
-                        const removeOwnerAction = halResource(owner).template('removeGroupOwner');
-                        return (
-                            <MemberRowWithRemove
-                                key={owner.memberId}
-                                memberLink={owner._links?.member}
-                                member={hasPersonName(owner) ? owner : undefined}
-                                removeAriaLabel={labels.templates.removeGroupOwner}
-                                removeIcon={<Undo2 className="w-4 h-4"/>}
-                                onRemove={removeOwnerAction ? () => openReturnOwnerToMembers(removeOwnerAction) : undefined}
-                            />
-                        );
-                    })}
-                </GroupLeadersCard>
-            )}
-
-            {pendingInvitations.length > 0 && (
-                <Card className="p-6">
-                    <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">
-                        {labels.sections.pendingInvitations}
-                    </h3>
-                    <div className="mb-4">
-                        <FulltextSearchInput
-                            value={invitationSearch}
-                            onChange={setInvitationSearch}
-                            placeholder={labels.groupSearch.placeholder}
-                            ariaLabel={labels.groupSearch.searchInvitations}
-                            minChars={1}
-                        />
-                    </div>
-                    <ul className="flex flex-col gap-2">
-                        {visibleInvitations.map((invitation) => {
-                            const cancelInvitationAction = halResource(invitation).template('cancelInvitation');
-                            return (
-                                <li key={invitation.invitationId} className="flex items-center justify-between text-sm text-text-primary">
-                                    <span>
-                                        {hasPersonName(invitation) ? formatPersonName(invitation) : invitation.invitationId}
-                                    </span>
-                                    {cancelInvitationAction && (
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="text-error"
-                                            aria-label={labels.templates.cancelInvitation}
-                                            onClick={() => openCancelInvitation(cancelInvitationAction)}
-                                        >
-                                            <Ban className="w-4 h-4"/>
-                                            <span className="ml-1">{labels.templates.cancelInvitation}</span>
-                                        </Button>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </Card>
-            )}
-
-            <GroupMembersSection
-                title={labels.sections.groupMembers}
-                searchPlaceholder={labels.groupSearch.placeholder}
-                searchAriaLabel={labels.groupSearch.searchMembers}
-                actions={(
-                    <div className="flex gap-2">
-                        {inviteMemberAction && (
-                            <Button
-                                variant="secondary"
-                                onClick={() => openInviteMember(inviteMemberAction)}
-                                startIcon={<UserPlus className="w-4 h-4"/>}
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+                {hasSidebar && (
+                    <div className="flex min-w-0 flex-col gap-4 lg:col-start-3 lg:row-start-1">
+                        {showOwners && (
+                            <GroupLeadersCard
+                                title={labels.sections.groupOwners}
+                                addLabel={labels.templates.addOwner}
+                                addIcon={<Crown className="w-4 h-4"/>}
+                                onAdd={addOwnerAction ? () => actionDialog.open(addOwnerAction) : undefined}
                             >
-                                {labels.templates.inviteMember}
-                            </Button>
+                                {(resourceData.owners ?? []).map((owner) => {
+                                    const removeOwnerAction = halResource(owner).template('removeGroupOwner');
+                                    return (
+                                        <MemberRowWithRemove
+                                            key={owner.memberId}
+                                            memberLink={owner._links?.member}
+                                            member={hasPersonName(owner) ? owner : undefined}
+                                            removeAriaLabel={labels.templates.removeGroupOwner}
+                                            removeIcon={Undo2}
+                                            onRemove={removeOwnerAction ? () => openReturnOwnerToMembers(removeOwnerAction) : undefined}
+                                        />
+                                    );
+                                })}
+                            </GroupLeadersCard>
                         )}
-                        {addMemberAction && (
-                            <Button
-                                variant="primary"
-                                onClick={() => openAddMember(addMemberAction)}
-                                startIcon={<UserPlus className="w-4 h-4"/>}
-                            >
-                                {labels.templates.addGroupMember}
-                            </Button>
+
+                        {pendingInvitations.length > 0 && (
+                            <SectionCard caption title={labels.sections.pendingInvitations}>
+                                <div className="mb-2">
+                                    <FulltextSearchInput
+                                        value={invitationSearch}
+                                        onChange={setInvitationSearch}
+                                        placeholder={labels.groupSearch.placeholder}
+                                        ariaLabel={labels.groupSearch.searchInvitations}
+                                        minChars={1}
+                                    />
+                                </div>
+                                <ul className="divide-y divide-border">
+                                    {visibleInvitations.map((invitation) => {
+                                        const cancelInvitationAction = halResource(invitation).template('cancelInvitation');
+                                        return (
+                                            <li key={invitation.invitationId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[15px] text-text">
+                                                <span>
+                                                    {hasPersonName(invitation) ? formatPersonName(invitation) : invitation.invitationId}
+                                                </span>
+                                                {cancelInvitationAction && (
+                                                    <Button
+                                                        variant="danger-ghost"
+                                                        size="sm"
+                                                        aria-label={labels.templates.cancelInvitation}
+                                                        onClick={() => openCancelInvitation(cancelInvitationAction)}
+                                                        startIcon={<Ban className="w-4 h-4"/>}
+                                                    >
+                                                        {labels.templates.cancelInvitation}
+                                                    </Button>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </SectionCard>
                         )}
                     </div>
                 )}
-                members={resourceData.members ?? []}
-                toRow={(member) => {
-                    const removeMemberAction = halResource(member).template('removeGroupMember');
-                    return {
-                        memberId: member.memberId ?? '',
-                        joinedAt: member.joinedAt ?? '',
-                        memberLink: member._links?.member,
-                        member: hasPersonName(member) ? member : undefined,
-                        removeAriaLabel: labels.templates.removeGroupMember,
-                        onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
-                    };
-                }}
-            />
+
+                <GroupMembersSection
+                    className={hasSidebar ? 'lg:col-span-2 lg:col-start-1 lg:row-start-1' : 'lg:col-span-3'}
+                    title={labels.sections.groupMembers}
+                    searchPlaceholder={labels.groupSearch.placeholder}
+                    searchAriaLabel={labels.groupSearch.searchMembers}
+                    actions={(
+                        <div className="flex gap-2">
+                            {inviteMemberAction && (
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => openInviteMember(inviteMemberAction)}
+                                    startIcon={<UserPlus className="w-4 h-4"/>}
+                                >
+                                    {labels.templates.inviteMember}
+                                </Button>
+                            )}
+                            {addMemberAction && (
+                                <Button
+                                    variant="primary"
+                                    onClick={() => openAddMember(addMemberAction)}
+                                    startIcon={<UserPlus className="w-4 h-4"/>}
+                                >
+                                    {labels.templates.addGroupMember}
+                                </Button>
+                            )}
+                        </div>
+                    )}
+                    members={resourceData.members ?? []}
+                    toRow={(member) => {
+                        const removeMemberAction = halResource(member).template('removeGroupMember');
+                        return {
+                            memberId: member.memberId ?? '',
+                            joinedAt: member.joinedAt ?? '',
+                            memberLink: member._links?.member,
+                            member: hasPersonName(member) ? member : undefined,
+                            removeAriaLabel: labels.templates.removeGroupMember,
+                            onRemove: removeMemberAction ? () => openRemoveMember(removeMemberAction) : undefined,
+                        };
+                    }}
+                />
+            </div>
 
             {actionDialog.dialog}
         </div>

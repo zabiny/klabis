@@ -1,8 +1,8 @@
-import type {ReactElement, ReactNode} from 'react';
-import {Button, DetailRow} from '../UI';
+import type {ReactElement} from 'react';
+import {RowActionButton} from '../UI';
 import {MemberDisplay} from '../members/MemberDisplay.tsx';
 import type {PersonName} from '../members/formatPersonName.ts';
-import {UserMinus} from 'lucide-react';
+import {type LucideIcon, UserMinus} from 'lucide-react';
 import type {HalResourceLinks} from '../../api';
 
 interface MemberRowWithRemoveProps {
@@ -10,29 +10,24 @@ interface MemberRowWithRemoveProps {
     /** Already known data; skips loading the member resource. */
     member?: PersonName;
     removeAriaLabel?: string;
-    removeIcon?: ReactNode;
+    removeIcon?: LucideIcon;
     onRemove?: () => void;
 }
 
-export const MemberRowWithRemove = ({memberLink, member, removeAriaLabel, removeIcon, onRemove}: MemberRowWithRemoveProps): ReactElement => (
-    <DetailRow label="">
-        <div className="flex items-center justify-between w-full">
-            <MemberDisplay
-                member={member}
-                link={memberLink}
-                variant={member ? 'fullName' : 'fullNameWithRegNumber'}
+export const MemberRowWithRemove = ({memberLink, member, removeAriaLabel, removeIcon = UserMinus, onRemove}: MemberRowWithRemoveProps): ReactElement => (
+    <li className="flex min-h-12 items-center justify-between gap-3 py-2 text-[15px] text-text [overflow-wrap:anywhere]">
+        <MemberDisplay
+            member={member}
+            link={memberLink}
+            variant={member ? 'fullName' : 'fullNameWithRegNumber'}
+        />
+        {onRemove && (
+            <RowActionButton
+                icon={removeIcon}
+                label={removeAriaLabel ?? ''}
+                className={removeIcon === UserMinus ? 'text-danger hover:text-danger' : undefined}
+                onClick={onRemove}
             />
-            {onRemove && (
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-error"
-                    aria-label={removeAriaLabel}
-                    onClick={onRemove}
-                >
-                    {removeIcon ?? <UserMinus className="w-4 h-4"/>}
-                </Button>
-            )}
-        </div>
-    </DetailRow>
+        )}
+    </li>
 );

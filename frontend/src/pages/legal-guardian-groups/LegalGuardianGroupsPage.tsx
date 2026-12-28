@@ -3,6 +3,7 @@ import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
 import {TableCell} from '../../components/KlabisTable';
 import type {components} from '../../api/klabisApi';
+import {ListItem, PageHeader} from '../../components/UI';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
@@ -21,14 +22,24 @@ const LegalGuardianGroupsPageContent = (): ReactElement => {
     const {navigateToResource} = useHalPageData();
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.sections.legalGuardianGroups}</h1>
+        <div className="flex flex-col gap-4">
+            <PageHeader title={labels.sections.legalGuardianGroups}/>
 
             <HalEmbeddedTable<LegalGuardianGroupSummaryItem>
                 tableId="groups.legalGuardian"
                 defaultOrderBy="name"
                 onRowClick={navigateToResource}
                 emptyMessage={labels.ui.noLegalGuardianGroups}
+                renderMobileItem={(group) => (
+                    <ListItem
+                        title={group.name}
+                        meta={<>
+                            <div>{formatGuardianNames({value: group.guardians})}</div>
+                            <div>{labels.fields.minorCount}: {group.minorCount}</div>
+                        </>}
+                        chevron
+                    />
+                )}
             >
                 <TableCell sortable column="name">{labels.fields.name}</TableCell>
                 <TableCell column="guardians" dataRender={formatGuardianNames}>{labels.fields.guardians}</TableCell>

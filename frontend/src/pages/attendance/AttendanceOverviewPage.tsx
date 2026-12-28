@@ -1,6 +1,6 @@
 import {type ReactElement, useState} from 'react';
 import {Download} from 'lucide-react';
-import {Button, FilterSelect} from '../../components/UI';
+import {Button, Card, FilterSelect, ListItem, PageHeader} from '../../components/UI';
 import {KlabisTable, TableCell} from '../../components/KlabisTable';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
@@ -48,20 +48,22 @@ const AttendanceOverviewContent = ({resourceData}: {resourceData: GetAttendanceO
     const {items, error} = useHalCollection<Row>(url);
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h1 className="text-[28px] font-bold text-text-primary">{labels.nav.attendanceOverview}</h1>
-                <Button
-                    variant="secondary"
-                    onClick={() => download(url, `prehled-ucasti-${year}.csv`)}
-                    disabled={isDownloading}
-                    startIcon={<Download className="w-4 h-4"/>}
-                >
-                    {labels.buttons.downloadCsv}
-                </Button>
-            </div>
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title={labels.nav.attendanceOverview}
+                actions={(
+                    <Button
+                        variant="secondary"
+                        onClick={() => download(url, `prehled-ucasti-${year}.csv`)}
+                        disabled={isDownloading}
+                        startIcon={<Download className="w-4 h-4"/>}
+                    >
+                        {labels.buttons.downloadCsv}
+                    </Button>
+                )}
+            />
 
-            <div className="flex flex-wrap gap-4">
+            <Card className="flex flex-wrap gap-4 p-3">
                 <FilterSelect id="attendance-year" label={labels.attendanceOverview.year} value={year} onChange={setYear}>
                     {years.map((y) => <option key={y} value={y}>{y}</option>)}
                 </FilterSelect>
@@ -75,7 +77,7 @@ const AttendanceOverviewContent = ({resourceData}: {resourceData: GetAttendanceO
                     <option value={ALL}>{labels.attendanceOverview.allTrainingGroups}</option>
                     {trainingGroupOptions.map((o) => <option key={o.value} value={o.value}>{o.prompt}</option>)}
                 </FilterSelect>
-            </div>
+            </Card>
 
             <KlabisTable<Row>
                 data={items}
@@ -83,6 +85,17 @@ const AttendanceOverviewContent = ({resourceData}: {resourceData: GetAttendanceO
                 currentSort={sort}
                 onSortChange={(by, direction) => setSort({by, direction})}
                 onSortReset={reset}
+                renderMobileItem={(row) => (
+                    <ListItem
+                        title={`${row.lastName} ${row.firstName}`}
+                        meta={<>
+                            <div className="num">{row.registrationNumber}</div>
+                            <div className="num">
+                                {labels.attendanceOverview.attended}: {row.attended} · {labels.attendanceOverview.excused}: {row.excused} · {labels.attendanceOverview.absent}: {row.absent}
+                            </div>
+                        </>}
+                    />
+                )}
             >
                 <TableCell sortable column="lastName">{labels.fields.lastName}</TableCell>
                 <TableCell sortable column="firstName">{labels.fields.firstName}</TableCell>

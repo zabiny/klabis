@@ -9,6 +9,7 @@ import {labels} from '../../localization';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {PageHeader} from '../../components/UI';
 
 const MembershipFeesAdminContent = ({resourceData}: {resourceData: ListFeeTypesResource}): ReactElement => {
     const activeCampaignHref = resourceData._links?.activeCampaign
@@ -18,20 +19,16 @@ const MembershipFeesAdminContent = ({resourceData}: {resourceData: ListFeeTypesR
     usePageTitle(labels.nav['membership-fees']);
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-[28px] font-bold text-text-primary">{labels.nav['membership-fees']}</h1>
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title={labels.nav['membership-fees']}
+                actions={!activeCampaignHref && <HalFormButton name="publishYear"/>}
+            />
 
-            {activeCampaignHref ? (
-                <div className="flex flex-col gap-4">
-                    <h2 className="text-xl font-bold text-text-primary">{labels.sections.activeCampaign}</h2>
-                    <HalSubresourceProvider subresourceLinkName="activeCampaign">
-                        <CampaignDetail/>
-                    </HalSubresourceProvider>
-                </div>
-            ) : (
-                <div className="flex">
-                    <HalFormButton name="publishYear"/>
-                </div>
+            {activeCampaignHref && (
+                <HalSubresourceProvider subresourceLinkName="activeCampaign">
+                    <CampaignDetail/>
+                </HalSubresourceProvider>
             )}
 
             <TypeCatalogSection/>

@@ -3,7 +3,8 @@ import {Link} from 'react-router-dom';
 import {ArrowRight} from 'lucide-react';
 import {getEnumLabel, labels} from '../../localization';
 import {toRoutePath} from '../../api/apiPath';
-import {Badge} from '../UI/Badge.tsx';
+import {Badge, ListItem} from '../UI';
+import {KlabisTable, TableCell} from '../KlabisTable';
 
 export interface FeeGroupSummary {
     id: string;
@@ -19,56 +20,56 @@ interface FeeGroupsTableProps {
     groups: FeeGroupSummary[];
 }
 
+const NameLink = ({group}: {group: FeeGroupSummary}): ReactElement => (
+    <Link to={toRoutePath(group._links.self.href)} className="font-medium text-link hover:underline">
+        {group.name}
+    </Link>
+);
+
+const StatusBadge = ({status}: {status: FeeGroupSummary['status']}): ReactElement => (
+    <Badge variant={status === 'EDITABLE' ? 'success' : 'default'} size="sm">
+        {getEnumLabel('feeGroupStatus', status)}
+    </Badge>
+);
+
+const DetailLink = ({group}: {group: FeeGroupSummary}): ReactElement => (
+    <Link
+        to={toRoutePath(group._links.self.href)}
+        className="ml-auto flex h-control-sm w-control-sm items-center justify-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text"
+        aria-label={labels.membershipFees.openGroupDetail}
+    >
+        <ArrowRight size={16}/>
+    </Link>
+);
+
 export const FeeGroupsTable = ({groups}: FeeGroupsTableProps): ReactElement => {
     if (groups.length === 0) {
-        return <p className="text-sm text-text-secondary">{labels.membershipFees.noGroups}</p>;
+        return <p className="px-5 py-4 text-sm text-text-muted">{labels.membershipFees.noGroups}</p>;
     }
 
     return (
-        <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="bg-bg-subtle border-b border-border-subtle" style={{height: '44px'}}>
-                        <th className="px-5 text-left text-xs font-semibold text-text-secondary">{labels.fields.name}</th>
-                        <th className="px-5 text-right text-xs font-semibold text-text-secondary">{labels.fields.memberCount}</th>
-                        <th className="px-5 text-left text-xs font-semibold text-text-secondary">{labels.tables.state}</th>
-                        <th className="px-5 w-12"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {groups.map((group) => (
-                        <tr
-                            key={group.id}
-                            className="border-b border-border-subtle last:border-0 hover:bg-bg-subtle"
-                            style={{height: '60px'}}
-                        >
-                            <td className="px-5 text-text-primary font-medium">
-                                <Link
-                                    to={toRoutePath(group._links.self.href)}
-                                    className="hover:text-primary-hover"
-                                >
-                                    {group.name}
-                                </Link>
-                            </td>
-                            <td className="px-5 text-right text-text-primary">{group.memberCount}</td>
-                            <td className="px-5">
-                                <Badge variant={group.status === 'EDITABLE' ? 'success' : 'default'} size="sm">
-                                    {getEnumLabel('feeGroupStatus', group.status)}
-                                </Badge>
-                            </td>
-                            <td className="px-5">
-                                <Link
-                                    to={toRoutePath(group._links.self.href)}
-                                    className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-bg-subtle text-text-secondary hover:bg-primary-subtle"
-                                    aria-label={labels.membershipFees.openGroupDetail}
-                                >
-                                    <ArrowRight size={16}/>
-                                </Link>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        <KlabisTable<FeeGroupSummary>
+            data={groups}
+            renderMobileItem={(group) => (
+                <ListItem
+                    title={<NameLink group={group}/>}
+                    meta={<span className="num">{labels.fields.memberCount}: {group.memberCount}</span>}
+                    trailing={<><StatusBadge status={group.status}/><DetailLink group={group}/></>}
+                />
+            )}
+        >
+            <TableCell<FeeGroupSummary> column="name" dataRender={({item}) => <NameLink group={item}/>}>
+                {labels.fields.name}
+            </TableCell>
+            <TableCell<FeeGroupSummary> column="memberCount" dataRender={({item}) => <span className="num">{item.memberCount}</span>}>
+                {labels.fields.memberCount}
+            </TableCell>
+            <TableCell<FeeGroupSummary> column="status" dataRender={({item}) => <StatusBadge status={item.status}/>}>
+                {labels.tables.state}
+            </TableCell>
+            <TableCell<FeeGroupSummary> column="_actions" dataRender={({item}) => <DetailLink group={item}/>}>
+                {''}
+            </TableCell>
+        </KlabisTable>
     );
 };

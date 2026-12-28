@@ -8,7 +8,7 @@ import {labels} from '../../localization';
 import {formatMoney} from '../../utils/money.ts';
 import {Pencil, Save, Trash2} from 'lucide-react';
 import {HalSubresourceProvider} from '../../contexts/HalRouteContext.tsx';
-import {Button} from '../../components/UI';
+import {Button, DetailRow, PageHeader, SectionCard} from '../../components/UI';
 import {RulesTable} from '../../components/membership-fees/RulesTable.tsx';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
@@ -28,56 +28,46 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
     const editTemplate = resourceData._templates?.editFeeType ?? null;
 
     return (
-        <div className="flex flex-col gap-6">
-            <BackLink parent={{path: '/membership-fee-types', title: labels.nav['membership-fees']}}/>
-
-            <div className="bg-surface rounded-xl border border-border-subtle p-6">
-                <h2 className="text-base font-bold text-text-primary mb-4">{labels.sections.basicInfo}</h2>
-                <hr className="border-border-subtle mb-5"/>
-
-                {!isEditing ? (
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                breadcrumbs={<BackLink parent={{path: '/membership-fee-types', title: labels.nav['membership-fees']}}/>}
+                title={resourceData.name}
+                actions={!isEditing && (editTemplate || deleteFeeTypeAction) && (
                     <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-5">
-                            <div>
-                                <label className="block text-xs font-bold text-text-secondary mb-1">{labels.membershipFees.feeTypeName}</label>
-                                <div className="h-[38px] flex items-center px-3 border border-border-subtle rounded-md text-sm text-text-primary">
-                                    {resourceData.name}
-                                </div>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-text-secondary mb-1">{labels.fields.yearlyFee}</label>
-                                <div className="h-[38px] flex items-center px-3 border border-border-subtle rounded-md text-sm text-text-primary">
-                                    {formatMoney(resourceData.yearlyFee)}
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex gap-3">
-                            {editTemplate && (
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={() => setIsEditing(true)}
-                                    startIcon={<Pencil className="w-[15px] h-[15px]"/>}
-                                >
-                                    {labels.buttons.edit}
-                                </Button>
-                            )}
-                            {deleteFeeTypeAction && (
-                                <Button
-                                    type="button"
-                                    variant="danger-ghost"
-                                    size="sm"
-                                    onClick={() => deleteDialog.open(deleteFeeTypeAction, {
-                                        title: (template) => template.title ?? labels.templates.deleteMembershipFeeType,
-                                    })}
-                                    startIcon={<Trash2 className="w-[15px] h-[15px]"/>}
-                                >
-                                    {labels.templates.deleteMembershipFeeType}
-                                </Button>
-                            )}
-                        </div>
+                        {editTemplate && (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => setIsEditing(true)}
+                                startIcon={<Pencil className="w-4 h-4"/>}
+                            >
+                                {labels.buttons.edit}
+                            </Button>
+                        )}
+                        {deleteFeeTypeAction && (
+                            <Button
+                                type="button"
+                                variant="danger-ghost"
+                                onClick={() => deleteDialog.open(deleteFeeTypeAction, {
+                                    title: (template) => template.title ?? labels.templates.deleteMembershipFeeType,
+                                })}
+                                startIcon={<Trash2 className="w-4 h-4"/>}
+                            >
+                                {labels.templates.deleteMembershipFeeType}
+                            </Button>
+                        )}
                     </>
+                )}
+            />
+
+            <SectionCard title={labels.sections.basicInfo}>
+                {!isEditing ? (
+                    <dl className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
+                        <DetailRow label={labels.membershipFees.feeTypeName}>{resourceData.name}</DetailRow>
+                        <DetailRow label={labels.fields.yearlyFee}>
+                            <span className="num">{formatMoney(resourceData.yearlyFee)}</span>
+                        </DetailRow>
+                    </dl>
                 ) : (
                     editTemplate && (
                         <HalFormDisplay
@@ -87,12 +77,12 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
                             onClose={() => setIsEditing(false)}
                             successMessage={labels.ui.savedSuccessfully}
                             submitButtonLabel={labels.buttons.saveChanges}
-                            submitIcon={<Save className="w-[15px] h-[15px]"/>}
+                            submitIcon={<Save className="w-4 h-4"/>}
                             navigateOnSuccess={false}
                         />
                     )
                 )}
-            </div>
+            </SectionCard>
 
             <HalSubresourceProvider subresourceLinkName="rules">
                 <RulesTable/>

@@ -101,7 +101,7 @@ describe('RulesTable', () => {
         renderTable(buildRulesCollection([], {addRule: template('Přidat pravidlo', 'POST')}));
 
         expect(await screen.findByRole('button', {name: /přidat pravidlo/i}))
-            .toHaveClass('hover:bg-primary-subtle', 'hover:text-primary-hover');
+            .toHaveClass('hover:bg-surface-hover');
     });
 
     it('renders percentage and fixed amount rules', () => {
@@ -158,7 +158,7 @@ describe('RulesTable', () => {
             {...sprintRule, _templates: {removeRule: template('Smazat pravidlo', 'DELETE')}},
         ]));
 
-        expect(screen.getByRole('button', {name: /smazat pravidlo/i})).toHaveClass('hover:bg-error-bg-hover');
+        expect(screen.getByRole('button', {name: /smazat pravidlo/i})).toHaveClass('hover:bg-surface-hover');
     });
 
     describe('dialog submits', () => {
