@@ -1,0 +1,38 @@
+## Why
+
+The frontend look grew page by page: a blue/teal palette unrelated to the club, three Google-hosted fonts, about 30 files with hard-coded Tailwind colours and a `Modal` without Esc or focus handling. The club agreed on a new design system, **Klabis Design System 2.0** (https://claude.ai/artifact/4vi94gMDiaGXCKtpMvuHjN), with club-red accent, Inter, light and dark mode and WCAG 2.2 AA tokens. This change moves the whole frontend onto it in one switch, before more pages are built on the old look.
+
+## What Changes
+
+- **Tokens.** Replace the colour, radius, shadow, spacing and type variables in `index.css` and `tailwind.config.ts` with the design-system tokens (`bg`, `surface`, `surface-sunken`, `text`, `text-muted`, `border`, `primary`, `primary-subtle`, `success`/`warning`/`danger`/`info` with `-subtle`, `focus-ring`, …), for light and dark mode. Rename the Tailwind colour names to the token names and update every usage. Club colours and logo live in one brand file so another club can swap them later.
+- **No hard-coded colours.** Replace raw palette classes (`text-zinc-500`, `bg-red-600`, …) in all components and pages with tokens.
+- **Font.** Inter, self-hosted through `@fontsource-variable/inter`; drop Plus Jakarta Sans, Space Grotesk and JetBrains Mono and the Google Fonts imports. Tabular numerals for amounts, dates and registration numbers.
+- **UI components** in `components/UI` (Button, Badge, Alert, Toast, Card, Skeleton, Spinner, Tooltip, Toggle, TabButton, PillGroup, form fields, FilterSelect/FilterCheckbox, FulltextSearchInput, DetailRow, InfoHint) restyled to the design-system variants and sizes; `MoneyInput` restyled (tone, prefix, compact size, read-only with lock).
+- **Modal** rebuilt on the native `<dialog>` element (`showModal()`), which brings focus trapping, Esc and focus return. Mobile keeps the same dialog content, shown as a bottom sheet.
+- **Layout.** Sidebar, app bar, bottom navigation, page header, back link, `KlabisTable` (desktop table and mobile card view, pagination), calendar month grid and the login page restyled to the design-system screens. Navigation entries, their order and their authorization rules stay as they are.
+- **Theme switch** restyled as a Světlý / Tmavý segmented control; the behaviour (saved choice, OS preference until chosen) is unchanged.
+- **PWA and favicon**: theme colour and icons in the club colours.
+- **Tests.** `colorContrast.test.ts` and `colorClasses.test.ts` rewritten against the new tokens; tests that assert old class names updated.
+
+Not in this change (separate spec-driven proposals later): the mobile "Více" menu and Finance entry in the bottom bar, roll-call filter for unmarked members, mobile field lists, global search in the top bar, and any other screen content shown in the design-system examples that the app does not have today.
+
+## No Behavior Change Justification
+
+The change touches only how existing screens look. No page gains or loses data, actions, fields, navigation entries or permissions, and no API call changes.
+
+**Specs reviewed:**
+- `openspec/specs/application-navigation/spec.md` — unaffected: sidebar and bottom navigation keep the same entries, order, authorization gating and the desktop/mobile split.
+- `openspec/specs/non-functional-requirements/spec.md` — unaffected: the 4.5 : 1 text contrast, visible hover and accessible field labels stay required; the new tokens are checked against them by the rewritten contrast test.
+- `openspec/specs/events/spec.md` — unaffected: the calendar keeps four distinguishable event categories (the spec leaves the exact colours to the theme).
+- `openspec/specs/member-accounts/spec.md`, `membership-fees/spec.md`, `events/spec.md`, `members/spec.md` — unaffected: amounts are entered and shown by the same `MoneyInput` and formatting rules; only their styling changes.
+- `openspec/specs/users-authentication/spec.md` — unaffected: the login form keeps its fields and flow.
+
+**Why no spec update is needed:** the specs describe what users can see and do, not colours, fonts or spacing. Esc and focus trapping in dialogs are accessibility defaults of the native `<dialog>` element; no spec describes how a dialog closes, and every existing way of closing (button, backdrop) keeps working.
+
+## Impact
+
+- `frontend/src/index.css`, `tailwind.config.ts`, `src/theme/*`, `index.html`, `vite.config.ts` (PWA colours), `public/` icons.
+- `frontend/src/components/**` and `frontend/src/pages/**`: class names only, plus the `Modal` internals.
+- `package.json`: add `@fontsource-variable/inter`; no other dependency changes (Tailwind stays on 3, no Radix).
+- Unit tests that query old class names; E2E feature files are expected to pass unchanged (they use roles and texts).
+- One big-bang switch: the old look is removed in the same change.
