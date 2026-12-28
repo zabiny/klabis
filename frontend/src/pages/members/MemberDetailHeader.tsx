@@ -1,6 +1,7 @@
 import type {ReactElement} from 'react';
 import {Banknote, Dumbbell, Heart, KeyRound, Pencil, Shield, UserPlus, UserX, Wallet} from 'lucide-react';
 import {Badge, Button, PageHeader} from '../../components/UI';
+import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {SyncStatusIndicator} from '../../components/sync/SyncStatusIndicator.tsx';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
@@ -37,6 +38,7 @@ export const MemberDetailHeader = ({
 
     return (
         <PageHeader
+            breadcrumbs={<BackLink parent={{path: '/members', title: labels.nav.members}}/>}
             title={formatPersonName(member)}
             badges={!isEditing && (
                 <>
@@ -116,7 +118,7 @@ export const MemberDetailHeader = ({
                     )}
                     {hasEditTemplate && suspendAction && (
                         <Button
-                            variant="danger"
+                            variant="danger-ghost"
                             onClick={() => onSuspend(suspendAction)}
                             startIcon={<UserX className="w-4 h-4"/>}
                         >

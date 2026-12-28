@@ -20,9 +20,9 @@ export const renderRegistrationForm = (takeOverId?: string) => ({renderInput, re
     const hasFields = (fieldNames: string[]) => fieldNames.some(f => hasField(f));
     const hasDocumentFields = hasFields(DOCUMENT_FIELDS) || DOCUMENT_TYPES.some(t => hasType(t));
     return (
-        <div className="flex flex-col gap-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+                <div className="flex min-w-0 flex-col gap-4">
                     {hasFields(PERSONAL_FIELDS) && (
                         <Section title={labels.sections.personalInfo}>
                             {hasField('firstName') && <DetailRow label={labels.fields.firstName}>{renderInput('firstName')}</DetailRow>}
@@ -45,7 +45,7 @@ export const renderRegistrationForm = (takeOverId?: string) => ({renderInput, re
                         </Section>
                     )}
                 </div>
-                <div className="flex flex-col gap-6">
+                <div className="flex min-w-0 flex-col gap-4">
                     {hasFields(SUPPLEMENTARY_FIELDS) && (
                         <Section title={labels.sections.supplementary}>
                             {hasField('chipNumber') && <DetailRow label={labels.fields.chipNumber}>{renderInput('chipNumber')}</DetailRow>}

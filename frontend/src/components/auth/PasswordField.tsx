@@ -46,7 +46,7 @@ export const PasswordField = ({
             <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-[2.1rem] text-text-tertiary hover:text-text-secondary focus:outline-none focus:text-text-primary transition-colors"
+                className="absolute right-3 top-[2.1rem] text-text-muted hover:text-text focus:outline-none focus:text-text transition-colors"
                 aria-label={showPassword ? 'Skrýt heslo' : 'Ukázat heslo'}
                 tabIndex={-1}
             >

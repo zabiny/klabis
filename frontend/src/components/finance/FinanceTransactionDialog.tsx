@@ -1,6 +1,6 @@
 import {type ReactElement, useState} from 'react';
 import {Field, Formik, useFormikContext} from 'formik';
-import {Banknote, Check, CircleArrowDown, CircleArrowUp} from 'lucide-react';
+import {Check, CircleArrowDown, CircleArrowUp} from 'lucide-react';
 import {describeError, labels} from '../../localization';
 import {Alert, Button, Modal, Skeleton, TabButton} from '../UI';
 import {useAuthorizedMutation, useAuthorizedQuery, type UseAuthorizedQueryOptions} from '../../hooks/useAuthorizedFetch';
@@ -9,6 +9,7 @@ import {toHref} from '../../api/hateoas';
 import type {GetAccountResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {formatMoney} from '../../utils/money';
+import {TextField} from '../UI/forms';
 import {MoneyInput} from '../money/MoneyInput';
 import {moneyInputError, type MoneyRules} from '../money/moneyInputError';
 import {ApiError} from '../../api/apiError';
@@ -41,8 +42,6 @@ const AMOUNT_RULES: MoneyRules = {positive: true, czkOnly: true, czkOnlyMessage:
 const FRESH_QUERY: UseAuthorizedQueryOptions<never> = {staleTime: 0, gcTime: 0, retry: false};
 
 type MemberData = components['schemas']['MemberSummaryResponse'];
-
-const INPUT_CLASS = 'px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500';
 
 const validate = ({amount}: TransactionValues) => {
     const error = amount ? moneyInputError(amount, AMOUNT_RULES) : labels.validation.requiredField;
@@ -135,7 +134,9 @@ export const FinanceTransactionDialog = ({
                     isOpen
                     onClose={onClose}
                     size="md"
-                    closeButton={false}
+                    title={isLoading ? undefined : labels.finance.transactionDialogTitle}
+                    closeButton={!isLoading}
+                    closeLabel={labels.buttons.close}
                     footer={isLoading ? undefined : (
                         <>
                             <Button variant="secondary" onClick={onClose} disabled={isPending}>
@@ -155,11 +156,12 @@ export const FinanceTransactionDialog = ({
                         <DialogSkeleton />
                     ) : (
                         <>
-                            <DialogHeader
-                                memberName={memberFullName}
-                                registrationNumber={memberData?.registrationNumber}
-                                onClose={onClose}
-                            />
+                            {memberFullName && (
+                                <p className="mb-3 text-sm text-text-muted">
+                                    {memberFullName}
+                                    {memberData?.registrationNumber && <> · {memberData.registrationNumber}</>}
+                                </p>
+                            )}
                             {loadError ? (
                                 <Alert severity="error">{describeError(loadError)}</Alert>
                             ) : (
@@ -183,9 +185,9 @@ export const FinanceTransactionDialog = ({
                                     )}
                                     <div className="pt-4">
                                         {hasAnyTemplate ? (
-                                            <TransactionForm/>
+                                            <TransactionForm activeTab={activeTab}/>
                                         ) : (
-                                            <p className="text-sm text-text-secondary">
+                                            <p className="text-sm text-text-muted">
                                                 {labels.finance.noOperationAllowed}
                                             </p>
                                         )}
@@ -211,62 +213,18 @@ function DialogSkeleton() {
     );
 }
 
-function DialogHeader({
-    memberName,
-    registrationNumber,
-    onClose,
-}: {
-    memberName: string;
-    registrationNumber?: string;
-    onClose: () => void;
-}) {
-    return (
-        <div
-            className="flex items-center justify-between border-b border-border -mx-6 -mt-4 px-6 py-4 mb-4 bg-surface-base rounded-t-md"
-            data-testid="modal-header"
-        >
-            <div className="flex items-center gap-3">
-                <Banknote className="w-5 h-5 text-primary" />
-                <div className="flex flex-col">
-                    <h2
-                        id="finance-dialog-title"
-                        className="text-lg font-semibold text-text-primary"
-                    >
-                        {labels.finance.transactionDialogTitle}
-                    </h2>
-                    {memberName && (
-                        <p className="text-sm text-text-secondary">
-                            {memberName}
-                            {registrationNumber && <> · {registrationNumber}</>}
-                        </p>
-                    )}
-                </div>
-            </div>
-            <button
-                onClick={onClose}
-                className="ml-auto text-text-secondary hover:text-text-primary transition-colors"
-                aria-label={labels.buttons.close}
-            >
-                <span className="text-2xl leading-none">×</span>
-            </button>
-        </div>
-    );
-}
-
 function BalanceStrip({balance}: {balance?: string}) {
     return (
-        <div className="-mx-6 px-6 py-3 bg-surface-raised border-b border-border mb-4">
-            <div className="flex items-center justify-between">
-                <span className="text-sm text-text-secondary">{labels.finance.balance}</span>
-                <span className="text-lg font-semibold text-text-primary">
-                    {formatMoney(balance)}
-                </span>
-            </div>
+        <div className="mb-3 flex items-center justify-between rounded-md border border-border bg-surface-sunken px-4 py-3">
+            <span className="text-sm text-text-muted">{labels.finance.balance}</span>
+            <span className="num text-lg font-semibold text-text">
+                {formatMoney(balance)}
+            </span>
         </div>
     );
 }
 
-function TransactionForm() {
+function TransactionForm({activeTab}: {activeTab: TabId}) {
     const {values, setFieldValue, status, setStatus} = useFormikContext<TransactionValues>();
     const serverErrors: ServerErrors = status ?? {};
 
@@ -280,31 +238,24 @@ function TransactionForm() {
                     setStatus({...serverErrors, amount: undefined});
                 }}
                 error={serverErrors.amount}
+                tone={activeTab === 'deposit' ? 'success' : 'danger'}
+                sign={activeTab === 'deposit' ? '+' : '−'}
                 {...AMOUNT_RULES}
             />
-            <div className="flex flex-col gap-1">
-                <label htmlFor="finance-occurredAt" className="text-sm font-medium text-text-primary">
-                    {labels.finance.date}
-                </label>
-                <Field
-                    id="finance-occurredAt"
-                    name="occurredAt"
-                    type="date"
-                    className={INPUT_CLASS}
-                />
-            </div>
-            <div className="flex flex-col gap-1">
-                <label htmlFor="finance-note" className="text-sm font-medium text-text-primary">
-                    {labels.finance.note}
-                </label>
-                <Field
-                    id="finance-note"
-                    name="note"
-                    type="text"
-                    placeholder={labels.finance.notePlaceholder}
-                    className={INPUT_CLASS}
-                />
-            </div>
+            <Field
+                as={TextField}
+                id="finance-occurredAt"
+                name="occurredAt"
+                type="date"
+                label={labels.finance.date}
+            />
+            <Field
+                as={TextField}
+                id="finance-note"
+                name="note"
+                label={labels.finance.note}
+                placeholder={labels.finance.notePlaceholder}
+            />
             {serverErrors.submit && (
                 <Alert severity="error">{serverErrors.submit}</Alert>
             )}
@@ -323,12 +274,11 @@ function CtaButton({
 }) {
     const isDeposit = activeTab === 'deposit';
     const label = isDeposit ? labels.finance.tabDeposit : labels.finance.tabCharge;
-    const colorClass = isDeposit ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700';
 
     return (
         <Button
-            variant="primary"
-            className={colorClass}
+            variant={isDeposit ? 'primary' : 'danger'}
+            className={isDeposit ? 'bg-success text-surface hover:bg-success hover:brightness-90' : undefined}
             startIcon={<Check className="w-4 h-4" />}
             disabled={disabled}
             onClick={onClick}

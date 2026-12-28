@@ -19,14 +19,14 @@ type TransactionItem = ListTransactionsItemResource;
 const TypeCell = ({type}: {type: string}): ReactElement => {
     if (type === 'DEPOSIT') {
         return (
-            <span className="flex items-center gap-1 text-green-700 dark:text-green-400 font-medium">
+            <span className="flex items-center gap-1 text-success font-medium">
                 <ArrowUpCircle className="w-4 h-4" />
                 {labels.finance.typeDeposit}
             </span>
         );
     }
     return (
-        <span className="flex items-center gap-1 text-red-600 dark:text-red-400 font-medium">
+        <span className="flex items-center gap-1 text-danger font-medium">
             <ArrowDownCircle className="w-4 h-4" />
             {labels.finance.typeOther}
         </span>
@@ -41,6 +41,15 @@ export type TransactionReverseRequest = {
     note: string | null;
     type: string;
 };
+
+const toReverseRequest = (tx: TransactionItem, reverseTarget: string): TransactionReverseRequest => ({
+    reverseTarget,
+    txId: tx.id ?? '',
+    amount: tx.amount ?? '',
+    occurredAt: tx.occurredAt as string,
+    note: tx.note as string | null,
+    type: tx.type as string,
+});
 
 const TRANSACTIONS_TABLE_ID = 'finance-transactions';
 
@@ -92,7 +101,7 @@ const TransactionsTableContent = ({
         const isReversed = !!tx.id && reversedIds.has(tx.id);
 
         return (
-            <span className={`whitespace-nowrap font-semibold ${isNegative ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'} ${(isReversal || isReversed) ? 'line-through opacity-60' : ''}`}>
+            <span className={`num whitespace-nowrap font-semibold ${isNegative ? 'text-danger' : 'text-success'} ${(isReversal || isReversed) ? 'line-through opacity-60' : ''}`}>
                 {formatMoney(tx.amount)}
             </span>
         );
@@ -115,7 +124,7 @@ const TransactionsTableContent = ({
                     </span>
                 )}
                 {isReversed && (
-                    <span className="text-xs text-zinc-400 dark:text-zinc-500 font-medium mr-1">
+                    <span className="text-xs text-text-muted font-medium mr-1">
                         [{labels.finance.reversed}]
                     </span>
                 )}
@@ -133,15 +142,8 @@ const TransactionsTableContent = ({
             <RowActionButton
                 icon={RotateCcw}
                 label={labels.finance.reverse}
-                className="text-warning"
-                onClick={() => onReverseRequest({
-                    reverseTarget,
-                    txId: tx.id ?? '',
-                    amount: tx.amount ?? '',
-                    occurredAt: tx.occurredAt as string,
-                    note: tx.note as string | null,
-                    type: tx.type as string,
-                })}
+                className="text-warning hover:text-warning"
+                onClick={() => onReverseRequest(toReverseRequest(tx, reverseTarget))}
             />
         );
     }, [onReverseRequest]);
@@ -149,6 +151,27 @@ const TransactionsTableContent = ({
     const renderRecordedByCell = useCallback(({item: tx}: TableCellRenderProps<TransactionItem>): ReactElement => {
         return <MemberDisplay link={tx._links?.recordedBy} />;
     }, []);
+
+    const renderMobileItem = (tx: TransactionItem): ReactElement => {
+        const cell = (column: string): TableCellRenderProps<TransactionItem> => ({item: tx, column, value: undefined});
+
+        return (
+            <div className="flex flex-col gap-1">
+                <div className="flex items-start justify-between gap-3 text-[15px] text-text">
+                    <div className="min-w-0 [overflow-wrap:anywhere]">{renderNoteCell(cell('note'))}</div>
+                    {renderAmountCell(cell('amount'))}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 text-[13px] text-text-muted">
+                    <span className="num">{renderDateCell(cell('occurredAt'))}</span>
+                    {renderTypeCell(cell('type'))}
+                    {tx._links?.recordedBy && (
+                        <span>{labels.finance.recordedBy}: {renderRecordedByCell(cell('_recordedBy'))}</span>
+                    )}
+                </div>
+                <div className="self-end empty:hidden">{renderActionsCell(cell('_actions'))}</div>
+            </div>
+        );
+    };
 
     return (
         <KlabisTable<TransactionItem>
@@ -166,6 +189,7 @@ const TransactionsTableContent = ({
             rowsPerPage={rowsPerPage}
             currentSort={sort}
             emptyMessage={labels.finance.noTransactions}
+            renderMobileItem={renderMobileItem}
         >
             <TableCell sortable column="occurredAt" dataRender={renderDateCell}>
                 {labels.finance.date}
@@ -202,7 +226,7 @@ export const TransactionsTable = ({
     const selfLink = getResourceLink();
 
     if (!selfLink?.href) {
-        return <div className="text-sm text-text-secondary py-4">{labels.finance.noTransactions}</div>;
+        return <div className="text-sm text-text-muted py-4">{labels.finance.noTransactions}</div>;
     }
 
     return <TransactionsTableContent selfHref={selfLink.href} extraParams={extraParams} onReverseRequest={onReverseRequest} />;

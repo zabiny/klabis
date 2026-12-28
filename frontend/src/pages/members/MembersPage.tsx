@@ -1,4 +1,4 @@
-import {type ReactElement, useMemo, useState} from "react";
+import {type ReactElement, type ReactNode, useMemo, useState} from "react";
 import type {HalResponse, Link, ListMembersItemResource} from "../../api";
 import {FinanceTransactionDialog} from "../../components/finance/FinanceTransactionDialog.tsx";
 import {TableCell} from "../../components/KlabisTable";
@@ -7,7 +7,7 @@ import {useHalPageData} from "../../hooks/useHalPageData.ts";
 import {MemberPermissionsDialog} from "../../components/members/MemberPermissionsDialog.tsx";
 import {useTemplateDialog} from "../../components/HalNavigator2/useTemplateDialog.tsx";
 import {halResource} from "../../api/halResource";
-import {Badge, Button, RowActionButton} from "../../components/UI";
+import {Badge, Button, PageHeader, RowActionButton} from "../../components/UI";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
 import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
 import {useAuthorizedMutation} from "../../hooks/useAuthorizedFetch.ts";
@@ -84,12 +84,11 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         const resumeAction = actions.template('resumeMember');
 
         return (
-            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            <div className="flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 {accountAction && (
                     <RowActionButton
                         icon={Banknote}
                         label={labels.finance.openTransactionDialogAriaLabel}
-                        className="text-primary"
                         onClick={() => setTransactionDialogAccount(accountAction.link)}
                     />
                 )}
@@ -97,7 +96,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     <RowActionButton
                         icon={Pencil}
                         label={labels.buttons.edit}
-                        className="text-primary"
                         onClick={() => navigateToResource(member, {state: {editing: true}})}
                     />
                 )}
@@ -105,7 +103,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     <RowActionButton
                         icon={Shield}
                         label={labels.permissions['MEMBERS:PERMISSIONS'].label}
-                        className="text-gray-500"
                         onClick={() => setPermissionsDialog({member, permissionsUrl: permissionsAction.href})}
                     />
                 )}
@@ -113,7 +110,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     <RowActionButton
                         icon={UserX}
                         label={labels.templates.suspendMember}
-                        className="text-error"
+                        className="text-danger hover:text-danger"
                         onClick={() => suspension.open(suspendAction, member)}
                     />
                 )}
@@ -121,7 +118,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     <RowActionButton
                         icon={UserCheck}
                         label={labels.templates.resumeMember}
-                        className="text-success"
+                        className="text-success hover:text-success"
                         onClick={() => actionDialog.open(resumeAction)}
                     />
                 )}
@@ -146,14 +143,27 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
         return <Badge variant="orange" size="sm">{labels.membersFilter.incompleteBadge}</Badge>;
     };
 
-    return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.sections.members}</h1>
+    const renderMobileItem = (member: MemberSummaryData): ReactNode => (
+        <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] font-medium text-text">
+                <span>{member.lastName} {member.firstName}</span>
+                {hasManageAuthority && renderDataIncompleteCell({item: member, column: 'dataIncomplete', value: member.dataIncomplete})}
+            </div>
+            <span className="num text-[13px] text-text-muted">{member.registrationNumber}</span>
+            <div className="text-[13px] text-text-muted [overflow-wrap:anywhere]">
+                {renderContactCell({item: member, column: 'displayContact', value: member.displayContact})}
+            </div>
+            {renderActionsCell({item: member, column: '_actions', value: undefined})}
+        </div>
+    );
 
-            <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-bold text-text-primary">{labels.sections.membersList}</h2>
-                    <div className="flex gap-2">
+    return (
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title={labels.sections.members}
+                meta={<p className="hidden text-sm text-text-muted sm:block">{labels.sections.membersList}</p>}
+                actions={
+                    <>
                         {hasImportFromOris && (
                             <Button
                                 variant="ghost"
@@ -167,8 +177,9 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                         <HalFormButton name="registerMember" modal={false}>
                             {renderRegistrationForm()}
                         </HalFormButton>
-                    </div>
-                </div>
+                    </>
+                }
+            />
                 <MembersFilterBar
                     value={filterValue}
                     onChange={setValues}
@@ -179,7 +190,8 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                                                       hideEmptyColumns
                                                       extraParams={extraParams}
                                                       emptyMessage={labels.membersFilter.emptyState}
-                                                      onRowClick={navigateToResource}>
+                                                      onRowClick={navigateToResource}
+                                                      renderMobileItem={renderMobileItem}>
                     <TableCell sortable column={"registrationNumber"}>{labels.fields.registrationNumber}</TableCell>
                     <TableCell sortable column={"lastName"}>{labels.fields.lastName}</TableCell>
                     <TableCell sortable column={"firstName"}>{labels.fields.firstName}</TableCell>
@@ -189,7 +201,6 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     )}
                     <TableCell column={"_actions"} dataRender={renderActionsCell}>{labels.tables.actions}</TableCell>
                 </HalEmbeddedTable>
-            </div>
 
             {permissionsDialog && (
                 <MemberPermissionsDialog
@@ -216,7 +227,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
                     sync={orisSync}
                     onClose={() => setIsSyncDialogOpen(false)}
                 >
-                    {() => <p className="text-text-primary">{labels.bulkSync.membersCompleted}</p>}
+                    {() => <p className="text-text">{labels.bulkSync.membersCompleted}</p>}
                 </OrisSyncDialog>
             )}
         </div>

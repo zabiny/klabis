@@ -10,6 +10,8 @@ interface ModalProps {
     children: ReactNode
     footer?: ReactNode
     closeButton?: boolean
+    /** Accessible name of the close button. */
+    closeLabel?: string
     size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl'
     className?: string
     headerIcon?: ReactNode
@@ -38,6 +40,7 @@ const ModalDialog = ({
                          children,
                          footer,
                          closeButton = true,
+                         closeLabel = labels.ui.closeDialog,
                          size = 'md',
                          className = '',
                          headerIcon,
@@ -108,7 +111,7 @@ const ModalDialog = ({
                                 type="button"
                                 onClick={onClose}
                                 className={`ml-auto flex h-control-sm w-control-sm flex-shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring ${headerIcon ? 'bg-surface' : ''}`}
-                                aria-label={labels.ui.closeDialog}
+                                aria-label={closeLabel}
                                 data-testid="modal-close-button"
                             >
                                 <X className="w-4 h-4" aria-hidden="true"/>

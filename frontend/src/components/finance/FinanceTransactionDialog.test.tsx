@@ -460,13 +460,13 @@ describe('FinanceTransactionDialog', () => {
 
         // Check deposit CTA
         const depositCta = screen.getByRole('button', {name: /Připsání vkladu/i});
-        expect(depositCta).toHaveClass('bg-emerald-600');
+        expect(depositCta).toHaveClass('bg-success');
 
         // Switch to charge
         await userEvent.click(screen.getByRole('tab', {name: /Stržení částky/i}));
 
         const chargeCta = screen.getByRole('button', {name: /Stržení částky/i});
-        expect(chargeCta).toHaveClass('bg-red-600');
+        expect(chargeCta).toHaveClass('bg-danger');
     });
 
     describe('defaultNote prop (tasks 3.1/3.2)', () => {

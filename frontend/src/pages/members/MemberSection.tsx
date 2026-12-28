@@ -1,13 +1,16 @@
 import type {ReactNode} from 'react';
+import clsx from 'clsx';
+import {SectionCard} from '../../components/UI';
 
 interface SectionProps {
     title: string;
     children: ReactNode;
+    /** Two columns of rows from the `sm` breakpoint up, as the form fields are laid out. */
+    columns?: boolean;
 }
 
-export const Section = ({title, children}: SectionProps) => (
-    <div className="bg-surface-raised rounded-md border border-border p-6">
-        <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{title}</h3>
-        <dl>{children}</dl>
-    </div>
+export const Section = ({title, children, columns}: SectionProps) => (
+    <SectionCard caption title={title}>
+        <dl className={clsx(columns && 'grid gap-x-4 sm:grid-cols-2')}>{children}</dl>
+    </SectionCard>
 );

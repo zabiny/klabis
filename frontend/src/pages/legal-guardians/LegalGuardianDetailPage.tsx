@@ -26,7 +26,7 @@ const LegalGuardianDetailContent = ({resourceData}: {resourceData: GetLegalGuard
     };
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-4">
             <PageHeader
                 title={formatPersonName(resourceData)}
                 actions={
@@ -41,9 +41,7 @@ const LegalGuardianDetailContent = ({resourceData}: {resourceData: GetLegalGuard
                 }
             />
 
-            <hr className="border-border"/>
-
-            <Card className="p-6">
+            <Card className="max-w-[720px] px-5 py-3">
                 <dl>
                     <DetailRow label={labels.fields.loginName}>
                         <span className="num">{resourceData.loginName}</span>

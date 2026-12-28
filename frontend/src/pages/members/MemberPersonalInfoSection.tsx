@@ -18,7 +18,7 @@ interface MemberPersonalInfoSectionProps {
 }
 
 export const MemberPersonalInfoSection = ({member, isEditing, field, hasBirthNumberField}: MemberPersonalInfoSectionProps): ReactElement => (
-    <Section title={labels.sections.personalInfo}>
+    <Section title={labels.sections.personalInfo} columns={isEditing}>
         <DetailRow label={labels.fields.firstName}>{field('firstName', val(member.firstName))}</DetailRow>
         <DetailRow label={labels.fields.lastName}>{field('lastName', val(member.lastName))}</DetailRow>
         <DetailRow label={labels.fields.dateOfBirth}>{field('dateOfBirth', val(member.dateOfBirth && formatDate(member.dateOfBirth)))}</DetailRow>

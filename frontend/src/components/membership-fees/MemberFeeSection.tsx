@@ -1,6 +1,5 @@
 import {type ReactElement} from 'react';
-import {Section} from '../../pages/members/MemberSection';
-import {Alert, Button} from '../UI';
+import {Alert, Button, SectionCard} from '../UI';
 import {HalFormDisplay} from '../HalNavigator2/HalFormDisplay';
 import {describeError, labels} from '../../localization';
 import {formatMoney} from '../../utils/money.ts';
@@ -18,22 +17,22 @@ export const MemberFeeSection = ({feeSummaryHref}: MemberFeeSectionProps): React
     const {data: summary, isLoading} = useAuthorizedQuery<GetFeeSummaryResource>(feeSummaryHref);
 
     return (
-        <Section title={l.sectionTitle}>
+        <SectionCard caption title={l.sectionTitle}>
             {isLoading && (
-                <p className="text-sm text-text-tertiary">{labels.ui.loading}</p>
+                <p className="text-sm text-text-muted">{labels.ui.loading}</p>
             )}
 
             {!isLoading && summary && <FeeSummary summary={summary}/>}
-        </Section>
+        </SectionCard>
     );
 };
 
 const CurrentChoiceCard = ({name, yearlyFee}: {name?: string; yearlyFee?: string}): ReactElement => (
-    <div className="p-4 rounded-lg border border-border-subtle bg-bg-subtle">
-        <p className="text-sm font-medium mb-1 text-text-secondary">{l.currentTier}</p>
-        <p className="text-lg font-semibold text-text-primary">{name}</p>
+    <div className="p-4 rounded-lg border border-border bg-surface-sunken">
+        <p className="text-sm font-medium mb-1 text-text-muted">{l.currentTier}</p>
+        <p className="text-lg font-semibold text-text">{name}</p>
         {yearlyFee !== undefined && (
-            <p className="text-sm mt-1 text-text-secondary">
+            <p className="text-sm mt-1 text-text-muted">
                 {l.perYear(formatMoney(yearlyFee))}
             </p>
         )}
@@ -57,11 +56,11 @@ const FeeSummary = ({summary}: {summary: GetFeeSummaryResource}): ReactElement =
     return (
         <div className="flex flex-col gap-3 max-w-lg">
             {canChoose && !summary.currentGroup && (
-                <p className="text-sm text-text-secondary">{l.votingOpenNoChoice}</p>
+                <p className="text-sm text-text-muted">{l.votingOpenNoChoice}</p>
             )}
 
             {canChoose && summary.currentGroup && (
-                <p className="text-sm text-text-secondary">{l.votingOpenChoiceExists}</p>
+                <p className="text-sm text-text-muted">{l.votingOpenChoiceExists}</p>
             )}
 
             {!summary.votingOpen && !summary.currentGroup && (
@@ -69,7 +68,7 @@ const FeeSummary = ({summary}: {summary: GetFeeSummaryResource}): ReactElement =
             )}
 
             {!summary.votingOpen && summary.currentGroup && (
-                <p className="text-sm text-text-tertiary">{l.choiceLockedInfo}</p>
+                <p className="text-sm text-text-muted">{l.choiceLockedInfo}</p>
             )}
 
             {summary.currentGroup && !canChoose && (

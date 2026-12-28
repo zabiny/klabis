@@ -44,8 +44,8 @@ interface RowProps {
 const GroupRowFrame = ({group, children}: {group: AffectedGroup; children: ReactNode}) => (
     <li className="border border-border rounded-md p-4 flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-            <span className="font-semibold text-text-primary">{group.groupName}</span>
-            <span className="text-xs text-text-tertiary uppercase">{groupTypeLabel(group.groupType)}</span>
+            <span className="font-semibold text-text">{group.groupName}</span>
+            <span className="text-xs text-text-muted uppercase">{groupTypeLabel(group.groupType)}</span>
         </div>
         {children}
     </li>
@@ -61,8 +61,8 @@ const useGroupResource = (group: AffectedGroup) => {
 };
 
 const GroupLoadStatus = ({isLoading, error}: {isLoading: boolean; error: unknown}) => {
-    if (isLoading) return <span className="text-sm text-text-secondary">{labels.suspensionWarning.loadingGroup}</span>;
-    if (error) return <span className="text-sm text-error">{labels.suspensionWarning.groupLoadFailed}</span>;
+    if (isLoading) return <span className="text-sm text-text-muted">{labels.suspensionWarning.loadingGroup}</span>;
+    if (error) return <span className="text-sm text-danger">{labels.suspensionWarning.groupLoadFailed}</span>;
     return null;
 };
 
@@ -114,7 +114,7 @@ const ResolvableGroupRow = ({group, resolved, onResolved, config}: RowProps & {c
                     </Button>
                 )}
                 {dissolve && (
-                    <Button variant="danger" size="sm" onClick={() => dissolveDialog.open(dissolve)}>
+                    <Button variant="danger-ghost" size="sm" onClick={() => dissolveDialog.open(dissolve)}>
                         {labels.suspensionWarning.dissolveGroup}
                     </Button>
                 )}
@@ -123,7 +123,7 @@ const ResolvableGroupRow = ({group, resolved, onResolved, config}: RowProps & {c
     } else if (error && (error as ApiError).status !== 403) {
         content = <GroupLoadStatus isLoading={false} error={error}/>;
     } else {
-        content = <span className="text-sm text-text-secondary">{config.contactText}</span>;
+        content = <span className="text-sm text-text-muted">{config.contactText}</span>;
     }
 
     return (
@@ -172,7 +172,7 @@ const LegalGuardianGroupRow = ({group, cascaded, guardianName, onChosen, onCance
                     <Button variant="primary" size="sm" onClick={onSuccessorRequested}>
                         {labels.suspensionWarning.designateSuccessor}
                     </Button>
-                    <Button variant="danger" size="sm" disabled={groupUnavailable} onClick={() => setConfirming(true)}>
+                    <Button variant="danger-ghost" size="sm" disabled={groupUnavailable} onClick={() => setConfirming(true)}>
                         {labels.suspensionWarning.suspendWholeGroup}
                     </Button>
                 </div>
@@ -187,14 +187,14 @@ const LegalGuardianGroupRow = ({group, cascaded, guardianName, onChosen, onCance
             {confirming && createPortal(
                 <Modal isOpen onClose={() => setConfirming(false)} title={labels.suspensionWarning.suspendWholeGroupConfirmTitle} size="md">
                     <div className="flex flex-col gap-3">
-                        <p className="text-sm text-text-secondary">{labels.suspensionWarning.suspendWholeGroupConfirmText}</p>
+                        <p className="text-sm text-text-muted">{labels.suspensionWarning.suspendWholeGroupConfirmText}</p>
                         <div>
-                            <span className="text-xs text-text-tertiary uppercase">{labels.suspensionWarning.suspendWholeGroupGuardian}</span>
-                            <p className="text-text-primary">{guardianName}</p>
+                            <span className="text-xs text-text-muted uppercase">{labels.suspensionWarning.suspendWholeGroupGuardian}</span>
+                            <p className="text-text">{guardianName}</p>
                         </div>
                         <div>
-                            <span className="text-xs text-text-tertiary uppercase">{labels.suspensionWarning.suspendWholeGroupMinors}</span>
-                            <ul className="list-disc pl-5 text-text-primary">
+                            <span className="text-xs text-text-muted uppercase">{labels.suspensionWarning.suspendWholeGroupMinors}</span>
+                            <ul className="list-disc pl-5 text-text">
                                 {(groupData?.minors ?? []).map((minor, index) => (
                                     <li key={index}>{formatPersonName(minor)}</li>
                                 ))}
@@ -221,19 +221,19 @@ const LegalGuardianGroupRow = ({group, cascaded, guardianName, onChosen, onCance
 
 const DependentMembersSection = ({dependents}: {dependents: DependentMemberWarning[]}) => (
     <div className="flex flex-col gap-3">
-        <h3 className="font-semibold text-text-primary">{labels.suspensionWarning.dependentMembersTitle}</h3>
-        <p className="text-sm text-text-secondary">{labels.suspensionWarning.dependentMembersDescription}</p>
+        <h3 className="font-semibold text-text">{labels.suspensionWarning.dependentMembersTitle}</h3>
+        <p className="text-sm text-text-muted">{labels.suspensionWarning.dependentMembersDescription}</p>
         <ul className="flex flex-col gap-2">
             {dependents.map((dependent) => (
                 <li key={dependent.memberId} className="border border-border rounded-md p-3 flex flex-col gap-1">
-                    <span className="font-semibold text-text-primary">{dependent.memberName}</span>
+                    <span className="font-semibold text-text">{dependent.memberName}</span>
                     {dependent.debt && (
-                        <span className="text-sm text-error">
+                        <span className="text-sm text-danger">
                             {labels.suspensionWarning.dependentDebt}: {formatMoney(dependent.debt.balance)}
                         </span>
                     )}
                     {(dependent.groups ?? []).map((group) => (
-                        <span key={group.groupId} className="text-sm text-text-secondary">
+                        <span key={group.groupId} className="text-sm text-text-muted">
                             {labels.suspensionWarning.dependentLastOwner}: {group.groupName}
                         </span>
                     ))}
@@ -245,11 +245,11 @@ const DependentMembersSection = ({dependents}: {dependents: DependentMemberWarni
 
 const DebtSection = ({debt, onOpenAccount}: {debt: NegativeBalanceWarning; onOpenAccount: () => void}) => (
     <div className="flex flex-col gap-3">
-        <p className="text-sm text-text-secondary">{labels.negativeBalanceWarning.description}</p>
-        <div className="rounded-md border border-border bg-bg-subtle p-4 flex items-center justify-between gap-3">
+        <p className="text-sm text-text-muted">{labels.negativeBalanceWarning.description}</p>
+        <div className="rounded-md border border-border bg-surface-sunken p-4 flex items-center justify-between gap-3">
             <div>
-                <span className="text-sm text-text-secondary">{labels.negativeBalanceWarning.currentBalance}: </span>
-                <span className="font-semibold text-error">
+                <span className="text-sm text-text-muted">{labels.negativeBalanceWarning.currentBalance}: </span>
+                <span className="font-semibold text-danger">
                     {formatMoney(debt.balance)}
                 </span>
             </div>
@@ -291,11 +291,16 @@ export const SuspensionWarningDialog = ({
     const title = groups.length > 0 || dependents.length > 0 ? labels.suspensionWarning.title : labels.negativeBalanceWarning.title;
 
     return (
-        <Modal isOpen onClose={onClose} title={title} size="lg">
+        <Modal
+            isOpen
+            onClose={onClose}
+            title={title}
+            size="lg"
+        >
             <div className="flex flex-col gap-4">
                 {groups.length > 0 && (
                     <>
-                        <p className="text-sm text-text-secondary">{labels.suspensionWarning.description}</p>
+                        <p className="text-sm text-text-muted">{labels.suspensionWarning.description}</p>
                         <ul className="flex flex-col gap-3">
                             {groups.map((group) => {
                                 if (group.groupType === 'LEGAL_GUARDIAN') {

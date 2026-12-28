@@ -24,7 +24,7 @@ export const MemberAddressSection = ({member, isEditing, field}: MemberAddressSe
                         <DetailRow label={labels.memberDetail.postalCode}>{val(address.postalCode)}</DetailRow>
                         <DetailRow label={labels.memberDetail.country}>{val(countryLabel(address.country))}</DetailRow>
                     </>
-                ) : <span className="text-sm text-text-tertiary">{'\u2014'}</span>
+                ) : <span className="text-sm text-text-muted">{'\u2014'}</span>
             )}
         </Section>
     );

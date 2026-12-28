@@ -1,5 +1,6 @@
 import {type ReactElement, useState} from 'react';
-import {Button, Modal} from '../../components/UI';
+import {Alert, Button, Modal} from '../../components/UI';
+import {TextField} from '../../components/UI/forms';
 import {describeError, labels, savedMessage} from '../../localization';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch.ts';
 import {useToast} from '../../contexts/toastContext';
@@ -61,78 +62,51 @@ export const ReverseConfirmModal = ({transaction, onClose}: ReverseConfirmModalP
             onClose={onClose}
             title={labels.finance.reverseConfirmTitle}
             size="md"
-        >
-            <div className="flex flex-col gap-6">
-                <div className="p-4 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
-                    <p className="text-sm text-amber-800 dark:text-amber-200">
-                        {labels.finance.reverseConfirmDescription}
-                    </p>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                    <div className="flex justify-between text-sm">
-                        <span className="text-text-secondary">{labels.finance.type}:</span>
-                        <span className="font-medium">{txTypeLabel}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                        <span className="text-text-secondary">{labels.finance.amount}:</span>
-                        <span className="font-medium">{formatMoney(transaction.amount, {absolute: true})}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                        <span className="text-text-secondary">{labels.finance.date}:</span>
-                        <span className="font-medium">{formatDate(transaction.occurredAt)}</span>
-                    </div>
-                    {transaction.note && (
-                        <div className="flex justify-between text-sm">
-                            <span className="text-text-secondary">{labels.finance.description}:</span>
-                            <span className="font-medium">{transaction.note}</span>
-                        </div>
-                    )}
-                </div>
-
-                <div className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-1">
-                        <label className="text-sm font-medium text-text-primary" htmlFor="reverse-note">
-                            {labels.finance.description} {labels.ui.optional}
-                        </label>
-                        <input
-                            id="reverse-note"
-                            type="text"
-                            value={note}
-                            onChange={(e) => setNote(e.target.value)}
-                            placeholder={labels.finance.reverseNotePlaceholder}
-                            className="px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                        <label className="text-sm font-medium text-text-primary" htmlFor="reverse-date">
-                            {labels.finance.date} {labels.ui.optional}
-                        </label>
-                        <input
-                            id="reverse-date"
-                            type="date"
-                            value={occurredAt}
-                            onChange={(e) => setOccurredAt(e.target.value)}
-                            className="px-3 py-2 rounded border border-border bg-surface text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                    </div>
-                </div>
-
-                {submitError && (
-                    <div className="p-3 rounded-md bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-                        <p className="text-sm text-red-700 dark:text-red-300">{submitError}</p>
-                    </div>
-                )}
-
-                <div className="flex justify-end gap-3 pt-2 border-t border-border">
+            footer={
+                <>
                     <Button variant="secondary" onClick={onClose} disabled={isPending}>
                         {labels.finance.cancelReverse}
                     </Button>
                     <Button variant="danger" onClick={handleConfirm} disabled={isPending}>
                         {isPending ? labels.buttons.submitting : labels.finance.confirmReverse}
                     </Button>
-                </div>
+                </>
+            }
+        >
+            <div className="flex flex-col gap-4">
+                <Alert severity="warning">{labels.finance.reverseConfirmDescription}</Alert>
+
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                    <dt className="text-text-muted">{labels.finance.type}:</dt>
+                    <dd className="m-0 font-medium">{txTypeLabel}</dd>
+                    <dt className="text-text-muted">{labels.finance.amount}:</dt>
+                    <dd className="num m-0 font-medium">{formatMoney(transaction.amount, {absolute: true})}</dd>
+                    <dt className="text-text-muted">{labels.finance.date}:</dt>
+                    <dd className="num m-0 font-medium">{formatDate(transaction.occurredAt)}</dd>
+                    {transaction.note && (
+                        <>
+                            <dt className="text-text-muted">{labels.finance.description}:</dt>
+                            <dd className="m-0 font-medium [overflow-wrap:anywhere]">{transaction.note}</dd>
+                        </>
+                    )}
+                </dl>
+
+                <TextField
+                    id="reverse-note"
+                    label={`${labels.finance.description} ${labels.ui.optional}`}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder={labels.finance.reverseNotePlaceholder}
+                />
+                <TextField
+                    id="reverse-date"
+                    type="date"
+                    label={`${labels.finance.date} ${labels.ui.optional}`}
+                    value={occurredAt}
+                    onChange={(e) => setOccurredAt(e.target.value)}
+                />
+
+                {submitError && <Alert severity="error">{submitError}</Alert>}
             </div>
         </Modal>
     );

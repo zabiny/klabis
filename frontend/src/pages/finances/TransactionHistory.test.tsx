@@ -157,8 +157,8 @@ describe('transaction history table', () => {
 
         const deposit = await screen.findByText('1 200,50 Kč');
         const charge = screen.getByText('-20 Kč');
-        expect(deposit).toHaveClass('text-green-700', 'whitespace-nowrap');
-        expect(charge).toHaveClass('text-red-600', 'whitespace-nowrap');
+        expect(deposit).toHaveClass('text-success', 'whitespace-nowrap');
+        expect(charge).toHaveClass('text-danger', 'whitespace-nowrap');
     });
 });
 

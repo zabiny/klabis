@@ -1,6 +1,6 @@
 import {type ReactElement, useCallback, useMemo, useState} from "react";
 import {useUrlFilters} from "../../hooks/useUrlFilters.ts";
-import {Button} from "../../components/UI";
+import {Button, PageHeader} from "../../components/UI";
 import {labels} from "../../localization";
 import {HalSubresourceProvider} from "../../contexts/HalRouteContext.tsx";
 import {TransactionsTable, type TransactionReverseRequest} from "../../components/finance/TransactionsTable.tsx";
@@ -54,26 +54,20 @@ const MemberAccountManageContent = ({resourceData}: {resourceData: GetAccountRes
 
     return (
         <>
-            <div className="flex flex-col gap-8">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex items-center gap-3">
-                        <Banknote className="w-8 h-8 text-primary" />
-                        <h1 className="text-3xl font-bold text-text-primary">{labels.finance.memberAccountPageTitle}</h1>
-                    </div>
-
-                    {hasAnyManagerAffordance && accountLink && (
-                        <div className="flex flex-wrap gap-2 sm:flex-shrink-0">
-                            <Button
-                                variant="secondary"
-                                startIcon={<Banknote className="w-4 h-4" />}
-                                aria-label={labels.finance.openTransactionDialogAriaLabel}
-                                onClick={() => setIsTransactionDialogOpen(true)}
-                            >
-                                {labels.finance.transactionDialogTitle}
-                            </Button>
-                        </div>
+            <div className="flex flex-col gap-4">
+                <PageHeader
+                    title={labels.finance.memberAccountPageTitle}
+                    actions={hasAnyManagerAffordance && accountLink && (
+                        <Button
+                            variant="primary"
+                            startIcon={<Banknote className="w-4 h-4" />}
+                            aria-label={labels.finance.openTransactionDialogAriaLabel}
+                            onClick={() => setIsTransactionDialogOpen(true)}
+                        >
+                            {labels.finance.transactionDialogTitle}
+                        </Button>
                     )}
-                </div>
+                />
 
                 <AccountSwitcher />
 
@@ -82,7 +76,7 @@ const MemberAccountManageContent = ({resourceData}: {resourceData: GetAccountRes
                 <BalanceCard balance={resourceData.balance} />
 
                 <div className="flex flex-col gap-4">
-                    <h2 className="text-xl font-bold text-text-primary">{labels.finance.transactionHistory}</h2>
+                    <h2 className="text-lg font-semibold text-text">{labels.finance.transactionHistory}</h2>
 
                     <TransactionFilterBar
                         value={{type: values.type, dateFrom: values.occurredAtFrom, dateTo: values.occurredAtTo}}

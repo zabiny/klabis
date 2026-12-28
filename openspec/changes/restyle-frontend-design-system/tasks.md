@@ -41,8 +41,8 @@ Rebuild each screen to its wireframe (`pages.md`): design-system patterns and co
 - [x] 4.4 Detail akce with inline edit, registration dialog / bottom sheet and excuse/unregister dialogs (screen 9)
 - [x] 4.5 Správa přihlášek, Prezenčka (mobile first, presence toggle only) and the three print lists (screens 10–14)
 - [x] 4.6 Nastavení akcí tabs (screen 15)
-- [ ] 4.7 Členové, Detail člena with edit mode and its dialogs (screens 16–17)
-- [ ] 4.8 Účet člena with transaction and reversal dialogs, Historie příspěvků, Detail zákonného zástupce (screens 18–19, 26)
+- [x] 4.7 Členové, Detail člena with edit mode and its dialogs (screens 16–17)
+- [x] 4.8 Účet člena with transaction and reversal dialogs, Historie příspěvků, Detail zákonného zástupce (screens 18–19, 26)
 - [ ] 4.9 Skupiny, tréninkové skupiny, skupiny zákonných zástupců with details and dialogs (screens 20–25)
 - [ ] 4.10 Členské příspěvky and their detail pages, Přehled účasti, Štítky (screens 27–32)
 - [ ] 4.11 Notifikace, Nastavení notifikací, Synchronizace, Správa aplikace, Obecná HAL stránka, přihlášení a chybové stránky (screens 1–4, 33–37)
@@ -54,7 +54,7 @@ Rebuild each screen to its wireframe (`pages.md`): design-system patterns and co
 - [ ] 5.2 Failing test: `LoginPage` shows the success message passed from password setup and link request; make it pass
 - [ ] 5.3 Failing test: the raw-data toggle is hidden for non-administrators; restore the role check in `RawDataViewToggle`
 - [ ] 5.4 Failing test: a reversed transaction shows „Stornováno“ and a link to its reversal even when the reversal is on another page of the table; reversal shows a link to the original
-- [ ] 5.5 Event detail shows the fee next to each category; training group list shows trainers; trainees do not see the member section; calendar item links to its event; mobile dashboard shows „Můj profil“; member detail shows legal guardians in the left column (each with a page test)
+- [ ] 5.5 Event detail shows the fee next to each category; training group list shows trainers; trainees do not see the member section; calendar item links to its event; mobile dashboard shows „Můj profil“; member detail shows legal guardians in the left column; member edit mode shows the „Admin — editace všech polí“ badge the members spec requires (each with a page test)
 - [ ] 5.6 Confirmation dialogs use explicit verb labels; add the missing Czech labels for `trainers`, `startDate`, `endDate`
 - [ ] 5.7 Texts decided in `align-spec-contradictions`: „Správa oprávnění“ (item 5); „Vklad“ / „Platba“ in the transaction dialog title, tabs, buttons, history types and type filter (item 6); „správce skupiny“ in all free-group texts, „trenér“ for training groups (item 8); „Uzávěrka výběru“ and „Změnit uzávěrku“ incl. error messages (item 9); update the affected unit and E2E tests
 

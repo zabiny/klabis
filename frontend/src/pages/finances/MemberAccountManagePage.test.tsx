@@ -414,7 +414,7 @@ describe('MemberAccountManagePage', () => {
             });
             renderPage(<MemberAccountManagePage/>);
 
-            expect(await screen.findByText('-200,50 Kč')).toHaveClass('text-red-600');
+            expect(await screen.findByText('-200,50 Kč')).toHaveClass('text-danger');
         });
 
         it('should still render balance', async () => {

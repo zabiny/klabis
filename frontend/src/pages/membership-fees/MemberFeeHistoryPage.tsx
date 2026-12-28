@@ -1,4 +1,5 @@
 import {type ReactElement} from 'react';
+import {PageHeader} from '../../components/UI';
 import {KlabisTable, TableCell} from '../../components/KlabisTable';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
@@ -30,30 +31,42 @@ const MemberFeeHistoryContent = ({resourceData}: {resourceData: GetFeeHistoryRes
     usePageTitle(l.pageTitle);
 
     return (
-        <div className="flex flex-col gap-6">
-            {memberLink && (
-                <HalSubresourceProvider subresourceLinkName="member">
-                    <MemberBackLink path={toRoutePath(toHref(memberLink))}/>
-                </HalSubresourceProvider>
-            )}
-
-            <h1 className="text-3xl font-bold text-text-primary">{l.pageTitle}</h1>
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title={l.pageTitle}
+                breadcrumbs={memberLink && (
+                    <HalSubresourceProvider subresourceLinkName="member">
+                        <MemberBackLink path={toRoutePath(toHref(memberLink))}/>
+                    </HalSubresourceProvider>
+                )}
+            />
 
             {feeSummaryLink && (
                 <MemberFeeSection feeSummaryHref={toHref(feeSummaryLink)}/>
             )}
 
             <div className="flex flex-col gap-3">
-                <h2 className="text-xl font-bold text-text-primary">{l.historyTitle}</h2>
+                <h2 className="text-lg font-semibold text-text">{l.historyTitle}</h2>
                 <KlabisTable<FeeAssignment>
                     data={assignments}
                     emptyMessage={l.noHistory}
+                    renderMobileItem={(assignment) => (
+                        <div className="flex flex-col gap-0.5">
+                            <div className="flex items-start justify-between gap-3 text-[15px] text-text">
+                                <span className="num font-medium">{assignment.year} · {assignment.groupName}</span>
+                                <span className="num whitespace-nowrap">{formatMoney(assignment.yearlyFee)}</span>
+                            </div>
+                            <span className="text-[13px] text-text-muted">
+                                {l.historySource}: {getEnumLabel('feeMemberSource', String(assignment.source))}
+                            </span>
+                        </div>
+                    )}
                 >
                     <TableCell column="year">{l.historyYear}</TableCell>
                     <TableCell column="groupName">{l.historyLevel}</TableCell>
                     <TableCell
                         column="yearlyFee"
-                        dataRender={({value}) => <span className="whitespace-nowrap">{formatMoney(value)}</span>}
+                        dataRender={({value}) => <span className="num whitespace-nowrap">{formatMoney(value)}</span>}
                     >
                         {l.historyFee}
                     </TableCell>
