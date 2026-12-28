@@ -25,7 +25,7 @@ Every group ends green: `npm run lint`, unit tests and `npm run build`. One comm
 
 - [ ] 3.1 Sidebar and SidebarLink per the App Frame wireframe: club logo and name from `src/theme/brand.ts`, sections, active state; entries and their gating unchanged
 - [ ] 3.2 AppBar / top bar and Layout per the App Frame wireframe: content width, page padding; notification bell, theme switch, user name and logout keep their places
-- [ ] 3.3 BottomNavigation: BottomNav card look with the current entries
+- [ ] 3.3 BottomNavigation: BottomNav card look with exactly „Domů, Kalendář, Akce, Finance, Členové“; groups leave the bar (`align-spec-contradictions` item 1)
 - [ ] 3.4 Page header (title, breadcrumbs or BackLink, meta, actions) used by `HalFormsPageLayout` and detail pages
 - [ ] 3.5 ThemeToggle as a Světlý / Tmavý segmented control, behaviour unchanged
 - [ ] 3.6 `KlabisTable`: header, rows, sort, pagination, empty and loading states; mobile `CardView` as list items (DataTable and ListItem cards)
@@ -56,6 +56,7 @@ Rebuild each screen to its wireframe (`pages.md`): design-system patterns and co
 - [ ] 5.4 Failing test: a reversed transaction shows „Stornováno“ and a link to its reversal even when the reversal is on another page of the table; reversal shows a link to the original
 - [ ] 5.5 Event detail shows the fee next to each category; training group list shows trainers; trainees do not see the member section; calendar item links to its event; mobile dashboard shows „Můj profil“; member detail shows legal guardians in the left column (each with a page test)
 - [ ] 5.6 Confirmation dialogs use explicit verb labels; add the missing Czech labels for `trainers`, `startDate`, `endDate`
+- [ ] 5.7 Texts decided in `align-spec-contradictions`: „Správa oprávnění“ (item 5); „Vklad“ / „Platba“ in the transaction dialog title, tabs, buttons, history types and type filter (item 6); „správce skupiny“ in all free-group texts, „trenér“ for training groups (item 8); „Uzávěrka výběru“ and „Změnit uzávěrku“ incl. error messages (item 9); update the affected unit and E2E tests
 
 ## 6. Verification
 

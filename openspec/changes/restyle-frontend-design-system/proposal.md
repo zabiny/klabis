@@ -26,7 +26,8 @@ Not in this change (separate proposals later): the mobile "Více" menu, roll-cal
 The change touches how existing screens look and how their content is arranged. No page gains or loses data, actions, fields, navigation entries or permissions, and no API call changes. Design-system sample content that no spec describes (listed at the end of `pages.md`) is left out. The few additions (category fees, trainers column, calendar link, reversal links, mobile „Můj profil“) and the bug fixes only make the app do what its specs already say; button texts and field labels are not specified.
 
 **Specs reviewed:**
-- `openspec/specs/application-navigation/spec.md` — unaffected: sidebar and bottom navigation keep the same entries, order, authorization gating and the desktop/mobile split.
+- `openspec/specs/application-navigation/spec.md` — the sidebar keeps its entries, order, authorization gating and the desktop/mobile split. The bottom navigation gets the five entries defined by `align-spec-contradictions`; that change owns the spec, this one only implements it.
+- Texts decided in `align-spec-contradictions` (items 5, 6, 8, 9) are implemented here, because these screens are rewritten anyway.
 - `openspec/specs/non-functional-requirements/spec.md` — unaffected: the 4.5 : 1 text contrast, visible hover and accessible field labels stay required; the new tokens are checked against them by the rewritten contrast test.
 - `openspec/specs/events/spec.md` — unaffected: the calendar keeps four distinguishable event categories (the spec leaves the exact colours to the theme).
 - `openspec/specs/member-accounts/spec.md`, `membership-fees/spec.md`, `events/spec.md`, `members/spec.md` — unaffected: amounts are entered and shown by the same `MoneyInput` and formatting rules; only their styling changes.
