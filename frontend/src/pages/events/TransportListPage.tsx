@@ -79,14 +79,14 @@ export const TransportListPage = (): ReactElement => {
                         csvUrl={transportListUrl ?? ''}
                         csvFallbackFilename="doprava.csv"
                     >
-                        <p className="font-semibold text-text print:text-black">
+                        <p className="font-semibold text-text print:text-text">
                             {labels.ui.transportPeopleCount(list?.count ?? 0)}
                         </p>
                     </PrintListHeader>
 
                     {grouped && buildSections(rows).map((section, index) => (
                         <section key={section.key} aria-labelledby={`transport-section-${index}`} className="flex flex-col gap-2">
-                            <h2 id={`transport-section-${index}`} className="text-lg font-semibold text-text print:text-black">
+                            <h2 id={`transport-section-${index}`} className="text-lg font-semibold text-text print:text-text">
                                 {section.title}
                             </h2>
                             <TransportTable rows={section.rows} markSubstitutes/>
@@ -97,7 +97,7 @@ export const TransportListPage = (): ReactElement => {
 
                     {!grouped && substitutes.length > 0 && (
                         <section aria-labelledby="transport-substitutes" className="flex flex-col gap-2">
-                            <h2 id="transport-substitutes" className="text-lg font-semibold text-text print:text-black">
+                            <h2 id="transport-substitutes" className="text-lg font-semibold text-text print:text-text">
                                 {labels.sections.transportSubstitutes}
                             </h2>
                             <TransportTable rows={substitutes}/>

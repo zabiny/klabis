@@ -29,10 +29,10 @@ export const PrintListHeader = ({
                 </div>
             }
             title={title}
-            titleClassName="print:text-black"
+            titleClassName="print:text-text"
             meta={
                 <>
-                    {eventName && <p className="text-text-muted print:text-black">{eventName}</p>}
+                    {eventName && <p className="text-text-muted print:text-text">{eventName}</p>}
                     {children}
                 </>
             }

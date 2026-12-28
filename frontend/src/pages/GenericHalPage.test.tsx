@@ -530,7 +530,7 @@ describe('GenericHalPage Component', () => {
 
             renderWithRouter(<GenericHalPage/>);
 
-            expect(screen.getByRole('button', {name: 'Zobrazit'})).toHaveClass('dark:hover:text-blue-300');
+            expect(screen.getByRole('button', {name: 'Zobrazit'})).toHaveClass('text-link', 'hover:underline');
         });
     });
 

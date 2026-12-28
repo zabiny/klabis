@@ -1,6 +1,10 @@
 import {type ReactElement, useState} from 'react';
 import type {HalCollectionResponse, HalResponse, Link} from '../api';
+import {Eye} from 'lucide-react';
 import {Alert, Modal, Spinner} from '../components/UI';
+import {Card} from '../components/UI/Card';
+import {PageHeader} from '../components/UI/PageHeader';
+import {RowActionButton} from '../components/UI/RowActionButton';
 import {JsonPreview} from '../components/JsonPreview';
 import {HalLinksSection} from '../components/HalNavigator2/HalLinksSection.tsx';
 import {HalFormsSection} from '../components/HalNavigator2/HalFormsSection.tsx';
@@ -102,21 +106,21 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold">{TABLE_HEADERS.ITEMS}</h2>
-                {data.page && (
-                    <div className="text-sm text-gray-600">
+            <PageHeader
+                title={TABLE_HEADERS.ITEMS}
+                meta={data.page && (
+                    <div className="num text-sm text-text-muted">
                         Celkem: {data.page.totalElements} položek
                         ({(data.page.number ?? 0) + 1} z {data.page.totalPages} stran)
                     </div>
                 )}
-            </div>
+            />
 
             {/* Simple table display or empty state */}
             {items && items.length > 0 ? (
-                <div className="overflow-x-auto border rounded-lg">
+                <Card className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-gray-100 dark:bg-gray-800">
+                        <thead className="bg-surface-sunken text-[13px] text-text-muted">
                         <tr>
                             {attributes.map(attr => (
                                 <th key={attr} className="px-4 py-2 text-left font-semibold">
@@ -126,47 +130,27 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
                             <th className="px-4 py-2 text-left font-semibold w-fit">{TABLE_HEADERS.ACTIONS}</th>
                         </tr>
                         </thead>
-                        <tbody className="divide-y">
+                        <tbody className="divide-y divide-border">
                         {items.map((item: HalResponse, index: number) => (
-                            <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                            <tr key={index} className="hover:bg-surface-hover">
                                 {attributes.map(attr => (
                                     <td key={attr} className="px-4 py-2">
-                                        <code className="text-xs text-gray-600 dark:text-gray-400">
+                                        <code className="text-xs text-text-muted">
                                             {formatAttributeValue(item[attr])}
                                         </code>
                                     </td>
                                 ))}
                                 <td className="px-4 py-2 w-fit">
-                                    <button
+                                    <RowActionButton
+                                        icon={Eye}
+                                        label={UI_MESSAGES.VIEW_FULL_JSON}
                                         onClick={() => setSelectedItemForJsonView(item as Record<string, unknown>)}
-                                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors mr-3"
-                                        title={UI_MESSAGES.VIEW_FULL_JSON}
-                                        aria-label={UI_MESSAGES.VIEW_FULL_JSON}
-                                    >
-                                        <svg
-                                            className="w-4 h-4 inline"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                            />
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                                            />
-                                        </svg>
-                                    </button>
+                                        className="mr-2 inline-flex"
+                                    />
                                     {!Array.isArray(item._links?.['self']) && item._links?.['self']?.href && (
                                         <button
                                             onClick={() => navigateToResource({href: (item._links!['self'] as Link).href!})}
-                                            className="text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300 bg-none border-none cursor-pointer"
+                                            className="cursor-pointer border-none bg-transparent text-sm font-medium text-link hover:underline"
                                         >
                                             Zobrazit
                                         </button>
@@ -176,7 +160,7 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
                         ))}
                         </tbody>
                     </table>
-                </div>
+                </Card>
             ) : (
                 <Alert severity="info">
                     <p>{UI_MESSAGES.COLLECTION_EMPTY}</p>
@@ -192,7 +176,7 @@ const GenericCollectionDisplay = ({data}: GenericCollectionDisplayProps): ReactE
 
             {/* Full JSON preview for advanced users - admin only */}
             {isAdmin && (
-                <details className="mt-4 p-2 border rounded bg-gray-50 dark:bg-gray-900">
+                <details className="mt-4 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
                     <summary className="cursor-pointer font-semibold">{UI_MESSAGES.SHOW_RAW_JSON}</summary>
                     <JsonPreview data={data} label={`Kompletní odpověď (${items.length} položek)`}/>
                 </details>
@@ -231,26 +215,26 @@ const GenericItemDisplay = ({data}: GenericItemDisplayProps): ReactElement => {
 
     return (
         <div className="space-y-4">
-            <h2 className="text-2xl font-bold">{TABLE_HEADERS.DETAILS}</h2>
+            <PageHeader title={TABLE_HEADERS.DETAILS}/>
 
             {/* Properties table */}
-            <div className="overflow-x-auto border rounded-lg">
+            <Card className="overflow-x-auto">
                 <table className="w-full text-sm">
-                    <thead className="bg-gray-100 dark:bg-gray-800">
+                    <thead className="bg-surface-sunken text-[13px] text-text-muted">
                     <tr>
                         <th className="px-4 py-2 text-left font-semibold w-1/4">{TABLE_HEADERS.ATTRIBUTE}</th>
                         <th className="px-4 py-2 text-left font-semibold">{TABLE_HEADERS.VALUE}</th>
                     </tr>
                     </thead>
-                    <tbody className="divide-y">
+                    <tbody className="divide-y divide-border">
                     {Object.entries(data)
                         .filter(([key, value]) => !key.startsWith('_') && value !== null && value !== undefined)
                         .map(([key, value]: [string, unknown]) => (
-                            <tr key={key} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                <td className="px-4 py-2 num text-sm text-gray-600 dark:text-gray-400">{getFieldLabel(key)}</td>
+                            <tr key={key} className="hover:bg-surface-hover">
+                                <td className="px-4 py-2 num text-sm text-text-muted">{getFieldLabel(key)}</td>
                                 <td className="px-4 py-2">
                                     {typeof value === 'object' ? (
-                                        <code className="text-xs text-gray-600 dark:text-gray-400">
+                                        <code className="text-xs text-text-muted">
                                             {JSON.stringify(value, null, 2).substring(0, 200)}
                                         </code>
                                     ) : (
@@ -261,7 +245,7 @@ const GenericItemDisplay = ({data}: GenericItemDisplayProps): ReactElement => {
                         ))}
                     </tbody>
                 </table>
-            </div>
+            </Card>
 
             <HalLinksSection
                 links={data._links}
@@ -272,7 +256,7 @@ const GenericItemDisplay = ({data}: GenericItemDisplayProps): ReactElement => {
 
             {/* Full JSON preview - admin only */}
             {isAdmin && (
-                <details className="mt-4 p-2 border rounded bg-gray-50 dark:bg-gray-900">
+                <details className="mt-4 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
                     <summary className="cursor-pointer font-semibold">{UI_MESSAGES.SHOW_RAW_JSON}</summary>
                     <JsonPreview data={data} label="Kompletní odpověď"/>
                 </details>

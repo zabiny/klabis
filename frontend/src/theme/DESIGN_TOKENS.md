@@ -29,8 +29,7 @@ dark `.dark`), club colours in `src/theme/brand.css`. `tailwind.config.ts` expos
 Other utilities: radius `rounded-sm|md|lg|xl|full`, `shadow-sm|md|lg`, `h-control-sm|md|lg` (also `min-h-`), and `num`
 (tabular numerals for amounts, dates and registration numbers). Spacing is Tailwind's default 4 px scale.
 
-The old names (`bg-base`, `text-primary`, `accent`, `error`, …) are temporary aliases in `tailwind.config.ts`; do not
-use them in new code. `colorContrast.test.ts` checks the token pairs in both modes.
+`colorContrast.test.ts` checks the token pairs in both modes.
 
 ## Available Tokens
 

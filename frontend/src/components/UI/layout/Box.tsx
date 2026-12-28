@@ -115,7 +115,7 @@ export const Box = ({
     const roundedMap = {
         'true': 'rounded-lg',
         'sm': 'rounded-sm',
-        'base': 'rounded-base',
+        'base': 'rounded-md',
         'md': 'rounded-md',
         'lg': 'rounded-lg',
     }
@@ -152,7 +152,7 @@ export const Box = ({
         maxWidth && `max-w-${getSpacingClass(maxWidth)}`,
         roundedClass,
         shadowClass,
-        border && 'border border-gray-300 dark:border-gray-600',
+        border && 'border border-border',
         borderColor,
         className
     )

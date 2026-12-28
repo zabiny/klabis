@@ -1,6 +1,7 @@
 import {type ReactElement, useState} from 'react';
 import {labels} from '../../localization';
 import {KlabisTableWithQuery} from '../KlabisTable';
+import {FilterCheckbox} from '../UI';
 import {parseHalHref, serializeHalHref} from '../../api/hateoas';
 import {toApiHref} from '../../api/apiPath';
 import type {components} from '../../api/klabisApi';
@@ -21,12 +22,9 @@ export const SyncAttemptHistory = ({href}: {href: string}): ReactElement => {
 
     return (
         <div className="flex flex-col gap-2" data-testid="sync-overlay-history">
-            <p className="text-sm font-medium text-text-secondary">{labels.sync.historyHeading}</p>
-            <label className="flex items-center gap-2 text-sm text-text-primary">
-                <input type="checkbox" checked={includeUnchanged}
-                       onChange={(e) => setIncludeUnchanged(e.target.checked)}/>
-                {labels.syncOverview.filters.includeUnchanged}
-            </label>
+            <p className="text-[13px] font-semibold uppercase tracking-wide text-text-muted">{labels.sync.historyHeading}</p>
+            <FilterCheckbox label={labels.syncOverview.filters.includeUnchanged} checked={includeUnchanged}
+                            onChange={setIncludeUnchanged}/>
             <div className="max-h-64 overflow-auto">
                 <KlabisTableWithQuery<SyncAttempt>
                     key={String(includeUnchanged)}

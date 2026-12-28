@@ -2,8 +2,8 @@ import type {Key, ReactElement, ReactNode} from 'react';
 import clsx from 'clsx';
 import {useMediaQuery} from '../../hooks/useMediaQuery.ts';
 
-const CELL = 'border-b border-border px-3 py-2 print:border print:border-black';
-const HEAD = `${CELL} text-left text-[13px] font-semibold text-text-muted print:text-black`;
+const CELL = 'border-b border-border px-3 py-2 print:border print:border-text';
+const HEAD = `${CELL} text-left text-[13px] font-semibold text-text-muted print:text-text`;
 
 export interface PrintTableRow {
     key: Key;
@@ -55,8 +55,8 @@ export const PrintTable = ({headers, rows, mobileLines, labelledColumns = []}: P
                 'overflow-x-auto rounded-lg border border-border bg-surface shadow-sm print:overflow-visible print:rounded-none print:border-0 print:shadow-none',
                 isMobile && 'hidden print:block',
             )}>
-                <table className="w-full border-collapse text-sm print:text-xs print:text-black">
-                    <thead className="bg-surface-sunken print:bg-white">
+                <table className="w-full border-collapse text-sm print:text-xs print:text-text">
+                    <thead className="bg-surface-sunken print:bg-surface">
                         <tr>
                             {headers.map(header => <th key={header} className={HEAD}>{header}</th>)}
                         </tr>

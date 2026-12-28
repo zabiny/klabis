@@ -17,7 +17,7 @@ const JobName = ({job}: {job: Job}): ReactElement => {
     return (
         <span className="flex flex-col">
             <span className="font-semibold">{jobTexts?.name ?? job.id}</span>
-            {jobTexts && <span className="text-xs text-text-secondary">{jobTexts.description}</span>}
+            {jobTexts && <span className="text-xs text-text-muted">{jobTexts.description}</span>}
         </span>
     );
 };
@@ -46,14 +46,14 @@ const CurrentState = ({state}: {state: Job['state']}): ReactElement | null => {
 
 const PreviousRun = ({run}: {run: Job['lastRun']}): ReactElement => {
     if (!run) {
-        return <span className="text-text-secondary">{texts.notRunYet}</span>;
+        return <span className="text-text-muted">{texts.notRunYet}</span>;
     }
     return (
         <span className="flex flex-col items-end sm:items-start gap-0.5">
             <Badge variant={run.result === 'SUCCESS' ? 'success' : 'error'} size="sm">{texts.results[run.result]}</Badge>
             <span className="whitespace-nowrap">{formatDateTimeSeconds(run.startedAt)}</span>
-            <span className="text-xs text-text-secondary">{texts.duration(formatElapsed(run.duration))}</span>
-            {run.errorMessage && <span className="text-xs text-error [overflow-wrap:anywhere] max-w-xs">{run.errorMessage}</span>}
+            <span className="text-xs text-text-muted">{texts.duration(formatElapsed(run.duration))}</span>
+            {run.errorMessage && <span className="text-xs text-danger [overflow-wrap:anywhere] max-w-xs">{run.errorMessage}</span>}
         </span>
     );
 };
@@ -70,7 +70,7 @@ const RunAction = ({job, startingHrefs, onRun}: RunActionProps): ReactElement =>
     if (!action || !href) {
         return (
             <>
-                <span aria-hidden="true" className="text-text-secondary">—</span>
+                <span aria-hidden="true" className="text-text-muted">—</span>
                 <span className="sr-only">{texts.actionUnavailable}</span>
             </>
         );

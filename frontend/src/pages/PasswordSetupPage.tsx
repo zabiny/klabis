@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
-import {Alert, Button, Spinner} from '../components/UI';
+import {Alert, Button, Card, Spinner} from '../components/UI';
+import {AuthLayout} from '../components/auth/AuthLayout';
 import {PasswordSetupForm} from '../components/auth/PasswordSetupForm';
 import {validateToken} from '../api/passwordSetup';
 import {describeError} from '../localization';
@@ -59,48 +60,46 @@ const PasswordSetupPage = () => {
 
     if (isValidating) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-surface-base">
+            <AuthLayout>
                 <div className="text-center">
                     <Spinner size="lg" />
-                    <p className="mt-4 text-text-secondary">Ověřuji token...</p>
+                    <p className="mx-auto mt-4">Ověřuji token...</p>
                 </div>
-            </div>
+            </AuthLayout>
         );
     }
 
     if (validationError || !isValid) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-surface-base p-4">
-                <div className="max-w-md w-full">
-                    <Alert severity="error" className="mb-6">
-                        {validationError || 'Token je neplatný.'}
-                    </Alert>
+            <AuthLayout>
+                <Alert severity="error">
+                    {validationError || 'Token je neplatný.'}
+                </Alert>
 
-                    <div className="bg-surface-raised rounded-md border border-border p-6">
-                        <h2 className="text-xl font-semibold text-text-primary mb-4">
-                            Potřebujete nový token?
-                        </h2>
-                        <p className="text-text-secondary mb-6">
-                            Pokud platnost vašeho tokenu vypršela nebo jste ho již použili,
-                            můžete si vyžádat nový pomocí registračního čísla a emailu.
-                        </p>
-                        <Button
-                            onClick={handleRequestNewToken}
-                            variant="primary"
-                            fullWidth
-                        >
-                            Vyžádat nový token
-                        </Button>
-                    </div>
-                </div>
-            </div>
+                <Card className="p-6">
+                    <h2 className="mb-2 text-lg font-semibold text-text lg:text-lg">
+                        Potřebujete nový token?
+                    </h2>
+                    <p className="mb-4 text-sm">
+                        Pokud platnost vašeho tokenu vypršela nebo jste ho již použili,
+                        můžete si vyžádat nový pomocí registračního čísla a emailu.
+                    </p>
+                    <Button
+                        onClick={handleRequestNewToken}
+                        variant="primary"
+                        fullWidth
+                    >
+                        Vyžádat nový token
+                    </Button>
+                </Card>
+            </AuthLayout>
         );
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-surface-base p-4">
+        <AuthLayout>
             <PasswordSetupForm {...passwordSetup} />
-        </div>
+        </AuthLayout>
     );
 };
 

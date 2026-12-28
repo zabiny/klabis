@@ -373,7 +373,7 @@ describe('NotificationFeedPage', () => {
     it('keeps the text of an unread notification readable on its tint', () => {
         renderFeed(feed([item({id: 'a', text: 'Termín se blíží'})]));
 
-        expect(screen.getByText('Termín se blíží')).toHaveClass('text-text-primary');
+        expect(screen.getByText('Termín se blíží')).toHaveClass('text-text');
     });
 
     it('marks only unread notifications', () => {

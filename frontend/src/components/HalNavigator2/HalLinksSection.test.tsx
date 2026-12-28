@@ -270,7 +270,7 @@ describe('HalLinksSection Component', () => {
                 }}/>
             );
             const button = screen.getByRole('button', {name: 'next'});
-            expect(button).toHaveClass('bg-primary', 'text-on-primary');
+            expect(button).toHaveClass('bg-surface', 'text-text');
         });
     });
 
@@ -284,7 +284,7 @@ describe('HalLinksSection Component', () => {
                 }}/>
             );
             const section = container.querySelector('div');
-            expect(section).toHaveClass('mt-4', 'p-4', 'border', 'rounded', 'bg-info-subtle');
+            expect(section).toHaveClass('mt-4', 'p-4', 'border', 'rounded-lg', 'bg-surface');
         });
 
         it('should have button hover effects', () => {
@@ -296,7 +296,7 @@ describe('HalLinksSection Component', () => {
                 }}/>
             );
             const button = screen.getByRole('button', {name: 'next'});
-            expect(button).toHaveClass('hover:bg-primary-hover');
+            expect(button).toHaveClass('hover:bg-surface-hover');
         });
     });
 

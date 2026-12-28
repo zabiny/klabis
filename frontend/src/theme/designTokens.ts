@@ -47,10 +47,10 @@ export const layoutStyles = {
  */
 export const linkSectionStyles = {
     /** Links section container */
-    container: 'mt-4 p-4 border rounded bg-info-subtle',
+    container: 'mt-4 p-4 border border-border rounded-lg bg-surface',
 
     /** Links heading */
-    heading: 'font-semibold mb-2',
+    heading: 'text-base lg:text-base font-semibold mb-2',
 
     /** Button container */
     buttonContainer: 'flex flex-wrap gap-2',
@@ -61,10 +61,10 @@ export const linkSectionStyles = {
  */
 export const formsSectionStyles = {
     /** Forms section container */
-    container: 'mt-4 p-4 border border-border rounded bg-surface',
+    container: 'mt-4 p-4 border border-border rounded-lg bg-surface',
 
     /** Forms heading */
-    heading: 'font-semibold mb-2',
+    heading: 'text-base lg:text-base font-semibold mb-2',
 
     /** Button container */
     buttonContainer: 'flex flex-wrap gap-2',

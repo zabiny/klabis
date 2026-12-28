@@ -14,33 +14,19 @@ const config: Config = {
             colors: {
                 bg: {
                     DEFAULT: 'var(--bg)',
-                    // Temporary aliases of the old names, removed once every page uses the tokens
-                    base: 'var(--bg)',
-                    elevated: 'var(--surface)',
-                    subtle: 'var(--surface-sunken)',
                 },
                 surface: {
                     DEFAULT: 'var(--surface)',
                     sunken: 'var(--surface-sunken)',
                     hover: 'var(--surface-hover)',
-                    // temporary
-                    base: 'var(--bg)',
-                    raised: 'var(--surface)',
                 },
                 text: {
                     DEFAULT: 'var(--text)',
                     muted: 'var(--text-muted)',
-                    // temporary
-                    primary: 'var(--text)',
-                    secondary: 'var(--text-muted)',
-                    tertiary: 'var(--text-muted)',
                 },
                 border: {
                     DEFAULT: 'var(--border)',
                     strong: 'var(--border-strong)',
-                    // temporary
-                    subtle: 'var(--border)',
-                    light: 'var(--border)',
                 },
                 brand: {
                     DEFAULT: 'var(--brand)',
@@ -50,11 +36,6 @@ const config: Config = {
                     hover: 'var(--primary-hover)',
                     subtle: 'var(--primary-subtle)',
                     'subtle-text': 'var(--primary-subtle-text)',
-                    // temporary
-                    'solid-hover': 'var(--primary-hover)',
-                    active: 'var(--primary-hover)',
-                    'on-subtle': 'var(--primary-subtle-text)',
-                    'subtle-hover': 'var(--surface-hover)',
                 },
                 'on-primary': {
                     DEFAULT: 'var(--on-primary)',
@@ -71,16 +52,10 @@ const config: Config = {
                 success: {
                     DEFAULT: 'var(--success)',
                     subtle: 'var(--success-subtle)',
-                    // temporary
-                    bg: 'var(--success-subtle)',
                 },
                 warning: {
                     DEFAULT: 'var(--warning)',
                     subtle: 'var(--warning-subtle)',
-                    // temporary
-                    bg: 'var(--warning-subtle)',
-                    'bg-hover': 'color-mix(in srgb, var(--warning) 8%, var(--warning-subtle))',
-                    'solid-hover': 'color-mix(in srgb, var(--warning) 85%, black)',
                 },
                 danger: {
                     DEFAULT: 'var(--danger)',
@@ -92,26 +67,6 @@ const config: Config = {
                 info: {
                     DEFAULT: 'var(--info)',
                     subtle: 'var(--info-subtle)',
-                    // temporary
-                    bg: 'var(--info-subtle)',
-                },
-                // temporary
-                secondary: {
-                    DEFAULT: 'var(--text-muted)',
-                    hover: 'var(--text)',
-                    active: 'var(--text)',
-                    subtle: 'var(--surface-hover)',
-                },
-                accent: {
-                    DEFAULT: 'var(--link)',
-                    hover: 'var(--link)',
-                    subtle: 'var(--primary-subtle)',
-                },
-                error: {
-                    DEFAULT: 'var(--danger)',
-                    bg: 'var(--danger-subtle)',
-                    'bg-hover': 'color-mix(in srgb, var(--danger) 8%, var(--danger-subtle))',
-                    'solid-hover': 'color-mix(in srgb, var(--danger) 85%, black)',
                 },
             },
             fontFamily: {
@@ -123,8 +78,6 @@ const config: Config = {
                 'lg': 'var(--radius-lg)',
                 'xl': 'var(--radius-xl)',
                 'full': 'var(--radius-full)',
-                // temporary
-                'base': 'var(--radius-md)',
             },
             boxShadow: {
                 'sm': 'var(--shadow-sm)',

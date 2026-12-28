@@ -1,11 +1,11 @@
 import type {ReactElement} from 'react';
-import {Settings} from 'lucide-react';
+import {Inbox, Settings} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
 import clsx from 'clsx';
 import type {GetNotificationCategoriesResource, GetNotificationFeedItemResource, GetNotificationFeedResource} from '../../api';
 import {expandHref, toHref} from '../../api/hateoas';
 import {halResource} from '../../api/halResource';
-import {Button, Card, FilterCheckbox, FilterSelect} from '../../components/UI';
+import {Button, Card, FilterCheckbox, FilterSelect, PageHeader} from '../../components/UI';
 import {HalRouteProvider} from '../../contexts/HalRouteContext';
 import {embeddedItems, useHalCollection} from '../../hooks/useHalCollection';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
@@ -69,41 +69,37 @@ const NotificationRow = ({notification, onOpen}: {
 }): ReactElement => {
     const markReadTarget = halResource(notification).template('markNotificationRead')?.href;
     const interactive = !!notification.targetPath || !!markReadTarget;
-    const card = (
-        <Card className={clsx(
-            'p-4',
-            !notification.read && 'border-l-4 border-l-primary bg-primary-subtle',
+    const row = (
+        <div className={clsx(
+            'flex flex-col gap-1 border border-l-4 border-transparent px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4',
+            !notification.read && 'border-l-primary bg-primary-subtle',
             // Only the border reacts: a stronger tint would make the grey date even harder to read
             interactive && 'group-hover:border-primary',
         )}>
-            <div className="flex items-start justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                    <span className={notification.read
-                        ? 'font-medium text-text-primary'
-                        : 'font-bold text-text-primary'}>
-                        {notification.title}
-                    </span>
-                    <span className={clsx('text-sm', notification.read ? 'text-text-secondary' : 'text-text-primary')}>
-                        {notification.text}
-                    </span>
-                </div>
-                <div className="flex flex-col items-end gap-1 shrink-0">
-                    {!notification.read && (
-                        <span className="text-xs font-semibold text-primary-on-subtle">
-                            {labels.notifications.unread}
-                        </span>
-                    )}
-                    <span className="text-xs text-text-tertiary">
-                        {formatDateTime(notification.createdAt ?? '')}
-                    </span>
-                </div>
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <span className={clsx('text-[15px] text-text', notification.read ? 'font-medium' : 'font-bold')}>
+                    {notification.title}
+                </span>
+                <span className={clsx('text-sm', notification.read ? 'text-text-muted' : 'text-text')}>
+                    {notification.text}
+                </span>
             </div>
-        </Card>
+            <div className="flex shrink-0 flex-row-reverse items-center justify-between gap-1 sm:flex-col sm:items-end">
+                {!notification.read && (
+                    <span className="text-xs font-semibold text-primary-subtle-text">
+                        {labels.notifications.unread}
+                    </span>
+                )}
+                <span className="num mr-auto text-xs text-text-muted sm:mr-0">
+                    {formatDateTime(notification.createdAt ?? '')}
+                </span>
+            </div>
+        </div>
     );
 
     return interactive
-        ? <button type="button" className="group w-full text-left" onClick={() => onOpen(notification, markReadTarget)}>{card}</button>
-        : card;
+        ? <button type="button" className="group w-full text-left" onClick={() => onOpen(notification, markReadTarget)}>{row}</button>
+        : row;
 };
 
 const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): ReactElement => {
@@ -138,22 +134,25 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
     }
 
     return (
-        <div className="flex flex-col gap-6">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.notifications.pageTitle}</h1>
-
-            <div className="flex flex-wrap items-center gap-2">
-                {feed._links?.notificationSettings && (
-                    <Button variant="secondary" size="sm" startIcon={<Settings className="w-4 h-4"/>}
-                            onClick={() => navigate(NOTIFICATION_SETTINGS_ROUTE)}>
-                        {labels.notifications.settingsLink}
-                    </Button>
+        <div className="flex max-w-3xl flex-col gap-4">
+            <PageHeader
+                title={labels.notifications.pageTitle}
+                actions={(feed._links?.notificationSettings || markAllReadTarget) && (
+                    <>
+                        {feed._links?.notificationSettings && (
+                            <Button variant="secondary" size="sm" startIcon={<Settings className="w-4 h-4"/>}
+                                    onClick={() => navigate(NOTIFICATION_SETTINGS_ROUTE)}>
+                                {labels.notifications.settingsLink}
+                            </Button>
+                        )}
+                        {markAllReadTarget && (
+                            <Button variant="secondary" size="sm" onClick={() => mutate({url: markAllReadTarget})}>
+                                {labels.notifications.markAllRead}
+                            </Button>
+                        )}
+                    </>
                 )}
-                {markAllReadTarget && (
-                    <Button variant="secondary" size="sm" onClick={() => mutate({url: markAllReadTarget})}>
-                        {labels.notifications.markAllRead}
-                    </Button>
-                )}
-            </div>
+            />
 
             <div className="flex flex-wrap items-center gap-4">
                 {categoriesLink && (
@@ -165,22 +164,25 @@ const NotificationFeedContent = ({feed}: {feed: GetNotificationFeedResource}): R
             </div>
 
             {notifications.length === 0 ? (
-                <p className="text-sm text-text-secondary">
+                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border-strong p-7 text-center text-sm text-text-muted">
+                    <Inbox className="h-6 w-6" aria-hidden="true"/>
                     {emptyText}
-                </p>
+                </div>
             ) : (
-                <ul className="flex flex-col gap-3">
-                    {notifications.map(notification => (
-                        <li key={notification.id}>
-                            <NotificationRow notification={notification} onOpen={open}/>
-                        </li>
-                    ))}
-                </ul>
+                <Card className="overflow-hidden">
+                    <ul className="m-0 flex list-none flex-col divide-y divide-border">
+                        {notifications.map(notification => (
+                            <li key={notification.id} className="m-0">
+                                <NotificationRow notification={notification} onOpen={open}/>
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
             )}
 
             {notifications.length > 0 && (
                 <div className="flex flex-col items-center gap-3">
-                    <span className="text-sm text-text-secondary">
+                    <span className="num text-sm text-text-muted">
                         {labels.notifications.shownCount(notifications.length, totalElements)}
                     </span>
                     {canLoadMore && (

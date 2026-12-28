@@ -25,8 +25,8 @@ const positionMap = {
 }
 
 const colorMap = {
-    'default': 'bg-surface-raised border-b border-border',
-    'primary': 'bg-primary text-white shadow-md',
+    'default': 'bg-surface border-b border-border',
+    'primary': 'bg-primary text-on-primary shadow-md',
 }
 
 /**

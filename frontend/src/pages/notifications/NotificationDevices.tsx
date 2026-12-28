@@ -2,7 +2,7 @@ import {type ReactElement, useState} from 'react';
 import type {HalEnvelope} from '../../api';
 import {halResource} from '../../api/halResource';
 import type {components} from '../../api/klabisApi';
-import {Alert, Badge, Button, Card} from '../../components/UI';
+import {Alert, Badge, Button, Card, ListItem} from '../../components/UI';
 import {useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 import {labels} from '../../localization';
 import {
@@ -107,62 +107,56 @@ export const NotificationDevices = ({settings: resourceData}: {settings: Notific
             : BROWSER_STATE_MESSAGES[state];
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
             {stateMessage && <Alert severity={stateMessage.severity}>{stateMessage.text}</Alert>}
             {feedback && <Alert severity={feedback.severity}>{feedback.text}</Alert>}
 
-            {state === 'ready' && !currentDevice && registerTarget && (
-                <div>
-                    <Button onClick={handleEnable} disabled={isPending}>
-                        {labels.notifications.enableOnThisDevice}
-                    </Button>
-                </div>
-            )}
-
-            {currentRemoveTarget && (
-                <div>
-                    <Button variant="secondary" onClick={() => handleRemove(currentRemoveTarget, true)} disabled={isRemoving}>
-                        {labels.notifications.disableOnThisDevice}
-                    </Button>
-                </div>
-            )}
-
-            {sendTestTarget && (
-                <div>
-                    <Button variant="secondary" onClick={handleSendTest} disabled={isPending}>
-                        {labels.notifications.sendTest}
-                    </Button>
+            {((state === 'ready' && !currentDevice && registerTarget) || currentRemoveTarget || sendTestTarget) && (
+                <div className="flex flex-wrap gap-2">
+                    {state === 'ready' && !currentDevice && registerTarget && (
+                        <Button onClick={handleEnable} disabled={isPending}>
+                            {labels.notifications.enableOnThisDevice}
+                        </Button>
+                    )}
+                    {currentRemoveTarget && (
+                        <Button variant="secondary" onClick={() => handleRemove(currentRemoveTarget, true)} disabled={isRemoving}>
+                            {labels.notifications.disableOnThisDevice}
+                        </Button>
+                    )}
+                    {sendTestTarget && (
+                        <Button variant="secondary" onClick={handleSendTest} disabled={isPending}>
+                            {labels.notifications.sendTest}
+                        </Button>
+                    )}
                 </div>
             )}
 
             <div className="flex flex-col gap-3">
-                <h2 className="text-xl font-bold text-text-primary">{labels.notifications.devicesHeading}</h2>
+                <h2 className="text-lg font-semibold text-text lg:text-lg">{labels.notifications.devicesHeading}</h2>
                 {devices.length === 0 ? (
-                    <p className="text-text-secondary">{labels.notifications.noDevices}</p>
+                    <p className="text-sm">{labels.notifications.noDevices}</p>
                 ) : (
                     <Card className="divide-y divide-border">
                         {devices.map(device => {
                             const isCurrent = device === currentDevice;
                             const target = isCurrent ? undefined : removeTarget(device);
                             return (
-                                <div key={device.id} className="flex items-center justify-between gap-4 p-4">
-                                    <div>
-                                        <p className="font-medium text-text-primary">{device.description}</p>
-                                        {device.enabledAt && (
-                                            <p className="text-sm text-text-secondary">
-                                                {labels.notifications.enabledAt}: {formatDateTime(device.enabledAt)}
-                                            </p>
+                                <div key={device.id} className="px-4 py-3">
+                                    <ListItem
+                                        title={device.description}
+                                        meta={device.enabledAt && `${labels.notifications.enabledAt}: ${formatDateTime(device.enabledAt)}`}
+                                        trailing={(isCurrent || target) && (
+                                            <>
+                                                {isCurrent && <Badge variant="success">{labels.notifications.currentDevice}</Badge>}
+                                                {target && (
+                                                    <Button variant="secondary" size="sm" disabled={isRemoving}
+                                                            onClick={() => handleRemove(target, false)}>
+                                                        {labels.notifications.removeDevice}
+                                                    </Button>
+                                                )}
+                                            </>
                                         )}
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        {isCurrent && <Badge variant="success">{labels.notifications.currentDevice}</Badge>}
-                                        {target && (
-                                            <Button variant="secondary" disabled={isRemoving}
-                                                    onClick={() => handleRemove(target, false)}>
-                                                {labels.notifications.removeDevice}
-                                            </Button>
-                                        )}
-                                    </div>
+                                    />
                                 </div>
                             );
                         })}

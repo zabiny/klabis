@@ -1594,7 +1594,7 @@ describe('EventDetailPage', () => {
             expect(screen.getAllByText('Zrušeno kvůli počasí')).toHaveLength(1);
             // The banner was the only error-bordered Card on the page; asserting the class
             // is gone holds even though the label it carried was deleted with it.
-            expect(container.querySelector('.border-error')).not.toBeInTheDocument();
+            expect(container.querySelector('.border-danger')).not.toBeInTheDocument();
         });
     });
 

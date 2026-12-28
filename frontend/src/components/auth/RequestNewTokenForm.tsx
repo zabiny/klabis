@@ -1,3 +1,4 @@
+import {Mail} from 'lucide-react';
 import {type ChangeEvent, type FormEvent, useState} from 'react';
 import {Alert, Button, Card} from '../UI';
 import {TextField} from '../UI/forms/TextField';
@@ -68,28 +69,16 @@ export const RequestNewTokenForm = ({
 
     if (showSuccess) {
         return (
-            <Card className="p-8 text-center">
+            <Card className="p-6 text-center">
                 <div className="mb-4 flex justify-center">
-                    <div className="w-16 h-16 bg-success-bg rounded-full flex items-center justify-center">
-                        <svg
-                            className="w-8 h-8 text-success"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                            />
-                        </svg>
+                    <div className="w-16 h-16 bg-success-subtle rounded-full flex items-center justify-center">
+                        <Mail className="w-8 h-8 text-success" aria-hidden="true"/>
                     </div>
                 </div>
-                <h2 className="text-2xl font-semibold text-text-primary mb-2">
+                <h2 className="mb-2 text-xl font-semibold text-text lg:text-xl">
                     {labels.ui.emailSent}
                 </h2>
-                <p className="text-text-secondary">
+                <p className="mx-auto text-sm">
                     {labels.ui.emailSentDescription}
                 </p>
             </Card>
@@ -97,12 +86,12 @@ export const RequestNewTokenForm = ({
     }
 
     return (
-        <Card className="p-8 max-w-md mx-auto">
+        <Card className="p-6">
             <div className="mb-6">
-                <h2 className="text-2xl font-semibold text-text-primary mb-2">
+                <h2 className="mb-2 text-xl font-semibold text-text lg:text-xl">
                     {labels.ui.requestNewTokenTitle}
                 </h2>
-                <p className="text-text-secondary">
+                <p className="mx-auto text-sm">
                     {labels.ui.requestNewTokenDescription}
                 </p>
             </div>

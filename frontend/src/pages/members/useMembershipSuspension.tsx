@@ -16,7 +16,7 @@ export const useMembershipSuspension = (): MembershipSuspension => {
     const suspension = useSuspendMemberAction();
     const formDialog = useTemplateDialog({
         size: '2xl',
-        note: <p className="text-text-secondary">{labels.suspensionWarning.suspendFormGuardianNote}</p>,
+        note: <p className="text-text-muted">{labels.suspensionWarning.suspendFormGuardianNote}</p>,
         onSubmitError: suspension.onSubmitError,
     });
 

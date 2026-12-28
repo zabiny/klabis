@@ -1,3 +1,4 @@
+import {CircleCheck} from 'lucide-react';
 import { useState, useMemo, type FormEvent } from 'react';
 import { Button, Card, Alert } from '../UI';
 import { PasswordField } from './PasswordField';
@@ -78,28 +79,16 @@ export const PasswordSetupForm = ({
 
     if (showSuccess) {
         return (
-            <Card className="p-8 text-center">
+            <Card className="p-6 text-center">
                 <div className="mb-4 flex justify-center">
-                    <div className="w-16 h-16 bg-success-bg rounded-full flex items-center justify-center">
-                        <svg
-                            className="w-8 h-8 text-success"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M5 13l4 4L19 7"
-                            />
-                        </svg>
+                    <div className="w-16 h-16 bg-success-subtle rounded-full flex items-center justify-center">
+                        <CircleCheck className="w-8 h-8 text-success" aria-hidden="true"/>
                     </div>
                 </div>
-                <h2 className="text-2xl font-semibold text-text-primary mb-2">
+                <h2 className="mb-2 text-xl font-semibold text-text lg:text-xl">
                     {labels.ui.passwordSetSuccess}
                 </h2>
-                <p className="text-text-secondary">
+                <p className="mx-auto text-sm">
                     {labels.ui.passwordSetSuccessDescription}
                 </p>
             </Card>
@@ -110,12 +99,12 @@ export const PasswordSetupForm = ({
     const passwordsMatch = formData.password === formData.passwordConfirmation && formData.passwordConfirmation.length > 0;
 
     return (
-        <Card className="p-8 max-w-md mx-auto">
+        <Card className="p-6">
             <div className="mb-6">
-                <h2 className="text-2xl font-semibold text-text-primary mb-2">
+                <h2 className="mb-2 text-xl font-semibold text-text lg:text-xl">
                     Nastavení hesla
                 </h2>
-                <p className="text-text-secondary">
+                <p className="mx-auto text-sm">
                     Zadejte své nové heslo pro aktivaci účtu.
                 </p>
             </div>

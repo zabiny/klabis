@@ -2,7 +2,7 @@ import {type ReactElement, useMemo} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
 import {KlabisTableWithQuery, TableCell} from '../../components/KlabisTable';
-import {Button, Card, Skeleton, TabButton} from '../../components/UI';
+import {Button, PageHeader, SectionCard, Skeleton, TabButton} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
@@ -40,7 +40,7 @@ const entityLabelCell = ({value, item}: {value: unknown; item: {_links?: unknown
     return links?.entity
         ? <Link to={toRoutePath(toHref(links.entity))}
                 onClick={(e) => e.stopPropagation()}
-                className="hover:text-primary-hover hover:underline">{label}</Link>
+                className="text-link hover:text-primary-hover hover:underline">{label}</Link>
         : label;
 };
 
@@ -125,21 +125,18 @@ const ClubKeySection = ({href}: {href: string}): ReactElement => {
     const dialog = useTemplateDialog({navigateOnSuccess: false});
 
     return (
-        <Card className="p-6">
-            <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">
-                {labels.syncOverview.clubKey.title}
-            </h3>
+        <SectionCard title={labels.syncOverview.clubKey.title} className="max-w-xl">
             {state && (
-                <p className="text-sm text-text-primary mb-4">
+                <p className="mb-4 text-sm text-text">
                     {state.isSet ? labels.syncOverview.clubKey.held : labels.syncOverview.clubKey.notHeld}
                 </p>
             )}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
                 {setAction && <Button variant="secondary" onClick={() => dialog.open(setAction)}>{setAction.label}</Button>}
                 {clearAction && <Button variant="secondary" onClick={() => dialog.open(clearAction)}>{clearAction.label}</Button>}
             </div>
             {dialog.dialog}
-        </Card>
+        </SectionCard>
     );
 };
 
@@ -171,8 +168,8 @@ const SyncOverviewContent = ({resourceData}: {resourceData?: HalResponse}): Reac
     });
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.syncOverview.title}</h1>
+        <div className="flex flex-col gap-4">
+            <PageHeader title={labels.syncOverview.title}/>
 
             <div className="flex flex-col gap-4">
                 {tabs.length > 1 && (
