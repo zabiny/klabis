@@ -9,7 +9,7 @@ export const EventCheckboxField = ({prop, errorText}: HalFormsInputProps): React
 
     return (
         <div>
-            <label className="flex items-center gap-2 text-sm text-text-primary cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-text cursor-pointer">
                 <input
                     type="checkbox"
                     {...field}
@@ -18,7 +18,7 @@ export const EventCheckboxField = ({prop, errorText}: HalFormsInputProps): React
                 />
                 {fieldLabel(prop)}
             </label>
-            {errorText && <p className="mt-1 text-sm text-error font-medium">{errorText}</p>}
+            {errorText && <p className="mt-1 text-sm text-danger font-medium">{errorText}</p>}
         </div>
     );
 };

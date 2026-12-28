@@ -42,6 +42,8 @@ export const RegisteredListPage = (): ReactElement => {
                     />
 
                     <PrintTable
+                        mobileLines={[[2, 3, 4], [5, 6]]}
+                        labelledColumns={[4]}
                         headers={[
                             labels.fields.firstName,
                             labels.fields.lastName,

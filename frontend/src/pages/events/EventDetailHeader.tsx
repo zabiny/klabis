@@ -8,7 +8,6 @@ import {EventTypeBadge} from '../../components/events/EventTypeBadge.tsx';
 import type {EventTypeCatalogItem} from '../../hooks/useEventTypes.ts';
 import type {GetEventResource, Link as HalLink} from '../../api';
 import {asLinkArray} from '../../api/hateoas.ts';
-import {getActionVariant} from '../../utils/actionVariants.ts';
 import {labels, getEnumLabel} from '../../localization';
 import {EventActionLink} from './EventActionLink.tsx';
 import {EVENT_STATUS_VARIANT} from './eventStatusVariant.ts';
@@ -48,7 +47,7 @@ export const EventDetailHeader = ({event, eventType, onEdit, onRegister}: EventD
                 <>
                     {hasEditTemplate && (
                         <Button
-                            variant="primary"
+                            variant="secondary"
                             onClick={onEdit}
                             startIcon={<Pencil className="w-4 h-4"/>}
                         >
@@ -56,10 +55,10 @@ export const EventDetailHeader = ({event, eventType, onEdit, onRegister}: EventD
                         </Button>
                     )}
                     <HalFormButton name="publishEvent" modal={true} icon={<Globe className="w-4 h-4"/>}/>
-                    <HalFormButton name="cancelEvent" modal={true} icon={<XCircle className="w-4 h-4"/>}/>
+                    <HalFormButton name="cancelEvent" modal={true} variant="danger-ghost" icon={<XCircle className="w-4 h-4"/>}/>
                     {newRegistrationLink && (
                         <Button
-                            variant={getActionVariant('registerForEvent')}
+                            variant="primary"
                             onClick={() => onRegister(newRegistrationLink)}
                             startIcon={<UserPlus className="w-4 h-4"/>}
                         >

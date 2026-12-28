@@ -127,7 +127,7 @@ describe('CategoryPresetsPage', () => {
             renderPage(createMockPageData({_links: {self: {href: '/api/category-presets'}}}));
 
             expect(screen.getByText('Přístup odepřen')).toBeInTheDocument();
-            expect(screen.queryByRole('heading', {name: 'Šablony kategorií'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {name: 'Seznam šablon'})).not.toBeInTheDocument();
             expect(useAuthorizedQuery).not.toHaveBeenCalled();
         });
 
@@ -136,13 +136,13 @@ describe('CategoryPresetsPage', () => {
             renderPage(createMockPageData(null));
 
             expect(screen.queryByText('Přístup odepřen')).not.toBeInTheDocument();
-            expect(screen.queryByRole('heading', {name: 'Šablony kategorií'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {name: 'Seznam šablon'})).not.toBeInTheDocument();
         });
     });
 
     it('renders page title "Šablony kategorií"', () => {
         renderPage(createMockPageData(null));
-        expect(screen.getByRole('heading', {name: 'Šablony kategorií'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Seznam šablon'})).toBeInTheDocument();
     });
 
     describe('"Přidat šablonu" button', () => {

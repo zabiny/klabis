@@ -5,6 +5,7 @@ import {useHalRoute} from '../../contexts/halRouteContext.ts';
 import {asLinkArray} from '../../api/hateoas.ts';
 import {labels} from '../../localization';
 import {MemberDisplay} from '../members/MemberDisplay.tsx';
+import {SectionCard} from '../UI';
 
 const accommodationLabels = labels.events.accommodationTab;
 
@@ -15,7 +16,7 @@ const MemberItem = ({member, status}: { member: GetEventAccommodationMembersItem
     return (
         <li className="flex items-center justify-between py-2">
             <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
-            {status && <span className="text-sm text-text-secondary">{status}</span>}
+            {status && <span className="text-sm text-text-muted">{status}</span>}
         </li>
     );
 };
@@ -32,23 +33,21 @@ const AccommodationOverview = (): ReactElement | null => {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap gap-x-6 gap-y-1 text-text-primary">
+            <div className="flex flex-wrap gap-x-6 gap-y-1 text-text">
                 <span>{accommodationLabels.beds(totals.count, totals.capacity)}</span>
                 {totals.capacity !== undefined && <span>{accommodationLabels.free(totals.free ?? 0)}</span>}
-                {missing > 0 && <span className="text-error">{accommodationLabels.missing(missing)}</span>}
+                {missing > 0 && <span className="text-danger">{accommodationLabels.missing(missing)}</span>}
             </div>
-            {members.length === 0 && <p className="text-text-secondary">{accommodationLabels.noMembers}</p>}
+            {members.length === 0 && <p className="text-text-muted">{accommodationLabels.noMembers}</p>}
             {placed.length > 0 && (
-                <section data-testid="accommodation-placed" className="flex flex-col gap-2">
-                    <h3 className="text-lg font-semibold text-text-primary">{accommodationLabels.placed}</h3>
+                <SectionCard data-testid="accommodation-placed" title={accommodationLabels.placed}>
                     <ul className="divide-y divide-border">
                         {placed.map((member, index) => <MemberItem key={memberHref(member) ?? index} member={member}/>)}
                     </ul>
-                </section>
+                </SectionCard>
             )}
             {unplaced.length > 0 && (
-                <section data-testid="accommodation-unplaced" className="flex flex-col gap-2">
-                    <h3 className="text-lg font-semibold text-text-primary">{accommodationLabels.unplaced}</h3>
+                <SectionCard data-testid="accommodation-unplaced" title={accommodationLabels.unplaced}>
                     <ul className="divide-y divide-border">
                         {unplaced.map((member, index) => (
                             <MemberItem
@@ -60,7 +59,7 @@ const AccommodationOverview = (): ReactElement | null => {
                             />
                         ))}
                     </ul>
-                </section>
+                </SectionCard>
             )}
         </div>
     );

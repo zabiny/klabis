@@ -6,6 +6,7 @@
 import type {ReactElement, ReactNode} from 'react';
 import type {HalFormsTemplate} from '../../api';
 import {Button} from '../UI';
+import type {ButtonVariant} from '../UI/Button';
 import {templateLabel} from '../../localization';
 
 export interface HalFormTemplateButtonProps {
@@ -25,7 +26,7 @@ export interface HalFormTemplateButtonProps {
     className?: string;
 
     /** Optional button variant — defaults to 'primary' */
-    variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+    variant?: ButtonVariant;
 
     /** Optional icon rendered before the label */
     icon?: ReactNode;

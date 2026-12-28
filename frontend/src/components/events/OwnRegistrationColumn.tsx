@@ -5,7 +5,7 @@ import {asLinkArray} from '../../api/hateoas';
 import {halResource} from '../../api/halResource';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch';
 import {useTemplateDialog} from '../HalNavigator2/useTemplateDialog';
-import {Badge, Button, Card, DetailRow} from '../UI';
+import {Badge, Button, DetailRow, SectionCard} from '../UI';
 import {getFieldLabel, labels} from '../../localization';
 import {formatDateTime} from '../../utils/dateUtils';
 import {renderYesNo} from '../../utils/formatters';
@@ -17,11 +17,12 @@ interface OwnRegistrationColumnProps {
     transportMode?: string;
     onEdit: (registration: HalLink) => void;
     onUnregister: (registration: HalLink) => void;
+    className?: string;
 }
 
 const hasText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 
-export const OwnRegistrationColumn = ({ownRegistrationLink, transportMode, onEdit, onUnregister}: OwnRegistrationColumnProps): ReactElement | null => {
+export const OwnRegistrationColumn = ({ownRegistrationLink, transportMode, onEdit, onUnregister, className}: OwnRegistrationColumnProps): ReactElement | null => {
     const href = asLinkArray(ownRegistrationLink)[0]?.href;
     const {data: registration} = useAuthorizedQuery<GetRegistrationResource>(href, {retry: false});
     const actionDialog = useTemplateDialog({size: 'md'});
@@ -38,8 +39,7 @@ export const OwnRegistrationColumn = ({ownRegistrationLink, transportMode, onEdi
     const driverLink = asLinkArray(registration._links?.transportDriver)[0];
 
     return (
-        <Card className="p-6" data-testid="own-registration">
-            <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.ownRegistration}</h3>
+        <SectionCard title={labels.sections.ownRegistration} caption data-testid="own-registration" className={className}>
             {registration.excused === true && (
                 <div className="mb-2"><Badge variant="default">{labels.events.excused}</Badge></div>
             )}
@@ -100,13 +100,13 @@ export const OwnRegistrationColumn = ({ownRegistrationLink, transportMode, onEdi
                         </Button>
                     )}
                     {unregisterAction && (
-                        <Button variant="danger" startIcon={<UserMinus className="w-4 h-4"/>} onClick={() => onUnregister(registrationLink)}>
+                        <Button variant="warning-ghost" startIcon={<UserMinus className="w-4 h-4"/>} onClick={() => onUnregister(registrationLink)}>
                             {labels.buttons.unregister}
                         </Button>
                     )}
                 </div>
             )}
             {actionDialog.dialog}
-        </Card>
+        </SectionCard>
     );
 };

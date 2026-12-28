@@ -8,11 +8,14 @@
     --link: #c22f2a;
 }
 
-.dark {
-    --brand: #e5453f;
-    --primary: #d13a34;
-    --primary-hover: #b8302b;
-    --primary-subtle: #3a1a19;
-    --primary-subtle-text: #ff8a84;
-    --link: #ff8a84;
+/* Screen only: printing always uses the light values. */
+@media screen {
+    .dark {
+        --brand: #e5453f;
+        --primary: #d13a34;
+        --primary-hover: #b8302b;
+        --primary-subtle: #3a1a19;
+        --primary-subtle-text: #ff8a84;
+        --link: #ff8a84;
+    }
 }

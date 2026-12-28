@@ -44,7 +44,7 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
     const reasonProperty = unregisterAction?.template.properties.find(property => property.name === 'reason');
 
     return (
-        <tr className={clsx('border-t border-border align-top', blocked && 'opacity-50', draft.unregister && 'bg-warning-bg')}>
+        <tr className={clsx('border-t border-border align-top', blocked && 'opacity-50', draft.unregister && 'bg-warning-subtle')}>
             <td className="px-3 py-2">
                 <CheckboxField
                     aria-label={registered ? t.registeredRow(name) : t.selectRow(name)}
@@ -57,14 +57,16 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
             <td className="px-3 py-2">
                 <span data-testid="registration-management-last-name">{formatPersonName(row, 'lastName')}</span>
                 {blocked && (
-                    <p className="text-xs text-text-secondary">
+                    <p className="text-xs text-text-muted">
                         {t.blockedReasons[row.blockedReason as string] ?? t.blockedReasonUnknown}
                     </p>
                 )}
-                {rowError && <p role="alert" className="text-xs text-error">{rowError}</p>}
+                {rowError && <p role="alert" className="text-xs text-danger">{rowError}</p>}
             </td>
             <td className="px-3 py-2">
                 <TextField
+                    compact
+                    className="num min-w-24"
                     aria-label={t.siCardNumber}
                     value={draft.siCardNumber}
                     disabled={!editable || !hasProperty(action, 'siCardNumber')}
@@ -86,7 +88,9 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
             {columns.showCategory && (
                 <td className="px-3 py-2">
                     <SelectField
+                        compact
                         aria-label={t.category}
+                        className="min-w-24"
                         options={categoryOptions}
                         placeholder={labels.events.registrationModal.selectCategoryPlaceholder}
                         value={draft.categoryId}
@@ -111,7 +115,7 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
                                 />
                             )}
                             {wantsTransport(draft.transportChoice) && row.registration && (
-                                <span className="text-sm text-text-secondary">
+                                <span className="text-sm text-text-muted">
                                     <TransportStatusDetail
                                         status={row.registration.transportStatus}
                                         mode={transportMode}
@@ -145,6 +149,8 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
             {columns.showInternalNote && (
                 <td className="px-3 py-2">
                     <TextField
+                    compact
+                        className="min-w-32"
                         aria-label={getFieldLabel('internalNote')}
                         value={draft.internalNote}
                         disabled={!editable || !hasProperty(action, 'internalNote')}
@@ -155,6 +161,8 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
             {columns.showOrisNote && (
                 <td className="px-3 py-2">
                     <TextField
+                    compact
+                        className="min-w-32"
                         aria-label={getFieldLabel('orisNote')}
                         value={draft.orisNote}
                         disabled={!editable || !hasProperty(action, 'orisNote')}
@@ -170,9 +178,10 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
                 )}
                 {draft.unregister && (
                     <div className="flex flex-col gap-2">
-                        <span className="text-xs font-medium text-text-primary">{t.markedForUnregister}</span>
+                        <span className="text-xs font-medium text-text">{t.markedForUnregister}</span>
                         {reasonProperty && (
                             <TextField
+                    compact
                                 aria-label={t.reason}
                                 placeholder={t.reason}
                                 required={reasonProperty.required}

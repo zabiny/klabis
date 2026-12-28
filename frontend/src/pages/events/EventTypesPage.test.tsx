@@ -114,7 +114,7 @@ describe('EventTypesPage', () => {
 
     it('renders page title "Typy akcí"', () => {
         renderPage(createMockPageData(null));
-        expect(screen.getByRole('heading', {name: 'Typy akcí'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Seznam typů akcí'})).toBeInTheDocument();
     });
 
     describe('"Přidat typ akce" button', () => {

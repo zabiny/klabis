@@ -55,7 +55,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
             {categories.length > 0 && (
                 <table className="w-full">
                     <thead>
-                    <tr className="text-left text-xs uppercase font-semibold text-text-secondary">
+                    <tr className="text-left text-xs uppercase font-semibold text-text-muted">
                         <th className="pb-2 pr-2">{labels.eventForm.categoryColumn}</th>
                         <th className="pb-2 pr-2">{labels.eventForm.categoryFeeColumn}</th>
                         <th/>
@@ -106,7 +106,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                     </tbody>
                 </table>
             )}
-            {errorText && <p className="text-sm text-error font-medium">{errorText}</p>}
+            {errorText && <p className="text-sm text-danger font-medium">{errorText}</p>}
             {!prop.readOnly && (
                 <div className="flex flex-wrap gap-2">
                     <Button

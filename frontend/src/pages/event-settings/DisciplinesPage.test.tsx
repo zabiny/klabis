@@ -111,7 +111,7 @@ describe('DisciplinesPage', () => {
 
     it('renders page title "Disciplíny"', () => {
         renderPage(createMockPageData(null));
-        expect(screen.getByRole('heading', {name: 'Disciplíny'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Seznam disciplín'})).toBeInTheDocument();
     });
 
     describe('"Přidat disciplínu" button', () => {

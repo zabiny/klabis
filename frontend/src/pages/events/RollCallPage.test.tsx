@@ -94,6 +94,18 @@ describe('RollCallPage', () => {
         expect(screen.getByLabelText(labels.ui.rollCallPresence('Petr Novák'))).toBeChecked();
     });
 
+    it('shows a list with the telephone under the name on a small screen', () => {
+        const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue(
+            {matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn()} as unknown as MediaQueryList);
+        setupQueries([buildItem('m1')]);
+        renderPage();
+
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.getByRole('listitem')).toHaveTextContent('Jana Nováková+420777111222');
+        expect(screen.getByRole('checkbox', {name: labels.ui.rollCallPresence('Jana Nováková')})).not.toBeChecked();
+        matchMedia.mockRestore();
+    });
+
     it('saves immediately via the markPresence template without confirmation', async () => {
         setupQueries([buildItem('m1')]);
         vi.mocked(authorizedFetch).mockResolvedValue(new Response(null, {status: 204}));

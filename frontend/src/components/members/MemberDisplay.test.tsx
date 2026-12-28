@@ -91,7 +91,7 @@ describe('MemberDisplay', () => {
 
             const detailLink = await screen.findByRole('link', {name: 'Jana Nováková'});
             expect(detailLink).toHaveAttribute('href', '/members/1');
-            expect(detailLink).toHaveClass('hover:text-primary-hover');
+            expect(detailLink).toHaveClass('hover:underline');
             await userEvent.click(detailLink);
 
             expect(screen.getByTestId('location')).toHaveTextContent('/members/1');

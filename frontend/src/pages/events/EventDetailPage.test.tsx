@@ -466,7 +466,7 @@ describe('EventDetailPage', () => {
             it('offers the registration actions on the "Přihlášky" tab only', () => {
                 renderAll();
                 expect(screen.getByRole('link', {name: 'Správa přihlášek'})).toHaveAttribute('href', '/events/1/registration-management');
-                expect(screen.getByRole('link', {name: 'Správa přihlášek'})).toHaveClass('hover:bg-primary-subtle');
+                expect(screen.getByRole('link', {name: 'Správa přihlášek'})).toHaveClass('hover:bg-surface-hover');
                 expect(screen.getByRole('link', {name: 'Seznam přihlášených'})).toHaveAttribute('href', '/events/1/registered-list');
                 expect(screen.getByRole('button', {name: /Načíst přihlášky z ORIS/})).toBeInTheDocument();
                 expect(screen.queryByRole('link', {name: 'Seznam na dopravu'})).not.toBeInTheDocument();
@@ -1004,6 +1004,17 @@ describe('EventDetailPage', () => {
             });
             return renderPage(createMockPageData(resourceData));
         };
+
+        it('keeps the row actions in the registration list items on a small screen', () => {
+            const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue(
+                {matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn()} as unknown as MediaQueryList);
+
+            renderPageWithRegistrationRows([buildRegistrationRow()]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: labels.templates.showRegistrationDetail})).toBeInTheDocument();
+            matchMedia.mockRestore();
+        });
 
         describe('edit button in registrations list row (Group 7)', () => {
             it('shows Akce column header in registrations table when registrations link is present', () => {

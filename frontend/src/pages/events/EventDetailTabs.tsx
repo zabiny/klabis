@@ -47,7 +47,7 @@ export const EventDetailTabs = ({event, onOpenRegistrationDialog, onOpenTransact
     return (
         <>
             {availableTabs.length >= 2 && (
-                <div role="tablist" className="flex border-b border-border">
+                <div role="tablist" className="flex overflow-x-auto border-b border-border">
                     {availableTabs.map((tab) => (
                         <TabButton
                             key={tab}
@@ -62,7 +62,7 @@ export const EventDetailTabs = ({event, onOpenRegistrationDialog, onOpenTransact
             {activeTab === 'registrations' && (
                 <div className="flex flex-col gap-4">
                     {availableTabs.length < 2 && (
-                        <h2 className="text-xl font-bold text-text-primary">{labels.sections.registrations}</h2>
+                        <h2 className="text-xl font-bold text-text">{labels.sections.registrations}</h2>
                     )}
                     <div className="flex flex-wrap gap-3">
                         <HalFormButton name="discoverOrisRegistrations" modal={true} variant="secondary" icon={<Download className="w-4 h-4"/>}/>

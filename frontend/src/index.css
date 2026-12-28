@@ -77,30 +77,33 @@
         --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
 
-    .dark {
-        --bg: #111110;
-        --surface: #1a1a19;
-        --surface-sunken: #151514;
-        --surface-hover: #252523;
-        --border: #2e2e2c;
-        --border-strong: #6f6f6a;
-        --text: #ededeb;
-        --text-muted: #a3a39e;
-        --focus-ring: #60a5fa;
-        --on-primary: #ffffff;
-        --success: #4ade80;
-        --success-subtle: #12261a;
-        --warning: #fbbf24;
-        --warning-subtle: #2a2110;
-        --danger: #fb7185;
-        --danger-subtle: #2d1219;
-        --on-danger: #1c0a0e;
-        --info: #93b4fd;
-        --info-subtle: #14203a;
-        --overlay: rgba(0, 0, 0, 0.64);
-        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-        --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
-        --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+    /* Screen only: printing always uses the light values. */
+    @media screen {
+        .dark {
+            --bg: #111110;
+            --surface: #1a1a19;
+            --surface-sunken: #151514;
+            --surface-hover: #252523;
+            --border: #2e2e2c;
+            --border-strong: #6f6f6a;
+            --text: #ededeb;
+            --text-muted: #a3a39e;
+            --focus-ring: #60a5fa;
+            --on-primary: #ffffff;
+            --success: #4ade80;
+            --success-subtle: #12261a;
+            --warning: #fbbf24;
+            --warning-subtle: #2a2110;
+            --danger: #fb7185;
+            --danger-subtle: #2d1219;
+            --on-danger: #1c0a0e;
+            --info: #93b4fd;
+            --info-subtle: #14203a;
+            --overlay: rgba(0, 0, 0, 0.64);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+        }
     }
 
     /* Default theme application */

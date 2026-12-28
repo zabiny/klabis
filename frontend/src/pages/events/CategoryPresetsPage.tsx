@@ -10,7 +10,7 @@ import ForbiddenPage from "../ForbiddenPage.tsx";
 import {labels} from "../../localization";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
 import {usePageTitle} from "../../hooks/usePageTitle.ts";
-import {Badge, RowActionButton} from "../../components/UI";
+import {Badge, RowActionButton, SectionCard} from "../../components/UI";
 import {Pencil, Trash2} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
 
@@ -64,14 +64,12 @@ const CategoryPresetsContent = (): ReactElement => {
     };
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.nav['category-presets']}</h1>
-
-            <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-bold text-text-primary">{labels.sections.presetsListHeading}</h2>
-                    <HalFormButton name="createCategoryPreset" modal={true} label={labels.templates.createCategoryPreset} navigateOnSuccess={false}/>
-                </div>
+        <div className="flex flex-col gap-4">
+            <SectionCard
+                title={labels.sections.presetsListHeading}
+                flush
+                actions={<HalFormButton name="createCategoryPreset" modal={true} label={labels.templates.createCategoryPreset} navigateOnSuccess={false}/>}
+            >
                 <HalEmbeddedTable<CategoryPresetListItem>
                     tableId="category-presets"
                     defaultOrderBy={"name"}
@@ -91,7 +89,7 @@ const CategoryPresetsContent = (): ReactElement => {
                                }}>{labels.fields.categories}</TableCell>
                     <TableCell column={"_actions"} dataRender={renderActionsCell}>{labels.tables.actions}</TableCell>
                 </HalEmbeddedTable>
-            </div>
+            </SectionCard>
 
             {actionDialog.dialog}
         </div>

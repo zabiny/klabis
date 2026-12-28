@@ -5,7 +5,7 @@ import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {useHalFormOptions} from '../../hooks/useHalFormOptions.ts';
 import type {HalTemplateAction} from '../../api/halResource.ts';
 import type {GetRegistrationManagementResource} from '../../api';
-import {Alert, Button, FilterCheckbox, FilterSelect} from '../../components/UI';
+import {Alert, Button, FilterCheckbox, FilterSelect, PageHeader} from '../../components/UI';
 import {TextField} from '../../components/UI/forms';
 import {labels} from '../../localization';
 import {transportModeOffersTransport} from '../../utils/transportMode';
@@ -77,15 +77,16 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
 
     return (
         <div className="flex flex-col gap-4">
-            <h1 className="text-3xl font-bold text-text-primary">{t.title}</h1>
+            <PageHeader title={t.title}/>
 
             {resource.deadlinePassed && (
                 <Alert severity="warning">{labels.events.registrationModal.deadlinePassedWarning}</Alert>
             )}
 
-            <div className="flex flex-wrap items-end gap-3">
-                <div className="min-w-48">
+            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface px-4 py-3 shadow-sm">
+                <div className="w-full sm:w-64">
                     <TextField
+                        compact
                         aria-label={t.searchLabel}
                         placeholder={t.searchPlaceholder}
                         value={search}
@@ -103,21 +104,21 @@ const RegistrationManagementContent = ({resource}: {resource: GetRegistrationMan
                         {resource.groupFilters.map(({id, name}) => <option key={id} value={id}>{name}</option>)}
                     </FilterSelect>
                 )}
-                <div className="py-2">
+                <div className="flex min-h-control-sm items-center">
                     <FilterCheckbox label={t.registeredOnly} checked={registeredOnly} onChange={setRegisteredOnly}/>
                 </div>
             </div>
 
-            <div className="overflow-x-auto rounded-md border border-border">
+            <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-sm">
                 <table className="min-w-full text-sm">
-                    <thead className="bg-surface-raised text-left text-text-secondary">
+                    <thead className="bg-surface-sunken text-left text-[13px] text-text-muted">
                     <tr>
-                        {headers.map(header => <th key={header.key} className="px-3 py-2">{header.label}</th>)}
+                        {headers.map(header => <th key={header.key} className="whitespace-nowrap px-3 py-2 font-semibold">{header.label}</th>)}
                     </tr>
                     </thead>
                     <tbody>
                     {visibleRows.length === 0 && (
-                        <tr><td colSpan={headers.length} className="px-3 py-4 text-text-secondary">{t.empty}</td></tr>
+                        <tr><td colSpan={headers.length} className="px-3 py-8 text-center text-text-muted">{t.empty}</td></tr>
                     )}
                     {visibleRows.map(row => (
                         <RegistrationRow

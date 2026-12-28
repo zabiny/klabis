@@ -3,7 +3,11 @@ import {type ReactElement} from 'react';
 import {WANTS_ACCOMMODATION, wantsAccommodation, type AccommodationChoice} from '../../utils/accommodationChoice';
 import {OFFERS_CAR, transportModeAllowsCars, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
 import {useField, useFormikContext} from 'formik';
-import {BedDouble, Bus, Check, ChevronDown, CreditCard} from 'lucide-react';
+import clsx from 'clsx';
+import {Bus, CreditCard} from 'lucide-react';
+import {FieldError} from '../UI/forms/FieldError.tsx';
+import {FieldWrapper} from '../UI/forms/FieldWrapper.tsx';
+import {checkboxClasses, controlClasses, controlSizeClasses, invalidControlClasses} from '../UI/forms/controlClasses.ts';
 import type {HalFormFieldFactory, HalFormsInputProps} from '../HalNavigator2/halforms';
 import {klabisFieldsFactory} from '../KlabisFieldsFactory.tsx';
 import {useHalFormOptions} from '../../hooks/useHalFormOptions';
@@ -60,31 +64,23 @@ const SiCardNumberField = ({prop, mode, requirement, serverError}: {
         : labels.events.registrationModal.siChipHelper;
 
     return (
-        <div className="flex flex-col gap-1.5">
-            <label
-                htmlFor="event-registration-si-chip"
-                className="flex items-center gap-1 text-sm font-semibold text-gray-700 dark:text-gray-300"
-            >
-                {labels.events.registrationModal.siChip}
-                {showRequiredMarker && <span className="text-sm font-bold text-error">*</span>}
-            </label>
-            <div className="relative">
-                <CreditCard className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"/>
-                <input
-                    id="event-registration-si-chip"
-                    type="text"
-                    inputMode="numeric"
-                    {...field}
-                    value={field.value ?? ''}
-                    className={`h-11 w-full rounded-md border bg-surface py-2.5 pl-9 pr-3 text-[15px] text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60 ${error ? 'border-error' : 'border-border'}`}
-                />
-            </div>
-            {error ? (
-                <p className="text-xs text-error">{error}</p>
-            ) : (
-                <p className="text-xs text-text-tertiary">{helperText}</p>
-            )}
-        </div>
+        <FieldWrapper
+            id="event-registration-si-chip"
+            label={labels.events.registrationModal.siChip}
+            required={showRequiredMarker}
+            error={error}
+            helpText={helperText}
+        >
+            <CreditCard aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"/>
+            <input
+                id="event-registration-si-chip"
+                type="text"
+                inputMode="numeric"
+                {...field}
+                value={field.value ?? ''}
+                className={clsx(controlClasses, controlSizeClasses.default, 'num !pl-9', error && invalidControlClasses)}
+            />
+        </FieldWrapper>
     );
 };
 
@@ -98,31 +94,25 @@ const CategoryField = ({prop, serverError}: {
     const error = serverError ?? (meta.touched ? clientError : undefined);
 
     return (
-        <div className="flex flex-col gap-1.5">
-            <label
-                htmlFor="event-registration-category"
-                className="flex items-center gap-1 text-sm font-semibold text-gray-700 dark:text-gray-300"
+        <FieldWrapper
+            id="event-registration-category"
+            label={labels.events.registrationModal.category}
+            required={prop.required}
+            error={error}
+        >
+            <select
+                id="event-registration-category"
+                {...field}
+                value={field.value ?? ''}
+                disabled={isLoading}
+                className={clsx(controlClasses, controlSizeClasses.default, error && invalidControlClasses)}
             >
-                {labels.events.registrationModal.category}
-                {prop.required && <span className="text-sm font-bold text-error">*</span>}
-            </label>
-            <div className="relative">
-                <select
-                    id="event-registration-category"
-                    {...field}
-                    value={field.value ?? ''}
-                    disabled={isLoading}
-                    className={`h-11 w-full appearance-none rounded-md border bg-surface py-2.5 pl-3 pr-10 text-[15px] text-text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60 ${error ? 'border-error' : 'border-border'}`}
-                >
-                    <option value="">{labels.events.registrationModal.selectCategoryPlaceholder}</option>
-                    {options.map(option => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"/>
-            </div>
-            {error && <p className="text-xs text-error">{error}</p>}
-        </div>
+                <option value="">{labels.events.registrationModal.selectCategoryPlaceholder}</option>
+                {options.map(option => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+            </select>
+        </FieldWrapper>
     );
 };
 
@@ -135,31 +125,26 @@ const RentSiCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): ReactElemen
             <input
                 id={`event-registration-${prop.name}`}
                 type="checkbox"
-                className="peer sr-only"
+                className={clsx(checkboxClasses, 'rounded-sm')}
                 name={field.name}
                 checked={checked}
                 onChange={event => helpers.setValue(event.target.checked)}
                 onBlur={field.onBlur}
                 aria-label={labels.events.registrationModal.rentSi}
             />
-            <span
-                className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded border-[1.5px] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-0 ${checked ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
-            >
-                {checked && <Check className="h-3 w-3 text-white"/>}
-            </span>
-            <span className="text-sm text-text-primary">{labels.events.registrationModal.rentSi}</span>
+            <span className="text-sm text-text">{labels.events.registrationModal.rentSi}</span>
         </label>
     );
 };
 
-const SHARED_SERVICE_META: Record<string, {label: string; icon: ReactElement}> = {
-    transportChoice: {label: labels.fields.transportChoice, icon: <Bus className="h-[18px] w-[18px]"/>},
-    accommodationChoice: {label: labels.fields.accommodationChoice, icon: <BedDouble className="h-[18px] w-[18px]"/>},
+const SHARED_SERVICE_LABELS: Record<string, string> = {
+    transportChoice: labels.fields.transportChoice,
+    accommodationChoice: labels.fields.accommodationChoice,
 };
 
 const SharedServiceCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): ReactElement => {
     const [field, , helpers] = useField({name: prop.name});
-    const meta = SHARED_SERVICE_META[prop.name];
+    const label = SHARED_SERVICE_LABELS[prop.name];
     const isTransportChoice = prop.name === 'transportChoice';
     const checked = isTransportChoice ? wantsTransport(field.value) : wantsAccommodation(field.value);
     const toValue = (isChecked: boolean) =>
@@ -172,20 +157,14 @@ const SharedServiceCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): Reac
             <input
                 id={`event-registration-${prop.name}`}
                 type="checkbox"
-                className="peer sr-only"
+                className={clsx(checkboxClasses, 'rounded-sm')}
                 name={field.name}
                 checked={checked}
                 onChange={event => helpers.setValue(toValue(event.target.checked))}
                 onBlur={field.onBlur}
-                aria-label={meta.label}
+                aria-label={label}
             />
-            <span
-                className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded border-[1.5px] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-0 ${checked ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
-            >
-                {checked && <Check className="h-3 w-3 text-white"/>}
-            </span>
-            <span className="text-sm text-text-primary">{meta.label}</span>
-            <span className="ml-auto text-zinc-400">{meta.icon}</span>
+            <span className="text-sm text-text">{label}</span>
         </label>
     );
 };
@@ -205,8 +184,8 @@ const TransportChoiceRadios = ({prop, serverErrors}: {
 
     if (field.value === OFFERS_CAR && !offersCarOffered) {
         return (
-            <div className="flex items-center gap-2.5 text-sm text-text-primary">
-                <Bus className="h-[18px] w-[18px] text-zinc-400"/>
+            <div className="flex items-center gap-2.5 text-sm text-text">
+                <Bus aria-hidden="true" className="h-[18px] w-[18px] text-text-muted"/>
                 <span>{labels.events.registrationModal.offeredCarReadOnly}</span>
             </div>
         );
@@ -214,14 +193,14 @@ const TransportChoiceRadios = ({prop, serverErrors}: {
 
     return (
         <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                <Bus className="h-[18px] w-[18px] text-zinc-400"/>
+            <legend className="mb-1.5 text-sm font-medium text-text">
                 {labels.fields.transportMode}
             </legend>
             {options.map(option => (
-                <label key={option.value} className="flex cursor-pointer items-center gap-2.5 text-sm text-text-primary">
+                <label key={option.value} className="flex cursor-pointer items-center gap-2.5 text-sm text-text">
                     <input
                         type="radio"
+                        className="h-4 w-4 border-border-strong bg-surface text-primary focus:ring-2 focus:ring-focus-ring"
                         name={prop.name}
                         value={option.value}
                         checked={field.value === String(option.value)}
@@ -234,22 +213,18 @@ const TransportChoiceRadios = ({prop, serverErrors}: {
                 </label>
             ))}
             {field.value === OFFERS_CAR && (
-                <div className="flex flex-col gap-1.5">
-                    <label htmlFor="event-registration-offeredCarSeats" className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                        {labels.fields.offeredCarSeats}
-                    </label>
+                <FieldWrapper id="event-registration-offeredCarSeats" label={labels.fields.offeredCarSeats} error={seatsError}>
                     <input
                         id="event-registration-offeredCarSeats"
                         type="number"
                         min={1}
                         {...seatsField}
                         value={seatsField.value ?? ''}
-                        className={`h-11 w-full rounded-md border bg-surface px-3 text-[15px] text-text-primary focus:outline-none focus:ring-2 focus:ring-primary ${seatsError ? 'border-error' : 'border-border'}`}
+                        className={clsx(controlClasses, controlSizeClasses.default, 'num', seatsError && invalidControlClasses)}
                     />
-                    {seatsError && <p className="text-xs text-error">{seatsError}</p>}
-                </div>
+                </FieldWrapper>
             )}
-            {choiceError && <p className="text-xs text-error">{choiceError}</p>}
+            {choiceError && <FieldError>{choiceError}</FieldError>}
         </fieldset>
     );
 };

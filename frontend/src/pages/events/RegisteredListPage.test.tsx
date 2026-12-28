@@ -144,6 +144,17 @@ describe('RegisteredListPage', () => {
         expect(screen.getByTestId('forbidden-page')).toBeInTheDocument();
     });
 
+    it('lists every column of a registration in one list item on a small screen, keeping the table for print', () => {
+        const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue(
+            {matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn()} as unknown as MediaQueryList);
+        setup([buildItem()]);
+        renderPage();
+
+        expect(screen.getByRole('listitem')).toHaveTextContent('Jana NovákováZBM9500 · D21 · SI čip: 123456nepřítomen · doveze auto');
+        expect(screen.getByRole('table', {hidden: true})).toBeInTheDocument();
+        matchMedia.mockRestore();
+    });
+
     describe('Stáhnout CSV', () => {
         const mockFetch = authorizedFetch as ReturnType<typeof vi.fn>;
 

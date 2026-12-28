@@ -8,7 +8,7 @@ export const EventActionLink = ({link, label, icon}: {link: HalResourceLinks | u
     link ? (
         <Link
             to={toRoutePath(toHref(link))}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-text-primary hover:bg-primary-subtle"
+            className="inline-flex min-h-control-md items-center gap-2 rounded-md border border-border-strong bg-surface px-4 text-sm font-medium text-text hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >
             {icon}
             {label}

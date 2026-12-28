@@ -1,5 +1,5 @@
 import type {ReactElement} from 'react';
-import {Badge, Card, DetailRow} from '../../components/UI';
+import {Badge, DetailRow, SectionCard} from '../../components/UI';
 import {AssignedTagsRow} from '../../components/tags/AssignedTagsRow.tsx';
 import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
 import type {GetEventResource} from '../../api';
@@ -12,9 +12,8 @@ export const EventInfoCard = ({event}: {event: GetEventResource}): ReactElement 
     const tagsLink = event._links?.tags;
 
     return (
-        <Card className="p-6">
-            <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.eventInfo}</h3>
-            <dl>
+        <SectionCard title={labels.sections.eventInfo} caption>
+            <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 <DetailRow label={labels.fields.eventDate}>{formatDate(event.eventDate)}</DetailRow>
                 {event.location && (
                     <DetailRow label={labels.fields.location}>{event.location}</DetailRow>
@@ -28,7 +27,7 @@ export const EventInfoCard = ({event}: {event: GetEventResource}): ReactElement 
                             href={event.websiteUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary hover:text-primary-hover underline"
+                            className="text-link underline"
                         >
                             {event.websiteUrl}
                         </a>
@@ -69,13 +68,12 @@ export const EventInfoCard = ({event}: {event: GetEventResource}): ReactElement 
                     </DetailRow>
                 )}
             </dl>
-        </Card>
+        </SectionCard>
     );
 };
 
 export const EventMemberInfoCard = ({memberInfo}: {memberInfo: string}): ReactElement => (
-    <Card className="p-6">
-        <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.memberInfo}</h3>
-        <p className="whitespace-pre-line text-text-primary">{memberInfo}</p>
-    </Card>
+    <SectionCard title={labels.sections.memberInfo} caption>
+        <p className="whitespace-pre-line text-text">{memberInfo}</p>
+    </SectionCard>
 );

@@ -954,7 +954,7 @@ describe('EventRegistrationDialog', () => {
         await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
 
         expect(await screen.findByText('SI čip je již zaregistrovaný')).toBeInTheDocument();
-        expect(screen.getByLabelText(/SI čip/)).toHaveClass('border-error');
+        expect(screen.getByLabelText(/SI čip/)).toHaveClass('border-danger');
     });
 
     it('shows the Czech text of a typed error bound to the SI chip field at that field', async () => {
@@ -974,7 +974,7 @@ describe('EventRegistrationDialog', () => {
         await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
 
         expect(await screen.findByText('Vyplňte číslo SI čipu.')).toBeInTheDocument();
-        expect(screen.getByLabelText(/SI čip/)).toHaveClass('border-error');
+        expect(screen.getByLabelText(/SI čip/)).toHaveClass('border-danger');
     });
 
     it('shows the Czech text of a duplicate registration in the alert', async () => {
