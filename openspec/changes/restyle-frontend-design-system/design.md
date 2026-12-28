@@ -83,7 +83,9 @@ Each screen is rebuilt to its wireframe: same data and actions as today, arrange
 
 Klabis Wireframes: https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx — one wireframe page per screen, all 37 screens mapped in `pages.md`. Shared pieces: App Frame (sidebar, top bar, bottom navigation with Finance, dialog, bottom sheet, toast) and Money Input (amount field states). Each wireframe has desktop and, for screens members use on the phone, mobile variants, key dialogs and empty states; blue notes name the design-system component and every place where a spec won over the design system.
 
-## Open Questions
+## Decisions taken with the product owner (2026-12-28)
 
-- Today's pages miss a few things their specs already require (category fee next to each category on the event detail, trainers column on training groups, link from a calendar item to its event, reversal links in the account history, among others). The wireframes show the spec. Decide whether this change brings the pages up to the spec or whether they become separate fixes.
-- Confirmation dialogs submit with a generic „Odeslat“. The design system asks for an explicit verb („Zrušit akci“, „Smazat skupinu“). Decide whether this change renames them.
+- Pages that miss something their spec requires are brought up to the spec in this change (list in `proposal.md`).
+- Confirmation dialogs get explicit verb labels instead of „Odeslat“.
+- The bugs found while drawing the wireframes are fixed here, each test first.
+- Contradictions between specs (navigation scenarios, activation link validity, ORIS club key, naming of operations and roles, …) are decided one by one and handled by a separate proposal; this change follows today's app where specs disagree.

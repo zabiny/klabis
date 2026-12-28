@@ -48,9 +48,18 @@ Rebuild each screen to its wireframe (`pages.md`): design-system patterns and co
 - [ ] 4.11 Notifikace, Nastavení notifikací, Synchronizace, Správa aplikace, Obecná HAL stránka, přihlášení a chybové stránky (screens 1–4, 33–37)
 - [ ] 4.12 Remove the temporary aliases from 1.3; confirm no raw palette class and no old token name remains (grep in `src/`)
 
-## 5. Verification
+## 5. Spec alignment, texts and fixes
 
-- [ ] 5.1 Lint, all unit tests and `npm run build` pass; tests changed only mechanically (class names → roles/texts)
-- [ ] 5.2 Playwright walk over every page on `localhost:3000` as `ZBM9000`, `ZBM9500` and `EXT0001`, light and dark, 1280 px and 390 px; fix visual defects found
-- [ ] 5.3 Keyboard pass: Tab order and visible focus ring on every page type, dialogs close with Esc and return focus
-- [ ] 5.4 Run the **E2E Tests** workflow on an image built from the branch; all feature files pass unchanged
+- [ ] 5.1 Failing backend test: editing a fee group of a published campaign without sending `rules` keeps the snapshot rules; fix the null handling in `FeeSelectionCampaignManagementService.editGroupSnapshot` / `MembershipFeesRequestMapper` and the `rules` vs `rulesSnapshot` mismatch in the edit form
+- [ ] 5.2 Failing test: `LoginPage` shows the success message passed from password setup and link request; make it pass
+- [ ] 5.3 Failing test: the raw-data toggle is hidden for non-administrators; restore the role check in `RawDataViewToggle`
+- [ ] 5.4 Failing test: a reversed transaction shows „Stornováno“ and a link to its reversal even when the reversal is on another page of the table; reversal shows a link to the original
+- [ ] 5.5 Event detail shows the fee next to each category; training group list shows trainers; trainees do not see the member section; calendar item links to its event; mobile dashboard shows „Můj profil“; member detail shows legal guardians in the left column (each with a page test)
+- [ ] 5.6 Confirmation dialogs use explicit verb labels; add the missing Czech labels for `trainers`, `startDate`, `endDate`
+
+## 6. Verification
+
+- [ ] 6.1 Lint, all unit tests and `npm run build` pass; tests changed only mechanically (class names → roles/texts)
+- [ ] 6.2 Playwright walk over every page on `localhost:3000` as `ZBM9000`, `ZBM9500` and `EXT0001`, light and dark, 1280 px and 390 px; fix visual defects found
+- [ ] 6.3 Keyboard pass: Tab order and visible focus ring on every page type, dialogs close with Esc and return focus
+- [ ] 6.4 Run the **E2E Tests** workflow on an image built from the branch; all feature files pass unchanged

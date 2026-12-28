@@ -15,11 +15,15 @@ The frontend look grew page by page: a blue/teal palette unrelated to the club, 
 - **PWA and favicon**: theme colour and icons in the club colours.
 - **Tests.** `colorContrast.test.ts` and `colorClasses.test.ts` rewritten against the new tokens; tests that assert old class names updated.
 
-Not in this change (separate spec-driven proposals later): the mobile "Více" menu and Finance entry in the bottom bar, roll-call filter for unmarked members, mobile field lists, global search in the top bar, and any other screen content shown in the design-system examples that the app does not have today.
+- **Pages brought up to their specs.** Where today's page misses something its spec already requires, the rebuilt page follows the spec: fee next to each category on the event detail (`event-categories`), trainers column on the training group list and no member section for trainees (`user-groups`), link from a calendar item to its event (`calendar-items`), reversal links and the „Stornováno“ mark on every reversed transaction (`member-accounts`), „Můj profil“ on the mobile dashboard (`dashboard`), legal guardians in the left column of the member detail (`members`).
+- **Explicit confirm labels.** Confirmation dialogs submit with a verb naming the action („Zrušit akci“, „Smazat skupinu“, „Uzavřít kampaň“) instead of the generic „Odeslat“; missing Czech field labels (`trainers`, calendar item `startDate` / `endDate`) are added.
+- **Bug fixes found while drawing the wireframes:** editing a fee group of a published campaign keeps its rules (backend null handling and the `rules` / `rulesSnapshot` mismatch), the login page shows the success message passed from password setup and link request, the raw-data toggle is shown only to administrators.
+
+Not in this change (separate proposals later): the mobile "Více" menu, roll-call search and filter for unmarked members, global search in the top bar and any other design-system sample content no spec describes; contradictions between specs, which are decided one by one and get their own proposal.
 
 ## No Behavior Change Justification
 
-The change touches how existing screens look and how their content is arranged. No page gains or loses data, actions, fields, navigation entries or permissions, and no API call changes. Design-system sample content that no spec describes (listed at the end of `pages.md`) is left out.
+The change touches how existing screens look and how their content is arranged. No page gains or loses data, actions, fields, navigation entries or permissions, and no API call changes. Design-system sample content that no spec describes (listed at the end of `pages.md`) is left out. The few additions (category fees, trainers column, calendar link, reversal links, mobile „Můj profil“) and the bug fixes only make the app do what its specs already say; button texts and field labels are not specified.
 
 **Specs reviewed:**
 - `openspec/specs/application-navigation/spec.md` — unaffected: sidebar and bottom navigation keep the same entries, order, authorization gating and the desktop/mobile split.
