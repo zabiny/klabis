@@ -44,7 +44,7 @@ Patterns: **List** = PageHeader + FilterBar + DataTable (mobile: ListItem rows).
 | 36 | Správa aplikace | `/application-management` | List | DataTable | [Application Management Page Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#page-Application-Management-Page-Wireframes) |
 | 37 | Obecná HAL stránka (fallback) | `*` | Detail | — | [Generic HAL Page Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#page-Generic-HAL-Page-Wireframes) |
 
-Shared frame for all screens: [App Frame Page Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#page-App-Frame-Page-Wireframes) — Sidebar, top bar, bottom navigation with the entries the spec defines (including Finance), page header, toast, dialog and bottom sheet. Amount fields: [Money Input Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#page-Money-Input-Wireframes).
+Shared frame for all screens: [App Frame Page Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#page-App-Frame-Page-Wireframes) — Sidebar, top bar, bottom navigation with five entries (Domů, Kalendář, Akce, Finance, Členové; see `align-spec-contradictions`), page header, toast, dialog and bottom sheet. Amount fields: [Money Input Wireframes](https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx#page-Money-Input-Wireframes).
 
 ## Design-system content not in the specs
 
