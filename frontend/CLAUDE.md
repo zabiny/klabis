@@ -12,7 +12,7 @@ Localization (`src/localization/labels.ts`, Czech only) → `.claude/rules/front
 
 ### Testing
 
-**IMPORTANT:** Run unit tests (Vitest) only through the `developer:test-runner` agent (subagents that cannot spawn agents use the `developer:test-runner-skill` skill directly, in the foreground). Never run `npm test` directly. E2E tests are separate — see [E2E Tests](e2e/README.md).
+**IMPORTANT:** Run unit tests (Vitest) only through the `developer:test-runner` agent (subagents that cannot spawn agents use the `mcp__plugin_developer_test-runner__run_frontend_tests` MCP tool directly). Never run `npm test` directly. E2E tests are separate — see [E2E Tests](e2e/README.md).
 
 Test levels and how to write unit/page tests → `.claude/rules/frontend-tests.md`.
 
