@@ -168,7 +168,7 @@ export const FinanceTransactionDialog = ({
                                 <>
                                     <BalanceStrip balance={accountData?.balance}/>
                                     {hasBothTemplates && (
-                                        <div role="tablist" className="flex overflow-x-auto border-b border-border">
+                                        <div role="tablist" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
                                             <TabButton
                                                 active={activeTab === 'deposit'}
                                                 label={labels.finance.tabDeposit}

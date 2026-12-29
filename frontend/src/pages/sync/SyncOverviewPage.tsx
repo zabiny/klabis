@@ -211,7 +211,7 @@ const SyncOverviewContent = ({resourceData}: {resourceData?: HalResponse}): Reac
 
             <div className="flex flex-col gap-4">
                 {tabs.length > 1 && (
-                    <div role="tablist" className="flex overflow-x-auto border-b border-border">
+                    <div role="tablist" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
                         {tabs.map(tab => (
                             <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}
                                        id={`sync-tab-${tab.id}`} controls={`sync-tabpanel-${tab.id}`}

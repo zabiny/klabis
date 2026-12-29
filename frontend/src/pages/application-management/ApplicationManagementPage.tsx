@@ -84,7 +84,7 @@ const ApplicationManagementContent = ({scheduledJobsHref}: {scheduledJobsHref: s
             <PageHeader title={labels.nav['application-management']}/>
 
             <div className="flex flex-col gap-4">
-                <div role="tablist" className="flex overflow-x-auto border-b border-border">
+                <div role="tablist" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
                     {tabs.map(tab => (
                         <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => undefined}
                                    id={`application-management-tab-${tab.id}`}

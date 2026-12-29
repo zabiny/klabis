@@ -47,7 +47,7 @@ export const EventDetailTabs = ({event, onOpenRegistrationDialog, onOpenTransact
     return (
         <>
             {availableTabs.length >= 2 && (
-                <div role="tablist" className="flex overflow-x-auto border-b border-border">
+                <div role="tablist" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
                     {availableTabs.map((tab) => (
                         <TabButton
                             key={tab}
