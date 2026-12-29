@@ -92,7 +92,7 @@ paths:
           x-hal-templates:
             setClubKey:
               operation: setClubKey
-              description: Present only while no club key is held
+              description: Always offered; supplies a key or replaces the held one
             clearClubKey:
               operation: clearClubKey
               description: Present only while a club key is held
@@ -132,7 +132,7 @@ paths:
           x-hal-templates:
             setClubKey:
               operation: setClubKey
-              description: Present only while no club key is held
+              description: Always offered; supplies a key or replaces the held one
             clearClubKey:
               operation: clearClubKey
               description: Present only while a club key is held

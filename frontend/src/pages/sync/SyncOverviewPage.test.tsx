@@ -433,16 +433,18 @@ describe('SyncOverviewPage settings tab', () => {
         renderWithSettings({state: clubKeyState(false, ['setClubKey'])});
 
         expect(screen.getByText('Klíč klubu není nastaven.')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Nastavit klíč klubu'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Zadat klíč'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Nahradit klíč'})).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Zahodit klíč klubu'})).not.toBeInTheDocument();
     });
 
-    it('reports that the club key is held and offers to discard it', () => {
+    it('reports that the club key is held and offers to replace and to discard it', () => {
         renderWithSettings({state: clubKeyState(true, ['setClubKey', 'clearClubKey'])});
 
         expect(screen.getByText('Klíč klubu je nastaven.')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Zahodit klíč klubu'})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Nastavit klíč klubu'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Nahradit klíč'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Zadat klíč'})).not.toBeInTheDocument();
     });
 
     it('labels the actions in Czech instead of by template name, also in the dialog title', () => {
@@ -459,15 +461,20 @@ describe('SyncOverviewPage settings tab', () => {
         renderWithSettings({state: clubKeyState(true, [])});
 
         expect(screen.getByText('Klíč klubu je nastaven.')).toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /klíč klubu/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /klíč/i})).not.toBeInTheDocument();
     });
 
-    it('opens the supply form in a dialog and stays on the settings tab', () => {
-        renderWithSettings({state: clubKeyState(false, ['setClubKey'])});
+    it.each([
+        {isSet: false, action: 'Zadat klíč'},
+        {isSet: true, action: 'Nahradit klíč'},
+    ])('opens the $action form in a dialog of that name and stays on the settings tab', ({isSet, action}) => {
+        renderWithSettings({state: clubKeyState(isSet)});
 
-        fireEvent.click(screen.getByRole('button', {name: 'Nastavit klíč klubu'}));
+        fireEvent.click(screen.getByRole('button', {name: action}));
 
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        const dialog = within(screen.getByRole('dialog'));
+        expect(dialog.getByRole('heading', {name: action})).toBeInTheDocument();
+        expect(dialog.getByRole('button', {name: 'Odeslat'})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Nastavení synchronizace'})).toHaveAttribute('aria-selected', 'true');
     });
 

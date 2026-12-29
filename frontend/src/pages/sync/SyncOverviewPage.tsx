@@ -121,6 +121,7 @@ const ClubKeySection = ({href}: {href: string}): ReactElement => {
     const state = data as (components['schemas']['ClubKeyStateResponse'] & HalResponse) | undefined;
     const resource = halResource(state);
     const setAction = resource.template('setClubKey');
+    const setLabel = state?.isSet ? labels.syncOverview.clubKey.replace : setAction?.label;
     const clearAction = resource.template('clearClubKey');
     const dialog = useTemplateDialog({navigateOnSuccess: false});
 
@@ -132,7 +133,7 @@ const ClubKeySection = ({href}: {href: string}): ReactElement => {
                 </p>
             )}
             <div className="flex flex-wrap gap-2">
-                {setAction && <Button variant="secondary" onClick={() => dialog.open(setAction)}>{setAction.label}</Button>}
+                {setAction && <Button variant="secondary" onClick={() => dialog.open(setAction, {title: setLabel})}>{setLabel}</Button>}
                 {clearAction && <Button variant="secondary" onClick={() => dialog.open(clearAction)}>{clearAction.label}</Button>}
             </div>
             {dialog.dialog}

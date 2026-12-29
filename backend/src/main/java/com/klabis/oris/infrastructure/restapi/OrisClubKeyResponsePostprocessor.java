@@ -12,9 +12,9 @@ import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 /**
- * Adds exactly one of the 'set'/'clear' affordances depending on whether a key is currently held
- * (design.md D10) — the state itself is the affordance, so a client never has to decide which
- * action applies.
+ * Offers the 'set' affordance always, as it both supplies and replaces the key, and the 'clear'
+ * affordance only while a key is held (design.md D3 of align-spec-contradictions) — the state itself
+ * is the affordance, so a client never has to decide which action applies.
  */
 @MvcComponent
 class OrisClubKeyResponsePostprocessor implements RepresentationModelProcessor<EntityModel<ClubKeyStateResponse>> {
@@ -24,11 +24,10 @@ class OrisClubKeyResponsePostprocessor implements RepresentationModelProcessor<E
         boolean isSet = model.getContent().isSet();
 
         klabisLinkTo(methodOn(OrisClubKeyApi.class).getClubKeyState()).map(link -> {
-            Link self = link.withSelfRel();
+            Link self = link.withSelfRel()
+                    .andAffordances(klabisAfford(methodOn(OrisClubKeyApi.class).setClubKey(null)));
             if (isSet) {
                 self = self.andAffordances(klabisAfford(methodOn(OrisClubKeyApi.class).clearClubKey()));
-            } else {
-                self = self.andAffordances(klabisAfford(methodOn(OrisClubKeyApi.class).setClubKey(null)));
             }
             return self;
         }).ifPresent(model::add);
