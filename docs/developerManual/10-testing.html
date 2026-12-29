@@ -201,8 +201,8 @@ void memento_roundtrip_preserves_state() {
 <h2>Spouštění testů</h2>
 
 <aside class="note warn">
-    <strong>Vždy</strong> používejte agenta <code>test-runner</code> (skill
-    <code>developer:test-runner-skill</code>) místo přímého <code>./gradlew test</code>.
+    <strong>Vždy</strong> používejte agenta <code>developer:test-runner</code> (MCP server
+    <code>test-runner</code> z pluginu <code>developer</code>) místo přímého <code>./gradlew test</code>.
     Důvody: zabraňuje paralelnímu Gradle (deadlock na cache lock), filtruje výstup, předává jen
     relevantní failures.
 </aside>

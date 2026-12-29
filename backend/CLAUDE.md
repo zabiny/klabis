@@ -34,7 +34,7 @@ See root `CLAUDE.md` Quick Start section (`./runLocalEnvironment.sh`). Additiona
 
 ### Testing
 
-**IMPORTANT:** Run tests only through the `developer:test-runner` agent (subagents that cannot spawn agents use the `developer:test-runner-skill` skill directly, in the foreground). Never run `./gradlew test` directly. Prefer running single tests over the whole suite.
+**IMPORTANT:** Run tests only through the `developer:test-runner` agent (subagents that cannot spawn agents use the `mcp__plugin_developer_test-runner__run_backend_tests` MCP tool directly). Never run `./gradlew test` directly. Prefer running single tests over the whole suite.
 
 **CRITICAL — never run Gradle / test-runner in parallel tool calls.** Gradle uses a single daemon and a shared `build/` directory; concurrent invocations deadlock on cache locks (`fileHashes.lock`) and require manual cleanup. Always run tests sequentially — even when running multiple test classes, batch them into one invocation or run them one after another.
 
