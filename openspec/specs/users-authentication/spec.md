@@ -175,7 +175,7 @@ The OIDC UserInfo endpoint SHALL include an `is_member` boolean claim when the `
 
 ### Requirement: Account Activation Endpoint
 
-The system SHALL provide an account activation endpoint accessible from the welcome email link.
+The system SHALL provide an account activation page reached from the link in the activation e-mail.
 
 #### Scenario: Successful activation via endpoint
 
