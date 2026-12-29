@@ -4,9 +4,9 @@ import {MemoryRouter} from 'react-router-dom';
 import {BackLink} from './BackLink';
 
 describe('BackLink', () => {
-    it('changes colour under the mouse pointer', () => {
+    it('leads to its parent when the origin is unknown', () => {
         render(<MemoryRouter><BackLink parent={{path: '/events', title: 'Akce'}}/></MemoryRouter>);
 
-        expect(screen.getByRole('link', {name: '← Akce'})).toHaveClass('hover:text-primary-hover');
+        expect(screen.getByRole('link', {name: '← Akce'})).toHaveAttribute('href', '/events');
     });
 });

@@ -61,7 +61,7 @@ describe('TypeCatalogSection', () => {
         expect(screen.getByText('Roční poplatek')).toBeInTheDocument();
     });
 
-    it('changes the background of the detail link under the mouse pointer', () => {
+    it('links each row to the detail of its type', () => {
         vi.mocked(useAuthorizedQuery).mockReturnValue({data: {
             _links: {self: {href: '/api/membership-fee-types'}},
             _embedded: {
@@ -75,7 +75,7 @@ describe('TypeCatalogSection', () => {
 
         renderSection(createMockPageData({_links: {self: {href: '/api/membership-fee-types'}}}));
 
-        expect(screen.getByRole('button', {name: 'Otevřít detail'})).toHaveClass('hover:bg-surface-hover');
+        expect(screen.getByRole('link', {name: 'Otevřít detail'})).toHaveAttribute('href', '/membership-fee-types/type-1');
     });
 
     it('renders "Přidat typ členského příspěvku" create button when createFeeType template is present', () => {

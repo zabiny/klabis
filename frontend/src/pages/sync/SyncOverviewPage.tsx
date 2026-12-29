@@ -41,7 +41,7 @@ const entityLabelCell = ({value, item}: {value: unknown; item: {_links?: unknown
     return links?.entity
         ? <Link to={toRoutePath(toHref(links.entity))}
                 onClick={(e) => e.stopPropagation()}
-                className="text-link hover:text-primary-hover hover:underline">{label}</Link>
+                className="text-link hover:underline">{label}</Link>
         : label;
 };
 
@@ -211,7 +211,7 @@ const SyncOverviewContent = ({resourceData}: {resourceData?: HalResponse}): Reac
 
             <div className="flex flex-col gap-4">
                 {tabs.length > 1 && (
-                    <div role="tablist" className="flex border-b border-border">
+                    <div role="tablist" className="flex overflow-x-auto border-b border-border">
                         {tabs.map(tab => (
                             <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}
                                        id={`sync-tab-${tab.id}`} controls={`sync-tabpanel-${tab.id}`}

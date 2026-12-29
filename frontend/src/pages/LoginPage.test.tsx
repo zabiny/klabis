@@ -45,7 +45,6 @@ describe('LoginPage account activation link', () => {
     it('links to the password setup request page', () => {
         renderLoginPage();
         const link = screen.getByRole('link', {name: 'Aktivovat účet'});
-        expect(link).toHaveClass('hover:text-primary-hover');
         expect(link).toHaveAttribute('href', '/password-setup/request');
     });
 });

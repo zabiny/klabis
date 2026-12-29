@@ -65,6 +65,17 @@ describe('EventCategoriesField', () => {
         expect(values().categories).toEqual([{id: 'c1', name: 'D21', fee: null}]);
     });
 
+    it('shows locked fields without row actions when read-only', () => {
+        renderEventField(eventFieldProp('categories', {type: 'CategoryRequest', multi: true, readOnly: true}),
+            {initialValues: {categories: [{id: 'c1', name: 'D21', fee: '150 CZK'}]}});
+
+        expect(fees()[0]).toHaveAttribute('readonly');
+        expect(fees()[0]).toBeEnabled();
+        expect(screen.getByTestId('money-input-lock')).toBeInTheDocument();
+        expect(names()[0]).toHaveAttribute('readonly');
+        expect(screen.queryByRole('button', {name: 'Odebrat kategorii'})).not.toBeInTheDocument();
+    });
+
     it('tells that an empty own fee means the base fee', () => {
         render([{id: 'c1', name: 'D21'}]);
 

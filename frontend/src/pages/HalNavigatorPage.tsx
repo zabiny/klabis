@@ -193,7 +193,7 @@ function SandplacePage(): ReactElement {
 
     return (
         <div className="w-full">
-            <div role="tablist" className="flex border-b border-border">
+            <div role="tablist" className="flex overflow-x-auto border-b border-border">
                 {tabs.map((tab, index) => (
                     <TabButton key={tab.label} active={tabValue === index} label={tab.label}
                                onClick={() => handleChange(index)}

@@ -1,5 +1,9 @@
 import {type ReactElement} from 'react';
 import {ArrowRight, Plus} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import {toRoutePath} from '../../api/apiPath';
+import {toHref} from '../../api/hateoas.ts';
+import type {HalResponse} from '../../api';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {HalEmbeddedTable} from '../HalNavigator2/HalEmbeddedTable.tsx';
 import {HalFormButton} from '../HalNavigator2/HalFormButton.tsx';
@@ -9,7 +13,7 @@ import {labels} from '../../localization';
 import {formatMoney} from '../../utils/money.ts';
 import {ListItem, SectionCard} from '../UI';
 
-type FeeTypeSummary = components['schemas']['EntityModelMembershipFeeTypeSummaryResponse'];
+type FeeTypeSummary = components['schemas']['EntityModelMembershipFeeTypeSummaryResponse'] & {_links?: HalResponse['_links']};
 
 export const TypeCatalogSection = (): ReactElement => {
     const {navigateToResource} = useHalPageData();
@@ -47,16 +51,17 @@ export const TypeCatalogSection = (): ReactElement => {
                 >
                     {labels.fields.yearlyFee}
                 </TableCell>
-                <TableCell
+                <TableCell<FeeTypeSummary>
                     column="_links"
-                    dataRender={() => (
-                        <button
-                            type="button"
+                    dataRender={({item}) => item._links?.self && (
+                        <Link
+                            to={toRoutePath(toHref(item._links.self))}
+                            onClick={(e) => e.stopPropagation()}
                             className="ml-auto flex h-control-sm w-control-sm items-center justify-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text"
                             aria-label={labels.membershipFees.openDetail}
                         >
                             <ArrowRight size={16}/>
-                        </button>
+                        </Link>
                     )}
                 >
                     {''}

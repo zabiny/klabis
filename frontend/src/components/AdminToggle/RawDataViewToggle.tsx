@@ -81,7 +81,7 @@ export const RawDataViewToggle = ({className = ''}: AdminToggleProps) => {
 
     // Dynamic styling: blue/green when active, normal when inactive
     const activeClass = isAdminMode
-        ? 'text-primary hover:text-primary-hover'
+        ? 'text-link'
         : 'text-text-muted hover:text-text'
 
     return (

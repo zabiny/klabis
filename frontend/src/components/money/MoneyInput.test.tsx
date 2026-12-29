@@ -233,6 +233,14 @@ describe('MoneyInput appearance options', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('gives way to the error look when the amount is invalid', () => {
+        render(<MoneyInput value="250 CZK" onChange={vi.fn()} ariaLabel="Částka" tone="success" error="Chyba"/>);
+
+        const input = screen.getByRole('textbox', {name: 'Částka'});
+        expect(input).toHaveClass('border-danger');
+        expect(input).not.toHaveClass('border-success', 'bg-success-subtle', 'text-success');
+    });
+
     it('shows the sign beside the field without making it part of the value', () => {
         render(<MoneyInput value="250 CZK" onChange={vi.fn()} ariaLabel="Částka" tone="danger" sign="−"/>);
 

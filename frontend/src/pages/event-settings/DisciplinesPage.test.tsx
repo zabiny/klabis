@@ -109,7 +109,7 @@ describe('DisciplinesPage', () => {
         vi.clearAllMocks();
     });
 
-    it('renders page title "Disciplíny"', () => {
+    it('renders page title "Seznam disciplín"', () => {
         renderPage(createMockPageData(null));
         expect(screen.getByRole('heading', {name: 'Seznam disciplín'})).toBeInTheDocument();
     });

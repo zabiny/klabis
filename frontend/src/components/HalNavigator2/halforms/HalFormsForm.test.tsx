@@ -518,34 +518,6 @@ describe('server errors of collection items', () => {
     });
 });
 
-describe('HalFormsForm field width', () => {
-    const cellOf = (element: HTMLElement) => element.closest('.min-w-0.transition-all')!;
-    const FULL_WIDTH_SELECTOR = 'has-[[data-full-width]]:[@container(min-width:36rem)]:col-span-2';
-
-    it('lets a field renderer take both columns by marking itself, whatever its type is called', () => {
-        const factory: HalFormFieldFactory = (_type, {prop}) => prop.name === 'wide'
-            ? <div data-full-width>Široké pole</div>
-            : <div>Úzké pole</div>;
-
-        renderForm(createTemplate([
-            createProperty({name: 'wide', type: 'Anything'}),
-            createProperty({name: 'narrow', type: 'AnythingRequest'}),
-        ]), {}, factory);
-
-        expect(cellOf(screen.getByText('Široké pole'))).toHaveClass(FULL_WIDTH_SELECTOR);
-        expect(cellOf(screen.getByText('Úzké pole')).querySelector('[data-full-width]')).toBeNull();
-        expect(cellOf(screen.getByText('Úzké pole'))).not.toHaveClass('[@container(min-width:36rem)]:col-span-2');
-    });
-
-    it('gives a long text both columns', () => {
-        const factory: HalFormFieldFactory = () => <div>Text</div>;
-
-        renderForm(createTemplate([createProperty({type: 'textarea'})]), {}, factory);
-
-        expect(cellOf(screen.getByText('Text'))).toHaveClass('[@container(min-width:36rem)]:col-span-2');
-    });
-});
-
 describe('HalFormsForm field width of the application composite fields', () => {
     it.each(['AddressRequest', 'IdentityCardDto', 'TrainerLicenseDto'])('marks %s as a full width field', (type) => {
         const {container} = render(

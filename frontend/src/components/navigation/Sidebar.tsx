@@ -16,7 +16,7 @@ export const Sidebar = ({menuItems, isLoading, error}: NavigationMenuProps) => {
             <div className="h-[72px] flex-shrink-0 flex items-center px-5 border-b border-border">
                 <NavLink to="/" aria-label={labels.ui.appShortName} className="flex items-center gap-3 group hover:no-underline">
                     <img src={brand.logoSrc} alt={brand.clubName} className="h-11 w-auto"/>
-                    <h1 className="text-lg lg:text-lg font-bold text-text group-hover:text-primary dark:group-hover:text-primary">
+                    <h1 className="text-lg lg:text-lg font-bold text-text group-hover:text-link">
                         {labels.ui.appShortName}
                     </h1>
                 </NavLink>

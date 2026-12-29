@@ -69,7 +69,7 @@ const LoginPage = () => {
                 </Button>
             </form>
 
-            <Link to="/password-setup/request" className="text-center text-sm text-link hover:text-primary-hover">
+            <Link to="/password-setup/request" className="text-center text-sm text-link">
                 {labels.buttons.activateAccount}
             </Link>
         </AuthLayout>

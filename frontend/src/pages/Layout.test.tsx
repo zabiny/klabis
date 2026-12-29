@@ -308,7 +308,7 @@ describe('Layout - Responsive Sidebar', () => {
             renderLayout()
 
             expect(screen.getByRole('heading', {name: 'Klabis'}))
-                .toHaveClass('group-hover:text-primary', 'dark:group-hover:text-primary')
+                .toHaveClass('group-hover:text-link')
         })
     })
 

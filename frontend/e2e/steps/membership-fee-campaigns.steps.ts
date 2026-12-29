@@ -87,6 +87,7 @@ When('the fee selection campaign ends', async ({apiAs, feeState}) => {
 
 Then('the membership fees page shows no active campaign', async ({page}) => {
     await openFeesPage(page);
+    await expect(page.getByRole('button', {name: 'Vypsat kampaň'})).toBeVisible();
     await expect(heading(page, ACTIVE_CAMPAIGN)).toHaveCount(0);
 });
 

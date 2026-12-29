@@ -9,6 +9,7 @@ import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {EventSubresourceGate} from './EventSubresourceGate.tsx';
 import {labels} from '../../localization';
 import {PageHeader} from '../../components/UI';
+import {TableEmpty} from '../../components/KlabisTable/TableEmpty.tsx';
 import {checkboxClasses} from '../../components/UI/forms/controlClasses.ts';
 import {BELOW_MD_QUERY, useMediaQuery} from '../../hooks/useMediaQuery.ts';
 import clsx from 'clsx';
@@ -115,7 +116,11 @@ export const RollCallPage = (): ReactElement => {
                 <div className="flex flex-col gap-4">
                     <RollCallHeader eventId={eventId} eventName={eventData?.name ?? ''}/>
 
-                    {isMobile ? (
+                    {isMobile && items.length === 0 ? (
+                        <div className="rounded-lg border border-border bg-surface shadow-sm">
+                            <TableEmpty message={labels.tables.empty}/>
+                        </div>
+                    ) : isMobile ? (
                         <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
                             {items.map((item) => <RollCallListItem key={item.memberId} item={item}/>)}
                         </ul>

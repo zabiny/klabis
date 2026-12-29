@@ -20,7 +20,7 @@ export const OrisSyncDialog = ({title, sync, onClose, children}: OrisSyncDialogP
     return (
         <Modal
             isOpen
-            onClose={onClose}
+            onClose={isPending ? () => undefined : onClose}
             title={title}
             closeButton={!isPending}
             size="md"

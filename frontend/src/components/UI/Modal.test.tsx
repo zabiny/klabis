@@ -110,6 +110,28 @@ describe('Modal Component', () => {
         });
     });
 
+    describe('Inside a clickable row', () => {
+        it('does not let a click in the dialog reach the row', async () => {
+            const user = userEvent.setup();
+            const onRowClick = vi.fn();
+            const onButtonClick = vi.fn();
+            render(
+                <div onClick={onRowClick}>
+                    <Modal isOpen onClose={() => {
+                    }}>
+                        <button type="button" onClick={onButtonClick}>Potvrdit</button>
+                    </Modal>
+                </div>,
+            );
+
+            await user.click(screen.getByRole('button', {name: 'Potvrdit'}));
+            await user.click(screen.getByRole('dialog'));
+
+            expect(onButtonClick).toHaveBeenCalledTimes(1);
+            expect(onRowClick).not.toHaveBeenCalled();
+        });
+    });
+
     describe('Backdrop', () => {
         it('should render backdrop when open', () => {
             const {container} = render(

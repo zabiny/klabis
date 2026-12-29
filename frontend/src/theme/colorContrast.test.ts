@@ -1,5 +1,5 @@
-import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {readdirSync, readFileSync} from 'node:fs';
+import {join, relative} from 'node:path';
 import {describe, expect, it} from 'vitest';
 
 const TEXT_CONTRAST = 4.5;
@@ -77,5 +77,21 @@ describe('colour token contrast', () => {
         ['surface-hover', 'bg'],
     ]))('$mode: hover $foreground differs from $background', ({mode, foreground, background}) => {
         expect(contrast(mode, foreground, background)).toBeGreaterThanOrEqual(MIN_HOVER_CHANGE);
+    });
+});
+
+// The primary colours are fills: as text on the dark surfaces they are below the contrast limit.
+describe('hover text colour', () => {
+    const src = join(__dirname, '..');
+    const files = readdirSync(src, {recursive: true, encoding: 'utf-8'})
+        .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+        .map((file) => join(src, file));
+
+    it('is never a primary fill colour', () => {
+        const offending = files
+            .filter((file) => /hover:text-primary(-hover)?(?![\w-])/.test(readFileSync(file, 'utf-8')))
+            .map((file) => relative(src, file));
+
+        expect(offending).toEqual([]);
     });
 });

@@ -28,7 +28,7 @@ export const EventSettingsPage = (): ReactElement => {
     return (
         <div className="flex flex-col gap-4">
             <PageHeader title={labels.nav['event-settings']}/>
-            <nav aria-label={labels.nav['event-settings']} className="flex border-b border-border">
+            <nav aria-label={labels.nav['event-settings']} className="flex overflow-x-auto border-b border-border">
                 {availableRels.map(rel => (
                     <Link key={rel} to={`${EVENT_SETTINGS_BASE}/${rel}`}
                           aria-current={rel === activeRel ? 'page' : undefined}

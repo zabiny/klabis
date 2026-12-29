@@ -69,7 +69,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                                     name={`${prop.name}.${index}.name`}
                                     aria-label={labels.fields.categories}
                                     required
-                                    disabled={prop.readOnly}
+                                    readOnly={prop.readOnly}
                                     error={rowError(`${index}.name`) ?? (typeof getIn(errors, `${prop.name}.${index}`) === 'string' ? rowError(`${index}`) : undefined)}
                                     value={category.name ?? ''}
                                     onChange={(e) => update(index, {name: e.target.value})}
@@ -81,7 +81,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                                     name={`${prop.name}.${index}.fee`}
                                     ariaLabel={labels.fields.categoryFee}
                                     placeholder={labels.eventForm.categoryFeePlaceholder}
-                                    disabled={prop.readOnly}
+                                    readOnly={prop.readOnly}
                                     error={rowError(`${index}.fee`)}
                                     value={category.fee}
                                     onChange={(fee) => update(index, {fee})}

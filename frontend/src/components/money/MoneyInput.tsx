@@ -25,7 +25,6 @@ export interface MoneyInputProps extends MoneyRules {
     disabled?: boolean;
     /** Shows the value without allowing to change it, marked by a lock. */
     readOnly?: boolean;
-    compact?: boolean;
     tone?: 'success' | 'danger';
     /** Sign shown in front of the amount, e.g. of a deposit or a payment; never part of the value. */
     sign?: '+' | '−';
@@ -57,7 +56,7 @@ const fromValue = (value: string): FieldState => {
 
 export const MoneyInput = ({
     value, onChange, onBlur, error, label, ariaLabel, placeholder = labels.moneyInput.placeholder, name, required, disabled, positive, czkOnly, czkOnlyMessage,
-    readOnly, compact, tone, sign,
+    readOnly, tone, sign,
 }: MoneyInputProps): ReactElement => {
     const current = value ?? '';
     const [state, setState] = useState(() => fromValue(current));
@@ -90,8 +89,7 @@ export const MoneyInput = ({
             required={required}
             disabled={disabled}
             readOnly={readOnly}
-            compact={compact}
-            className={clsx('num', tone && toneClasses[tone])}
+            className={clsx('num', tone && !shownError && toneClasses[tone])}
             startAdornment={sign && <span className={clsx('font-semibold', tone && toneTextClasses[tone])}>{sign}</span>}
             endAdornment={readOnly && <Lock className="h-4 w-4" data-testid="money-input-lock" aria-hidden="true"/>}
             error={shownError}

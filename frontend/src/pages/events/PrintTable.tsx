@@ -1,6 +1,8 @@
 import type {Key, ReactElement, ReactNode} from 'react';
 import clsx from 'clsx';
 import {useMediaQuery} from '../../hooks/useMediaQuery.ts';
+import {TableEmpty} from '../../components/KlabisTable/TableEmpty.tsx';
+import {labels} from '../../localization';
 
 const CELL = 'border-b border-border px-3 py-2 print:border print:border-text';
 const HEAD = `${CELL} text-left text-[13px] font-semibold text-text-muted print:text-text`;
@@ -28,7 +30,12 @@ export const PrintTable = ({headers, rows, mobileLines, labelledColumns = []}: P
 
     return (
         <>
-            {isMobile && (
+            {isMobile && rows.length === 0 && (
+                <div className="rounded-lg border border-border bg-surface shadow-sm print:hidden">
+                    <TableEmpty message={labels.tables.empty}/>
+                </div>
+            )}
+            {isMobile && rows.length > 0 && (
                 <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm print:hidden">
                     {rows.map(row => (
                         <li key={row.key} className="px-4 py-3">

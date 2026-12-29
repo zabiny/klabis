@@ -183,7 +183,6 @@ describe('SyncOverviewPage', () => {
 
         const link = screen.getByRole('link', {name: 'Jan Novák (ZBM9500)'});
         expect(link).toHaveAttribute('href', '/members/abc');
-        expect(link).toHaveClass('hover:text-primary-hover');
     });
 
     it('renders entity label as plain text when entity link is absent', () => {

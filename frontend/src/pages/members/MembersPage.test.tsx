@@ -463,7 +463,7 @@ describe('MembersPage — row data rendering', () => {
                     deposit: {
                         method: 'POST',
                         target: `${accountUrl}/transactions`,
-                        title: 'Vložit',
+                        title: 'Vklad',
                         properties: [{name: 'amount', type: 'Money', required: true}],
                     },
                 },

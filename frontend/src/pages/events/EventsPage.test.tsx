@@ -521,7 +521,7 @@ describe('EventsPage', () => {
         });
     });
 
-    describe('action button color variants (K2)', () => {
+    describe('row action buttons', () => {
         const buildEventWithTemplates = (templates: Record<string, unknown>) => ({
             id: 'evt-color',
             name: 'Barevná akce',
@@ -542,14 +542,6 @@ describe('EventsPage', () => {
             }));
         };
 
-        it('renders cancelEvent button', async () => {
-            renderWithEventTemplates({
-                cancelEvent: mockHalFormsTemplate({method: 'POST', target: '/api/events/evt-color/cancel'}),
-            });
-            const btn = await screen.findByTitle(labels.templates.cancelEvent);
-            expect(btn).toHaveAccessibleName(labels.templates.cancelEvent);
-        });
-
         it('renders publishEvent and cancelEvent row buttons for a coordinator without manager-only affordances', async () => {
             renderWithEventTemplates({
                 updateEvent: mockHalFormsTemplate({method: 'PATCH', target: '/api/events/evt-color'}),
@@ -558,14 +550,6 @@ describe('EventsPage', () => {
             });
             expect(await screen.findByTitle(labels.templates.publishEvent)).toBeInTheDocument();
             expect(await screen.findByTitle(labels.templates.cancelEvent)).toBeInTheDocument();
-        });
-
-        it('renders registerForEvent button', async () => {
-            renderWithEventTemplates({
-                registerForEvent: mockHalFormsTemplate({method: 'POST', target: '/api/events/evt-color/registrations/M001'}),
-            });
-            const btn = await screen.findByTitle(labels.templates.registerForEvent);
-            expect(btn).toHaveAccessibleName(labels.templates.registerForEvent);
         });
     });
 

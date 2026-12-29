@@ -48,7 +48,7 @@ const SettingsContent = ({settings}: {settings: GetNotificationSettingsResource}
             <PageHeader title={labels.settings.title}/>
 
             <div className="flex flex-col gap-4">
-                <div role="tablist" className="flex border-b border-border">
+                <div role="tablist" className="flex overflow-x-auto border-b border-border">
                     {tabs.map(tab => (
                         <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => undefined}
                                    id={`settings-tab-${tab.id}`} controls={`settings-tabpanel-${tab.id}`}

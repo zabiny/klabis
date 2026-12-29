@@ -81,6 +81,8 @@ const ModalDialog = ({
             aria-labelledby={title ? titleId : undefined}
             onCancel={handleCancel}
             onClose={handleNativeClose}
+            // A dialog may be rendered inside a clickable element, such as a table row.
+            onClick={(e) => e.stopPropagation()}
             className="fixed inset-0 z-50 m-0 open:flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-overlay p-0 text-text backdrop:bg-transparent md:items-center md:p-6"
         >
             <div
