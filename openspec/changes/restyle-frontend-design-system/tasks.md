@@ -64,3 +64,4 @@ Rebuild each screen to its wireframe (`pages.md`): design-system patterns and co
 - [ ] 6.2 Playwright walk over every page on `localhost:3000` as `ZBM9000`, `ZBM9500` and `EXT0001`, light and dark, 1280 px and 390 px; fix visual defects found
 - [ ] 6.3 Keyboard pass: Tab order and visible focus ring on every page type, dialogs close with Esc and return focus
 - [x] 6.4 Run the **E2E Tests** workflow on an image built from the branch; all feature files pass unchanged (run locally 2026-12-29 against the branch: 112/112 passed; the CI workflow needs a published image)
+- [ ] 6.5 Sync the specs and archive this change together with `align-spec-contradictions`, whose bottom navigation and text items are implemented here
