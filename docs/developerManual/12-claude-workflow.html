@@ -118,7 +118,6 @@
 <table class="ref-table">
     <thead><tr><th>Skill</th><th>Účel</th></tr></thead>
     <tbody>
-        <tr><td><code>developer:test-runner-skill</code></td><td>Spouštění testů. <strong>Vždy</strong> přes tento skill, ne přímo Gradle.</td></tr>
         <tr><td><code>developer:frontend-qa-testing</code></td><td>Manuální QA přes Playwright.</td></tr>
         <tr><td><code>developer:frontend-ux-review</code></td><td>UX review přes Playwright.</td></tr>
         <tr><td><code>hateoas-api:review-hateoas-links</code></td><td>Review HAL+FORMS linků/affordancí.</td></tr>
@@ -140,8 +139,7 @@
         <strong>Použijte na jakoukoli implementaci/oprava backend kódu.</strong></dd>
 
     <dt>frontend-developer</dt>
-    <dd>React/TypeScript vývojář. Auto-load: <code>hal-navigator-patterns</code>,
-        <code>developer:test-runner-skill</code>.
+    <dd>React/TypeScript vývojář. Auto-load: <code>hal-navigator-patterns</code>.
         Pre-flight: vždy nejdřív projde existující vzory.</dd>
 
     <dt>git-operator</dt>
@@ -181,8 +179,8 @@
         <code>tasks.md</code>. Pro frontend totéž s <code>frontend-developer</code>.</li>
     <li><strong>Vertikální slice</strong>: jedna funkcionalita = jeden end-to-end flow napříč vrstvami.
         Po každé fázi (commit-able chunk) commit a test run.</li>
-    <li><strong>Testy</strong>: TDD cyklus (test první). Vždy přes
-        <code>developer:test-runner-skill</code>.</li>
+    <li><strong>Testy</strong>: TDD cyklus (test první). Vždy přes agenta
+        <code>developer:test-runner</code>, ne přímo Gradle.</li>
     <li><strong>Code review</strong>: před commitem spustit <code>code-review</code> skill (nebo
         <code>developer:code-reviewer</code> agenta).</li>
     <li><strong>QA</strong>: <code>/openspec-ext:qa-testing</code> nebo
