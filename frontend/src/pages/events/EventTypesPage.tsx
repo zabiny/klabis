@@ -8,7 +8,7 @@ import {halResource} from "../../api/halResource";
 import {labels} from "../../localization";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
 import {usePageTitle} from "../../hooks/usePageTitle.ts";
-import {RowActionButton, SectionCard} from "../../components/UI";
+import {ListItem, RowActionButton, SectionCard} from "../../components/UI";
 import {Pencil, Trash2} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
 
@@ -22,8 +22,7 @@ export const EventTypesPage = (): ReactElement => {
         title: (template, name) => template.title ?? labels.templates[name as keyof typeof labels.templates],
     });
 
-    const renderColorSwatch = ({value}: TableCellRenderProps) => {
-        const color = value as string | undefined;
+    const renderColorSwatch = (color: string | undefined) => {
         if (!color) return null;
         return (
             <span
@@ -34,7 +33,7 @@ export const EventTypesPage = (): ReactElement => {
         );
     };
 
-    const renderActionsCell = ({item: eventType}: TableCellRenderProps<EventTypeListItem>) => {
+    const renderActions = (eventType: EventTypeListItem) => {
         const actions = halResource(eventType);
         const editAction = actions.template('updateEventType');
         const deleteAction = actions.template('deleteEventType');
@@ -69,11 +68,18 @@ export const EventTypesPage = (): ReactElement => {
                 <HalEmbeddedTable<EventTypeListItem>
                     tableId="event-types"
                     defaultOrderBy={"sortOrder"}
+                    renderMobileItem={(eventType) => (
+                        <ListItem
+                            title={<span className="flex items-center gap-2">{renderColorSwatch(eventType.color)}{eventType.name}</span>}
+                            meta={<span className="num">{labels.fields.sortOrder}: {eventType.sortOrder}</span>}
+                            trailing={renderActions(eventType)}
+                        />
+                    )}
                 >
-                    <TableCell column={"color"} dataRender={renderColorSwatch}>{labels.fields.color}</TableCell>
+                    <TableCell column={"color"} dataRender={({value}) => renderColorSwatch(value as string | undefined)}>{labels.fields.color}</TableCell>
                     <TableCell sortable column={"name"}>{labels.fields.name}</TableCell>
                     <TableCell sortable column={"sortOrder"}>{labels.fields.sortOrder}</TableCell>
-                    <TableCell column={"_actions"} dataRender={renderActionsCell}>{labels.tables.actions}</TableCell>
+                    <TableCell column={"_actions"} dataRender={({item}: TableCellRenderProps<EventTypeListItem>) => renderActions(item)}>{labels.tables.actions}</TableCell>
                 </HalEmbeddedTable>
             </SectionCard>
 

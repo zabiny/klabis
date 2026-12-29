@@ -264,4 +264,41 @@ describe('CategoryPresetsPage', () => {
             return waitFor(() => expect(mutate).toHaveBeenCalledWith(expect.objectContaining({url: expect.stringMatching(/\/api\/category-presets\/preset-1$/)}), expect.anything()));
         });
     });
+
+    describe('on a phone', () => {
+        const viewport = (mobile: boolean) => vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+            matches: mobile && query === '(max-width: 639px)',
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList);
+
+        beforeEach(() => {
+            viewport(true);
+        });
+
+        afterEach(() => {
+            viewport(false);
+        });
+
+        it('offers the row action the template allows and opens its dialog', () => {
+            renderPageWithPresets([buildPresetRow({
+                _templates: {updateCategoryPreset: mockHalFormsTemplate({method: 'PUT', title: 'Upravit'})},
+            })]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByText('Základní šablona')).toBeInTheDocument();
+            expect(screen.getByText('A')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Upravit'}));
+
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+        });
+
+        it('offers no row action without the template', () => {
+            renderPageWithPresets([buildPresetRow()]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Upravit'})).not.toBeInTheDocument();
+        });
+    });
 });

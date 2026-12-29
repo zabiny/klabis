@@ -182,4 +182,41 @@ describe('DisciplinesPage', () => {
             expect(screen.getByRole('dialog')).toBeInTheDocument();
         });
     });
+
+    describe('on a phone', () => {
+        const viewport = (mobile: boolean) => vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+            matches: mobile && query === '(max-width: 639px)',
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList);
+
+        beforeEach(() => {
+            viewport(true);
+        });
+
+        afterEach(() => {
+            viewport(false);
+        });
+
+        it('offers the row action the template allows and opens its dialog', () => {
+            renderPageWithDisciplines([buildRow({
+                _templates: {updateDiscipline: mockHalFormsTemplate({method: 'PUT', title: 'Upravit disciplínu'})},
+            })]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByText('Orientační běh')).toBeInTheDocument();
+            expect(screen.getByText((_, element) => element?.textContent === 'OB · Aktivní')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Upravit disciplínu'}));
+
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+        });
+
+        it('offers no row action without the template', () => {
+            renderPageWithDisciplines([buildRow()]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Upravit disciplínu'})).not.toBeInTheDocument();
+        });
+    });
 });

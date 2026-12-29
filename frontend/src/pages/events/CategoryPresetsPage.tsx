@@ -10,7 +10,7 @@ import ForbiddenPage from "../ForbiddenPage.tsx";
 import {labels} from "../../localization";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
 import {usePageTitle} from "../../hooks/usePageTitle.ts";
-import {Badge, RowActionButton, SectionCard} from "../../components/UI";
+import {Badge, ListItem, RowActionButton, SectionCard} from "../../components/UI";
 import {Pencil, Trash2} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
 
@@ -38,7 +38,7 @@ const CategoryPresetsContent = (): ReactElement => {
         title: (template, name) => template.title ?? labels.templates[name as keyof typeof labels.templates],
     });
 
-    const renderActionsCell = ({item: preset}: TableCellRenderProps<CategoryPresetListItem>) => {
+    const renderActions = (preset: CategoryPresetListItem) => {
         const actions = halResource(preset);
         const editAction = actions.template('updateCategoryPreset');
         const deleteAction = actions.template('deleteCategoryPreset');
@@ -63,6 +63,17 @@ const CategoryPresetsContent = (): ReactElement => {
         );
     };
 
+    const renderCategories = (categories: string[] | undefined) => {
+        if (!categories || categories.length === 0) return null;
+        return (
+            <div className="flex flex-wrap gap-1">
+                {categories.map((category) => (
+                    <Badge key={category} variant="info" size="sm">{category}</Badge>
+                ))}
+            </div>
+        );
+    };
+
     return (
         <div className="flex flex-col gap-4">
             <SectionCard
@@ -73,21 +84,18 @@ const CategoryPresetsContent = (): ReactElement => {
                 <HalEmbeddedTable<CategoryPresetListItem>
                     tableId="category-presets"
                     defaultOrderBy={"name"}
+                    renderMobileItem={(preset) => (
+                        <ListItem
+                            title={preset.name}
+                            meta={renderCategories(preset.categories)}
+                            trailing={renderActions(preset)}
+                        />
+                    )}
                 >
                     <TableCell sortable column={"name"}>{labels.fields.name}</TableCell>
                     <TableCell column={"categories"}
-                               dataRender={({value}) => {
-                                   const cats = value as string[] | undefined;
-                                   if (!cats || cats.length === 0) return null;
-                                   return (
-                                       <div className="flex flex-wrap gap-1">
-                                           {cats.map((cat) => (
-                                               <Badge key={cat} variant="info" size="sm">{cat}</Badge>
-                                           ))}
-                                       </div>
-                                   );
-                               }}>{labels.fields.categories}</TableCell>
-                    <TableCell column={"_actions"} dataRender={renderActionsCell}>{labels.tables.actions}</TableCell>
+                               dataRender={({value}) => renderCategories(value as string[] | undefined)}>{labels.fields.categories}</TableCell>
+                    <TableCell column={"_actions"} dataRender={({item}: TableCellRenderProps<CategoryPresetListItem>) => renderActions(item)}>{labels.tables.actions}</TableCell>
                 </HalEmbeddedTable>
             </SectionCard>
 
