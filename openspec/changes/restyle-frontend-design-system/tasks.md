@@ -60,7 +60,11 @@ Rebuild each screen to its wireframe (`pages.md`): design-system patterns and co
 
 ## 6. Verification
 
-- [ ] 6.1 Lint, all unit tests and `npm run build` pass; tests changed only mechanically (class names → roles/texts)
+- [x] 6.1 Lint, all unit tests and `npm run build` pass; tests changed only mechanically (class names → roles/texts)
 - [ ] 6.2 Playwright walk over every page on `localhost:3000` as `ZBM9000`, `ZBM9500` and `EXT0001`, light and dark, 1280 px and 390 px; fix visual defects found
 - [ ] 6.3 Keyboard pass: Tab order and visible focus ring on every page type, dialogs close with Esc and return focus
-- [ ] 6.4 Run the **E2E Tests** workflow on an image built from the branch; all feature files pass unchanged
+- [x] 6.4 Run the **E2E Tests** workflow on an image built from the branch; all feature files pass unchanged (run locally 2026-12-29 against the branch: 112/112 passed; the CI workflow needs a published image)
+
+## Handoff (2026-12-29)
+
+Done: groups 1–5, 6.1, 6.4 (local), whole-branch review with fixes. Open: 6.2 Playwright walk over all pages (users ZBM9000 / ZBM9500 / EXT0001, light/dark, 1280/390 px) and 6.3 keyboard pass; then sync/archive this change together with `align-spec-contradictions` (its bottom-nav and text items are implemented here; its own backend items 3 neutral activation response and 4 „Nahradit klíč“ are not implemented yet). `add-mobile-more-navigation` is a proposal only.

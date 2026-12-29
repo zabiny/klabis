@@ -15,7 +15,7 @@ interface PageHeaderProps {
 export const PageHeader = ({title, breadcrumbs, badges, meta, actions, titleClassName}: PageHeaderProps): ReactElement => (
     <div className="flex flex-col gap-2">
         {breadcrumbs}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-3">
                     <h1 className={clsx('text-2xl lg:text-[28px] leading-tight font-bold text-text', titleClassName)}>{title}</h1>
@@ -23,7 +23,7 @@ export const PageHeader = ({title, breadcrumbs, badges, meta, actions, titleClas
                 </div>
                 {meta}
             </div>
-            {actions && <div className="flex flex-wrap items-center gap-3 sm:flex-shrink-0 sm:justify-end">{actions}</div>}
+            {actions && <div className="flex flex-wrap items-center gap-3 sm:ml-auto sm:justify-end">{actions}</div>}
         </div>
     </div>
 );

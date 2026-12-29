@@ -596,4 +596,11 @@ describe('Layout - Responsive Sidebar', () => {
         expect(region).toHaveAttribute('aria-live', 'polite')
         expect(region).toBeEmptyDOMElement()
     })
+
+    it.each([true, false])('names the home link after the application (large screen: %s)', (isLargeScreen) => {
+        mockMatchMedia(isLargeScreen)
+        renderLayout()
+
+        expect(screen.getByRole('link', {name: 'Klabis'})).toHaveAttribute('href', '/')
+    })
 })

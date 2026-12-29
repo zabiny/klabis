@@ -45,7 +45,7 @@ const MobileTitle = () => {
     const {title} = useContext(NavigationOriginContext);
     return (
         <div className="flex min-w-0 flex-1 items-center gap-2">
-            <NavLink to="/" className="flex-shrink-0">
+            <NavLink to="/" aria-label={labels.ui.appShortName} className="flex-shrink-0">
                 <img src={brand.markSrc} alt={brand.clubName} className="h-7 w-auto"/>
             </NavLink>
             <span className="truncate text-[17px] font-semibold text-text">{title ?? labels.ui.appShortName}</span>

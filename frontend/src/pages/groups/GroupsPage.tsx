@@ -40,14 +40,15 @@ const PendingInvitationsSection = (): ReactElement | null => {
 
     return (
         <SectionCard caption title={labels.sections.pendingInvitations}>
-            <ul className="divide-y divide-border">
+            <table className="block w-full sm:table">
+                <tbody className="block divide-y divide-border sm:table-row-group">
                 {invitations.map((invitation) => {
                     const acceptLink = invitation._links?.accept;
                     const rejectAction = halResource(invitation).template('rejectInvitation');
                     return (
-                        <li key={invitation.invitationId}
-                            className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="min-w-0 text-sm text-text [overflow-wrap:anywhere]">
+                        <tr key={invitation.invitationId}
+                            className="flex flex-col gap-3 py-3 sm:table-row">
+                            <td className="min-w-0 text-sm text-text [overflow-wrap:anywhere] sm:py-3 sm:pr-3 sm:align-middle">
                                 <div className="text-[15px] font-medium">{invitation.groupName}</div>
                                 {invitation.invitedByName && (
                                     <div className="text-text-muted">
@@ -63,8 +64,9 @@ const PendingInvitationsSection = (): ReactElement | null => {
                                     authorities={invitation.delegatedAuthorities}
                                     audience="invitee"
                                 />
-                            </div>
-                            <div className="flex flex-none gap-2">
+                            </td>
+                            <td className="sm:w-px sm:py-3 sm:align-middle">
+                                <div className="flex gap-2">
                                 {acceptLink && (
                                     <Button
                                         variant="primary"
@@ -85,11 +87,13 @@ const PendingInvitationsSection = (): ReactElement | null => {
                                         {labels.buttons.reject}
                                     </Button>
                                 )}
-                            </div>
-                        </li>
+                                </div>
+                            </td>
+                        </tr>
                     );
                 })}
-            </ul>
+            </tbody>
+            </table>
             {rejectDialog.dialog}
         </SectionCard>
     );

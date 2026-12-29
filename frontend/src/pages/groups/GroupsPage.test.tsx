@@ -211,6 +211,12 @@ describe('GroupsPage', () => {
             expect(screen.getByText('Přijetím pozvánky nezískají správci skupiny nad vámi žádná oprávnění.')).toBeInTheDocument();
         });
 
+        it('lists each invitation as a table row with a cell naming the group', () => {
+            renderPageWithInvitations([buildPendingInvitation()]);
+
+            expect(screen.getByRole('cell', {name: /Závoďáci/})).toBeInTheDocument();
+        });
+
         it('shows "Přijmout" button for each pending invitation', () => {
             renderPageWithInvitations([buildPendingInvitation()]);
             expect(screen.getByRole('button', {name: /přijmout/i})).toBeInTheDocument();

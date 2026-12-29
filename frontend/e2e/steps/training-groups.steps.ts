@@ -17,7 +17,8 @@ const listedGroup = (page: Page, groupName: string) =>
 
 const openGroupFromMenu = async (page: Page, groupName: string) => {
     await openFromMenu(page, 'Tréninkové skupiny');
-    await listedGroup(page, groupName).click();
+    // The row also links the trainers, so the group is opened by its name.
+    await listedGroup(page, groupName).getByRole('cell', {name: groupName, exact: true}).click();
     await expect(heading(page, groupName)).toBeVisible();
     await expect(heading(page, TRAINEES)).toBeVisible();
 };

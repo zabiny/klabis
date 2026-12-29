@@ -77,7 +77,8 @@ export const openFromMenu = async (page: Page, item: string) => {
 
 export const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', {name, exact: true});
 
-export const section = (page: Page, name: string) => heading(page, name).locator('xpath=..');
+// Every section of a page is a region named by its heading.
+export const section = (page: Page, name: string) => page.getByRole('region', {name, exact: true});
 
 export const displayedDate = (scope: Page | Locator, iso: string) => scope.getByText(toDisplayDate(iso), {exact: true});
 
