@@ -105,6 +105,7 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
                 .to(address)
                 .subject(rendering.renderTitle(notification, NotificationChannel.EMAIL))
                 .heading(feed.title())
+                .contentTemplate("notifications/%s/email-text.html".formatted(notification.getType().key()))
                 .htmlContent(() -> rendering.render(notification, NotificationChannel.EMAIL).text())
                 .textContent(feed.text())
                 .action(feed.targetPath() == null ? null

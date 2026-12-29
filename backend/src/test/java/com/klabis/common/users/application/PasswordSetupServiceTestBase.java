@@ -3,6 +3,7 @@ package com.klabis.common.users.application;
 import com.klabis.common.email.EmailComposer;
 import com.klabis.common.email.EmailProperties;
 import com.klabis.common.email.EmailService;
+import com.klabis.common.templating.TemplateRenderer;
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.domain.UserRepository;
 import com.klabis.common.users.domain.PasswordSetupTokenRepository;
@@ -12,6 +13,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @ExtendWith(MockitoExtension.class)
 public abstract class PasswordSetupServiceTestBase {
@@ -52,7 +56,17 @@ public abstract class PasswordSetupServiceTestBase {
         );
     }
 
-    private final ThymeleafTemplateRenderer templateRenderer = new ThymeleafTemplateRenderer();
+    /** File names of templates which the renderer of the service under test fails to render. */
+    protected final Set<String> failingTemplates = new HashSet<>();
+
+    private final ThymeleafTemplateRenderer thymeleaf = new ThymeleafTemplateRenderer();
+
+    private final TemplateRenderer templateRenderer = template -> {
+        if (failingTemplates.contains(template.getTemplateName())) {
+            throw new IllegalStateException("Cannot render for eva@example.com");
+        }
+        return thymeleaf.render(template);
+    };
 
     private EmailComposer createEmailComposer() {
         return new EmailComposer(templateRenderer, TestConfigurationHelper.createDefaultClubProperties(),

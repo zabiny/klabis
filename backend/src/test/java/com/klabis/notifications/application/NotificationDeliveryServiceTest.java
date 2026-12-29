@@ -36,6 +36,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -54,7 +56,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 @DisplayName("NotificationDeliveryService")
 class NotificationDeliveryServiceTest {
 
@@ -238,6 +240,24 @@ class NotificationDeliveryServiceTest {
             assertThat(sentEmail().textBody()).containsSubsequence(
                     "Titulek zprávy", "Text zprávy", "Otevřít v Klabisu: " + PAGE_URL,
                     "Nastavení notifikací: " + SETTINGS_URL);
+        }
+
+        @Test
+        @DisplayName("sends the plain text only when the HTML content cannot be rendered")
+        void plainTextWhenHtmlFails(CapturedOutput output) {
+            memberWithEmail("jan@example.org");
+            when(rendering.renderTitle(notification, NotificationChannel.EMAIL)).thenReturn("Predmet");
+            when(rendering.render(notification, NotificationChannel.FEED)).thenReturn(RENDERED_FEED);
+            when(rendering.render(notification, NotificationChannel.EMAIL))
+                    .thenThrow(new IllegalStateException("Cannot render for jan@example.org"));
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            EmailMessage message = sentEmail();
+            assertThat(message.hasHtmlBody()).isFalse();
+            assertThat(message.textBody()).contains("Titulek zprávy", "Text zprávy", PAGE_URL, SETTINGS_URL);
+            assertThat(output).contains("ERROR", "notifications/test-notification/email-text.html")
+                    .doesNotContain("jan@example.org");
         }
 
         @Test

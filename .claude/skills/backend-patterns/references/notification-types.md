@@ -85,6 +85,6 @@ Text files use `[(${...})]`, the HTML body `th:text` / `th:href`. Variables: `no
 - the button "Otevřít v Klabisu" and the same address as text, pointing to the link builder's page (no button when the builder returns empty);
 - the footer link "Nastavení notifikací" to `/settings/notifications`.
 
-The content is inserted into the layout unescaped, so write variables with `th:text`, never `th:utext`.
+The content is inserted into the layout unescaped, so write variables with `th:text`, never `th:utext`. When `email-text.html` or the layout cannot be rendered, `EmailComposer` logs the error and sends the plain text only.
 
 **The feed texts are also the plain-text e-mail**: `feed-title.txt`, `feed-text.txt` and the address. A change of a feed text changes the plain-text e-mail too, so keep `feed-text.txt` complete and in step with `email-text.html`, and keep it free of anything that makes sense only in the application (such as the relative `link`).

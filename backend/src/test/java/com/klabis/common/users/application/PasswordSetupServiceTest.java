@@ -1,5 +1,10 @@
 package com.klabis.common.users.application;
 
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.klabis.common.email.EmailMessage;
 import com.klabis.common.users.domain.*;
 import com.klabis.common.users.testdata.UserTestDataBuilder;
@@ -14,10 +19,12 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(OutputCaptureExtension.class)
 @DisplayName("PasswordSetupService tests")
 class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
 
@@ -137,6 +144,35 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             assertThat(sentMessage().textBody())
                     .contains("pro účet ZBM0101 v Klabisu")
                     .doesNotContain("User");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"password-setup.html", "layout.html"})
+        @DisplayName("should send the plain text only when the HTML cannot be rendered")
+        void shouldSendPlainTextWhenHtmlFails(String failingTemplate, CapturedOutput output) {
+            failingTemplates.add(failingTemplate);
+
+            passwordSetupService.sendPasswordSetupEmail("ZBM2501", "eva@example.com", "test-token-123");
+
+            EmailMessage message = sentMessage();
+            assertThat(message.hasHtmlBody()).isFalse();
+            assertThat(message.textBody()).contains("ZBM2501", "Nastavit heslo: " + SETUP_URL);
+            assertThat(output).contains("ERROR", "email/password-setup.html")
+                    .doesNotContain("eva@example.com");
+        }
+
+        @Test
+        @DisplayName("should only log the failure when the plain text cannot be rendered")
+        void shouldLogWhenPlainTextFails(CapturedOutput output) {
+            failingTemplates.add("password-setup.txt");
+
+            assertThatCode(() -> passwordSetupService
+                    .sendPasswordSetupEmail("ZBM2501", "eva@example.com", "test-token-123"))
+                    .doesNotThrowAnyException();
+
+            verify(emailService, never()).send(any(EmailMessage.class));
+            assertThat(output).contains("ERROR", "Activation e-mail")
+                    .doesNotContain("eva@example.com");
         }
 
         private EmailMessage sentMessage() {

@@ -1,12 +1,17 @@
 package com.klabis.common.email;
 
 import com.klabis.common.ClubProperties;
+import com.klabis.common.templating.TemplateRenderer;
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ExtendWith(OutputCaptureExtension.class)
 @DisplayName("EmailComposer")
 class EmailComposerTest {
 
@@ -92,11 +97,45 @@ class EmailComposerTest {
                 .contains("src=\"https://klabis.example/email-logo.png\"");
     }
 
+    @Test
+    @DisplayName("sends plain text only and logs the template without personal data when the content cannot be rendered")
+    void plainTextWhenContentFails(CapturedOutput output) {
+        EmailMessage message = composer.compose(draft()
+                .htmlContent(() -> {
+                    throw new IllegalStateException("Cannot render for Jan Novák eva@example.com");
+                })
+                .build());
+
+        assertThat(message.hasHtmlBody()).isFalse();
+        assertThat(message.textBody()).contains("Nadpis zprávy", "Obsah zprávy v textu", FOOTER);
+        assertThat(output).contains("ERROR", "email/content.html")
+                .doesNotContain("eva@example.com")
+                .doesNotContain("Novák");
+    }
+
+    @Test
+    @DisplayName("sends plain text only when the layout cannot be rendered")
+    void plainTextWhenLayoutFails(CapturedOutput output) {
+        TemplateRenderer failing = template -> {
+            throw new IllegalStateException("Cannot render for eva@example.com");
+        };
+        EmailComposer broken = new EmailComposer(failing, new ClubProperties(),
+                EmailProperties.withFrom("noreply@klabis.cz"));
+
+        EmailMessage message = broken.compose(draft().build());
+
+        assertThat(message.hasHtmlBody()).isFalse();
+        assertThat(message.textBody()).contains("Obsah zprávy v textu");
+        assertThat(output).contains("ERROR", "templates/email/layout.html", "email/content.html")
+                .doesNotContain("eva@example.com");
+    }
+
     private static EmailComposerDraftBuilder draft() {
         return EmailComposerDraftBuilder.builder()
                 .to("eva@example.com")
                 .subject("Předmět")
                 .heading("Nadpis zprávy")
+                .contentTemplate("email/content.html")
                 .htmlContent(() -> "<p>Obsah zprávy</p>")
                 .textContent("Obsah zprávy v textu");
     }

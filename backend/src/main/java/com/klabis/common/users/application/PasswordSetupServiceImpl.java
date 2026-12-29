@@ -84,19 +84,25 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
         Assert.hasText(email, "Email is required");
         Assert.hasText(plainToken, "Token is required");
 
-        Map<String, Object> accountVariables = Map.of("username", username);
+        try {
+            Map<String, Object> accountVariables = Map.of("username", username);
 
-        emailService.send(emailComposer.compose(EmailComposerDraftBuilder.builder()
-                .to(email)
-                .subject(ACTIVATION_SUBJECT)
-                .heading(ACTIVATION_SUBJECT)
-                .htmlContent(() -> renderActivationContent("templates/email/password-setup.html", accountVariables))
-                .textContent(renderActivationContent("templates/email/password-setup.txt", accountVariables))
-                .action(new EmailComposer.Link("Nastavit heslo", buildSetupUrl(plainToken)))
-                .noteBelowAction("Platnost odkazu: %d h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat."
-                        .formatted(passwordSetupProperties.getToken().getExpirationHours()))
-                .build()));
-        log.info("Sent password setup email to {}", PIDataMaskingUtil.maskEmail(email));
+            emailService.send(emailComposer.compose(EmailComposerDraftBuilder.builder()
+                    .to(email)
+                    .subject(ACTIVATION_SUBJECT)
+                    .heading(ACTIVATION_SUBJECT)
+                    .contentTemplate("email/password-setup.html")
+                    .htmlContent(() -> renderActivationContent("templates/email/password-setup.html", accountVariables))
+                    .textContent(renderActivationContent("templates/email/password-setup.txt", accountVariables))
+                    .action(new EmailComposer.Link("Nastavit heslo", buildSetupUrl(plainToken)))
+                    .noteBelowAction("Platnost odkazu: %d h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat."
+                            .formatted(passwordSetupProperties.getToken().getExpirationHours()))
+                    .build()));
+            log.info("Sent password setup email to {}", PIDataMaskingUtil.maskEmail(email));
+        } catch (RuntimeException e) {
+            // A failed e-mail does not undo the action; the message is left out as it may hold personal data
+            log.error("Activation e-mail cannot be prepared or sent ({})", e.getClass().getName());
+        }
     }
 
     private String renderActivationContent(String path, Map<String, Object> variables) {
