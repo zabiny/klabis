@@ -54,13 +54,13 @@ export const UpcomingDeadlinesWidget = ({upcomingDeadlinesHref}: UpcomingDeadlin
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                className="shrink-0"
+                                className="shrink-0 whitespace-nowrap"
+                                startIcon={<UserPlus className="w-4 h-4"/>}
                                 onClick={(e) => {
                                     e.preventDefault();
                                     setRegistrationTarget(item.newRegistration ?? null);
                                 }}
                             >
-                                <UserPlus className="w-4 h-4 mr-1"/>
                                 {labels.dashboard.registerForEvent}
                             </Button>
                         )}

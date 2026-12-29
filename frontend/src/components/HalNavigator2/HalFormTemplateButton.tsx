@@ -67,9 +67,9 @@ export function HalFormTemplateButton({
             title={displayText}
             aria-label={hideLabel ? displayText : undefined}
             data-testid={`form-template-button-${templateName}`}
+            startIcon={hideLabel ? undefined : icon}
         >
-            {icon && <span className="inline-flex">{icon}</span>}
-            {!hideLabel && displayText}
+            {hideLabel ? <span className="inline-flex">{icon}</span> : displayText}
         </Button>
     );
 }
