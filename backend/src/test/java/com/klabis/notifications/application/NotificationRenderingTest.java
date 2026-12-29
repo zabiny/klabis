@@ -15,13 +15,11 @@ import com.klabis.notifications.infrastructure.rendering.NotificationRenderer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.thymeleaf.TemplateEngine;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.util.Map;
@@ -32,7 +30,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("NotificationRendering with the template adapter")
-@SpringBootTest(classes = {ThymeleafAutoConfiguration.class, NotificationRenderingTest.Config.class})
+@SpringJUnitConfig(NotificationRenderingTest.Config.class)
 class NotificationRenderingTest {
 
     private static final UserId MINOR = new UserId(UUID.randomUUID());
@@ -44,8 +42,8 @@ class NotificationRenderingTest {
             NotificationMessageFactory.class, NotificationRenderer.class})
     static class Config {
         @Bean
-        ThymeleafTemplateRenderer templateRenderer(TemplateEngine templateEngine) {
-            return new ThymeleafTemplateRenderer(templateEngine);
+        ThymeleafTemplateRenderer templateRenderer() {
+            return new ThymeleafTemplateRenderer();
         }
     }
 
@@ -65,7 +63,7 @@ class NotificationRenderingTest {
     }
 
     @Test
-    @DisplayName("renders the feed title and text with the addressee name, the mapper variables and a relative link")
+    @DisplayName("renders the feed title and text with the addressee name, the mapper variables and a relative target path")
     void rendersFeed() {
         RenderedNotification rendered = rendering.render(guardianCopy(), NotificationChannel.FEED);
 
@@ -85,13 +83,13 @@ class NotificationRenderingTest {
     }
 
     @Test
-    @DisplayName("renders the e-mail subject and the HTML body with the link prefixed by the configured base URL")
+    @DisplayName("renders the e-mail subject and the HTML body with the relative target path")
     void rendersEmail() {
         RenderedNotification rendered = rendering.render(guardianCopy(), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Titulek email: Jan Novák");
         assertThat(rendered.text()).contains("<span>zůstatek</span>")
-                .contains("href=\"https://klabis.example.org/test-targets/" + MINOR.uuid() + "\"");
+                .contains("href=\"/test-targets/" + MINOR.uuid() + "\"");
         assertThat(rendered.targetPath()).isEqualTo("/test-targets/" + MINOR.uuid());
     }
 

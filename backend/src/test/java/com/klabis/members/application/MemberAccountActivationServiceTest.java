@@ -72,7 +72,7 @@ class MemberAccountActivationServiceTest {
     }
 
     private User userWithStatus(AccountStatus status) {
-        return UserTestDataBuilder.aPendingUser().withId(new UserId(id)).status(status).build();
+        return UserTestDataBuilder.aPendingUser().withId(new UserId(id)).username("ZBM0901").status(status).build();
     }
 
     @Nested
@@ -130,7 +130,7 @@ class MemberAccountActivationServiceTest {
 
             service.sendAccountActivation(new MemberId(id));
 
-            verify(passwordSetupService).sendPasswordSetupEmail("Karel", "child@example.com", "plain-token");
+            verify(passwordSetupService).sendPasswordSetupEmail("ZBM0901", "child@example.com", "plain-token");
         }
 
         @ParameterizedTest(name = "{0}")

@@ -197,6 +197,7 @@ klabis:
 
   email:
     from: ${KLABIS_EMAIL_FROM:noreply@klabis.cz}
+    base-url: ${KLABIS_BASE_URL:https://localhost:8443}
 
   users:
     # deletes by the current instant, so midnight is fine here; see the note at jobrunr.poll-interval
@@ -282,5 +283,7 @@ logging:
     com.klabis: INFO
     org.springframework.web: WARN
     org.springframework.modulith.events: ${KLABIS_EVENT_LOGGING_LEVEL:INFO}
+    # Logs a failed rendering with the exception message, which may quote personal data; our callers log the failure
+    org.thymeleaf.TemplateEngine: "OFF"
 
 

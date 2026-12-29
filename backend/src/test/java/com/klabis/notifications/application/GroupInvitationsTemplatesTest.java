@@ -20,13 +20,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.thymeleaf.TemplateEngine;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.util.Map;
@@ -40,7 +38,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("group-invitations templates")
-@SpringBootTest(classes = {ThymeleafAutoConfiguration.class, GroupInvitationsTemplatesTest.Config.class})
+@SpringJUnitConfig(GroupInvitationsTemplatesTest.Config.class)
 class GroupInvitationsTemplatesTest {
 
     private static final MemberId INVITEE = new MemberId(UUID.randomUUID());
@@ -55,8 +53,8 @@ class GroupInvitationsTemplatesTest {
             NotificationRenderer.class})
     static class Config {
         @Bean
-        ThymeleafTemplateRenderer templateRenderer(TemplateEngine templateEngine) {
-            return new ThymeleafTemplateRenderer(templateEngine);
+        ThymeleafTemplateRenderer templateRenderer() {
+            return new ThymeleafTemplateRenderer();
         }
 
         @Bean
@@ -125,7 +123,7 @@ class GroupInvitationsTemplatesTest {
     void emailLink() {
         RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL);
 
-        assertThat(rendered.text()).contains("href=\"https://klabis.example.org/groups\"");
+        assertThat(rendered.targetPath()).isEqualTo("/groups");
     }
 
     @Test

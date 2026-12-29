@@ -17,13 +17,11 @@ import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.thymeleaf.TemplateEngine;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -35,7 +33,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("negative-balance templates")
-@SpringBootTest(classes = {ThymeleafAutoConfiguration.class, NegativeBalanceTemplatesTest.Config.class})
+@SpringJUnitConfig(NegativeBalanceTemplatesTest.Config.class)
 class NegativeBalanceTemplatesTest {
 
     private static final MemberId CHILD = new MemberId(UUID.randomUUID());
@@ -49,8 +47,8 @@ class NegativeBalanceTemplatesTest {
             NotificationRenderer.class})
     static class Config {
         @Bean
-        ThymeleafTemplateRenderer templateRenderer(TemplateEngine templateEngine) {
-            return new ThymeleafTemplateRenderer(templateEngine);
+        ThymeleafTemplateRenderer templateRenderer() {
+            return new ThymeleafTemplateRenderer();
         }
 
         @Bean
@@ -123,8 +121,8 @@ class NegativeBalanceTemplatesTest {
         RenderedNotification rendered = renderer.render(forOwner("-100"), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
-        assertThat(rendered.text()).contains("Jan Novák").contains("<span>-100</span> Kč")
-                .contains("href=\"https://klabis.example.org/members/" + CHILD.uuid() + "/account\"");
+        assertThat(rendered.text()).contains("Jan Novák").contains("<span>-100</span> Kč");
+        assertThat(rendered.targetPath()).isEqualTo("/members/" + CHILD.uuid() + "/account");
     }
 
     @Test
@@ -133,8 +131,8 @@ class NegativeBalanceTemplatesTest {
         RenderedNotification rendered = renderer.render(forGuardian("-30"), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
-        assertThat(rendered.text()).contains("Jan Novák")
-                .contains("href=\"https://klabis.example.org/members/" + CHILD.uuid() + "/account\"");
+        assertThat(rendered.text()).contains("Jan Novák");
+        assertThat(rendered.targetPath()).isEqualTo("/members/" + CHILD.uuid() + "/account");
     }
 
     @Test

@@ -32,7 +32,7 @@ Constraints:
 
 ### D1: One layout and one composer in `common.email`
 
-`templates/email/layout.html` holds the logo, card, heading, button with the address below it, and footer. `EmailComposer` takes the recipient, subject, heading, HTML content, plain text, an optional action (label + absolute address) and an optional footer link (label + absolute address) and returns the `EmailMessage` with both versions. The plain-text version gets the action address and the footer the same way.
+`templates/email/layout.html` holds the logo, card, heading, button with the address below it, and footer. `EmailComposer` takes the recipient, subject, heading, HTML content, plain text, an optional action (label + absolute address), an optional plain-text note shown between the button and the address (the validity of the activation link) and an optional footer link (label + absolute address) and returns the `EmailMessage` with both versions. The plain-text version gets the action address and the footer the same way.
 
 ```mermaid
 flowchart LR
@@ -63,7 +63,7 @@ Card width is at most 600 px. The values are copied into `layout.html`; the comm
 
 ### D3: Logo as a static PNG served by Klabis
 
-`frontend/public/email-logo.png` is exported from `theme/assets/logo.svg` with a transparent background at twice its displayed size (180 px wide), published with the frontend bundle and addressed as `<KLABIS_BASE_URL>/email-logo.png`. The file name has no hash and must not change: delivered e-mails keep pointing to it. The `alt` text is the club name, styled as a heading. The address carries no parameter.
+`frontend/public/email-logo.png` is exported from `theme/assets/logo.svg` with a transparent background at twice its displayed width (displayed 180 px wide, file 360 px wide), published with the frontend bundle and addressed as `<KLABIS_BASE_URL>/email-logo.png`. The file name has no hash and must not change: delivered e-mails keep pointing to it. The `alt` text is the club name, styled as a heading. The address carries no parameter.
 
 *Alternatives*: a picture attached to the message (larger messages) and the club name as text only. The product owner chose the served picture, knowing that some mail programs block it.
 
@@ -77,7 +77,7 @@ This changes the rule "no fallback between channels" in the `notification-types.
 
 ### D5: Fallback to plain text lives in the composer
 
-The caller hands the HTML content over as a supplier. When rendering the content or the layout fails, the composer logs the error (template name, no personal data) and returns a message with the plain text only. A failure of the plain text itself remains a failed e-mail: it is logged and does not undo the change.
+The caller hands the HTML content over as a supplier. When rendering the content or the layout fails, the composer logs the error (name of the content template and the exception class only, because exception messages may quote rendered personal data) and returns a message with the plain text only. A failure of the plain text itself remains a failed e-mail: it is logged and does not undo the change.
 
 ### D6: The activation e-mail receives the account
 

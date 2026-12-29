@@ -31,18 +31,6 @@ public record EmailMessage(String to, String subject, String htmlBody, String te
     }
 
     /**
-     * Creates an HTML-only email message.
-     *
-     * @param to       recipient email address
-     * @param subject  email subject line
-     * @param htmlBody HTML version of the email body
-     * @return new EmailMessage
-     */
-    public static EmailMessage html(String to, String subject, String htmlBody) {
-        return new EmailMessage(to, subject, htmlBody, null);
-    }
-
-    /**
      * Creates a plain-text-only email message.
      *
      * @param to       recipient email address

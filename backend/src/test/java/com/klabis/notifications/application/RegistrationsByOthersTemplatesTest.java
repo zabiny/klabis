@@ -22,13 +22,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.thymeleaf.TemplateEngine;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -42,7 +40,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("registrations-by-others templates")
-@SpringBootTest(classes = {ThymeleafAutoConfiguration.class, RegistrationsByOthersTemplatesTest.Config.class})
+@SpringJUnitConfig(RegistrationsByOthersTemplatesTest.Config.class)
 class RegistrationsByOthersTemplatesTest {
 
     private static final MemberId MEMBER = new MemberId(UUID.randomUUID());
@@ -58,8 +56,8 @@ class RegistrationsByOthersTemplatesTest {
             NotificationRenderer.class})
     static class Config {
         @Bean
-        ThymeleafTemplateRenderer templateRenderer(TemplateEngine templateEngine) {
-            return new ThymeleafTemplateRenderer(templateEngine);
+        ThymeleafTemplateRenderer templateRenderer() {
+            return new ThymeleafTemplateRenderer();
         }
 
         @Bean
@@ -135,14 +133,6 @@ class RegistrationsByOthersTemplatesTest {
         RenderedNotification rendered = renderer.render(unregistered(NON_MEMBER_GUARDIAN), NotificationChannel.FEED);
 
         assertThat(rendered.text()).contains("Eva Dlouhá");
-    }
-
-    @Test
-    @DisplayName("e-mail links to the event")
-    void emailLink() {
-        RenderedNotification rendered = renderer.render(registered(), NotificationChannel.EMAIL);
-
-        assertThat(rendered.text()).contains("href=\"https://klabis.example.org/events/" + EVENT + "\"");
     }
 
     @Test

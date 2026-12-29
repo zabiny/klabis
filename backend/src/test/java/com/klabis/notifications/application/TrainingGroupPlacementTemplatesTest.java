@@ -21,13 +21,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.thymeleaf.TemplateEngine;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.util.Map;
@@ -40,7 +38,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("training-group-placement templates")
-@SpringBootTest(classes = {ThymeleafAutoConfiguration.class, TrainingGroupPlacementTemplatesTest.Config.class})
+@SpringJUnitConfig(TrainingGroupPlacementTemplatesTest.Config.class)
 class TrainingGroupPlacementTemplatesTest {
 
     private static final MemberId CHILD = new MemberId(UUID.randomUUID());
@@ -56,8 +54,8 @@ class TrainingGroupPlacementTemplatesTest {
             NotificationRenderer.class})
     static class Config {
         @Bean
-        ThymeleafTemplateRenderer templateRenderer(TemplateEngine templateEngine) {
-            return new ThymeleafTemplateRenderer(templateEngine);
+        ThymeleafTemplateRenderer templateRenderer() {
+            return new ThymeleafTemplateRenderer();
         }
 
         @Bean
@@ -144,8 +142,8 @@ class TrainingGroupPlacementTemplatesTest {
         RenderedNotification rendered = renderer.render(move(), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Zařazení do tréninkové skupiny: Jan Novák");
-        assertThat(rendered.text()).contains("Jan Novák").contains("Dorost").contains("Žáci")
-                .contains("href=\"https://klabis.example.org/training-groups/" + ZACI + "\"");
+        assertThat(rendered.text()).contains("Jan Novák").contains("Dorost").contains("Žáci");
+        assertThat(rendered.targetPath()).isEqualTo("/training-groups/" + ZACI);
     }
 
     @Test

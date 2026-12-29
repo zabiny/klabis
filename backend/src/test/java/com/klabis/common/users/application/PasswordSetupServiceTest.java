@@ -7,17 +7,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(OutputCaptureExtension.class)
 @DisplayName("PasswordSetupService tests")
 class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
 
@@ -94,67 +99,65 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
     @DisplayName("sendPasswordSetupEmail() tests")
     class SendPasswordSetupEmailTests {
 
+        private static final String SETUP_URL = "https://localhost:8443/password-setup?token=test-token-123";
+
         @Test
-        @DisplayName("should send password setup email")
-        void shouldSendPasswordSetupEmail() {
-            // Given
-            String firstName = "John";
-            String email = "john.doe@example.com";
-            String plainToken = UUID.randomUUID().toString();
-            String expectedUrl = "https://localhost:8443/password-setup?token=" + plainToken;
+        @DisplayName("should send the activation e-mail in Czech, naming the account by its login name")
+        void shouldSendActivationEmailInCzech() {
+            passwordSetupService.sendPasswordSetupEmail("ZBM2501", "eva@example.com", "test-token-123");
 
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>email body</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn("text body");
-
-            // When
-            passwordSetupService.sendPasswordSetupEmail(firstName, email, plainToken);
-
-            // Then
-            ArgumentCaptor<EmailMessage> messageCaptor = ArgumentCaptor.forClass(EmailMessage.class);
-            verify(emailService).send(messageCaptor.capture());
-
-            EmailMessage capturedMessage = messageCaptor.getValue();
-            assertThat(capturedMessage.to()).isEqualTo(email);
-            assertThat(capturedMessage.subject()).contains("Set Your Password");
-            assertThat(capturedMessage.htmlBody()).isEqualTo("<html>email body</html>");
-            assertThat(capturedMessage.textBody()).isEqualTo("text body");
-
-            // Verify template renderer was called with correct variables
-            verify(templateRenderer).renderHtml(any(), argThat(vars -> {
-                return firstName.equals(vars.get("firstName")) &&
-                       expectedUrl.equals(vars.get("setupUrl")) &&
-                       Integer.valueOf(4).equals(vars.get("expirationHours")) &&
-                       "Klabis".equals(vars.get("clubName"));
-            }));
+            EmailMessage message = sentMessage();
+            assertThat(message.to()).isEqualTo("eva@example.com");
+            assertThat(message.subject()).isEqualTo("Aktivace účtu v Klabisu");
+            assertThat(message.htmlBody())
+                    .containsPattern("<h1[^>]*>Aktivace účtu v Klabisu</h1>")
+                    .contains("Dobrý den,")
+                    .containsPattern("pro účet <strong[^>]*>ZBM2501</strong> v Klabisu byla vyžádána aktivace\\.")
+                    .contains("Nastavte si heslo a účet bude hned připravený k přihlášení.")
+                    .containsPattern("<a[^>]*href=\"" + Pattern.quote(SETUP_URL) + "\"[^>]*>Nastavit heslo</a>")
+                    .contains("Platnost odkazu: 4 h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat.")
+                    .doesNotContain("Nastavení notifikací");
+            assertThat(message.textBody())
+                    .contains("Aktivace účtu v Klabisu")
+                    .contains("Dobrý den,")
+                    .contains("pro účet ZBM2501 v Klabisu byla vyžádána aktivace. Nastavte si heslo a účet bude hned připravený k přihlášení.")
+                    .contains("Nastavit heslo: " + SETUP_URL)
+                    .contains("Platnost odkazu: 4 h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat.")
+                    .doesNotContain("Nastavení notifikací");
         }
 
         @Test
-        @DisplayName("should include setup link in email")
-        void shouldIncludeSetupLinkInEmail() {
-            // Given
-            String firstName = "John";
-            String email = "john.doe@example.com";
-            String plainToken = "test-token-123";
-            String expectedUrl = "https://localhost:8443/password-setup?token=" + plainToken;
+        @DisplayName("should send the plain text only when the content template cannot be rendered")
+        void shouldSendPlainTextWhenHtmlFails(CapturedOutput output) {
+            failingTemplates.add("password-setup.html");
 
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>" + expectedUrl + "</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn(expectedUrl);
+            passwordSetupService.sendPasswordSetupEmail("ZBM2501", "eva@example.com", "test-token-123");
 
-            // When
-            passwordSetupService.sendPasswordSetupEmail(firstName, email, plainToken);
+            EmailMessage message = sentMessage();
+            assertThat(message.hasHtmlBody()).isFalse();
+            assertThat(message.textBody()).contains("ZBM2501", "Nastavit heslo: " + SETUP_URL);
+            assertThat(output).contains("ERROR", "templates/email/password-setup.html")
+                    .doesNotContain("eva@example.com");
+        }
 
-            // Then
+        @Test
+        @DisplayName("should only log the failure when the plain text cannot be rendered")
+        void shouldLogWhenPlainTextFails(CapturedOutput output) {
+            failingTemplates.add("password-setup.txt");
+
+            assertThatCode(() -> passwordSetupService
+                    .sendPasswordSetupEmail("ZBM2501", "eva@example.com", "test-token-123"))
+                    .doesNotThrowAnyException();
+
+            verify(emailService, never()).send(any(EmailMessage.class));
+            assertThat(output).contains("ERROR", "Activation e-mail")
+                    .doesNotContain("eva@example.com");
+        }
+
+        private EmailMessage sentMessage() {
             ArgumentCaptor<EmailMessage> messageCaptor = ArgumentCaptor.forClass(EmailMessage.class);
             verify(emailService).send(messageCaptor.capture());
-
-            EmailMessage capturedMessage = messageCaptor.getValue();
-            assertThat(capturedMessage.htmlBody()).contains(expectedUrl);
-            assertThat(capturedMessage.textBody()).contains(expectedUrl);
-
-            // Verify template renderer was called with the setup URL
-            verify(templateRenderer).renderHtml(any(), argThat(vars -> {
-                return expectedUrl.equals(vars.get("setupUrl"));
-            }));
+            return messageCaptor.getValue();
         }
     }
 
@@ -430,8 +433,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(userRepository.findByAnyUsername(registrationNumber)).thenReturn(Optional.of(user));
             when(activationContactVerifier.isActivationContact(user.getId(), email)).thenReturn(true);
             when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>email body</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn("text body");
 
             // When
             passwordSetupService.requestNewToken(registrationNumber, email);
@@ -452,8 +453,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(userRepository.findByAnyUsername("EXT0001")).thenReturn(Optional.of(taken));
             when(activationContactVerifier.isActivationContact(taken.getId(), email)).thenReturn(true);
             when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>email body</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn("text body");
 
             passwordSetupService.requestNewToken("EXT0001", email);
 
@@ -461,6 +460,9 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             ArgumentCaptor<EmailMessage> messageCaptor = ArgumentCaptor.forClass(EmailMessage.class);
             verify(emailService).send(messageCaptor.capture());
             assertThat(messageCaptor.getValue().to()).isEqualTo(email);
+            assertThat(messageCaptor.getValue().textBody())
+                    .contains("pro účet ZBM0101 v Klabisu")
+                    .doesNotContain("User");
         }
 
         @Test
@@ -517,8 +519,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(userRepository.findByAnyUsername(registrationNumber)).thenReturn(Optional.of(user));
             when(activationContactVerifier.isActivationContact(user.getId(), enteredEmail)).thenReturn(true);
             when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>email body</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn("text body");
 
             // When
             passwordSetupService.requestNewToken(registrationNumber, enteredEmail);

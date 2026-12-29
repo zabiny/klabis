@@ -12,6 +12,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,7 +36,7 @@ import static org.mockito.Mockito.*;
  * </ul>
  */
 @DisplayName("Email Adapter: JavaMailEmailService Contract Tests")
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class JavaMailEmailServiceAdapterTest {
 
     private EmailProperties emailProperties;
@@ -54,35 +57,6 @@ class JavaMailEmailServiceAdapterTest {
 
         // Create service with mocked sender
         emailService = new JavaMailEmailService(mailSender, emailProperties);
-    }
-
-    /**
-     * Contract: HTML emails are sent with correct recipient, subject, and content.
-     */
-    @Test
-    @DisplayName("should translate HTML email to JavaMail format")
-    void shouldTranslateHtmlEmail() throws MessagingException {
-        // Given
-        String recipient = "user@example.com";
-        String subject = "Welcome to Klabis";
-        String htmlBody = "<h1>Hello World</h1><p>Welcome to our club!</p>";
-        EmailMessage message = EmailMessage.html(recipient, subject, htmlBody);
-
-        // When
-        emailService.send(message);
-
-        // Then - verify the contract: JavaMailSender.send() was called with correct data
-        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
-        verify(mailSender, times(1)).send(captor.capture());
-
-        MimeMessage sent = captor.getValue();
-        assertThat(sent.getSubject()).isEqualTo(subject);
-        assertThat(sent.getAllRecipients()[0].toString()).isEqualTo(recipient);
-        assertThat(sent.getFrom()[0].toString()).contains("noreply@klabis.cz");
-
-        // Verify content is preserved (without checking internal structure)
-        assertThat(getContent(sent)).contains("Hello World");
-        assertThat(getContent(sent)).contains("Welcome to our club!");
     }
 
     /**
@@ -181,6 +155,19 @@ class JavaMailEmailServiceAdapterTest {
 
         // Then - verify send was attempted
         verify(mailSender, times(1)).send(any(MimeMessage.class));
+    }
+
+    @Test
+    @DisplayName("should log a send failure without the recipient address and the subject")
+    void shouldLogSendFailureWithoutPersonalData(CapturedOutput output) {
+        doThrow(new MailSendException("Invalid Addresses: eva@example.com"))
+                .when(mailSender).send(any(MimeMessage.class));
+
+        emailService.send(EmailMessage.text("eva@example.com", "Zůstatek Jana Nováka", "Body"));
+
+        assertThat(output).contains("ERROR", MailSendException.class.getName())
+                .doesNotContain("eva@example.com")
+                .doesNotContain("Nováka");
     }
 
     /**

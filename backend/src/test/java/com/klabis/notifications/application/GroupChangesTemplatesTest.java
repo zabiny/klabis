@@ -20,13 +20,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.thymeleaf.TemplateEngine;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Instant;
 import java.util.Map;
@@ -40,7 +38,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("group-changes templates")
-@SpringBootTest(classes = {ThymeleafAutoConfiguration.class, GroupChangesTemplatesTest.Config.class})
+@SpringJUnitConfig(GroupChangesTemplatesTest.Config.class)
 class GroupChangesTemplatesTest {
 
     private static final MemberId INVITEE = new MemberId(UUID.randomUUID());
@@ -55,8 +53,8 @@ class GroupChangesTemplatesTest {
             NotificationRenderer.class})
     static class Config {
         @Bean
-        ThymeleafTemplateRenderer templateRenderer(TemplateEngine templateEngine) {
-            return new ThymeleafTemplateRenderer(templateEngine);
+        ThymeleafTemplateRenderer templateRenderer() {
+            return new ThymeleafTemplateRenderer();
         }
 
         @Bean
@@ -161,7 +159,7 @@ class GroupChangesTemplatesTest {
     void emailLink() {
         RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL);
 
-        assertThat(rendered.text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
+        assertThat(rendered.targetPath()).isEqualTo("/groups/" + GROUP);
     }
 
     private GroupChangeNotification membershipChange(boolean removed) {
@@ -204,11 +202,11 @@ class GroupChangesTemplatesTest {
                 .onMemberRemoved(GROUP, "Štafety", INVITEE, null, "Moje důvody", Set.of(OWNER), NOW).stream()
                 .filter(n -> n.getRecipient().equals(INVITEE.toUserId())).findFirst().orElseThrow();
         assertThat(renderer.render(forRemoved, NotificationChannel.EMAIL)
-                .text()).contains("href=\"https://klabis.example.org/groups\"");
+                .targetPath()).isEqualTo("/groups");
         assertThat(renderer.render(membershipChange(true), NotificationChannel.EMAIL)
-                .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
+                .targetPath()).isEqualTo("/groups/" + GROUP);
         assertThat(renderer.render(membershipChange(false), NotificationChannel.EMAIL)
-                .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
+                .targetPath()).isEqualTo("/groups/" + GROUP);
     }
 
     @ParameterizedTest(name = "{0}, promoted={1}")
@@ -257,7 +255,7 @@ class GroupChangesTemplatesTest {
         GroupChangeNotification notification = handler
                 .onGroupDeleted(GROUP, "Štafety", null, Set.of(OWNER), Set.of(), NOW).getFirst();
 
-        assertThat(renderer.render(notification, NotificationChannel.EMAIL).text())
-                .contains("href=\"https://klabis.example.org/groups\"");
+        assertThat(renderer.render(notification, NotificationChannel.EMAIL)
+                .targetPath()).isEqualTo("/groups");
     }
 }

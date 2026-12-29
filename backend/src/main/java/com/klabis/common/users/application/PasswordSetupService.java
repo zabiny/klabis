@@ -13,9 +13,7 @@ public interface PasswordSetupService {
 
     GeneratedTokenResult generateToken(User user);
 
-    void sendPasswordSetupEmail(String firstName, String email, String plainToken);
-
-    void sendPasswordSetupEmailWithUsername(String username, String email, String plainToken);
+    void sendPasswordSetupEmail(String username, String email, String plainToken);
 
     PasswordSetupToken validateToken(String plainToken);
 

@@ -281,6 +281,15 @@ class WebContentRoutingIntegrationTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"image/png", "text/html", "*/*"})
+    @DisplayName("e-mail logo is served without signing in")
+    void emailLogoIsPublic(String accept) throws Exception {
+        mockMvc.perform(get("/email-logo.png").header("Accept", accept))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.IMAGE_PNG));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"/index.html", "/manifest.webmanifest", "/sw.js", "/silent-renew.html", "/favicon.svg"})
     @DisplayName("non-hashed static files are validated by content ETag, never by Last-Modified")
     void staticFilesAreValidatedByContentEtag(String path) throws Exception {

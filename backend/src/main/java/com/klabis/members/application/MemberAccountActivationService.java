@@ -44,7 +44,7 @@ class MemberAccountActivationService implements MemberAccountActivationPort {
 
         User user = userService.findUserById(member.getUserId()).orElseThrow();
         GeneratedTokenResult token = passwordSetupService.generateToken(user);
-        passwordSetupService.sendPasswordSetupEmail(member.getFirstName(), member.getEmail().value(), token.plainToken());
+        passwordSetupService.sendPasswordSetupEmail(user.getUsername(), member.getEmail().value(), token.plainToken());
     }
 
     private boolean awaitingActivation(Member member) {
