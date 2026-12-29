@@ -14,4 +14,4 @@
 ## 3. Specs and coordination
 
 - [x] 3.1 Confirm the restyle change lists items 1, 5, 6, 8 and 9 as its frontend tasks
-- [ ] 3.2 Run `openspec validate align-spec-contradictions` and the backend and frontend test suites
+- [x] 3.2 Run `openspec validate align-spec-contradictions` and the backend and frontend test suites
