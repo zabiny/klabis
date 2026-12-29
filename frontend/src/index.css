@@ -107,6 +107,15 @@
         }
     }
 
+    html {
+        scroll-padding-top: calc(var(--topbar-height) + 8px);
+        scroll-padding-bottom: calc(var(--bottomnav-height) + env(safe-area-inset-bottom) + 8px);
+
+        @screen md {
+            scroll-padding-bottom: 8px;
+        }
+    }
+
     /* Default theme application */
     body {
         @apply bg-[var(--bg)] text-[var(--text)];
