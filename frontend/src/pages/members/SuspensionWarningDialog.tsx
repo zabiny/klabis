@@ -194,7 +194,7 @@ const LegalGuardianGroupRow = ({group, cascaded, guardianName, onChosen, onCance
                         </div>
                         <div>
                             <span className="text-xs text-text-muted uppercase">{labels.suspensionWarning.suspendWholeGroupMinors}</span>
-                            <ul className="list-disc pl-5 text-text">
+                            <ul className="ml-5 list-disc pl-5 text-text">
                                 {(groupData?.minors ?? []).map((minor, index) => (
                                     <li key={index}>{formatPersonName(minor)}</li>
                                 ))}

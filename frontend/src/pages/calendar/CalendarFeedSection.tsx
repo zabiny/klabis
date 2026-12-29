@@ -41,7 +41,7 @@ const HelpText = (): ReactElement => (
     <div className="mt-4 p-4 bg-surface-sunken rounded-md border border-border text-sm text-text-muted space-y-2">
         <p className="font-medium text-text">{l.helpTitle}</p>
         <p>{l.helpText}</p>
-        <ul className="list-disc list-inside space-y-1 mt-2">
+        <ul className="ml-5 list-disc list-inside space-y-1 mt-2">
             <li>{l.helpGoogle}</li>
             <li>{l.helpApple}</li>
             <li>{l.helpOutlook}</li>

@@ -75,7 +75,7 @@ export const formsSectionStyles = {
  */
 export const errorStyles = {
     /** Error list item */
-    listItem: 'list-disc list-inside text-sm',
+    listItem: 'ml-5 list-disc list-inside text-sm',
 
     /** Error validation message */
     validationMessage: 'text-sm',

@@ -31,7 +31,7 @@
         font-family: var(--font-sans);
         line-height: 1.6;
         font-weight: 400;
-        color-scheme: light dark;
+        color-scheme: light;
         font-synthesis: none;
         text-rendering: optimizeLegibility;
         -webkit-font-smoothing: antialiased;
@@ -80,6 +80,7 @@
     /* Screen only: printing always uses the light values. */
     @media screen {
         .dark {
+            color-scheme: dark;
             --bg: #111110;
             --surface: #1a1a19;
             --surface-sunken: #151514;
@@ -173,11 +174,17 @@
 
     /* List styles */
     ul, ol {
-        @apply ml-5 space-y-2;
+        @apply space-y-2;
     }
 
     li {
         @apply text-base text-[var(--text-muted)];
+    }
+
+    /* Chrome ignores :focus-visible on this pseudo-element; a focused picker icon leaves the input :focus-within only. */
+    input:not(:focus):focus-within::-webkit-calendar-picker-indicator {
+        outline: 2px solid var(--focus-ring);
+        border-radius: var(--radius-sm);
     }
 }
 
