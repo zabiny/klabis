@@ -84,6 +84,11 @@ const config: Config = {
                 'md': 'var(--shadow-md)',
                 'lg': 'var(--shadow-lg)',
             },
+            width: {
+                'control-sm': 'var(--control-sm)',
+                'control-md': 'var(--control-md)',
+                'control-lg': 'var(--control-lg)',
+            },
             height: {
                 'control-sm': 'var(--control-sm)',
                 'control-md': 'var(--control-md)',
