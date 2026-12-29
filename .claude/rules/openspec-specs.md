@@ -13,13 +13,13 @@ Canonical rules for writing specifications in the Klabis project. The reference 
 Specs describe **what the user experiences**, not what the system does internally.
 
 **Wrong (API-centric):**
-> WHEN authenticated user with MEMBERS:CREATE permission submits POST /api/members
-> THEN HTTP 201 Created is returned with Location header
+> WHEN authenticated user with EVENTS:REGISTRATIONS permission submits DELETE /api/events/{eventId}/registrations/{memberId}
+> THEN HTTP 204 No Content is returned
 
 **Right (user-facing):**
-> WHEN admin fills in member registration form and clicks "Registrovat člena"
-> THEN the new member appears in the member list
-> AND the system sends a welcome email to the provided address
+> WHEN the registrations manager opens a member's registration, chooses "Odhlásit", enters a reason and confirms
+> THEN the member disappears from the event's list of registered members
+> AND the member receives an e-mail saying who unregistered them and why
 
 Every scenario should be understandable by a non-technical stakeholder.
 
@@ -98,7 +98,7 @@ These are functional requirements expressed from user perspective:
 - Permission-based UI visibility (what buttons/sections appear)
 - Data formats the user enters (birth number format, IBAN format, phone E.164)
 - Warning dialogs and confirmation flows
-- Automatic behaviors triggered by user actions (welcome email, age-based reassignment)
+- Automatic behaviors triggered by user actions (e-mail notification when someone else unregisters a member, age-based reassignment)
 
 ## Requirement Structure
 
