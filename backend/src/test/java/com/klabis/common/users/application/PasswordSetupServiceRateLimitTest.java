@@ -2,7 +2,6 @@ package com.klabis.common.users.application;
 
 import com.klabis.KlabisModuleTest;
 import com.klabis.TestApplicationConfiguration;
-import com.klabis.common.users.domain.TokenValidationException;
 import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
@@ -15,6 +14,7 @@ import org.springframework.context.annotation.Import;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @KlabisModuleTest(module = "members", extraIncludes = "sync")
@@ -32,7 +32,7 @@ class PasswordSetupServiceRateLimitTest {
     private RateLimiterRegistry rateLimiterRegistry;
 
     @Test
-    @DisplayName("the 4th request for the same registration number is refused")
+    @DisplayName("the 4th request for the same unknown login name is refused")
     void fourthRequestForSameRegistrationNumberIsRefused() {
         requestThreeTimes("ZBM7701");
 
@@ -66,10 +66,10 @@ class PasswordSetupServiceRateLimitTest {
     }
 
     /**
-     * No account exists for the number, so reaching the user lookup proves the limit let the request in.
+     * No account exists for the number: requests for unknown login names have to use up the limit too.
      */
     private void assertRequestPassesLimit(String registrationNumber) {
-        assertThatThrownBy(() -> passwordSetupService.requestNewToken(registrationNumber, EMAIL))
-                .isInstanceOf(TokenValidationException.class);
+        assertThatCode(() -> passwordSetupService.requestNewToken(registrationNumber, EMAIL))
+                .doesNotThrowAnyException();
     }
 }

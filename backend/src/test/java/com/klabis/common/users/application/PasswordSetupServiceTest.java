@@ -484,34 +484,26 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
         }
 
         @Test
-        @DisplayName("should throw TokenValidationException when user not found")
-        void shouldThrowExceptionWhenUserNotFound() {
-            // Given
+        @DisplayName("should complete normally without sending an email or touching tokens when user not found")
+        void shouldSendNothingWhenUserNotFound() {
             String registrationNumber = "ZBM0101";
-            String email = "test@example.com";
-
             when(userRepository.findByAnyUsername(registrationNumber)).thenReturn(Optional.empty());
 
-            // When/Then
-            assertThatThrownBy(() -> passwordSetupService.requestNewToken(registrationNumber, email))
-                    .isInstanceOf(TokenValidationException.class)
-                    .hasMessage("User not found");
+            passwordSetupService.requestNewToken(registrationNumber, "test@example.com");
+
+            verifyNoInteractions(tokenRepository, emailService);
         }
 
         @Test
-        @DisplayName("should throw TokenValidationException when account is not pending activation")
-        void shouldThrowExceptionWhenAccountNotPendingActivation() {
-            // Given
+        @DisplayName("should complete normally without sending an email or touching tokens when account is not pending activation")
+        void shouldSendNothingWhenAccountNotPendingActivation() {
             String registrationNumber = "ZBM0101";
-            String email = "test@example.com";
             User activeUser = UserTestDataBuilder.aMemberUser().build();
-
             when(userRepository.findByAnyUsername(registrationNumber)).thenReturn(Optional.of(activeUser));
 
-            // When/Then
-            assertThatThrownBy(() -> passwordSetupService.requestNewToken(registrationNumber, email))
-                    .isInstanceOf(TokenValidationException.class)
-                    .hasMessageContaining("not in pending activation status");
+            passwordSetupService.requestNewToken(registrationNumber, "test@example.com");
+
+            verifyNoInteractions(tokenRepository, emailService);
         }
 
         @Test

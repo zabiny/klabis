@@ -6,7 +6,6 @@ import com.klabis.common.security.JwtKeysConfiguration;
 import com.klabis.common.security.KlabisApiAudience;
 import com.klabis.common.users.UserService;
 import com.klabis.common.users.application.PasswordSetupService;
-import com.klabis.common.users.domain.TokenValidationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,7 +32,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -72,8 +70,7 @@ class ActuatorMetricsTest {
     @Test
     @DisplayName("a logged-in user sees the rate limiter meters")
     void loggedInUserSeesRateLimiterMeters() throws Exception {
-        assertThatThrownBy(() -> passwordSetupService.requestNewToken("ZBM7805", "metrics@example.com"))
-                .isInstanceOf(TokenValidationException.class);
+        passwordSetupService.requestNewToken("ZBM7805", "metrics@example.com");
 
         mockMvc.perform(get(RATE_LIMITER_METER).header(HttpHeaders.AUTHORIZATION, bearerTokenOfUserWithoutAuthorities()))
                 .andExpect(status().isOk())

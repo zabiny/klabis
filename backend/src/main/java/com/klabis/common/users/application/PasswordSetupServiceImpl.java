@@ -165,13 +165,15 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
     public void requestNewToken(String registrationNumber, String email) {
         Assert.hasText(email, "Email is required");
 
-        User user = userRepository.findByAnyUsername(registrationNumber)
-                .orElseThrow(() -> new TokenValidationException("User not found"));
+        User user = userRepository.findByAnyUsername(registrationNumber).orElse(null);
+        if (user == null) {
+            log.warn("Activation e-mail request rejected: User not found");
+            return;
+        }
 
         if (user.getAccountStatus() != AccountStatus.PENDING_ACTIVATION) {
-            throw new TokenValidationException(
-                    "Account is not in pending activation status. Token reissuance is only available for accounts awaiting activation."
-            );
+            log.warn("Activation e-mail request rejected: Account is not in pending activation status");
+            return;
         }
 
         ActivationContactVerifier verifier = activationContactVerifier.getIfAvailable();
