@@ -26,7 +26,7 @@ export function PillGroup<T>({
 }: PillGroupProps<T>): ReactElement {
     return (
         <div
-            className={`inline-flex gap-0.5 rounded-md border border-border bg-surface-sunken p-[3px]${className ? ` ${className}` : ''}`}
+            className={`inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-border bg-surface-sunken p-[3px]${className ? ` ${className}` : ''}`}
             role="group"
             aria-label={ariaLabel}
         >
