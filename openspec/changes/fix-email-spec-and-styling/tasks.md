@@ -21,9 +21,9 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Render the activation e-mail and one notification from the real templates in a browser at 390 and 1280 px, with and without the logo; compare with `email-preview.html` and check contrast of at least 4.5 : 1
-- [ ] 4.2 Replace the welcome e-mail in the examples of `.claude/rules/openspec-specs.md`, which show it as existing behaviour; verify no "welcome email" remains in `.claude/rules`
-- [ ] 4.3 Run the backend test suite, the frontend publish and `openspec validate fix-email-spec-and-styling`
+- [x] 4.1 Render the activation e-mail and one notification from the real templates in a browser at 390 and 1280 px, with and without the logo; compare with `email-preview.html` and check contrast of at least 4.5 : 1
+- [x] 4.2 Replace the welcome e-mail in the examples of `.claude/rules/openspec-specs.md`, which show it as existing behaviour; verify no "welcome email" remains in `.claude/rules`
+- [x] 4.3 Run the backend test suite, the frontend publish and `openspec validate fix-email-spec-and-styling`
 
 ## Workflow follow-up
 
