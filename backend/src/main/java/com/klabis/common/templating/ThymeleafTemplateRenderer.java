@@ -1,9 +1,7 @@
 package com.klabis.common.templating;
 
-import com.klabis.common.email.EmailTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.TemplateSpec;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.context.Context;
@@ -13,20 +11,15 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 import java.util.Map;
 
 /**
- * Renders email templates using Thymeleaf template engine.
- *
- * <p>Supports both HTML and plain-text template rendering.
- * Template files should be located in src/main/resources/templates/email/
+ * Renders templates using Thymeleaf template engine.
  */
 public class ThymeleafTemplateRenderer implements TemplateRenderer {
 
     private static final Logger log = LoggerFactory.getLogger(ThymeleafTemplateRenderer.class);
 
-    private final TemplateEngine templateEngine;
     private final SpringTemplateEngine stringTemplateEngine;
 
-    public ThymeleafTemplateRenderer(TemplateEngine templateEngine) {
-        this.templateEngine = templateEngine;
+    public ThymeleafTemplateRenderer() {
         this.stringTemplateEngine = new SpringTemplateEngine();
         this.stringTemplateEngine.setTemplateResolver(new StringTemplateResolver());
     }
@@ -50,50 +43,6 @@ public class ThymeleafTemplateRenderer implements TemplateRenderer {
         } catch (Exception e) {
             log.error("Failed to render template '{}': {}", template.getTemplateName(), e.getMessage());
             throw new TemplateRenderException("Failed to render template: " + template.getTemplateName(), e);
-        }
-    }
-
-    /**
-     * Renders an HTML template with the provided variables.
-     *
-     * @param template  the email template to render
-     * @param variables template variables (e.g., firstName, setupUrl)
-     * @return rendered HTML content
-     * @throws TemplateRenderException if template rendering fails
-     */
-    public String renderHtml(EmailTemplate template, Map<String, Object> variables) {
-        try {
-            Context context = new Context();
-            context.setVariables(variables);
-
-            String html = templateEngine.process(template.getHtmlTemplatePath(), context);
-            log.debug("Rendered HTML template: {}", template.getTemplateName());
-            return html;
-        } catch (Exception e) {
-            log.error("Failed to render HTML template '{}': {}", template.getTemplateName(), e.getMessage());
-            throw new TemplateRenderException("Failed to render HTML template: " + template.getTemplateName(), e);
-        }
-    }
-
-    /**
-     * Renders a plain-text template with the provided variables.
-     *
-     * @param template  the email template to render
-     * @param variables template variables (e.g., firstName, setupUrl)
-     * @return rendered plain-text content
-     * @throws TemplateRenderException if template rendering fails
-     */
-    public String renderText(EmailTemplate template, Map<String, Object> variables) {
-        try {
-            Context context = new Context();
-            context.setVariables(variables);
-
-            String text = templateEngine.process(template.getTextTemplatePath(), context);
-            log.debug("Rendered text template: {}", template.getTemplateName());
-            return text;
-        } catch (Exception e) {
-            log.error("Failed to render text template '{}': {}", template.getTemplateName(), e.getMessage());
-            throw new TemplateRenderException("Failed to render text template: " + template.getTemplateName(), e);
         }
     }
 

@@ -1,11 +1,12 @@
 package com.klabis.common.email;
 
+import com.klabis.common.ClubProperties;
+import com.klabis.common.templating.TemplateRenderer;
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.thymeleaf.TemplateEngine;
 
 @Configuration
 public class EmailConfiguration {
@@ -22,10 +23,15 @@ public class EmailConfiguration {
         return new LoggingEmailService(emailProperties);
     }
 
-    // TODO: migrate to TemplateRenderer interface only
     @Bean
-    ThymeleafTemplateRenderer templateRenderer(TemplateEngine templateEngine) {
-        return new ThymeleafTemplateRenderer(templateEngine);
+    ThymeleafTemplateRenderer templateRenderer() {
+        return new ThymeleafTemplateRenderer();
+    }
+
+    @Bean
+    EmailComposer emailComposer(TemplateRenderer templateRenderer, ClubProperties clubProperties,
+                                EmailProperties emailProperties) {
+        return new EmailComposer(templateRenderer, clubProperties, emailProperties);
     }
 
 }

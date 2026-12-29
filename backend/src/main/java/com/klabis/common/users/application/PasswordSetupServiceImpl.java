@@ -1,17 +1,18 @@
 package com.klabis.common.users.application;
 
-import com.klabis.common.ClubProperties;
 import com.klabis.common.PIDataMaskingUtil;
-import com.klabis.common.email.EmailMessage;
+import com.klabis.common.email.EmailComposer;
+import com.klabis.common.email.EmailComposerDraftBuilder;
 import com.klabis.common.email.EmailService;
-import com.klabis.common.email.EmailTemplate;
-import com.klabis.common.templating.ThymeleafTemplateRenderer;
+import com.klabis.common.templating.Template;
+import com.klabis.common.templating.TemplateRenderer;
 import com.klabis.common.users.domain.*;
 import com.klabis.common.users.domain.PasswordSetupTokenRepository;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,35 +28,37 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
 
     private static final Logger log = LoggerFactory.getLogger(PasswordSetupServiceImpl.class);
 
+    private static final String ACTIVATION_SUBJECT = "Aktivace účtu v Klabisu";
+
     private final PasswordSetupTokenRepository tokenRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
-    private final ThymeleafTemplateRenderer templateRenderer;
+    private final TemplateRenderer templateRenderer;
+    private final EmailComposer emailComposer;
     private final PasswordEncoder passwordEncoder;
     private final PasswordComplexityValidator passwordValidator;
     private final ObjectProvider<ActivationContactVerifier> activationContactVerifier;
     private final PasswordSetupProperties passwordSetupProperties;
-    private final ClubProperties clubProperties;
 
     PasswordSetupServiceImpl(
             PasswordSetupTokenRepository tokenRepository,
             UserRepository userRepository,
             EmailService emailService,
-            ThymeleafTemplateRenderer templateRenderer,
+            TemplateRenderer templateRenderer,
+            EmailComposer emailComposer,
             PasswordEncoder passwordEncoder,
             PasswordComplexityValidator passwordValidator,
             ObjectProvider<ActivationContactVerifier> activationContactVerifier,
-            PasswordSetupProperties passwordSetupProperties,
-            ClubProperties clubProperties) {
+            PasswordSetupProperties passwordSetupProperties) {
         this.tokenRepository = tokenRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.templateRenderer = templateRenderer;
+        this.emailComposer = emailComposer;
         this.passwordEncoder = passwordEncoder;
         this.passwordValidator = passwordValidator;
         this.activationContactVerifier = activationContactVerifier;
         this.passwordSetupProperties = passwordSetupProperties;
-        this.clubProperties = clubProperties;
     }
 
     @Override
@@ -76,43 +79,28 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
 
     @Override
     @Transactional
-    public void sendPasswordSetupEmail(String firstName, String email, String plainToken) {
-        Assert.hasText(firstName, "First name is required");
-        Assert.hasText(email, "Email is required");
-        Assert.hasText(plainToken, "Token is required");
-        doSendPasswordSetupEmail(firstName, email, plainToken);
-    }
-
-    @Override
-    @Transactional
-    public void sendPasswordSetupEmailWithUsername(String username, String email, String plainToken) {
+    public void sendPasswordSetupEmail(String username, String email, String plainToken) {
         Assert.hasText(username, "Username is required");
         Assert.hasText(email, "Email is required");
         Assert.hasText(plainToken, "Token is required");
-        doSendPasswordSetupEmail(username, email, plainToken);
+
+        Map<String, Object> accountVariables = Map.of("username", username);
+
+        emailService.send(emailComposer.compose(EmailComposerDraftBuilder.builder()
+                .to(email)
+                .subject(ACTIVATION_SUBJECT)
+                .heading(ACTIVATION_SUBJECT)
+                .htmlContent(() -> renderActivationContent("templates/email/password-setup.html", accountVariables))
+                .textContent(renderActivationContent("templates/email/password-setup.txt", accountVariables))
+                .action(new EmailComposer.Link("Nastavit heslo", buildSetupUrl(plainToken)))
+                .noteBelowAction("Platnost odkazu: %d h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat."
+                        .formatted(passwordSetupProperties.getToken().getExpirationHours()))
+                .build()));
+        log.info("Sent password setup email to {}", PIDataMaskingUtil.maskEmail(email));
     }
 
-    private void doSendPasswordSetupEmail(String displayName, String email, String plainToken) {
-        String setupUrl = buildSetupUrl(plainToken);
-        String maskedEmail = PIDataMaskingUtil.maskEmail(email);
-
-        Map<String, Object> templateVariables = Map.of(
-                "firstName", displayName,
-                "setupUrl", setupUrl,
-                "expirationHours", passwordSetupProperties.getToken().getExpirationHours(),
-                "clubName", clubProperties.getName()
-        );
-
-        String htmlBody = templateRenderer.renderHtml(EmailTemplate.PASSWORD_SETUP, templateVariables);
-        String textBody = templateRenderer.renderText(EmailTemplate.PASSWORD_SETUP, templateVariables);
-
-        emailService.send(EmailMessage.multipart(
-                email,
-                "Set Your Password for " + clubProperties.getName(),
-                htmlBody,
-                textBody
-        ));
-        log.info("Sent password setup email to {}", maskedEmail);
+    private String renderActivationContent(String path, Map<String, Object> variables) {
+        return templateRenderer.render(new Template(new ClassPathResource(path), variables));
     }
 
     @Override
@@ -191,7 +179,7 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
 
         GeneratedTokenResult result = generateToken(user);
 
-        sendPasswordSetupEmail("User", email, result.plainToken());
+        sendPasswordSetupEmail(user.getUsername(), email, result.plainToken());
 
         log.info("Password setup token reissued for user {}", user.getId());
     }

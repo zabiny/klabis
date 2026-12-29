@@ -73,7 +73,7 @@ class ModuleStructureVerificationTest {
      * <p><b>Known Violations (Technical Debt):</b>
      * <ul>
      *   <li>members depends on common.users (Authority, UserId — shared kernel value objects)</li>
-     *   <li>members depends on common.email (EmailService, EmailTemplate, ThymeleafTemplateRenderer)</li>
+     *   <li>members depends on common.email (EmailService, EmailComposer)</li>
      *   <li>events depends on members.application (Members - public query API for member data)</li>
      * </ul>
      *

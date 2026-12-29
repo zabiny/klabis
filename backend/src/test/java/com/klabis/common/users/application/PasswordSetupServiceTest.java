@@ -94,67 +94,55 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
     @DisplayName("sendPasswordSetupEmail() tests")
     class SendPasswordSetupEmailTests {
 
+        private static final String SETUP_URL = "https://localhost:8443/password-setup?token=test-token-123";
+
         @Test
-        @DisplayName("should send password setup email")
-        void shouldSendPasswordSetupEmail() {
-            // Given
-            String firstName = "John";
-            String email = "john.doe@example.com";
-            String plainToken = UUID.randomUUID().toString();
-            String expectedUrl = "https://localhost:8443/password-setup?token=" + plainToken;
+        @DisplayName("should send the activation e-mail in Czech, naming the account by its login name")
+        void shouldSendActivationEmailInCzech() {
+            passwordSetupService.sendPasswordSetupEmail("ZBM2501", "eva@example.com", "test-token-123");
 
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>email body</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn("text body");
-
-            // When
-            passwordSetupService.sendPasswordSetupEmail(firstName, email, plainToken);
-
-            // Then
-            ArgumentCaptor<EmailMessage> messageCaptor = ArgumentCaptor.forClass(EmailMessage.class);
-            verify(emailService).send(messageCaptor.capture());
-
-            EmailMessage capturedMessage = messageCaptor.getValue();
-            assertThat(capturedMessage.to()).isEqualTo(email);
-            assertThat(capturedMessage.subject()).contains("Set Your Password");
-            assertThat(capturedMessage.htmlBody()).isEqualTo("<html>email body</html>");
-            assertThat(capturedMessage.textBody()).isEqualTo("text body");
-
-            // Verify template renderer was called with correct variables
-            verify(templateRenderer).renderHtml(any(), argThat(vars -> {
-                return firstName.equals(vars.get("firstName")) &&
-                       expectedUrl.equals(vars.get("setupUrl")) &&
-                       Integer.valueOf(4).equals(vars.get("expirationHours")) &&
-                       "Klabis".equals(vars.get("clubName"));
-            }));
+            EmailMessage message = sentMessage();
+            assertThat(message.to()).isEqualTo("eva@example.com");
+            assertThat(message.subject()).isEqualTo("Aktivace účtu v Klabisu");
+            assertThat(message.htmlBody())
+                    .containsPattern("<h1[^>]*>Aktivace účtu v Klabisu</h1>")
+                    .contains("Dobrý den,")
+                    .containsPattern("pro účet <strong[^>]*>ZBM2501</strong> v Klabisu byla vyžádána aktivace\\.")
+                    .contains("Nastavte si heslo a účet bude hned připravený k přihlášení.")
+                    .containsPattern("<a[^>]*href=\"" + java.util.regex.Pattern.quote(SETUP_URL) + "\"[^>]*>Nastavit heslo</a>")
+                    .contains("Platnost odkazu: 4 h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat.")
+                    .contains("Tuto zprávu poslal automaticky Klabis, neodpovídejte na ni.")
+                    .doesNotContain("Nastavení notifikací")
+                    .doesNotContain("Welcome");
+            assertThat(message.textBody())
+                    .contains("Aktivace účtu v Klabisu")
+                    .contains("Dobrý den,")
+                    .contains("pro účet ZBM2501 v Klabisu byla vyžádána aktivace. Nastavte si heslo a účet bude hned připravený k přihlášení.")
+                    .contains("Nastavit heslo: " + SETUP_URL)
+                    .contains("Platnost odkazu: 4 h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat.")
+                    .contains("Tuto zprávu poslal automaticky Klabis, neodpovídejte na ni.")
+                    .doesNotContain("Nastavení notifikací");
         }
 
         @Test
-        @DisplayName("should include setup link in email")
-        void shouldIncludeSetupLinkInEmail() {
-            // Given
-            String firstName = "John";
-            String email = "john.doe@example.com";
-            String plainToken = "test-token-123";
-            String expectedUrl = "https://localhost:8443/password-setup?token=" + plainToken;
+        @DisplayName("should name the current login name of the account when the link is requested")
+        void shouldNameAccountOfRequestedLink() {
+            User taken = User.createdUser("EXT0001").replaceUsername("ZBM0101");
+            when(userRepository.findByAnyUsername("EXT0001")).thenReturn(Optional.of(taken));
+            when(activationContactVerifier.isActivationContact(taken.getId(), "eva@example.com")).thenReturn(true);
+            when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>" + expectedUrl + "</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn(expectedUrl);
+            passwordSetupService.requestNewToken("EXT0001", "eva@example.com");
 
-            // When
-            passwordSetupService.sendPasswordSetupEmail(firstName, email, plainToken);
+            assertThat(sentMessage().textBody())
+                    .contains("pro účet ZBM0101 v Klabisu")
+                    .doesNotContain("User");
+        }
 
-            // Then
+        private EmailMessage sentMessage() {
             ArgumentCaptor<EmailMessage> messageCaptor = ArgumentCaptor.forClass(EmailMessage.class);
             verify(emailService).send(messageCaptor.capture());
-
-            EmailMessage capturedMessage = messageCaptor.getValue();
-            assertThat(capturedMessage.htmlBody()).contains(expectedUrl);
-            assertThat(capturedMessage.textBody()).contains(expectedUrl);
-
-            // Verify template renderer was called with the setup URL
-            verify(templateRenderer).renderHtml(any(), argThat(vars -> {
-                return expectedUrl.equals(vars.get("setupUrl"));
-            }));
+            return messageCaptor.getValue();
         }
     }
 
@@ -430,8 +418,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(userRepository.findByAnyUsername(registrationNumber)).thenReturn(Optional.of(user));
             when(activationContactVerifier.isActivationContact(user.getId(), email)).thenReturn(true);
             when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>email body</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn("text body");
 
             // When
             passwordSetupService.requestNewToken(registrationNumber, email);
@@ -452,8 +438,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(userRepository.findByAnyUsername("EXT0001")).thenReturn(Optional.of(taken));
             when(activationContactVerifier.isActivationContact(taken.getId(), email)).thenReturn(true);
             when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>email body</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn("text body");
 
             passwordSetupService.requestNewToken("EXT0001", email);
 
@@ -517,8 +501,6 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             when(userRepository.findByAnyUsername(registrationNumber)).thenReturn(Optional.of(user));
             when(activationContactVerifier.isActivationContact(user.getId(), enteredEmail)).thenReturn(true);
             when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            when(templateRenderer.renderHtml(any(), any())).thenReturn("<html>email body</html>");
-            when(templateRenderer.renderText(any(), any())).thenReturn("text body");
 
             // When
             passwordSetupService.requestNewToken(registrationNumber, enteredEmail);

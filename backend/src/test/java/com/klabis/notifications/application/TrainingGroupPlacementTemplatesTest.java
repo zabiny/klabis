@@ -27,7 +27,6 @@ import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfigurati
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.thymeleaf.TemplateEngine;
 
 import java.time.Instant;
 import java.util.Map;
@@ -56,8 +55,8 @@ class TrainingGroupPlacementTemplatesTest {
             NotificationRenderer.class})
     static class Config {
         @Bean
-        ThymeleafTemplateRenderer templateRenderer(TemplateEngine templateEngine) {
-            return new ThymeleafTemplateRenderer(templateEngine);
+        ThymeleafTemplateRenderer templateRenderer() {
+            return new ThymeleafTemplateRenderer();
         }
 
         @Bean

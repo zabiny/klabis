@@ -197,6 +197,7 @@ klabis:
 
   email:
     from: ${KLABIS_EMAIL_FROM:noreply@klabis.cz}
+    base-url: ${KLABIS_BASE_URL:https://localhost:8443}
 
   users:
     # deletes by the current instant, so midnight is fine here; see the note at jobrunr.poll-interval

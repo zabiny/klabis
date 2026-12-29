@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="cs" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title th:text="${heading}">Klabis</title>
+</head>
+<!-- Mail programs drop <style> and CSS variables: the colours are copies of the light design tokens -->
+<body style="margin:0;background:#f6f6f5">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f6f5">
+    <tr>
+        <td align="center" style="padding:24px 12px">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                   style="max-width:600px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1c1c1a;font-size:16px;line-height:1.6">
+                <tr>
+                    <td style="padding:0 8px 16px">
+                        <img th:src="${logoUrl}" th:alt="${clubName}" width="180"
+                             style="display:block;border:0;font-size:20px;font-weight:700;color:#c22f2a">
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background:#ffffff;border:1px solid #e4e4e0;border-radius:12px;padding:24px">
+                        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3" th:text="${heading}">Nadpis</h1>
+                        <th:block th:utext="${content}"></th:block>
+                        <table th:if="${action != null}" role="presentation" cellpadding="0" cellspacing="0"
+                               style="margin:24px 0">
+                            <tr>
+                                <td style="background:#c22f2a;border-radius:8px">
+                                    <a th:href="${action.url}" th:text="${action.label}"
+                                       style="display:inline-block;padding:12px 24px;color:#ffffff;font-weight:600;text-decoration:none">Otevřít</a>
+                                </td>
+                            </tr>
+                        </table>
+                        <p th:if="${note != null}" th:text="${note}" style="margin:0 0 12px">Poznámka</p>
+                        <p th:if="${action != null}" style="margin:0;font-size:14px;color:#5c5c57">Nefunguje tlačítko? Otevřete tuto adresu v prohlížeči:<br><a
+                                th:href="${action.url}" th:text="${action.url}"
+                                style="color:#c22f2a;word-break:break-all">adresa</a></p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 8px;font-size:13px;color:#5c5c57">
+                        <span th:text="${footer}">Zápatí</span>
+                        <th:block th:if="${footerLink != null}"><br><a th:href="${footerLink.url}" th:text="${footerLink.label}"
+                                                                     style="color:#c22f2a">Odkaz</a></th:block>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

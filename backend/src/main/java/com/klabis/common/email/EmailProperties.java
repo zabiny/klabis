@@ -10,6 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class EmailProperties {
 
     private String from;
+    private String baseUrl = "https://localhost:8443";
 
     public static EmailProperties withFrom(String from) {
         EmailProperties props = new EmailProperties();
@@ -23,5 +24,13 @@ public class EmailProperties {
 
     public void setFrom(String from) {
         this.from = from;
+    }
+
+    public String getBaseUrl() {
+        return baseUrl;
+    }
+
+    public void setBaseUrl(String baseUrl) {
+        this.baseUrl = baseUrl;
     }
 }

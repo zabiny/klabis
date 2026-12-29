@@ -1,5 +1,7 @@
 package com.klabis.common.users.application;
 
+import com.klabis.common.email.EmailComposer;
+import com.klabis.common.email.EmailProperties;
 import com.klabis.common.email.EmailService;
 import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.domain.UserRepository;
@@ -24,9 +26,6 @@ public abstract class PasswordSetupServiceTestBase {
     protected EmailService emailService;
 
     @Mock
-    protected ThymeleafTemplateRenderer templateRenderer;
-
-    @Mock
     protected PasswordEncoder passwordEncoder;
 
     @Mock
@@ -45,12 +44,19 @@ public abstract class PasswordSetupServiceTestBase {
                 userRepository,
                 emailService,
                 templateRenderer,
+                createEmailComposer(),
                 passwordEncoder,
                 passwordValidator,
                 activationContactVerifierProvider,
-                TestConfigurationHelper.createDefaultPasswordSetupProperties(),
-                TestConfigurationHelper.createDefaultClubProperties()
+                TestConfigurationHelper.createDefaultPasswordSetupProperties()
         );
+    }
+
+    private final ThymeleafTemplateRenderer templateRenderer = new ThymeleafTemplateRenderer();
+
+    private EmailComposer createEmailComposer() {
+        return new EmailComposer(templateRenderer, TestConfigurationHelper.createDefaultClubProperties(),
+                EmailProperties.withFrom("noreply@klabis.cz"));
     }
 
     /**
