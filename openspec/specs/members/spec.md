@@ -3,7 +3,9 @@
 ## Purpose
 
 Covers the full lifecycle of club members: registration, viewing and editing member profiles, and suspending memberships. Defines what information is collected, who can see and edit it, and how the system guides users through each workflow.
+
 ## Requirements
+
 ### Requirement: Member Registration Flow
 
 The system SHALL process member registration by creating a user account and a member profile in a single flow. Whether the new member is a minor (younger than 18 today) or an adult is determined from the date of birth, and the registration form switches its sections accordingly. A minor SHALL be registered together with at least one legal guardian; each guardian is either chosen from the legal guardian candidates or entered as a new non-member guardian in the same step. An adult SHALL be registered without legal guardians. A member registered by hand SHALL be complete; registration does not send any e-mail. If any part of the registration fails, nothing is created.
@@ -619,7 +621,7 @@ The system SHALL display complete member details. Inactive members are not acces
 #### Scenario: Permissions button shown to authorized user
 
 - **WHEN** user with MEMBERS:PERMISSIONS authority views a member detail page
-- **THEN** an "Oprávnění" button is displayed
+- **THEN** an "Správa oprávnění" button is displayed
 
 #### Scenario: Suspend button shown for active member
 
@@ -666,19 +668,19 @@ The member detail page SHALL use a two-column layout driven by the available PAT
 #### Scenario: Admin detail shows action buttons with icons
 
 - **WHEN** member detail response includes a full PATCH template (admin view)
-- **THEN** the page header shows action buttons: "Upravit profil" (pencil icon), "Oprávnění" (shield icon, visible only if permissions link present), "Ukončit členství" (user-x icon, red)
+- **THEN** the page header shows action buttons: "Upravit profil" (pencil icon), "Správa oprávnění" (shield icon, visible only if permissions link present), "Ukončit členství" (user-x icon, red)
 
 #### Scenario: Own profile shows membership and edit buttons
 
 - **WHEN** member detail response includes a self-edit PATCH template (own profile view)
 - **THEN** the page header shows: "Členské příspěvky" button and "Upravit profil" button
-- **AND** "Oprávnění" and "Ukončit členství" buttons are NOT shown
+- **AND** "Správa oprávnění" and "Ukončit členství" buttons are NOT shown
 
 #### Scenario: Holder of profile editing sees edit button only
 
 - **WHEN** a user holding "Úprava údajů člena" over another member, without MEMBERS:MANAGE and without FINANCE:MANAGE, views that member's detail page
 - **THEN** the page header shows the "Upravit profil" button
-- **AND** "Členské příspěvky", "Oprávnění" and "Ukončit členství" buttons are NOT shown
+- **AND** "Členské příspěvky", "Správa oprávnění" and "Ukončit členství" buttons are NOT shown
 
 #### Scenario: Legal guardians section on a minor's detail
 
