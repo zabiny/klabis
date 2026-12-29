@@ -1,4 +1,4 @@
-<p><span th:text="${addressee.name}">Jan Novák</span>:
+<p style="margin:0 0 12px"><span th:text="${addressee.name}">Jan Novák</span>:
     <span th:if="${change == 'REGISTERED'}">přihlášen(a) na akci <span th:text="${eventName}">Oblastní žebříček</span></span>
     <span th:if="${change == 'UNREGISTERED'}">odhlášen(a) z akce <span th:text="${eventName}">Oblastní žebříček</span></span>
     (provedl(a) <span th:text="${actorName}">Jan Trenér</span>).

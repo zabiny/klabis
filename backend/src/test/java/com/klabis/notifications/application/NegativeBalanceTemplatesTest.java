@@ -17,12 +17,11 @@ import com.klabis.notifications.application.RenderedNotification;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -34,7 +33,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 @DisplayName("negative-balance templates")
-@SpringBootTest(classes = {ThymeleafAutoConfiguration.class, NegativeBalanceTemplatesTest.Config.class})
+@SpringJUnitConfig(NegativeBalanceTemplatesTest.Config.class)
 class NegativeBalanceTemplatesTest {
 
     private static final MemberId CHILD = new MemberId(UUID.randomUUID());

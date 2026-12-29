@@ -29,6 +29,8 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
     private static final Logger log = LoggerFactory.getLogger(PasswordSetupServiceImpl.class);
 
     private static final String ACTIVATION_SUBJECT = "Aktivace účtu v Klabisu";
+    private static final String ACTIVATION_HTML_TEMPLATE = "templates/email/password-setup.html";
+    private static final String ACTIVATION_TEXT_TEMPLATE = "templates/email/password-setup.txt";
 
     private final PasswordSetupTokenRepository tokenRepository;
     private final UserRepository userRepository;
@@ -78,7 +80,6 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
     }
 
     @Override
-    @Transactional
     public void sendPasswordSetupEmail(String username, String email, String plainToken) {
         Assert.hasText(username, "Username is required");
         Assert.hasText(email, "Email is required");
@@ -91,14 +92,14 @@ class PasswordSetupServiceImpl implements PasswordSetupService {
                     .to(email)
                     .subject(ACTIVATION_SUBJECT)
                     .heading(ACTIVATION_SUBJECT)
-                    .contentTemplate("email/password-setup.html")
-                    .htmlContent(() -> renderActivationContent("templates/email/password-setup.html", accountVariables))
-                    .textContent(renderActivationContent("templates/email/password-setup.txt", accountVariables))
+                    .contentTemplate(ACTIVATION_HTML_TEMPLATE)
+                    .htmlContent(() -> renderActivationContent(ACTIVATION_HTML_TEMPLATE, accountVariables))
+                    .textContent(renderActivationContent(ACTIVATION_TEXT_TEMPLATE, accountVariables))
                     .action(new EmailComposer.Link("Nastavit heslo", buildSetupUrl(plainToken)))
                     .noteBelowAction("Platnost odkazu: %d h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat."
                             .formatted(passwordSetupProperties.getToken().getExpirationHours()))
                     .build()));
-            log.info("Sent password setup email to {}", PIDataMaskingUtil.maskEmail(email));
+            log.info("Password setup email to {} handed over for sending", PIDataMaskingUtil.maskEmail(email));
         } catch (RuntimeException e) {
             // A failed e-mail does not undo the action; the message is left out as it may hold personal data
             log.error("Activation e-mail cannot be prepared or sent ({})", e.getClass().getName());

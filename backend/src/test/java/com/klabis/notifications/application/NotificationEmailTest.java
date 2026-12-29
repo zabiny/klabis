@@ -27,13 +27,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.thymeleaf.autoconfigure.ThymeleafAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -52,7 +51,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DisplayName("notification e-mail built from the real templates")
-@SpringBootTest(classes = {ThymeleafAutoConfiguration.class, NotificationEmailTest.Config.class})
+@SpringJUnitConfig(NotificationEmailTest.Config.class)
 class NotificationEmailTest {
 
     private static final MemberId MEMBER = new MemberId(UUID.randomUUID());
@@ -109,19 +108,26 @@ class NotificationEmailTest {
                 .doesNotContain("<b>")
                 .contains("&lt;script&gt;x&lt;/script&gt;")
                 .contains("&lt;b&gt;Jan&lt;/b&gt; Novák");
-        assertThat(message.htmlBody().split("href=\"" + pageUrl + "\"", -1)).hasSize(3);
+        assertThat(message.htmlBody())
+                .containsPattern("<a[^>]*href=\"" + pageUrl + "\"[^>]*>Otevřít v Klabisu</a>")
+                .containsPattern("<a[^>]*>" + pageUrl + "</a>");
+        assertThat(rendering.renderText(notification, NotificationChannel.EMAIL))
+                .doesNotContain("<a ")
+                .doesNotContain(pageUrl);
         assertThat(message.textBody()).contains("<b>Jan</b> Novák byl(a) odebrán(a)", pageUrl);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"capacity-reached", "group-changes", "group-invitations", "negative-balance",
             "registrations-by-others", "training-group-placement"})
-    @DisplayName("e-mail templates carry no link of their own, the layout adds the button")
+    @DisplayName("e-mail templates carry no link of their own, the layout adds the button, and escape their variables")
     void templatesHaveNoLink(String type) throws IOException {
         String template = new ClassPathResource("templates/notifications/" + type + "/email-text.html")
                 .getContentAsString(StandardCharsets.UTF_8);
 
-        assertThat(template).doesNotContain("${link}");
+        assertThat(template)
+                .doesNotContain("<a ")
+                .doesNotContain("th:utext");
     }
 
     private EmailMessage deliver(Notification notification) {

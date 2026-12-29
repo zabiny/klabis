@@ -6,6 +6,7 @@ import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import com.klabis.notifications.domain.Notification;
 import com.klabis.notifications.domain.NotificationChannel;
+import com.klabis.notifications.domain.NotificationType;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -36,6 +37,14 @@ class NotificationRendering {
 
     String renderTitle(Notification notification, NotificationChannel channel) {
         return templates.renderTitle(notification, channel, variablesOf(notification));
+    }
+
+    String renderText(Notification notification, NotificationChannel channel) {
+        return templates.renderText(notification, channel, variablesOf(notification));
+    }
+
+    String emailTextTemplate(NotificationType type) {
+        return templates.emailTextTemplate(type);
     }
 
     Map<String, Object> variablesOf(Notification notification) {

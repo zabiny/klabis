@@ -32,14 +32,10 @@ public class JavaMailEmailService implements EmailService {
         try {
             MimeMessage mimeMessage = createMimeMessage(message);
             mailSender.send(mimeMessage);
-            log.info("Email sent successfully: subject='{}', multipart={}",
-                    message.subject(), message.isMultipart());
-        } catch (MessagingException e) {
-            log.error("Failed to create email message: subject='{}', error='{}'",
-                    message.subject(), e.getMessage());
+            log.info("Email sent successfully: multipart={}", message.isMultipart());
         } catch (Exception e) {
-            log.error("Failed to send email: subject='{}', error='{}'",
-                    message.subject(), e.getMessage());
+            // Neither the exception message nor the subject: both may hold the recipient's personal data
+            log.error("Failed to send email ({})", e.getClass().getName());
         }
     }
 

@@ -72,17 +72,28 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
         try {
             notificationRepository.findOne(NotificationFilter.all().withId(notificationId))
                     .filter(notification -> isDeliveredBy(notification, channel))
-                    .ifPresent(notification -> {
-                        if (channel == NotificationChannel.EMAIL) {
-                            sendEmail(notification);
-                        } else {
-                            sendPush(notification);
-                        }
-                    });
+                    .ifPresent(notification -> send(notification, channel));
         } catch (RuntimeException e) {
-            log.error("{} delivery of notification {} failed", channel == NotificationChannel.EMAIL ? "E-mail" : "Push",
-                    notificationId.value(), e);
+            log.error("{} delivery of notification {} failed", nameOf(channel), notificationId.value(), e);
         }
+    }
+
+    private void send(Notification notification, NotificationChannel channel) {
+        try {
+            if (channel == NotificationChannel.EMAIL) {
+                sendEmail(notification);
+            } else {
+                sendPush(notification);
+            }
+        } catch (RuntimeException e) {
+            // The exception message is left out: a rendering failure may quote personal data
+            log.error("{} delivery of notification {} of type '{}' failed ({})", nameOf(channel),
+                    notification.getId().value(), notification.getType().key(), e.getClass().getName());
+        }
+    }
+
+    private static String nameOf(NotificationChannel channel) {
+        return channel == NotificationChannel.EMAIL ? "E-mail" : "Push";
     }
 
     @Async
@@ -105,8 +116,8 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
                 .to(address)
                 .subject(rendering.renderTitle(notification, NotificationChannel.EMAIL))
                 .heading(feed.title())
-                .contentTemplate("notifications/%s/email-text.html".formatted(notification.getType().key()))
-                .htmlContent(() -> rendering.render(notification, NotificationChannel.EMAIL).text())
+                .contentTemplate(rendering.emailTextTemplate(notification.getType()))
+                .htmlContent(() -> rendering.renderText(notification, NotificationChannel.EMAIL))
                 .textContent(feed.text())
                 .action(feed.targetPath() == null ? null
                         : new EmailComposer.Link("Otevřít v Klabisu", absolute(feed.targetPath())))

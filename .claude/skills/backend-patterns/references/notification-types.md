@@ -66,20 +66,20 @@ void on(TrainingCancelled event) {
 
 ## Lookup and rendering
 
-Other code never calls handlers or mappers directly: handlers are looked up through `NotificationTypes`, mappers through `NotificationTypeRegistry`. Rendering goes through the application `NotificationRendering`, which builds the variables and passes them to the `@SecondaryPort` `NotificationTemplateRendering` (adapter `NotificationRenderer`). `renderTitle` renders a title alone. The e-mail prefix (`klabis.notifications.base-url`) of the `link` variable is applied by `NotificationRenderer`, not by link builders.
+Other code never calls handlers or mappers directly: handlers are looked up through `NotificationTypes`, mappers through `NotificationTypeRegistry`. Rendering goes through the application `NotificationRendering`, which builds the variables and passes them to the `@SecondaryPort` `NotificationTemplateRendering` (adapter `NotificationRenderer`). `renderTitle` renders a title alone. `renderText` renders a text alone. Rendered paths are relative; absolute e-mail addresses (`klabis.notifications.base-url`) are built only by `NotificationDeliveryService`.
 
 ## Templates
 
 Six files rendered by Thymeleaf; a channel does not fall back to another channel's template, so duplicate identical texts on purpose (the one exception is the plain-text e-mail, see below):
 `feed-title.txt`, `feed-text.txt`, `push-title.txt`, `push-text.txt`, `email-title.txt`, `email-text.html`.
 
-Text files use `[(${...})]`, the HTML body `th:text` / `th:href`. Variables: `notificationId`, `type`, `createdAt`, `recipient`, `addressee` (both with `.name`), `forGuardian`, `link`, plus the mapper's `templateVariables`; `link` is the path (absolute with the base URL in e-mail).
+Text files use `[(${...})]`, the HTML body `th:text` / `th:href`. Variables: `notificationId`, `type`, `createdAt`, `recipient`, `addressee` (both with `.name`), `forGuardian`, `targetPath` (relative path of the page, `null` when there is none), plus the mapper's `templateVariables`.
 
 **Push text carries no sensitive data** (amounts, health, details): it shows on a locked screen and may reach a guardian's device. Say only that something happened; details belong in the feed and e-mail.
 
 ## E-mail
 
-`email-title.txt` is the subject and `email-text.html` only the content: paragraphs without `<html>`, styles or a link to the page. `NotificationDeliveryService` builds the message with `com.klabis.common.email.EmailComposer`, which adds for every type:
+`email-title.txt` is the subject and `email-text.html` only the content: paragraphs without `<html>`, `<style>` or a link to the page. Give every `<p>` the inline style `style="margin:0 0 12px"`, as mail programs have their own paragraph margins. `NotificationDeliveryService` builds the message with `com.klabis.common.email.EmailComposer`, which adds for every type:
 
 - the common layout (`templates/email/layout.html`: logo, card, heading, footer), with the feed title as heading;
 - the button "Otevřít v Klabisu" and the same address as text, pointing to the link builder's page (no button when the builder returns empty);
@@ -87,4 +87,4 @@ Text files use `[(${...})]`, the HTML body `th:text` / `th:href`. Variables: `no
 
 The content is inserted into the layout unescaped, so write variables with `th:text`, never `th:utext`. When `email-text.html` or the layout cannot be rendered, `EmailComposer` logs the error and sends the plain text only.
 
-**The feed texts are also the plain-text e-mail**: `feed-title.txt`, `feed-text.txt` and the address. A change of a feed text changes the plain-text e-mail too, so keep `feed-text.txt` complete and in step with `email-text.html`, and keep it free of anything that makes sense only in the application (such as the relative `link`).
+**The feed texts are also the plain-text e-mail**: `feed-title.txt`, `feed-text.txt` and the address. A change of a feed text changes the plain-text e-mail too, so keep `feed-text.txt` complete and in step with `email-text.html`, and keep it free of anything that makes sense only in the application (such as the relative `targetPath`).

@@ -41,7 +41,6 @@ public class ThymeleafTemplateRenderer implements TemplateRenderer {
             log.debug("Rendered template: {}", template.getTemplateName());
             return html;
         } catch (Exception e) {
-            log.error("Failed to render template '{}': {}", template.getTemplateName(), e.getMessage());
             throw new TemplateRenderException("Failed to render template: " + template.getTemplateName(), e);
         }
     }

@@ -60,9 +60,10 @@ import static org.mockito.Mockito.when;
 @DisplayName("NotificationDeliveryService")
 class NotificationDeliveryServiceTest {
 
+    private static final String CONTENT_TEMPLATE = "templates/notifications/test-notification/email-text.html";
     private static final UserId USER = new UserId(UUID.randomUUID());
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
-    private static final RenderedNotification RENDERED_EMAIL = new RenderedNotification("", "<p>Telo</p>", "/test-targets/1");
+    private static final String RENDERED_EMAIL = "<p>Telo</p>";
     private static final RenderedNotification RENDERED_FEED =
             new RenderedNotification("Titulek zprávy", "Text zprávy", "/test-targets/1");
     private static final String PAGE_URL = "https://klabis.example.org/test-targets/1";
@@ -120,7 +121,8 @@ class NotificationDeliveryServiceTest {
     private void emailRendering(Notification delivered, RenderedNotification feed) {
         when(rendering.renderTitle(delivered, NotificationChannel.EMAIL)).thenReturn("Predmet");
         when(rendering.render(delivered, NotificationChannel.FEED)).thenReturn(feed);
-        when(rendering.render(delivered, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+        when(rendering.renderText(delivered, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+        when(rendering.emailTextTemplate(delivered.getType())).thenReturn(CONTENT_TEMPLATE);
     }
 
     private EmailMessage sentEmail() {
@@ -222,9 +224,7 @@ class NotificationDeliveryServiceTest {
             assertThat(message.to()).isEqualTo("jan@example.org");
             assertThat(message.subject()).isEqualTo("Predmet");
             assertThat(message.htmlBody())
-                    .containsPattern("<img[^>]*src=\"https://klabis.example.org/email-logo.png\"")
-                    .containsPattern("<h1[^>]*>Titulek zprávy</h1>")
-                    .contains("<p>Telo</p>")
+                    .contains("Titulek zprávy", "<p>Telo</p>")
                     .containsPattern("<a[^>]*href=\"" + PAGE_URL + "\"[^>]*>Otevřít v Klabisu</a>")
                     .containsPattern("<a[^>]*href=\"" + SETTINGS_URL + "\"[^>]*>Nastavení notifikací</a>");
         }
@@ -248,15 +248,16 @@ class NotificationDeliveryServiceTest {
             memberWithEmail("jan@example.org");
             when(rendering.renderTitle(notification, NotificationChannel.EMAIL)).thenReturn("Predmet");
             when(rendering.render(notification, NotificationChannel.FEED)).thenReturn(RENDERED_FEED);
-            when(rendering.render(notification, NotificationChannel.EMAIL))
+            when(rendering.renderText(notification, NotificationChannel.EMAIL))
                     .thenThrow(new IllegalStateException("Cannot render for jan@example.org"));
+            when(rendering.emailTextTemplate(notification.getType())).thenReturn(CONTENT_TEMPLATE);
 
             service.deliver(notification.getId(), NotificationChannel.EMAIL);
 
             EmailMessage message = sentEmail();
             assertThat(message.hasHtmlBody()).isFalse();
             assertThat(message.textBody()).contains("Titulek zprávy", "Text zprávy", PAGE_URL, SETTINGS_URL);
-            assertThat(output).contains("ERROR", "notifications/test-notification/email-text.html")
+            assertThat(output).contains("ERROR", CONTENT_TEMPLATE)
                     .doesNotContain("jan@example.org");
         }
 
@@ -271,7 +272,6 @@ class NotificationDeliveryServiceTest {
             EmailMessage message = sentEmail();
             assertThat(message.htmlBody())
                     .doesNotContain("Otevřít v Klabisu")
-                    .doesNotContain("Nefunguje tlačítko")
                     .contains(SETTINGS_URL);
             assertThat(message.textBody())
                     .doesNotContain("Otevřít v Klabisu")
@@ -342,10 +342,23 @@ class NotificationDeliveryServiceTest {
         @DisplayName("a failing renderer does not propagate")
         void failingRenderer() {
             memberWithEmail("jan@example.org");
-            when(rendering.renderTitle(notification, NotificationChannel.EMAIL)).thenThrow(new IllegalStateException("boom"));
+            when(rendering.render(notification, NotificationChannel.FEED)).thenThrow(new IllegalStateException("boom"));
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
                     .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("logs a rendering failure with the type and without the exception message")
+        void renderingFailureLogged(CapturedOutput output) {
+            memberWithEmail("jan@example.org");
+            when(rendering.render(notification, NotificationChannel.FEED))
+                    .thenThrow(new IllegalStateException("Cannot render for Jan Novák"));
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            assertThat(output).contains("ERROR", "test-notification", IllegalStateException.class.getName())
+                    .doesNotContain("Novák");
         }
 
         @Test

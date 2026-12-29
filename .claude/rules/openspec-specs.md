@@ -13,7 +13,7 @@ Canonical rules for writing specifications in the Klabis project. The reference 
 Specs describe **what the user experiences**, not what the system does internally.
 
 **Wrong (API-centric):**
-> WHEN authenticated user with EVENTS:REGISTRATIONS permission submits DELETE /api/events/{eventId}/registrations/{memberId}
+> WHEN authenticated user with EVENTS:MANAGE_REGISTRATIONS permission submits DELETE /api/events/{eventId}/registrations/{memberId}
 > THEN HTTP 204 No Content is returned
 
 **Right (user-facing):**

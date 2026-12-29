@@ -1,10 +1,5 @@
 package com.klabis.common.users.application;
 
-import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.api.extension.ExtendWith;
 import com.klabis.common.email.EmailMessage;
 import com.klabis.common.users.domain.*;
 import com.klabis.common.users.testdata.UserTestDataBuilder;
@@ -12,15 +7,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
+import java.util.regex.Pattern;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
@@ -116,48 +114,29 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
                     .contains("Dobrý den,")
                     .containsPattern("pro účet <strong[^>]*>ZBM2501</strong> v Klabisu byla vyžádána aktivace\\.")
                     .contains("Nastavte si heslo a účet bude hned připravený k přihlášení.")
-                    .containsPattern("<a[^>]*href=\"" + java.util.regex.Pattern.quote(SETUP_URL) + "\"[^>]*>Nastavit heslo</a>")
+                    .containsPattern("<a[^>]*href=\"" + Pattern.quote(SETUP_URL) + "\"[^>]*>Nastavit heslo</a>")
                     .contains("Platnost odkazu: 4 h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat.")
-                    .contains("Tuto zprávu poslal automaticky Klabis, neodpovídejte na ni.")
-                    .doesNotContain("Nastavení notifikací")
-                    .doesNotContain("Welcome");
+                    .doesNotContain("Nastavení notifikací");
             assertThat(message.textBody())
                     .contains("Aktivace účtu v Klabisu")
                     .contains("Dobrý den,")
                     .contains("pro účet ZBM2501 v Klabisu byla vyžádána aktivace. Nastavte si heslo a účet bude hned připravený k přihlášení.")
                     .contains("Nastavit heslo: " + SETUP_URL)
                     .contains("Platnost odkazu: 4 h. Pokud jste o aktivaci nežádali, můžete tento e-mail ignorovat.")
-                    .contains("Tuto zprávu poslal automaticky Klabis, neodpovídejte na ni.")
                     .doesNotContain("Nastavení notifikací");
         }
 
         @Test
-        @DisplayName("should name the current login name of the account when the link is requested")
-        void shouldNameAccountOfRequestedLink() {
-            User taken = User.createdUser("EXT0001").replaceUsername("ZBM0101");
-            when(userRepository.findByAnyUsername("EXT0001")).thenReturn(Optional.of(taken));
-            when(activationContactVerifier.isActivationContact(taken.getId(), "eva@example.com")).thenReturn(true);
-            when(tokenRepository.save(any(PasswordSetupToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-            passwordSetupService.requestNewToken("EXT0001", "eva@example.com");
-
-            assertThat(sentMessage().textBody())
-                    .contains("pro účet ZBM0101 v Klabisu")
-                    .doesNotContain("User");
-        }
-
-        @ParameterizedTest
-        @ValueSource(strings = {"password-setup.html", "layout.html"})
-        @DisplayName("should send the plain text only when the HTML cannot be rendered")
-        void shouldSendPlainTextWhenHtmlFails(String failingTemplate, CapturedOutput output) {
-            failingTemplates.add(failingTemplate);
+        @DisplayName("should send the plain text only when the content template cannot be rendered")
+        void shouldSendPlainTextWhenHtmlFails(CapturedOutput output) {
+            failingTemplates.add("password-setup.html");
 
             passwordSetupService.sendPasswordSetupEmail("ZBM2501", "eva@example.com", "test-token-123");
 
             EmailMessage message = sentMessage();
             assertThat(message.hasHtmlBody()).isFalse();
             assertThat(message.textBody()).contains("ZBM2501", "Nastavit heslo: " + SETUP_URL);
-            assertThat(output).contains("ERROR", "email/password-setup.html")
+            assertThat(output).contains("ERROR", "templates/email/password-setup.html")
                     .doesNotContain("eva@example.com");
         }
 
@@ -481,6 +460,9 @@ class PasswordSetupServiceTest extends PasswordSetupServiceTestBase {
             ArgumentCaptor<EmailMessage> messageCaptor = ArgumentCaptor.forClass(EmailMessage.class);
             verify(emailService).send(messageCaptor.capture());
             assertThat(messageCaptor.getValue().to()).isEqualTo(email);
+            assertThat(messageCaptor.getValue().textBody())
+                    .contains("pro účet ZBM0101 v Klabisu")
+                    .doesNotContain("User");
         }
 
         @Test

@@ -283,5 +283,7 @@ logging:
     com.klabis: INFO
     org.springframework.web: WARN
     org.springframework.modulith.events: ${KLABIS_EVENT_LOGGING_LEVEL:INFO}
+    # Logs a failed rendering with the exception message, which may quote personal data; our callers log the failure
+    org.thymeleaf.TemplateEngine: "OFF"
 
 

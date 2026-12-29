@@ -1,1 +1,1 @@
-Text feed: [(${label})] pro [(${addressee.name})] odkaz [(${link})]
+Text feed: [(${label})] pro [(${addressee.name})] odkaz [(${targetPath})]
