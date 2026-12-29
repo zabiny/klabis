@@ -160,7 +160,7 @@ class GroupChangesTemplatesTest {
     void emailLink() {
         RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL);
 
-        assertThat(rendered.text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
+        assertThat(rendered.targetPath()).isEqualTo("/groups/" + GROUP);
     }
 
     private GroupChangeNotification membershipChange(boolean removed) {
@@ -203,11 +203,11 @@ class GroupChangesTemplatesTest {
                 .onMemberRemoved(GROUP, "Štafety", INVITEE, null, "Moje důvody", Set.of(OWNER), NOW).stream()
                 .filter(n -> n.getRecipient().equals(INVITEE.toUserId())).findFirst().orElseThrow();
         assertThat(renderer.render(forRemoved, NotificationChannel.EMAIL)
-                .text()).contains("href=\"https://klabis.example.org/groups\"");
+                .targetPath()).isEqualTo("/groups");
         assertThat(renderer.render(membershipChange(true), NotificationChannel.EMAIL)
-                .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
+                .targetPath()).isEqualTo("/groups/" + GROUP);
         assertThat(renderer.render(membershipChange(false), NotificationChannel.EMAIL)
-                .text()).contains("href=\"https://klabis.example.org/groups/" + GROUP + "\"");
+                .targetPath()).isEqualTo("/groups/" + GROUP);
     }
 
     @ParameterizedTest(name = "{0}, promoted={1}")
@@ -256,7 +256,7 @@ class GroupChangesTemplatesTest {
         GroupChangeNotification notification = handler
                 .onGroupDeleted(GROUP, "Štafety", null, Set.of(OWNER), Set.of(), NOW).getFirst();
 
-        assertThat(renderer.render(notification, NotificationChannel.EMAIL).text())
-                .contains("href=\"https://klabis.example.org/groups\"");
+        assertThat(renderer.render(notification, NotificationChannel.EMAIL)
+                .targetPath()).isEqualTo("/groups");
     }
 }

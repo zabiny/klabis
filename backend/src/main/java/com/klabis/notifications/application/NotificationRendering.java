@@ -34,6 +34,10 @@ class NotificationRendering {
         return templates.render(notification, channel, variablesOf(notification));
     }
 
+    String renderTitle(Notification notification, NotificationChannel channel) {
+        return templates.renderTitle(notification, channel, variablesOf(notification));
+    }
+
     Map<String, Object> variablesOf(Notification notification) {
         NotificationTypeMapper<Notification, Object> mapper = registry.mapperFor(notification);
         UserId recipient = notification.getRecipient();

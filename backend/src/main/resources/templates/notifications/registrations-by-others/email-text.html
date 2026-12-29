@@ -3,4 +3,3 @@
     <span th:if="${change == 'UNREGISTERED'}">odhlášen(a) z akce <span th:text="${eventName}">Oblastní žebříček</span></span>
     (provedl(a) <span th:text="${actorName}">Jan Trenér</span>).
     <span th:if="${change == 'UNREGISTERED' and reason != null and !#strings.isEmpty(reason)}">Důvod: <span th:text="${reason}">důvod</span>.</span></p>
-<p><a th:href="${link}" th:text="${link}">odkaz</a></p>

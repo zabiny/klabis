@@ -122,8 +122,8 @@ class NegativeBalanceTemplatesTest {
         RenderedNotification rendered = renderer.render(forOwner("-100"), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
-        assertThat(rendered.text()).contains("Jan Novák").contains("<span>-100</span> Kč")
-                .contains("href=\"https://klabis.example.org/members/" + CHILD.uuid() + "/account\"");
+        assertThat(rendered.text()).contains("Jan Novák").contains("<span>-100</span> Kč");
+        assertThat(rendered.targetPath()).isEqualTo("/members/" + CHILD.uuid() + "/account");
     }
 
     @Test
@@ -132,8 +132,8 @@ class NegativeBalanceTemplatesTest {
         RenderedNotification rendered = renderer.render(forGuardian("-30"), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Záporný zůstatek: Jan Novák");
-        assertThat(rendered.text()).contains("Jan Novák")
-                .contains("href=\"https://klabis.example.org/members/" + CHILD.uuid() + "/account\"");
+        assertThat(rendered.text()).contains("Jan Novák");
+        assertThat(rendered.targetPath()).isEqualTo("/members/" + CHILD.uuid() + "/account");
     }
 
     @Test

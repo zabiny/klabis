@@ -137,14 +137,6 @@ class RegistrationsByOthersTemplatesTest {
     }
 
     @Test
-    @DisplayName("e-mail links to the event")
-    void emailLink() {
-        RenderedNotification rendered = renderer.render(registered(), NotificationChannel.EMAIL);
-
-        assertThat(rendered.text()).contains("href=\"https://klabis.example.org/events/" + EVENT + "\"");
-    }
-
-    @Test
     @DisplayName("all six templates exist")
     void templatesExist() {
         assertThat(NotificationRenderer.missingTemplates(handler.type())).isEmpty();

@@ -1,7 +1,11 @@
 package com.klabis.notifications.application;
 
+import com.klabis.common.ClubProperties;
+import com.klabis.common.email.EmailComposer;
 import com.klabis.common.email.EmailMessage;
+import com.klabis.common.email.EmailProperties;
 import com.klabis.common.email.EmailService;
+import com.klabis.common.templating.ThymeleafTemplateRenderer;
 import com.klabis.common.users.UserId;
 import com.klabis.members.LegalGuardianContactDto;
 import com.klabis.members.LegalGuardians;
@@ -29,14 +33,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,7 +60,11 @@ class NotificationDeliveryServiceTest {
 
     private static final UserId USER = new UserId(UUID.randomUUID());
     private static final Instant NOW = Instant.parse("2026-03-01T10:00:00Z");
-    private static final RenderedNotification RENDERED_EMAIL = new RenderedNotification("Predmet", "<p>Telo</p>", null);
+    private static final RenderedNotification RENDERED_EMAIL = new RenderedNotification("", "<p>Telo</p>", "/test-targets/1");
+    private static final RenderedNotification RENDERED_FEED =
+            new RenderedNotification("Titulek zprávy", "Text zprávy", "/test-targets/1");
+    private static final String PAGE_URL = "https://klabis.example.org/test-targets/1";
+    private static final String SETTINGS_URL = "https://klabis.example.org/settings/notifications";
     private static final RenderedNotification RENDERED_PUSH = new RenderedNotification("Titulek", "Text", "/test-targets/1");
 
     @Mock
@@ -87,7 +98,33 @@ class NotificationDeliveryServiceTest {
     private NotificationDeliveryService serviceWith(List<com.klabis.notifications.domain.NotificationTypeHandler<?>> handlers) {
         return new NotificationDeliveryService(notificationRepository, preferencesRepository,
                 new NotificationTypes(handlers), members,
-                legalGuardians, rendering, emailService, pushNotifications, devicesPort);
+                legalGuardians, rendering, emailComposer(), emailService,
+                new NotificationProperties("https://klabis.example.org/", Duration.ofDays(90)),
+                pushNotifications, devicesPort);
+    }
+
+    private static EmailComposer emailComposer() {
+        ClubProperties club = new ClubProperties();
+        club.setName("SK Klub");
+        EmailProperties email = EmailProperties.withFrom("noreply@klabis.cz");
+        email.setBaseUrl("https://klabis.example.org");
+        return new EmailComposer(new ThymeleafTemplateRenderer(), club, email);
+    }
+
+    private void emailRendering(Notification delivered) {
+        emailRendering(delivered, RENDERED_FEED);
+    }
+
+    private void emailRendering(Notification delivered, RenderedNotification feed) {
+        when(rendering.renderTitle(delivered, NotificationChannel.EMAIL)).thenReturn("Predmet");
+        when(rendering.render(delivered, NotificationChannel.FEED)).thenReturn(feed);
+        when(rendering.render(delivered, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+    }
+
+    private EmailMessage sentEmail() {
+        ArgumentCaptor<EmailMessage> captor = ArgumentCaptor.forClass(EmailMessage.class);
+        verify(emailService).send(captor.capture());
+        return captor.getValue();
     }
 
     private void switchOff(UserId owner, boolean pushOff, boolean emailOff) {
@@ -148,7 +185,7 @@ class NotificationDeliveryServiceTest {
             preferences.apply(NotificationCategory.GROUPS, false, false);
             when(preferencesRepository.findByUser(USER)).thenReturn(Optional.of(preferences));
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+            emailRendering(notification);
 
             deliver(notification, NotificationChannel.EMAIL);
 
@@ -159,7 +196,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("a group change is e-mailed by default, as the category Skupiny has e-mail on")
         void groupChangeEmailedByDefault() {
             memberWithEmail("jan@example.org");
-            when(rendering.render(change, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+            emailRendering(change);
 
             deliver(change, NotificationChannel.EMAIL);
 
@@ -172,14 +209,53 @@ class NotificationDeliveryServiceTest {
     class Email {
 
         @Test
-        @DisplayName("sends the rendered HTML e-mail, with the link prefixed by the base URL, to the recipient's address")
+        @DisplayName("sends the e-mail to the recipient's address, in the common layout with the rendered content")
         void sendsToRecipient() {
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+            emailRendering(notification);
 
             service.deliver(notification.getId(), NotificationChannel.EMAIL);
 
-            verify(emailService).send(EmailMessage.html("jan@example.org", "Predmet", "<p>Telo</p>"));
+            EmailMessage message = sentEmail();
+            assertThat(message.to()).isEqualTo("jan@example.org");
+            assertThat(message.subject()).isEqualTo("Predmet");
+            assertThat(message.htmlBody())
+                    .containsPattern("<img[^>]*src=\"https://klabis.example.org/email-logo.png\"")
+                    .containsPattern("<h1[^>]*>Titulek zprávy</h1>")
+                    .contains("<p>Telo</p>")
+                    .containsPattern("<a[^>]*href=\"" + PAGE_URL + "\"[^>]*>Otevřít v Klabisu</a>")
+                    .containsPattern("<a[^>]*href=\"" + SETTINGS_URL + "\"[^>]*>Nastavení notifikací</a>");
+        }
+
+        @Test
+        @DisplayName("has a plain-text version with title, text, page address and settings link")
+        void plainTextVersion() {
+            memberWithEmail("jan@example.org");
+            emailRendering(notification);
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            assertThat(sentEmail().textBody()).containsSubsequence(
+                    "Titulek zprávy", "Text zprávy", "Otevřít v Klabisu: " + PAGE_URL,
+                    "Nastavení notifikací: " + SETTINGS_URL);
+        }
+
+        @Test
+        @DisplayName("has no button when the notification has no target page")
+        void noButtonWithoutTargetPage() {
+            memberWithEmail("jan@example.org");
+            emailRendering(notification, new RenderedNotification("Titulek zprávy", "Text zprávy", null));
+
+            service.deliver(notification.getId(), NotificationChannel.EMAIL);
+
+            EmailMessage message = sentEmail();
+            assertThat(message.htmlBody())
+                    .doesNotContain("Otevřít v Klabisu")
+                    .doesNotContain("Nefunguje tlačítko")
+                    .contains(SETTINGS_URL);
+            assertThat(message.textBody())
+                    .doesNotContain("Otevřít v Klabisu")
+                    .contains(SETTINGS_URL);
         }
 
         @Test
@@ -187,11 +263,11 @@ class NotificationDeliveryServiceTest {
         void minorWithOwnEmail() {
             lenient().when(members.isMinor(MemberId.fromUserId(USER))).thenReturn(true);
             memberWithEmail("kuba@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+            emailRendering(notification);
 
             service.deliver(notification.getId(), NotificationChannel.EMAIL);
 
-            verify(emailService).send(EmailMessage.html("kuba@example.org", "Predmet", "<p>Telo</p>"));
+            assertThat(sentEmail().to()).isEqualTo("kuba@example.org");
         }
 
         @Test
@@ -246,7 +322,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("a failing renderer does not propagate")
         void failingRenderer() {
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL)).thenThrow(new IllegalStateException("boom"));
+            when(rendering.renderTitle(notification, NotificationChannel.EMAIL)).thenThrow(new IllegalStateException("boom"));
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
                     .doesNotThrowAnyException();
@@ -256,7 +332,7 @@ class NotificationDeliveryServiceTest {
         @DisplayName("a failing e-mail service does not propagate")
         void failingEmailService() {
             memberWithEmail("jan@example.org");
-            when(rendering.render(notification, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+            emailRendering(notification);
             doThrow(new IllegalStateException("smtp down")).when(emailService).send(any());
 
             assertThatCode(() -> service.deliver(notification.getId(), NotificationChannel.EMAIL))
@@ -292,11 +368,11 @@ class NotificationDeliveryServiceTest {
                 when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
                         new LegalGuardianContactDto(new UserId(UUID.randomUUID()), "Jiný", "Rodič", "other@example.org"),
                         new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
-                when(rendering.render(copy, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+                emailRendering(copy);
 
                 service.deliver(copy.getId(), NotificationChannel.EMAIL);
 
-                verify(emailService).send(EmailMessage.html("eva@example.org", "Predmet", "<p>Telo</p>"));
+                assertThat(sentEmail().to()).isEqualTo("eva@example.org");
             }
 
             @Test
@@ -305,7 +381,7 @@ class NotificationDeliveryServiceTest {
                 switchOff(guardian, false, true);
                 when(legalGuardians.guardiansOf(MemberId.fromUserId(USER))).thenReturn(List.of(
                         new LegalGuardianContactDto(guardian, "Eva", "Svobodová", "eva@example.org")));
-                when(rendering.render(copy, NotificationChannel.EMAIL)).thenReturn(RENDERED_EMAIL);
+                emailRendering(copy);
 
                 service.deliver(copy.getId(), NotificationChannel.EMAIL);
 

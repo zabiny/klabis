@@ -124,7 +124,7 @@ class GroupInvitationsTemplatesTest {
     void emailLink() {
         RenderedNotification rendered = renderer.render(notification(false), NotificationChannel.EMAIL);
 
-        assertThat(rendered.text()).contains("href=\"https://klabis.example.org/groups\"");
+        assertThat(rendered.targetPath()).isEqualTo("/groups");
     }
 
     @Test

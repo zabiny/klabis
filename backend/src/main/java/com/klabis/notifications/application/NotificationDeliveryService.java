@@ -1,5 +1,7 @@
 package com.klabis.notifications.application;
 
+import com.klabis.common.email.EmailComposer;
+import com.klabis.common.email.EmailComposerDraftBuilder;
 import com.klabis.common.email.EmailMessage;
 import com.klabis.common.email.EmailService;
 import com.klabis.common.users.UserId;
@@ -29,6 +31,7 @@ import java.util.Optional;
 class NotificationDeliveryService implements NotificationDeliveryPort {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationDeliveryService.class);
+    private static final String SETTINGS_PATH = "/settings/notifications";
 
     private final NotificationRepository notificationRepository;
     private final NotificationPreferencesRepository preferencesRepository;
@@ -36,7 +39,9 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
     private final Members members;
     private final LegalGuardians legalGuardians;
     private final NotificationRendering rendering;
+    private final EmailComposer emailComposer;
     private final EmailService emailService;
+    private final NotificationProperties properties;
     private final PushNotifications pushNotifications;
     private final NotificationDevicesPort devicesPort;
 
@@ -44,7 +49,9 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
                                 NotificationPreferencesRepository preferencesRepository,
                                 NotificationTypes types, Members members,
                                 LegalGuardians legalGuardians, NotificationRendering rendering,
-                                EmailService emailService, PushNotifications pushNotifications,
+                                EmailComposer emailComposer,
+                                EmailService emailService, NotificationProperties properties,
+                                PushNotifications pushNotifications,
                                 NotificationDevicesPort devicesPort) {
         this.notificationRepository = notificationRepository;
         this.preferencesRepository = preferencesRepository;
@@ -52,7 +59,9 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
         this.members = members;
         this.legalGuardians = legalGuardians;
         this.rendering = rendering;
+        this.emailComposer = emailComposer;
         this.emailService = emailService;
+        this.properties = properties;
         this.pushNotifications = pushNotifications;
         this.devicesPort = devicesPort;
     }
@@ -80,14 +89,32 @@ class NotificationDeliveryService implements NotificationDeliveryPort {
     @Override
     public void sendTestPush(UserId recipient) {
         pushToDevices(recipient, new PushMessage("Notifikace fungují",
-                "Na tomto zařízení budete dostávat oznámení z Klabisu.", "/settings/notifications"));
+                "Na tomto zařízení budete dostávat oznámení z Klabisu.", SETTINGS_PATH));
     }
 
     private void sendEmail(Notification notification) {
-        emailOf(notification).ifPresent(address -> {
-            RenderedNotification rendered = rendering.render(notification, NotificationChannel.EMAIL);
-            emailService.send(EmailMessage.html(address, rendered.title(), rendered.text()));
-        });
+        emailOf(notification).ifPresent(address -> emailService.send(composeEmail(address, notification)));
+    }
+
+    /**
+     * The plain-text version is made of the feed texts, so that it does not depend on the HTML template.
+     */
+    private EmailMessage composeEmail(String address, Notification notification) {
+        RenderedNotification feed = rendering.render(notification, NotificationChannel.FEED);
+        return emailComposer.compose(EmailComposerDraftBuilder.builder()
+                .to(address)
+                .subject(rendering.renderTitle(notification, NotificationChannel.EMAIL))
+                .heading(feed.title())
+                .htmlContent(() -> rendering.render(notification, NotificationChannel.EMAIL).text())
+                .textContent(feed.text())
+                .action(feed.targetPath() == null ? null
+                        : new EmailComposer.Link("Otevřít v Klabisu", absolute(feed.targetPath())))
+                .footerLink(new EmailComposer.Link("Nastavení notifikací", absolute(SETTINGS_PATH)))
+                .build());
+    }
+
+    private String absolute(String path) {
+        return properties.baseUrl() + path;
     }
 
     private void sendPush(Notification notification) {

@@ -15,4 +15,9 @@ public interface NotificationTemplateRendering {
      */
     RenderedNotification render(Notification notification, NotificationChannel channel,
                                 Map<String, Object> variables);
+
+    /**
+     * Renders only the title, so that it is available even when the text of the channel cannot be rendered.
+     */
+    String renderTitle(Notification notification, NotificationChannel channel, Map<String, Object> variables);
 }

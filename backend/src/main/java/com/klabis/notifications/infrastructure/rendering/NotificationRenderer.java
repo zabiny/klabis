@@ -41,15 +41,32 @@ public class NotificationRenderer implements NotificationTemplateRendering {
     @Override
     public RenderedNotification render(Notification notification, NotificationChannel channel,
                                        Map<String, Object> variables) {
+        String targetPath = messageFactory.targetPath(notification).orElse(null);
+        Map<String, Object> context = context(channel, variables, targetPath);
+        NotificationType type = notification.getType();
+        String title = render(type, channel, Part.TITLE, context);
+        String text = render(type, channel, Part.TEXT, context);
+        return new RenderedNotification(title, text, targetPath);
+    }
+
+    @Override
+    public String renderTitle(Notification notification, NotificationChannel channel,
+                              Map<String, Object> variables) {
+        String targetPath = messageFactory.targetPath(notification).orElse(null);
+        return render(notification.getType(), channel, Part.TITLE, context(channel, variables, targetPath));
+    }
+
+    private Map<String, Object> context(NotificationChannel channel, Map<String, Object> variables,
+                                        String targetPath) {
         String linkPrefix = channel == NotificationChannel.EMAIL ? properties.baseUrl() : "";
         Map<String, Object> context = new HashMap<>(variables);
-        String targetPath = messageFactory.targetPath(notification).orElse(null);
         context.put(NotificationMessageFactory.TARGET_PATH, targetPath);
         context.put("link", targetPath != null ? linkPrefix + targetPath : null);
-        NotificationType type = notification.getType();
-        String title = templateRenderer.render(new Template(template(type, channel, Part.TITLE), context));
-        String text = templateRenderer.render(new Template(template(type, channel, Part.TEXT), context));
-        return new RenderedNotification(title.strip(), text.strip(), targetPath);
+        return context;
+    }
+
+    private String render(NotificationType type, NotificationChannel channel, Part part, Map<String, Object> context) {
+        return templateRenderer.render(new Template(template(type, channel, part), context)).strip();
     }
 
     public static List<String> missingTemplates(NotificationType type) {

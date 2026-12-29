@@ -118,7 +118,7 @@ class CapacityReachedTemplatesTest {
     void emailLink() {
         RenderedNotification rendered = renderer.render(notification(Limit.TRANSPORT), NotificationChannel.EMAIL);
 
-        assertThat(rendered.text()).contains("href=\"https://klabis.example.org/events/" + EVENT + "\"");
+        assertThat(rendered.targetPath()).isEqualTo("/events/" + EVENT);
     }
 
     @Test

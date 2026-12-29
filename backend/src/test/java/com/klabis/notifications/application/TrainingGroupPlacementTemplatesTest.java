@@ -143,8 +143,8 @@ class TrainingGroupPlacementTemplatesTest {
         RenderedNotification rendered = renderer.render(move(), NotificationChannel.EMAIL);
 
         assertThat(rendered.title()).isEqualTo("Zařazení do tréninkové skupiny: Jan Novák");
-        assertThat(rendered.text()).contains("Jan Novák").contains("Dorost").contains("Žáci")
-                .contains("href=\"https://klabis.example.org/training-groups/" + ZACI + "\"");
+        assertThat(rendered.text()).contains("Jan Novák").contains("Dorost").contains("Žáci");
+        assertThat(rendered.targetPath()).isEqualTo("/training-groups/" + ZACI);
     }
 
     @Test
