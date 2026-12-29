@@ -33,7 +33,7 @@ export const TableHeaderCell = <T extends object>({column, currentSort, onSort, 
                     </button>
                     {onSortReset && direction && (
                         <button
-                            className="inline-flex items-center text-text-muted hover:text-text"
+                            className="-m-1.5 inline-flex items-center p-1.5 text-text-muted hover:text-text"
                             title={labels.tables.resetSort}
                             aria-label={labels.tables.resetSort}
                             onClick={(e) => {

@@ -21,7 +21,7 @@ export const SectionCard = ({title, actions, caption, flush, className, children
     return (
         <Card className={className} data-testid={testId}>
             <section aria-labelledby={headingId}>
-                <header className={clsx('flex flex-wrap items-center justify-between gap-3 px-5', caption ? 'pt-4' : 'border-b border-border py-3')}>
+                <header className={clsx('flex flex-wrap items-center justify-between gap-3 px-5', caption ? 'pt-4' : 'border-b border-border py-3', caption && flush && 'pb-2')}>
                     <h2
                         id={headingId}
                         className={twMerge(clsx('text-lg font-semibold text-text', caption && 'text-[13px] uppercase tracking-wide text-text-muted'))}

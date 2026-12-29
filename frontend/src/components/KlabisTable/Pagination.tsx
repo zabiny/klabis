@@ -56,6 +56,7 @@ export const Pagination = ({
                 </label>
                 <select
                     id="rows-per-page"
+                    aria-label={labelRowsPerPage}
                     value={rowsPerPage}
                     onChange={handleRowsPerPageChange}
                     className="form-select py-1 pl-2 text-sm h-control-sm bg-surface border border-border-strong rounded-md text-text focus:outline-none focus:ring-2 focus:ring-focus-ring"
