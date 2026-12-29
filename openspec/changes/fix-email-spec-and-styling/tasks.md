@@ -10,9 +10,9 @@
 
 ## 2. Notification e-mails in the common appearance
 
-- [ ] 2.1 Write failing tests: a notification e-mail has the layout, the button "Otevřít v Klabisu", a plain-text version with title, text and address, no button without a target page, and escapes markup in names
+- [ ] 2.1 Write failing tests: a notification e-mail has the layout, the button "Otevřít v Klabisu", a plain-text version with title, text and address, no button without a target page, the footer link "Nastavení notifikací" in both versions (absent in the activation e-mail), and escapes markup in names
 - [ ] 2.2 Send notification e-mails through `EmailComposer`, take the plain text from the feed texts, remove the link paragraph from the six `email-text.html` files; verify the tests of 2.1 and the existing listener tests pass
-- [ ] 2.3 Update `.claude/skills/backend-patterns/references/notification-types.md` (layout, button, feed texts as plain text) and verify it matches the code
+- [ ] 2.3 Update `.claude/skills/backend-patterns/references/notification-types.md` (layout, button, settings link, feed texts as plain text) and verify it matches the code
 
 ## 3. Fallback to plain text
 

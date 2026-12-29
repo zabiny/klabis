@@ -32,7 +32,7 @@ Constraints:
 
 ### D1: One layout and one composer in `common.email`
 
-`templates/email/layout.html` holds the logo, card, heading, button with the address below it, and footer. `EmailComposer` takes the recipient, subject, heading, HTML content, plain text and an optional action (label + absolute address) and returns the `EmailMessage` with both versions. The plain-text version gets the action address and the footer the same way.
+`templates/email/layout.html` holds the logo, card, heading, button with the address below it, and footer. `EmailComposer` takes the recipient, subject, heading, HTML content, plain text, an optional action (label + absolute address) and an optional footer link (label + absolute address) and returns the `EmailMessage` with both versions. The plain-text version gets the action address and the footer the same way.
 
 ```mermaid
 flowchart LR
@@ -98,6 +98,12 @@ Text (see [`email-preview.html`](email-preview.html)):
 The validity is written as "4 h" because the number is configurable and would need Czech inflection.
 
 Notification e-mails use the button "Otevřít v Klabisu". The footer of all e-mails: "Tuto zprávu poslal automaticky Klabis, neodpovídejte na ni."
+
+### D7: Notification e-mails link to the settings
+
+The footer of notification e-mails adds the link "Nastavení notifikací" to `<KLABIS_BASE_URL>/settings/notifications`, the page the test push notification already opens. A guardian changes the settings of their children there too, so the same link serves e-mails about a child. Activation e-mails do not have it, because they cannot be switched off.
+
+*Alternative*: a one-click unsubscribe link without signing in. Rejected: it needs a token and a public endpoint, and the settings are per category and per child.
 
 ## Risks / Trade-offs
 

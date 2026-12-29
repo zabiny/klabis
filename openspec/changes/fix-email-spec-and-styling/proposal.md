@@ -11,6 +11,7 @@ The specification describes a welcome e-mail sent after a member is registered. 
 - The logo is a picture loaded from Klabis. When the mail program does not load it, the club name is shown in its place.
 - The activation e-mail is in Czech, neutral (no welcome, no personal name) and names the account by its login name.
 - Notification e-mails also get a plain-text version.
+- Notification e-mails link to the notification settings in the footer, so the recipient can easily switch them off.
 - When the HTML version cannot be prepared, the e-mail is sent as plain text. The specification promises this already, the application does not do it.
 
 ## Capabilities
@@ -22,6 +23,7 @@ None.
 ### Modified Capabilities
 
 - `email-service`: welcome e-mail scenarios replaced; common appearance, Czech texts and plain-text fallback for every e-mail
+- `notifications`: link to the notification settings in every notification e-mail
 - `users`: content of the activation e-mail
 - `users-authentication`: the activation page is reached from the activation e-mail, not from a "welcome e-mail"
 
