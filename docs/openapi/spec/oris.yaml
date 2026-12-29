@@ -73,9 +73,8 @@ paths:
       summary: Whether the ORIS club key is held
       description: |
         Reports only whether a club key is currently held — never the key itself, not even
-        partially masked. The response carries exactly one affordance: 'set' while no key is
-        held, 'clear' while one is (design.md D10) — a client never has to decide which action
-        applies.
+        partially masked. `setClubKey` is always offered (supplies a key or replaces the held
+        one), `clearClubKey` only while a key is held.
       security:
         - KlabisAuth: [openid]
       x-klabis-authority: SYSTEM_ADMINISTRATOR

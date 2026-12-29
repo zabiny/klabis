@@ -226,7 +226,7 @@ record TrainingGroupItemContext(TrainingGroup group, boolean hasTrainingAuthorit
     }
 
     // Null outside the group-detail request: item postprocessors are global per item DTO type, so the
-    // same DTO rendered elsewhere must pass through unchanged.
+    // same DTO rendered elsewhere must not get the affordances that need the group.
     static @Nullable TrainingGroupItemContext current() {
         return HalResponseContext.findContext(TrainingGroupItemContext.class).orElse(null);
     }
