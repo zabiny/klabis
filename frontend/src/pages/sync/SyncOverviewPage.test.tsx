@@ -64,6 +64,13 @@ const renderPage = (items: unknown[], page = {size: 10, totalElements: items.len
     );
 };
 
+const viewport = (mobile: boolean) => vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+    matches: mobile && query === '(max-width: 639px)',
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+}) as unknown as MediaQueryList);
+
 const lastUrl = () => new URL(vi.mocked(useAuthorizedQuery).mock.calls.at(-1)![0] as string, 'http://localhost');
 
 describe('SyncOverviewPage filters', () => {
@@ -186,6 +193,22 @@ describe('SyncOverviewPage', () => {
         expect(screen.queryByRole('link', {name: '4711'})).not.toBeInTheDocument();
     });
 
+    it('shows the attempt with its sync status indicator on a phone', () => {
+        viewport(true);
+        try {
+            renderPage([attempt({outcome: 'FAILED', failureReason: 'ORIS neodpovídá', performedBy: 'ZBM9000'})]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByText('Jan Novák (ZBM9500)')).toBeInTheDocument();
+            expect(screen.getByText(/Selhalo/, {selector: 'div'})).toBeInTheDocument();
+            expect(screen.getByText(/ORIS neodpovídá/)).toBeInTheDocument();
+            expect(screen.getByText(/ZBM9000/)).toBeInTheDocument();
+            expect(screen.getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+        } finally {
+            viewport(false);
+        }
+    });
+
     it('requests the next page when paging forward', () => {
         renderPage([attempt()], {size: 10, totalElements: 30, totalPages: 3, number: 0});
 
@@ -296,6 +319,23 @@ describe('SyncOverviewPage attention tab', () => {
         expect(within(row).getByText('Člen')).toBeInTheDocument();
         expect(within(row).getByText('3')).toBeInTheDocument();
         expect(within(row).getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+    });
+
+    it('shows the record with its sync status indicator on a phone', () => {
+        viewport(true);
+        try {
+            renderWithAttention([record({_links: {
+                syncState: {href: 'http://localhost/api/members/1/sync'},
+                entity: {href: 'http://localhost/api/members/abc'},
+            }})]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByRole('link', {name: 'Jan Novák (ZBM9500)'})).toHaveAttribute('href', '/members/abc');
+            expect(screen.getByText('Selhaných pokusů: 3')).toBeInTheDocument();
+            expect(screen.getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+        } finally {
+            viewport(false);
+        }
     });
 
     it('shows never-synchronised text when there was no successful sync', () => {

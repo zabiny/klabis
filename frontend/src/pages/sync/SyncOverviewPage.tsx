@@ -2,7 +2,7 @@ import {type ReactElement, useMemo} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
 import {KlabisTableWithQuery, TableCell} from '../../components/KlabisTable';
-import {Button, PageHeader, SectionCard, Skeleton, TabButton} from '../../components/UI';
+import {Button, ListItem, PageHeader, SectionCard, Skeleton, TabButton} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
@@ -17,11 +17,12 @@ import {labels} from '../../localization';
 import {attemptColumns, enumCell} from '../../components/sync/syncAttemptColumns.tsx';
 import {SyncAttemptFilterBar} from './SyncAttemptFilterBar.tsx';
 import {toQuery, type SyncAttemptFilters} from './syncAttemptsQuery.ts';
+import {enumLabelOrEmpty} from '../../components/sync/syncAttemptFormat.ts';
 import {useUrlFilters} from '../../hooks/useUrlFilters.ts';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
-type SyncRecordItem = components['schemas']['SyncRecordSummaryResponse'];
+type SyncRecordItem = components['schemas']['SyncRecordSummaryResponse'] & {_links?: HalResponse['_links']};
 type SyncAttemptItem = components['schemas']['EntityModelSyncAttemptResponse'];
 
 const syncStateIndicator = (item: {_links?: unknown}) => {
@@ -44,6 +45,42 @@ const entityLabelCell = ({value, item}: {value: unknown; item: {_links?: unknown
         : label;
 };
 
+const columnLabels = labels.syncOverview.columns;
+
+const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+const attemptListItem = (attempt: SyncAttemptItem): ReactElement => (
+    <ListItem
+        title={entityLabelCell({value: attempt.entityLabel, item: attempt})}
+        meta={<>
+            <div>{joined(formatDateTimeSeconds(attempt.startedAt), enumLabelOrEmpty('syncEntityType', attempt.entityType))}</div>
+            <div>{joined(
+                enumLabelOrEmpty('syncOutcome', attempt.outcome),
+                enumLabelOrEmpty('syncTrigger', attempt.trigger),
+                enumLabelOrEmpty('syncDirection', attempt.direction),
+            )}</div>
+            {attempt.failureReason && <div>{columnLabels.failureReason}: {attempt.failureReason}</div>}
+            {attempt.performedBy && <div>{columnLabels.performedBy}: {attempt.performedBy}</div>}
+        </>}
+        trailing={syncStateIndicator(attempt)}
+    />
+);
+
+const lastSuccessfulSync = (value: unknown): string =>
+    typeof value === 'string' ? formatDateTimeSeconds(value) : labels.sync.neverSynced;
+
+const recordListItem = (record: SyncRecordItem): ReactElement => (
+    <ListItem
+        title={entityLabelCell({value: record.entityLabel, item: record})}
+        meta={<>
+            <div>{joined(enumLabelOrEmpty('syncEntityType', record.entityType), enumLabelOrEmpty('syncStatus', record.status))}</div>
+            <div>{columnLabels.lastSuccessfulSyncAt}: {lastSuccessfulSync(record.lastSuccessfulSyncAt)}</div>
+            <div>{columnLabels.failedAttempts}: {record.failedAttemptsSinceLastSuccess}</div>
+        </>}
+        trailing={syncStateIndicator(record)}
+    />
+);
+
 const AttemptsTab = (): ReactElement => {
     const {values, setValues} = useUrlFilters({
         entityType: {type: 'string'},
@@ -56,7 +93,7 @@ const AttemptsTab = (): ReactElement => {
     const extraParams = useMemo(() => toQuery(filters), [filters]);
 
     return (
-        <>
+        <div className="flex flex-col gap-4">
             <SyncAttemptFilterBar value={filters} onChange={setValues}/>
             <HalEmbeddedTable<SyncAttemptItem>
                 tableId="sync.attempts"
@@ -64,6 +101,7 @@ const AttemptsTab = (): ReactElement => {
                     ? labels.syncOverview.emptyFiltered
                     : labels.syncOverview.empty}
                 extraParams={extraParams}
+                renderMobileItem={attemptListItem}
             >
                 {attemptColumns.startedAt}
                 <TableCell column="entityLabel" dataRender={entityLabelCell}>
@@ -82,7 +120,7 @@ const AttemptsTab = (): ReactElement => {
                     {labels.syncOverview.columns.status}
                 </TableCell>
             </HalEmbeddedTable>
-        </>
+        </div>
     );
 };
 
@@ -91,6 +129,7 @@ const AttentionTab = ({href}: {href: string}): ReactElement => (
         link={{href}}
         tableId="sync.attention"
         emptyMessage={labels.syncOverview.attentionEmpty}
+        renderMobileItem={recordListItem}
     >
         <TableCell column="entityLabel" dataRender={entityLabelCell}>
             {labels.syncOverview.columns.entity}
@@ -102,9 +141,7 @@ const AttentionTab = ({href}: {href: string}): ReactElement => (
             {labels.syncOverview.columns.currentStatus}
         </TableCell>
         <TableCell column="lastSuccessfulSyncAt"
-                   dataRender={({value}) => typeof value === 'string'
-                       ? formatDateTimeSeconds(value)
-                       : labels.sync.neverSynced}>
+                   dataRender={({value}) => lastSuccessfulSync(value)}>
             {labels.syncOverview.columns.lastSuccessfulSyncAt}
         </TableCell>
         <TableCell column="failedAttemptsSinceLastSuccess">
