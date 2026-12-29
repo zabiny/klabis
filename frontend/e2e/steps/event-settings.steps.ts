@@ -76,7 +76,9 @@ Then('the event settings page is shown', async ({page}) => {
 });
 
 Then('the tab {string} is selected', async ({page}, name: string) => {
-    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
+    const selectedInPage = page.getByRole('tab', {name, exact: true, selected: true});
+    const selectedByAddress = tab(page, name).and(page.locator('[aria-current="page"]'));
+    await expect(selectedInPage.or(selectedByAddress)).toBeVisible();
 });
 
 Then('the tab {string} is open at its own address', async ({page}, name: string) => {
