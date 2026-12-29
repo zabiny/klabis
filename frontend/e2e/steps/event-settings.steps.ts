@@ -13,11 +13,14 @@ const TAB_ADDRESSES: Record<string, string> = {
     'Šablony kategorií': 'category-presets',
 };
 
-const tab = (page: Page, name: string) => page.getByRole('tab', {name, exact: true});
+const tabs = (page: Page) => page.getByRole('navigation', {name: 'Nastavení akcí'}).getByRole('link');
+
+const tab = (page: Page, name: string) =>
+    page.getByRole('navigation', {name: 'Nastavení akcí'}).getByRole('link', {name, exact: true});
 
 const openTab = async (page: Page, name: string) => {
     await openAddress(page, `/event-settings/${TAB_ADDRESSES[name]}`);
-    await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
 };
 
 Given('{persona} has opened event settings', async ({actAs, page}, persona: Persona) => {
@@ -69,11 +72,11 @@ Then('the event settings page shows the tabs:', async ({page}, tabs: DataTable) 
 
 Then('the event settings page is shown', async ({page}) => {
     await expect(heading(page, 'Nastavení akcí')).toBeVisible();
-    await expect(page.getByRole('tab').first()).toBeVisible();
+    await expect(tabs(page).first()).toBeVisible();
 });
 
 Then('the tab {string} is selected', async ({page}, name: string) => {
-    await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
 });
 
 Then('the tab {string} is open at its own address', async ({page}, name: string) => {
@@ -81,11 +84,11 @@ Then('the tab {string} is open at its own address', async ({page}, name: string)
 });
 
 Then('the tab {string} lists event type {string}', async ({page}, name: string, eventType: string) => {
-    await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('cell', {name: `${scenarioPrefix()}${eventType}`})).toBeVisible();
 });
 
 Then('access is denied', async ({page}) => {
     await expect(heading(page, 'Přístup odepřen')).toBeVisible();
-    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(tabs(page)).toHaveCount(0);
 });

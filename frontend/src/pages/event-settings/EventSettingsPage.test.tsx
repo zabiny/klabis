@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
@@ -49,16 +49,16 @@ describe('EventSettingsPage', () => {
     it('shows a tab for each available link', () => {
         renderAt('/event-settings/event-types');
 
-        expect(screen.getByRole('tab', {name: 'Disciplíny'})).toBeInTheDocument();
-        expect(screen.getByRole('tab', {name: 'Typy akcí'})).toBeInTheDocument();
-        expect(screen.getByRole('tab', {name: 'Šablony kategorií'})).toBeInTheDocument();
+        expect(screen.getByRole('link', {name: 'Disciplíny'})).toBeInTheDocument();
+        expect(screen.getByRole('link', {name: 'Typy akcí'})).toBeInTheDocument();
+        expect(screen.getByRole('link', {name: 'Šablony kategorií'})).toBeInTheDocument();
     });
 
     it('marks the tab from the URL as selected and renders its content', () => {
         renderAt('/event-settings/category-presets');
 
-        expect(screen.getByRole('tab', {name: 'Šablony kategorií'})).toHaveAttribute('aria-selected', 'true');
-        expect(screen.getByRole('tab', {name: 'Disciplíny'})).toHaveAttribute('aria-selected', 'false');
+        expect(screen.getByRole('link', {name: 'Šablony kategorií'})).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('link', {name: 'Disciplíny'})).not.toHaveAttribute('aria-current');
         expect(screen.getByText('category-presets-content')).toBeInTheDocument();
     });
 
@@ -67,8 +67,8 @@ describe('EventSettingsPage', () => {
 
         renderAt('/event-settings/event-types');
 
-        expect(screen.queryByRole('tab', {name: 'Disciplíny'})).not.toBeInTheDocument();
-        expect(screen.getAllByRole('tab')).toHaveLength(2);
+        expect(screen.queryByRole('link', {name: 'Disciplíny'})).not.toBeInTheDocument();
+        expect(screen.getAllByRole('link')).toHaveLength(2);
     });
 
     it('redirects from an unavailable tab to the first available one', () => {
@@ -89,7 +89,22 @@ describe('EventSettingsPage', () => {
     it('navigates to another tab address on click', async () => {
         renderAt('/event-settings/disciplines');
 
-        await userEvent.click(screen.getByRole('tab', {name: 'Typy akcí'}));
+        await userEvent.click(screen.getByRole('link', {name: 'Typy akcí'}));
+
+        expect(await screen.findByText('event-types-content')).toBeInTheDocument();
+    });
+
+    it('offers one focusable element per tab, operable by keyboard', async () => {
+        renderAt('/event-settings/disciplines');
+
+        const navigation = screen.getByRole('navigation', {name: 'Nastavení akcí'});
+        expect(within(navigation).getAllByRole('link')).toHaveLength(3);
+        expect(within(navigation).queryByRole('button')).not.toBeInTheDocument();
+
+        await userEvent.tab();
+        await userEvent.tab();
+        expect(screen.getByRole('link', {name: 'Typy akcí'})).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
 
         expect(await screen.findByText('event-types-content')).toBeInTheDocument();
     });
@@ -100,7 +115,7 @@ describe('EventSettingsPage', () => {
         renderAt('/event-settings/disciplines');
 
         expect(screen.getByText('Přístup odepřen')).toBeInTheDocument();
-        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     });
 
     it('renders nothing definitive while navigation is loading', () => {
@@ -109,6 +124,6 @@ describe('EventSettingsPage', () => {
         renderAt('/event-settings/disciplines');
 
         expect(screen.queryByText('Přístup odepřen')).not.toBeInTheDocument();
-        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     });
 });
