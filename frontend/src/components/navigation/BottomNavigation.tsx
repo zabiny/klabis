@@ -5,6 +5,7 @@ import {labels} from '../../localization'
 import {MENU_NAVIGATION_STATE} from '../../contexts/navigationOrigin'
 import {getNavIcon} from './navIcons.ts'
 import type {NavigationMenuProps} from './types.ts'
+import {useActiveMenuHref} from './useActiveMenuHref.ts'
 
 /** The everyday destinations of the bar, in its order; "Domů" precedes them. */
 const BOTTOM_NAV_RELS = ['calendar', 'events', 'account', 'members']
@@ -27,6 +28,7 @@ const BottomNavItem = ({icon: Icon, label}: {icon: LucideIcon; label: string}) =
 
 export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuProps) => {
     const bottomNavItems = BOTTOM_NAV_RELS.flatMap(rel => menuItems.filter(item => item.rel === rel))
+    const activeHref = useActiveMenuHref(menuItems)
 
     return (
         <nav
@@ -48,7 +50,7 @@ export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuPr
                             <BottomNavItem icon={Home} label={labels.nav.home}/>
                         </NavLink>
                         {bottomNavItems.map((item) => (
-                            <NavLink key={item.rel} to={item.href} state={MENU_NAVIGATION_STATE}
+                            <NavLink key={item.rel} to={item.href} end={item.href !== activeHref} state={MENU_NAVIGATION_STATE}
                                      className={bottomNavClassName}>
                                 <BottomNavItem icon={getNavIcon(item.rel)} label={item.label}/>
                             </NavLink>

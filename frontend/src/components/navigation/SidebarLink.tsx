@@ -10,10 +10,10 @@ const sidebarLinkClassName = ({isActive}: {isActive: boolean}) => {
     return `${base} ${isActive ? active : inactive}`
 }
 
-export const SidebarLink = ({item}: {item: NavigationItem}) => {
+export const SidebarLink = ({item, end}: {item: NavigationItem; end: boolean}) => {
     const Icon = getNavIcon(item.rel)
     return (
-        <NavLink to={item.href} state={MENU_NAVIGATION_STATE} className={sidebarLinkClassName}>
+        <NavLink to={item.href} end={end} state={MENU_NAVIGATION_STATE} className={sidebarLinkClassName}>
             <Icon className="w-[18px] h-[18px] flex-none" />
             <span className="flex-1">{item.label}</span>
         </NavLink>

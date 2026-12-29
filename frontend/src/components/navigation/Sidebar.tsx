@@ -3,11 +3,13 @@ import {Alert, Spinner} from '../UI'
 import {describeError, labels} from '../../localization'
 import {brand} from '../../theme/brand.ts'
 import {SidebarLink} from './SidebarLink.tsx'
+import {useActiveMenuHref} from './useActiveMenuHref.ts'
 import type {NavigationMenuProps} from './types.ts'
 
 export const Sidebar = ({menuItems, isLoading, error}: NavigationMenuProps) => {
     const mainItems = menuItems.filter(item => item.section === 'main')
     const adminItems = menuItems.filter(item => item.section === 'admin')
+    const activeHref = useActiveMenuHref(menuItems)
 
     return (
         <aside className="fixed left-0 top-0 h-screen w-[var(--sidebar-width)] bg-surface border-r border-border z-30 flex flex-col">
@@ -32,11 +34,11 @@ export const Sidebar = ({menuItems, isLoading, error}: NavigationMenuProps) => {
                     </Alert>
                 ) : menuItems.length > 0 ? (
                     <>
-                        {mainItems.map((item) => <SidebarLink key={item.rel} item={item}/>)}
+                        {mainItems.map((item) => <SidebarLink key={item.rel} item={item} end={item.href !== activeHref}/>)}
                         {adminItems.length > 0 && (
                             <>
                                 <p className="px-3 pt-4 pb-2 text-xs font-semibold text-text-muted uppercase tracking-wide">{labels.ui.navAdminSection}</p>
-                                {adminItems.map((item) => <SidebarLink key={item.rel} item={item}/>)}
+                                {adminItems.map((item) => <SidebarLink key={item.rel} item={item} end={item.href !== activeHref}/>)}
                             </>
                         )}
                     </>
