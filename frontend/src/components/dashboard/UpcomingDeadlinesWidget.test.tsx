@@ -196,6 +196,24 @@ describe('UpcomingDeadlinesWidget', () => {
         });
     });
 
+    it('puts the icon of the register button beside its label, which does not wrap', () => {
+        useUpcomingDeadlines.mockReturnValue({
+            items: [{
+                selfHref: '/api/events/1', name: 'Závod', eventDate: '2026-05-01', deadline: null,
+                newRegistration: {href: '/api/events/1/registrations'},
+            }],
+            totalElements: 1,
+            refetch: vi.fn(),
+        } as never);
+
+        renderWidget();
+
+        const button = screen.getByRole('button', {name: 'Přihlásit se'});
+        expect(button.firstElementChild?.querySelector('svg')).toBeInTheDocument();
+        expect(button.firstElementChild).not.toHaveTextContent('Přihlásit se');
+        expect(button).toHaveClass('whitespace-nowrap');
+    });
+
     describe('"Přihlásit se" opens the customized registration dialog', () => {
         it('opens EventRegistrationDialog with the row new-registration link', () => {
             useUpcomingDeadlines.mockReturnValue(makeMockResult([makeItem({

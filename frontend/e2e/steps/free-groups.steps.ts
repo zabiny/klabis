@@ -5,7 +5,7 @@ import {acceptInvitationToFreeGroup, createFreeGroup, freeGroupPath, inviteToFre
 import {memberIdentity} from '../support/halApi';
 import {eventually, openFeed} from '../support/notificationsPages';
 import {personas, type Persona} from '../support/personas';
-import {action, fill, heading, openFromMenu, submit} from '../support/ui';
+import {action, fill, heading, openFromMenu, section, submit, confirmDialog} from '../support/ui';
 
 const {Given, When, Then} = createBdd(test);
 
@@ -14,7 +14,7 @@ const GROUPS_MENU = 'Skupiny';
 const listedGroup = (page: Page, groupName: string) =>
     page.getByRole('button').filter({has: page.getByRole('cell')}).filter({hasText: groupName});
 
-const ownersSection = (page: Page) => heading(page, 'SPRÁVCI').locator('xpath=../..');
+const ownersSection = (page: Page) => section(page, 'SPRÁVCI');
 const membersSection = (page: Page) => heading(page, 'ČLENOVÉ').locator('xpath=../..');
 
 const openGroupsFromMenu = async (page: Page) => {
@@ -73,7 +73,7 @@ When('{persona} rejects the invitation to the free group {name} with the reason 
     await action(page.getByRole('row').filter({hasText: name}), 'Odmítnout').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await fill(page, 'Důvod odmítnutí (volitelné)', reason);
-    await submit(page);
+    await confirmDialog(page, 'Odmítnout pozvánku');
 });
 
 When('{persona} leaves the free group {name} with the reason {string}', async ({page, actAs}, member: Persona, name: string, reason: string) => {
@@ -84,7 +84,7 @@ When('{persona} leaves the free group {name} with the reason {string}', async ({
     await action(page, 'Opustit skupinu').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await fill(page, 'Důvod odchodu (volitelné)', reason);
-    await submit(page);
+    await confirmDialog(page, 'Opustit skupinu');
 });
 
 Then('{persona} is notified that {persona} left the free group {name} with the reason {string}', async ({page, actAs}, owner: Persona, _member: Persona, name: string, reason: string) => {
@@ -118,10 +118,10 @@ When('{persona} returns {persona} to the members of the free group {name}', asyn
     await listedGroup(page, name).click();
     await expect(heading(page, name)).toBeVisible();
     const {firstName, lastName} = await memberIdentity(apiAs(personas[coOwner]));
-    const ownerRow = ownersSection(page).locator('dl > *').filter({hasText: `${firstName} ${lastName}`});
+    const ownerRow = ownersSection(page).getByRole('listitem').filter({hasText: `${firstName} ${lastName}`});
     await action(ownerRow, 'Vrátit mezi členy').click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await submit(page);
+    await confirmDialog(page, 'Vrátit mezi členy');
 });
 
 Then('{persona} is listed among the members of the free group {name}, not among the owners', async ({page, apiAs}, member: Persona, name: string) => {

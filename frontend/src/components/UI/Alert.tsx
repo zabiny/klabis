@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react'
 import clsx from 'clsx'
+import {CircleAlert, CircleCheck, Info, TriangleAlert, X} from 'lucide-react'
 import {labels} from '../../localization'
 
 interface AlertProps {
@@ -9,39 +10,35 @@ interface AlertProps {
     onClose?: () => void
 }
 
-const severityClasses = {
-    success: 'bg-success-bg border-l-success border-success text-text-primary',
-    error: 'bg-error-bg border-l-error border-error text-text-primary',
-    warning: 'bg-warning-bg border-l-warning border-warning text-text-primary',
-    info: 'bg-info-bg border-l-info border-info text-text-primary',
+const severityStyles = {
+    success: {container: 'bg-success-subtle', icon: CircleCheck, iconClass: 'text-success'},
+    error: {container: 'bg-danger-subtle', icon: CircleAlert, iconClass: 'text-danger'},
+    warning: {container: 'bg-warning-subtle', icon: TriangleAlert, iconClass: 'text-warning'},
+    info: {container: 'bg-info-subtle', icon: Info, iconClass: 'text-info'},
 }
 
-/**
- * Alert component - Refined with semantic colors and left border accent
- * Displays messages with different severity levels
- */
 export const Alert = ({
                           severity = 'info',
                           children,
                           className,
                           onClose,
                       }: AlertProps) => {
-    const classes = clsx(
-        'w-full px-4 py-3 rounded-md border-l-4 border-b border-r flex items-start justify-between gap-4 animate-fade-in',
-        severityClasses[severity],
-        className
-    )
+    const {container, icon: Icon, iconClass} = severityStyles[severity]
 
     return (
-        <div className={classes} role="alert">
-            <div className="flex-1">{children}</div>
+        <div
+            className={clsx('w-full flex items-start gap-3 rounded-lg px-4 py-3 text-sm text-text animate-fade-in', container, className)}
+            role="alert"
+        >
+            <Icon className={clsx('w-5 h-5 flex-shrink-0', iconClass)} aria-hidden="true"/>
+            <div className="flex-1 min-w-0">{children}</div>
             {onClose && (
                 <button
                     onClick={onClose}
-                    className="flex-shrink-0 text-inherit hover:opacity-70 transition-opacity"
+                    className="flex-shrink-0 rounded-sm text-text-muted hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring"
                     aria-label={labels.ui.closeAlert}
                 >
-                    <span className="text-xl">×</span>
+                    <X className="w-4 h-4" aria-hidden="true"/>
                 </button>
             )}
         </div>

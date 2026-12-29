@@ -82,7 +82,7 @@ export function HalLinksSection({
                         return linkArray.map((l, idx: number) => (
                             <Button
                                 key={`${rel}-${idx}`}
-                                variant="primary"
+                                variant="secondary"
                                 size="sm"
                                 onClick={() => l.href && onNavigate(l.href)}
                                 title={rel}

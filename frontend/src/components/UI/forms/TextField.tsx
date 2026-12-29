@@ -1,21 +1,12 @@
 import {forwardRef} from 'react'
 import clsx from 'clsx'
+import {twMerge} from 'tailwind-merge'
+import {controlClasses, controlSizeClasses, invalidControlClasses} from './controlClasses.ts'
 import {FieldWrapper} from './FieldWrapper.tsx'
 import {useFieldId} from './useFieldId.ts'
 import type {TextAreaFieldProps, TextFieldProps} from './types.ts'
 
-const baseInputClasses = clsx(
-    'w-full px-3 py-1.5 border rounded-md font-normal text-sm',
-    'text-text-primary',
-    'bg-surface-raised',
-    'border-border',
-    'placeholder-text-tertiary',
-    'focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-opacity-20',
-    'disabled:opacity-50 disabled:cursor-not-allowed',
-    'transition-all duration-base'
-)
-
-const errorInputClasses = 'border-error focus:ring-error focus:ring-opacity-20 focus:border-error'
+const readOnlyClasses = 'cursor-default border-border bg-surface-sunken hover:border-border'
 
 /**
  * TextField component for text input fields
@@ -34,16 +25,23 @@ export const TextField = forwardRef<
             disabled,
             className,
             type = 'text',
+            compact,
+            startAdornment,
+            endAdornment,
             ...inputProps
         },
         ref
     ) => {
         const inputId = useFieldId(inputProps.id)
-        const inputClasses = clsx(
-            baseInputClasses,
-            error && errorInputClasses,
+        const inputClasses = twMerge(clsx(
+            controlClasses,
+            controlSizeClasses[compact ? 'compact' : 'default'],
+            inputProps.readOnly && readOnlyClasses,
+            error && invalidControlClasses,
+            startAdornment && 'pl-8',
+            endAdornment && 'pr-10',
             className
-        )
+        ))
 
         return (
             <FieldWrapper
@@ -62,6 +60,16 @@ export const TextField = forwardRef<
                     {...inputProps}
                     id={inputId}
                 />
+                {startAdornment && (
+                    <span className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2" aria-hidden="true">
+                        {startAdornment}
+                    </span>
+                )}
+                {endAdornment && (
+                    <span className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 text-text-muted">
+                        {endAdornment}
+                    </span>
+                )}
             </FieldWrapper>
         )
     }
@@ -90,7 +98,12 @@ export const TextAreaField = forwardRef<
         ref
     ) => {
         const textareaId = useFieldId(textareaProps.id)
-        const textareaClasses = clsx(baseInputClasses, error && errorInputClasses, className)
+        const textareaClasses = twMerge(clsx(
+            controlClasses,
+            'min-h-24 px-3 py-2 text-base',
+            error && invalidControlClasses,
+            className
+        ))
 
         return (
             <FieldWrapper

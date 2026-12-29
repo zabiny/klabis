@@ -57,7 +57,7 @@ public class ThymeleafTemplateRenderer implements TemplateRenderer {
      * Renders an HTML template with the provided variables.
      *
      * @param template  the email template to render
-     * @param variables template variables (e.g., firstName, activationUrl)
+     * @param variables template variables (e.g., firstName, setupUrl)
      * @return rendered HTML content
      * @throws TemplateRenderException if template rendering fails
      */
@@ -79,7 +79,7 @@ public class ThymeleafTemplateRenderer implements TemplateRenderer {
      * Renders a plain-text template with the provided variables.
      *
      * @param template  the email template to render
-     * @param variables template variables (e.g., firstName, activationUrl)
+     * @param variables template variables (e.g., firstName, setupUrl)
      * @return rendered plain-text content
      * @throws TemplateRenderException if template rendering fails
      */

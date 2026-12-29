@@ -1,4 +1,6 @@
 import {type FocusEvent, type ReactElement, useState} from 'react';
+import clsx from 'clsx';
+import {Lock} from 'lucide-react';
 import {TextField} from '../UI/forms';
 import {labels} from '../../localization';
 import {DEFAULT_CURRENCY, formatMoney, parseMoney, parseMoneyInput, toApiText} from '../../utils/money.ts';
@@ -21,7 +23,19 @@ export interface MoneyInputProps extends MoneyRules {
     name?: string;
     required?: boolean;
     disabled?: boolean;
+    /** Shows the value without allowing to change it, marked by a lock. */
+    readOnly?: boolean;
+    tone?: 'success' | 'danger';
+    /** Sign shown in front of the amount, e.g. of a deposit or a payment; never part of the value. */
+    sign?: '+' | '−';
 }
+
+const toneClasses = {
+    success: 'border-success bg-success-subtle font-semibold text-success hover:border-success',
+    danger: 'border-danger bg-danger-subtle font-semibold text-danger hover:border-danger',
+};
+
+const toneTextClasses = {success: 'text-success', danger: 'text-danger'};
 
 interface FieldState {
     value: string;
@@ -42,6 +56,7 @@ const fromValue = (value: string): FieldState => {
 
 export const MoneyInput = ({
     value, onChange, onBlur, error, label, ariaLabel, placeholder = labels.moneyInput.placeholder, name, required, disabled, positive, czkOnly, czkOnlyMessage,
+    readOnly, tone, sign,
 }: MoneyInputProps): ReactElement => {
     const current = value ?? '';
     const [state, setState] = useState(() => fromValue(current));
@@ -73,6 +88,10 @@ export const MoneyInput = ({
             name={name}
             required={required}
             disabled={disabled}
+            readOnly={readOnly}
+            className={clsx('num', tone && !shownError && toneClasses[tone])}
+            startAdornment={sign && <span className={clsx('font-semibold', tone && toneTextClasses[tone])}>{sign}</span>}
+            endAdornment={readOnly && <Lock className="h-4 w-4" data-testid="money-input-lock" aria-hidden="true"/>}
             error={shownError}
             placeholder={placeholder}
             autoComplete="off"

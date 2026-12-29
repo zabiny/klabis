@@ -1411,6 +1411,10 @@ components:
 
     EditGroupSnapshotRequest:
       type: object
+      description: |
+        Partial update of the snapshot. yearlyFee is required. When rules is omitted or null, the
+        snapshot's rules are left unchanged; an empty list removes all rules; a non-empty list replaces
+        the entire rule set.
       required: [yearlyFee]
       properties:
         yearlyFee:

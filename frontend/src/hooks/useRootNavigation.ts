@@ -13,7 +13,6 @@ import {APPLICATION_MANAGEMENT_ROUTE} from '../pages/application-management/appl
  */
 export interface NavigationItem {
     href: string;
-    bottomNav?: boolean;
     label: string;
     rel: string;
     section: 'main' | 'admin' | 'personal';
@@ -37,7 +36,6 @@ function sectionOf(rel: string): NavigationItem['section'] {
 }
 
 const ROUTE_OVERRIDES: Record<string, string> = {settings: NOTIFICATION_SETTINGS_ROUTE};
-const NOT_IN_BOTTOM_NAV = new Set(['settings']);
 
 const SYSTEM_RELS = new Set(['self', 'curies', 'orisClubKey', 'admin', 'timeTravel']);
 const NOTIFICATION_RELS = new Set(['notificationFeed', 'unreadNotificationCount']);
@@ -65,7 +63,6 @@ function toItems(response: HalResponse): NavigationItem[] {
                     label: navLabels[rel] ?? title ?? rel,
                     rel,
                     section: sectionOf(rel),
-                    bottomNav: !NOT_IN_BOTTOM_NAV.has(rel),
                 });
             }
         });

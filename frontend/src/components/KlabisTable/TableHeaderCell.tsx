@@ -15,13 +15,13 @@ export const TableHeaderCell = <T extends object>({column, currentSort, onSort, 
 
     return (
         <th
-            className="px-4 py-3 text-left text-sm font-semibold text-text-primary"
+            className="h-10 px-3 first:pl-5 last:pr-5 text-left text-xs font-semibold uppercase tracking-wide text-text-muted whitespace-nowrap border-b border-border"
             aria-sort={column.sortable ? ariaSort : undefined}
         >
             {column.sortable ? (
                 <span className="inline-flex items-center gap-1">
                     <button
-                        className="inline-flex items-center gap-2 cursor-pointer hover:text-text-secondary"
+                        className={`inline-flex items-center gap-1 cursor-pointer uppercase tracking-wide hover:text-text${direction ? ' text-text' : ''}`}
                         onClick={() => onSort(column.name)}
                     >
                         {column.label}
@@ -33,7 +33,7 @@ export const TableHeaderCell = <T extends object>({column, currentSort, onSort, 
                     </button>
                     {onSortReset && direction && (
                         <button
-                            className="inline-flex items-center text-text-secondary hover:text-text-primary"
+                            className="-m-1.5 inline-flex items-center p-1.5 text-text-muted hover:text-text"
                             title={labels.tables.resetSort}
                             aria-label={labels.tables.resetSort}
                             onClick={(e) => {

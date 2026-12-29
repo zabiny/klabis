@@ -209,3 +209,55 @@ describe('MembershipFeeGroupDetailPage', () => {
         });
     });
 });
+
+describe('MembershipFeeGroupDetailPage edit form', () => {
+    let writeCalls: ReturnType<typeof stubFetch>['writeCalls'];
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        ({writeCalls} = stubFetch());
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    const openEditForm = async (user: ReturnType<typeof userEvent.setup>) => {
+        renderPage(createMockPageData(buildGroupDetail({
+            rulesSnapshot: [{eventTypeId: 'type-1', rankingShortName: 'A', ruleType: 'PERCENTAGE', percentage: 50}],
+            _templates: {editSnapshot: mockHalFormsTemplate({
+                method: 'PATCH',
+                target: '/api/membership-fee-groups/group-1',
+                properties: [
+                    {name: 'yearlyFee', type: 'Money'},
+                    {name: 'rules', type: 'PaymentRuleRequest', multi: true},
+                ],
+            })},
+        })));
+        await user.click(screen.getByRole('button', {name: 'Upravit'}));
+    };
+
+    const save = async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.click(screen.getByRole('button', {name: 'Uložit změny'}));
+        await waitFor(() => expect(writeCalls()).toHaveLength(1));
+        return JSON.parse(writeCalls()[0][1]!.body as string);
+    };
+
+    it('leaves the rules out of the request when they were not touched', async () => {
+        const user = userEvent.setup();
+        await openEditForm(user);
+
+        expect(screen.getByDisplayValue('A')).toBeInTheDocument();
+        expect(await save(user)).not.toHaveProperty('rules');
+    });
+
+    it('sends the prefilled rules with the change', async () => {
+        const user = userEvent.setup();
+        await openEditForm(user);
+
+        await user.type(screen.getByDisplayValue('A'), 'B');
+
+        expect((await save(user)).rules).toEqual(
+            [{eventTypeId: 'type-1', rankingShortName: 'AB', ruleType: 'PERCENTAGE', percent: 50}]);
+    });
+});

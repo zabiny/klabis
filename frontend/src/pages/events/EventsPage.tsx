@@ -1,4 +1,4 @@
-import {type ReactElement, useState} from "react";
+import {type ReactElement, type ReactNode, useState} from "react";
 import type {HalResponse, Link, ListEventsItemResource} from "../../api";
 import type {components} from "../../api/klabisApi";
 import {TableCell} from "../../components/KlabisTable";
@@ -17,7 +17,8 @@ import {ImportOrisEventsButton} from "../../components/events/ImportOrisEventsBu
 import {BulkSyncResultSummary} from "../../components/events/BulkSyncResultSummary.tsx";
 import {OrisSyncDialog} from "../../components/sync/OrisSyncDialog.tsx";
 import {eventFormFieldsFactory} from "../../components/events/eventFormFieldsFactory.tsx";
-import {Button, Tooltip, RowActionButton} from "../../components/UI";
+import {Badge, Button, PageHeader, Tooltip, RowActionButton} from "../../components/UI";
+import {EVENT_STATUS_VARIANT} from "./eventStatusVariant.ts";
 import {HalFormButton} from "../../components/HalNavigator2/HalFormButton.tsx";
 import type {HalFormPanelRenderHelpers} from "../../components/HalNavigator2/HalFormPanel.tsx";
 import {MemberDisplay} from "../../components/members/MemberDisplay.tsx";
@@ -54,11 +55,7 @@ const CoordinatorCellContent = ({coordinatorLinks}: CoordinatorCellProps): React
     return (
         <span className="inline-flex items-center gap-1.5">
             <MemberDisplay link={firstLink} linkToDetail/>
-            {extraCount > 0 && (
-                <span className="inline-flex items-center justify-center px-1.5 h-5 rounded-full bg-primary text-white text-xs font-medium whitespace-nowrap">
-                    +{extraCount}
-                </span>
-            )}
+            {extraCount > 0 && <Badge size="sm">+{extraCount}</Badge>}
         </span>
     );
 };
@@ -99,7 +96,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
         }
     };
 
-    const renderActionsCell = ({item: event}: TableCellRenderProps<EventListData>) => {
+    const renderActions = (event: EventListData) => {
         const actions = halResource(event);
         const newRegistrationAction = actions.link('newRegistration');
         const editRegistrationTarget = actions.template('editRegistration')?.template.target;
@@ -146,27 +143,125 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
         );
     };
 
-    return <div className="flex flex-col gap-8">
-        <h1 className="text-3xl font-bold text-text-primary">{labels.sections.events}</h1>
+    const renderActionsCell = ({item}: TableCellRenderProps<EventListData>) => renderActions(item);
 
-        <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-text-primary">{labels.sections.eventsList}</h2>
-                <div className="flex items-center gap-2">
-                    {bulkSyncTemplate && (
-                        <Button variant="secondary" onClick={startBulkSync}>
-                            {labels.templates.syncAllUpcomingFromOris}
-                        </Button>
-                    )}
-                    <ImportOrisEventsButton resource={resourceData}/>
-                    <HalFormButton name="createEvent" modal={false} fieldsFactory={eventFormFieldsFactory}
-                                   submitButtonLabel={labels.eventForm.createSubmit}>
-                        {(helpers: HalFormPanelRenderHelpers) => (
-                            <EventFormLayout {...helpers} intro={labels.eventForm.draftNotice}/>
-                        )}
-                    </HalFormButton>
+    const renderName = (event: EventListData): ReactNode => {
+        if (event.status !== 'CANCELLED') return event.name;
+        // Non-managers see no status column, so the state is repeated for screen readers.
+        return (
+            <span className="line-through text-text-muted">
+                {event.name}
+                <span className="sr-only"> — {getEnumLabel('eventStatus', 'CANCELLED')}</span>
+            </span>
+        );
+    };
+
+    const renderStatus = (status: string | undefined): ReactNode => status
+        ? <Badge variant={EVENT_STATUS_VARIANT[status] ?? 'default'} size="sm">{getEnumLabel('eventStatus', status)}</Badge>
+        : null;
+
+    const renderWebsite = (url: string | undefined, label?: string): ReactNode => url ? (
+        <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1 text-link"
+            title={url}
+        >
+            {label}
+            <ExternalLink className="w-4 h-4"/>
+        </a>
+    ) : null;
+
+    const renderDeadline = (event: EventListData): ReactNode => {
+        const deadlines = event.deadlines;
+        if (!deadlines || deadlines.length === 0) return null;
+        const relevantIndex = getRelevantDeadlineIndex(deadlines, today);
+        const primary = deadlines[relevantIndex];
+        const activeOrdinal = relevantIndex + 1;
+
+        const badge = deadlines.length > 1 && (
+            <Badge variant="warning" size="sm">{labels.ui.deadlineOrdinalShort(activeOrdinal)}</Badge>
+        );
+
+        const futureDeadlines = getFutureDeadlines(deadlines, today)
+            .filter(({ordinal}) => ordinal > activeOrdinal);
+
+        return (
+            <span className="num inline-flex items-center gap-1.5">
+                <span>{formatDate(primary)}</span>
+                {badge && (futureDeadlines.length > 0 ? (
+                    <Tooltip
+                        content={futureDeadlines
+                            .map(({date, ordinal}) => `${labels.ui.deadlineOrdinal(ordinal)} ${formatDate(date)}`)
+                            .join('\n')}
+                    >
+                        <span className="cursor-help">{badge}</span>
+                    </Tooltip>
+                ) : badge)}
+            </span>
+        );
+    };
+
+    const renderCoordinator = (event: EventListData): ReactNode => {
+        const coordinatorLinks = asLinkArray(event._links?.coordinator);
+        if (coordinatorLinks.length === 0) return null;
+        return <CoordinatorCellContent coordinatorLinks={coordinatorLinks}/>;
+    };
+
+    const renderEventType = (event: EventListData): ReactNode => {
+        const eventType = getEventTypeById(event.eventTypeId);
+        return eventType ? <EventTypeBadge eventType={eventType}/> : null;
+    };
+
+    const renderMobileItem = (event: EventListData): ReactNode => {
+        const coordinator = renderCoordinator(event);
+        const deadline = renderDeadline(event);
+        return (
+            <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-text">
+                    {renderName(event)}
+                    {canManageEvents && renderStatus(event.status)}
                 </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
+                    <span className="num">{formatDate(event.eventDate ?? '')}</span>
+                    {event.location && <span>{event.location}</span>}
+                    {event.organizer && <span>{event.organizer}</span>}
+                    {deadline && <span>{labels.tables.registrationDeadline}: {deadline}</span>}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-text-muted">
+                    {renderEventType(event)}
+                    {coordinator && <span>{labels.tables.coordinator}: {coordinator}</span>}
+                    {renderWebsite(event.websiteUrl as string | undefined, labels.tables.web)}
+                </div>
+                {renderActions(event)}
             </div>
+        );
+    };
+
+    return <div className="flex flex-col gap-4">
+        <PageHeader
+                title={labels.sections.events}
+                actions={
+                    <>
+                        {bulkSyncTemplate && (
+                            <Button variant="secondary" size="sm" onClick={startBulkSync}>
+                                {labels.templates.syncAllUpcomingFromOris}
+                            </Button>
+                        )}
+                        <ImportOrisEventsButton resource={resourceData}/>
+                        <HalFormButton name="createEvent" modal={false} fieldsFactory={eventFormFieldsFactory}
+                                       submitButtonLabel={labels.eventForm.createSubmit}>
+                            {(helpers: HalFormPanelRenderHelpers) => (
+                                <div className="max-w-[720px]">
+                                    <EventFormLayout {...helpers} intro={labels.eventForm.draftNotice}/>
+                                </div>
+                            )}
+                        </HalFormButton>
+                    </>
+                }
+            />
 
             <EventsFilterBar
                 value={filterValue}
@@ -185,86 +280,28 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
                 onRowClick={navigateToResource}
                 hideEmptyColumns={true}
                 emptyMessage={labels.eventsFilter.emptyState}
+                renderMobileItem={renderMobileItem}
             >
                 <TableCell sortable column={"eventDate"}
                            dataRender={({value}) => typeof value === 'string' ? formatDate(value) : ''}>{labels.tables.date}</TableCell>
                 <TableCell<EventListData> sortable column={"name"}
-                           dataRender={({value, item: event}) => {
-                               if (event.status !== 'CANCELLED') return value as string;
-                               // Non-managers see no status column, so the state is repeated for screen readers.
-                               return (
-                                   <span className="line-through opacity-60">
-                                       {value as string}
-                                       <span className="sr-only"> — {getEnumLabel('eventStatus', 'CANCELLED')}</span>
-                                   </span>
-                               );
-                           }}>{labels.fields.name}</TableCell>
+                           dataRender={({item}) => renderName(item)}>{labels.fields.name}</TableCell>
                 <TableCell sortable column={"location"}
                            dataRender={({value}) => (value as string | null) ?? null}>{labels.fields.location}</TableCell>
                 <TableCell sortable column={"organizer"}>{labels.fields.organizer}</TableCell>
-                <TableCell column={"websiteUrl"}
-                           dataRender={({value}) => value ? (
-                               <a
-                                   href={value as string}
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   onClick={(e) => e.stopPropagation()}
-                                   className="inline-flex text-primary hover:text-primary-hover"
-                                   title={value as string}
-                               >
-                                   <ExternalLink className="w-4 h-4"/>
-                               </a>
-                           ) : null}>{labels.tables.web}</TableCell>
+                <TableCell<EventListData> column={"websiteUrl"}
+                           dataRender={({item}) => renderWebsite(item.websiteUrl as string | undefined)}>{labels.tables.web}</TableCell>
                 <TableCell<EventListData> alwaysVisible column={"deadlines"}
-                           dataRender={({item: event}) => {
-                               const deadlines = event.deadlines;
-                               if (!deadlines || deadlines.length === 0) return null;
-                               const relevantIndex = getRelevantDeadlineIndex(deadlines, today);
-                               const primary = deadlines[relevantIndex];
-                               const activeOrdinal = relevantIndex + 1;
-
-                               const badge = deadlines.length > 1 && (
-                                   <span className="inline-flex items-center justify-center px-1.5 h-5 rounded-full bg-primary text-white text-xs font-medium whitespace-nowrap">
-                                       {labels.ui.deadlineOrdinalShort(activeOrdinal)}
-                                   </span>
-                               );
-
-                               const futureDeadlines = getFutureDeadlines(deadlines, today)
-                                   .filter(({ordinal}) => ordinal > activeOrdinal);
-
-                               return (
-                                   <span className="inline-flex items-center gap-1.5">
-                                       <span>{formatDate(primary)}</span>
-                                       {badge && (futureDeadlines.length > 0 ? (
-                                           <Tooltip
-                                               content={futureDeadlines
-                                                   .map(({date, ordinal}) => `${labels.ui.deadlineOrdinal(ordinal)} ${formatDate(date)}`)
-                                                   .join('\n')}
-                                           >
-                                               <span className="cursor-help">{badge}</span>
-                                           </Tooltip>
-                                       ) : badge)}
-                                   </span>
-                               );
-                           }}>{labels.tables.registrationDeadline}</TableCell>
+                           dataRender={({item}) => renderDeadline(item)}>{labels.tables.registrationDeadline}</TableCell>
                 <TableCell<EventListData> column={"_links"}
-                           dataRender={({item}) => {
-                               const coordinatorLinks = asLinkArray(item._links?.coordinator);
-                               if (coordinatorLinks.length === 0) return null;
-                               return <CoordinatorCellContent coordinatorLinks={coordinatorLinks}/>;
-                           }}>{labels.tables.coordinator}</TableCell>
-                <TableCell sortable column={"status"}
+                           dataRender={({item}) => renderCoordinator(item)}>{labels.tables.coordinator}</TableCell>
+                <TableCell<EventListData> sortable column={"status"}
                            hidden={!canManageEvents}
-                           dataRender={({value}) => typeof value === 'string' ? getEnumLabel('eventStatus', value) : ''}>{labels.tables.status}</TableCell>
+                           dataRender={({item}) => renderStatus(item.status)}>{labels.tables.status}</TableCell>
                 <TableCell<EventListData> column={"eventTypeId"}
-                           dataRender={({item: event}) => {
-                               const eventType = getEventTypeById(event.eventTypeId);
-                               if (!eventType) return null;
-                               return <EventTypeBadge eventType={eventType}/>;
-                           }}>{labels.tables.eventType}</TableCell>
+                           dataRender={({item}) => renderEventType(item)}>{labels.tables.eventType}</TableCell>
                 <TableCell column={"_actions"} dataRender={renderActionsCell}>{labels.tables.actions}</TableCell>
             </HalEmbeddedTable>
-        </div>
 
         {isBulkSyncDialogOpen && (
             <OrisSyncDialog

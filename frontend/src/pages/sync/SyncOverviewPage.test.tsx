@@ -64,6 +64,13 @@ const renderPage = (items: unknown[], page = {size: 10, totalElements: items.len
     );
 };
 
+const viewport = (mobile: boolean) => vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+    matches: mobile && query === '(max-width: 639px)',
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+}) as unknown as MediaQueryList);
+
 const lastUrl = () => new URL(vi.mocked(useAuthorizedQuery).mock.calls.at(-1)![0] as string, 'http://localhost');
 
 describe('SyncOverviewPage filters', () => {
@@ -176,7 +183,6 @@ describe('SyncOverviewPage', () => {
 
         const link = screen.getByRole('link', {name: 'Jan Novák (ZBM9500)'});
         expect(link).toHaveAttribute('href', '/members/abc');
-        expect(link).toHaveClass('hover:text-primary-hover');
     });
 
     it('renders entity label as plain text when entity link is absent', () => {
@@ -184,6 +190,22 @@ describe('SyncOverviewPage', () => {
 
         expect(screen.getByText('4711')).toBeInTheDocument();
         expect(screen.queryByRole('link', {name: '4711'})).not.toBeInTheDocument();
+    });
+
+    it('shows the attempt with its sync status indicator on a phone', () => {
+        viewport(true);
+        try {
+            renderPage([attempt({outcome: 'FAILED', failureReason: 'ORIS neodpovídá', performedBy: 'ZBM9000'})]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByText('Jan Novák (ZBM9500)')).toBeInTheDocument();
+            expect(screen.getByText(/Selhalo/, {selector: 'div'})).toBeInTheDocument();
+            expect(screen.getByText(/ORIS neodpovídá/)).toBeInTheDocument();
+            expect(screen.getByText(/ZBM9000/)).toBeInTheDocument();
+            expect(screen.getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+        } finally {
+            viewport(false);
+        }
     });
 
     it('requests the next page when paging forward', () => {
@@ -296,6 +318,23 @@ describe('SyncOverviewPage attention tab', () => {
         expect(within(row).getByText('Člen')).toBeInTheDocument();
         expect(within(row).getByText('3')).toBeInTheDocument();
         expect(within(row).getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+    });
+
+    it('shows the record with its sync status indicator on a phone', () => {
+        viewport(true);
+        try {
+            renderWithAttention([record({_links: {
+                syncState: {href: 'http://localhost/api/members/1/sync'},
+                entity: {href: 'http://localhost/api/members/abc'},
+            }})]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByRole('link', {name: 'Jan Novák (ZBM9500)'})).toHaveAttribute('href', '/members/abc');
+            expect(screen.getByText('Selhaných pokusů: 3')).toBeInTheDocument();
+            expect(screen.getByTestId('sync-indicator')).toHaveAttribute('data-href', 'http://localhost/api/members/1/sync');
+        } finally {
+            viewport(false);
+        }
     });
 
     it('shows never-synchronised text when there was no successful sync', () => {
@@ -433,16 +472,18 @@ describe('SyncOverviewPage settings tab', () => {
         renderWithSettings({state: clubKeyState(false, ['setClubKey'])});
 
         expect(screen.getByText('Klíč klubu není nastaven.')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Nastavit klíč klubu'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Zadat klíč'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Nahradit klíč'})).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Zahodit klíč klubu'})).not.toBeInTheDocument();
     });
 
-    it('reports that the club key is held and offers to discard it', () => {
+    it('reports that the club key is held and offers to replace and to discard it', () => {
         renderWithSettings({state: clubKeyState(true, ['setClubKey', 'clearClubKey'])});
 
         expect(screen.getByText('Klíč klubu je nastaven.')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Zahodit klíč klubu'})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Nastavit klíč klubu'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Nahradit klíč'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Zadat klíč'})).not.toBeInTheDocument();
     });
 
     it('labels the actions in Czech instead of by template name, also in the dialog title', () => {
@@ -459,15 +500,20 @@ describe('SyncOverviewPage settings tab', () => {
         renderWithSettings({state: clubKeyState(true, [])});
 
         expect(screen.getByText('Klíč klubu je nastaven.')).toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /klíč klubu/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /klíč/i})).not.toBeInTheDocument();
     });
 
-    it('opens the supply form in a dialog and stays on the settings tab', () => {
-        renderWithSettings({state: clubKeyState(false, ['setClubKey'])});
+    it.each([
+        {isSet: false, action: 'Zadat klíč'},
+        {isSet: true, action: 'Nahradit klíč'},
+    ])('opens the $action form in a dialog of that name and stays on the settings tab', ({isSet, action}) => {
+        renderWithSettings({state: clubKeyState(isSet)});
 
-        fireEvent.click(screen.getByRole('button', {name: 'Nastavit klíč klubu'}));
+        fireEvent.click(screen.getByRole('button', {name: action}));
 
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        const dialog = within(screen.getByRole('dialog'));
+        expect(dialog.getByRole('heading', {name: action})).toBeInTheDocument();
+        expect(dialog.getByRole('button', {name: 'Odeslat'})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Nastavení synchronizace'})).toHaveAttribute('aria-selected', 'true');
     });
 

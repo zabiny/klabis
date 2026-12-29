@@ -25,7 +25,7 @@ export const PasswordStrengthIndicator = ({
 
     // Determine strength color
     const getStrengthColor = () => {
-        if (percentage < 40) return 'bg-error';
+        if (percentage < 40) return 'bg-danger';
         if (percentage < 80) return 'bg-warning';
         return 'bg-success';
     };
@@ -41,14 +41,14 @@ export const PasswordStrengthIndicator = ({
             {/* Progress bar */}
             <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-text-secondary">
+                    <span className="text-sm font-medium text-text-muted">
                         {getStrengthLabel()}
                     </span>
-                    <span className="text-xs text-text-tertiary">
+                    <span className="text-xs text-text-muted">
                         {metCount} z {totalCount} požadavků
                     </span>
                 </div>
-                <div className="h-2 bg-surface-base rounded-full overflow-hidden border border-border">
+                <div className="h-2 bg-surface-sunken rounded-full overflow-hidden border border-border">
                     <div
                         className={clsx(
                             'h-full transition-all duration-300 ease-out',
@@ -68,7 +68,7 @@ export const PasswordStrengthIndicator = ({
                             'flex items-start gap-2 text-sm',
                             req.met
                                 ? 'text-success'
-                                : 'text-text-tertiary'
+                                : 'text-text-muted'
                         )}
                     >
                         <span className="flex-shrink-0 mt-0.5" aria-hidden="true">

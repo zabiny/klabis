@@ -94,6 +94,29 @@ describe('RollCallPage', () => {
         expect(screen.getByLabelText(labels.ui.rollCallPresence('Petr Novák'))).toBeChecked();
     });
 
+    it('shows a list with the telephone under the name below the md breakpoint', () => {
+        const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((query) => (
+            {matches: query === '(max-width: 767px)', addEventListener: vi.fn(), removeEventListener: vi.fn()} as unknown as MediaQueryList));
+        setupQueries([buildItem('m1')]);
+        renderPage();
+
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.getByRole('listitem')).toHaveTextContent('Jana Nováková+420777111222');
+        expect(screen.getByRole('checkbox', {name: labels.ui.rollCallPresence('Jana Nováková')})).not.toBeChecked();
+        matchMedia.mockRestore();
+    });
+
+    it('says that there is nothing to list below the md breakpoint', () => {
+        const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((query) => (
+            {matches: query === '(max-width: 767px)', addEventListener: vi.fn(), removeEventListener: vi.fn()} as unknown as MediaQueryList));
+        setupQueries([]);
+        renderPage();
+
+        expect(screen.getByText(labels.tables.empty)).toBeInTheDocument();
+        expect(screen.queryByRole('list')).not.toBeInTheDocument();
+        matchMedia.mockRestore();
+    });
+
     it('saves immediately via the markPresence template without confirmation', async () => {
         setupQueries([buildItem('m1')]);
         vi.mocked(authorizedFetch).mockResolvedValue(new Response(null, {status: 204}));

@@ -16,22 +16,17 @@ describe('Alert Component', () => {
             expect(alertElement).toBeInTheDocument();
         });
 
-        it('should render alert with error severity', () => {
-            const {container} = render(<Alert severity="error">Error message</Alert>);
-            const alertElement = container.querySelector('[role="alert"]');
-            expect(alertElement).toHaveClass('bg-error-bg');
-        });
-
-        it('should render alert with warning severity', () => {
-            const {container} = render(<Alert severity="warning">Warning message</Alert>);
-            const alertElement = container.querySelector('[role="alert"]');
-            expect(alertElement).toHaveClass('bg-warning-bg');
-        });
-
-        it('should render alert with success severity', () => {
-            const {container} = render(<Alert severity="success">Success message</Alert>);
-            const alertElement = container.querySelector('[role="alert"]');
-            expect(alertElement).toHaveClass('bg-success-bg');
+        it.each([
+            ['info', 'bg-info-subtle', 'text-info'],
+            ['error', 'bg-danger-subtle', 'text-danger'],
+            ['warning', 'bg-warning-subtle', 'text-warning'],
+            ['success', 'bg-success-subtle', 'text-success'],
+        ] as const)('colours the %s alert and its icon', (severity, background, iconColour) => {
+            render(<Alert severity={severity}>Zpráva</Alert>);
+            const alert = screen.getByRole('alert');
+            expect(alert).toHaveTextContent('Zpráva');
+            expect(alert).toHaveClass(background);
+            expect(alert.querySelector('svg')).toHaveClass(iconColour);
         });
 
         it('should render with custom className', () => {

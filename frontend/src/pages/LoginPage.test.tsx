@@ -45,7 +45,17 @@ describe('LoginPage account activation link', () => {
     it('links to the password setup request page', () => {
         renderLoginPage();
         const link = screen.getByRole('link', {name: 'Aktivovat účet'});
-        expect(link).toHaveClass('hover:text-primary-hover');
         expect(link).toHaveAttribute('href', '/password-setup/request');
+    });
+});
+
+describe('LoginPage success message', () => {
+    it('shows the message passed in navigation state', () => {
+        render(
+            <MemoryRouter initialEntries={[{pathname: '/login', state: {message: 'Účet byl úspěšně aktivován.'}}]}>
+                <LoginPage/>
+            </MemoryRouter>
+        );
+        expect(screen.getByRole('alert')).toHaveTextContent('Účet byl úspěšně aktivován.');
     });
 });

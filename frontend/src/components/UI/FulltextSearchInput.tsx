@@ -1,4 +1,6 @@
 import { type ChangeEvent, type ReactElement, useCallback, useEffect, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
+import { controlClasses, controlSizeClasses } from './forms/controlClasses.ts';
 
 export interface FulltextSearchInputProps {
     value: string;
@@ -63,17 +65,24 @@ export function FulltextSearchInput({
         [minChars, debounceMs],
     );
 
-    return (
+    const input = (
         <input
             type="text"
             value={inputValue}
             onChange={handleChange}
             placeholder={placeholder}
             aria-label={ariaLabel}
-            className={
-                className ??
-                'flex-1 min-w-40 px-3 py-1.5 text-sm rounded-md border border-border bg-surface text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-accent'
-            }
+            className={className ?? `${controlClasses} ${controlSizeClasses.compact} !pl-9`}
         />
+    );
+
+    // A caller with its own classes lays the input out itself.
+    if (className !== undefined) return input;
+
+    return (
+        <div className="relative min-w-40 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden="true"/>
+            {input}
+        </div>
     );
 }

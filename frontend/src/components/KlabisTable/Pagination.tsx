@@ -43,22 +43,23 @@ export const Pagination = ({
 
     return (
         <div
-            className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 px-4 sm:px-6 py-3 sm:py-4 border-t border-border bg-surface-base ${className}`}>
+            className={`flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 px-4 sm:px-5 py-3 border-t border-border num ${className}`}>
             {/* Displayed rows info — full width on mobile, first row */}
-            <div className="text-sm text-text-secondary order-first w-full text-center sm:order-none sm:w-auto sm:text-left">
+            <div className="text-sm text-text-muted order-first w-full text-center sm:order-none sm:w-auto sm:text-left">
                 {displayedRows}
             </div>
 
             {/* Rows per page selector */}
             <div className="flex items-center gap-2">
-                <label htmlFor="rows-per-page" className="text-sm text-text-secondary hidden sm:inline">
+                <label htmlFor="rows-per-page" className="text-sm text-text-muted hidden sm:inline">
                     {labelRowsPerPage}
                 </label>
                 <select
                     id="rows-per-page"
+                    aria-label={labelRowsPerPage}
                     value={rowsPerPage}
                     onChange={handleRowsPerPageChange}
-                    className="form-select py-1 pl-2 text-sm h-9 bg-surface-base border border-border rounded-md text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="form-select py-1 pl-2 text-sm h-control-sm bg-surface border border-border-strong rounded-md text-text focus:outline-none focus:ring-2 focus:ring-focus-ring"
                 >
                     {rowsPerPageOptions.map((option) => (
                         <option key={option} value={option}>
@@ -71,27 +72,25 @@ export const Pagination = ({
             {/* Navigation buttons */}
             <div className="flex items-center gap-2">
                 <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     onClick={() => onPageChange(page - 1)}
                     disabled={!canPreviousPage}
-                    className="disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <span className="sm:hidden">←</span>
                     <span className="hidden sm:inline">← Předchozí</span>
                 </Button>
-                <span className="text-sm text-text-secondary px-2 hidden sm:inline">
+                <span className="text-sm text-text-muted px-2 hidden sm:inline">
                     Stránka {page + 1} / {totalPages} ({count})
                 </span>
-                <span className="text-sm text-text-secondary px-1 sm:hidden">
+                <span className="text-sm text-text-muted px-1 sm:hidden">
                     {page + 1}/{totalPages}
                 </span>
                 <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     onClick={() => onPageChange(page + 1)}
                     disabled={!canNextPage}
-                    className="disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <span className="sm:hidden">→</span>
                     <span className="hidden sm:inline">Další →</span>

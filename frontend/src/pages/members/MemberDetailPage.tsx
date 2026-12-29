@@ -4,7 +4,6 @@ import {Check} from 'lucide-react';
 import {MemberPermissionsDialog} from '../../components/members/MemberPermissionsDialog';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
-import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {Alert, Button} from '../../components/UI';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
@@ -48,7 +47,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
     const permissionsUrl = getResourceLink(memberRel('permissions'))?.href;
     const accountActivationDialog = useTemplateDialog({
         size: '2xl',
-        note: <p className="text-text-secondary">{labels.accountActivation.confirm}</p>,
+        note: <p className="text-text-muted">{labels.accountActivation.confirm}</p>,
         submitLabel: labels.templates.sendMemberAccountActivation,
     });
 
@@ -81,7 +80,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                 : null) ?? readOnlyValue;
 
         const leftColumn = (
-            <div className="flex flex-col gap-8">
+            <div className="flex min-w-0 flex-col gap-4">
                 {hasEditTemplate && (
                     <MemberPersonalInfoSection
                         member={member}
@@ -90,25 +89,31 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                         hasBirthNumberField={enrichedFieldNames.has('birthNumber')}
                     />
                 )}
-                <MemberContactSection member={member} field={field}/>
+                <MemberContactSection member={member} isEditing={isEditing} field={field}/>
+                {showGuardiansSection && (
+                    <LegalGuardiansSection
+                        guardiansLink={resourceData._links?.legalGuardians}
+                        resource={resourceData}
+                        editTemplateName="setMemberLegalGuardians"
+                    />
+                )}
                 <MemberAddressSection member={member} isEditing={isEditing} field={field}/>
             </div>
         );
 
         const rightColumn = hasEditTemplate ? (
-            <div className="flex flex-col gap-8">
+            <div className="flex min-w-0 flex-col gap-4">
                 <MemberSupplementarySection member={member} isEditing={isEditing} field={field}/>
                 <MemberDocumentsSection member={member} isEditing={isEditing} field={field}/>
             </div>
         ) : null;
 
         return (
-            <div className="flex flex-col gap-8">
-                <BackLink parent={{path: '/members', title: labels.nav.members}}/>
-
+            <div className="flex flex-col gap-4">
                 <MemberDetailHeader
                     member={member}
                     isEditing={isEditing}
+                    editsAllFields={editableFieldNames.has('firstName')}
                     onEdit={startEditing}
                     onChangePassword={() => setIsChangePasswordOpen(true)}
                     onOpenRel={(rel) => navigateToResource(getResourceLink(rel)!)}
@@ -127,22 +132,12 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                     </Alert>
                 )}
 
-                <hr className="border-border"/>
-
                 {hasEditTemplate ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                         {leftColumn}
                         {rightColumn}
                     </div>
                 ) : leftColumn}
-
-                {showGuardiansSection && (
-                    <LegalGuardiansSection
-                        guardiansLink={resourceData._links?.legalGuardians}
-                        resource={resourceData}
-                        editTemplateName="setMemberLegalGuardians"
-                    />
-                )}
 
                 {showDeactivation && <MemberDeactivationSection member={member}/>}
 

@@ -38,7 +38,7 @@ describe('Spinner Component', () => {
         it('should render with lg size', () => {
             const {container} = render(<Spinner size="lg"/>);
             const spinner = container.querySelector('[role="status"]');
-            expect(spinner).toHaveClass('w-8', 'h-8', 'border-3');
+            expect(spinner).toHaveClass('w-8', 'h-8', 'border-[3px]');
         });
     });
 

@@ -25,6 +25,7 @@
     "openapi": "node ../tools/openapi-bundle/bundle.mjs && npx openapi-typescript ../docs/openapi/klabis-full.json -o ./src/api/klabisApi.d.ts && node ../tools/openapi-bundle/haltypes.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
     "@grafana/faro-web-sdk": "^2.16.0",
     "@grafana/faro-web-tracing": "^2.16.0",
     "@tanstack/react-query": "^5.85.5",

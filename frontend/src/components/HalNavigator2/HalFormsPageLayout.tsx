@@ -9,6 +9,7 @@ import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {useHalForm} from '../../contexts/halFormContext.ts';
 import {HalFormDisplay} from './HalFormDisplay.tsx';
 import {HalFormPanel} from './HalFormPanel.tsx';
+import {PageHeader} from '../UI';
 import type {HalFormsTemplate} from '../../api';
 import {selfHref} from '../../api/hateoas.ts';
 
@@ -61,9 +62,7 @@ export function HalFormsPageLayout({children}: HalFormsPageLayoutProps): ReactEl
     const inlineTitle = currentFormRequest.dialogTitle ?? template.title;
     return (
         <div className="space-y-6">
-            {inlineTitle && (
-                <h1 className="text-3xl font-bold text-text-primary">{inlineTitle}</h1>
-            )}
+            {inlineTitle && <PageHeader title={inlineTitle}/>}
             {formPanel}
         </div>
     );

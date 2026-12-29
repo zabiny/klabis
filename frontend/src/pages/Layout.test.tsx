@@ -308,7 +308,7 @@ describe('Layout - Responsive Sidebar', () => {
             renderLayout()
 
             expect(screen.getByRole('heading', {name: 'Klabis'}))
-                .toHaveClass('group-hover:text-primary', 'dark:group-hover:text-primary')
+                .toHaveClass('group-hover:text-link')
         })
     })
 
@@ -472,7 +472,7 @@ describe('Layout - Responsive Sidebar', () => {
     describe('Settings menu entry', () => {
         const settingsItems = () => createMockQueryResult<NavigationItem[]>([
             {rel: 'events', href: '/events', label: 'Akce', section: 'main'},
-            {rel: 'settings', href: '/settings/notifications', label: 'Nastavení', section: 'main', bottomNav: false},
+            {rel: 'settings', href: '/settings/notifications', label: 'Nastavení', section: 'main'},
         ])
 
         it('is shown in the desktop menu', async () => {
@@ -585,5 +585,22 @@ describe('Layout - Responsive Sidebar', () => {
             await screen.findByText('Akce')
             expect(screen.queryByRole('link', {name: /finance/i})).not.toBeInTheDocument()
         })
+    })
+
+    it('keeps a polite live region for toasts mounted before any toast appears', () => {
+        mockMatchMedia(true)
+        renderLayout()
+
+        const region = screen.getByTestId('toast-region')
+        expect(region).toHaveAttribute('role', 'status')
+        expect(region).toHaveAttribute('aria-live', 'polite')
+        expect(region).toBeEmptyDOMElement()
+    })
+
+    it.each([true, false])('names the home link after the application (large screen: %s)', (isLargeScreen) => {
+        mockMatchMedia(isLargeScreen)
+        renderLayout()
+
+        expect(screen.getByRole('link', {name: 'Klabis'})).toHaveAttribute('href', '/')
     })
 })

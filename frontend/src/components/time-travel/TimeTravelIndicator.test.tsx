@@ -109,14 +109,14 @@ describe('TimeTravelIndicator', () => {
     it('highlights the time while time travel is active', async () => {
         setup();
 
-        expect(await screen.findByText(/2030/)).toHaveClass('text-amber-700', 'font-semibold');
+        expect(await screen.findByText(/2030/)).toHaveClass('text-warning', 'font-medium');
     });
 
     it('does not highlight the time when time travel is not active', async () => {
         setup({active: false});
 
         const time = await screen.findByText(/2030/);
-        expect(time).not.toHaveClass('text-amber-700');
+        expect(time).not.toHaveClass('text-warning');
         expect(time).not.toHaveClass('font-semibold');
     });
 

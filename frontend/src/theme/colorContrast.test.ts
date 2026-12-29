@@ -1,163 +1,97 @@
-import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {readdirSync, readFileSync} from 'node:fs';
+import {join, relative} from 'node:path';
 import {describe, expect, it} from 'vitest';
 
-const MIN_CONTRAST = 4.5;
+const TEXT_CONTRAST = 4.5;
+const CONTROL_CONTRAST = 3;
+
+/** Below this the eye hardly notices that the background has changed. */
+const MIN_HOVER_CHANGE = 1.08;
 
 type Mode = 'light' | 'dark';
-type Rgba = [red: number, green: number, blue: number, alpha: number];
 
-const css = readFileSync(join(__dirname, '../index.css'), 'utf-8');
+const MODES: Mode[] = ['light', 'dark'];
+
+const css = ['../index.css', './brand.css']
+    .map((file) => readFileSync(join(__dirname, file), 'utf-8'))
+    .join('\n');
 
 const readTokens = (selector: string): Map<string, string> => {
-    const block = new RegExp(`^\\s*${selector.replace('.', '\\.')} \\{([^}]*--color-[^}]*)\\}`, 'm').exec(css);
-    if (!block) throw new Error(`No colour tokens for ${selector} in index.css`);
-    return new Map(Array.from(block[1].matchAll(/--color-([\w-]+):\s*([^;]+);/g), ([, name, value]) => [name, value.trim()]));
+    const blocks = css.matchAll(new RegExp(`^\\s*${selector.replace('.', '\\.')} \\{([^}]*)\\}`, 'gm'));
+    return new Map(Array.from(blocks).flatMap(([, block]) =>
+        Array.from(block.matchAll(/--([\w-]+):\s*([^;]+);/g), ([, name, value]): [string, string] => [name, value.trim()])));
 };
 
 const tokens: Record<Mode, Map<string, string>> = {light: readTokens(':root'), dark: readTokens('.dark')};
 
-const parseColor = (value: string): Rgba => {
-    const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
-    if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1];
-    const rgba = /^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/.exec(value);
-    if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Number(rgba[4])];
-    throw new Error(`Unsupported colour value: ${value}`);
-};
-
-const color = (mode: Mode, name: string): Rgba => {
-    if (name === 'white') return [255, 255, 255, 1];
-    if (name === 'transparent') return [0, 0, 0, 0];
+const luminance = (mode: Mode, name: string): number => {
     const value = tokens[mode].get(name);
-    if (!value) throw new Error(`Unknown colour token ${name} in ${mode} mode`);
-    return parseColor(value);
-};
-
-const blend = ([red, green, blue, alpha]: Rgba, under: Rgba): Rgba => [
-    red * alpha + under[0] * (1 - alpha),
-    green * alpha + under[1] * (1 - alpha),
-    blue * alpha + under[2] * (1 - alpha),
-    1,
-];
-
-const luminance = (rgba: Rgba): number => {
-    const [red, green, blue] = rgba.slice(0, 3).map((channel) => {
-        const c = channel / 255;
+    const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value ?? '');
+    if (!hex) throw new Error(`Colour token --${name} in ${mode} mode is not a hex colour: ${value}`);
+    const [red, green, blue] = hex.slice(1).map((channel) => {
+        const c = parseInt(channel, 16) / 255;
         return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     });
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
-const contrast = (first: Rgba, second: Rgba): number => {
-    const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+const contrast = (mode: Mode, first: string, second: string): number => {
+    const [lighter, darker] = [luminance(mode, first), luminance(mode, second)].sort((a, b) => b - a);
     return (lighter + 0.05) / (darker + 0.05);
 };
 
-/** Backgrounds a translucent tint or a plain coloured text can lie on: page, card and nested section. */
-const SURFACES = ['bg-base', 'bg-elevated', 'bg-subtle'];
+const SURFACES = ['bg', 'surface', 'surface-sunken'];
+const STATUSES = ['success', 'warning', 'danger', 'info'];
+const SUBTLES = ['primary-subtle', ...STATUSES.map((status) => `${status}-subtle`)];
 
-interface Pair {
-    text: string;
-    /** Tint or solid colour under the text; without it the text lies directly on a surface. */
-    background?: string;
-    modes?: Mode[];
-}
+const pairs = (texts: string[], backgrounds: string[]): [string, string][] =>
+    texts.flatMap((text) => backgrounds.map((background): [string, string] => [text, background]));
 
-// Every pair is used by some component in src; extend the list together with the components.
-const PAIRS: Pair[] = [
-    // Messages, validation errors, icons
-    {text: 'success'},
-    {text: 'warning'},
-    {text: 'error'},
-    // Badges, ghost buttons, toast icons, tinted icon circles
-    {text: 'success', background: 'success-bg'},
-    {text: 'warning', background: 'warning-bg'},
-    {text: 'error', background: 'error-bg'},
-    {text: 'info', background: 'info-bg'},
-    // Row error in a registration row marked for unregistering
-    {text: 'error', background: 'warning-bg'},
-    // Hovered remove icon of a multiselect chip
-    {text: 'error', background: 'primary-subtle'},
-    // Primary text on a tint: badges, buttons, chips, unread notification, calendar entries
-    {text: 'primary-on-subtle', background: 'primary-subtle'},
-    // Plain primary and accent text
-    {text: 'primary'},
-    {text: 'accent'},
-    // Solid buttons; white on solid colours in dark mode is out of scope
-    {text: 'white', background: 'error', modes: ['light']},
-    {text: 'white', background: 'warning', modes: ['light']},
-    {text: 'white', background: 'primary', modes: ['light']},
-    // Hovered solid buttons
-    {text: 'white', background: 'error-solid-hover', modes: ['light']},
-    {text: 'white', background: 'warning-solid-hover', modes: ['light']},
-    // Under the mouse pointer: ghost buttons, calendar entries, links
-    {text: 'primary-on-subtle', background: 'primary-subtle-hover'},
-    {text: 'warning', background: 'warning-bg-hover'},
-    {text: 'error', background: 'error-bg-hover'},
-    {text: 'primary-hover'},
-    // Under the mouse pointer: ghost and secondary buttons, icon links, "add rule" button
-    {text: 'warning', background: 'primary-subtle'},
-    {text: 'primary-hover', background: 'primary-subtle'},
-    // Hovered primary button, darker than at rest in both modes
-    {text: 'white', background: 'primary-solid-hover'},
+const TEXT_PAIRS: [text: string, background: string][] = [
+    ...pairs(['text', 'text-muted'], [...SURFACES, 'surface-hover']),
+    ...pairs(['text', 'text-muted'], SUBTLES),
+    ...pairs(['link', ...STATUSES], SURFACES),
+    ...STATUSES.map((status): [string, string] => [status, `${status}-subtle`]),
+    ['primary-subtle-text', 'primary-subtle'],
+    ...pairs(['on-primary'], ['primary', 'primary-hover']),
+    ['on-danger', 'danger'],
 ];
 
-/** Below this the eye hardly notices that the background has changed. */
-const MIN_HOVER_CHANGE = 1.08;
+const CONTROL_PAIRS = pairs(['border-strong', 'focus-ring'], SURFACES);
 
-/** For pairs that can afford a change which is noticed at once. */
-const CLEAR_HOVER_CHANGE = 1.15;
-
-const HOVERS: [rest: string, hover: string, minChange?: number][] = [
-    // Primary ghost button and calendar entry
-    ['primary-subtle', 'primary-subtle-hover', CLEAR_HOVER_CHANGE],
-    ['warning-bg', 'warning-bg-hover'],
-    // danger-ghost cannot change more without losing the text contrast, so it is also outlined
-    ['error-bg', 'error-bg-hover'],
-    // Solid buttons
-    ['primary', 'primary-solid-hover', CLEAR_HOVER_CHANGE],
-    ['error', 'error-solid-hover', CLEAR_HOVER_CHANGE],
-    ['warning', 'warning-solid-hover', CLEAR_HOVER_CHANGE],
-    // Ghost button and elements resting on a card
-    ['transparent', 'primary-subtle'],
-    // Secondary button: rests on the card colour, the hover tint lies on whatever is behind it
-    ['bg-elevated', 'primary-subtle-hover'],
-    // Icon links and "add rule" button resting on a nested section colour
-    ['bg-subtle', 'primary-subtle'],
-    // Rows of the ORIS import dialog
-    ['bg-elevated', 'bg-base'],
-];
-
-/** The text of solid buttons is white, so in dark mode their hover must not get lighter than the resting colour. */
-const SOLID_BUTTONS = ['primary', 'error', 'warning'];
-
-const cases = PAIRS.flatMap(({text, background, modes = ['light', 'dark']}) =>
-    modes.flatMap((mode) => SURFACES.map((surface) =>
-        ({mode, text, background, surface, on: background ?? 'no tint'}))));
-
-const hoverCases = HOVERS.flatMap(([rest, hover, minChange = MIN_HOVER_CHANGE]) =>
-    (['light', 'dark'] as const).flatMap((mode) =>
-        SURFACES.map((surface) => ({mode, rest, hover, surface, minChange}))));
+const inBothModes = (list: [string, string][]) =>
+    MODES.flatMap((mode) => list.map(([foreground, background]) => ({mode, foreground, background})));
 
 describe('colour token contrast', () => {
-    it.each(cases)('$mode: $text on $on over $surface', ({mode, text, background, surface}) => {
-        const page = color(mode, surface);
-        const shown = background ? blend(color(mode, background), page) : page;
-
-        expect(contrast(blend(color(mode, text), shown), shown)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    it.each(inBothModes(TEXT_PAIRS))('$mode: text $foreground on $background', ({mode, foreground, background}) => {
+        expect(contrast(mode, foreground, background)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
     });
 
-    it.each(hoverCases)('$mode: $hover differs from $rest over $surface', ({mode, rest, hover, surface, minChange}) => {
-        const page = color(mode, surface);
-
-        expect(contrast(blend(color(mode, hover), page), blend(color(mode, rest), page)))
-            .toBeGreaterThanOrEqual(minChange);
+    it.each(inBothModes(CONTROL_PAIRS))('$mode: control $foreground on $background', ({mode, foreground, background}) => {
+        expect(contrast(mode, foreground, background)).toBeGreaterThanOrEqual(CONTROL_CONTRAST);
     });
 
-    it.each(SOLID_BUTTONS)('dark: white text on the hovered %s button is not weaker than at rest', (name) => {
-        const white = color('dark', 'white');
+    it.each(inBothModes([
+        ['primary-hover', 'primary'],
+        ['surface-hover', 'surface'],
+        ['surface-hover', 'bg'],
+    ]))('$mode: hover $foreground differs from $background', ({mode, foreground, background}) => {
+        expect(contrast(mode, foreground, background)).toBeGreaterThanOrEqual(MIN_HOVER_CHANGE);
+    });
+});
 
-        expect(contrast(white, color('dark', `${name}-solid-hover`)))
-            .toBeGreaterThanOrEqual(contrast(white, color('dark', name)));
+// The primary colours are fills: as text on the dark surfaces they are below the contrast limit.
+describe('hover text colour', () => {
+    const src = join(__dirname, '..');
+    const files = readdirSync(src, {recursive: true, encoding: 'utf-8'})
+        .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+        .map((file) => join(src, file));
+
+    it('is never a primary fill colour', () => {
+        const offending = files
+            .filter((file) => /hover:text-primary(-hover)?(?![\w-])/.test(readFileSync(file, 'utf-8')))
+            .map((file) => relative(src, file));
+
+        expect(offending).toEqual([]);
     });
 });

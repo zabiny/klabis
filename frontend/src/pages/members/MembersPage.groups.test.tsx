@@ -104,7 +104,7 @@ const setup = (suspendResponses: SuspendOutcome[]) => {
 
 const submitSuspension = () => {
     fireEvent.click(screen.getByRole('button', {name: labels.templates.suspendMember}));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: /uložit|odeslat|potvrdit/i}));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: /uložit|odeslat|potvrdit|ukončit členství/i}));
 };
 
 const warningDialog = (title = labels.suspensionWarning.title) => screen.getByRole('dialog', {name: title});
@@ -124,7 +124,7 @@ describe('MembersPage - suspension warning dialog with groups', () => {
 
         fireEvent.click(within(warningDialog()).getByRole('button', {name: labels.suspensionWarning.designateSuccessor}));
         const trainerForm = screen.getAllByRole('dialog').find(d => d !== warningDialog())!;
-        fireEvent.click(within(trainerForm).getByRole('button', {name: /uložit|odeslat|potvrdit/i}));
+        fireEvent.click(within(trainerForm).getByRole('button', {name: /uložit|odeslat|potvrdit|ukončit členství/i}));
 
         await waitFor(() => expect(within(warningDialog()).getByText(new RegExp(labels.suspensionWarning.resolved))).toBeInTheDocument());
         fireEvent.click(within(warningDialog()).getByRole('button', {name: labels.suspensionWarning.finishSuspension}));

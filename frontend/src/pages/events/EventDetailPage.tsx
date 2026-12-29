@@ -8,9 +8,7 @@ import {HalPageGate} from '../HalPageGate.tsx';
 import {useEventTypes} from '../../hooks/useEventTypes.ts';
 import {useInlineEditing} from '../../hooks/useInlineEditing.ts';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
-import {BackLink} from '../../components/navigation/BackLink.tsx';
 import type {GetEventResource, HalFormsTemplate, Link as HalLink} from '../../api';
-import {labels} from '../../localization';
 import {EventDeadlinesCard} from './EventDeadlinesCard.tsx';
 import {EventDetailEditForm} from './EventDetailEditForm.tsx';
 import {EventDetailHeader} from './EventDetailHeader.tsx';
@@ -61,9 +59,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
         const showOwnRegistration = ownRegistrationLink !== undefined;
 
         return (
-            <div className="flex flex-col gap-8">
-                <BackLink parent={{path: '/events', title: labels.nav.events}}/>
-
+            <div className="flex flex-col gap-4">
                 <EventDetailHeader
                     event={event}
                     eventType={event.eventTypeId ? getEventTypeById(event.eventTypeId) : undefined}
@@ -71,10 +67,8 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     onRegister={openRegistrationDialog}
                 />
 
-                <hr className="border-border"/>
-
-                <div className={`grid gap-8 ${showOwnRegistration ? 'lg:grid-cols-2' : ''}`}>
-                    <div className="flex flex-col gap-8">
+                <div className={`grid items-start gap-4 ${showOwnRegistration ? 'lg:grid-cols-3' : ''}`}>
+                    <div className={`flex min-w-0 flex-col gap-4 ${showOwnRegistration ? 'lg:col-span-2' : ''}`}>
                         <EventInfoCard event={event}/>
 
                         {event.memberInfo && <EventMemberInfoCard memberInfo={event.memberInfo}/>}
@@ -89,6 +83,7 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
                     </div>
                     {showOwnRegistration && ownRegistrationLink && (
                         <OwnRegistrationColumn
+                            className="order-first lg:order-none"
                             ownRegistrationLink={ownRegistrationLink}
                             transportMode={event.transportMode}
                             onEdit={openRegistrationDialog}

@@ -3,6 +3,7 @@ import {HalFormsForm} from "../components/HalNavigator2/halforms";
 import {type HalFormsTemplate} from "../api";
 import {ErrorBoundary} from 'react-error-boundary';
 import {JsonPreview} from "../components/JsonPreview";
+import {TabButton} from "../components/UI";
 import {HalFormsFormField} from "../components/HalNavigator2/halforms/HalFormsForm.tsx";
 
 const demoTemplate: HalFormsTemplate = {
@@ -178,14 +179,6 @@ function CustomTabPanel(props: TabPanelProps) {
     );
 }
 
-function a11yProps(index: number) {
-    return {
-        id: `simple-tab-${index}`,
-        'aria-controls': `simple-tabpanel-${index}`,
-    };
-}
-
-
 function SandplacePage(): ReactElement {
     const [tabValue, setTabValue] = useState(0);
 
@@ -200,23 +193,12 @@ function SandplacePage(): ReactElement {
 
     return (
         <div className="w-full">
-            <div className="border-b border-gray-300 dark:border-gray-600">
-                <div className="flex gap-0">
-                    {tabs.map((tab, index) => (
-                        <button
-                            key={index}
-                            onClick={() => handleChange(index)}
-                            {...a11yProps(index)}
-                            className={`px-4 py-2 font-medium transition-colors ${
-                                tabValue === index
-                                    ? 'border-b-2 border-red-600 text-red-600 dark:text-red-400'
-                                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300'
-                            }`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
+            <div role="tablist" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
+                {tabs.map((tab, index) => (
+                    <TabButton key={tab.label} active={tabValue === index} label={tab.label}
+                               onClick={() => handleChange(index)}
+                               id={`simple-tab-${index}`} controls={`simple-tabpanel-${index}`}/>
+                ))}
             </div>
             <ErrorBoundary fallback={"Neco se pokazilo"} resetKeys={[tabValue]}>
                 {tabs.map((tab, index) => (

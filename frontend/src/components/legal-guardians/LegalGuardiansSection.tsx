@@ -1,6 +1,6 @@
 import type {ReactElement} from 'react';
 import {Pencil} from 'lucide-react';
-import {Button, Card, DetailRow} from '../UI';
+import {Button, SectionCard} from '../UI';
 import {useTemplateDialog} from '../HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import {useLegalGuardians} from '../../hooks/useLegalGuardians.ts';
@@ -38,43 +38,40 @@ export const LegalGuardiansSection = ({
     };
 
     return (
-        <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xs uppercase font-semibold text-text-secondary">
-                    {labels.sections.legalGuardians}
-                </h3>
-                {editAction && (
-                    <Button
-                        variant="secondary"
-                        disabled={isLoading}
-                        onClick={openEditDialog}
-                        startIcon={<Pencil className="w-4 h-4"/>}
-                    >
-                        {editLabel}
-                    </Button>
-                )}
-            </div>
+        <SectionCard
+            caption
+            title={labels.sections.legalGuardians}
+            actions={editAction && (
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={isLoading}
+                    onClick={openEditDialog}
+                    startIcon={<Pencil className="w-4 h-4"/>}
+                >
+                    {editLabel}
+                </Button>
+            )}
+        >
             {guardians.length === 0 ? (
-                <p className="text-sm text-text-secondary">{labels.ui.noLegalGuardians}</p>
+                <p className="text-sm text-text-muted">{labels.ui.noLegalGuardians}</p>
             ) : (
-                <dl>
+                <ul className="divide-y divide-border">
                     {guardians.map(guardian => {
                         const link = (guardian._links?.member ?? guardian._links?.legalGuardian) as HalResourceLinks | undefined;
                         return (
-                            <DetailRow key={guardian.userId} label="">
-                                <div className="flex flex-col">
-                                    <span>
-                                        <MemberDisplay member={guardian} link={link} linkToDetail/>
-                                    </span>
-                                    {guardian.email && <span className="text-sm text-text-secondary">{guardian.email}</span>}
-                                    {guardian.phone && <span className="text-sm text-text-secondary">{guardian.phone}</span>}
-                                </div>
-                            </DetailRow>
+                            <li key={guardian.userId} className="flex flex-col py-2 text-[15px] [overflow-wrap:anywhere]">
+                                <span>
+                                    <MemberDisplay member={guardian} link={link} linkToDetail/>
+                                </span>
+                                {guardian.email && <span className="text-sm text-text-muted">{guardian.email}</span>}
+                                {guardian.phone && <span className="num text-sm text-text-muted">{guardian.phone}</span>}
+                            </li>
                         );
                     })}
-                </dl>
+                </ul>
             )}
             {editDialog.dialog}
-        </Card>
+        </SectionCard>
     );
 };

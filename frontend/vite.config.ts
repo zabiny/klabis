@@ -24,7 +24,7 @@ export default defineConfig({
                 short_name: 'Klabis',
                 description: 'Členská sekce klubu orientačního běhu',
                 lang: 'cs',
-                theme_color: '#0d9488',
+                theme_color: '#c22f2a',
                 background_color: '#ffffff',
                 display: 'standalone',
                 orientation: 'portrait',

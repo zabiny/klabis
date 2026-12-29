@@ -2,7 +2,7 @@ import {type ReactElement} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import type {GetNotificationSettingsResource} from '../../api';
 import {halResource} from '../../api/halResource';
-import {Alert, Skeleton, TabButton} from '../../components/UI';
+import {Alert, PageHeader, Skeleton, TabButton} from '../../components/UI';
 import {HalRouteProvider} from '../../contexts/HalRouteContext';
 import {useRootLinkHref} from '../../hooks/useRootNavigation';
 import {labels} from '../../localization';
@@ -44,11 +44,11 @@ const SettingsContent = ({settings}: {settings: GetNotificationSettingsResource}
     const activeTab = tabs.find(tab => tab.id === searchParams.get('tab'))?.id ?? tabs[0].id;
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.settings.title}</h1>
+        <div className="flex max-w-3xl flex-col gap-4">
+            <PageHeader title={labels.settings.title}/>
 
             <div className="flex flex-col gap-4">
-                <div role="tablist" className="flex border-b border-border">
+                <div role="tablist" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
                     {tabs.map(tab => (
                         <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => undefined}
                                    id={`settings-tab-${tab.id}`} controls={`settings-tabpanel-${tab.id}`}

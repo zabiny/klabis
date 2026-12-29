@@ -225,6 +225,25 @@ class TrainingGroupControllerTest {
         }
 
         @Test
+        @DisplayName("each group lists its trainers only as member ids with a member link")
+        @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING, Authority.MEMBERS_READ})
+        void shouldListTrainersOfEachGroup() throws Exception {
+            when(trainingGroupViewService.listTrainingGroups()).thenReturn(List.of(
+                    buildTrainingGroup(GROUP_UUID, "Juniors", new AgeRange(10, 18), TRAINER_ID)));
+
+            String trainers = "$._embedded.trainingGroupSummaryResponseList[0].trainers";
+            mockMvc.perform(get("/api/training-groups").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath(trainers + ".length()").value(1))
+                    .andExpect(jsonPath(trainers + "[0].memberId").value(TRAINER_ID))
+                    .andExpect(jsonPath(trainers + "[0]._links.member.href")
+                            .value("http://localhost/api/members/" + TRAINER_ID))
+                    .andExpect(jsonPath(trainers + "[0].firstName").doesNotExist())
+                    .andExpect(jsonPath(trainers + "[0].lastName").doesNotExist())
+                    .andExpect(jsonPath(trainers + "[0]._templates").doesNotExist());
+        }
+
+        @Test
         @DisplayName("createTrainingGroup template should expose trainerId property with an options.link pointing at the member options endpoint")
         @WithKlabisMockUser(memberId = MEMBER_ID, authorities = {Authority.GROUPS_TRAINING})
         void shouldExposeTrainerIdOptionsLinkOnCreateTemplate() throws Exception {

@@ -57,6 +57,7 @@ export function HalFormsSection({
                         key={templateName}
                         name={templateName}
                         modal={modal}
+                        variant="secondary"
                     />
                 ))}
             </div>

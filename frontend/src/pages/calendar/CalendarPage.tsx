@@ -85,10 +85,9 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
     );
 
     return (
-        <div className="flex flex-col gap-8">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+        <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="flex items-center justify-between gap-4 sm:justify-start">
                     <Button
                         variant="secondary"
                         size="sm"
@@ -98,13 +97,13 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                     >
                         ←
                     </Button>
-                    <div>
-                        <h1 className="text-4xl font-bold text-text-primary mb-2 capitalize">
+                    <div className="text-center sm:text-left">
+                        <h1 className="text-2xl lg:text-[28px] font-bold leading-tight text-text first-letter:uppercase">
                             {monthName}
                         </h1>
-                        <p className="text-lg text-text-secondary">
+                        <div className="hidden text-sm text-text-muted sm:block">
                             {labels.ui.calendarSubtitle}
-                        </p>
+                        </div>
                     </div>
                     <Button
                         variant="secondary"
@@ -116,15 +115,7 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                         →
                     </Button>
                 </div>
-                <div className="flex items-center gap-3">
-                    {SECTIONS.map(({param, label}) => (
-                        <FilterCheckbox
-                            key={param}
-                            label={label}
-                            checked={searchParams.get(param) !== 'false'}
-                            onChange={(checked) => setSectionFlag(param, checked)}
-                        />
-                    ))}
+                <div className="flex flex-wrap items-center gap-3">
                     {icalTokenHref && (
                         <Button
                             variant="secondary"
@@ -136,6 +127,17 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
                     )}
                     <HalFormButton name="createCalendarItem" modal={true} label={labels.templates.createCalendarItem}/>
                 </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 shadow-sm">
+                {SECTIONS.map(({param, label}) => (
+                    <FilterCheckbox
+                        key={param}
+                        label={label}
+                        checked={searchParams.get(param) !== 'false'}
+                        onChange={(checked) => setSectionFlag(param, checked)}
+                    />
+                ))}
             </div>
 
             {icalTokenHref && (
@@ -163,7 +165,7 @@ const CalendarPageContent = ({resourceData}: {resourceData: HalResponse}) => {
 const CalendarPage = () => (
     <HalPageGate
         loading={
-            <div className="flex justify-center items-center gap-2 h-96 text-text-secondary">
+            <div className="flex justify-center items-center gap-2 h-96 text-text-muted">
                 <Spinner/>
                 {labels.ui.loading}
             </div>

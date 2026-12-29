@@ -1,5 +1,5 @@
 import type {ReactElement} from 'react';
-import {Card} from '../../components/UI';
+import {Badge, SectionCard} from '../../components/UI';
 import {useTodayIso} from '../../hooks/useNow.ts';
 import {formatDate, getRelevantDeadlineIndex} from '../../utils/dateUtils.ts';
 import {labels} from '../../localization';
@@ -9,22 +9,21 @@ export const EventDeadlinesCard = ({deadlines}: {deadlines: string[]}): ReactEle
     const relevantIndex = getRelevantDeadlineIndex(deadlines, todayIso);
 
     return (
-        <Card className="p-6">
-            <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">{labels.sections.deadlines}</h3>
+        <SectionCard title={labels.sections.deadlines} caption>
             <ul className="space-y-1">
                 {deadlines.map((deadline, index) => {
                     const isRelevant = index === relevantIndex;
                     return (
-                        <li key={deadline} className="flex items-center gap-2 text-text-primary">
-                            <span className="text-text-secondary">{labels.ui.deadlineOrdinal(index + 1)}</span>
-                            <span className={isRelevant ? 'font-bold text-primary' : undefined}>{formatDate(deadline)}</span>
+                        <li key={deadline} className="flex items-center gap-2 text-text">
+                            <span className="text-text-muted">{labels.ui.deadlineOrdinal(index + 1)}</span>
+                            <span className={isRelevant ? 'num font-bold text-text' : 'num'}>{formatDate(deadline)}</span>
                             {isRelevant && (
-                                <span className="text-xs font-medium text-primary">{labels.ui.currentDeadline}</span>
+                                <Badge variant="primary">{labels.ui.currentDeadline}</Badge>
                             )}
                         </li>
                     );
                 })}
             </ul>
-        </Card>
+        </SectionCard>
     );
 };

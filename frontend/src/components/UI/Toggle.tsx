@@ -6,13 +6,13 @@ export const Toggle = ({checked, onChange, disabled, label}: { checked: boolean;
         aria-label={label}
         onClick={onChange}
         disabled={disabled}
-        className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
-            checked ? 'bg-primary hover:bg-primary-solid-hover' : 'bg-border hover:bg-border-strong'
+        className={`relative inline-flex h-6 w-10 flex-shrink-0 rounded-full border-[3px] border-transparent transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50 disabled:cursor-not-allowed ${
+            checked ? 'bg-primary hover:bg-primary-hover' : 'bg-border-strong hover:bg-text-muted'
         }`}
     >
         <span
-            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                checked ? 'translate-x-5' : 'translate-x-0'
+            className={`pointer-events-none inline-block h-[18px] w-[18px] transform rounded-full bg-on-primary shadow-sm ring-0 transition duration-200 ease-in-out ${
+                checked ? 'translate-x-4' : 'translate-x-0'
             }`}
         />
     </button>

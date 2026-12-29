@@ -8,7 +8,7 @@ import {halResource} from "../../api/halResource";
 import {labels} from "../../localization";
 import {useHalPageData} from "../../hooks/useHalPageData.ts";
 import {usePageTitle} from "../../hooks/usePageTitle.ts";
-import {RowActionButton} from "../../components/UI";
+import {ListItem, RowActionButton, SectionCard} from "../../components/UI";
 import {Pencil, Trash2} from "lucide-react";
 import type {TableCellRenderProps} from "../../components/KlabisTable/types.ts";
 
@@ -22,19 +22,18 @@ export const EventTypesPage = (): ReactElement => {
         title: (template, name) => template.title ?? labels.templates[name as keyof typeof labels.templates],
     });
 
-    const renderColorSwatch = ({value}: TableCellRenderProps) => {
-        const color = value as string | undefined;
+    const renderColorSwatch = (color: string | undefined) => {
         if (!color) return null;
         return (
             <span
-                className="inline-block w-5 h-5 rounded border border-zinc-300"
+                className="inline-block w-5 h-5 rounded-sm border border-border"
                 style={{backgroundColor: color}}
                 title={color}
             />
         );
     };
 
-    const renderActionsCell = ({item: eventType}: TableCellRenderProps<EventTypeListItem>) => {
+    const renderActions = (eventType: EventTypeListItem) => {
         const actions = halResource(eventType);
         const editAction = actions.template('updateEventType');
         const deleteAction = actions.template('deleteEventType');
@@ -60,24 +59,29 @@ export const EventTypesPage = (): ReactElement => {
     };
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.nav['event-types']}</h1>
-
-            <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-bold text-text-primary">{labels.sections.eventTypesListHeading}</h2>
-                    <HalFormButton name="createEventType" modal={true} label={labels.templates.createEventType} navigateOnSuccess={false}/>
-                </div>
+        <div className="flex flex-col gap-4">
+            <SectionCard
+                title={labels.sections.eventTypesListHeading}
+                flush
+                actions={<HalFormButton name="createEventType" modal={true} label={labels.templates.createEventType} navigateOnSuccess={false}/>}
+            >
                 <HalEmbeddedTable<EventTypeListItem>
                     tableId="event-types"
                     defaultOrderBy={"sortOrder"}
+                    renderMobileItem={(eventType) => (
+                        <ListItem
+                            title={<span className="flex items-center gap-2">{renderColorSwatch(eventType.color)}{eventType.name}</span>}
+                            meta={<span className="num">{labels.fields.sortOrder}: {eventType.sortOrder}</span>}
+                            trailing={renderActions(eventType)}
+                        />
+                    )}
                 >
-                    <TableCell column={"color"} dataRender={renderColorSwatch}>{labels.fields.color}</TableCell>
+                    <TableCell column={"color"} dataRender={({value}) => renderColorSwatch(value as string | undefined)}>{labels.fields.color}</TableCell>
                     <TableCell sortable column={"name"}>{labels.fields.name}</TableCell>
                     <TableCell sortable column={"sortOrder"}>{labels.fields.sortOrder}</TableCell>
-                    <TableCell column={"_actions"} dataRender={renderActionsCell}>{labels.tables.actions}</TableCell>
+                    <TableCell column={"_actions"} dataRender={({item}: TableCellRenderProps<EventTypeListItem>) => renderActions(item)}>{labels.tables.actions}</TableCell>
                 </HalEmbeddedTable>
-            </div>
+            </SectionCard>
 
             {actionDialog.dialog}
         </div>

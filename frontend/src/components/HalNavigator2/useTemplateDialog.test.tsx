@@ -113,8 +113,8 @@ describe('useTemplateDialog', () => {
 
     describe('submit URL', () => {
         const submit = async (user: ReturnType<typeof userEvent.setup>) => {
-            await screen.findByRole('button', {name: /odeslat/i});
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await screen.findByRole('button', {name: /publikovat/i});
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
         };
 
         it('submits to the template target carried by the action', async () => {
@@ -347,7 +347,7 @@ describe('useTemplateDialog', () => {
             const user = userEvent.setup();
             renderHarness(props, pathname);
             await user.click(screen.getByText('open'));
-            await screen.findByRole('button', {name: /odeslat/i});
+            await screen.findByRole('button', {name: /publikovat/i});
             return user;
         };
 
@@ -364,7 +364,7 @@ describe('useTemplateDialog', () => {
                 action: actionFor({publishEvent: template({title: 'Publikovat'})}, 'publishEvent'),
                 options: {onSubmitSuccess},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
             expect(screen.getByTestId('toast')).toHaveTextContent('Publikovat — úspěšně uloženo');
             expect(onSubmitSuccess).toHaveBeenCalledTimes(1);
@@ -375,7 +375,7 @@ describe('useTemplateDialog', () => {
                 action: actionFor({publishEvent: template()}, 'publishEvent'),
                 options: {successMessage: 'Hotovo'},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Hotovo'));
         });
 
@@ -385,7 +385,7 @@ describe('useTemplateDialog', () => {
                 options: {successMessage: 'Hotovo'},
                 overrides: {successMessage: 'Ještě lépe'},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('Ještě lépe'));
         });
 
@@ -404,7 +404,7 @@ describe('useTemplateDialog', () => {
                 action: actionFor({publishEvent: template()}, 'publishEvent'),
                 options: {postprocessPayload: p => ({...p, extra: 1})},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(writeCalls()).toHaveLength(1));
             expect(JSON.parse((writeCalls()[0][1] as RequestInit).body as string)).toMatchObject({extra: 1});
         });
@@ -415,7 +415,7 @@ describe('useTemplateDialog', () => {
                 return createMockResponse(null, 201, {Location: '/api/members/99'});
             });
             const user = await open({action: actionFor({publishEvent: template()}, 'publishEvent')});
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/members/99'));
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         });
@@ -429,7 +429,7 @@ describe('useTemplateDialog', () => {
                 action: actionFor({publishEvent: template()}, 'publishEvent'),
                 options: {navigateOnSuccess: false},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
             expect(screen.getByTestId('location')).toHaveTextContent('/members/1');
         });
@@ -444,7 +444,7 @@ describe('useTemplateDialog', () => {
                 options: {navigateOnSuccess: true},
                 overrides: {navigateOnSuccess: false},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
             expect(screen.getByTestId('location')).toHaveTextContent('/members/1');
         });
@@ -459,7 +459,7 @@ describe('useTemplateDialog', () => {
                 action: actionFor({publishEvent: template()}, 'publishEvent'),
                 options: {onSubmitError},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
             expect(onSubmitError).toHaveBeenCalledTimes(1);
         });
@@ -474,7 +474,7 @@ describe('useTemplateDialog', () => {
                 action: actionFor({publishEvent: template()}, 'publishEvent'),
                 options: {onSubmitError},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(onSubmitError).toHaveBeenCalled());
             expect(onSubmitError).toHaveBeenCalledWith(
                 expect.anything(),
@@ -492,7 +492,7 @@ describe('useTemplateDialog', () => {
                 action: actionFor({publishEvent: template()}, 'publishEvent'),
                 options: {onSubmitError},
             });
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(screen.getByRole('button', {name: /publikovat/i}));
             await waitFor(() => expect(onSubmitError).toHaveBeenCalled());
             expect(screen.getByRole('dialog')).toBeInTheDocument();
         });

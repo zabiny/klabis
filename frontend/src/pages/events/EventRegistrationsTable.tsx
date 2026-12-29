@@ -25,7 +25,7 @@ interface EventRegistrationsTableProps {
 export const EventRegistrationsTable = ({event, onOpenRegistrationDialog, onOpenTransactionDialog}: EventRegistrationsTableProps): ReactElement => {
     const excuseDialog = useTemplateDialog({size: 'md'});
 
-    const renderActionsCell = ({item: registration}: TableCellRenderProps<RegistrationData>) => {
+    const renderActions = (registration: RegistrationData) => {
         const actions = halResource(registration);
         const editAction = actions.template('editRegistration');
         const accountAction = actions.link('recordTransaction');
@@ -47,7 +47,7 @@ export const EventRegistrationsTable = ({event, onOpenRegistrationDialog, onOpen
                     <RowActionButton
                         icon={Banknote}
                         label={labels.finance.openTransactionDialogAriaLabel}
-                        className="text-primary"
+                        className="text-link"
                         onClick={() => onOpenTransactionDialog(accountAction.link)}
                     />
                 )}
@@ -77,9 +77,43 @@ export const EventRegistrationsTable = ({event, onOpenRegistrationDialog, onOpen
         );
     };
 
+    const renderBadges = (item: RegistrationData) => (
+        <>
+            {item.missingInOris === true && (
+                <Badge variant="warning">{labels.events.missingInOris}</Badge>
+            )}
+            {item.excused === true && (
+                <Badge variant="default">{labels.events.excused}</Badge>
+            )}
+        </>
+    );
+
+    const renderActionsCell = ({item}: TableCellRenderProps<RegistrationData>) => renderActions(item);
+
+    const renderMobileItem = (item: RegistrationData) => {
+        const details = [
+            event.categories?.length ? item.category?.name ?? labels.ui.notProvided : undefined,
+            item.registrationTime && formatDateTime(item.registrationTime),
+            item.excused === true ? item.excuseReason : undefined,
+        ].filter(Boolean).join(' · ');
+
+        return (
+            <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-text">
+                        {item.firstName} {item.lastName}
+                        {renderBadges(item)}
+                    </div>
+                    {details && <div className="num text-[13px] text-text-muted">{details}</div>}
+                </div>
+                {renderActions(item)}
+            </div>
+        );
+    };
+
     return (
         <>
-            <HalEmbeddedTable<RegistrationData> hideEmptyColumns defaultOrderBy="registrationTime">
+            <HalEmbeddedTable<RegistrationData> hideEmptyColumns defaultOrderBy="registrationTime" renderMobileItem={renderMobileItem}>
                 <TableCell column="firstName" sortable>{labels.fields.firstName}</TableCell>
                 <TableCell<RegistrationData>
                     column="lastName"
@@ -87,14 +121,9 @@ export const EventRegistrationsTable = ({event, onOpenRegistrationDialog, onOpen
                     dataRender={({value, item}) => (
                         <span className="inline-flex flex-wrap items-center gap-2">
                             {value as string}
-                            {item.missingInOris === true && (
-                                <Badge variant="warning">{labels.events.missingInOris}</Badge>
-                            )}
-                            {item.excused === true && (
-                                <Badge variant="default">{labels.events.excused}</Badge>
-                            )}
+                            {renderBadges(item)}
                             {item.excused === true && item.excuseReason && (
-                                <span className="text-sm text-text-secondary">{item.excuseReason}</span>
+                                <span className="text-sm text-text-muted">{item.excuseReason}</span>
                             )}
                         </span>
                     )}

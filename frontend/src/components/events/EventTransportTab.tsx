@@ -7,7 +7,7 @@ import {asLinkArray} from '../../api/hateoas.ts';
 import {labels} from '../../localization';
 import {halResource} from '../../api/halResource';
 import {MemberDisplay} from '../members/MemberDisplay.tsx';
-import {Button} from '../UI';
+import {Button, SectionCard} from '../UI';
 import {useTemplateDialog, type TemplateDialog} from '../HalNavigator2/useTemplateDialog.tsx';
 
 const transportLabels = labels.events.transportTab;
@@ -40,14 +40,14 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
     const passengers = car.passengers ?? [];
 
     return (
-        <div data-testid={`transport-car-${car.id}`} className="rounded-md border border-border p-3 flex flex-col gap-2">
+        <div data-testid={`transport-car-${car.id}`} className="rounded-lg border border-border bg-surface p-4 shadow-sm flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="font-medium text-text-primary">
+                    <span className="font-medium text-text">
                         <span className="sr-only">{transportLabels.driver}: </span>
                         <MemberDisplay link={asLinkArray(car._links?.driver)[0]}/>
                     </span>
-                    <span className="text-sm text-text-secondary">
+                    <span className="text-sm text-text-muted">
                         {transportLabels.carSeats(car.seats, car.freeSeats)}
                     </span>
                 </div>
@@ -71,11 +71,11 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
                     )}
                 </div>
             </div>
-            {car.note && <p className="text-sm text-text-secondary">{car.note}</p>}
+            {car.note && <p className="text-sm text-text-muted">{car.note}</p>}
             {passengers.length === 0 ? (
-                <p className="text-sm text-text-secondary">{transportLabels.noPassengers}</p>
+                <p className="text-sm text-text-muted">{transportLabels.noPassengers}</p>
             ) : (
-                <ul className="text-sm text-text-primary">
+                <ul className="text-sm text-text">
                     {passengers.map(passenger => {
                         const unseatAction = halResource(passenger).template('unseatPassenger');
                         return (
@@ -98,17 +98,17 @@ const CarCard = ({car, dialog}: { car: GetEventTransportCarsItemResource; dialog
 const BusCard = (
     {members, capacity, free}: { members: GetEventTransportMembersItemResource[]; capacity: number | undefined; free: number | undefined },
 ): ReactElement => (
-    <div data-testid="transport-bus" className="rounded-md border border-border p-3 flex flex-col gap-2">
+    <div data-testid="transport-bus" className="rounded-lg border border-border bg-surface p-4 shadow-sm flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-medium text-text-primary">{transportLabels.bus}</span>
+            <span className="font-medium text-text">{transportLabels.bus}</span>
             {capacity !== undefined && free !== undefined && (
-                <span className="text-sm text-text-secondary">{transportLabels.carSeats(capacity, free)}</span>
+                <span className="text-sm text-text-muted">{transportLabels.carSeats(capacity, free)}</span>
             )}
         </div>
         {members.length === 0 ? (
-            <p className="text-sm text-text-secondary">{transportLabels.noBusMembers}</p>
+            <p className="text-sm text-text-muted">{transportLabels.noBusMembers}</p>
         ) : (
-            <ul className="text-sm text-text-primary">
+            <ul className="text-sm text-text">
                 {members.map(member => (
                     <li key={memberKey(member._links)}>
                         <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
@@ -143,12 +143,12 @@ const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): 
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap gap-x-6 gap-y-1 text-text-primary">
+            <div className="flex flex-wrap gap-x-6 gap-y-1 text-text">
                 <span>{labels.events.transportTab.seats(totals.count, totals.capacity)}</span>
                 {totals.capacity !== undefined && (
                     <span>{labels.events.transportTab.free(totals.free ?? 0)}</span>
                 )}
-                {missing > 0 && <span className="text-error">{labels.events.transportTab.missing(missing)}</span>}
+                {missing > 0 && <span className="text-danger">{labels.events.transportTab.missing(missing)}</span>}
             </div>
             {hasBus && (
                 <BusCard members={busMembers} capacity={busCapacity} free={busFree}/>
@@ -156,7 +156,7 @@ const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): 
             {showCars && (
                 <section className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold text-text-primary">{transportLabels.cars}</h3>
+                        <h3 className="text-lg font-semibold text-text">{transportLabels.cars}</h3>
                         {offerAction && (
                             <Button variant="secondary" size="sm" onClick={() => carDialog.open(offerAction)}>
                                 {offerAction.label}
@@ -164,25 +164,24 @@ const TransportOverview = ({busCapacity}: { busCapacity: number | undefined }): 
                         )}
                     </div>
                     {cars.length === 0
-                        ? <p className="text-text-secondary">{transportLabels.noCars}</p>
+                        ? <p className="text-text-muted">{transportLabels.noCars}</p>
                         : cars.map(car => <CarCard key={car.id} car={car} dialog={carDialog}/>)}
                 </section>
             )}
             {unplaced.length > 0 && (
-                <section data-testid="transport-unplaced" className="flex flex-col gap-2">
-                    <h3 className="text-lg font-semibold text-text-primary">{transportLabels.unplaced}</h3>
+                <SectionCard data-testid="transport-unplaced" title={transportLabels.unplaced}>
                     <ul className="divide-y divide-border">
                         {unplaced.map(member => {
                             const memberHref = memberKey(member._links);
                             return (
                                 <li key={memberHref} data-testid={`transport-member-${idOf(memberHref)}`} className="flex items-center justify-between py-2">
                                     <MemberDisplay link={asLinkArray(member._links?.member)[0]}/>
-                                    <span className="text-sm text-text-secondary">{statusText(transportMode, member)}</span>
+                                    <span className="text-sm text-text-muted">{statusText(transportMode, member)}</span>
                                 </li>
                             );
                         })}
                     </ul>
-                </section>
+                </SectionCard>
             )}
             {carDialog.dialog}
         </div>

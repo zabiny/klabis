@@ -57,6 +57,14 @@ function subElementInputProps(attrName: string, parentProps: HalFormsInputProps,
 }
 
 
+const FULL_WIDTH_TYPES = new Set(['textarea', 'radioGroup', 'checkboxGroup']);
+
+/** Lists and long texts take both columns of the form grid; a custom renderer asks for it with `data-full-width`. */
+const columnSpanClass = (prop: HalFormsProperty): string =>
+    isMultipleProperty(prop) || FULL_WIDTH_TYPES.has(prop.type)
+        ? '[@container(min-width:36rem)]:col-span-2'
+        : 'has-[[data-full-width]]:[@container(min-width:36rem)]:col-span-2';
+
 // --- Render funkce pro pole ---
 function renderFieldInternal(
     prop: HalFormsProperty,
@@ -91,7 +99,7 @@ function renderFieldInternal(
         return result;
     }
 
-    return (<Box className={errorText ? 'border-2 border-red-500 rounded p-4' : ''}>
+    return (<Box className={errorText ? 'border-2 border-danger rounded-md p-4' : ''}>
             <Alert severity="warning">{labels.ui.unknownPropertyType(prop.prompt || prop.name, prop.type)}</Alert>
             {errorText && <Alert severity="error" className="mt-2">{errorText}</Alert>}
         </Box>
@@ -219,12 +227,17 @@ const HalFormsFormContent: React.FC<HalFormsFormContentProps> = ({
         formContent = <>
             {(template.title ? <h2 className="mb-6">{template.title}</h2> : <></>)}
 
-            {template.properties.map((prop) => (
-                <div key={prop.name}
-                     className={`transition-all duration-200 ${isFormProcessing ? 'opacity-60 pointer-events-none' : ''}`}>
-                    {renderFieldInternal(prop, errors, touched, submitted, fieldsFactory)}
+            {/* Two columns by the width of the form itself: a narrow dialog on a wide screen keeps one. */}
+            <div className="[container-type:inline-size]">
+                <div className="grid grid-cols-1 gap-x-5 gap-y-4 [@container(min-width:36rem)]:grid-cols-2">
+                    {template.properties.map((prop) => (
+                        <div key={prop.name}
+                             className={`min-w-0 empty:hidden transition-all duration-200 ${columnSpanClass(prop)} ${isFormProcessing ? 'opacity-60 pointer-events-none' : ''}`}>
+                            {renderFieldInternal(prop, errors, touched, submitted, fieldsFactory)}
+                        </div>
+                    ))}
                 </div>
-            ))}
+            </div>
 
             <div className="flex gap-3 mt-6">
                 {helpers.renderField('submit')}

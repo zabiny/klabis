@@ -3,7 +3,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {useSearchParams} from 'react-router-dom';
 import type {ListScheduledJobsItemResource} from '../../api';
 import {ApiError} from '../../api/apiError';
-import {Skeleton, TabButton} from '../../components/UI';
+import {PageHeader, Skeleton, TabButton} from '../../components/UI';
 import {useToast} from '../../contexts/toastContext';
 import {invalidateAuthorizedQueries, useAuthorizedMutation} from '../../hooks/useAuthorizedFetch';
 import {useHalCollection} from '../../hooks/useHalCollection';
@@ -80,11 +80,11 @@ const ApplicationManagementContent = ({scheduledJobsHref}: {scheduledJobsHref: s
     const activeTab = tabs.find(tab => tab.id === searchParams.get('tab'))?.id ?? tabs[0].id;
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.nav['application-management']}</h1>
+        <div className="flex flex-col gap-4">
+            <PageHeader title={labels.nav['application-management']}/>
 
             <div className="flex flex-col gap-4">
-                <div role="tablist" className="flex border-b border-border">
+                <div role="tablist" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
                     {tabs.map(tab => (
                         <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => undefined}
                                    id={`application-management-tab-${tab.id}`}

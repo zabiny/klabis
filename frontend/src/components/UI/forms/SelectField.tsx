@@ -1,22 +1,10 @@
 import {forwardRef} from 'react'
 import clsx from 'clsx'
+import {twMerge} from 'tailwind-merge'
+import {controlClasses, controlSizeClasses, invalidControlClasses} from './controlClasses.ts'
 import {FieldWrapper} from './FieldWrapper.tsx'
 import type {SelectFieldProps} from './types.ts'
 import {useFieldId} from './useFieldId.ts'
-
-const selectBaseClasses = clsx(
-    'w-full px-3 py-1.5 border rounded-md font-normal text-sm',
-    'text-text-primary',
-    'bg-surface-raised',
-    'border-border',
-    'placeholder-text-tertiary',
-    'focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-0',
-    'disabled:opacity-50 disabled:cursor-not-allowed',
-    'appearance-none',
-    'transition-colors duration-200'
-)
-
-const errorSelectClasses = 'border-error focus:ring-error'
 
 /**
  * SelectField component for dropdown selections
@@ -35,18 +23,22 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
             placeholder,
             multiple = false,
             id: explicitId,
+            compact,
             ...selectProps
         },
         ref
     ) => {
         const id = useFieldId(explicitId)
-        const selectClasses = clsx(
-            selectBaseClasses,
-            error && errorSelectClasses,
+        const selectClasses = twMerge(clsx(
+            controlClasses,
+            controlSizeClasses[compact ? 'compact' : 'default'],
+            // The chevron is drawn below; drop the one @tailwindcss/forms puts in the background.
+            'appearance-none bg-none',
+            error && invalidControlClasses,
             className,
             // Add right padding so the value never overlaps the arrow
             'pr-10'
-        )
+        ))
 
         return (
             <FieldWrapper
@@ -84,7 +76,7 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
                     {/* Custom chevron, placed inside the field right after the value */}
                     {!disabled && (
                         <div
-                            className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none text-text-tertiary">
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none text-text-muted">
                             <svg
                                 className="w-4 h-4"
                                 fill="none"

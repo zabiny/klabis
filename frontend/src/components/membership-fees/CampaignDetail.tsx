@@ -1,4 +1,4 @@
-import type {ReactElement} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 import {Calendar, Lock} from 'lucide-react';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {useHalCollection} from '../../hooks/useHalCollection.ts';
@@ -8,12 +8,22 @@ import type {GetPublicationResource} from '../../api';
 import {labels} from '../../localization';
 import {formatDate} from '../../utils/dateUtils.ts';
 import {toHref} from '../../api/hateoas.ts';
+import {Button, DetailRow, SectionCard} from '../UI';
 import {FeeGroupsTable} from './FeeGroupsTable.tsx';
 import type {FeeGroupSummary} from './FeeGroupsTable.tsx';
 
 export type FeeSelectionCampaignDetail = GetPublicationResource;
 
-export const CampaignDetail = (): ReactElement | null => {
+interface CampaignDetailProps {
+    /** Places the campaign actions and data; by default an "active campaign" card. */
+    renderOverview?: (actions: ReactNode, data: ReactNode) => ReactNode;
+}
+
+const activeCampaignCard = (actions: ReactNode, data: ReactNode): ReactNode => (
+    <SectionCard title={labels.sections.activeCampaign} actions={actions}>{data}</SectionCard>
+);
+
+export const CampaignDetail = ({renderOverview = activeCampaignCard}: CampaignDetailProps): ReactElement | null => {
     const {resourceData} = useHalPageData<FeeSelectionCampaignDetail>();
     const campaignActions = halResource(resourceData);
     const changeDeadlineAction = campaignActions.template('changeDeadline');
@@ -30,54 +40,51 @@ export const CampaignDetail = (): ReactElement | null => {
         return null;
     }
 
+    const actions = (changeDeadlineAction || closeCampaignAction) && (
+        <div className="flex flex-wrap gap-2">
+            {changeDeadlineAction && (
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => changeDeadlineDialog.open(changeDeadlineAction)}
+                    startIcon={<Calendar className="w-4 h-4"/>}
+                >
+                    {labels.templates.changeDeadline}
+                </Button>
+            )}
+            {closeCampaignAction && (
+                <Button
+                    variant="danger-ghost"
+                    size="sm"
+                    onClick={() => closeCampaignDialog.open(closeCampaignAction)}
+                    startIcon={<Lock className="w-4 h-4"/>}
+                >
+                    {labels.templates.closeCampaign}
+                </Button>
+            )}
+        </div>
+    );
+
+    const data = (
+        <dl className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
+            <DetailRow label={labels.fields.year}>
+                <span className="num">{resourceData.year}</span>
+            </DetailRow>
+            <DetailRow label={labels.fields.votingDeadline}>
+                <span className="num">
+                    {resourceData.votingDeadline ? formatDate(resourceData.votingDeadline) : '—'}
+                </span>
+            </DetailRow>
+        </dl>
+    );
+
     return (
-        <div className="flex flex-col gap-6">
-            <div className="bg-surface border border-border-subtle rounded-xl p-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div>
-                        <p className="text-xs font-semibold text-text-secondary uppercase tracking-wide">{labels.fields.year}</p>
-                        <p className="mt-1 text-text-primary font-medium">{resourceData?.year}</p>
-                    </div>
-                    <div>
-                        <p className="text-xs font-semibold text-text-secondary uppercase tracking-wide">{labels.fields.votingDeadline}</p>
-                        <p className="mt-1 text-text-primary font-medium">
-                            {resourceData?.votingDeadline ? formatDate(resourceData.votingDeadline) : '—'}
-                        </p>
-                    </div>
-                </div>
+        <div className="flex flex-col gap-4">
+            {renderOverview(actions, data)}
 
-                {(changeDeadlineAction || closeCampaignAction) && (
-                    <div className="mt-5 pt-5 border-t border-border-subtle flex flex-wrap gap-2">
-                        {changeDeadlineAction && (
-                            <button
-                                type="button"
-                                onClick={() => changeDeadlineDialog.open(changeDeadlineAction)}
-                                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-text-secondary bg-surface border border-border-subtle hover:bg-primary-subtle-hover hover:text-text-primary transition-colors"
-                                aria-label={labels.templates.changeDeadline}
-                            >
-                                <Calendar className="w-[15px] h-[15px]"/>
-                                {labels.templates.changeDeadline}
-                            </button>
-                        )}
-                        {closeCampaignAction && (
-                            <button
-                                type="button"
-                                onClick={() => closeCampaignDialog.open(closeCampaignAction)}
-                                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-md text-sm font-medium text-white bg-error hover:bg-error-solid-hover transition-colors"
-                                aria-label={labels.templates.closeCampaign}
-                            >
-                                <Lock className="w-[15px] h-[15px]"/>
-                                {labels.templates.closeCampaign}
-                            </button>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            <div className="flex flex-col gap-4">
-                <h3 className="text-lg font-bold text-text-primary">{labels.sections.membershipFeeGroups}</h3>
+            <SectionCard flush title={labels.sections.membershipFeeGroups}>
                 <FeeGroupsTable groups={groups}/>
-            </div>
+            </SectionCard>
 
             {changeDeadlineDialog.dialog}
             {closeCampaignDialog.dialog}

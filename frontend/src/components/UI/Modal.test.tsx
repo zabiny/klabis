@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Modal} from './Modal';
@@ -32,7 +33,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const dialog = container.querySelector('[role="dialog"]');
+            const dialog = container.querySelector('dialog');
             expect(dialog).toBeInTheDocument();
         });
     });
@@ -59,14 +60,14 @@ describe('Modal Component', () => {
             expect(titleElement).not.toBeInTheDocument();
         });
 
-        it('should have modal-title id on title element', () => {
-            const {container} = render(
+        it('should render the title element', () => {
+            render(
                 <Modal isOpen={true} onClose={() => {
                 }} title="Test">
                     Content
                 </Modal>,
             );
-            const title = container.querySelector('#modal-title');
+            const title = screen.getByTestId('modal-title');
             expect(title).toBeInTheDocument();
             expect(title?.textContent).toBe('Test');
         });
@@ -109,6 +110,28 @@ describe('Modal Component', () => {
         });
     });
 
+    describe('Inside a clickable row', () => {
+        it('does not let a click in the dialog reach the row', async () => {
+            const user = userEvent.setup();
+            const onRowClick = vi.fn();
+            const onButtonClick = vi.fn();
+            render(
+                <div onClick={onRowClick}>
+                    <Modal isOpen onClose={() => {
+                    }}>
+                        <button type="button" onClick={onButtonClick}>Potvrdit</button>
+                    </Modal>
+                </div>,
+            );
+
+            await user.click(screen.getByRole('button', {name: 'Potvrdit'}));
+            await user.click(screen.getByRole('dialog'));
+
+            expect(onButtonClick).toHaveBeenCalledTimes(1);
+            expect(onRowClick).not.toHaveBeenCalled();
+        });
+    });
+
     describe('Backdrop', () => {
         it('should render backdrop when open', () => {
             const {container} = render(
@@ -117,22 +140,19 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const backdrop = container.querySelector('[aria-hidden="true"]');
-            expect(backdrop).toBeInTheDocument();
-            expect(backdrop).toHaveClass('bg-black', 'bg-opacity-60');
+            expect(container.querySelector('dialog')).toHaveClass('bg-overlay');
         });
 
-        it('should call onClose when backdrop is clicked', async () => {
+        it('should not call onClose when the backdrop is clicked', async () => {
             const user = userEvent.setup();
             const mockOnClose = vi.fn();
-            const {container} = render(
+            render(
                 <Modal isOpen={true} onClose={mockOnClose}>
                     Content
                 </Modal>,
             );
-            const backdrop = container.querySelector('[aria-hidden="true"]') as HTMLElement;
-            await user.click(backdrop);
-            expect(mockOnClose).toHaveBeenCalledTimes(1);
+            await user.click(screen.getByRole('dialog'));
+            expect(mockOnClose).not.toHaveBeenCalled();
         });
     });
 
@@ -144,7 +164,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.max-w-sm');
+            const modal = container.querySelector('.md\\:max-w-sm');
             expect(modal).toBeInTheDocument();
         });
 
@@ -155,7 +175,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.max-w-md');
+            const modal = container.querySelector('.md\\:max-w-md');
             expect(modal).toBeInTheDocument();
         });
 
@@ -166,7 +186,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.max-w-lg');
+            const modal = container.querySelector('.md\\:max-w-lg');
             expect(modal).toBeInTheDocument();
         });
 
@@ -177,7 +197,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const modal = container.querySelector('.max-w-xl');
+            const modal = container.querySelector('.md\\:max-w-xl');
             expect(modal).toBeInTheDocument();
         });
     });
@@ -254,26 +274,33 @@ describe('Modal Component', () => {
     });
 
     describe('Accessibility', () => {
-        it('should have dialog role and aria-modal', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {
-                }}>
-                    Content
-                </Modal>,
-            );
-            const dialog = container.querySelector('[role="dialog"]');
-            expect(dialog).toHaveAttribute('aria-modal', 'true');
+        it('leaves the dialog semantics to the native element', () => {
+            render(<Modal isOpen onClose={() => {}}>Content</Modal>);
+
+            const dialog = screen.getByRole('dialog');
+            expect(dialog.tagName).toBe('DIALOG');
+            expect(dialog).not.toHaveAttribute('role');
+            expect(dialog).not.toHaveAttribute('aria-modal');
         });
 
-        it('should have aria-labelledby when title is provided', () => {
-            const {container} = render(
-                <Modal isOpen={true} onClose={() => {
-                }} title="Modal Title">
-                    Content
-                </Modal>,
+        it('names each of two stacked dialogs by its own title', () => {
+            render(
+                <>
+                    <Modal isOpen onClose={() => {}} title="Spodní">A</Modal>
+                    <Modal isOpen onClose={() => {}} title="Horní">B</Modal>
+                </>,
             );
-            const dialog = container.querySelector('[role="dialog"]');
-            expect(dialog).toHaveAttribute('aria-labelledby', 'modal-title');
+
+            expect(screen.getByRole('dialog', {name: 'Spodní'})).toHaveTextContent('A');
+            expect(screen.getByRole('dialog', {name: 'Horní'})).toHaveTextContent('B');
+        });
+
+        it('does not override the hidden state of a closed dialog', () => {
+            render(<Modal isOpen onClose={() => {}}>Content</Modal>);
+
+            const classes = screen.getByRole('dialog').className.split(' ');
+            expect(classes).toContain('open:flex');
+            expect(classes).not.toContain('flex');
         });
 
         it('should not have aria-labelledby when title is not provided', () => {
@@ -283,7 +310,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            const dialog = container.querySelector('[role="dialog"]');
+            const dialog = container.querySelector('dialog');
             expect(dialog).not.toHaveAttribute('aria-labelledby');
         });
     });
@@ -308,7 +335,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>
             )
-            expect(container.querySelector('.max-w-2xl')).toBeInTheDocument()
+            expect(container.querySelector('.md\\:max-w-2xl')).toBeInTheDocument()
         })
 
         it('should apply max-w-4xl when size is 4xl', () => {
@@ -317,46 +344,19 @@ describe('Modal Component', () => {
                     Content
                 </Modal>
             )
-            expect(container.querySelector('.max-w-4xl')).toBeInTheDocument()
-        })
-    });
-
-    describe('CloseOnBackdropClick Prop', () => {
-        it('should not call onClose when backdrop is clicked and closeOnBackdropClick is false', async () => {
-            const user = userEvent.setup()
-            const mockOnClose = vi.fn()
-            const {container} = render(
-                <Modal isOpen={true} onClose={mockOnClose} closeOnBackdropClick={false}>
-                    Content
-                </Modal>
-            )
-            const backdrop = container.querySelector('[aria-hidden="true"]') as HTMLElement
-            await user.click(backdrop)
-            expect(mockOnClose).not.toHaveBeenCalled()
-        })
-
-        it('should not call onClose when content is clicked (propagation stopped)', async () => {
-            const user = userEvent.setup()
-            const mockOnClose = vi.fn()
-            render(
-                <Modal isOpen={true} onClose={mockOnClose}>
-                    <div data-testid="inner-content">Content</div>
-                </Modal>
-            )
-            await user.click(screen.getByTestId('inner-content'))
-            expect(mockOnClose).not.toHaveBeenCalled()
+            expect(container.querySelector('.md\\:max-w-4xl')).toBeInTheDocument()
         })
     });
 
     describe('Header Icon Prop', () => {
         it('should render icon before the title', () => {
-            const {container} = render(
+            render(
                 <Modal isOpen={true} onClose={() => {}} title="Nadpis" headerIcon={<svg data-testid="header-icon"/>}>
                     Content
                 </Modal>,
             );
             const icon = screen.getByTestId('header-icon');
-            const title = container.querySelector('#modal-title');
+            const title = screen.getByTestId('modal-title');
             expect(icon).toBeInTheDocument();
             expect(icon.compareDocumentPosition(title!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         });
@@ -376,7 +376,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            expect(container.querySelector('[data-testid="modal-header"]')).toHaveClass('bg-surface-base');
+            expect(container.querySelector('[data-testid="modal-header"]')).toBeInTheDocument();
             expect(container.querySelector('[data-testid="modal-header"]')).not.toHaveClass('bg-primary-subtle');
         });
 
@@ -386,7 +386,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            expect(container.querySelector('[data-testid="modal-close-button"]')).toHaveClass('h-8', 'w-8');
+            expect(container.querySelector('[data-testid="modal-close-button"]')).toHaveClass('h-control-sm', 'w-control-sm');
         });
     });
 
@@ -411,7 +411,7 @@ describe('Modal Component', () => {
                     Content
                 </Modal>,
             );
-            expect(container.querySelector('[data-testid="modal-context"]')).toHaveClass('bg-bg-subtle', 'border-b', 'border-border', 'px-6', 'py-4');
+            expect(container.querySelector('[data-testid="modal-context"]')).toHaveClass('bg-surface-sunken', 'border-b', 'border-border');
         });
 
         it('should not render context strip when not provided', () => {
@@ -453,4 +453,52 @@ describe('Modal Component', () => {
         });
     });
 
+    describe('Keyboard and focus', () => {
+        const Harness = ({onClose}: {onClose: () => void}) => {
+            const [open, setOpen] = useState(false);
+            return (
+                <>
+                    <button type="button" onClick={() => setOpen(true)}>Otevřít</button>
+                    <Modal isOpen={open} onClose={() => {
+                        onClose();
+                        setOpen(false);
+                    }} title="Nadpis">
+                        <input aria-label="Jméno" autoFocus/>
+                    </Modal>
+                </>
+            );
+        };
+
+        it('calls onClose on Escape', async () => {
+            const user = userEvent.setup();
+            const onClose = vi.fn();
+            render(<Harness onClose={onClose}/>);
+            await user.click(screen.getByRole('button', {name: 'Otevřít'}));
+
+            await user.keyboard('{Escape}');
+
+            expect(onClose).toHaveBeenCalledTimes(1);
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        });
+
+        it('moves focus into the dialog and back to the trigger after closing', async () => {
+            const user = userEvent.setup();
+            render(<Harness onClose={vi.fn()}/>);
+            const trigger = screen.getByRole('button', {name: 'Otevřít'});
+
+            await user.click(trigger);
+            expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+
+            await user.click(screen.getByRole('button', {name: 'Zavřít dialog'}));
+            expect(trigger).toHaveFocus();
+        });
+
+        it('opens as a modal dialog', () => {
+            const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
+            render(<Modal isOpen onClose={vi.fn()}>Content</Modal>);
+
+            expect(showModal).toHaveBeenCalled();
+            showModal.mockRestore();
+        });
+    });
 });

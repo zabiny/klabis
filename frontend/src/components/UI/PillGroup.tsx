@@ -26,7 +26,7 @@ export function PillGroup<T>({
 }: PillGroupProps<T>): ReactElement {
     return (
         <div
-            className={`inline-flex rounded-md border border-border overflow-hidden${className ? ` ${className}` : ''}`}
+            className={`inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-border bg-surface-sunken p-[3px]${className ? ` ${className}` : ''}`}
             role="group"
             aria-label={ariaLabel}
         >
@@ -40,12 +40,12 @@ export function PillGroup<T>({
                         aria-disabled={isDisabled || undefined}
                         title={isDisabled ? disabledTooltip : undefined}
                         onClick={isDisabled ? undefined : () => onChange(value)}
-                        className={`px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-inset ${
+                        className={`h-[26px] whitespace-nowrap rounded-[5px] px-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring ${
                             isDisabled
-                                ? 'bg-surface text-text-tertiary cursor-not-allowed opacity-50'
+                                ? 'text-text-muted cursor-not-allowed opacity-50'
                                 : selectedValue === value
-                                  ? 'bg-primary text-white'
-                                  : 'bg-surface text-text-primary hover:bg-surface-base'
+                                  ? 'bg-surface text-text shadow-sm'
+                                  : 'text-text-muted hover:text-text'
                         }`}
                     >
                         {label}

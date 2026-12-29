@@ -1,5 +1,6 @@
 import type {ButtonHTMLAttributes, ReactNode} from 'react'
 import clsx from 'clsx'
+import {LoaderCircle} from 'lucide-react'
 import {twMerge} from 'tailwind-merge'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'warning' | 'ghost' | 'danger-ghost' | 'primary-ghost' | 'warning-ghost'
@@ -15,20 +16,20 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-    primary: 'bg-primary hover:bg-primary-solid-hover text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
-    secondary: 'bg-surface text-text-primary border border-border hover:border-border-strong hover:bg-primary-subtle-hover active:bg-surface disabled:opacity-50',
-    danger: 'bg-error hover:bg-error-solid-hover text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
-    warning: 'bg-warning hover:bg-warning-solid-hover text-white shadow-sm hover:shadow-md active:shadow-none disabled:opacity-50 disabled:shadow-none',
-    ghost: 'bg-transparent hover:bg-primary-subtle text-text-primary active:bg-surface-raised disabled:opacity-50',
-    'danger-ghost': 'text-error bg-error-bg hover:bg-error-bg-hover hover:ring-1 hover:ring-error disabled:opacity-50',
-    'primary-ghost': 'text-primary-on-subtle bg-primary-subtle hover:bg-primary-subtle-hover disabled:opacity-50',
-    'warning-ghost': 'text-warning bg-warning-bg hover:bg-warning-bg-hover disabled:opacity-50',
+    primary: 'bg-primary text-on-primary hover:bg-primary-hover',
+    secondary: 'bg-surface text-text border-border-strong hover:bg-surface-hover',
+    ghost: 'bg-transparent text-text hover:bg-surface-hover',
+    danger: 'bg-danger text-on-danger hover:brightness-90',
+    'danger-ghost': 'bg-transparent text-danger border-border-strong hover:bg-danger-subtle',
+    warning: 'bg-warning text-surface hover:brightness-90',
+    'primary-ghost': 'bg-primary-subtle text-primary-subtle-text hover:brightness-95',
+    'warning-ghost': 'bg-warning-subtle text-warning hover:brightness-95',
 }
 
 const sizeClasses = {
-    sm: 'px-3 py-1.5 text-sm',
-    md: 'px-4 py-2.5 text-base',
-    lg: 'px-6 py-3 text-lg',
+    sm: 'min-h-control-sm px-3 text-sm gap-1.5',
+    md: 'min-h-control-md px-4 text-sm gap-2',
+    lg: 'min-h-control-lg px-5 text-base gap-2',
 }
 
 export const Button = ({
@@ -44,12 +45,10 @@ export const Button = ({
                            ...props
                        }: ButtonProps) => {
     const classes = twMerge(clsx(
-        'inline-flex items-center justify-center font-medium rounded-md',
-        'transition-all duration-fast',
-        'focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-0',
-        'hover:-translate-y-0.5',
-        'active:scale-95 active:translate-y-0',
-        'disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center rounded-md border border-transparent font-medium',
+        'transition-colors duration-fast',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring',
+        'disabled:cursor-not-allowed disabled:opacity-[0.45] disabled:pointer-events-none',
         variantClasses[variant],
         sizeClasses[size],
         fullWidth && 'w-full',
@@ -60,15 +59,13 @@ export const Button = ({
         <button
             className={classes}
             disabled={disabled || loading}
+            aria-busy={loading || undefined}
             {...props}
         >
-            {loading && startIcon === undefined && (
-                <span
-                    className="mr-2 animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full"></span>
-            )}
-            {!loading && startIcon && <span className="mr-2 flex items-center justify-center">{startIcon}</span>}
+            {loading && <LoaderCircle className="w-4 h-4 flex-shrink-0 animate-spin motion-reduce:[animation-duration:2.4s]" aria-hidden="true"/>}
+            {!loading && startIcon && <span className="flex items-center justify-center">{startIcon}</span>}
             <span>{children}</span>
-            {!loading && endIcon && <span className="ml-2 flex items-center justify-center">{endIcon}</span>}
+            {!loading && endIcon && <span className="flex items-center justify-center">{endIcon}</span>}
         </button>
     )
 }

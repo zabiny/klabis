@@ -28,11 +28,11 @@ export const Card = ({
         lg: 'shadow-lg'
     }[shadow]
 
-    const hoverClass = hoverable ? 'hover:shadow-md hover:border-border-light cursor-pointer' : ''
+    const hoverClass = hoverable ? 'hover:shadow-md hover:border-border-strong cursor-pointer' : ''
     const transitionClass = hoverable ? 'transition-all duration-base' : ''
 
     const classes = twMerge(clsx(
-        'bg-surface-raised rounded-md border border-border',
+        'min-w-0 bg-surface rounded-lg border border-border',
         shadowClass,
         hoverClass,
         transitionClass,

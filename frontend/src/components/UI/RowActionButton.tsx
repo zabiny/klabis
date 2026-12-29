@@ -1,4 +1,6 @@
+import clsx from 'clsx'
 import type {LucideIcon} from 'lucide-react'
+import {twMerge} from 'tailwind-merge'
 import {Button, type ButtonVariant} from './Button'
 
 interface RowActionButtonProps {
@@ -14,7 +16,12 @@ export const RowActionButton = ({icon: Icon, label, onClick, variant = 'ghost', 
     <Button
         variant={variant}
         size="sm"
-        className={className}
+        className={twMerge(clsx(
+            'w-control-sm px-0',
+            variant === 'ghost' && 'text-text-muted hover:text-text',
+            variant === 'danger-ghost' && 'border-transparent',
+            className,
+        ))}
         aria-label={label}
         title={label}
         onClick={(e) => {

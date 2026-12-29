@@ -55,7 +55,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
             {categories.length > 0 && (
                 <table className="w-full">
                     <thead>
-                    <tr className="text-left text-xs uppercase font-semibold text-text-secondary">
+                    <tr className="text-left text-xs uppercase font-semibold text-text-muted">
                         <th className="pb-2 pr-2">{labels.eventForm.categoryColumn}</th>
                         <th className="pb-2 pr-2">{labels.eventForm.categoryFeeColumn}</th>
                         <th/>
@@ -69,7 +69,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                                     name={`${prop.name}.${index}.name`}
                                     aria-label={labels.fields.categories}
                                     required
-                                    disabled={prop.readOnly}
+                                    readOnly={prop.readOnly}
                                     error={rowError(`${index}.name`) ?? (typeof getIn(errors, `${prop.name}.${index}`) === 'string' ? rowError(`${index}`) : undefined)}
                                     value={category.name ?? ''}
                                     onChange={(e) => update(index, {name: e.target.value})}
@@ -81,7 +81,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                                     name={`${prop.name}.${index}.fee`}
                                     ariaLabel={labels.fields.categoryFee}
                                     placeholder={labels.eventForm.categoryFeePlaceholder}
-                                    disabled={prop.readOnly}
+                                    readOnly={prop.readOnly}
                                     error={rowError(`${index}.fee`)}
                                     value={category.fee}
                                     onChange={(fee) => update(index, {fee})}
@@ -106,7 +106,7 @@ export const EventCategoriesField = ({prop, errorText}: HalFormsInputProps): Rea
                     </tbody>
                 </table>
             )}
-            {errorText && <p className="text-sm text-error font-medium">{errorText}</p>}
+            {errorText && <p className="text-sm text-danger font-medium">{errorText}</p>}
             {!prop.readOnly && (
                 <div className="flex flex-wrap gap-2">
                     <Button

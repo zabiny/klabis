@@ -1,6 +1,6 @@
 import type {ReactElement} from 'react';
 import {labels} from '../../localization';
-import {FilterSelect, FulltextSearchInput, PillGroup} from '../UI';
+import {FilterCheckbox, FilterSelect, FulltextSearchInput, PillGroup} from '../UI';
 import {useNow} from '../../hooks/useNow';
 import {getYearRange, isCurrentYear, type TimeWindow} from './eventsFilterUtils';
 import type {EventTypeCatalogItem} from '../../hooks/useEventTypes';
@@ -78,7 +78,7 @@ export function EventsFilterBar({
     };
 
     return (
-        <div className="flex flex-wrap items-center gap-3 p-3 bg-surface-raised rounded-md border border-border">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-surface rounded-lg border border-border shadow-sm">
             <FulltextSearchInput
                 value={value.q}
                 onChange={(q) => onChange({ ...value, q })}
@@ -150,16 +150,11 @@ export function EventsFilterBar({
             )}
 
             {showRegisteredByMeToggle && (
-                <label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer select-none">
-                    <input
-                        type="checkbox"
-                        checked={value.registeredByMe}
-                        onChange={(e) => onChange({ ...value, registeredByMe: e.target.checked })}
-                        aria-label={labels.eventsFilter.mojePřihlaskyLabel}
-                        className="w-4 h-4 accent-primary"
-                    />
-                    {labels.eventsFilter.mojePřihlaskyLabel}
-                </label>
+                <FilterCheckbox
+                    label={labels.eventsFilter.mojePřihlaskyLabel}
+                    checked={value.registeredByMe}
+                    onChange={(registeredByMe) => onChange({ ...value, registeredByMe })}
+                />
             )}
         </div>
     );

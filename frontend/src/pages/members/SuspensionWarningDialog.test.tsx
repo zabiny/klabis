@@ -259,7 +259,7 @@ describe('SuspensionWarningDialog', () => {
             const props = renderFree(freeGroupResource({addGroupOwner, deleteGroup}));
             fireEvent.click(screen.getByRole('button', {name: /rozpustit skupinu/i}));
             const confirmation = screen.getByRole('dialog', {name: 'Smazat skupinu'});
-            fireEvent.click(within(confirmation).getByRole('button', {name: /odeslat/i}));
+            fireEvent.click(within(confirmation).getByRole('button', {name: 'Smazat skupinu'}));
             await waitFor(() => expect(props.onGroupResolved).toHaveBeenCalledWith(freeGroup.groupId));
         });
     });

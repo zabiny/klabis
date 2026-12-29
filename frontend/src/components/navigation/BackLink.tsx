@@ -15,7 +15,7 @@ export const BackLink = ({parent}: BackLinkProps): ReactElement => {
     return (
         <Link to={target.path}
               state={BACK_NAVIGATION_STATE}
-              className="inline-block self-start max-w-full truncate text-sm text-primary hover:text-primary-hover">
+              className="inline-block self-start max-w-full truncate text-sm text-link">
             ← {target.title}
         </Link>
     );

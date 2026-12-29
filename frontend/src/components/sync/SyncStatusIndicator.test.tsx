@@ -108,11 +108,11 @@ const STATUS_TABLE: Array<{
 ];
 
 const variantClass: Record<'info' | 'success' | 'warning' | 'error' | 'default', string> = {
-    info: 'bg-info-bg',
-    success: 'bg-success-bg',
-    warning: 'bg-warning-bg',
-    error: 'bg-error-bg',
-    default: 'bg-surface-raised',
+    info: 'bg-info-subtle',
+    success: 'bg-success-subtle',
+    warning: 'bg-warning-subtle',
+    error: 'bg-danger-subtle',
+    default: 'bg-surface-sunken',
 };
 
 describe('SyncStatusIndicator', () => {

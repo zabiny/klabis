@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {screen, waitFor} from '@testing-library/react';
+import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {GroupDetailPage} from './GroupDetailPage';
 import {vi} from 'vitest';
@@ -95,7 +95,7 @@ describe('GroupDetailPage — cancel invitation (task 7)', () => {
         it('shows "Zrušit pozvánku" button when cancelInvitation affordance is present on invitation row', () => {
             renderPage(buildGroupDetail({pendingInvitations: [buildPendingInvitationWithAffordance()]}));
             expect(screen.getByRole('button', {name: /zrušit pozvánku/i})).toBeInTheDocument();
-            expect(screen.getByRole('button', {name: /zrušit pozvánku/i})).toHaveClass('text-error');
+            expect(screen.getByRole('button', {name: /zrušit pozvánku/i})).toHaveClass('text-danger');
         });
 
         it('does NOT show "Zrušit pozvánku" button when cancelInvitation affordance is absent (non-owner view)', () => {
@@ -149,7 +149,7 @@ describe('GroupDetailPage — cancel invitation (task 7)', () => {
             const user = userEvent.setup();
             renderPage(buildGroupDetail({pendingInvitations: [buildPendingInvitationWithAffordance()]}));
             await user.click(screen.getByRole('button', {name: /zrušit pozvánku/i}));
-            await user.click(await screen.findByRole('button', {name: /odeslat/i}));
+            await user.click(await within(await screen.findByRole('dialog')).findByRole('button', {name: 'Zrušit pozvánku'}));
 
             await waitFor(() => expect(writeCalls()).toHaveLength(1));
             expect(writeCalls()[0][0]).toBe('/api/groups/group-1/invitations/inv-1');

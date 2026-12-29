@@ -3,6 +3,7 @@ import {CampaignDetail} from '../../components/membership-fees/CampaignDetail.ts
 import type {FeeSelectionCampaignDetail} from '../../components/membership-fees/CampaignDetail.tsx';
 import {labels} from '../../localization';
 import {HalPageGate} from '../HalPageGate.tsx';
+import {Card, PageHeader} from '../../components/UI';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
@@ -14,17 +15,18 @@ const FeeSelectionCampaignDetailContent = ({resourceData}: FeeSelectionCampaignD
     usePageTitle(resourceData.year?.toString());
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex items-center gap-2 text-sm text-text-secondary">
-                <BackLink parent={{path: '/membership-fee-types', title: labels.nav['membership-fees']}}/>
-                <span>/</span>
-                <span className="text-text-primary font-medium">{resourceData.year}</span>
-            </div>
-
-            <h1 className="text-[28px] font-bold text-text-primary">{resourceData.year}</h1>
-
-            <CampaignDetail/>
-        </div>
+        <CampaignDetail
+            renderOverview={(actions, data) => (
+                <>
+                    <PageHeader
+                        breadcrumbs={<BackLink parent={{path: '/membership-fee-types', title: labels.nav['membership-fees']}}/>}
+                        title={resourceData.year}
+                        actions={actions}
+                    />
+                    <Card className="px-5 py-2">{data}</Card>
+                </>
+            )}
+        />
     );
 };
 

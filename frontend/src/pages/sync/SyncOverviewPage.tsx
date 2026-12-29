@@ -2,7 +2,7 @@ import {type ReactElement, useMemo} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
 import {KlabisTableWithQuery, TableCell} from '../../components/KlabisTable';
-import {Button, Card, Skeleton, TabButton} from '../../components/UI';
+import {Button, ListItem, PageHeader, SectionCard, Skeleton, TabButton} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import {useAuthorizedQuery} from '../../hooks/useAuthorizedFetch.ts';
@@ -17,11 +17,12 @@ import {labels} from '../../localization';
 import {attemptColumns, enumCell} from '../../components/sync/syncAttemptColumns.tsx';
 import {SyncAttemptFilterBar} from './SyncAttemptFilterBar.tsx';
 import {toQuery, type SyncAttemptFilters} from './syncAttemptsQuery.ts';
+import {enumLabelOrEmpty} from '../../components/sync/syncAttemptFormat.ts';
 import {useUrlFilters} from '../../hooks/useUrlFilters.ts';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
 
-type SyncRecordItem = components['schemas']['SyncRecordSummaryResponse'];
+type SyncRecordItem = components['schemas']['SyncRecordSummaryResponse'] & {_links?: HalResponse['_links']};
 type SyncAttemptItem = components['schemas']['EntityModelSyncAttemptResponse'];
 
 const syncStateIndicator = (item: {_links?: unknown}) => {
@@ -40,9 +41,45 @@ const entityLabelCell = ({value, item}: {value: unknown; item: {_links?: unknown
     return links?.entity
         ? <Link to={toRoutePath(toHref(links.entity))}
                 onClick={(e) => e.stopPropagation()}
-                className="hover:text-primary-hover hover:underline">{label}</Link>
+                className="text-link hover:underline">{label}</Link>
         : label;
 };
+
+const columnLabels = labels.syncOverview.columns;
+
+const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+const attemptListItem = (attempt: SyncAttemptItem): ReactElement => (
+    <ListItem
+        title={entityLabelCell({value: attempt.entityLabel, item: attempt})}
+        meta={<>
+            <div>{joined(formatDateTimeSeconds(attempt.startedAt), enumLabelOrEmpty('syncEntityType', attempt.entityType))}</div>
+            <div>{joined(
+                enumLabelOrEmpty('syncOutcome', attempt.outcome),
+                enumLabelOrEmpty('syncTrigger', attempt.trigger),
+                enumLabelOrEmpty('syncDirection', attempt.direction),
+            )}</div>
+            {attempt.failureReason && <div>{columnLabels.failureReason}: {attempt.failureReason}</div>}
+            {attempt.performedBy && <div>{columnLabels.performedBy}: {attempt.performedBy}</div>}
+        </>}
+        trailing={syncStateIndicator(attempt)}
+    />
+);
+
+const lastSuccessfulSync = (value: unknown): string =>
+    typeof value === 'string' ? formatDateTimeSeconds(value) : labels.sync.neverSynced;
+
+const recordListItem = (record: SyncRecordItem): ReactElement => (
+    <ListItem
+        title={entityLabelCell({value: record.entityLabel, item: record})}
+        meta={<>
+            <div>{joined(enumLabelOrEmpty('syncEntityType', record.entityType), enumLabelOrEmpty('syncStatus', record.status))}</div>
+            <div>{columnLabels.lastSuccessfulSyncAt}: {lastSuccessfulSync(record.lastSuccessfulSyncAt)}</div>
+            <div>{columnLabels.failedAttempts}: {record.failedAttemptsSinceLastSuccess}</div>
+        </>}
+        trailing={syncStateIndicator(record)}
+    />
+);
 
 const AttemptsTab = (): ReactElement => {
     const {values, setValues} = useUrlFilters({
@@ -56,7 +93,7 @@ const AttemptsTab = (): ReactElement => {
     const extraParams = useMemo(() => toQuery(filters), [filters]);
 
     return (
-        <>
+        <div className="flex flex-col gap-4">
             <SyncAttemptFilterBar value={filters} onChange={setValues}/>
             <HalEmbeddedTable<SyncAttemptItem>
                 tableId="sync.attempts"
@@ -64,6 +101,7 @@ const AttemptsTab = (): ReactElement => {
                     ? labels.syncOverview.emptyFiltered
                     : labels.syncOverview.empty}
                 extraParams={extraParams}
+                renderMobileItem={attemptListItem}
             >
                 {attemptColumns.startedAt}
                 <TableCell column="entityLabel" dataRender={entityLabelCell}>
@@ -82,7 +120,7 @@ const AttemptsTab = (): ReactElement => {
                     {labels.syncOverview.columns.status}
                 </TableCell>
             </HalEmbeddedTable>
-        </>
+        </div>
     );
 };
 
@@ -91,6 +129,7 @@ const AttentionTab = ({href}: {href: string}): ReactElement => (
         link={{href}}
         tableId="sync.attention"
         emptyMessage={labels.syncOverview.attentionEmpty}
+        renderMobileItem={recordListItem}
     >
         <TableCell column="entityLabel" dataRender={entityLabelCell}>
             {labels.syncOverview.columns.entity}
@@ -102,9 +141,7 @@ const AttentionTab = ({href}: {href: string}): ReactElement => (
             {labels.syncOverview.columns.currentStatus}
         </TableCell>
         <TableCell column="lastSuccessfulSyncAt"
-                   dataRender={({value}) => typeof value === 'string'
-                       ? formatDateTimeSeconds(value)
-                       : labels.sync.neverSynced}>
+                   dataRender={({value}) => lastSuccessfulSync(value)}>
             {labels.syncOverview.columns.lastSuccessfulSyncAt}
         </TableCell>
         <TableCell column="failedAttemptsSinceLastSuccess">
@@ -121,25 +158,23 @@ const ClubKeySection = ({href}: {href: string}): ReactElement => {
     const state = data as (components['schemas']['ClubKeyStateResponse'] & HalResponse) | undefined;
     const resource = halResource(state);
     const setAction = resource.template('setClubKey');
+    const setLabel = state?.isSet ? labels.syncOverview.clubKey.replace : setAction?.label;
     const clearAction = resource.template('clearClubKey');
     const dialog = useTemplateDialog({navigateOnSuccess: false});
 
     return (
-        <Card className="p-6">
-            <h3 className="text-xs uppercase font-semibold text-text-secondary mb-4">
-                {labels.syncOverview.clubKey.title}
-            </h3>
+        <SectionCard title={labels.syncOverview.clubKey.title} className="max-w-xl">
             {state && (
-                <p className="text-sm text-text-primary mb-4">
+                <p className="mb-4 text-sm text-text">
                     {state.isSet ? labels.syncOverview.clubKey.held : labels.syncOverview.clubKey.notHeld}
                 </p>
             )}
-            <div className="flex gap-2">
-                {setAction && <Button variant="secondary" onClick={() => dialog.open(setAction)}>{setAction.label}</Button>}
+            <div className="flex flex-wrap gap-2">
+                {setAction && <Button variant="secondary" onClick={() => dialog.open(setAction, {title: setLabel})}>{setLabel}</Button>}
                 {clearAction && <Button variant="secondary" onClick={() => dialog.open(clearAction)}>{clearAction.label}</Button>}
             </div>
             {dialog.dialog}
-        </Card>
+        </SectionCard>
     );
 };
 
@@ -171,12 +206,12 @@ const SyncOverviewContent = ({resourceData}: {resourceData?: HalResponse}): Reac
     });
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.syncOverview.title}</h1>
+        <div className="flex flex-col gap-4">
+            <PageHeader title={labels.syncOverview.title}/>
 
             <div className="flex flex-col gap-4">
                 {tabs.length > 1 && (
-                    <div role="tablist" className="flex border-b border-border">
+                    <div role="tablist" className="flex overflow-x-auto overflow-y-hidden border-b border-border">
                         {tabs.map(tab => (
                             <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}
                                        id={`sync-tab-${tab.id}`} controls={`sync-tabpanel-${tab.id}`}

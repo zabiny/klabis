@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React, {act, StrictMode} from 'react';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter, type NavigateFunction, useNavigate} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -164,8 +164,8 @@ const respond = (url: string): unknown => {
                     settings: link('/api/settings'),
                     syncOverview: link('/api/sync/attempts'),
                     scheduledJobs: link('/api/scheduled-jobs'),
-                    // no entry of the real menu leads to a page with a back link
-                    shortcut: {href: '/api/members/1', title: 'Zkratka na člena'},
+                    // no entry of the real menu leads to a page with a back link, so "Finance" points to one here
+                    account: link('/api/members/1'),
                     disciplines: link('/api/disciplines'),
                     'event-types': link('/api/event-types'),
                     'category-presets': link('/api/category-presets'),
@@ -582,18 +582,18 @@ describe('Back link', () => {
     });
 
     it.each([
-        {path: '/groups/1', record: 'Žáci A', button: 'Smazat skupinu', list: 'Skupiny'},
-        {path: '/groups/1', record: 'Žáci A', button: 'Opustit skupinu', list: 'Skupiny'},
-        {path: '/training-groups/1', record: 'Dorost', button: 'Smazat tréninkovou skupinu', list: 'Tréninkové skupiny'},
-        {path: '/membership-fee-types/1', record: undefined, button: 'Smazat typ členského příspěvku', list: 'Členské příspěvky'},
-    ])('leaves no history position of the record after "$button"', async ({path, record, button, list}) => {
+        {path: '/groups/1', record: 'Žáci A', button: 'Smazat skupinu', confirm: 'Smazat skupinu', list: 'Skupiny'},
+        {path: '/groups/1', record: 'Žáci A', button: 'Opustit skupinu', confirm: 'Opustit skupinu', list: 'Skupiny'},
+        {path: '/training-groups/1', record: 'Dorost', button: 'Smazat tréninkovou skupinu', confirm: 'Smazat skupinu', list: 'Tréninkové skupiny'},
+        {path: '/membership-fee-types/1', record: undefined, button: 'Smazat typ členského příspěvku', confirm: 'Smazat typ příspěvku', list: 'Členské příspěvky'},
+    ])('leaves no history position of the record after "$button"', async ({path, record, button, confirm, list}) => {
         const user = openApp('/events/1');
         await eventHeading();
         await go(path);
         if (record) await pageHeading(record);
 
         await user.click(await screen.findByRole('button', {name: button}));
-        await user.click(await screen.findByRole('button', {name: 'Odeslat'}));
+        await user.click(await within(await screen.findByRole('dialog')).findByRole('button', {name: confirm}));
         await pageHeading(list);
         await go(-1);
 
@@ -821,7 +821,7 @@ describe.each([
         const user = openApp('/calendar-items');
         await screen.findByText('Zimní závod');
 
-        await openFromMenu(user, 'Zkratka na člena');
+        await openFromMenu(user, 'Finance');
         await memberHeading();
 
         expect(backLink('← Členové')).toHaveAttribute('href', '/members');
@@ -830,7 +830,7 @@ describe.each([
     it('forgets the origin of the open page, which keeps its name', async () => {
         const user = await openMemberFromEventFromCalendar();
 
-        await openFromMenu(user, 'Zkratka na člena');
+        await openFromMenu(user, 'Finance');
 
         expect(backLink('← Členové')).toHaveAttribute('href', '/members');
         await go('/events/1');

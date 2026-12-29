@@ -210,7 +210,7 @@ function TransportHint({hint, mode}: {hint: NonNullable<RegistrationDialogData['
     })();
     const carText = hint.carFreeSeats === undefined ? undefined : hints.carFreeSeats(hint.carFreeSeats);
     return (
-        <div data-testid="transport-hint" className="mt-1 flex flex-col text-sm text-text-secondary">
+        <div data-testid="transport-hint" className="mt-1 flex flex-col text-sm text-text-muted">
             {busText && <p>{busText}</p>}
             {carText && <p>{carText}</p>}
         </div>
@@ -223,5 +223,5 @@ function AccommodationHint({hint}: {hint: NonNullable<RegistrationDialogData['pr
     const text = hint.status === 'PLACE'
         ? (hint.freePlaces === undefined ? undefined : hints.PLACE(hint.freePlaces))
         : hints[hint.status];
-    return text ? <p data-testid="accommodation-hint" className="mt-1 text-sm text-text-secondary">{text}</p> : null;
+    return text ? <p data-testid="accommodation-hint" className="mt-1 text-sm text-text-muted">{text}</p> : null;
 }

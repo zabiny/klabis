@@ -13,7 +13,7 @@ import {containerStyles} from '../../theme/designTokens';
 import {useToast} from '../../contexts/toastContext';
 import {useNavigate} from 'react-router-dom';
 import {toRoutePath} from '../../api/apiPath';
-import {savedMessage, withTemplateFieldPrompts} from '../../localization';
+import {getConfirmLabel, savedMessage, withTemplateFieldPrompts} from '../../localization';
 import {HalRouteContext} from '../../contexts/halRouteContext';
 
 export interface SubmittedRequest {
@@ -45,7 +45,7 @@ export interface HalFormDisplayProps {
     successMessage?: string;
     /** Optional custom field factory (defaults to klabisFieldsFactory) */
     fieldsFactory?: HalFormFieldFactory;
-    /** Optional label for the submit button (defaults to "Odeslat") */
+    /** Optional label for the submit button (defaults to the confirm verb of the template, otherwise "Odeslat") */
     submitButtonLabel?: string;
     /** Optional icon for the submit button */
     submitIcon?: ReactNode;
@@ -189,7 +189,7 @@ export const HalFormDisplay = ({
                     isSubmitting={isSubmitting}
                     fieldsFactory={effectiveFieldsFactory}
                     serverError={rawError}
-                    submitButtonLabel={submitButtonLabel}
+                    submitButtonLabel={submitButtonLabel ?? getConfirmLabel(templateName)}
                     submitIcon={submitIcon}
                     refineValidationSchema={refineValidationSchema}
                     {...(customLayout

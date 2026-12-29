@@ -24,7 +24,7 @@ export const Skeleton = ({
     const widthStyle = typeof width === 'number' ? `${width}px` : width
     const heightStyle = typeof height === 'number' ? `${height}px` : height
 
-    const circleClass = circle ? 'rounded-full' : 'rounded'
+    const circleClass = circle ? 'rounded-full' : 'rounded-sm'
 
     if (children) {
         return (
@@ -43,7 +43,7 @@ export const Skeleton = ({
                         width: widthStyle,
                         height: heightStyle
                     }}
-                    className={`bg-surface-raised animate-pulse ${circleClass}`}
+                    className={`bg-surface-sunken animate-pulse motion-reduce:animate-none ${circleClass}`}
                 />
             ))}
         </div>

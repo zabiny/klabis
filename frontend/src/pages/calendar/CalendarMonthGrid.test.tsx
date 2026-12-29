@@ -10,6 +10,6 @@ describe('CalendarMonthGrid', () => {
     it('changes the background of an entry under the mouse pointer', () => {
         render(<CalendarMonthGrid year={2026} month={2} todayDay={null} items={[item]} onItemClick={vi.fn()}/>);
 
-        expect(screen.getByText('Jarní závod').parentElement).toHaveClass('bg-primary-subtle', 'hover:bg-primary-subtle-hover');
+        expect(screen.getByText('Jarní závod').parentElement).toHaveClass('hover:brightness-95');
     });
 });

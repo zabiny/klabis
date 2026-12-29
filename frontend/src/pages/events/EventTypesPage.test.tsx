@@ -114,7 +114,7 @@ describe('EventTypesPage', () => {
 
     it('renders page title "Typy akcí"', () => {
         renderPage(createMockPageData(null));
-        expect(screen.getByRole('heading', {name: 'Typy akcí'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Seznam typů akcí'})).toBeInTheDocument();
     });
 
     describe('"Přidat typ akce" button', () => {
@@ -246,6 +246,43 @@ describe('EventTypesPage', () => {
             fireEvent.click(screen.getByText('Trénink'));
 
             expect(navigateToResource).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('on a phone', () => {
+        const viewport = (mobile: boolean) => vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+            matches: mobile && query === '(max-width: 639px)',
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList);
+
+        beforeEach(() => {
+            viewport(true);
+        });
+
+        afterEach(() => {
+            viewport(false);
+        });
+
+        it('offers the row action the template allows and opens its dialog', () => {
+            renderPageWithEventTypes([buildEventTypeRow({
+                _templates: {updateEventType: mockHalFormsTemplate({method: 'PUT', title: 'Upravit'})},
+            })]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.getByText('Trénink')).toBeInTheDocument();
+            expect(screen.getByTitle('#FF5733')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Upravit'}));
+
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+        });
+
+        it('offers no row action without the template', () => {
+            renderPageWithEventTypes([buildEventTypeRow()]);
+
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Upravit'})).not.toBeInTheDocument();
         });
     });
 });

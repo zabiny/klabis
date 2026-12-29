@@ -1440,6 +1440,15 @@ components:
         memberCount:
           type: integer
           format: int32
+        trainers:
+          type: array
+          x-hal-entity-items: true
+          x-hal-item-links:
+            member:
+              operation: getMember
+              description: The trainer's member resource. Present only when the caller may view the member
+          items:
+            $ref: '#/components/schemas/TrainerResponse'
 
     # getTrainingGroup's payload — see GroupResponse for why trainers/members resolve to
     # List<EntityModel<X>> via x-hal-entity-items. ageRange and members are omitted
@@ -1462,7 +1471,7 @@ components:
           x-hal-item-links:
             member:
               operation: getMember
-              description: The trainer's member resource
+              description: The trainer's member resource. Present only when the caller may view the member
             self:
               operation: removeTrainer
               description: The href is the endpoint that removes the trainer (removeTrainer). Present only for callers with GROUPS:TRAINING when the group has more than one trainer

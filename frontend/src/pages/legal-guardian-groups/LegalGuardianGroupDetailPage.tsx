@@ -1,7 +1,7 @@
 import {type ReactElement, useEffect, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
-import {Skeleton} from '../../components/UI';
+import {PageHeader, SectionCard, Skeleton} from '../../components/UI';
 import {LegalGuardiansSection} from '../../components/legal-guardians/LegalGuardiansSection.tsx';
 import {GroupMembersTable} from '../../components/groups/GroupMembersTable.tsx';
 import type {GetLegalGuardianGroupResource, HalResourceLinks} from '../../api';
@@ -10,6 +10,7 @@ import {ApiError} from '../../api/apiError.ts';
 import {useToast} from '../../contexts/toastContext.ts';
 import {HalPageGate} from '../HalPageGate.tsx';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
+import {MainAndSideLayout} from '../../components/UI/layout/MainAndSideLayout.tsx';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
 
 const LegalGuardianGroupDetailContent = ({resourceData, onEditStarted}: {
@@ -20,34 +21,37 @@ const LegalGuardianGroupDetailContent = ({resourceData, onEditStarted}: {
     const minors = resourceData.minors ?? [];
 
     return (
-        <div className="flex flex-col gap-8">
-            <BackLink parent={{path: '/legal-guardian-groups', title: labels.nav.legalGuardianGroups}}/>
-
-            <h1 className="text-3xl font-bold text-text-primary">{resourceData.name}</h1>
-
-            <hr className="border-border"/>
-
-            <LegalGuardiansSection
-                guardiansLink={resourceData._links?.legalGuardians}
-                resource={resourceData}
-                editTemplateName="setLegalGuardianGroupGuardians"
-                onEditStarted={onEditStarted}
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                breadcrumbs={<BackLink parent={{path: '/legal-guardian-groups', title: labels.nav.legalGuardianGroups}}/>}
+                title={resourceData.name}
             />
 
-            <div className="flex flex-col gap-4">
-                <h2 className="text-xl font-bold text-text-primary">{labels.sections.legalGuardianGroupMinors}</h2>
-                <GroupMembersTable
-                    emptyMessage={labels.ui.noMinorsInGroup}
-                    linkMembers
-                    nameVariant="fullNameWithRegNumber"
-                    members={minors.map(minor => ({
-                        memberId: minor.memberId ?? '',
-                        member: minor,
-                        joinedAt: minor.joinedAt ?? '',
-                        memberLink: minor._links?.member as HalResourceLinks | undefined,
-                    }))}
-                />
-            </div>
+            <MainAndSideLayout
+                main={(
+                    <SectionCard caption flush title={labels.sections.legalGuardianGroupMinors}>
+                        <GroupMembersTable
+                            emptyMessage={labels.ui.noMinorsInGroup}
+                            linkMembers
+                            nameVariant="fullNameWithRegNumber"
+                            members={minors.map(minor => ({
+                                memberId: minor.memberId ?? '',
+                                member: minor,
+                                joinedAt: minor.joinedAt ?? '',
+                                memberLink: minor._links?.member as HalResourceLinks | undefined,
+                            }))}
+                        />
+                    </SectionCard>
+                )}
+                side={(
+                    <LegalGuardiansSection
+                        guardiansLink={resourceData._links?.legalGuardians}
+                        resource={resourceData}
+                        editTemplateName="setLegalGuardianGroupGuardians"
+                        onEditStarted={onEditStarted}
+                    />
+                )}
+            />
         </div>
     );
 };

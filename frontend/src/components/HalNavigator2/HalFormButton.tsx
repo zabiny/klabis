@@ -17,6 +17,7 @@ import {HalFormTemplateButton} from './HalFormTemplateButton.tsx';
 import type {HalFormFieldFactory} from './halforms';
 import type {HalFormPanelChildren} from './HalFormPanel';
 import {halResource} from '../../api/halResource';
+import type {ButtonVariant} from '../UI/Button';
 
 /**
  * Props for HalFormButton component
@@ -54,7 +55,7 @@ export interface HalFormButtonProps {
     className?: string;
 
     /** Optional button variant — defaults to 'primary' */
-    variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+    variant?: ButtonVariant;
 
     /** Optional icon rendered before the label */
     icon?: ReactNode;

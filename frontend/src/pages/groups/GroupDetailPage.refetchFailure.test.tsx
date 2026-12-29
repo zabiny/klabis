@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {render, screen, waitFor} from '@testing-library/react';
+import {render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClientProvider} from '@tanstack/react-query';
@@ -92,7 +92,7 @@ const renderGroupDetail = () => render(
 const confirmAction = async (buttonName: RegExp) => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', {name: buttonName}));
-    await user.click(await screen.findByRole('button', {name: /odeslat/i}));
+    await user.click(await within(await screen.findByRole('dialog')).findByRole('button', {name: /^(Opustit|Smazat) skupinu$/}));
 };
 
 const expectBackOnGroupList = async () => {

@@ -3,7 +3,9 @@
 ## Purpose
 
 Covers the OpenID Connect authentication layer on top of OAuth2. Defines OIDC discovery, ID token generation, UserInfo endpoint with membership status detection, RP-initiated logout, account activation tokens, and membership detection.
+
 ## Requirements
+
 ### Requirement: OpenID Connect Discovery
 
 The system SHALL provide an OIDC provider configuration endpoint that is publicly accessible without authentication, allowing clients to discover all provider endpoints and capabilities.
@@ -170,26 +172,6 @@ The OIDC UserInfo endpoint SHALL include an `is_member` boolean claim when the `
 
 - **WHEN** user requests UserInfo without `profile` scope
 - **THEN** the `is_member` claim is not included in the response
-
-### Requirement: Secure Activation Tokens
-
-The system SHALL generate secure, time-limited activation tokens for email-based account activation. Tokens expire after 72 hours and are single-use.
-
-#### Scenario: Member activates account via activation link
-
-- **WHEN** member clicks the activation link from their welcome email within 72 hours
-- **THEN** their account is activated
-- **AND** the activation link can no longer be used
-
-#### Scenario: Expired activation link shows error
-
-- **WHEN** member clicks the activation link after 72 hours
-- **THEN** the page shows an error that the activation link has expired
-
-#### Scenario: Already-used activation link shows error
-
-- **WHEN** member who has already activated their account clicks the activation link again
-- **THEN** the page shows an error that the activation link is no longer valid
 
 ### Requirement: Account Activation Endpoint
 

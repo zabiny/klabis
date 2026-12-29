@@ -28,7 +28,7 @@ export const DelegatedAuthoritiesNotice = ({authorities, audience}: DelegatedAut
         : `${audience === 'invitee' ? invitationGrantsPrefix : ownersMayPrefix} ${toLabels(overMembers)}`;
     const text = membersInvite ? `${ownersPart} ${membersMayInvite}` : ownersPart;
 
-    return <p className="text-sm text-text-secondary" data-testid="delegated-authorities-notice">{text}</p>;
+    return <p className="text-sm text-text-muted" data-testid="delegated-authorities-notice">{text}</p>;
 };
 
 export const DelegatedAuthoritiesReadOnly = ({authorities}: {authorities: readonly string[] | undefined}): ReactElement | null => {
@@ -36,11 +36,11 @@ export const DelegatedAuthoritiesReadOnly = ({authorities}: {authorities: readon
 
     return (
         <div className="flex flex-col gap-1 mb-4" data-testid="delegated-authorities-readonly">
-            <span className="text-sm font-medium text-text-primary">{labels.fields.delegatedAuthorities}</span>
-            <span className="text-sm text-text-primary">
+            <span className="text-sm font-medium text-text">{labels.fields.delegatedAuthorities}</span>
+            <span className="text-sm text-text">
                 {authorities.length === 0 ? labels.groupDelegation.noneDelegated : toLabels(authorities)}
             </span>
-            <span className="text-xs text-text-secondary">{labels.groupDelegation.fixedAtCreation}</span>
+            <span className="text-xs text-text-muted">{labels.groupDelegation.fixedAtCreation}</span>
         </div>
     );
 };

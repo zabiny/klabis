@@ -99,7 +99,7 @@ describe('HalFormsSection Component', () => {
             };
             const {container} = render(<HalFormsSection templates={templates}/>);
 
-            const section = container.querySelector('div.mt-4.p-4.border.border-border.rounded.bg-surface-raised');
+            const section = container.querySelector('div.mt-4.p-4.border.border-border.rounded-lg.bg-surface');
             expect(section).toBeInTheDocument();
         });
 

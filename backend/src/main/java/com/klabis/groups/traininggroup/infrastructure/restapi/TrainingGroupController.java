@@ -166,6 +166,7 @@ class TrainingGroupController implements TrainingGroupsApi {
                 .minAge(group.getAgeRange().minAge())
                 .maxAge(group.getAgeRange().maxAge())
                 .memberCount(group.getMembers().size())
+                .trainers(trainerModels(group))
                 .build();
     }
 
@@ -217,7 +218,7 @@ record TrainingGroupItemContext(TrainingGroup group, boolean hasTrainingAuthorit
     }
 
     // Null outside the group-detail request: item postprocessors are global per item DTO type, so the
-    // same DTO rendered elsewhere must pass through unchanged.
+    // same DTO rendered elsewhere must not get the affordances that need the group.
     static @Nullable TrainingGroupItemContext current() {
         return HalResponseContext.findContext(TrainingGroupItemContext.class).orElse(null);
     }
@@ -234,16 +235,17 @@ class TrainerItemPostprocessor implements RepresentationModelProcessor<EntityMod
 
     @Override
     public EntityModel<TrainerResponse> process(EntityModel<TrainerResponse> model) {
+        UUID trainerUuid = model.getContent().memberId();
+        memberLinks.memberItem(trainerUuid)
+                .map(link -> link.withRel("member"))
+                .ifPresent(model::add);
+
+        // the training group list renders trainers too, but offers no removal
         TrainingGroupItemContext context = TrainingGroupItemContext.current();
         if (context == null) {
             return model;
         }
         UUID groupUuid = context.group().getId().uuid();
-        UUID trainerUuid = model.getContent().memberId();
-
-        memberLinks.memberItem(trainerUuid)
-                .map(link -> link.withRel("member"))
-                .ifPresent(model::add);
         if (context.hasTrainingAuthority() && context.group().canRemoveTrainer()) {
             klabisLinkTo(methodOn(TrainingGroupsApi.class).removeTrainer(groupUuid, trainerUuid))
                     .ifPresent(link -> model.add(link.withSelfRel()

@@ -1,4 +1,5 @@
 import type {ReactElement, ReactNode} from 'react';
+import {tabClassName} from './tabClassName';
 
 interface TabButtonProps {
     active: boolean;
@@ -16,11 +17,7 @@ export const TabButton = ({active, label, onClick, icon, id, controls}: TabButto
         aria-controls={controls}
         aria-selected={active}
         onClick={onClick}
-        className={`flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
-            active
-                ? 'text-primary border-b-2 border-primary'
-                : 'text-text-secondary hover:text-text-primary'
-        }`}
+        className={tabClassName(active)}
     >
         {icon}
         {label}

@@ -48,6 +48,7 @@ import {MembershipFeeGroupDetailPage} from "./pages/membership-fees/MembershipFe
 import {MemberFeeHistoryPage} from "./pages/membership-fees/MemberFeeHistoryPage.tsx";
 import PasswordSetupPage from "./pages/PasswordSetupPage";
 import PasswordExpiredPage from "./pages/PasswordExpiredPage";
+import {Spinner} from "./components/UI/Spinner.tsx";
 import {TokenRenewalOverlay} from "./components/UI/TokenRenewalOverlay.tsx";
 
 // Protected route component
@@ -65,7 +66,7 @@ const ProtectedRoute = ({children}: { children: React.ReactNode }) => {
     if (isLoading || !isAuthenticated) {
         return (
             <div className="flex items-center justify-center min-h-screen">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" />
+                <Spinner size="lg"/>
             </div>
         );
     }

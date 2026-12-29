@@ -1,54 +1,63 @@
 import {NavLink} from 'react-router-dom'
-import {Home} from 'lucide-react'
+import {Home, type LucideIcon} from 'lucide-react'
 import {Spinner} from '../UI'
 import {labels} from '../../localization'
 import {MENU_NAVIGATION_STATE} from '../../contexts/navigationOrigin'
 import {getNavIcon} from './navIcons.ts'
 import type {NavigationMenuProps} from './types.ts'
+import {useActiveMenuHref} from './useActiveMenuHref.ts'
+
+/** The everyday destinations of the bar, in its order; "Domů" precedes them. */
+const BOTTOM_NAV_RELS = ['calendar', 'events', 'account', 'members']
 
 const bottomNavClassName = ({isActive}: {isActive: boolean}) => {
-    const base = "flex flex-col items-center justify-center flex-1 h-full gap-1 text-[11px] transition-colors duration-fast"
-    const active = "text-blue-600 dark:text-blue-400 font-semibold"
-    const inactive = "text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300"
+    const base = "group flex flex-col items-center justify-center flex-1 min-w-0 h-full gap-1 text-[11px] leading-[14px] transition-colors duration-fast hover:no-underline"
+    const active = "text-primary-subtle-text hover:text-primary-subtle-text font-semibold"
+    const inactive = "text-text-muted hover:text-text font-medium"
     return `${base} ${isActive ? active : inactive}`
 }
 
+const BottomNavItem = ({icon: Icon, label}: {icon: LucideIcon; label: string}) => (
+    <>
+        <span className="grid place-items-center w-14 h-7 rounded-full group-aria-[current=page]:bg-primary-subtle">
+            <Icon className="w-[22px] h-[22px]"/>
+        </span>
+        <span className="truncate max-w-full">{label}</span>
+    </>
+)
+
 export const BottomNavigation = ({menuItems, isLoading, error}: NavigationMenuProps) => {
-    const bottomNavItems = menuItems.filter(item => item.section === 'main' && item.bottomNav !== false)
+    const bottomNavItems = BOTTOM_NAV_RELS.flatMap(rel => menuItems.filter(item => item.rel === rel))
+    const activeHref = useActiveMenuHref(menuItems)
 
     return (
         <nav
-            className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 shadow-[0_-1px_3px_rgba(0,0,0,0.05)] pb-[env(safe-area-inset-bottom)]"
+            className="fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-border pb-[env(safe-area-inset-bottom)]"
             aria-label={labels.ui.navigation}
         >
-            <div className="flex items-center justify-around h-16 px-2">
+            <div className="flex items-center justify-around h-[var(--bottomnav-height)] px-1">
                 {isLoading ? (
                     <div className="flex items-center justify-center w-full">
                         <Spinner size="sm"/>
                     </div>
                 ) : error ? (
-                    <div className="text-xs text-error px-2 text-center">
+                    <div className="text-xs text-danger px-2 text-center">
                         {labels.ui.menuLoadError}
                     </div>
                 ) : menuItems.length > 0 ? (
                     <>
                         <NavLink to="/" end state={MENU_NAVIGATION_STATE} className={bottomNavClassName}>
-                            <Home className="w-5 h-5" />
-                            <span>{labels.nav.home}</span>
+                            <BottomNavItem icon={Home} label={labels.nav.home}/>
                         </NavLink>
-                        {bottomNavItems.map((item) => {
-                            const Icon = getNavIcon(item.rel)
-                            return (
-                                <NavLink key={item.rel} to={item.href} state={MENU_NAVIGATION_STATE}
-                                         className={bottomNavClassName}>
-                                    <Icon className="w-5 h-5" />
-                                    <span className="truncate max-w-[5rem]">{item.label}</span>
-                                </NavLink>
-                            )
-                        })}
+                        {bottomNavItems.map((item) => (
+                            <NavLink key={item.rel} to={item.href} end={item.href !== activeHref} state={MENU_NAVIGATION_STATE}
+                                     className={bottomNavClassName}>
+                                <BottomNavItem icon={getNavIcon(item.rel)} label={item.label}/>
+                            </NavLink>
+                        ))}
                     </>
                 ) : (
-                    <div className="text-xs text-zinc-500 dark:text-zinc-400 px-2 text-center">
+                    <div className="text-xs text-text-muted px-2 text-center">
                         {labels.ui.noMenuAvailable}
                     </div>
                 )}

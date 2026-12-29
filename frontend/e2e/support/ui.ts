@@ -54,6 +54,9 @@ export const submitWith = async (page: Page, trigger: Locator) => {
 
 export const submit = (page: Page, label = 'Odeslat') => submitWith(page, action(page, label).first());
 
+// Confirmation dialogs submit with the verb of the action, which the page behind them often offers too.
+export const confirmDialog = (page: Page, label: string) => submitWith(page, action(page.getByRole('dialog').last(), label));
+
 export const openAddress = async (page: Page, path: string) => {
     await page.goto(path);
     await waitForApp(page);
@@ -74,7 +77,8 @@ export const openFromMenu = async (page: Page, item: string) => {
 
 export const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', {name, exact: true});
 
-export const section = (page: Page, name: string) => heading(page, name).locator('xpath=..');
+// Every section of a page is a region named by its heading.
+export const section = (page: Page, name: string) => page.getByRole('region', {name, exact: true});
 
 export const displayedDate = (scope: Page | Locator, iso: string) => scope.getByText(toDisplayDate(iso), {exact: true});
 

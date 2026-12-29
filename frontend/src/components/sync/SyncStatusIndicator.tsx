@@ -46,7 +46,7 @@ const SyncStatusIndicatorContent = ({mode}: {mode: 'icon' | 'icon+date'}): React
                 role="alert"
                 aria-label={labels.sync.statusUnavailable}
                 data-testid="sync-error"
-                className="inline-flex items-center text-error"
+                className="inline-flex items-center text-danger"
             >
                 <AlertTriangle className={ICON_CLASS}/>
             </span>

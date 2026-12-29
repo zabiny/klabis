@@ -38,15 +38,15 @@ const CopyButton = ({url}: {url: string}): ReactElement => {
 };
 
 const HelpText = (): ReactElement => (
-    <div className="mt-4 p-4 bg-surface-base rounded-md border border-border text-sm text-text-secondary space-y-2">
-        <p className="font-medium text-text-primary">{l.helpTitle}</p>
+    <div className="mt-4 p-4 bg-surface-sunken rounded-md border border-border text-sm text-text-muted space-y-2">
+        <p className="font-medium text-text">{l.helpTitle}</p>
         <p>{l.helpText}</p>
-        <ul className="list-disc list-inside space-y-1 mt-2">
+        <ul className="ml-5 list-disc list-inside space-y-1 mt-2">
             <li>{l.helpGoogle}</li>
             <li>{l.helpApple}</li>
             <li>{l.helpOutlook}</li>
         </ul>
-        <p className="mt-2 text-xs text-text-tertiary">{l.helpMyScheduleNote}</p>
+        <p className="mt-2 text-xs text-text-muted">{l.helpMyScheduleNote}</p>
     </div>
 );
 
@@ -80,9 +80,9 @@ export const CalendarFeedSection = ({icalTokenHref}: CalendarFeedSectionProps): 
     const showFullUrl = revealedUrl !== null;
 
     const regenerateControl = confirming ? (
-        <div className="flex flex-col gap-2 mt-2 p-3 rounded-md border border-border bg-surface-base">
-            <p className="text-sm font-medium text-text-primary">{l.confirmRegenerateTitle}</p>
-            <p className="text-sm text-text-secondary">{l.confirmRegenerateMessage}</p>
+        <div className="flex flex-col gap-2 mt-2 p-3 rounded-md border border-border bg-surface-sunken">
+            <p className="text-sm font-medium text-text">{l.confirmRegenerateTitle}</p>
+            <p className="text-sm text-text-muted">{l.confirmRegenerateMessage}</p>
             <div className="flex gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setConfirming(false)}>
                     {labels.buttons.cancel}
@@ -107,20 +107,20 @@ export const CalendarFeedSection = ({icalTokenHref}: CalendarFeedSectionProps): 
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 text-text-secondary">
+            <div className="flex items-center gap-2 text-text-muted">
                 <Calendar className="w-4 h-4 flex-shrink-0"/>
                 <span className="text-sm">{l.intro}</span>
             </div>
 
             {isLoading && (
-                <div className="text-sm text-text-tertiary">{labels.ui.loading}</div>
+                <div className="text-sm text-text-muted">{labels.ui.loading}</div>
             )}
 
             {!isLoading && showFullUrl && (
                 <div className="flex flex-col gap-2">
-                    <p className="text-sm font-medium text-text-primary">{l.fullUrlLabel}</p>
+                    <p className="text-sm font-medium text-text">{l.fullUrlLabel}</p>
                     <div className="flex items-start gap-2">
-                        <code className="flex-1 text-xs bg-surface-base border border-border rounded px-3 py-2 break-all text-text-primary">
+                        <code className="flex-1 text-xs bg-surface-sunken border border-border rounded px-3 py-2 break-all text-text">
                             {revealedUrl}
                         </code>
                         <CopyButton url={revealedUrl!}/>
@@ -132,14 +132,14 @@ export const CalendarFeedSection = ({icalTokenHref}: CalendarFeedSectionProps): 
 
             {!isLoading && !showFullUrl && hasToken && (
                 <div className="flex flex-col gap-2">
-                    <p className="text-sm font-medium text-text-primary">{l.maskedUrlLabel}</p>
+                    <p className="text-sm font-medium text-text">{l.maskedUrlLabel}</p>
                     <div className="flex items-start gap-2">
-                        <code className="flex-1 text-xs bg-surface-base border border-border rounded px-3 py-2 break-all text-text-secondary">
+                        <code className="flex-1 text-xs bg-surface-sunken border border-border rounded px-3 py-2 break-all text-text-muted">
                             {tokenState.url}
                         </code>
                     </div>
                     {tokenState.lastSetAt && (
-                        <p className="text-xs text-text-tertiary">
+                        <p className="text-xs text-text-muted">
                             {l.generatedAt}: {formatDate(tokenState.lastSetAt)}
                         </p>
                     )}

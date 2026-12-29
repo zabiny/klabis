@@ -2,6 +2,8 @@ import type {ReactNode} from 'react'
 import type {ColumnDef, TableCellRenderProps} from './types'
 import {cellValue, rowKey} from './rowAccess'
 import {rowActivationProps} from './rowActivation'
+import {ChevronRight} from 'lucide-react'
+import {TableEmpty} from './TableEmpty'
 import {labels} from '../../localization'
 
 interface CardViewProps<T extends object> {
@@ -9,6 +11,7 @@ interface CardViewProps<T extends object> {
     columns: ColumnDef<T>[]
     onRowClick?: (item: T) => void
     emptyMessage: string
+    renderItem?: (item: T) => ReactNode
 }
 
 const defaultRenderCell = (props: Pick<TableCellRenderProps, 'value'>): ReactNode => (
@@ -20,47 +23,47 @@ export const CardView = <T extends object>({
     columns,
     onRowClick,
     emptyMessage,
+    renderItem,
 }: CardViewProps<T>) => {
     // Filter out action columns (prefixed with _) on mobile
     const dataColumns = columns.filter(col => !col.name.startsWith('_'))
 
     if (data.length === 0) {
-        return (
-            <div className="px-4 py-8 text-center text-sm text-text-secondary">
-                {emptyMessage}
-            </div>
-        )
+        return <TableEmpty message={emptyMessage}/>
     }
 
     return (
-        <div className="flex flex-col gap-3 p-3">
+        <div className="flex flex-col divide-y divide-border">
             {data.map((item, rowIndex) => {
                 return (
                 <div
                     key={rowKey(item, rowIndex, 'card')}
-                    className={`border border-border bg-surface-raised rounded-lg p-4 transition-colors ${
-                        onRowClick ? 'cursor-pointer hover:bg-surface-base active:bg-surface-base' : ''
+                    className={`flex items-center gap-3 min-h-14 px-4 py-3 transition-colors ${
+                        onRowClick ? 'cursor-pointer hover:bg-surface-hover active:bg-surface-hover' : ''
                     }`}
                     {...rowActivationProps(item, onRowClick)}
                     role={onRowClick ? 'button' : undefined}
                 >
-                    {dataColumns.map((col) => {
+                    <div className="flex-1 min-w-0">
+                    {renderItem ? renderItem(item) : dataColumns.map((col, columnIndex) => {
                         const value = cellValue(item, col.name)
                         const renderFn = col.dataRender || defaultRenderCell
                         let cellContent: ReactNode
                         try {
                             cellContent = renderFn({item, column: col.name, value})
                         } catch {
-                            cellContent = <span className="text-error text-xs">{labels.ui.error}</span>
+                            cellContent = <span className="text-danger text-xs">{labels.ui.error}</span>
                         }
 
                         return (
-                            <div key={col.name} className="flex items-baseline justify-between py-1">
-                                <span className="text-xs text-text-secondary shrink-0 mr-3">{col.label}</span>
-                                <span className="text-sm text-text-primary text-right">{cellContent}</span>
+                            <div key={col.name} className="flex items-baseline justify-between py-0.5">
+                                <span className="text-[13px] text-text-muted shrink-0 mr-3">{col.label}</span>
+                                <span className={`text-right text-text ${columnIndex === 0 ? 'text-[15px] font-medium' : 'text-sm'}`}>{cellContent}</span>
                             </div>
                         )
                     })}
+                    </div>
+                    {onRowClick && !renderItem && <ChevronRight className="w-[18px] h-[18px] flex-none text-text-muted" aria-hidden="true"/>}
                 </div>
                 )
             })}

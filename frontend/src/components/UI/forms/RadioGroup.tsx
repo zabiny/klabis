@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import {checkboxClasses} from './controlClasses.ts'
 import {FieldWrapper} from './FieldWrapper.tsx'
 import type {RadioGroupProps} from './types.ts'
 
@@ -50,19 +51,11 @@ export const RadioGroup = ({
                             checked={value === option.value}
                             onChange={() => handleChange(option.value)}
                             disabled={disabled || option.disabled}
-                            className={clsx(
-                                'w-4 h-4 rounded-full',
-                                'border-2 border-border',
-                                'focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-0',
-                                'disabled:opacity-50 disabled:cursor-not-allowed',
-                                'cursor-pointer',
-                                'accent-primary',
-                                'transition-colors duration-200'
-                            )}
+                            className={clsx(checkboxClasses, 'rounded-full')}
                             aria-label={option.label}
                         />
                         <span
-                            className="ml-3 text-sm text-text-secondary group-hover:text-text-primary">
+                            className="ml-2.5 text-base text-text">
               {option.label}
             </span>
                     </label>

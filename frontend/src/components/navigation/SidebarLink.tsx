@@ -4,17 +4,17 @@ import {MENU_NAVIGATION_STATE} from '../../contexts/navigationOrigin'
 import {getNavIcon} from './navIcons.ts'
 
 const sidebarLinkClassName = ({isActive}: {isActive: boolean}) => {
-    const base = "flex items-center gap-3 px-3 rounded-lg text-sm transition-all duration-fast h-10"
-    const active = "bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 font-semibold"
-    const inactive = "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-medium"
+    const base = "relative flex flex-shrink-0 items-center gap-3 px-3 h-10 rounded-md text-sm transition-colors duration-fast hover:no-underline"
+    const active = "bg-primary-subtle text-primary-subtle-text hover:text-primary-subtle-text font-semibold [&>svg]:text-primary-subtle-text before:absolute before:-left-3 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-sm before:bg-brand"
+    const inactive = "text-text hover:text-text hover:bg-surface-hover font-medium [&>svg]:text-text-muted"
     return `${base} ${isActive ? active : inactive}`
 }
 
-export const SidebarLink = ({item}: {item: NavigationItem}) => {
+export const SidebarLink = ({item, end}: {item: NavigationItem; end: boolean}) => {
     const Icon = getNavIcon(item.rel)
     return (
-        <NavLink to={item.href} state={MENU_NAVIGATION_STATE} className={sidebarLinkClassName}>
-            <Icon className="w-4 h-4" />
+        <NavLink to={item.href} end={end} state={MENU_NAVIGATION_STATE} className={sidebarLinkClassName}>
+            <Icon className="w-[18px] h-[18px] flex-none" />
             <span className="flex-1">{item.label}</span>
         </NavLink>
     )

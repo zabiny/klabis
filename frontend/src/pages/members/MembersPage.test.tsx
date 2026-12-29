@@ -463,7 +463,7 @@ describe('MembersPage — row data rendering', () => {
                     deposit: {
                         method: 'POST',
                         target: `${accountUrl}/transactions`,
-                        title: 'Vložit',
+                        title: 'Vklad',
                         properties: [{name: 'amount', type: 'Money', required: true}],
                     },
                 },
@@ -479,7 +479,7 @@ describe('MembersPage — row data rendering', () => {
         fireEvent.click(screen.getByRole('button', {name: labels.finance.openTransactionDialogAriaLabel}));
 
         const dialog = within(await screen.findByRole('dialog'));
-        expect(await dialog.findByText('Připsání vkladu')).toBeInTheDocument();
+        expect(await dialog.findByRole('button', {name: 'Vklad'})).toBeInTheDocument();
         expect(await dialog.findByText(/Jan Novák/)).toBeInTheDocument();
     });
 

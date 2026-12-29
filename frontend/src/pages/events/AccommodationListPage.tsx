@@ -35,6 +35,8 @@ export const AccommodationListPage = (): ReactElement => {
 
     const renderTable = (rows: AccommodationListItem[]) => (
         <PrintTable
+            mobileLines={[[2, 3], [4], [5]]}
+            labelledColumns={[2, 3, 4]}
             headers={[
                 labels.fields.firstName,
                 labels.fields.lastName,
@@ -76,7 +78,7 @@ export const AccommodationListPage = (): ReactElement => {
 
                     {substitutes.length > 0 && (
                         <section className="flex flex-col gap-2">
-                            <h2 className="text-lg font-semibold print:text-black">{labels.ui.accommodationSubstitutesHeading}</h2>
+                            <h2 className="text-lg font-semibold text-text print:text-text">{labels.ui.accommodationSubstitutesHeading}</h2>
                             {renderTable(substitutes)}
                         </section>
                     )}

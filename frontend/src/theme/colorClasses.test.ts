@@ -31,7 +31,7 @@ const sourceFiles = readdirSync(SRC, {recursive: true, encoding: 'utf-8'})
 
 describe('semantic colour classes', () => {
     it('recognises an undefined shade and an opacity modifier behind any variant', () => {
-        expect(findClassesWithoutCss('"text-primary hover:text-primary-light dark:hover:bg-primary/20 border-l-primary"'))
+        expect(findClassesWithoutCss('"text-text-muted hover:text-primary-light dark:hover:bg-primary/20 border-l-primary ring-focus-ring text-on-primary"'))
             .toEqual(['text-primary-light', 'bg-primary/20']);
     });
 

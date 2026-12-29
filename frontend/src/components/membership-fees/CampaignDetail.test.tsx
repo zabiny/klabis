@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {render, screen, waitFor} from '@testing-library/react';
+import {render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClientProvider} from '@tanstack/react-query';
@@ -85,7 +85,7 @@ describe('CampaignDetail', () => {
 
     it('renders voting deadline label', () => {
         renderComponent(createMockPageData(buildCampaignDetail()));
-        expect(screen.getByText('Uzávěrka hlasování')).toBeInTheDocument();
+        expect(screen.getByText('Uzávěrka výběru')).toBeInTheDocument();
     });
 
     it('renders fee groups section heading', () => {
@@ -102,14 +102,14 @@ describe('CampaignDetail', () => {
         renderComponent(createMockPageData(buildCampaignDetail({
             _templates: {
                 ...(offered.changeDeadline && {
-                    changeDeadline: mockHalFormsTemplate({title: 'Změnit deadline', method: 'PATCH'}),
+                    changeDeadline: mockHalFormsTemplate({title: 'Změnit uzávěrku', method: 'PATCH'}),
                 }),
                 ...(offered.closeCampaign && {
                     closeCampaign: mockHalFormsTemplate({title: 'Uzavřít kampaň', method: 'POST', properties: []}),
                 }),
             },
         })));
-        expect(screen.queryAllByRole('button', {name: /změnit deadline/i})).toHaveLength(offered.changeDeadline ? 1 : 0);
+        expect(screen.queryAllByRole('button', {name: /změnit uzávěrku/i})).toHaveLength(offered.changeDeadline ? 1 : 0);
         expect(screen.queryAllByRole('button', {name: /uzavřít kampaň/i})).toHaveLength(offered.closeCampaign ? 1 : 0);
     });
 
@@ -120,10 +120,10 @@ describe('CampaignDetail', () => {
 
     it('changes the background of the change deadline button under the mouse pointer', () => {
         renderComponent(createMockPageData(buildCampaignDetail({
-            _templates: {changeDeadline: mockHalFormsTemplate({title: 'Změnit deadline', method: 'PATCH'})},
+            _templates: {changeDeadline: mockHalFormsTemplate({title: 'Změnit uzávěrku', method: 'PATCH'})},
         })));
 
-        expect(screen.getByRole('button', {name: /změnit deadline/i})).toHaveClass('hover:bg-primary-subtle-hover');
+        expect(screen.getByRole('button', {name: /změnit uzávěrku/i})).toHaveClass('hover:bg-surface-hover');
     });
 
     it('darkens the close campaign button under the mouse pointer', () => {
@@ -131,7 +131,7 @@ describe('CampaignDetail', () => {
             _templates: {closeCampaign: mockHalFormsTemplate({title: 'Uzavřít kampaň', method: 'POST'})},
         })));
 
-        expect(screen.getByRole('button', {name: /uzavřít kampaň/i})).toHaveClass('hover:bg-error-solid-hover');
+        expect(screen.getByRole('button', {name: /uzavřít kampaň/i})).toHaveClass('hover:bg-danger-subtle');
     });
 
     it('opens the change deadline dialog and submits to the template target', async () => {
@@ -139,19 +139,19 @@ describe('CampaignDetail', () => {
         renderComponent(createMockPageData(buildCampaignDetail({
             _templates: {
                 changeDeadline: mockHalFormsTemplate({
-                    title: 'Změnit deadline', method: 'PATCH', target: '/api/fee-selection-campaigns/campaign-1', properties: [],
+                    title: 'Změnit uzávěrku', method: 'PATCH', target: '/api/fee-selection-campaigns/campaign-1', properties: [],
                 }),
             },
         })));
 
-        await user.click(screen.getByRole('button', {name: /změnit deadline/i}));
-        expect(await screen.findByTestId('modal-title')).toHaveTextContent('Změnit deadline');
+        await user.click(screen.getByRole('button', {name: /změnit uzávěrku/i}));
+        expect(await screen.findByTestId('modal-title')).toHaveTextContent('Změnit uzávěrku');
         await user.click(screen.getByRole('button', {name: /odeslat/i}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/fee-selection-campaigns/campaign-1');
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(screen.getByTestId('toast')).toHaveTextContent('Změnit deadline — úspěšně uloženo');
+        expect(screen.getByTestId('toast')).toHaveTextContent('Změnit uzávěrku — úspěšně uloženo');
     });
 
     it('opens the close campaign dialog and submits to the template target on confirm', async () => {
@@ -166,7 +166,7 @@ describe('CampaignDetail', () => {
 
         await user.click(screen.getByRole('button', {name: /uzavřít kampaň/i}));
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Uzavřít kampaň');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Uzavřít kampaň'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/fee-selection-campaigns/campaign-1/close');

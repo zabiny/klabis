@@ -144,7 +144,7 @@ describe('useRootNavigation — section assignment', () => {
         await waitFor(() => expect(result.current.data).toBeDefined());
 
         const settings = result.current.data!.find(i => i.rel === 'settings');
-        expect(settings).toMatchObject({section: 'main', href: '/settings/notifications', bottomNav: false, label: 'Nastavení'});
+        expect(settings).toMatchObject({section: 'main', href: '/settings/notifications', label: 'Nastavení'});
     });
 
     it('assigns main section to events and admin section to training-groups, legalGuardianGroups, event-settings', async () => {
@@ -273,7 +273,6 @@ describe('useRootNavigation — section assignment', () => {
         const item = result.current.data!.find(i => i.rel === 'tags');
         expect(item?.section).toBe('admin');
         expect(item?.label).toBe('Štítky');
-        expect(item?.bottomNav).toBe(true);
     });
 });
 

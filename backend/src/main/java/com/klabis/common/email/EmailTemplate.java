@@ -7,19 +7,6 @@ package com.klabis.common.email;
 public enum EmailTemplate {
 
     /**
-     * Welcome email sent to new members with account activation link.
-     * Template files: welcome.html, welcome.txt
-     * <p>
-     * Required variables:
-     * - firstName: Member's first name
-     * - lastName: Member's last name
-     * - registrationNumber: Club registration number
-     * - activationUrl: Full URL for account activation
-     * - clubName: Name of the club
-     */
-    WELCOME("welcome"),
-
-    /**
      * Password setup email sent to new users with password setup link.
      * Template files: password-setup.html, password-setup.txt
      * <p>

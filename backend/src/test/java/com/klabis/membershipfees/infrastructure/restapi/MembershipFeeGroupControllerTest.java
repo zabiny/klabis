@@ -26,6 +26,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.test.web.servlet.MockMvc;
@@ -291,10 +292,26 @@ class MembershipFeeGroupControllerTest {
                                     .content(EDIT_BODY))
                     .andExpect(status().isNoContent());
 
-            var captor = org.mockito.ArgumentCaptor.forClass(FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand.class);
+            var captor = ArgumentCaptor.forClass(FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand.class);
             verify(managementPort).editGroupSnapshot(eq(new MembershipFeeGroupId(GROUP_UUID)), captor.capture());
             assertThat(captor.getValue().yearlyFee()).isEqualTo(Money.ofCzk(new BigDecimal("1500")));
             assertThat(captor.getValue().rules()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("should pass absent rules on as absent")
+        @WithKlabisMockUser(memberId = ADMIN_MEMBER_ID, authorities = {Authority.FINANCE_MANAGE})
+        void shouldPassAbsentRulesAsAbsent() throws Exception {
+            mockMvc.perform(
+                            patch("/api/membership-fee-groups/{id}", GROUP_UUID)
+                                    .contentType("application/json")
+                                    .accept(MediaTypes.HAL_FORMS_JSON_VALUE)
+                                    .content("{\"yearlyFee\": \"1500 CZK\"}"))
+                    .andExpect(status().isNoContent());
+
+            var captor = ArgumentCaptor.forClass(FeeSelectionCampaignManagementPort.EditGroupSnapshotCommand.class);
+            verify(managementPort).editGroupSnapshot(eq(new MembershipFeeGroupId(GROUP_UUID)), captor.capture());
+            assertThat(captor.getValue().rules()).isNull();
         }
 
         @ParameterizedTest(name = "yearlyFee {0}")

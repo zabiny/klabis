@@ -20,8 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Design.md D9/D10: the club key is never disclosed, and the resource carries exactly one of
- * the 'set'/'clear' affordances depending on whether a key is currently held.
+ * Design.md D9/D10: the club key is never disclosed. The 'set' affordance is always offered (it
+ * supplies or replaces the key), 'clear' only while a key is held.
  */
 @DisplayName("OrisClubKeyController")
 @OrisWebMvcTest
@@ -52,15 +52,15 @@ class OrisClubKeyControllerTest {
 
         @Test
         @WithKlabisMockUser(authorities = Authority.SYSTEM_ADMINISTRATOR)
-        @DisplayName("key held -> isSet true, only the 'clear' affordance")
-        void keyHeld_reportsSetWithClearAffordanceOnly() throws Exception {
+        @DisplayName("key held -> isSet true, both 'set' and 'clear' affordances")
+        void keyHeld_reportsSetWithSetAndClearAffordances() throws Exception {
             when(orisClubKeyManagementPort.isSet()).thenReturn(true);
 
             mockMvc.perform(get("/api/oris/club-key").accept(MediaTypes.HAL_FORMS_JSON))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.isSet").value(true))
                     .andExpect(jsonPath("$._templates.clearClubKey").exists())
-                    .andExpect(jsonPath("$._templates.setClubKey").doesNotExist());
+                    .andExpect(jsonPath("$._templates.setClubKey").exists());
         }
 
         @Test
@@ -110,7 +110,9 @@ class OrisClubKeyControllerTest {
                                     {"clubKey": "secret-value"}
                                     """))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.isSet").value(true));
+                    .andExpect(jsonPath("$.isSet").value(true))
+                    .andExpect(jsonPath("$._templates.setClubKey").exists())
+                    .andExpect(jsonPath("$._templates.clearClubKey").exists());
 
             verify(orisClubKeyManagementPort).store("secret-value");
         }

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import {screen, waitFor} from '@testing-library/react';
+import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {GroupDetailPage} from './GroupDetailPage';
 import {vi} from 'vitest';
@@ -119,9 +119,9 @@ describe('GroupDetailPage — owners and members are disjoint', () => {
         await user.click(screen.getByRole('button', {name: /vrátit mezi členy/i}));
 
         expect(await screen.findByTestId('modal-title')).toHaveTextContent('Vrátit mezi členy');
-        expect(screen.getByTestId('modal-context')).toHaveTextContent('Vedoucí zůstane ve skupině jako člen.');
+        expect(screen.getByTestId('modal-context')).toHaveTextContent('Správce zůstane ve skupině jako člen.');
 
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Vrátit mezi členy'}));
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         await waitFor(() => expect(screen.queryByTestId('modal-title')).not.toBeInTheDocument());
         expect(screen.getByTestId('location')).toHaveTextContent('/groups/group-1');
@@ -145,7 +145,7 @@ describe('GroupDetailPage — an owner returning themselves to the members', () 
         const user = userEvent.setup();
         renderPage(buildGroupDetail({owners: [ownerWithRemoveTemplate()]}));
         await user.click(screen.getByRole('button', {name: /vrátit mezi členy/i}));
-        await user.click(await screen.findByRole('button', {name: /odeslat/i}));
+        await user.click(await within(await screen.findByRole('dialog')).findByRole('button', {name: 'Vrátit mezi členy'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/groups/group-1/owners/owner-1');
@@ -208,7 +208,7 @@ describe('GroupDetailPage — member leaves the free group', () => {
         const user = userEvent.setup();
         renderPage(buildGroupDetail({_templates: {removeGroupMember: leaveTemplate()}}));
         await user.click(screen.getByRole('button', {name: /opustit skupinu/i}));
-        await user.click(await screen.findByRole('button', {name: /odeslat/i}));
+        await user.click(await within(await screen.findByRole('dialog')).findByRole('button', {name: 'Opustit skupinu'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(writeCalls()[0][0]).toBe('/api/groups/group-1/members/member-1');
@@ -220,7 +220,7 @@ describe('GroupDetailPage — member leaves the free group', () => {
         renderPage(buildGroupDetail({_templates: {removeGroupMember: leaveTemplate()}}));
         await user.click(screen.getByRole('button', {name: /opustit skupinu/i}));
         await user.type(await screen.findByRole('textbox', {name: 'Důvod odchodu (volitelné)'}), 'Stěhuji se');
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Opustit skupinu'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         expect(JSON.parse((writeCalls()[0][1] as RequestInit).body as string)).toEqual({reason: 'Stěhuji se'});
@@ -231,7 +231,7 @@ describe('GroupDetailPage — member leaves the free group', () => {
         renderPage(buildGroupDetail({_templates: {removeGroupMember: leaveTemplate()}}));
         await user.click(screen.getByRole('button', {name: /opustit skupinu/i}));
         await screen.findByRole('textbox', {name: 'Důvod odchodu (volitelné)'});
-        await user.click(screen.getByRole('button', {name: /odeslat/i}));
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Opustit skupinu'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
         const body = (writeCalls()[0][1] as RequestInit).body;

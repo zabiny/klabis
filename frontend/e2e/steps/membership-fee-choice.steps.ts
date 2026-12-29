@@ -5,7 +5,7 @@ import {expectActing, type Persona} from '../support/personas';
 import {openFeeHistoryFromDetail} from '../support/membershipFeesPages';
 import {openOwnProfile} from './members.steps';
 import {openFeeHistoryOfMember} from './membership-fee-history.steps';
-import {czechAmount, heading, openFromMenu, submitWith} from '../support/ui';
+import {czechAmount, openFromMenu, section, submitWith} from '../support/ui';
 
 const {When, Then} = createBdd(test);
 
@@ -14,7 +14,7 @@ const CHOOSE_PROMPT = 'Probíhá volba typu členského příspěvku. Zvolte si 
 const CURRENT_TYPE = 'Aktuální typ členského příspěvku';
 const CHOICE_ACTION = /^(Zvolit|Změnit) typ členského příspěvku$/;
 
-const feeSection = (page: Page) => heading(page, FEE_SECTION).locator('xpath=..');
+const feeSection = (page: Page) => section(page, FEE_SECTION);
 
 const lockedType = (page: Page) =>
     feeSection(page).locator('div').filter({has: page.getByText(CURRENT_TYPE, {exact: true})}).last();

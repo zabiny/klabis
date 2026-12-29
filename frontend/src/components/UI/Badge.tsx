@@ -3,26 +3,26 @@ import type {HTMLAttributes, ReactNode} from 'react'
 
 interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
     children: ReactNode
-    variant?: 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info' | 'orange' | 'blue'
+    variant?: 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info'
     size?: 'sm' | 'md' | 'lg'
     className?: string
 }
 
+const subtle = 'border-transparent'
+
 const variantClasses = {
-    default: 'bg-surface-raised text-text-primary border border-border',
-    primary: 'bg-primary-subtle text-primary-on-subtle',
-    success: 'bg-success-bg text-success',
-    warning: 'bg-warning-bg text-warning',
-    error: 'bg-error-bg text-error',
-    info: 'bg-info-bg text-info',
-    orange: 'bg-orange-50 text-orange-700',
-    blue: 'bg-blue-50 text-blue-700',
+    default: 'bg-surface-sunken text-text-muted border-border',
+    primary: `bg-primary-subtle text-primary-subtle-text ${subtle}`,
+    success: `bg-success-subtle text-success ${subtle}`,
+    warning: `bg-warning-subtle text-warning ${subtle}`,
+    error: `bg-danger-subtle text-danger ${subtle}`,
+    info: `bg-info-subtle text-info ${subtle}`,
 }
 
 const sizeClasses = {
-    sm: 'px-2 py-1 text-xs font-medium rounded',
-    md: 'px-3 py-1.5 text-sm font-medium rounded-md',
-    lg: 'px-4 py-2 text-base font-medium rounded-lg',
+    sm: 'h-[22px] px-2 text-xs',
+    md: 'h-[22px] px-2 text-xs',
+    lg: 'h-7 px-3 text-sm',
 }
 
 export const Badge = ({
@@ -33,7 +33,7 @@ export const Badge = ({
                           ...rest
                       }: BadgeProps) => {
     return (
-        <span className={clsx('inline-block', variantClasses[variant], sizeClasses[size], className)} {...rest}>
+        <span className={clsx('inline-flex items-center gap-1 rounded-sm border font-medium whitespace-nowrap', variantClasses[variant], sizeClasses[size], className)} {...rest}>
       {children}
     </span>
     )

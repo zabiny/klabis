@@ -10,7 +10,7 @@ const LEVELS = 'Skupiny';
 const MEMBERS = 'ČLENOVÉ';
 const LEVEL_DETAIL = 'Základní informace';
 
-export const catalogTable = (page: Page) => page.getByRole('table', {name: 'Tabulka dat'});
+export const catalogTable = (page: Page) => section(page, CATALOG).getByRole('table', {name: 'Tabulka dat'});
 
 // Members have no menu entry for the page, so they open its address.
 export const openFeesPage = async (page: Page) => {
@@ -66,7 +66,7 @@ export const memberRow = (page: Page, registrationNumber: string) =>
     membersSection(page).getByRole('row').filter({hasText: registrationNumber});
 
 export const expectMembersLoaded = (page: Page) =>
-    expect(page.getByText('Žádní členové ve skupině.').or(membersSection(page).locator('tbody tr').first())).toBeVisible();
+    expect(page.getByText('Žádní členové ve skupině.').or(membersSection(page).locator('tbody tr')).first()).toBeVisible();
 
 const FEE_HISTORY = 'Členské příspěvky';
 

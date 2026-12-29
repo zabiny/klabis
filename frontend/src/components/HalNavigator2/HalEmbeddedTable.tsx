@@ -31,6 +31,9 @@ export interface HalEmbeddedTableProps<T = Record<string, unknown>> {
     /** Hide columns where all values are empty */
     hideEmptyColumns?: boolean
 
+    /** Content of a row on a small screen */
+    renderMobileItem?: (item: T) => React.ReactNode
+
     /** Stable identifier for this table — enables sort persistence in localStorage */
     tableId?: string
 
@@ -67,6 +70,7 @@ export function HalEmbeddedTable<T extends object = Record<string, unknown>>({
                                                                               hideEmptyColumns,
                                                                               tableId,
                                                                               extraParams,
+                                                                              renderMobileItem,
                                                                               children,
                                                                           }: HalEmbeddedTableProps<T>): ReactElement {
     const {getResourceLink, isLoading} = useHalPageData()
@@ -120,6 +124,7 @@ export function HalEmbeddedTable<T extends object = Record<string, unknown>>({
             defaultOrderDirection={defaultOrderDirection}
             emptyMessage={emptyMessage}
             hideEmptyColumns={hideEmptyColumns}
+            renderMobileItem={renderMobileItem}
             tableId={tableId}
         >
             {children}

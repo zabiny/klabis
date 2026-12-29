@@ -1,4 +1,5 @@
 import type {ReactElement, ReactNode} from 'react';
+import {controlClasses, controlSizeClasses} from './forms/controlClasses.ts';
 
 interface FilterSelectProps {
     id: string;
@@ -10,8 +11,8 @@ interface FilterSelectProps {
 
 export function FilterSelect({id, label, value, onChange, children}: FilterSelectProps): ReactElement {
     return (
-        <div className="flex items-center gap-1.5">
-            <label htmlFor={id} className="text-sm text-text-primary whitespace-nowrap">
+        <div className="flex min-w-0 max-w-full items-center gap-2">
+            <label htmlFor={id} className="text-sm font-medium text-text whitespace-nowrap">
                 {label}
             </label>
             <select
@@ -19,7 +20,7 @@ export function FilterSelect({id, label, value, onChange, children}: FilterSelec
                 aria-label={label}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="form-select text-sm border border-border rounded pl-2 py-1 bg-surface text-text-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className={`form-select ${controlClasses} ${controlSizeClasses.compact} !w-auto min-w-0 !pr-8`}
             >
                 {children}
             </select>

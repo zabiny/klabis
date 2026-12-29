@@ -24,7 +24,7 @@ const mockAccountBothTemplates = {
         deposit: {
             method: 'POST',
             target: 'https://test.com/api/members/456/account/transactions',
-            title: 'Vložit',
+            title: 'Vklad',
             properties: [
                 {name: 'amount', type: 'Money', required: true},
                 {name: 'occurredAt', type: 'date'},
@@ -34,7 +34,7 @@ const mockAccountBothTemplates = {
         charge: {
             method: 'POST',
             target: 'https://test.com/api/members/456/account/transactions/charge',
-            title: 'Strhnout',
+            title: 'Platba',
             properties: [
                 {name: 'amount', type: 'Money', required: true},
                 {name: 'occurredAt', type: 'date'},
@@ -137,9 +137,9 @@ describe('FinanceTransactionDialog', () => {
         renderDialog();
 
         await waitFor(() => {
-            expect(screen.getByRole('tab', {name: /Připsání vkladu/i})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: /^Vklad$/})).toBeInTheDocument();
         });
-        expect(screen.getByRole('tab', {name: /Stržení částky/i})).toBeInTheDocument();
+        expect(screen.getByRole('tab', {name: /^Platba$/})).toBeInTheDocument();
     });
 
     // 3.1d: Only deposit template → no tabs, just form
@@ -174,7 +174,7 @@ describe('FinanceTransactionDialog', () => {
         renderDialog();
 
         await waitFor(() => {
-            expect(screen.getByRole('tab', {name: /Připsání vkladu/i})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: /^Vklad$/})).toBeInTheDocument();
         });
 
         const amountInput = screen.getByLabelText(/Částka/i);
@@ -186,7 +186,7 @@ describe('FinanceTransactionDialog', () => {
         await userEvent.type(noteInput, 'Test note');
 
         // Switch to charge tab
-        await userEvent.click(screen.getByRole('tab', {name: /Stržení částky/i}));
+        await userEvent.click(screen.getByRole('tab', {name: /^Platba$/}));
 
         // Values should be preserved
         expect(screen.getByLabelText(/Částka/i)).toHaveValue('500 Kč');
@@ -194,7 +194,7 @@ describe('FinanceTransactionDialog', () => {
     });
 
     describe('amount validation', () => {
-        const confirmButton = () => screen.getByRole('button', {name: /Připsání vkladu/i});
+        const confirmButton = () => screen.getByRole('button', {name: /^Vklad$/});
 
         it.each([
             ['empty', ''],
@@ -285,11 +285,11 @@ describe('FinanceTransactionDialog', () => {
         renderDialog();
 
         await waitFor(() => {
-            expect(screen.getByRole('tab', {name: /Stržení částky/i})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: /^Platba$/})).toBeInTheDocument();
         });
 
         // Charge tab should be active (has active styling indicator)
-        const chargeTab = screen.getByRole('tab', {name: /Stržení částky/i});
+        const chargeTab = screen.getByRole('tab', {name: /^Platba$/});
         expect(chargeTab).toHaveAttribute('aria-selected', 'true');
     });
 
@@ -298,10 +298,10 @@ describe('FinanceTransactionDialog', () => {
         renderDialog();
 
         await waitFor(() => {
-            expect(screen.getByRole('tab', {name: /Stržení částky/i})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: /^Platba$/})).toBeInTheDocument();
         });
 
-        await userEvent.click(screen.getByRole('tab', {name: /Stržení částky/i}));
+        await userEvent.click(screen.getByRole('tab', {name: /^Platba$/}));
 
         expect(localStorage.getItem('klabis.financeDialog.lastTab')).toBe('charge');
     });
@@ -311,10 +311,10 @@ describe('FinanceTransactionDialog', () => {
         renderDialog();
 
         await waitFor(() => {
-            expect(screen.getByRole('tab', {name: /Připsání vkladu/i})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: /^Vklad$/})).toBeInTheDocument();
         });
 
-        const depositTab = screen.getByRole('tab', {name: /Připsání vkladu/i});
+        const depositTab = screen.getByRole('tab', {name: /^Vklad$/});
         expect(depositTab).toHaveAttribute('aria-selected', 'true');
     });
 
@@ -346,7 +346,7 @@ describe('FinanceTransactionDialog', () => {
         await userEvent.clear(amountInput);
         await userEvent.type(amountInput, '100');
 
-        const submitBtn = screen.getByRole('button', {name: /Připsání vkladu/i});
+        const submitBtn = screen.getByRole('button', {name: /^Vklad$/});
         await userEvent.click(submitBtn);
 
         await waitFor(() => {
@@ -380,17 +380,17 @@ describe('FinanceTransactionDialog', () => {
         renderDialog({onClose});
 
         await waitFor(() => {
-            expect(screen.getByRole('tab', {name: /Stržení částky/i})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: /^Platba$/})).toBeInTheDocument();
         });
 
         // Switch to charge tab
-        await userEvent.click(screen.getByRole('tab', {name: /Stržení částky/i}));
+        await userEvent.click(screen.getByRole('tab', {name: /^Platba$/}));
 
         const amountInput = screen.getByLabelText(/Částka/i);
         await userEvent.clear(amountInput);
         await userEvent.type(amountInput, '200');
 
-        const submitBtn = screen.getByRole('button', {name: /Stržení částky/i});
+        const submitBtn = screen.getByRole('button', {name: /^Platba$/});
         await userEvent.click(submitBtn);
 
         await waitFor(() => {
@@ -425,15 +425,15 @@ describe('FinanceTransactionDialog', () => {
         renderDialog();
 
         await waitFor(() => {
-            expect(screen.getByRole('tab', {name: /Stržení částky/i})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: /^Platba$/})).toBeInTheDocument();
         });
-        await userEvent.click(screen.getByRole('tab', {name: /Stržení částky/i}));
+        await userEvent.click(screen.getByRole('tab', {name: /^Platba$/}));
         await userEvent.type(screen.getByLabelText(/Částka/i), '5000');
-        await userEvent.click(screen.getByRole('button', {name: /Stržení částky/i}));
+        await userEvent.click(screen.getByRole('button', {name: /^Platba$/}));
 
         const alert = await screen.findByRole('alert');
         expect(alert.textContent?.replace(/\s/g, ' ')).toBe(
-            'Částku 5 000 Kč nelze strhnout z účtu člena Jan Novák, protože by byl překročen povolený debet 1 000 Kč (aktuální zůstatek 750 Kč).');
+            'Platbu 5 000 Kč nelze zaznamenat na účet člena Jan Novák, protože by byl překročen povolený debet 1 000 Kč (aktuální zůstatek 750 Kč).');
         expect(alert).not.toHaveTextContent('HTTP');
     });
 
@@ -455,18 +455,18 @@ describe('FinanceTransactionDialog', () => {
         renderDialog();
 
         await waitFor(() => {
-            expect(screen.getByRole('tab', {name: /Připsání vkladu/i})).toBeInTheDocument();
+            expect(screen.getByRole('tab', {name: /^Vklad$/})).toBeInTheDocument();
         });
 
         // Check deposit CTA
-        const depositCta = screen.getByRole('button', {name: /Připsání vkladu/i});
-        expect(depositCta).toHaveClass('bg-emerald-600');
+        const depositCta = screen.getByRole('button', {name: /^Vklad$/});
+        expect(depositCta).toHaveClass('bg-success');
 
         // Switch to charge
-        await userEvent.click(screen.getByRole('tab', {name: /Stržení částky/i}));
+        await userEvent.click(screen.getByRole('tab', {name: /^Platba$/}));
 
-        const chargeCta = screen.getByRole('button', {name: /Stržení částky/i});
-        expect(chargeCta).toHaveClass('bg-red-600');
+        const chargeCta = screen.getByRole('button', {name: /^Platba$/});
+        expect(chargeCta).toHaveClass('bg-danger');
     });
 
     describe('defaultNote prop (tasks 3.1/3.2)', () => {

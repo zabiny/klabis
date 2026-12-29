@@ -94,7 +94,7 @@ describe('useMembershipSuspension', () => {
         installSuspendMutation(suspendUrl, [{error: blocked409({affectedGroups: [legalGroup]})}]);
         renderOpened();
 
-        fireEvent.click(screen.getByRole('button', {name: /odeslat/i}));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Ukončit členství'}));
 
         await waitFor(() => expect(screen.getByText(legalGroup.groupName)).toBeInTheDocument());
         fireEvent.click(screen.getByRole('button', {name: labels.suspensionWarning.suspendWholeGroup}));
@@ -105,7 +105,7 @@ describe('useMembershipSuspension', () => {
     it('shows no warning after a successful submit', async () => {
         renderOpened();
 
-        fireEvent.click(screen.getByRole('button', {name: /odeslat/i}));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Ukončit členství'}));
 
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(screen.queryByText(legalGroup.groupName)).not.toBeInTheDocument();

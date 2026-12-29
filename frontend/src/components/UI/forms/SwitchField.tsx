@@ -32,13 +32,13 @@ export const SwitchField = ({
             <label className="flex items-center cursor-pointer group">
                 <div
                     className={clsx(
-                        'relative inline-flex items-center h-6 rounded-full w-11',
+                        'relative inline-flex items-center h-6 rounded-full w-10',
                         'transition-colors duration-300',
-                        'focus-within:outline focus-within:outline-2 focus-within:outline-primary focus-within:outline-offset-2',
+                        'focus-within:outline focus-within:outline-2 focus-within:outline-focus-ring focus-within:outline-offset-2',
                         disabled && 'opacity-50 cursor-not-allowed',
                         checked
                             ? 'bg-primary'
-                            : 'bg-border'
+                            : 'bg-border-strong'
                     )}
                     role="switch"
                     aria-checked={checked}
@@ -56,10 +56,10 @@ export const SwitchField = ({
                     {/* Toggle knob */}
                     <div
                         className={clsx(
-                            'inline-block h-4 w-4 transform rounded-full bg-surface-raised',
+                            'inline-block h-[18px] w-[18px] transform rounded-full bg-on-primary',
                             'transition-transform duration-300',
-                            checked ? 'translate-x-6' : 'translate-x-1',
-                            'shadow-md'
+                            checked ? 'translate-x-[19px]' : 'translate-x-[3px]',
+                            'shadow-sm'
                         )}
                     />
                 </div>

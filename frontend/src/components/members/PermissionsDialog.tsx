@@ -16,22 +16,9 @@ export interface PermissionsDialogProps {
     onSave: (selectedAuthorities: string[]) => void;
 }
 
-const PERMISSION_COLORS: Record<string, string> = {
-    'MEMBERS:MANAGE':        'bg-green-100 text-green-600',
-    'MEMBERS:PERMISSIONS':   'bg-red-100 text-red-600',
-    'EVENTS:MANAGE':         'bg-indigo-100 text-indigo-600',
-    'CALENDAR:MANAGE':       'bg-cyan-100 text-cyan-600',
-    'GROUPS:TRAINING':       'bg-orange-100 text-orange-600',
-    'EVENTS:REGISTER_MEMBER':  'bg-purple-100 text-purple-600',
-    'TAGS:ASSIGN':           'bg-pink-100 text-pink-600',
-    'FINANCE:MANAGE':        'bg-yellow-100 text-yellow-600',
-    'SYNC:MANAGE':           'bg-blue-100 text-blue-600',
-};
-
 interface PermissionInfo {
     label: string;
     description: string;
-    color: string;
 }
 
 function resolvePermissionInfo(authority: string): PermissionInfo {
@@ -39,17 +26,8 @@ function resolvePermissionInfo(authority: string): PermissionInfo {
     return {
         label: known?.label ?? authority,
         description: known?.description ?? '',
-        color: PERMISSION_COLORS[authority] ?? 'bg-gray-100 text-gray-600',
     };
 }
-
-const PermissionIcon = ({color}: { color: string }) => (
-    <div className={`flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center ${color}`}>
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-        </svg>
-    </div>
-);
 
 /** Mounted only while open, so every opening starts from the permissions of the member. */
 export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber, permissions, assignableAuthorities, isLoading, isSaving, loadError, error, onSave}: PermissionsDialogProps) => {
@@ -103,7 +81,7 @@ export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber
                 </>
             }
         >
-            <p className="text-sm text-text-secondary mb-4">
+            <p className="text-sm text-text-muted mb-4">
                 {labels.ui.permissionsDescription}
             </p>
 
@@ -128,11 +106,10 @@ export const PermissionsDialog = ({onClose, memberName, memberRegistrationNumber
                             const info = resolvePermissionInfo(authority);
                             return (
                                 <div key={authority} className="flex items-center gap-4 py-3">
-                                    <PermissionIcon color={info.color}/>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium text-text-primary">{info.label}</p>
+                                        <p className="text-sm font-medium text-text">{info.label}</p>
                                         {info.description && (
-                                            <p className="text-xs text-text-secondary">{info.description}</p>
+                                            <p className="text-xs text-text-muted">{info.description}</p>
                                         )}
                                     </div>
                                     <Toggle

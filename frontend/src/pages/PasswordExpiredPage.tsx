@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { RequestNewTokenForm } from '../components/auth/RequestNewTokenForm';
 import { useRequestNewToken } from '../hooks/useRequestNewToken';
+import {AuthLayout} from '../components/auth/AuthLayout';
 
 const PasswordExpiredPage = () => {
     const navigate = useNavigate();
@@ -16,9 +17,9 @@ const PasswordExpiredPage = () => {
     });
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-surface-base p-4">
+        <AuthLayout>
             <RequestNewTokenForm {...tokenRequest} />
-        </div>
+        </AuthLayout>
     );
 };
 

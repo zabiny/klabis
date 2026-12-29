@@ -30,7 +30,7 @@ export function MembersFilterBar({
     hasManageAuthority,
 }: MembersFilterBarProps): ReactElement {
     return (
-        <div className="flex flex-wrap items-center gap-3 p-3 bg-surface-raised rounded-md border border-border">
+        <div className="flex flex-wrap items-center gap-3 p-3 bg-surface rounded-lg border border-border">
             <FulltextSearchInput
                 value={value.q}
                 onChange={(q) => onChange({ ...value, q })}

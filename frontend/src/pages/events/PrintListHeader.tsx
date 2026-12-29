@@ -1,6 +1,6 @@
 import type {ReactElement, ReactNode} from 'react';
 import {Download, Printer} from 'lucide-react';
-import {Button} from '../../components/UI';
+import {Button, PageHeader} from '../../components/UI';
 import {useCsvDownload} from '../../hooks/useCsvDownload.ts';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
@@ -22,18 +22,22 @@ export const PrintListHeader = ({
     usePageTitle(title);
 
     return (
-        <>
-            <div className="print:hidden">
-                <BackLink parent={{path: `/events/${eventId}`, title: eventName}}/>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:flex-col">
-                <div>
-                    <h1 className="text-2xl font-bold text-text-primary print:text-black">{title}</h1>
-                    {eventName && <p className="text-text-secondary print:text-black">{eventName}</p>}
-                    {children}
+        <PageHeader
+            breadcrumbs={
+                <div className="print:hidden">
+                    <BackLink parent={{path: `/events/${eventId}`, title: eventName}}/>
                 </div>
-                <div className="print:hidden flex gap-2">
+            }
+            title={title}
+            titleClassName="print:text-text"
+            meta={
+                <>
+                    {eventName && <p className="text-text-muted print:text-text">{eventName}</p>}
+                    {children}
+                </>
+            }
+            actions={
+                <div className="flex gap-3 print:hidden">
                     <Button
                         variant="secondary"
                         onClick={() => download(csvUrl, csvFallbackFilename)}
@@ -50,7 +54,7 @@ export const PrintListHeader = ({
                         {labels.buttons.print}
                     </Button>
                 </div>
-            </div>
-        </>
+            }
+        />
     );
 };

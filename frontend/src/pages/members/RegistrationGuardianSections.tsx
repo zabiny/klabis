@@ -34,7 +34,7 @@ export const RegistrationContactSection = ({renderInput, hasField}: Registration
             {hasField('email') && <DetailRow label={mark(labels.fields.email)}>{renderInput('email')}</DetailRow>}
             {hasField('phone') && <DetailRow label={mark(labels.fields.phone)}>{renderInput('phone')}</DetailRow>}
             {isMinor === true && (
-                <p className="text-xs text-text-secondary pt-2">{labels.ui.registrationMinorContactHint}</p>
+                <p className="text-xs text-text-muted pt-2">{labels.ui.registrationMinorContactHint}</p>
             )}
         </Section>
     );
@@ -73,13 +73,13 @@ export const RegistrationGuardianSections = ({renderInput, hasField, initialTake
         <>
             {showGuardians && (
                 <Section title={labels.sections.legalGuardians}>
-                    <p className="text-xs text-text-secondary pb-2">{labels.ui.registrationGuardiansRequiredHint}</p>
+                    <p className="text-xs text-text-muted pb-2">{labels.ui.registrationGuardiansRequiredHint}</p>
                     {renderInput('legalGuardians')}
                 </Section>
             )}
             {showTakeover && (
                 <Section title={labels.sections.legalGuardianTakeover}>
-                    <p className="text-xs text-text-secondary pb-2">{labels.ui.registrationTakeoverHint}</p>
+                    <p className="text-xs text-text-muted pb-2">{labels.ui.registrationTakeoverHint}</p>
                     <DetailRow label={labels.fields.legalGuardianUserId}>{renderInput('legalGuardianUserId')}</DetailRow>
                 </Section>
             )}

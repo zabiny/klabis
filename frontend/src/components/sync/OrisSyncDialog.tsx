@@ -20,10 +20,9 @@ export const OrisSyncDialog = ({title, sync, onClose, children}: OrisSyncDialogP
     return (
         <Modal
             isOpen
-            onClose={onClose}
+            onClose={isPending ? () => undefined : onClose}
             title={title}
             closeButton={!isPending}
-            closeOnBackdropClick={!isPending}
             size="md"
             footer={
                 (isSuccess || isError) ? (
@@ -36,11 +35,11 @@ export const OrisSyncDialog = ({title, sync, onClose, children}: OrisSyncDialogP
             {isPending && (
                 <div className="flex flex-col items-center gap-4 py-4">
                     <Spinner size="lg"/>
-                    <p className="text-text-secondary">{labels.bulkSync.progress}</p>
+                    <p className="text-text-muted">{labels.bulkSync.progress}</p>
                 </div>
             )}
             {isSuccess && children(data?.data)}
-            {isError && <p className="text-error">{describeError(error)}</p>}
+            {isError && <p className="text-danger">{describeError(error)}</p>}
         </Modal>
     );
 };

@@ -14,13 +14,16 @@ export const InfoHint = ({text, className}: InfoHintProps) => {
     const [hovered, setHovered] = useState(false)
     const [focused, setFocused] = useState(false)
     const [pinned, setPinned] = useState(false)
-    const [coords, setCoords] = useState({top: 0, left: 0})
+    const [coords, setCoords] = useState({top: 0, left: 0, container: document.body})
     const open = hovered || focused || pinned
 
     useLayoutEffect(() => {
         if (!open || !buttonRef.current) return
         const rect = buttonRef.current.getBoundingClientRect()
-        setCoords({top: rect.top, left: rect.left + rect.width / 2})
+        setCoords({top: rect.top, left: rect.left + rect.width / 2,
+            // A modal dialog is in the top layer: anything portalled outside it would be hidden behind it.
+            container: buttonRef.current.closest('dialog') ?? document.body,
+        })
     }, [open])
 
     // Touch devices have no hover/blur: tap outside or Escape is the only way to dismiss.
@@ -35,7 +38,10 @@ export const InfoHint = ({text, className}: InfoHintProps) => {
             if (!buttonRef.current?.contains(e.target as Node)) close()
         }
         const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') close()
+            if (e.key !== 'Escape') return
+            // Escape dismisses the hint only, not the dialog around it.
+            e.preventDefault()
+            close()
         }
         document.addEventListener('pointerdown', onPointerDown)
         document.addEventListener('keydown', onKeyDown)
@@ -52,7 +58,7 @@ export const InfoHint = ({text, className}: InfoHintProps) => {
                 type="button"
                 aria-label={text}
                 aria-describedby={open ? tooltipId : undefined}
-                className={clsx('inline-flex align-middle text-blue-600 hover:text-blue-700 rounded-full', className)}
+                className={clsx('inline-flex align-middle text-info hover:text-text rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus-ring', className)}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
                 onFocus={() => setFocused(true)}
@@ -75,12 +81,12 @@ export const InfoHint = ({text, className}: InfoHintProps) => {
                     className={clsx(
                         'pointer-events-none z-50 -translate-x-1/2 -translate-y-full -mt-1.5 max-w-[80vw]',
                         'rounded-md px-2.5 py-1.5 text-xs leading-relaxed',
-                        'bg-surface-raised text-text-primary border border-border shadow-lg'
+                        'bg-surface text-text border border-border shadow-md'
                     )}
                 >
                     {text}
                 </span>,
-                document.body,
+                coords.container,
             )}
         </>
     )

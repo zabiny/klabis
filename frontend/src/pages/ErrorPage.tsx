@@ -1,5 +1,5 @@
 import {type ReactElement} from 'react';
-import {Card} from '../components/UI';
+import {StatusScreen} from '../components/UI/StatusScreen';
 import NotFoundPage from './NotFoundPage';
 import ForbiddenPage from './ForbiddenPage';
 import {describeError} from '../localization';
@@ -32,15 +32,13 @@ export function ErrorPage({error}: ErrorPageProps): ReactElement | null {
     }
 
     return (
-        <div className="flex justify-center items-center min-h-screen">
-            <Card className="p-8 flex flex-col items-center max-w-md">
-                <h1 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                    Něco se pokazilo
-                </h1>
-                <p className="text-center text-gray-500 dark:text-gray-400 text-sm">
-                    {describeError(error)}
-                </p>
-            </Card>
-        </div>
+        <StatusScreen>
+            <h1 className="text-2xl font-semibold text-text lg:text-2xl">
+                Něco se pokazilo
+            </h1>
+            <p className="text-sm">
+                {describeError(error)}
+            </p>
+        </StatusScreen>
     );
 }

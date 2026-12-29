@@ -7,7 +7,7 @@ import type {TableCellRenderProps} from '../../components/KlabisTable/types.ts';
 import {HalEmbeddedTable} from '../../components/HalNavigator2/HalEmbeddedTable.tsx';
 import {HalFormButton} from '../../components/HalNavigator2/HalFormButton.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
-import {RowActionButton} from '../../components/UI';
+import {ListItem, RowActionButton, SectionCard} from '../../components/UI';
 import {labels} from '../../localization';
 import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
@@ -22,13 +22,13 @@ export const DisciplinesPage = (): ReactElement => {
         title: (template, name) => template.title ?? labels.templates[name as keyof typeof labels.templates],
     });
 
-    const renderStatusCell = ({item: discipline}: TableCellRenderProps<DisciplineListItem>) => (
-        <span className={discipline.archived ? 'text-text-secondary' : undefined}>
+    const renderStatus = (discipline: DisciplineListItem) => (
+        <span className={discipline.archived ? 'text-text-muted' : undefined}>
             {discipline.archived ? labels.ui.disciplineArchived : labels.ui.disciplineActive}
         </span>
     );
 
-    const renderActionsCell = ({item: discipline}: TableCellRenderProps<DisciplineListItem>) => {
+    const renderActions = (discipline: DisciplineListItem) => {
         const actions = halResource(discipline);
         const editAction = actions.template('updateDiscipline');
         const archiveAction = actions.template('archiveDiscipline');
@@ -62,22 +62,29 @@ export const DisciplinesPage = (): ReactElement => {
     };
 
     return (
-        <div className="flex flex-col gap-8">
-            <h1 className="text-3xl font-bold text-text-primary">{labels.nav.disciplines}</h1>
-
-            <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-bold text-text-primary">{labels.sections.disciplinesListHeading}</h2>
-                    <HalFormButton name="createDiscipline" modal={true} label={labels.templates.createDiscipline}
-                                   navigateOnSuccess={false}/>
-                </div>
-                <HalEmbeddedTable<DisciplineListItem> tableId="disciplines" defaultOrderBy="name">
+        <div className="flex flex-col gap-4">
+            <SectionCard
+                title={labels.sections.disciplinesListHeading}
+                flush
+                actions={<HalFormButton name="createDiscipline" modal={true} label={labels.templates.createDiscipline} navigateOnSuccess={false}/>}
+            >
+                <HalEmbeddedTable<DisciplineListItem>
+                    tableId="disciplines"
+                    defaultOrderBy="name"
+                    renderMobileItem={(discipline) => (
+                        <ListItem
+                            title={discipline.name}
+                            meta={<>{discipline.code} · {renderStatus(discipline)}</>}
+                            trailing={renderActions(discipline)}
+                        />
+                    )}
+                >
                     <TableCell sortable column="code">{labels.fields.code}</TableCell>
                     <TableCell sortable column="name">{labels.fields.name}</TableCell>
-                    <TableCell column="archived" dataRender={renderStatusCell}>{labels.tables.status}</TableCell>
-                    <TableCell column="_actions" dataRender={renderActionsCell}>{labels.tables.actions}</TableCell>
+                    <TableCell column="archived" dataRender={({item}: TableCellRenderProps<DisciplineListItem>) => renderStatus(item)}>{labels.tables.status}</TableCell>
+                    <TableCell column="_actions" dataRender={({item}: TableCellRenderProps<DisciplineListItem>) => renderActions(item)}>{labels.tables.actions}</TableCell>
                 </HalEmbeddedTable>
-            </div>
+            </SectionCard>
 
             {actionDialog.dialog}
         </div>

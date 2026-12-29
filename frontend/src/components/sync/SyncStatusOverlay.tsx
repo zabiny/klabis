@@ -71,38 +71,38 @@ export const SyncStatusOverlay = ({isOpen, onClose}: SyncStatusOverlayProps): Re
                 </div>
 
                 <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium text-text-secondary">{labels.sync.sectionLastSync}</p>
-                    <p data-testid="sync-overlay-last-sync" className="text-text-primary">{lastSyncText}</p>
+                    <p className="text-[13px] font-semibold uppercase tracking-wide text-text-muted">{labels.sync.sectionLastSync}</p>
+                    <p data-testid="sync-overlay-last-sync" className="text-text">{lastSyncText}</p>
                 </div>
 
                 {hasManagerFields && (
                     <div className="flex flex-col gap-2" data-testid="sync-overlay-manager-details">
-                        <p className="text-sm font-medium text-text-secondary">{labels.sync.sectionManagerDetails}</p>
+                        <p className="text-[13px] font-semibold uppercase tracking-wide text-text-muted">{labels.sync.sectionManagerDetails}</p>
                         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
                             {syncState.externalId !== undefined && (
                                 <>
-                                    <dt className="text-text-secondary">{labels.sync.externalId}</dt>
-                                    <dd data-testid="sync-overlay-external-id" className="text-text-primary">{syncState.externalId}</dd>
+                                    <dt className="text-text-muted">{labels.sync.externalId}</dt>
+                                    <dd data-testid="sync-overlay-external-id" className="text-text">{syncState.externalId}</dd>
                                 </>
                             )}
                             {syncState.lastDirection !== undefined && syncState.lastDirection !== null && (
                                 <>
-                                    <dt className="text-text-secondary">{labels.sync.direction}</dt>
-                                    <dd data-testid="sync-overlay-direction" className="text-text-primary">
+                                    <dt className="text-text-muted">{labels.sync.direction}</dt>
+                                    <dd data-testid="sync-overlay-direction" className="text-text">
                                         {DIRECTION_LABEL[syncState.lastDirection] ?? syncState.lastDirection}
                                     </dd>
                                 </>
                             )}
                             {syncState.nextAttemptDueAt !== undefined && syncState.nextAttemptDueAt !== null && (
                                 <>
-                                    <dt className="text-text-secondary">{labels.sync.nextAttemptDueAt}</dt>
-                                    <dd className="text-text-primary">{formatDateTime(syncState.nextAttemptDueAt)}</dd>
+                                    <dt className="text-text-muted">{labels.sync.nextAttemptDueAt}</dt>
+                                    <dd className="text-text">{formatDateTime(syncState.nextAttemptDueAt)}</dd>
                                 </>
                             )}
                             {syncState.failedAttemptsSinceLastSuccess !== undefined && (
                                 <>
-                                    <dt className="text-text-secondary">{labels.sync.failedAttemptsSinceLastSuccess}</dt>
-                                    <dd data-testid="sync-overlay-failed-attempts" className="text-text-primary">
+                                    <dt className="text-text-muted">{labels.sync.failedAttemptsSinceLastSuccess}</dt>
+                                    <dd data-testid="sync-overlay-failed-attempts" className="text-text">
                                         {syncState.failedAttemptsSinceLastSuccess}
                                     </dd>
                                 </>
@@ -113,41 +113,43 @@ export const SyncStatusOverlay = ({isOpen, onClose}: SyncStatusOverlayProps): Re
 
                 {divergedFields && (
                     <div className="flex flex-col gap-2" data-testid="sync-overlay-divergence">
-                        <p className="text-sm font-medium text-text-secondary">{labels.sync.divergenceHeading}</p>
-                        <table className="w-full text-sm border-collapse">
-                            <thead>
-                                <tr className="text-left text-text-secondary">
-                                    <th className="border-b border-border py-1 pr-3">{labels.sync.divergenceField}</th>
-                                    <th className="border-b border-border py-1 pr-3">{labels.sync.divergenceLocal}</th>
-                                    <th className="border-b border-border py-1 pr-3">{labels.sync.divergenceExternal}</th>
-                                    <th className="border-b border-border py-1 pr-3">{labels.sync.divergenceBaseline}</th>
-                                    <th className="border-b border-border py-1">{labels.sync.divergenceSide}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {divergedFields.map((field) => (
-                                    <tr key={field}>
-                                        <td className="border-b border-border py-1 pr-3 font-mono">{field}</td>
-                                        <td className="border-b border-border py-1 pr-3">{getFieldValue(syncState.local, field)}</td>
-                                        <td className="border-b border-border py-1 pr-3">{getFieldValue(syncState.external, field)}</td>
-                                        <td className="border-b border-border py-1 pr-3">{getFieldValue(syncState.baseline, field)}</td>
-                                        <td className="border-b border-border py-1">{SIDE_LABEL[syncState.changedSides?.[field] ?? 'BOTH'] ?? syncState.changedSides?.[field] ?? 'BOTH'}</td>
+                        <p className="text-[13px] font-semibold uppercase tracking-wide text-text-muted">{labels.sync.divergenceHeading}</p>
+                        <div className="overflow-x-auto rounded-lg border border-border">
+                            <table className="w-full border-collapse text-sm">
+                                <thead className="bg-surface-sunken">
+                                    <tr className="text-left text-[13px] text-text-muted">
+                                        <th className="border-b border-border px-3 py-2">{labels.sync.divergenceField}</th>
+                                        <th className="border-b border-border px-3 py-2">{labels.sync.divergenceLocal}</th>
+                                        <th className="border-b border-border px-3 py-2">{labels.sync.divergenceExternal}</th>
+                                        <th className="border-b border-border px-3 py-2">{labels.sync.divergenceBaseline}</th>
+                                        <th className="border-b border-border px-3 py-2">{labels.sync.divergenceSide}</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    {divergedFields.map((field) => (
+                                        <tr key={field}>
+                                            <td className="num border-b border-border px-3 py-2">{field}</td>
+                                            <td className="border-b border-border px-3 py-2">{getFieldValue(syncState.local, field)}</td>
+                                            <td className="border-b border-border px-3 py-2">{getFieldValue(syncState.external, field)}</td>
+                                            <td className="border-b border-border px-3 py-2">{getFieldValue(syncState.baseline, field)}</td>
+                                            <td className="border-b border-border px-3 py-2">{SIDE_LABEL[syncState.changedSides?.[field] ?? 'BOTH'] ?? syncState.changedSides?.[field] ?? 'BOTH'}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 )}
 
                 {attemptsLink && <SyncAttemptHistory href={toHref(attemptsLink)}/>}
 
                 <div className="flex flex-col gap-2">
-                    <p className="text-sm font-medium text-text-secondary">{labels.sync.actionsHeading}</p>
+                    <p className="text-[13px] font-semibold uppercase tracking-wide text-text-muted">{labels.sync.actionsHeading}</p>
                     <div className="flex flex-wrap gap-2">
                         <HalFormButton name="synchronizeNow" modal={true} variant="primary"/>
                         <HalFormButton name="acknowledgeSyncConflict" modal={true} variant="secondary"/>
                         <HalFormButton name="resolveSyncConflict" modal={true} variant="secondary"/>
-                        <HalFormButton name="resetSyncRecord" modal={true} variant="danger"/>
+                        <HalFormButton name="resetSyncRecord" modal={true} variant="danger-ghost"/>
                     </div>
                 </div>
             </div>

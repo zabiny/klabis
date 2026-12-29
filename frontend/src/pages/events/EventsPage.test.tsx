@@ -521,7 +521,7 @@ describe('EventsPage', () => {
         });
     });
 
-    describe('action button color variants (K2)', () => {
+    describe('row action buttons', () => {
         const buildEventWithTemplates = (templates: Record<string, unknown>) => ({
             id: 'evt-color',
             name: 'Barevná akce',
@@ -542,14 +542,6 @@ describe('EventsPage', () => {
             }));
         };
 
-        it('renders cancelEvent button with danger-ghost (text-error) class', async () => {
-            renderWithEventTemplates({
-                cancelEvent: mockHalFormsTemplate({method: 'POST', target: '/api/events/evt-color/cancel'}),
-            });
-            const btn = await screen.findByTitle(labels.templates.cancelEvent);
-            expect(btn).toHaveClass('text-error');
-        });
-
         it('renders publishEvent and cancelEvent row buttons for a coordinator without manager-only affordances', async () => {
             renderWithEventTemplates({
                 updateEvent: mockHalFormsTemplate({method: 'PATCH', target: '/api/events/evt-color'}),
@@ -558,14 +550,6 @@ describe('EventsPage', () => {
             });
             expect(await screen.findByTitle(labels.templates.publishEvent)).toBeInTheDocument();
             expect(await screen.findByTitle(labels.templates.cancelEvent)).toBeInTheDocument();
-        });
-
-        it('renders registerForEvent button with primary-ghost (text-primary-on-subtle) class', async () => {
-            renderWithEventTemplates({
-                registerForEvent: mockHalFormsTemplate({method: 'POST', target: '/api/events/evt-color/registrations/M001'}),
-            });
-            const btn = await screen.findByTitle(labels.templates.registerForEvent);
-            expect(btn).toHaveClass('text-primary-on-subtle');
         });
     });
 
@@ -1110,5 +1094,39 @@ describe('EventsPage', () => {
             // detail-page signal, and the struck name is the list marker (D5).
             expect(screen.getByText('Zrušeno')).not.toHaveAttribute('title');
         });
+    });
+});
+
+describe('EventsPage on a small screen', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(useAuthorizedQuery).mockReset();
+        vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+            matches: query === '(max-width: 639px)',
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList);
+        mockListQuery({
+            _embedded: {
+                eventSummaryDtoList: [{
+                    id: 'evt-1',
+                    name: 'Jarní závod',
+                    eventDate: '2026-05-01',
+                    location: 'Jihlava',
+                    status: 'ACTIVE',
+                    _links: {self: {href: '/api/events/evt-1'}},
+                    _templates: {cancelEvent: mockHalFormsTemplate({title: 'Zrušit akci'})},
+                }],
+            },
+        });
+    });
+
+    it('offers the row actions in the list item', () => {
+        renderPage(createMockPageData(eventsListResource));
+
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.getByText('Jarní závod')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: labels.templates.cancelEvent})).toBeInTheDocument();
     });
 });

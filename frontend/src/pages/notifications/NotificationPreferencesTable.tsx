@@ -73,25 +73,25 @@ export const NotificationPreferencesTable = ({preferences, updateTarget, heading
 
     return (
         <section aria-labelledby={headingId} className="flex flex-col gap-3">
-            <h2 id={headingId} className="text-xl font-bold text-text-primary">{heading}</h2>
+            <h2 id={headingId} className="text-lg font-semibold text-text lg:text-lg">{heading}</h2>
             {note && <Alert severity="info">{note}</Alert>}
             {feedback && <Alert severity={feedback.severity}>{feedback.text}</Alert>}
             <Card className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
-                    <tr className="border-b border-border text-left text-text-secondary">
-                        <th className="p-4 font-medium">{labels.notifications.categoryColumn}</th>
+                    <tr className="border-b border-border bg-surface-sunken text-left text-[13px] text-text-muted">
+                        <th className="px-4 py-2 font-semibold">{labels.notifications.categoryColumn}</th>
                         {CHANNELS.map(({channel, label}) => (
-                            <th key={channel} className="p-4 font-medium text-center">{label}</th>
+                            <th key={channel} className="w-24 px-4 py-2 text-center font-semibold">{label}</th>
                         ))}
                     </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                     {rows.map(row => (
                         <tr key={row.category}>
-                            <td className="p-4 text-text-primary">{row.label}</td>
+                            <td className="px-4 py-3 text-text">{row.label}</td>
                             {CHANNELS.map(({channel, label}) => (
-                                <td key={channel} className="p-4 text-center">
+                                <td key={channel} className="px-4 py-3 text-center">
                                     <Toggle
                                         label={`${row.label}: ${label}`}
                                         checked={!!row[channel]}

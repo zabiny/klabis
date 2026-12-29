@@ -8,6 +8,7 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {HalFormFieldFactory, HalFormsInputProps} from './types.ts';
 import {ApiError} from '../../../api/authorizedFetch.ts';
 import {labels} from '../../../localization';
+import {klabisFieldsFactory} from '../../KlabisFieldsFactory.tsx';
 
 const createProperty = (overrides: Partial<HalFormsProperty> = {}): HalFormsProperty => ({
     name: 'testField',
@@ -396,7 +397,7 @@ describe('HalFormsForm server errors', () => {
 
         setError(new ApiError(400, {type: '/errors/voting-deadline-not-in-future', field: 'votingDeadline'}));
 
-        expect(await screen.findByText('Termín pro výběr musí být v budoucnosti.')).toBeInTheDocument();
+        expect(await screen.findByText('Uzávěrka výběru musí být v budoucnosti.')).toBeInTheDocument();
     });
 
     it('keeps the error when another field is left, until the rejected value changes', async () => {
@@ -443,7 +444,7 @@ describe('HalFormsForm server errors', () => {
 
         setError(new ApiError(400, {type: '/errors/voting-deadline-not-in-future', field: 'other'}));
 
-        expect(screen.queryByText('Termín pro výběr musí být v budoucnosti.')).not.toBeInTheDocument();
+        expect(screen.queryByText('Uzávěrka výběru musí být v budoucnosti.')).not.toBeInTheDocument();
     });
 
     it('ignores field errors whose key matches no template property', async () => {
@@ -514,5 +515,18 @@ describe('server errors of collection items', () => {
         const items = screen.getAllByTestId('collection-item');
         expect(items[1]).toHaveTextContent('Neplatný štítek');
         expect(items[0]).not.toHaveTextContent('Neplatný štítek');
+    });
+});
+
+describe('HalFormsForm field width of the application composite fields', () => {
+    it.each(['AddressRequest', 'IdentityCardDto', 'TrainerLicenseDto'])('marks %s as a full width field', (type) => {
+        const {container} = render(
+            <QueryClientProvider client={new QueryClient()}>
+                <HalFormsForm data={{}} template={createTemplate([createProperty({type})])} onSubmit={vi.fn()}
+                              fieldsFactory={klabisFieldsFactory}/>
+            </QueryClientProvider>
+        );
+
+        expect(container.querySelector('[data-full-width]')).toBeInTheDocument();
     });
 });

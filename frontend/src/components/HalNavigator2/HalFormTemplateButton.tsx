@@ -6,6 +6,7 @@
 import type {ReactElement, ReactNode} from 'react';
 import type {HalFormsTemplate} from '../../api';
 import {Button} from '../UI';
+import type {ButtonVariant} from '../UI/Button';
 import {templateLabel} from '../../localization';
 
 export interface HalFormTemplateButtonProps {
@@ -25,7 +26,7 @@ export interface HalFormTemplateButtonProps {
     className?: string;
 
     /** Optional button variant — defaults to 'primary' */
-    variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+    variant?: ButtonVariant;
 
     /** Optional icon rendered before the label */
     icon?: ReactNode;
@@ -66,9 +67,9 @@ export function HalFormTemplateButton({
             title={displayText}
             aria-label={hideLabel ? displayText : undefined}
             data-testid={`form-template-button-${templateName}`}
+            startIcon={hideLabel ? undefined : icon}
         >
-            {icon && <span className="inline-flex">{icon}</span>}
-            {!hideLabel && displayText}
+            {hideLabel ? <span className="inline-flex">{icon}</span> : displayText}
         </Button>
     );
 }

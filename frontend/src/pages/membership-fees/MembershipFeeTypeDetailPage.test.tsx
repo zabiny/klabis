@@ -145,7 +145,7 @@ describe('MembershipFeeTypeDetailPage', () => {
 
             await user.click(screen.getByRole('button', {name: /smazat typ členského příspěvku/i}));
             expect(await screen.findByTestId('modal-title')).toHaveTextContent('Smazat typ členského příspěvku');
-            await user.click(screen.getByRole('button', {name: /odeslat/i}));
+            await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Smazat typ příspěvku'}));
 
             await waitFor(() => expect(writeCalls()).toHaveLength(1));
             expect(writeCalls()[0][0]).toBe('/api/membership-fee-types/type-1');

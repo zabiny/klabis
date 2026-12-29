@@ -447,3 +447,18 @@ describe('HomePage - UserDashboard: UpcomingDeadlinesWidget integration', () => 
         )
     })
 })
+
+describe('HomePage - mobile', () => {
+    it('keeps the "Můj profil" link shown on small screens', () => {
+        useRootNavigation.mockReturnValue(createMockQueryResult([
+            {rel: 'profile', href: '/members/me', label: 'profile', section: 'personal'},
+        ]));
+        useDashboard.mockReturnValue(createMockQueryResult({upcomingRegistrationsHref: undefined, upcomingDeadlinesHref: undefined}));
+        mockRegistrations([]);
+
+        renderHomePage();
+
+        // jsdom applies no media queries, so visibility can only be read from the classes
+        expect(screen.getByRole('link', {name: /Můj profil/}).closest('.hidden')).toBeNull();
+    });
+});

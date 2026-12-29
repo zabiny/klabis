@@ -53,7 +53,10 @@ When('{persona} adds a {contribution} rule for races of ranking {name} to catalo
 
 Then('the catalog lists type {name} with yearly fee {int} CZK', async ({page}, name: string, yearlyFee: number) => {
     await openFeesPage(page);
-    const yearlyFeeCell = catalogTable(page).getByRole('cell', {name, exact: true}).locator('xpath=following-sibling::*[1]');
+    // Clickable table rows are exposed as buttons.
+    const row = catalogTable(page).getByRole('button').filter({has: page.getByRole('cell', {name, exact: true})});
+    // The yearly fee is the column following the name.
+    const yearlyFeeCell = row.getByRole('cell').nth(1);
     await expect(yearlyFeeCell).toHaveText(displayedCzk(yearlyFee));
 });
 
