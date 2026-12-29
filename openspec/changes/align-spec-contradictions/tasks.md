@@ -1,8 +1,9 @@
 ## 1. Activation link request
 
 - [ ] 1.1 Write failing tests: requesting a link for an unknown login name and for an already active account returns the same neutral outcome as a non-matching e-mail and sends nothing
-- [ ] 1.2 Change `PasswordSetupServiceImpl.requestNewToken` to return the neutral outcome in both cases
-- [ ] 1.3 Remove the "already active" message from the activation request page and its tests; update E2E scenarios that expect it
+- [ ] 1.2 Change `PasswordSetupServiceImpl.requestNewToken` to return the neutral outcome in both cases; remove the catch block in `PasswordSetupController` that hides the exception today
+- [ ] 1.3 Verify that the activation request page, its tests and the E2E scenarios contain no "already active" message
+- [ ] 1.4 Delete the unused `WELCOME` e-mail template, which states a 72-hour link validity
 
 ## 2. ORIS club key replace
 

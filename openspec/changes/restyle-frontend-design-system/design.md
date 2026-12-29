@@ -14,7 +14,7 @@ The target look is **Klabis Design System 2.0** (https://claude.ai/artifact/4vi9
 - Dialogs get Esc, focus trap and focus return through the native `<dialog>` element.
 
 **Non-Goals:**
-- Any change in what a page shows or lets the user do: no new fields, actions, filters, navigation entries, global search or mobile "Více" menu.
+- Any change in what a page shows or lets the user do: no new fields, actions, filters, global search or mobile "Více" menu, beyond bringing pages up to their specs and to the decisions of `align-spec-contradictions` (see `proposal.md`).
 - Runtime brand configuration per club.
 - Tailwind 4, Radix or any other UI library.
 - Restyling e-mail templates or printed lists beyond inheriting the new font.
@@ -62,13 +62,13 @@ The only popup widget today is the HAL+FORMS multi-select (`HalFormsMultiSelect`
 The old look is removed in the same PR. Inside the branch the work goes in slices that each leave the app consistent and green: tokens + font first (old class names aliased temporarily to the new variables so nothing breaks), then component kit, then layout, then pages area by area, and the temporary aliases are deleted last. Each slice is one commit.
 
 ### D7 Page layouts follow the wireframes, the spec wins
-Each screen is rebuilt to its wireframe: same data and actions as today, arranged in design-system patterns. Where the design-system samples show something the spec does not describe (roll-call search and filter, „Více“ menu, balance card on the dashboard, global search), it is left out. Where they contradict a spec (roll-call states „Omluven“ / „Nepřítomen“), the spec wins. Where today's page misses something the spec requires, the wireframe shows the spec and the open question below decides whether this change fixes it.
+Each screen is rebuilt to its wireframe: same data and actions as today, arranged in design-system patterns. Where the design-system samples show something the spec does not describe (roll-call search and filter, „Více“ menu, balance card on the dashboard, global search), it is left out. Where they contradict a spec (roll-call states „Omluven“ / „Nepřítomen“), the spec wins. Where today's page misses something the spec requires, the wireframe shows the spec and this change brings the page up to it (list in `proposal.md`).
 
 ### D8 Verification
 - Unit tests, lint and `npm run build` after each slice.
 - `colorContrast.test.ts` rewritten to check every text/background token pair in both modes (4.5 : 1 text, 3 : 1 controls and focus ring).
 - A Playwright walk over every page on `localhost:3000` as admin, member and guardian, in light and dark mode, at 1280 px and 390 px, screenshots compared by eye against the design-system screens.
-- The manual **E2E Tests** workflow on an image built from the branch; feature files are not expected to change.
+- The manual **E2E Tests** workflow on an image built from the branch; feature files change only where `align-spec-contradictions` changed a text.
 
 ## Risks / Trade-offs
 
@@ -88,4 +88,4 @@ Klabis Wireframes: https://claude.ai/artifact/8shiCE3HLmkYLUdEgGgQkx — one wir
 - Pages that miss something their spec requires are brought up to the spec in this change (list in `proposal.md`).
 - Confirmation dialogs get explicit verb labels instead of „Odeslat“.
 - The bugs found while drawing the wireframes are fixed here, each test first.
-- Contradictions between specs (navigation scenarios, activation link validity, ORIS club key, naming of operations and roles, …) are decided one by one and handled by a separate proposal; this change follows today's app where specs disagree.
+- Contradictions between specs (navigation scenarios, activation link validity, ORIS club key, naming of operations and roles, …) are decided one by one and handled by a separate proposal; this change implements the frontend texts and the bottom navigation decided there (tasks 3.3 and 5.7).

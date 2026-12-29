@@ -9,7 +9,7 @@ The frontend look grew page by page: a blue/teal palette unrelated to the club, 
 - **Font.** Inter, self-hosted through `@fontsource-variable/inter`; drop Plus Jakarta Sans, Space Grotesk and JetBrains Mono and the Google Fonts imports. Tabular numerals for amounts, dates and registration numbers.
 - **UI components** in `components/UI` (Button, Badge, Alert, Toast, Card, Skeleton, Spinner, Tooltip, Toggle, TabButton, PillGroup, form fields, FilterSelect/FilterCheckbox, FulltextSearchInput, DetailRow, InfoHint) restyled to the design-system variants and sizes; `MoneyInput` restyled (tone, prefix, compact size, read-only with lock).
 - **Modal** rebuilt on the native `<dialog>` element (`showModal()`), which brings focus trapping, Esc and focus return. Mobile keeps the same dialog content, shown as a bottom sheet.
-- **Layout.** Sidebar, app bar, bottom navigation, page header, back link, `KlabisTable` (desktop table and mobile card view, pagination), calendar month grid and the login page restyled to the design-system screens. Navigation entries, their order and their authorization rules stay as they are.
+- **Layout.** Sidebar, app bar, bottom navigation, page header, back link, `KlabisTable` (desktop table and mobile card view, pagination), calendar month grid and the login page restyled to the design-system screens. Sidebar entries, their order and their authorization rules stay as they are; the bottom navigation gets the five entries decided in `align-spec-contradictions`.
 - **Page layouts and controls.** Every screen is re-arranged into design-system patterns (page header with actions, cards with description lists, tabs, filter bar, data table on desktop and list rows on mobile, dialog on desktop and bottom sheet on mobile) and uses the design-system controls for the same functions (for example the roll-call becomes a mobile-first list with a large presence toggle). The target layout of each of the 37 screens is a wireframe in Klabis Wireframes, listed in `pages.md`. Where the design system and a spec disagree, the spec wins.
 - **Theme switch** restyled as a Světlý / Tmavý segmented control; the behaviour (saved choice, OS preference until chosen) is unchanged.
 - **PWA and favicon**: theme colour and icons in the club colours.
@@ -23,7 +23,7 @@ Not in this change (separate proposals later): the mobile "Více" menu, roll-cal
 
 ## No Behavior Change Justification
 
-The change touches how existing screens look and how their content is arranged. No page gains or loses data, actions, fields, navigation entries or permissions, and no API call changes. Design-system sample content that no spec describes (listed at the end of `pages.md`) is left out. The few additions (category fees, trainers column, calendar link, reversal links, mobile „Můj profil“) and the bug fixes only make the app do what its specs already say; button texts and field labels are not specified.
+The change touches how existing screens look and how their content is arranged. Apart from the additions named below and the texts and bottom navigation specified by `align-spec-contradictions`, no page gains or loses data, actions, fields, navigation entries or permissions, and no API call changes. Design-system sample content that no spec describes (listed at the end of `pages.md`) is left out. The few additions (category fees, trainers column, calendar link, reversal links, mobile „Můj profil“) and the bug fixes only make the app do what its specs already say; button texts and field labels are not specified.
 
 **Specs reviewed:**
 - `openspec/specs/application-navigation/spec.md` — the sidebar keeps its entries, order, authorization gating and the desktop/mobile split. The bottom navigation gets the five entries defined by `align-spec-contradictions`; that change owns the spec, this one only implements it.
@@ -40,5 +40,5 @@ The change touches how existing screens look and how their content is arranged. 
 - `frontend/src/index.css`, `tailwind.config.ts`, `src/theme/*`, `index.html`, `vite.config.ts` (PWA colours), `public/` icons.
 - `frontend/src/components/**` and `frontend/src/pages/**`: markup and class names of every screen (layout per wireframe), plus the `Modal` internals.
 - `package.json`: add `@fontsource-variable/inter`; no other dependency changes (Tailwind stays on 3, no Radix).
-- Unit tests that query old class names; E2E feature files are expected to pass unchanged (they use roles and texts).
+- Unit tests that query old class names; E2E tests change only where `align-spec-contradictions` changed a text.
 - One big-bang switch: the old look is removed in the same change.

@@ -2,7 +2,7 @@
 
 ### Requirement: Password Setup Token Reissuance
 
-**Reason**: Its scenario "Account already active shows appropriate message" contradicted its own rule that the response looks the same whether or not a link was sent. The product owner decided (2026-12-28) that the response is always the same. Replaced by "Requesting An Activation Link".
+**Reason**: Its scenario "Account already active shows appropriate message" contradicted its own rule that the response looks the same whether or not a link was sent. The product owner decided (2026-12-28) that the response is always the same. Replaced by "Requesting An Activation Link" and "Activation Link Request Reveals Nothing About Accounts".
 
 **Migration**: None for users; the "already active" message disappears from the activation request page.
 
@@ -10,7 +10,7 @@
 
 ### Requirement: Requesting An Activation Link
 
-The system SHALL allow users with PENDING_ACTIVATION status to request an activation link, with rate limiting (3 requests in each hourly period). The link SHALL be sent only when the e-mail address entered matches the account holder's own e-mail as held in Klabis: an adult member's own e-mail, or a non-member legal guardian's e-mail. No link SHALL be sent through this request for the account of a minor, neither to the minor's nor to a guardian's e-mail. The response SHALL look the same whether or not a link was sent, also for a login name that does not exist and for an account that is already active, so the form cannot reveal which e-mail addresses or accounts exist, nor whether an account has been activated.
+The system SHALL allow users with PENDING_ACTIVATION status to request an activation link, with rate limiting (3 requests in each hourly period). The link SHALL be sent only when the e-mail address entered matches the account holder's own e-mail as held in Klabis: an adult member's own e-mail, or a non-member legal guardian's e-mail.
 
 #### Scenario: Member reaches account activation from the login page
 
@@ -37,11 +37,24 @@ The system SHALL allow users with PENDING_ACTIVATION status to request an activa
 - **AND** the rate limit has not been exceeded
 - **THEN** an activation link is sent to her e-mail address, the same as when she submits her registration number
 
+#### Scenario: Rate limit exceeded shows retry information
+
+- **WHEN** member has already requested 3 tokens in the current hourly period
+- **THEN** the system shows an error with information about when they can try again
+
+### Requirement: No Self-Service Activation For Minors
+
+No activation link SHALL be sent on request for the account of a minor, neither to the minor's nor to a guardian's e-mail.
+
 #### Scenario: No self-service activation for a minor
 
 - **WHEN** someone submits a minor's registration number together with the minor's own e-mail or a guardian's e-mail
 - **THEN** no activation link is sent anywhere
 - **AND** the page shows the same confirmation as for a matching request
+
+### Requirement: Activation Link Request Reveals Nothing About Accounts
+
+The response to an activation link request SHALL look the same whether or not a link was sent, also for a login name that does not exist and for an account that is already active, so the form cannot reveal which e-mail addresses or accounts exist, nor whether an account has been activated.
 
 #### Scenario: Request with an e-mail that does not belong to the account holder
 
@@ -54,11 +67,6 @@ The system SHALL allow users with PENDING_ACTIVATION status to request an activa
 - **WHEN** someone submits the registration number of a member for whom Klabis holds no e-mail address
 - **THEN** no activation link is sent
 - **AND** the page shows the same confirmation as for a matching request
-
-#### Scenario: Rate limit exceeded shows retry information
-
-- **WHEN** member has already requested 3 tokens in the current hourly period
-- **THEN** the system shows an error with information about when they can try again
 
 #### Scenario: Request for an account that is already active
 

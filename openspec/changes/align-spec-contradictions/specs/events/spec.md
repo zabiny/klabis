@@ -121,15 +121,15 @@ The system SHALL display the events list as a table with key columns and a filte
 
 ### Requirement: List Events
 
-**Reason**: It listed status, organizer and date-range filters the events list does not offer and omitted the filters it does offer. The product owner decided (2026-12-28) that the spec describes the filters the application offers. Replaced by "Event List Visibility And Filters", which keeps its visibility rules and remaining scenarios.
+**Reason**: It listed status, organizer and date-range filters the events list does not offer and omitted the filters it does offer. The product owner decided (2026-12-28) that the spec describes the filters the application offers. Replaced by "Event List Visibility", "Event List Time Window" and "Event List Filters", which keep its visibility rules and remaining scenarios.
 
 **Migration**: None. The events API keeps its status, organizer and date-range query parameters; they are no longer described as user-facing filters.
 
 ## ADDED Requirements
 
-### Requirement: Event List Visibility And Filters
+### Requirement: Event List Visibility
 
-The system SHALL show a paginated event list. DRAFT events are only visible to users with EVENTS:MANAGE permission and to the coordinators of that event. CANCELLED events are only visible to users with EVENTS:MANAGE permission and to members registered for that event — every other user does not see them in the list at all. By default the list shows only upcoming events (events whose date is today or later). The list can be filtered by the filters of the events list filter bar (see "Events Table Display"): fulltext (event name and location), time window, year, coordinator, recommended audience, event type and registered-by-me. Multiple filters combine with AND semantics.
+The system SHALL show a paginated event list. DRAFT events are only visible to users with EVENTS:MANAGE permission and to the coordinators of that event. CANCELLED events are only visible to users with EVENTS:MANAGE permission and to members registered for that event — every other user does not see them in the list at all.
 
 #### Scenario: Regular user does not see DRAFT events
 
@@ -159,16 +159,9 @@ The system SHALL show a paginated event list. DRAFT events are only visible to u
 - **WHEN** user with EVENTS:MANAGE permission views the event list
 - **THEN** events in all statuses including DRAFT are shown
 
-#### Scenario: User can filter events by coordinator
+### Requirement: Event List Time Window
 
-- **WHEN** user picks a member in the "Vedoucí" filter of the events list filter bar
-- **THEN** only events where that member appears anywhere in the coordinators collection are shown
-- **AND** the filter respects the current time window and other active filters
-
-#### Scenario: Clearing the coordinator filter shows events of all coordinators
-
-- **WHEN** user clears the "Vedoucí" filter
-- **THEN** the list is no longer restricted by coordinator
+By default the event list SHALL show only upcoming events (events whose date is today or later). The user can switch the time window to past events or to all events.
 
 #### Scenario: Default view shows only upcoming events
 
@@ -190,6 +183,21 @@ The system SHALL show a paginated event list. DRAFT events are only visible to u
 
 - **WHEN** a user switches the time window to "Vše"
 - **THEN** events from any date are shown, limited only by other active filters
+
+### Requirement: Event List Filters
+
+The event list SHALL be filterable by the filters of the events list filter bar (see "Events Table Display"): fulltext (event name and location), time window, year, coordinator, recommended audience, event type and registered-by-me. Multiple filters combine with AND semantics.
+
+#### Scenario: User can filter events by coordinator
+
+- **WHEN** user picks a member in the "Vedoucí" filter of the events list filter bar
+- **THEN** only events where that member appears anywhere in the coordinators collection are shown
+- **AND** the filter respects the current time window and other active filters
+
+#### Scenario: Clearing the coordinator filter shows events of all coordinators
+
+- **WHEN** user clears the "Vedoucí" filter
+- **THEN** the list is no longer restricted by coordinator
 
 #### Scenario: User can search events by name
 
