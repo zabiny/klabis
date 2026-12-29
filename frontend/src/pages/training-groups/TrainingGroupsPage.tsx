@@ -18,7 +18,7 @@ const TrainerNames = ({trainers = []}: {trainers?: TrainingGroupSummaryItem['tra
         {trainers.map((trainer, index) => (
             <Fragment key={trainer.memberId}>
                 {index > 0 && ', '}
-                <MemberDisplay member={trainer} link={trainer._links?.member as HalResourceLinks | undefined} linkToDetail/>
+                <MemberDisplay link={trainer._links?.member as HalResourceLinks | undefined} linkToDetail/>
             </Fragment>
         ))}
     </>

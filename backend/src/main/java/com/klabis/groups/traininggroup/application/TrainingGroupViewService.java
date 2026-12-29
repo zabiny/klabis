@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,11 +52,7 @@ class TrainingGroupViewService implements TrainingGroupViewPort {
 
     @Transactional(readOnly = true)
     @Override
-    public List<TrainingGroupSummary> listTrainingGroups() {
-        return withTrainers(listableGroups());
-    }
-
-    private List<TrainingGroup> listableGroups() {
+    public List<TrainingGroup> listTrainingGroups() {
         List<TrainingGroup> all = trainingGroupRepository.findAll(TrainingGroupFilter.all());
         if (authorizationEvaluator.has(Authority.GROUPS_TRAINING)) {
             return all;
@@ -112,27 +107,6 @@ class TrainingGroupViewService implements TrainingGroupViewPort {
     public List<TrainingGroup> moveTargets(TrainingGroupId from, MemberId trainee) {
         return trainingGroupRepository.findAll(TrainingGroupFilter.all()).stream()
                 .filter(candidate -> !candidate.getId().equals(from) && !candidate.hasTrainer(trainee))
-                .toList();
-    }
-
-    private List<TrainingGroupSummary> withTrainers(List<TrainingGroup> groups) {
-        Set<MemberId> trainerIds = groups.stream()
-                .flatMap(group -> group.getTrainers().stream())
-                .collect(Collectors.toSet());
-        Map<MemberId, MemberDto> names = members.findByIds(trainerIds);
-        Comparator<String> byName = Comparator.nullsLast(Comparator.naturalOrder());
-
-        return groups.stream()
-                .map(group -> new TrainingGroupSummary(group, group.getTrainers().stream()
-                        .map(trainerId -> {
-                            MemberDto name = names.get(trainerId);
-                            return new TrainingGroupSummary.Trainer(trainerId,
-                                    name == null ? null : name.firstName(),
-                                    name == null ? null : name.lastName());
-                        })
-                        .sorted(Comparator.comparing(TrainingGroupSummary.Trainer::lastName, byName)
-                                .thenComparing(TrainingGroupSummary.Trainer::firstName, byName))
-                        .toList()))
                 .toList();
     }
 

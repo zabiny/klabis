@@ -17,7 +17,7 @@ public interface TrainingGroupViewPort {
      *
      * @throws com.klabis.common.exceptions.InsufficientAuthorityException when the user may list none
      */
-    List<TrainingGroupSummary> listTrainingGroups();
+    List<TrainingGroup> listTrainingGroups();
 
     /**
      * Whether {@link #listTrainingGroups()} would list at least one group.

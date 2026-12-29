@@ -1519,12 +1519,6 @@ components:
         memberId:
           type: string
           format: uuid
-        firstName:
-          type: string
-          description: Sent in the training group list only; omitted when the name cannot be resolved
-        lastName:
-          type: string
-          description: Sent in the training group list only; omitted when the name cannot be resolved
 
     MoveTrainingGroupMemberRequest:
       type: object

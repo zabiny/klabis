@@ -64,30 +64,34 @@ describe('TrainingGroupsPage', () => {
 });
 
 describe('TrainingGroupsPage trainers', () => {
-    it('lists the trainers of each group, linked only where the server offers the member', () => {
+    it('names the trainers of each group from their member links', () => {
         const self = {href: 'http://localhost/api/training-groups'};
-        vi.mocked(useAuthorizedQuery).mockReturnValue({
-            data: {
-                _embedded: {trainingGroupSummaryResponseList: [{
-                    id: 'g1',
-                    name: 'Žáci',
-                    trainers: [
-                        {memberId: 'm1', firstName: 'Jan', lastName: 'Novák', _links: {member: {href: '/api/members/m1'}}},
-                        {memberId: 'm2', firstName: 'Eva', lastName: 'Svobodová'},
-                    ],
-                    _links: {self: {href: '/api/training-groups/g1'}},
-                }]},
-                page: {totalElements: 1, totalPages: 1, size: 20, number: 0},
-                _links: {self},
-            },
+        const groups = {
+            _embedded: {trainingGroupSummaryResponseList: [{
+                id: 'g1',
+                name: 'Žáci',
+                trainers: [
+                    {memberId: 'm1', _links: {member: {href: '/api/members/m1'}}},
+                    {memberId: 'm2', _links: {member: {href: '/api/members/m2'}}},
+                ],
+                _links: {self: {href: '/api/training-groups/g1'}},
+            }]},
+            page: {totalElements: 1, totalPages: 1, size: 20, number: 0},
+            _links: {self},
+        };
+        const members: Record<string, object> = {
+            m1: {firstName: 'Jan', lastName: 'Novák'},
+            m2: {firstName: 'Eva', lastName: 'Svobodová'},
+        };
+        vi.mocked(useAuthorizedQuery).mockImplementation(((url: string) => ({
+            data: members[url?.match(/members\/(\w+)/)?.[1] ?? ''] ?? groups,
             error: null,
-        } as unknown as ReturnType<typeof useAuthorizedQuery>);
+        })) as unknown as typeof useAuthorizedQuery);
 
         renderPage({_links: {self}});
 
         expect(screen.getByRole('columnheader', {name: 'Trenéři'})).toBeInTheDocument();
         expect(screen.getAllByRole('link', {name: 'Jan Novák'})[0]).toHaveAttribute('href', '/members/m1');
-        expect(screen.getAllByText('Eva Svobodová')[0]).toBeInTheDocument();
-        expect(screen.queryByRole('link', {name: 'Eva Svobodová'})).not.toBeInTheDocument();
+        expect(screen.getAllByRole('link', {name: 'Eva Svobodová'})[0]).toHaveAttribute('href', '/members/m2');
     });
 });

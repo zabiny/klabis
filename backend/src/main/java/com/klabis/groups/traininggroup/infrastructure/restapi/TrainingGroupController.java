@@ -7,7 +7,6 @@ import com.klabis.common.groups.infrastructure.restapi.*;
 import com.klabis.groups.traininggroup.TrainingGroupId;
 import com.klabis.groups.traininggroup.application.TrainingGroupDetail;
 import com.klabis.groups.traininggroup.application.TrainingGroupManagementPort;
-import com.klabis.groups.traininggroup.application.TrainingGroupSummary;
 import com.klabis.groups.traininggroup.application.TrainingGroupViewPort;
 import com.klabis.groups.traininggroup.domain.AgeRange;
 import com.klabis.groups.traininggroup.domain.TrainingGroup;
@@ -60,10 +59,10 @@ class TrainingGroupController implements TrainingGroupsApi {
     @Override
     public ResponseEntity<List<TrainingGroupSummaryResponse>> listTrainingGroups() {
 
-        List<TrainingGroupSummary> summaries = trainingGroupViewService.listTrainingGroups();
+        List<TrainingGroup> groups = trainingGroupViewService.listTrainingGroups();
 
-        HalResponseContext.setDomainList(summaries.stream().map(TrainingGroupSummary::group).toList());
-        return ResponseEntity.ok(summaries.stream().map(this::toSummaryResponse).toList());
+        HalResponseContext.setDomainList(groups);
+        return ResponseEntity.ok(groups.stream().map(this::toSummaryResponse).toList());
     }
 
     // The response record is hand-written because trainers/members are List<EntityModel<X>> — each
@@ -160,21 +159,14 @@ class TrainingGroupController implements TrainingGroupsApi {
         return ResponseEntity.noContent().build();
     }
 
-    private TrainingGroupSummaryResponse toSummaryResponse(TrainingGroupSummary summary) {
-        TrainingGroup group = summary.group();
+    private TrainingGroupSummaryResponse toSummaryResponse(TrainingGroup group) {
         return TrainingGroupSummaryResponseBuilder.builder()
                 .id(group.getId().uuid())
                 .name(group.getName())
                 .minAge(group.getAgeRange().minAge())
                 .maxAge(group.getAgeRange().maxAge())
                 .memberCount(group.getMembers().size())
-                .trainers(summary.trainers().stream()
-                        .map(trainer -> EntityModel.of(TrainerResponseBuilder.builder()
-                                .memberId(trainer.memberId().uuid())
-                                .firstName(trainer.firstName())
-                                .lastName(trainer.lastName())
-                                .build()))
-                        .toList())
+                .trainers(trainerModels(group))
                 .build();
     }
 
