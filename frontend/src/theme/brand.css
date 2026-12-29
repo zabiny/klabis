@@ -1,4 +1,5 @@
-/* Club colours. Another club changes this file only. */
+/* Club colours. Another club changes this file only.
+   The light values are also copied inline into backend/src/main/resources/templates/email/layout.html. */
 :root {
     --brand: #e03a35;
     --primary: #c22f2a;
