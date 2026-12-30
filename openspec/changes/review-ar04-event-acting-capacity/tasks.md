@@ -11,8 +11,8 @@
 
 ## 3. "Správa přihlášek"
 
-- [ ] 3.1 Replace the evaluator stubs in `RegistrationManagementQueryTest` with test snapshots (registrations manager, coordinator, guardian, self only); verify they pass on today's code.
-- [ ] 3.2 Switch `RegistrationManagementQuery.managedMembers` / `mayChangeRegistrationOfOthers` to a switch over `actedForAt(event)`; delete `managesAllMembers`, `grantedMembers` and `grantedOthers`; verify `RegistrationManagementQueryTest` and `EventRegistrationManagementControllerTest` pass.
+- [x] 3.1 Replace the evaluator stubs in `RegistrationManagementQueryTest` with test snapshots (registrations manager, coordinator, guardian, self only); verify they pass on today's code.
+- [x] 3.2 Switch `RegistrationManagementQuery.managedMembers` / `mayChangeRegistrationOfOthers` to a switch over `actedForAt(event)`; delete `managesAllMembers`, `grantedMembers` and `grantedOthers`; verify `RegistrationManagementQueryTest` and `EventRegistrationManagementControllerTest` pass.
 
 ## 4. Carpooling
 

@@ -1,11 +1,11 @@
 package com.klabis.events.application;
 
 import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.authorization.TargetType;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventId;
+import com.klabis.events.application.EventActingCapacity.ActedFor;
 import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
@@ -47,6 +47,7 @@ public class RegistrationManagementQuery {
     private final RegistrationEligibility eligibility;
     private final UnregisterReasonPolicy unregisterReasonPolicy;
     private final AuthorizationEvaluator authorizationEvaluator;
+    private final EventActingCapacity actingCapacity;
     private final Clock clock;
 
     RegistrationManagementQuery(EventManagementPort eventManagement, Members members,
@@ -55,6 +56,7 @@ public class RegistrationManagementQuery {
                                 LegalGuardians legalGuardians, RegistrationEligibility eligibility,
                                 UnregisterReasonPolicy unregisterReasonPolicy,
                                 AuthorizationEvaluator authorizationEvaluator,
+                                EventActingCapacity actingCapacity,
                                 Clock clock) {
         this.eventManagement = eventManagement;
         this.members = members;
@@ -64,6 +66,7 @@ public class RegistrationManagementQuery {
         this.eligibility = eligibility;
         this.unregisterReasonPolicy = unregisterReasonPolicy;
         this.authorizationEvaluator = authorizationEvaluator;
+        this.actingCapacity = actingCapacity;
         this.clock = clock;
     }
 
@@ -107,7 +110,10 @@ public class RegistrationManagementQuery {
 
     public boolean mayChangeRegistrationOfOthers(Event event, @Nullable MemberId self) {
         boolean changeable = event.areRegistrationsOpen(eligibility.windowFor(event));
-        return changeable && (managesAllMembers(event.getId()) || !grantedOthers(self).isEmpty());
+        return changeable && switch (actingCapacity.actedForAt(event.getId())) {
+            case ActedFor.Everyone everyone -> true;
+            case ActedFor.Only only -> only.includesOthersThan(self);
+        };
     }
 
     private List<FilterGroup> filterGroups(MemberId self, Set<MemberId> wards, Set<MemberId> managed) {
@@ -160,30 +166,16 @@ public class RegistrationManagementQuery {
     }
 
     private Map<MemberId, MemberDto> managedMembers(Event event, MemberId self) {
-        if (managesAllMembers(event.getId())) {
-            return members.findAllActive();
-        }
-        if (grantedOthers(self).isEmpty()) {
-            throw new AccessDeniedException("Not authorized to manage registrations of other members on event "
-                    + event.getId().value());
-        }
-        return members.findActiveByIds(grantedMembers());
-    }
-
-    private boolean managesAllMembers(EventId eventId) {
-        return authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)
-                || authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS),
-                TargetRef.event(eventId.value()));
-    }
-
-    private Set<MemberId> grantedMembers() {
-        return authorizationEvaluator.targetIdsOf(Authority.EVENTS_REGISTER_MEMBER, TargetType.MEMBER).stream()
-                .map(MemberId::new)
-                .collect(Collectors.toUnmodifiableSet());
-    }
-
-    private Set<MemberId> grantedOthers(@Nullable MemberId self) {
-        return grantedMembers().stream().filter(memberId -> !memberId.equals(self)).collect(Collectors.toSet());
+        return switch (actingCapacity.actedForAt(event.getId())) {
+            case ActedFor.Everyone everyone -> members.findAllActive();
+            case ActedFor.Only only -> {
+                if (!only.includesOthersThan(self)) {
+                    throw new AccessDeniedException("Not authorized to manage registrations of other members on event "
+                            + event.getId().value());
+                }
+                yield members.findActiveByIds(only.members());
+            }
+        };
     }
 
     private boolean deadlinePassed(Event event) {
