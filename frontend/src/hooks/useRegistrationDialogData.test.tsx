@@ -171,7 +171,6 @@ describe('useRegistrationDialogData', () => {
             location: 'Brno - Bystrc',
             deadlines: ['2026-01-15', '2026-03-15'],
             transportMode: 'CLUB_BUS',
-            sharedAccommodationEnabled: false,
         });
     });
 

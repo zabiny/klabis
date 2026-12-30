@@ -9,27 +9,16 @@ interface UnregisterConfirmationProps {
     onSaved: () => void;
 }
 
-const keepReasonOnly = ({reason}: Record<string, unknown>): Record<string, unknown> =>
-    typeof reason === 'string' && reason.trim() !== '' ? {reason} : {};
-
-/** Asks for a reason only when the server requires one. */
-export const UnregisterConfirmation = ({template, registrationHref, onClose, onSaved}: UnregisterConfirmationProps): ReactElement => {
-    const confirmationTemplate = {
-        ...template,
-        properties: template.properties.filter(prop => prop.name !== 'reason' || prop.required),
-    };
-
-    return (
-        <HalFormDisplay
-            template={confirmationTemplate}
-            templateName="unregisterFromEvent"
-            resourceData={{}}
-            resourceUrl={confirmationTemplate.target ?? registrationHref}
-            onClose={onClose}
-            onSubmitSuccess={onSaved}
-            postprocessPayload={keepReasonOnly}
-            navigateOnSuccess={false}
-            reportSuccessAfterClose
-        />
-    );
-};
+/** Asks for a reason only when the server's template carries one. */
+export const UnregisterConfirmation = ({template, registrationHref, onClose, onSaved}: UnregisterConfirmationProps): ReactElement => (
+    <HalFormDisplay
+        template={template}
+        templateName="unregisterFromEvent"
+        resourceData={{}}
+        resourceUrl={template.target ?? registrationHref}
+        onClose={onClose}
+        onSubmitSuccess={onSaved}
+        navigateOnSuccess={false}
+        reportSuccessAfterClose
+    />
+);

@@ -7,7 +7,7 @@ import {halResource, type HalTemplateAction} from '../../api/halResource.ts';
 import type {GetRegistrationManagementRowsItemResource} from '../../api';
 import {describeFormErrorInline, fieldPromptsOf, labels} from '../../localization';
 import type {AccommodationChoice} from '../../utils/accommodationChoice';
-import {offersCar, type TransportChoice} from '../../utils/transportMode';
+import type {TransportChoice} from '../../utils/transportMode';
 
 export type Row = GetRegistrationManagementRowsItemResource;
 
@@ -46,7 +46,7 @@ const initialDraft = (row: Row): RowDraft => {
 
 const FIELD_KEYS = [
     'siCardNumber', 'categoryId', 'internalNote', 'orisNote',
-    'wantsToRentSi', 'transportChoice', 'accommodationChoice',
+    'wantsToRentSi', 'transportChoice', 'offeredCarSeats', 'accommodationChoice',
 ] as const;
 
 const isEdited = (draft: RowDraft, original: RowDraft): boolean =>
@@ -60,22 +60,11 @@ export const writeAction = (row: Row): HalTemplateAction | undefined => {
 export const hasProperty = (action: HalTemplateAction | undefined, name: string): boolean =>
     action?.template.properties.some(property => property.name === name) ?? false;
 
-const buildPayload = (action: HalTemplateAction, draft: RowDraft, original: RowDraft): Record<string, unknown> => {
-    const payload: Record<string, unknown> = {};
-    FIELD_KEYS.forEach(key => {
-        if (!hasProperty(action, key)) return;
-        if (key === 'transportChoice' && offersCar(original.transportChoice)) return;
-        const value = draft[key];
-        if (value === '') return;
-        payload[key] = value;
-    });
-    if (offersCar(original.transportChoice) && original.offeredCarSeats !== undefined
-        && hasProperty(action, 'transportChoice') && hasProperty(action, 'offeredCarSeats')) {
-        payload.transportChoice = original.transportChoice;
-        payload.offeredCarSeats = original.offeredCarSeats;
-    }
-    return payload;
-};
+/** Read-only properties are part of the template too, so their recorded values go back unchanged. */
+const buildPayload = (action: HalTemplateAction, draft: RowDraft): Record<string, unknown> =>
+    Object.fromEntries(FIELD_KEYS
+        .filter(key => hasProperty(action, key) && draft[key] !== '' && draft[key] !== undefined)
+        .map(key => [key, draft[key]]));
 
 /** Edited values per row and their saving one by one; a failed row keeps its values and shows its error. */
 export const useRegistrationDrafts = (rows: Row[], onSaved: () => void) => {
@@ -92,7 +81,6 @@ export const useRegistrationDrafts = (rows: Row[], onSaved: () => void) => {
 
     const requestFor = (row: Row): {action: HalTemplateAction; body?: Record<string, unknown>} | 'invalid' | null => {
         const draft = draftOf(row);
-        const original = initialDraft(row);
         if (row.registration) {
             if (draft.unregister) {
                 const action = halResource(row).template('unregisterFromEvent');
@@ -103,12 +91,12 @@ export const useRegistrationDrafts = (rows: Row[], onSaved: () => void) => {
                 return {action, body: reason !== '' && reasonProperty ? {reason} : undefined};
             }
             const action = halResource(row).template('editRegistration');
-            if (!action || !isEdited(draft, original)) return null;
-            return {action, body: buildPayload(action, draft, original)};
+            if (!action || !isEdited(draft, initialDraft(row))) return null;
+            return {action, body: buildPayload(action, draft)};
         }
         const action = halResource(row).template('registerForEvent');
         if (!action || !draft.selected) return null;
-        return {action, body: buildPayload(action, draft, original)};
+        return {action, body: buildPayload(action, draft)};
     };
 
     const handleSave = async () => {

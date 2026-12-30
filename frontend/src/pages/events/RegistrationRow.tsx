@@ -16,6 +16,7 @@ import {hasProperty, type Row, type RowDraft, writeAction} from './useRegistrati
 const t = labels.events.registrationManagement;
 
 export interface RegistrationColumns {
+    showSiCardNumber: boolean;
     showRent: boolean;
     showCategory: boolean;
     showTransport: boolean;
@@ -41,6 +42,7 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
     const unregisterAction = halResource(row).template('unregisterFromEvent');
     const editable = !blocked && action !== undefined && !draft.unregister && (registered || draft.selected);
     const name = formatPersonName(row);
+    const transportProperty = action?.template.properties.find(property => property.name === 'transportChoice');
     const reasonProperty = unregisterAction?.template.properties.find(property => property.name === 'reason');
 
     return (
@@ -63,16 +65,18 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
                 )}
                 {rowError && <p role="alert" className="text-xs text-danger">{rowError}</p>}
             </td>
-            <td className="px-3 py-2">
-                <TextField
-                    compact
-                    className="num min-w-24"
-                    aria-label={t.siCardNumber}
-                    value={draft.siCardNumber}
-                    disabled={!editable || !hasProperty(action, 'siCardNumber')}
-                    onChange={(event) => onChange({siCardNumber: event.target.value})}
-                />
-            </td>
+            {columns.showSiCardNumber && (
+                <td className="px-3 py-2">
+                    <TextField
+                        compact
+                        className="num min-w-24"
+                        aria-label={t.siCardNumber}
+                        value={draft.siCardNumber}
+                        disabled={!editable || !hasProperty(action, 'siCardNumber')}
+                        onChange={(event) => onChange({siCardNumber: event.target.value})}
+                    />
+                </td>
+            )}
             {columns.showRent && (
                 <td className="px-3 py-2">
                     {hasProperty(action, 'wantsToRentSi') && (
@@ -101,7 +105,7 @@ export const RegistrationRow = ({row, draft, error: rowError, columns, categoryO
             )}
             {columns.showTransport && (
                 <td className="px-3 py-2">
-                    {offersCar(draft.transportChoice) ? (
+                    {offersCar(draft.transportChoice) || transportProperty?.readOnly ? (
                         <TransportChoiceValue choice={draft.transportChoice}/>
                     ) : (
                         <span className="inline-flex items-center gap-2">

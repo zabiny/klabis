@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- module exports a field-factory function alongside its private field components, mirroring eventFormFieldsFactory.tsx */
 import {type ReactElement} from 'react';
 import {WANTS_ACCOMMODATION, wantsAccommodation, type AccommodationChoice} from '../../utils/accommodationChoice';
-import {OFFERS_CAR, transportModeAllowsCars, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
+import {OFFERS_CAR, offersCar, transportModeAllowsCars, WANTS_TRANSPORT, wantsTransport, type TransportChoice} from '../../utils/transportMode';
 import {useField, useFormikContext} from 'formik';
 import clsx from 'clsx';
 import {Bus, CreditCard} from 'lucide-react';
@@ -159,6 +159,7 @@ const SharedServiceCheckbox = ({prop}: {prop: HalFormsInputProps['prop']}): Reac
                 className={clsx(checkboxClasses, 'rounded-sm')}
                 name={field.name}
                 checked={checked}
+                disabled={prop.readOnly}
                 onChange={event => helpers.setValue(toValue(event.target.checked))}
                 onBlur={field.onBlur}
                 aria-label={label}
@@ -174,14 +175,13 @@ const TransportChoiceRadios = ({prop}: {
     const [field, , helpers] = useField<string>(prop.name);
     const [seatsField, seatsMeta, seatsHelpers] = useField<number | ''>('offeredCarSeats');
     const {options} = useHalFormOptions(prop.options, prop);
-    const offersCarOffered = options.some(option => option.value === OFFERS_CAR);
     const seatsInvalid = !(Number(seatsField.value) >= 1);
     const serverSeatsError = useServerFieldError('offeredCarSeats');
     const choiceError = useServerFieldError(prop.name);
     const seatsError = serverSeatsError
         ?? (seatsMeta.touched && seatsInvalid ? labels.events.registrationModal.offeredCarSeatsRequired : undefined);
 
-    if (field.value === OFFERS_CAR && !offersCarOffered) {
+    if (prop.readOnly && offersCar(field.value)) {
         return (
             <div className="flex items-center gap-2.5 text-sm text-text">
                 <Bus aria-hidden="true" className="h-[18px] w-[18px] text-text-muted"/>
@@ -203,6 +203,7 @@ const TransportChoiceRadios = ({prop}: {
                         name={prop.name}
                         value={option.value}
                         checked={field.value === String(option.value)}
+                        disabled={prop.readOnly}
                         onChange={() => {
                             helpers.setValue(String(option.value));
                             if (option.value !== OFFERS_CAR) seatsHelpers.setValue('');

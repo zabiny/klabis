@@ -12,8 +12,6 @@ export const OFFERS_CAR: TransportChoice = 'OFFERS_CAR';
 
 export const transportModeAllowsCars = (mode: string | null | undefined): boolean => mode === 'CARPOOL' || mode === 'COMBINED';
 
-export const transportModeOffersTransport = (mode: string | null | undefined): boolean => !!mode && mode !== 'NONE';
-
 export const offersCar = (choice: string | null | undefined): boolean => choice === OFFERS_CAR;
 
 export const wantsTransport = (choice: string | null | undefined): boolean => choice === WANTS_TRANSPORT;
