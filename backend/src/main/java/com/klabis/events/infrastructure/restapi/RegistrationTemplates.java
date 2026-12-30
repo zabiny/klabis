@@ -31,13 +31,20 @@ record RegistrationTemplates(HalFormsCustomization write, HalFormsCustomization 
                 unregisterCustomization(unregisterReasonRequired));
     }
 
+    static RegistrationTemplates forCurrentUser(Event event, MemberId member, Place place,
+                                                boolean unregisterReasonRequired) {
+        return of(event, member, EventAffordanceSupport.currentActor(), place, unregisterReasonRequired);
+    }
+
     private static HalFormsCustomization writeCustomization(Event event, MemberId member, @Nullable UserId actor,
                                                             Place place) {
         SharedServices services = event.sharedServices();
         SiPolicy siPolicy = event.getSiPolicy();
         boolean carOfferChangeable = place == Place.REGISTRATION && event.isCarOfferChangeable(member, actor);
         // A car offer the actor may not change stays visible and is sent back unchanged.
+        // A new registration keeps the car too, but still has a transport choice to make.
         boolean carKept = !carOfferChangeable
+                && event.findRegistration(member).isPresent()
                 && services.transport().carDrivenBy(member.toUserId()).isPresent();
         List<String> transportChoices = carOfferChangeable
                 ? List.of("NONE", "WANTS_TRANSPORT", "OFFERS_CAR") : List.of("NONE", "WANTS_TRANSPORT");

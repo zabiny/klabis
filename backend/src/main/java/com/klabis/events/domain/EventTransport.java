@@ -109,8 +109,8 @@ class EventTransport {
      * Applies the member's requested choice and returns {@code subject} carrying the resulting transport request.
      * All checks run before any change to cars or other registrations, so a refused choice leaves them untouched.
      * <p>
-     * A car offer that is not {@link #isCarOfferChangeable changeable} keeps the car and the current choice. While the event offers no transport the current choice is
-     * kept.
+     * A car offer that is not {@link #isCarOfferChangeable changeable} keeps the car and the current choice. While the
+     * event offers no transport the current choice is kept.
      *
      * @param registrations registrations of the event; {@code subject} is a new one when none of them belongs to
      *                      its member, and a new registration never cancels a car offered before it

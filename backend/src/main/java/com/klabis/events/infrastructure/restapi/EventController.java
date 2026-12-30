@@ -562,7 +562,7 @@ class EventAffordanceSupport {
                     .ifPresent(link -> dtoModel.add(link.withRel("newRegistration")));
         }
         return withRegistrationAffordances(selfLink, options, event, currentMemberId, actions,
-                RegistrationTemplates.of(event, currentMemberId, currentActor(), RegistrationTemplates.Place.REGISTRATION,
+                RegistrationTemplates.forCurrentUser(event, currentMemberId, RegistrationTemplates.Place.REGISTRATION,
                         false));
     }
 
