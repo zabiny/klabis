@@ -1,7 +1,10 @@
 package com.klabis.events.application;
 
-import com.klabis.common.authorization.AuthorizationEvaluator;
+import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.authorization.TestSnapshots;
+import com.klabis.common.security.JwtParams;
+import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.Authority;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventTestDataBuilder;
@@ -9,6 +12,7 @@ import com.klabis.events.domain.Car;
 import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.EventRepository;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
@@ -19,6 +23,7 @@ import com.klabis.events.domain.Substitutes;
 import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportOffer;
 import com.klabis.members.MemberId;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +33,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.klabis.events.EventTestDataBuilder.aRegistrationRequestingTransport;
@@ -47,12 +54,12 @@ class EventTransportServiceTest {
     @Mock
     private EventRepository eventRepository;
     @Mock
-    private AuthorizationEvaluator authorizationEvaluator;
-
-    @Mock
     private com.klabis.members.Members members;
 
     private final UserId viewer = UserId.newId();
+
+    private final EventActingCapacity actingCapacity =
+            new EventActingCapacity(SecurityContextAuthorizationEvaluator.create());
 
     private EventTransportPort service;
 
@@ -63,7 +70,25 @@ class EventTransportServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new EventTransportService(eventManagement, eventRepository, authorizationEvaluator, members);
+        service = new EventTransportService(eventManagement, eventRepository, actingCapacity, members);
+    }
+
+    private void actingAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
+        SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
+                JwtParams.member(viewer.uuid()), TestSnapshots.of(overAll, overTargets)));
+    }
+
+    private void actingAsRegistrationsManager() {
+        actingAs(Set.of(Authority.EVENTS_REGISTER_MEMBER), Map.of());
+    }
+
+    private void actingFor(MemberId member) {
+        actingAs(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER, Set.of(TargetRef.member(member.uuid()))));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 
     private Event eventIn(TransportMode mode, Capacity capacity) {
@@ -148,10 +173,11 @@ class EventTransportServiceTest {
         }
 
         @Test
-        @DisplayName("somebody who is neither the driver nor a manager is denied")
+        @DisplayName("somebody who is neither the driver nor acting for everyone is denied, also with a grant over a member")
         void strangerDenied() {
             Event event = carpoolEvent();
             Car car = event.offerCar(UserId.newId(), new CarSeats(2), null);
+            actingFor(new MemberId(UUID.randomUUID()));
 
             assertThatThrownBy(() -> service.changeCar(event.getId(), car.id(), new CarSeats(3), null, viewer))
                     .isInstanceOf(AccessDeniedException.class);
@@ -161,19 +187,13 @@ class EventTransportServiceTest {
         }
 
         @Test
-        @DisplayName("the registrations manager and the event coordinator manage any car")
-        void managersManageAnyCar() {
+        @DisplayName("somebody acting for everyone at the event manages any car")
+        void actingForEveryoneManagesAnyCar() {
             Event event = carpoolEvent();
-            Car first = event.offerCar(UserId.newId(), new CarSeats(2), null);
-            Car second = event.offerCar(UserId.newId(), new CarSeats(2), null);
+            Car car = event.offerCar(UserId.newId(), new CarSeats(2), null);
+            actingAsRegistrationsManager();
 
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(true);
-            service.cancelCar(event.getId(), first.id(), viewer);
-
-            when(authorizationEvaluator.has(Authority.EVENTS_REGISTER_MEMBER)).thenReturn(false);
-            when(authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS),
-                    TargetRef.event(event.getId().value()))).thenReturn(true);
-            service.cancelCar(event.getId(), second.id(), viewer);
+            service.cancelCar(event.getId(), car.id(), viewer);
 
             assertThat(event.getCars()).isEmpty();
         }
@@ -215,19 +235,12 @@ class EventTransportServiceTest {
             return event;
         }
 
-        private void grantOverMember(boolean granted) {
-            org.mockito.Mockito.lenient().when(authorizationEvaluator.isAllowed(org.mockito.ArgumentMatchers.eq(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS)),
-                    org.mockito.ArgumentMatchers.any())).thenReturn(false);
-            org.mockito.Mockito.lenient().when(authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_REGISTER_MEMBER),
-                    TargetRef.member(passenger.uuid()))).thenReturn(granted);
-        }
-
         @Test
         @DisplayName("somebody with authority over the member seats and unseats them")
         void memberManagerSeats() {
             Event event = eventWithCar(UserId.newId());
             Car car = event.getCars().get(0);
-            grantOverMember(true);
+            actingFor(passenger);
 
             service.seatPassenger(event.getId(), car.id(), passenger, viewer);
             assertThat(event.transportSeating().passengersOf(car.id())).hasSize(1);
@@ -237,17 +250,15 @@ class EventTransportServiceTest {
         }
 
         @Test
-        @DisplayName("the driver seats into their own car and the coordinator unseats anybody")
-        void driverAndCoordinatorSeat() {
+        @DisplayName("the driver seats and unseats in their own car")
+        void driverSeats() {
             Event event = eventWithCar(viewer);
             Car car = event.getCars().get(0);
-            grantOverMember(false);
+
             service.seatPassenger(event.getId(), car.id(), passenger, viewer);
             assertThat(event.transportSeating().passengersOf(car.id())).hasSize(1);
 
-            when(authorizationEvaluator.isAllowed(List.of(Authority.EVENTS_MANAGE_REGISTRATIONS),
-                    TargetRef.event(event.getId().value()))).thenReturn(true);
-            service.unseatPassenger(event.getId(), car.id(), passenger, UserId.newId());
+            service.unseatPassenger(event.getId(), car.id(), passenger, viewer);
             assertThat(event.transportSeating().passengersOf(car.id())).isEmpty();
         }
 
@@ -256,7 +267,6 @@ class EventTransportServiceTest {
         void strangersDenied() {
             Event event = eventWithCar(UserId.newId());
             Car car = event.getCars().get(0);
-            grantOverMember(false);
 
             assertThatThrownBy(() -> service.seatPassenger(event.getId(), car.id(), passenger, viewer))
                     .isInstanceOf(AccessDeniedException.class);
@@ -265,19 +275,18 @@ class EventTransportServiceTest {
         }
 
         @Test
-        @DisplayName("a driver cannot move a passenger of another car, a registrations manager can")
+        @DisplayName("a driver cannot move a passenger of another car, somebody acting for the member can")
         void driverCannotTakePassengerOfAnotherCar() {
             Event event = eventWithCar(viewer);
             Car mine = event.getCars().get(0);
             Car other = event.offerCar(UserId.newId(), new CarSeats(2), null);
             event.seatPassenger(other.id(), passenger);
-            grantOverMember(false);
 
             assertThatThrownBy(() -> service.seatPassenger(event.getId(), mine.id(), passenger, viewer))
                     .isInstanceOf(AccessDeniedException.class);
             assertThat(service.getTransportOverview(event.getId(), viewer).seatOptions()).isEmpty();
 
-            grantOverMember(true);
+            actingFor(passenger);
             service.seatPassenger(event.getId(), mine.id(), passenger, viewer);
             assertThat(event.transportSeating().passengersOf(mine.id())).hasSize(1);
         }
@@ -287,7 +296,6 @@ class EventTransportServiceTest {
         void overviewOptions() {
             Event event = eventWithCar(viewer);
             Car car = event.getCars().get(0);
-            grantOverMember(false);
             when(members.findByIds(java.util.Set.of(passenger))).thenReturn(java.util.Map.of(passenger,
                     com.klabis.members.MemberDtoBuilder.builder().memberId(passenger.uuid())
                             .firstName("Jan").lastName("Novák").build()));
@@ -308,7 +316,6 @@ class EventTransportServiceTest {
         @DisplayName("a stranger gets neither options nor unseat")
         void overviewForStranger() {
             Event event = eventWithCar(UserId.newId());
-            grantOverMember(false);
 
             TransportOverview overview = service.getTransportOverview(event.getId(), viewer);
 

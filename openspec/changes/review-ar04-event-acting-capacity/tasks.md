@@ -16,8 +16,8 @@
 
 ## 4. Carpooling
 
-- [ ] 4.1 Rewrite the authorization cases of `EventTransportServiceTest` to one case per branch (driver / capacity yes / capacity no) over a real capacity and test snapshot, removing the 6 evaluator stubs; verify they pass on today's code.
-- [ ] 4.2 Switch `EventTransportService.maySeat` to `actsForMemberAt` and `mayManage` to `actsForEveryoneAt`, keeping the driver checks in the service; the service drops its `AuthorizationEvaluator` field; verify `EventTransportServiceTest` and `EventTransportControllerTest` pass.
+- [x] 4.1 Rewrite the authorization cases of `EventTransportServiceTest` to one case per branch (driver / capacity yes / capacity no) over a real capacity and test snapshot, removing the 6 evaluator stubs; verify they pass on today's code.
+- [x] 4.2 Switch `EventTransportService.maySeat` to `actsForMemberAt` and `mayManage` to `actsForEveryoneAt`, keeping the driver checks in the service; the service drops its `AuthorizationEvaluator` field; verify `EventTransportServiceTest` and `EventTransportControllerTest` pass.
 
 ## 5. Fix: no registration of a DRAFT event
 
