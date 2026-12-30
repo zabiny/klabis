@@ -1,8 +1,8 @@
 ## 1. `EventActingCapacity` and the late registration window
 
-- [ ] 1.1 Write failing `EventActingCapacityTest` (plain unit test, real `SecurityContextAuthorizationEvaluator` over `TestSnapshots`): a table of actors (registrations manager, coordinator of this event, coordinator of another event, legal guardian with a grant over the child, self-granted member, member without grants, unauthenticated) × `actsForEveryoneAt`, `actsForMemberAt`, `actedForAt` (incl. `Only.includesOthersThan(self)`), and the invariant `actsForEveryoneAt(e) ⇒ actsForMemberAt(e, m)`; verify it fails for the missing class.
-- [ ] 1.2 Implement `EventActingCapacity` in `events.application` (public `@Component`, Javadoc naming the spec roles; `ActedFor` with `Everyone` / `Only(Set<MemberId>)`); verify `EventActingCapacityTest` passes.
-- [ ] 1.3 Switch `RegistrationEligibility.windowFor` to `actsForEveryoneAt` and drop its `AuthorizationEvaluator` dependency; replace the evaluator stubs in `RegistrationEligibilityTest` with a real capacity with/without the registrations-manager grant; verify the window tests pass unchanged in intent.
+- [x] 1.1 Write failing `EventActingCapacityTest` (plain unit test, real `SecurityContextAuthorizationEvaluator` over `TestSnapshots`): a table of actors (registrations manager, coordinator of this event, coordinator of another event, legal guardian with a grant over the child, self-granted member, member without grants, unauthenticated) × `actsForEveryoneAt`, `actsForMemberAt`, `actedForAt` (incl. `Only.includesOthersThan(self)`), and the invariant `actsForEveryoneAt(e) ⇒ actsForMemberAt(e, m)`; verify it fails for the missing class.
+- [x] 1.2 Implement `EventActingCapacity` in `events.application` (public `@Component`, Javadoc naming the spec roles; `ActedFor` with `Everyone` / `Only(Set<MemberId>)`); verify `EventActingCapacityTest` passes.
+- [x] 1.3 Switch `RegistrationEligibility.windowFor` to `actsForEveryoneAt` and drop its `AuthorizationEvaluator` dependency; replace the evaluator stubs in `RegistrationEligibilityTest` with a real capacity with/without the registrations-manager grant (also the late-window cases of `EventRegistrationServiceTest`, which builds `RegistrationEligibility`; `EventsWebMvcMockitoBeans` imports `EventActingCapacity`); verify the window tests pass unchanged in intent.
 
 ## 2. Event-wide reads
 

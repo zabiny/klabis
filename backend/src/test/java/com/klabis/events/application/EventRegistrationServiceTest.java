@@ -1,16 +1,20 @@
 package com.klabis.events.application;
 
-import com.klabis.events.EventTestDataBuilder;
 import com.klabis.common.ApplicationClock;
 import com.klabis.common.FixedApplicationClock;
+import com.klabis.common.SecurityContextAuthorizationEvaluator;
 import com.klabis.common.authorization.AuthorizationEvaluator;
 import com.klabis.common.authorization.TargetRef;
+import com.klabis.common.authorization.TestSnapshots;
 import com.klabis.common.users.Authority;
 import com.klabis.common.exceptions.BusinessRuleViolationException;
+import com.klabis.common.security.JwtParams;
+import com.klabis.common.security.KlabisAuthenticationFactory;
 import com.klabis.common.users.UserId;
 import com.klabis.events.EventCategory;
 import com.klabis.events.EventCategoryId;
 import com.klabis.events.EventId;
+import com.klabis.events.EventTestDataBuilder;
 import com.klabis.events.MemberRegisteredForEventEvent;
 import com.klabis.events.MemberUnregisteredFromEventEvent;
 import com.klabis.events.domain.*;
@@ -19,6 +23,8 @@ import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
 import com.klabis.members.Members;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -88,7 +94,8 @@ class EventRegistrationServiceTest {
 
     private EventRegistrationPort serviceWith(Clock clock) {
         return new EventRegistrationService(eventRepository,
-                new RegistrationEligibility(sanctionPort, authorizationEvaluator, clock),
+                new RegistrationEligibility(sanctionPort,
+                        new EventActingCapacity(SecurityContextAuthorizationEvaluator.create()), clock),
                 new UnregisterReasonPolicy(legalGuardians), clock, eventManagement, members, authorizationEvaluator);
     }
 
@@ -1006,10 +1013,14 @@ class EventRegistrationServiceTest {
             when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         }
 
-        private void actingAs(boolean managerOrCoordinator) {
-            when(authorizationEvaluator.isAllowed(
-                    List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS),
-                    TargetRef.event(eventId.value()))).thenReturn(managerOrCoordinator);
+        private void actingAs(Set<Authority> overAll, Map<Authority, Set<TargetRef>> overTargets) {
+            SecurityContextHolder.getContext().setAuthentication(KlabisAuthenticationFactory.createAuthenticationToken(
+                    JwtParams.member(UUID.randomUUID()), TestSnapshots.of(overAll, overTargets)));
+        }
+
+        @AfterEach
+        void clearSecurityContext() {
+            SecurityContextHolder.clearContext();
         }
 
         private Event.RegisterCommand register() {
@@ -1021,9 +1032,20 @@ class EventRegistrationServiceTest {
         }
 
         @Test
-        @DisplayName("registrations manager or coordinator may register, edit and unregister")
-        void managerOrCoordinatorMayChange() {
-            actingAs(true);
+        @DisplayName("registrations manager may register, edit and unregister")
+        void registrationsManagerMayChange() {
+            actingAs(Set.of(Authority.EVENTS_REGISTER_MEMBER), Map.of());
+            assertRegisterEditAndUnregisterSucceed();
+        }
+
+        @Test
+        @DisplayName("coordinator of the event may register, edit and unregister")
+        void coordinatorMayChange() {
+            actingAs(Set.of(), Map.of(Authority.EVENTS_MANAGE_REGISTRATIONS, Set.of(TargetRef.event(eventId.value()))));
+            assertRegisterEditAndUnregisterSucceed();
+        }
+
+        private void assertRegisterEditAndUnregisterSucceed() {
             MemberId newcomer = new MemberId(UUID.randomUUID());
 
             service.registerMember(eventId, newcomer, register(), TEST_USER_ID);
@@ -1037,7 +1059,7 @@ class EventRegistrationServiceTest {
         @Test
         @DisplayName("guardian or trainer holding grants over specific members is refused")
         void specificGrantHolderIsRefused() {
-            actingAs(false);
+            actingAs(Set.of(), Map.of(Authority.EVENTS_REGISTER_MEMBER, Set.of(TargetRef.member(registered.uuid()))));
 
             assertThatThrownBy(() -> service.registerMember(eventId, new MemberId(UUID.randomUUID()), register(), TEST_USER_ID))
                     .isInstanceOf(RegistrationNotOpenException.class);

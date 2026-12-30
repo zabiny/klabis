@@ -1,7 +1,5 @@
 package com.klabis.events.application;
 
-import com.klabis.common.authorization.AuthorizationEvaluator;
-import com.klabis.common.authorization.TargetRef;
 import com.klabis.common.users.Authority;
 import com.klabis.events.domain.AllowedRegistrationWindow;
 import com.klabis.events.domain.Event;
@@ -23,18 +21,18 @@ public class RegistrationEligibility {
             List.of(Authority.EVENTS_REGISTER_MEMBER, Authority.EVENTS_MANAGE_REGISTRATIONS);
 
     private final MemberRegistrationSanctionPort sanctionPort;
-    private final AuthorizationEvaluator authorizationEvaluator;
+    private final EventActingCapacity actingCapacity;
     private final Clock clock;
 
-    RegistrationEligibility(MemberRegistrationSanctionPort sanctionPort, AuthorizationEvaluator authorizationEvaluator,
+    RegistrationEligibility(MemberRegistrationSanctionPort sanctionPort, EventActingCapacity actingCapacity,
                             Clock clock) {
         this.sanctionPort = sanctionPort;
-        this.authorizationEvaluator = authorizationEvaluator;
+        this.actingCapacity = actingCapacity;
         this.clock = clock;
     }
 
     public AllowedRegistrationWindow windowFor(Event event) {
-        return authorizationEvaluator.isAllowed(REGISTRATION_ACCESS_AUTHORITIES, TargetRef.event(event.getId().value()))
+        return actingCapacity.actsForEveryoneAt(event.getId())
                 ? AllowedRegistrationWindow.UNTIL_EVENT_DATE
                 : AllowedRegistrationWindow.REGULAR;
     }
