@@ -85,7 +85,8 @@ The system SHALL restrict permission updates to a predefined set of valid author
 #### Scenario: Invalid authority shows error
 
 - **WHEN** admin attempts to assign an authority not in the valid set
-- **THEN** the system shows an error listing the valid authorities
+- **THEN** the system refuses the change with a general error, without listing the valid authorities
+- **AND** the user's permissions stay unchanged
 
 ### Requirement: User Aggregate
 
