@@ -1,14 +1,14 @@
 ## 1. Confirm the code is unused
 
-- [ ] 1.1 Search `backend/src/main` and the generated sources for callers of every item in the proposal table; when a caller has appeared since the review, leave that item and its tests out and note it in the proposal
+- [x] 1.1 Search `backend/src/main` and the generated sources for callers of every item in the proposal table; when a caller has appeared since the review, leave that item and its tests out and note it in the proposal
 
 ## 2. Users: permissions
 
-- [ ] 2.1 Delete `CannotRemoveLastPermissionManagerException` with `CannotRemoveLastPermissionManagerExceptionTest` and `PermissionControllerTest#shouldReturn409WhenRemovingLastPermissionManager`; reduce `UsersErrorTypesTest#permissionLockouts` to `AdminLockoutException`; check that `PermissionServiceTest` and `PermissionControllerTest` still assert the admin lockout
-- [ ] 2.2 Delete `UserPermissions#grantAuthority` and `#revokeAuthority` with their six tests in `UserPermissionsTest` (`shouldGrantAuthority`, `shouldGrantAuthorityIdempotently`, `shouldFailToGrantNullAuthority`, `shouldRevokeAuthority`, `shouldRevokeAuthorityIdempotently`, `shouldFailToRevokeNullAuthority`)
-- [ ] 2.3 Delete `AuthorityValidator#validate(Set<String>)` and `InvalidAuthorityException` with the eight string cases in `AuthorityValidatorTest`, `PermissionControllerTest#shouldReturn400ForInvalidAuthority` and `UsersErrorTypesTest#invalidAuthority`; keep `validateAuthorityEnums`
-- [ ] 2.4 Delete `AuthorityToDtoConverter` with `AuthorityToDtoConverterTest`; check that the MapStruct conversion adapter regenerates and compiles
-- [ ] 2.5 Run the `common.users` tests and commit
+- [x] 2.1 Delete `CannotRemoveLastPermissionManagerException` with `CannotRemoveLastPermissionManagerExceptionTest` and `PermissionControllerTest#shouldReturn409WhenRemovingLastPermissionManager`; reduce `UsersErrorTypesTest#permissionLockouts` to `AdminLockoutException`; check that `PermissionServiceTest` and `PermissionControllerTest` still assert the admin lockout
+- [x] 2.2 Delete `UserPermissions#grantAuthority` and `#revokeAuthority` with their six tests in `UserPermissionsTest` (`shouldGrantAuthority`, `shouldGrantAuthorityIdempotently`, `shouldFailToGrantNullAuthority`, `shouldRevokeAuthority`, `shouldRevokeAuthorityIdempotently`, `shouldFailToRevokeNullAuthority`)
+- [x] 2.3 Delete `AuthorityValidator#validate(Set<String>)` and `InvalidAuthorityException` with the eight string cases in `AuthorityValidatorTest`, `PermissionControllerTest#shouldReturn400ForInvalidAuthority` and `UsersErrorTypesTest#invalidAuthority`; keep `validateAuthorityEnums`
+- [x] 2.4 Delete `AuthorityToDtoConverter` with `AuthorityToDtoConverterTest`; check that the MapStruct conversion adapter regenerates and compiles
+- [x] 2.5 Run the `common.users` tests and commit
 
 ## 3. Users: password setup token
 

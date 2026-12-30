@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.*;
  * <p>
  * Tests business rules and invariants:
  * - Factory methods (create, empty)
- * - Authority management (grant, revoke, has)
+ * - Authority management (replace, has)
  * - Immutability and idempotency
  * - Equality and hashCode
  */
@@ -81,96 +81,6 @@ class UserPermissionsTest {
         assertThat(permissions.hasDirectAuthority(Authority.MEMBERS_READ)).isTrue();
         assertThat(permissions.hasDirectAuthority(Authority.MEMBERS_MANAGE)).isTrue();
         assertThat(permissions.hasDirectAuthority(Authority.MEMBERS_PERMISSIONS)).isFalse();
-    }
-
-    @Test
-    void shouldGrantAuthority() {
-        // Given
-        UserPermissions permissions = UserPermissions.create(
-                TEST_USER_ID,
-                Set.of(Authority.MEMBERS_READ)
-        );
-
-        // When
-        permissions.grantAuthority(Authority.MEMBERS_MANAGE);
-
-        // Then
-        assertThat(permissions.getDirectAuthorities()).containsExactlyInAnyOrder(
-                Authority.MEMBERS_READ,
-                Authority.MEMBERS_MANAGE
-        );
-    }
-
-    @Test
-    void shouldGrantAuthorityIdempotently() {
-        // Given
-        UserPermissions permissions = UserPermissions.create(
-                TEST_USER_ID,
-                Set.of(Authority.MEMBERS_READ)
-        );
-
-        // When - grant same authority twice
-        permissions.grantAuthority(Authority.MEMBERS_READ);
-        permissions.grantAuthority(Authority.MEMBERS_READ);
-
-        // Then - no duplicate authorities
-        assertThat(permissions.getDirectAuthorities()).containsExactly(Authority.MEMBERS_READ);
-    }
-
-    @Test
-    void shouldFailToGrantNullAuthority() {
-        // Given
-        UserPermissions permissions = UserPermissions.empty(TEST_USER_ID);
-
-        // When/Then
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> permissions.grantAuthority((Authority) null))
-                .withMessageContaining("Authority must not be null");
-    }
-
-    @Test
-    void shouldRevokeAuthority() {
-        // Given
-        UserPermissions permissions = UserPermissions.create(
-                TEST_USER_ID,
-                Set.of(Authority.MEMBERS_READ, Authority.MEMBERS_MANAGE)
-        );
-
-        // When
-        permissions.revokeAuthority(Authority.MEMBERS_MANAGE);
-
-        // Then
-        assertThat(permissions.getDirectAuthorities()).containsExactly(Authority.MEMBERS_READ);
-    }
-
-    @Test
-    void shouldRevokeAuthorityIdempotently() {
-        // Given
-        UserPermissions permissions = UserPermissions.create(
-                TEST_USER_ID,
-                Set.of(Authority.MEMBERS_READ)
-        );
-
-        // When - revoke same authority twice
-        permissions.revokeAuthority(Authority.MEMBERS_MANAGE);
-        permissions.revokeAuthority(Authority.MEMBERS_MANAGE);
-
-        // Then - no error, authorities unchanged
-        assertThat(permissions.getDirectAuthorities()).containsExactly(Authority.MEMBERS_READ);
-    }
-
-    @Test
-    void shouldFailToRevokeNullAuthority() {
-        // Given
-        UserPermissions permissions = UserPermissions.create(
-                TEST_USER_ID,
-                Set.of(Authority.MEMBERS_READ)
-        );
-
-        // When/Then
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> permissions.revokeAuthority((Authority) null))
-                .withMessageContaining("Authority must not be null");
     }
 
     @Test

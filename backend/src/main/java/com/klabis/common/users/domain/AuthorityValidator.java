@@ -3,7 +3,6 @@ package com.klabis.common.users.domain;
 import com.klabis.common.users.Authority;
 
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Utility class for validating user authorities.
@@ -26,35 +25,6 @@ public final class AuthorityValidator {
     // Private constructor to prevent instantiation
     private AuthorityValidator() {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
-    }
-
-    /**
-     * Validates a set of authorities.
-     * <p>
-     * Ensures that the authorities set is not null and contains
-     * only valid authorities that can be converted to the Authority enum.
-     * An empty set is valid — a user may hold no authorities.
-     *
-     * @param authorities the set of authorities to validate
-     * @throws IllegalArgumentException if authorities are null or contain invalid values
-     */
-    public static void validate(Set<String> authorities) {
-        if (authorities == null) {
-            throw new IllegalArgumentException("Authorities required");
-        }
-
-        // Validate each authority by attempting to convert to enum
-        for (String authority : authorities) {
-            try {
-                Authority.fromString(authority);
-            } catch (IllegalArgumentException e) {
-                // Build a helpful error message with all valid authorities
-                String validAuthorities = Set.of(Authority.values()).stream()
-                        .map(Authority::getValue)
-                        .collect(Collectors.joining(", "));
-                throw new InvalidAuthorityException(authority, validAuthorities);
-            }
-        }
     }
 
     /**

@@ -39,11 +39,10 @@ class UserPermissionsGrantFormTest {
     }
 
     @Test
-    @DisplayName("create, grant and replace accept every authority grantable over everything")
+    @DisplayName("create and replace accept every authority grantable over everything")
     void shouldAcceptAllGrantableAuthoritiesOnEveryWritePath() {
         UserPermissions permissions = UserPermissions.create(USER_ID, Authority.grantableOverAll());
         permissions.replaceAuthorities(Authority.grantableOverAll());
-        Authority.grantableOverAll().forEach(permissions::grantAuthority);
 
         assertThat(permissions.getDirectAuthorities()).isEqualTo(Authority.grantableOverAll());
     }
