@@ -4,6 +4,7 @@ import {getDialogTitleLabel, labels} from '../../localization';
 import {Alert, Button, Modal, Skeleton} from '../UI';
 import {type RegistrationDialogMode, useRegistrationDialogData} from '../../hooks/useRegistrationDialogData';
 import type {Link} from '../../api/types';
+import {halResource} from '../../api/halResource';
 import {ExcuseForm, type ExcuseTemplateName} from './ExcuseForm';
 import {ReadOnlyRegistration} from './ReadOnlyRegistration';
 import {RegistrationContext} from './RegistrationContext';
@@ -37,12 +38,13 @@ export const EventRegistrationDialog = ({
     const [confirmingUnregister, setConfirmingUnregister] = useState(startWithUnregisterConfirmation);
     const [excuseAction, setExcuseAction] = useState<ExcuseTemplateName | null>(null);
 
-    const unregisterTemplate = mode === 'edit' ? prefillData?._templates?.unregisterFromEvent : undefined;
+    const registrationActions = halResource(prefillData);
+    const unregisterTemplate = mode === 'edit' ? registrationActions.template('unregisterFromEvent')?.template : undefined;
     const showUnregisterConfirmation = confirmingUnregister && unregisterTemplate !== undefined;
 
     const excuseTemplates = {
-        excuseRegistration: prefillData?._templates?.excuseRegistration,
-        withdrawExcuse: prefillData?._templates?.withdrawExcuse,
+        excuseRegistration: registrationActions.template('excuseRegistration')?.template,
+        withdrawExcuse: registrationActions.template('withdrawExcuse')?.template,
     };
     const activeExcuseTemplate = excuseAction ? excuseTemplates[excuseAction] : undefined;
 

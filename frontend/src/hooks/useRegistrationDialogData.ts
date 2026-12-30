@@ -1,4 +1,5 @@
 import {asLinkArray} from '../api/hateoas';
+import {halResource} from '../api/halResource';
 import {formatPersonName, hasPersonName} from '../components/members/formatPersonName';
 import type {GetEventResource, GetRegistrationResource, HalFormsTemplate, Link} from '../api';
 import {useAuthorizedQuery} from './useAuthorizedFetch';
@@ -49,8 +50,9 @@ export const useRegistrationDialogData = (registration: Link | null): Registrati
     });
 
     const registrationData = registrationQuery.data;
-    const registerForEvent = registrationData?._templates?.registerForEvent;
-    const editRegistration = registrationData?._templates?.editRegistration;
+    const registrationActions = halResource(registrationData);
+    const registerForEvent = registrationActions.template('registerForEvent')?.template;
+    const editRegistration = registrationActions.template('editRegistration')?.template;
     const template = registerForEvent ?? editRegistration;
     const mode = resolveMode(registerForEvent, editRegistration, registrationData?.registeredAt != null);
 

@@ -1,4 +1,5 @@
 import {selfHref} from '../api/hateoas';
+import {halResource} from '../api/halResource';
 import {useHalCollection} from './useHalCollection';
 import type {EventSummaryRow} from './eventSummaryRow';
 
@@ -24,7 +25,7 @@ const toUpcomingRegistrationItems = (events: EventSummaryRow[]): UpcomingRegistr
             name: e.name ?? '',
             eventDate: e.eventDate ?? '',
             location: e.location ?? '',
-            editRegistrationTarget: e._templates?.editRegistration?.target,
+            editRegistrationTarget: halResource(e).template('editRegistration')?.href,
         }];
     });
 
