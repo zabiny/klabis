@@ -3,6 +3,7 @@ package com.klabis.members.legalguardiangroup.infrastructure.restapi;
 import org.jspecify.annotations.Nullable;
 import com.klabis.common.groups.domain.GroupMembership;
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.common.ui.RootModel;
@@ -30,7 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static com.klabis.common.ui.HalFormsSupport.klabisAffordWithOptions;
+import static com.klabis.common.ui.HalFormsSupport.klabisAfford;
 import static com.klabis.common.ui.HalFormsSupport.klabisLinkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
@@ -174,9 +175,9 @@ class LegalGuardianGroupDetailsPostprocessor extends ModelWithDomainPostprocesso
         UUID id = group.getId().uuid();
         klabisLinkTo(methodOn(LegalGuardianGroupsApi.class).getLegalGuardianGroup(id))
                 .map(link -> link.withSelfRel()
-                        .andAffordances(klabisAffordWithOptions(
+                        .andAffordances(klabisAfford(
                                 methodOn(LegalGuardianGroupsApi.class).setLegalGuardianGroupGuardians(id, null),
-                                LegalGuardianOptions.forLegalGuardiansField())))
+                                HalFormsCustomization.options(LegalGuardianOptions.forLegalGuardiansField()))))
                 .ifPresent(dtoModel::add);
 
         klabisLinkTo(methodOn(LegalGuardianGroupsApi.class).listLegalGuardianGroupGuardians(id))

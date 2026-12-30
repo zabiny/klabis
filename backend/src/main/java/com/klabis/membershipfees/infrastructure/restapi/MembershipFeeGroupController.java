@@ -1,6 +1,7 @@
 package com.klabis.membershipfees.infrastructure.restapi;
 
 import com.klabis.common.mvc.MvcComponent;
+import com.klabis.common.ui.HalFormsCustomization;
 import com.klabis.common.ui.HalResponseContext;
 import com.klabis.common.ui.ModelWithDomainPostprocessor;
 import com.klabis.members.ActingMember;
@@ -129,9 +130,9 @@ class MembershipFeeGroupDetailsPostprocessor
         klabisLinkTo(methodOn(MembershipFeeGroupsApi.class).getFeeGroup(id))
                 .map(link -> {
                     var self = link.withSelfRel()
-                            .andAffordances(klabisAffordWithOptions(
+                            .andAffordances(klabisAfford(
                                     methodOn(MembershipFeeGroupsApi.class).assignMember(id, null, null),
-                                    Map.of("memberId", memberLinks.memberOptions())));
+                                    HalFormsCustomization.options(Map.of("memberId", memberLinks.memberOptions()))));
                     if (group.getStatus() == PublishedLevelStatus.EDITABLE) {
                         self = self.andAffordances(klabisAfford(
                                 methodOn(MembershipFeeGroupsApi.class).editSnapshot(id, null)));
