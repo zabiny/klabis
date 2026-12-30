@@ -191,9 +191,7 @@ components:
         - /errors/overlapping-age-range                 # 400, parameters minAge, maxAge (integers, the refused range), conflictingGroup (string, name of the first training group whose range overlaps)
         # common/users
         - /errors/user-not-found                        # 404, no parameters
-        - /errors/cannot-remove-last-permission-manager # 409, no parameters
         - /errors/admin-lockout                         # 409, no parameters
-        - /errors/invalid-authority                     # 400, parameter authority (string, the refused authority value)
         - /errors/incorrect-current-password            # 400, field currentPassword, no parameters
         - /errors/passwords-do-not-match                # 400, field passwordConfirmation, no parameters
         - /errors/password-requirements-not-met         # 400, parameters violations (array of REQUIRED | TOO_SHORT | MISSING_UPPERCASE | MISSING_LOWERCASE | MISSING_DIGIT | MISSING_SPECIAL_CHARACTER | CONTAINS_FIRST_NAME | CONTAINS_LAST_NAME | CONTAINS_REGISTRATION_NUMBER), minLength (integer)

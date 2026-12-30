@@ -25,13 +25,13 @@
 
 ## 5. API description and frontend
 
-- [ ] 5.1 Remove `/errors/cannot-remove-last-permission-manager` and `/errors/invalid-authority` from `ErrorType` in `docs/openapi/spec/_shared/problem.yaml` and regenerate the bundle and the types (`npm run openapi`)
-- [ ] 5.2 Remove both types from `frontend/src/localization/labels.ts` and `frontend/src/hooks/usePermissionsEditor.ts` with their rows in `labels.test.ts` and their tests in `usePermissionsEditor.test.ts`; keep the admin lockout test without the comparison to the removed text
-- [ ] 5.3 Run the frontend tests and the type check and commit
+- [x] 5.1 Remove `/errors/cannot-remove-last-permission-manager` and `/errors/invalid-authority` from `ErrorType` in `docs/openapi/spec/_shared/problem.yaml` and regenerate the bundle and the types (`npm run openapi`)
+- [x] 5.2 Remove both types from `frontend/src/localization/labels.ts` and `frontend/src/hooks/usePermissionsEditor.ts` with their rows in `labels.test.ts` and their tests in `usePermissionsEditor.test.ts`; keep the admin lockout test without the comparison to the removed text
+- [x] 5.3 Run the frontend tests and the type check and commit
 
 ## 6. Final verification
 
-- [ ] 6.1 Search the repository for the names of all removed items and for both error types; only archived changes may still mention them
+- [x] 6.1 Search the repository for the names of all removed items and for both error types; only archived changes may still mention them
 - [ ] 6.2 Run the full backend and frontend suites
 - [ ] 6.3 Run code review over the whole branch and put its fixes into a follow-up commit
 

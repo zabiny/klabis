@@ -28,9 +28,7 @@ export interface UsePermissionsEditorOptions {
 }
 
 const PERMISSION_ERROR_TYPES = new Set<string>([
-    '/errors/cannot-remove-last-permission-manager',
     '/errors/admin-lockout',
-    '/errors/invalid-authority',
 ]);
 
 export function resolvePermissionErrorMessage(error: Error): string {
