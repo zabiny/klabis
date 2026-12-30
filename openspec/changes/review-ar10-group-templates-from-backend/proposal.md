@@ -1,67 +1,54 @@
 ## Why
 
-The group detail pages fix up the server's HAL-FORMS templates in the client. `GroupDetailPage` injects a
-`reason` property into three DELETE templates (`withReasonProperty`), and both group detail pages filter the
-member picker against lists they read from the page resource (`createMemberFilteredFactory`). The knowledge of
-*what the form contains* and *who may be picked* therefore lives in the wrong module: the backend already knows
-both (it accepts the reason body, and its domain rejects the same members the client hides), and the client
-copy is incomplete — a member with the delegated "Zvaní do skupiny" authority does not see the pending
-invitations of others, so the picker offers people whose invitation then fails with
-`DuplicatePendingInvitationException`. The backend already has the tools for both (`klabisAffordWithDeleteBody`,
-used by event unregister; server-chosen remote options, used by `addGroupOwner`).
+The group detail pages fix up the server's HAL-FORMS templates in the client. `GroupDetailPage` injects a `reason` property into three DELETE templates (`withReasonProperty`), and both group detail pages filter the member picker against lists they read from the page resource (`createMemberFilteredFactory`). The knowledge of *what the form contains* and *who may be picked* therefore lives in the wrong module. The backend already knows both: it accepts the reason body, and its domain rejects the same members the client hides.
+
+The client copy is also incomplete:
+- A member with the delegated "Zvaní do skupiny" authority does not see the pending invitations of others, so the picker offers people whose invitation then fails with `DuplicatePendingInvitationException`.
+- The trainee picker offers trainees of other training groups, who are then rejected with `MemberAlreadyInTrainingGroupException` (409).
 
 ## What Changes
 
-- **DELETE templates carry their reason.** `removeGroupMember` (owner removal and the self-link "leave"),
-  and `cancelInvitation` are offered through `klabisAffordWithDeleteBody(…, Set.of())`, so the template has
-  the optional `reason` property. The spec marks the three request schemas' `reason` as
-  `x-hal-input-type: textarea`. The reason prompts move to the per-template prompt map in `labels.ts`.
-- **Member pickers get only valid candidates from the backend.** The groups module decides who cannot be
-  picked (free group: members, owners, all pending invitees; training group trainee: trainees and trainers;
-  trainer: trainers) and hands the set to a new `MemberLinks.memberOptionsExcluding(Set<UUID>)`, which builds
-  the existing remote options link `GET /api/members/options` with a new optional `exclude` query parameter.
-  The picker widget is unchanged (remote link → `HalFormsMemberId`).
-- **Deleted on the client:** `withReasonProperty`, the `template` override option of `useTemplateDialog`
-  (its only user), `createMemberFilteredFactory`, the `excludeIds` prop of `HalFormsMemberId`, the per-page
-  exclusion lists and the dead `addGroupMember` branch of `GroupDetailPage` (no such operation exists; free
-  groups admit members only by invitation).
+- **DELETE templates carry their reason.** `removeGroupMember` (owner removal and the self-link "leave") and `cancelInvitation` are offered through review-ar02's `klabisAfford(invocation, HalFormsCustomization)` with a delete body and no required property. The template therefore has the optional `reason` property. `groups.yaml` marks the reason fields as `x-hal-input-type: textarea`. One neutral prompt "Důvod (volitelné)" is used for removing a member, leaving and cancelling an invitation.
+- **Member pickers get only valid candidates, from groups-owned endpoints.** Three new read operations return the remote options of the people who can be picked:
+  - `GET /api/groups/{id}/invitation-candidates` (GROUPS:INVITATIONS over the group);
+  - `GET /api/training-groups/{id}/trainee-candidates` (GROUPS:TRAINING);
+  - `GET /api/training-groups/{id}/trainer-candidates` (GROUPS:TRAINING).
+
+  The groups domain decides who is excluded:
+  - for an invitation: members, owners and pending invitees of anyone, through `FreeGroup.nonInvitable()`;
+  - for a trainee: this group's trainees and trainers, and trainees of every other training group, through review-ar06's `TrainingGroups`;
+  - for a trainer: the current trainers.
+
+  The names come from a new members primary port method `Members.activeMemberOptionsExcluding(ids)`, so the name formatting stays in `members`. The excluded set never appears in a URL. The picker widget is unchanged (remote link → `HalFormsMemberId`).
+- **Deleted on the client:** `withReasonProperty`; the `template` override option of `useTemplateDialog`, whose only user is `withReasonProperty`; `createMemberFilteredFactory`; the `excludeIds` prop of `HalFormsMemberId`; the per-page exclusion lists; and the dead `addGroupMember` branch of `GroupDetailPage`.
 
 **Fixes included:**
-- A member with delegated "Zvaní do skupiny" is no longer offered people who already have a pending
-  invitation from someone else (today: offered, then rejected with `/errors/duplicate-pending-invitation`).
-  Aligns the delegated inviter's picker with the owner's — "Free Group Can Delegate Inviting": members
-  "SHALL also invite in the same way as the owners".
-- Dead `addGroupMember` UI branch (button, dialog, label, tests) removed; aligns the code with
-  "Direct add action is not available in the UI for free groups".
+- A member with delegated "Zvaní do skupiny" is no longer offered people who already have a pending invitation from someone else. This aligns them with "Free Group Can Delegate Inviting", which says they "SHALL also invite in the same way as the owners".
+- The trainee picker no longer offers trainees of other training groups (spec change, see Capabilities).
+- The dead `addGroupMember` UI branch (button, dialog, label, tests) is removed, which aligns the code with "Direct add action is not available in the UI for free groups".
 
-## No Behavior Change Justification
+The trainer picker keeps offering trainees of the same group. Adding one makes them a trainer, as today.
 
-**Specs reviewed:** `openspec/specs/user-groups/spec.md` — "Member-Picker Dialogs Hide Existing Members",
-"Free Group Invitation System" (incl. "Several invitees are checked together", "Owner cannot invite …" scenarios),
-"Free Group Member Management" (optional removal reason), "Member Leaves Free Group" (optional leaving reason),
-"Free Group Detail View" ("Cancel action opens a confirmation with optional reason"), "Manual Training Group
-Trainee Exclusivity", "Free Group Can Delegate Inviting".
+## Capabilities
 
-**Why no spec update is needed:** the same dialogs show the same optional reason field with the same labels
-and send the same body; the pickers hide the same people as today for owners and GROUPS:TRAINING holders.
-The rules that reject such members (`CannotInviteExistingMemberException`, `DuplicatePendingInvitationException`,
-`OwnerCannotBeMemberException`, `MemberAlreadyInGroupException`) stay. The only visible difference is the
-delegated inviter's shorter candidate list, which brings them in line with "invite in the same way as the
-owners" (see design Q1).
-The API changes (template properties, an optional query parameter) are additive and consumed only by the
-Klabis frontend.
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `user-groups`: "Member-Picker Dialogs Hide Existing Members" now says what each picker hides. The invite picker hides every pending invitee, whoever invited them. The trainee picker also hides trainees of other training groups. Two new scenarios.
 
 ## Impact
 
-- **Backend:** `groups.freegroup.infrastructure.restapi` (`FreeGroupDetailsPostprocessor`,
-  `FreeGroupItemPostprocessors`), `groups.traininggroup.infrastructure.restapi`
-  (`TrainingGroupDetailsPostprocessor`), `groups.*.domain` (candidate exclusion queries on `FreeGroup` /
-  `TrainingGroup`), `members.MemberLinks` + `MemberLinksAdapter`, `MemberController.listMemberOptions`.
-- **Spec:** `docs/openapi/spec/members.yaml` (`exclude` parameter), `docs/openapi/spec/groups.yaml`
-  (`x-hal-input-type: textarea` on three reason fields).
-- **Frontend:** `pages/groups/GroupDetailPage.tsx`, `pages/training-groups/TrainingGroupDetailPage.tsx`,
-  `components/KlabisFieldsFactory.tsx`, `components/HalNavigator2/useTemplateDialog.tsx`,
-  `components/HalNavigator2/halforms/fields/HalFormsMemberId.tsx`, `localization/labels.ts`.
-- **Docs:** `docs/developerManual/11-frontend.html` and `.claude/skills/hal-navigator-patterns/references/component-api.md`
-  mention the deleted helpers.
+- **Backend:**
+  - `groups.freegroup`: domain `nonInvitable()`, `FreeGroupController`, postprocessors.
+  - `groups.traininggroup`: a `TrainingGroups` query, `TrainingGroupController`, postprocessor.
+  - `members`: `Members.activeMemberOptionsExcluding` and its use in `MemberController.listMemberOptions`.
+- **API spec:**
+  - `docs/openapi/spec/groups.yaml`: three new GET operations, and `textarea` on the three reason fields.
+  - `MemberOptionResponse` is shared from `members.yaml`.
+- **Frontend:** `pages/groups/GroupDetailPage.tsx`, `pages/training-groups/TrainingGroupDetailPage.tsx`, `components/KlabisFieldsFactory.tsx`, `components/HalNavigator2/useTemplateDialog.tsx`, `components/HalNavigator2/halforms/fields/HalFormsMemberId.tsx`, `localization/labels.ts`.
+- **Docs:** `docs/developerManual/11-frontend.html` and `.claude/skills/hal-navigator-patterns/references/component-api.md`.
+- **Order:** this change lands after review-ar02 (Phase 0 `HalFormsCustomization`) and review-ar06 (`TrainingGroups`).
 - No database, event or permission change.
