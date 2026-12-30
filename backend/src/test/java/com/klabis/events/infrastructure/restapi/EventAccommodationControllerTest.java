@@ -13,7 +13,6 @@ import com.klabis.events.application.EventNotFoundException;
 import com.klabis.events.application.EventRegistrationPort;
 import com.klabis.events.domain.Capacity;
 import com.klabis.events.domain.Event;
-import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.Substitutes;
 import com.klabis.members.MemberId;
 import com.klabis.sync.application.SyncPairingLookup;
@@ -82,11 +81,7 @@ class EventAccommodationControllerTest {
         Event event = published ? builder.buildPublished() : builder.build();
         when(eventManagement.getEvent(eq(eventId), anyBoolean())).thenReturn(event);
         when(accommodationPort.getAccommodationOverview(eq(eventId))).thenAnswer(inv -> {
-            var allocation = event.accommodationAllocation();
-            List<EventRegistration> members = allocation.order().stream()
-                    .map(id -> event.getRegistrations().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow())
-                    .toList();
-            return new AccommodationOverview(event, allocation, members);
+            return new AccommodationOverview(event, event.accommodationAllocation());
         });
         return event;
     }

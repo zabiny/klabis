@@ -11,12 +11,25 @@ import java.util.UUID;
  * and the totals. Never persisted; empty while the accommodation offer is off.
  */
 @ValueObject
-public final class AccommodationAllocation {
+public final class AccommodationAllocation implements SharedServiceView {
 
     private final CapacityAllocation beds;
 
-    AccommodationAllocation(CapacityAllocation beds) {
+    private final List<EventRegistration> requesting;
+
+    /**
+     * @param requesting registrations in the order of {@code beds}
+     */
+    AccommodationAllocation(CapacityAllocation beds, List<EventRegistration> requesting) {
         this.beds = beds;
+        this.requesting = requesting;
+    }
+
+    @Override
+    public List<Requester> requesters() {
+        return requesting.stream()
+                .map(registration -> new Requester(registration, beds.statusOf(registration.id()).orElseThrow()))
+                .toList();
     }
 
     public Capacity capacity() {
@@ -34,13 +47,6 @@ public final class AccommodationAllocation {
         return beds.prospectiveHint();
     }
 
-    /**
-     * Registration ids in the order of requests.
-     */
-    public List<UUID> order() {
-        return beds.order();
-    }
-
     public int placesTaken() {
         return beds.placesTaken();
     }
@@ -49,6 +55,7 @@ public final class AccommodationAllocation {
         return beds.substitutesWaiting();
     }
 
+    @Override
     public ServiceTotals totals() {
         Integer capacity = capacity().placesOrNull();
         return new ServiceTotals(placesTaken(), capacity, substitutesWaiting(), beds.interested(),

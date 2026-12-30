@@ -7,9 +7,8 @@ import com.klabis.events.EventId;
 import com.klabis.events.application.AccommodationOverview;
 import com.klabis.events.application.EventAccommodationPort;
 import com.klabis.events.domain.AccommodationAllocation;
-import com.klabis.events.domain.AllocationStatus;
-import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.ServiceTotals;
+import com.klabis.events.domain.SharedServiceView;
 import com.klabis.members.MemberLinks;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.hateoas.EntityModel;
@@ -41,8 +40,8 @@ class EventAccommodationController implements EventAccommodationApi {
         AccommodationAllocation allocation = overview.allocation();
 
         EventAccommodationDto payload = EventAccommodationDtoBuilder.builder()
-                .members(overview.members().stream()
-                        .map(registration -> EntityModel.of(toMemberDto(registration, allocation)))
+                .members(allocation.requesters().stream()
+                        .map(requester -> EntityModel.of(toMemberDto(requester)))
                         .toList())
                 .totals(toTotalsDto(allocation.totals()))
                 .build();
@@ -51,13 +50,11 @@ class EventAccommodationController implements EventAccommodationApi {
         return ResponseEntity.ok(payload);
     }
 
-    private static EventAccommodationMemberDto toMemberDto(EventRegistration registration,
-                                                           AccommodationAllocation allocation) {
-        AllocationStatus status = allocation.statusOf(registration.id())
-                .orElse(AllocationStatus.NONE);
+    private static EventAccommodationMemberDto toMemberDto(SharedServiceView.Requester requester) {
         return EventAccommodationMemberDtoBuilder.builder()
-                .memberId(registration.memberId().uuid())
-                .allocationStatus(com.klabis.events.infrastructure.restapi.AllocationStatus.valueOf(status.name()))
+                .memberId(requester.registration().memberId().uuid())
+                .allocationStatus(com.klabis.events.infrastructure.restapi.AllocationStatus.valueOf(
+                        requester.status().name()))
                 .build();
     }
 

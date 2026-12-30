@@ -216,7 +216,8 @@ class EventTransport {
         CapacityAllocation allocation = offer.hasBus()
                 ? CapacityAllocation.of(offer.busCapacity(), busEntries)
                 : CapacityAllocation.withoutPlaces(busEntries);
-        List<UUID> allOrder = CapacityAllocation.withoutPlaces(entries).order();
-        return new TransportSeating(allocation, offer.hasBus(), visibleCars, seated, allOrder, offer.allowsCars());
+        List<EventRegistration> requesting = ServiceRequests.inOrder(
+                CapacityAllocation.withoutPlaces(entries).order(), registrations);
+        return new TransportSeating(allocation, offer.hasBus(), visibleCars, seated, requesting, offer.allowsCars());
     }
 }

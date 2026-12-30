@@ -6,6 +6,8 @@ import com.klabis.members.MemberId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -188,6 +190,85 @@ class SharedServiceViewTest {
         void offerOff() {
             assertThat(totals(false, Capacity.limited(5, Substitutes.none()), 2, 0))
                     .isEqualTo(new ServiceTotals(0, null, 0, 0, null, 0));
+        }
+    }
+
+    @Nested
+    @DisplayName("requesters")
+    class Requesters {
+
+        private final Capacity oneWithOneSubstitute = Capacity.limited(1, Substitutes.limited(1));
+
+        private EventRegistration wantingBoth(int minutesAfterStart, Excuse excuse, CarId carId) {
+            Instant requestedAt = BASE.plusSeconds(60L * minutesAfterStart);
+            return EventRegistration.reconstruct(UUID.randomUUID(), requestedAt,
+                    EventRegistrationCreateEventRegistrationBuilder.builder()
+                            .memberId(aMember())
+                            .siCardNumber(SiCardNumber.of("123456"))
+                            .wantsSharedAccommodation(true)
+                            .build(),
+                    carId == null ? new TransportRequest(requestedAt) : new TransportRequest(requestedAt).inCar(carId),
+                    false, excuse, false);
+        }
+
+        private EventRegistration wantingBoth(int minutesAfterStart) {
+            return wantingBoth(minutesAfterStart, null, null);
+        }
+
+        private EventRegistration wantingNothing() {
+            return EventTestDataBuilder.aRegistration(aMember(), SiCardNumber.of("123456"), null, BASE);
+        }
+
+        private SharedServiceView view(boolean transport, EventRegistration... registrations) {
+            Event event = anEvent()
+                    .withTransportOffer(TransportOffer.of(TransportMode.CLUB_BUS, oneWithOneSubstitute))
+                    .withSharedAccommodationEnabled(true)
+                    .withAccommodationCapacity(oneWithOneSubstitute)
+                    .addRegistrations(List.of(registrations))
+                    .buildPublished();
+            return transport ? event.transportSeating() : event.accommodationAllocation();
+        }
+
+        @ParameterizedTest(name = "transport: {0}")
+        @ValueSource(booleans = {true, false})
+        @DisplayName("are listed in the order of requests, each with its status")
+        void inOrderOfRequestsWithStatus(boolean transport) {
+            EventRegistration first = wantingBoth(0), second = wantingBoth(1), third = wantingBoth(2);
+
+            assertThat(view(transport, third, first, second).requesters()).containsExactly(
+                    new SharedServiceView.Requester(first, AllocationStatus.PLACE),
+                    new SharedServiceView.Requester(second, AllocationStatus.SUBSTITUTE),
+                    new SharedServiceView.Requester(third, AllocationStatus.NONE));
+        }
+
+        @ParameterizedTest(name = "transport: {0}")
+        @ValueSource(booleans = {true, false})
+        @DisplayName("leave out excused members and members who did not ask")
+        void withoutExcusedAndNotAsking(boolean transport) {
+            EventRegistration asking = wantingBoth(1);
+
+            assertThat(view(transport, wantingBoth(0, EXCUSE, null), wantingNothing(), asking).requesters())
+                    .extracting(SharedServiceView.Requester::registration)
+                    .containsExactly(asking);
+        }
+
+        @Test
+        @DisplayName("seated in a car have a place and are its passengers, in the order of requests")
+        void carPassengers() {
+            Car car = new Car(CarId.newId(), UserId.newId(), new CarSeats(3), null);
+            EventRegistration later = wantingBoth(2, null, car.id());
+            EventRegistration earlier = wantingBoth(1, null, car.id());
+            EventRegistration waiting = wantingBoth(0);
+
+            TransportSeating seating = anEvent().withTransportOffer(TransportOffer.of(TransportMode.CARPOOL))
+                    .withCars(List.of(car)).addRegistrations(List.of(later, earlier, waiting)).buildPublished()
+                    .transportSeating();
+
+            assertThat(seating.passengersOf(car.id())).containsExactly(earlier, later);
+            assertThat(seating.requesters()).containsExactly(
+                    new SharedServiceView.Requester(waiting, AllocationStatus.NONE),
+                    new SharedServiceView.Requester(earlier, AllocationStatus.PLACE),
+                    new SharedServiceView.Requester(later, AllocationStatus.PLACE));
         }
     }
 }

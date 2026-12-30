@@ -1496,8 +1496,8 @@ class EventTest {
 
             offerBoth(event);
 
-            assertThat(event.accommodationAllocation().order()).isEmpty();
-            assertThat(event.transportSeating().registrationIds()).isEmpty();
+            assertThat(event.accommodationAllocation().requesters()).isEmpty();
+            assertThat(event.transportSeating().requesters()).isEmpty();
         }
     }
 
