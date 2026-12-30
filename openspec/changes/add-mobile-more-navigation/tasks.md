@@ -20,9 +20,9 @@ Frontend only. Every group ends with green lint, build and frontend tests.
 
 ## 4. Administration reachable from "Více"
 
-- [ ] 4.1 Write failing tests: a user with administrative destinations sees them under "Administrace" in the order of the sidebar; a user without them sees no heading; a destination with an unknown rel appears in the panel; an open administrative page is in the bar and not in the panel. Verify: they fail.
-- [ ] 4.2 Add the "Administrace" part (D4). Verify: tests from 4.1 pass.
-- [ ] 4.3 Update NAV-3 in `docs/smoke-test.md` to the new bar and "Více". Verify: the steps match the running application at 375 × 812 px.
+- [x] 4.1 Write failing tests: a user with administrative destinations sees them under "Administrace" in the order of the sidebar; a user without them sees no heading; a destination with an unknown rel appears in the panel; an open administrative page is in the bar and not in the panel. Verify: they fail, except the guards that the derived list of 2.3 already satisfies (no heading without administrative destinations, an unknown rel of the main section).
+- [x] 4.2 Add the "Administrace" part (D4). Verify: tests from 4.1 pass.
+- [x] 4.3 Update NAV-3 in `docs/smoke-test.md` to the new bar and "Více". Verify: the steps match the running application at 375 × 812 px.
 
 ## 5. Theme and logout in "Více"
 

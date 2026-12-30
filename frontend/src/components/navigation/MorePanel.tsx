@@ -1,3 +1,4 @@
+import {useId} from 'react'
 import {Link} from 'react-router-dom'
 import {Modal} from '../UI/Modal.tsx'
 import {labels} from '../../localization'
@@ -11,8 +12,8 @@ interface MorePanelProps {
     destinations: NavigationItem[]
 }
 
-const DestinationList = ({destinations}: {destinations: NavigationItem[]}) => (
-    <ul className="flex flex-col">
+const DestinationList = ({destinations, labelledBy}: {destinations: NavigationItem[]; labelledBy?: string}) => (
+    <ul className="flex flex-col" aria-labelledby={labelledBy}>
         {destinations.map(item => {
             const Icon = getNavIcon(item.rel)
             return (
@@ -28,10 +29,25 @@ const DestinationList = ({destinations}: {destinations: NavigationItem[]}) => (
     </ul>
 )
 
-export const MorePanel = ({isOpen, onClose, destinations}: MorePanelProps) => (
-    <Modal isOpen={isOpen} onClose={onClose} title={labels.ui.navMore} closeOnOutsideClick>
-        <div className="pb-[env(safe-area-inset-bottom)]">
-            <DestinationList destinations={destinations}/>
-        </div>
-    </Modal>
-)
+export const MorePanel = ({isOpen, onClose, destinations}: MorePanelProps) => {
+    const adminHeadingId = useId()
+    const everydayDestinations = destinations.filter(item => item.section === 'main')
+    const adminDestinations = destinations.filter(item => item.section === 'admin')
+
+    return (
+        <Modal isOpen={isOpen} onClose={onClose} title={labels.ui.navMore} closeOnOutsideClick>
+            <div className="pb-[env(safe-area-inset-bottom)]">
+                {everydayDestinations.length > 0 && <DestinationList destinations={everydayDestinations}/>}
+                {adminDestinations.length > 0 && (
+                    <>
+                        <h3 id={adminHeadingId}
+                            className="px-2 pt-4 pb-2 text-xs font-semibold text-text-muted uppercase tracking-wide">
+                            {labels.ui.navAdminSection}
+                        </h3>
+                        <DestinationList destinations={adminDestinations} labelledBy={adminHeadingId}/>
+                    </>
+                )}
+            </div>
+        </Modal>
+    )
+}

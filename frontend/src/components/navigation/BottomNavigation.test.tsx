@@ -186,3 +186,50 @@ describe('BottomNavigation on the current page', () => {
         expect(within(bar()).getByRole('link', {name: label})).toHaveAttribute('aria-current', 'page');
     });
 });
+
+describe('BottomNavigation "Více" administration', () => {
+    const WITH_ADMIN = [
+        ...ITEMS,
+        item('training-groups', 'Tréninkové skupiny', 'admin'),
+        item('legalGuardianGroups', 'Zákonní zástupci', 'admin'),
+        item('tags', 'Štítky', 'admin'),
+    ];
+
+    const listed = (list: HTMLElement) => within(list).getAllByRole('link').map(link => link.textContent);
+    const adminList = () => within(panel()).getByRole('list', {name: 'Administrace'});
+
+    it('lists the administrative destinations under their heading, below the others', async () => {
+        renderAt('/events', WITH_ADMIN);
+
+        await openMore();
+
+        expect(within(panel()).getByRole('heading', {name: 'Administrace'})).toBeInTheDocument();
+        expect(listed(adminList())).toEqual(['Tréninkové skupiny', 'Zákonní zástupci', 'Štítky']);
+        expect(panelLinks()).toEqual(
+            ['Domů', 'Skupiny', 'Nastavení', 'Tréninkové skupiny', 'Zákonní zástupci', 'Štítky']);
+    });
+
+    it('shows no heading to a user without administrative destinations', async () => {
+        renderAt('/events');
+
+        await openMore();
+
+        expect(within(panel()).queryByText('Administrace')).not.toBeInTheDocument();
+    });
+
+    it.each(['main', 'admin'] as const)('offers a destination it does not know (%s)', async section => {
+        renderAt('/events', [...ITEMS, item('something-new', 'Novinka', section)]);
+
+        await openMore();
+
+        expect(within(panel()).getByRole('link', {name: 'Novinka'})).toHaveAttribute('href', '/something-new');
+    });
+
+    it('leaves the open administrative page to the bar', async () => {
+        renderAt('/tags', WITH_ADMIN);
+
+        expect(barItems()).toEqual(['Akce', 'Finance', 'Členové', 'Štítky', 'Více']);
+        await openMore();
+        expect(listed(adminList())).toEqual(['Tréninkové skupiny', 'Zákonní zástupci']);
+    });
+});
