@@ -23,9 +23,11 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -302,6 +304,21 @@ class PermissionControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"authorities\":[\"MEMBERS:READ\",\"EVENTS:READ\"]}"))
                     .andExpect(status().isNoContent());
+        }
+
+        @Test
+        @DisplayName("should refuse an unknown authority with the general error that does not list the valid ones")
+        @WithKlabisMockUser(authorities = {Authority.MEMBERS_PERMISSIONS})
+        void shouldRefuseUnknownAuthorityWithGeneralError() throws Exception {
+            mockMvc.perform(put("/api/users/{id}/permissions", USER_ID.uuid())
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"authorities\":[\"FOO:BAR\"]}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("/errors/invalid-request"))
+                    .andExpect(content().string(not(containsString("MEMBERS:MANAGE"))));
+
+            verify(permissionService, never()).updateUserPermissions(any(UserId.class), any());
         }
 
         @Test

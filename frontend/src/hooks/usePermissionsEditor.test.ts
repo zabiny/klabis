@@ -105,5 +105,7 @@ describe('resolvePermissionErrorMessage', () => {
     it('falls back to the save failure text for other errors', () => {
         expect(resolvePermissionErrorMessage(new Error('boom'))).toBe(
             'Nepodařilo se uložit oprávnění. Zkuste to prosím znovu.');
+        expect(resolvePermissionErrorMessage(new ApiError(400, {type: '/errors/invalid-request'}))).toBe(
+            'Nepodařilo se uložit oprávnění. Zkuste to prosím znovu.');
     });
 });
