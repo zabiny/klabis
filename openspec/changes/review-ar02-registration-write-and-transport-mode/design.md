@@ -379,7 +379,7 @@ This is a proposal only; `GLOSSARY.md` is not edited.
 
 - **review-ar01-event-shared-service-view** (backend): see "Dependencies on review-ar01". A1 consumes `offered()`. ar01 Phase 0 is recommended before A1. ar01 Phase B's `choose` and the template's car-offer rule should share one predicate. The wire `transportChoice`, statuses and hints stay unchanged, so Phase B here is unaffected.
 - **review-ar03-server-field-errors-single-path:** touches `RegistrationForm.tsx` (server-error state, factory error props) on lines this change does not touch. Order them freely.
-- **review-ar07-edit-in-place-module:** shares the "no raw `_templates` reads" direction. `hasField` and the engine submit filter are generic and ar07 can use them. This is a textual overlap in `HalFormsForm` at most.
+- **review-ar07-edit-in-place-module:** lands after this change. It uses Phase 0's `required` for the `updateEvent` affordance, and its lint rule against raw `_templates` reads needs this change's task 8.2 (registration reads through `halResource()`). `hasField` and the engine submit filter are generic and ar07 can use them. This is a textual overlap in `HalFormsForm` at most.
 - **review-ar08-filter-schema-table-query:** textual overlap only, if it touches `RegistrationManagementPage` filters (search, groups, "Pouze přihlášení"). This change touches only the column computation.
 - **review-ar10 (new, groups):** moves the groups DELETE reason and member-picker filtering to the server using `HalFormsCustomization`. It decides whether delete-body becomes derived from the method (D1.3).
 - Other siblings (ar04, ar05, ar06, ar09): unrelated. ar04 may touch `EventTransportService`, which this change does not.

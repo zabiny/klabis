@@ -13,7 +13,11 @@ Edit-in-place is "the detail page swaps its read view, or one section of it, for
 | `pages/membership-fees/MembershipFeeTypeDetailPage.tsx:22-28, 71-82` | hand-rolled | `HalFormDisplay` in "Základní údaje" `SectionCard` | `Save` icon, `navigateOnSuccess={false}`, header actions hidden while editing |
 | `pages/membership-fees/MembershipFeeGroupDetailPage.tsx:41-50, 90-100` | hand-rolled | `HalFormDisplay` in `SectionCard` | `useGroupSnapshotForm` (initial data + payload postprocess), extra `status === 'EDITABLE'` gate |
 
-The third mechanism, `HalFormButton modal={false}` → `HalFormContext` → `HalFormsPageLayout` → `HalFormPanel`, is used only by `EventsPage.tsx:254` (`createEvent`) and `MembersPage.tsx:177` (`registerMember`). Both are *create* forms that replace a list page's content. None of them edits a record in place.
+The third mechanism, `HalFormButton modal={false}` → `HalFormContext` → `HalFormsPageLayout` → `HalFormPanel`, is used only by `EventsPage.tsx:254` (`createEvent`), `MembersPage.tsx:177` (`registerMember`) and `pages/members/useTakeOverRegistration.ts:23` (the legal-guardian takeover opens `registerMember` through `displayHalForm`). All are *create* forms that replace a list page's content. It is a global mechanism for a page-local need:
+- `HalFormProvider` and `HalFormsPageLayout` wrap every route in `pages/Layout.tsx:155-158`, and the provider binds a request to the pathname so a route change drops it.
+- `HalFormsPageLayout` resolves the template from the page resource itself (`pageResource?._templates[...]`), with no `href` fallback, and renders a `PageHeader` with the dialog title.
+- `HalFormPanel` is used only by `HalFormsPageLayout` (its own collection query runs only without `template` override, which nobody uses); its `HalFormPanelRenderHelpers` type (`hasField`, `hasType`) is used by `EventsPage` and `RegistrationForm`.
+- `HalFormButton`'s `children` and `submitButtonLabel` serve the inline path only; `HalFormsSection` passes a `modal` flag that `GenericHalPage` never sets to `false`.
 
 ### Evidence check
 
@@ -24,7 +28,8 @@ The third mechanism, `HalFormButton modal={false}` → `HalFormContext` → `Hal
   - Enrichment exists so that a *custom layout* can render read-only resource fields (EventFormLayout's `field()`, MemberPersonalInfoSection's `hasBirthNumberField`). On a default layout it would add visible read-only rows. It must therefore stay off there, and the 4 pages are right to skip it.
 - **Partly holds:** "`navigateOnSuccess={false}` repeated". Only MembershipFeeType passes it. It is a no-op for edits anyway: `HalFormDisplay.tsx:149` navigates only on POST + `Location`.
 - **Holds, latent:** `MembersPage.tsx:48-58` posts to `importFromOrisTemplate?.target` only. The same pattern is in `EventsPage.tsx:86-97` (`syncAllUpcomingFromOris`) and `FinanceTransactionDialog.tsx:78-79,100` (`deposit`/`charge`). The targets (`/api/members/oris-import` etc.) differ from the self link, so Spring HATEOAS always emits them. Nothing is broken today.
-- **Corrected:** about 24 raw `_templates?.` reads in about 16 files. Most are presence checks (`!!_templates?.x`), and the `hal-navigator-patterns` skill explicitly allows those ("read `resourceData._templates?.<name>` directly, or go through `halResource()`"). Only the reads that take `.target`, or that hand a template to a form, actually bypass `halResource()`'s href fallback. Of those, `useMyUpcomingRegistrations.ts:27`, `EventsPage.tsx:102` (`.template.target`) and `EventRegistrationDialog`/`useRegistrationDialogData` belong to review-ar02.
+- **Corrected:** 34 raw `_templates` reads in 20 files outside `src/api/` (tests and mocks excluded). Most are presence checks (`!!_templates?.x`), which the `hal-navigator-patterns` skill allows today; the user decided to forbid them all (decision 4). Some do not fit `halResource(..).template(name)`: `GenericHalPage`/`HalFormsSection` list all templates, `SyncStatusIndicator.tsx:62` asks whether any exists, `halforms/utils.ts:18` is a type guard, `usePermissionsEditor.ts:19` reads a template's properties, `HalNavigatorPage` is a demo. The registration reads (`EventRegistrationDialog.tsx:40-45`, `useRegistrationDialogData.ts:52-53`, `useMyUpcomingRegistrations.ts:27`, `EventsPage.tsx:102`) belong to review-ar02.
+- **New:** `EventDetailPage.tsx:27-28` marks `name`, `eventDate`, `organizer`, `siUsage` required on the client because the PATCH template marks nothing required. With review-ar02's `HalFormsCustomization.required` the server can declare it on the `updateEvent` affordance (`EventController.java:535-542`).
 - **Holds (counts off by one):** the option chain. `HalFormButton` has 12 props; `TemplateDialogOptions` has 11 and has no `refineValidationSchema`/`customLayout`/`submitIcon`; `HalFormPanel` does not forward `postprocessPayload`/`onSubmitError`; `HalFormDisplay` has 17 props; `HalFormsForm` has 12 (not 11).
 - **New:** `MembershipFeeGroupDetailPage.tsx:49` adds `status === 'EDITABLE'`. The backend already offers `editSnapshot` only for `EDITABLE` (`MembershipFeeGroupController.java:135-138`).
 - **New, a behaviour asymmetry to keep for now:** the member detail opened from the list with `state.editing` returns to the list (`navigate(-1)`) on cancel *and* after save, because `HalFormDisplay` calls `onClose` after success. The event detail opened the same way falls back to its read view.
@@ -32,30 +37,31 @@ The third mechanism, `HalFormButton modal={false}` → `HalFormContext` → `Hal
 ## Goals / Non-Goals
 
 **Goals:**
-- One module owns edit-in-place on a detail page, and all six pages use it. Its interface is small enough that a page states only what is specific to it: layout, initial data, payload shaping, template refinement.
-- The action, including its submission href, is resolved once by `halResource()`. No detail page reads `_templates?.updateX`.
-- Inline-edit behaviour is tested once, at the module's interface, rather than per page.
-- Submissions that bypass the href fallback (members ORIS import, bulk ORIS sync, finance deposit/charge) go through `halResource().href`.
+- One module owns edit-in-place on a detail page, and all six pages use it. Its interface is small enough that a page states only what is specific to it: layout, initial data, payload shaping.
+- One sibling module owns create-in-place on a list page, page-local, replacing the global `HalFormContext` / `HalFormsPageLayout` / `HalFormPanel` mechanism.
+- Every action, including its submission href, is resolved by `halResource()`. No code outside `src/api/` reads `_templates`, and a lint rule keeps it that way.
+- The event form's required fields come from the server, not from a client-side template refinement.
+- Inline-edit and inline-create behaviour are tested once, at the modules' interfaces, rather than per page.
 
 **Non-Goals:**
-- The inline *create* path (`HalFormButton modal={false}`, `HalFormContext`, `HalFormsPageLayout`, `HalFormPanel`).
-- Trimming the option chain `HalFormButton` → `useTemplateDialog` → `HalFormPanel`. The new module talks to `HalFormDisplay` directly and needs nothing from that chain. `HalFormDisplay`'s 17 props stay. The new module hides them from page code but does not reduce them.
-- Banning presence checks `!!_templates?.x` (allowed by the skill; see Open questions).
-- Server field errors in forms (review-ar03), registration reads (review-ar02).
-- Changing any page's visible behaviour: trigger labels, cancel target, icons, placement.
+- Trimming the option chain of the *modal* path (`HalFormButton` → `useTemplateDialog`). Only the inline-only props of `HalFormButton` go. `HalFormDisplay`'s props stay; the new modules hide them from page code.
+- Server field errors in forms (review-ar03); the registration reads themselves (review-ar02 converts them, see Relationships).
+- Changing any page's visible behaviour: trigger labels, cancel target, icons, placement, page heading of an inline create.
 
 ## Decisions
 
-### 1. Recommended: `useInlineEdit`, the inline counterpart of `useTemplateDialog`
+### 1. Recommended: `useInlineEditing` (edit) and `useInlineCreate` (create) over one private core
 
-`frontend/src/components/HalNavigator2/useInlineEdit.tsx`:
+Two hooks, because the two jobs have different rules: edit prefills from the record, filters the payload to editable fields and never navigates; create starts empty, posts to the collection and navigates to the new resource through `Location`. One hook with a `kind` option would carry options that apply to one kind only. Both are thin over a private core that wires an action into `HalFormDisplay` (submit to `action.href`, `resourceUrl = selfHref(action.resource)`, the layout helpers `hasField` / `hasType`).
+
+Location: `frontend/src/hooks/useInlineEditing.tsx` (the existing hook keeps its name and path and is rewritten; the file becomes `.tsx` because it renders the form) and `frontend/src/hooks/useInlineCreate.tsx`. The private core lives in `frontend/src/hooks/inlineForm.tsx`.
+
+#### 1a. `useInlineEditing`
 
 ```ts
 export interface InlineEditOptions {
     /** What the form prefills from. Default: the resource itself. Keeps `_links` for the prefill probe. */
     formData?: object;
-    /** Page-specific template tweak (event: required fields). Must be referentially stable. */
-    refineTemplate?: (template: HalFormsTemplate) => HalFormsTemplate;
     /** Runs after the payload is cut down to the editable fields (fee group: rules diff). */
     postprocessPayload?: (payload: Record<string, unknown>) => Record<string, unknown>;
     fieldsFactory?: HalFormFieldFactory;
@@ -72,129 +78,189 @@ export interface InlineEdit {
     isEditing: boolean;
     start(): void;            // no-op when action is undefined
     cancel(): void;
-    /** Field is an input in the original template (not readOnly). */
+    /** Field is an input in the original template (not readOnly). Empty set semantics while not editing. */
     isEditable(name: string): boolean;
     /** Field is in the form: a template field, or (custom layouts only) a read-only resource field. */
     hasField(name: string): boolean;
     /** The form while editing, null otherwise. With `layout` the template is enriched with read-only resource fields. */
-    form(layout?: RenderFormCallback): ReactElement | null;
+    form(layout?: InlineFormLayout): ReactElement | null;
 }
 
-export function useInlineEdit(resource: HalResponse, templateName: string, options?: InlineEditOptions): InlineEdit;
+export function useInlineEditing(resource: HalResponse, templateName: string, options?: InlineEditOptions): InlineEdit;
 ```
 
 **Invariants owned by the module:**
-- `action = halResource(resource).template(templateName)`. The form submits to `action.href`, and `resourceUrl = selfHref(action.resource)`. This is the same wiring as `useTemplateDialog.tsx:69-75`.
+- `action = halResource(resource).template(templateName)`; the form submits to `action.href`.
 - The payload is always restricted to the non-`readOnly` properties of the *original* template, and only then passed to `postprocessPayload`.
 - Enrichment with read-only resource fields happens only when `form(layout)` gets a layout.
-- `successMessage = labels.ui.savedSuccessfully`, `submitButtonLabel = labels.buttons.saveChanges`, `navigateOnSuccess = false`.
-- After a successful save, and on cancel, the module calls `onClose` when given, and otherwise leaves edit mode. The server response refreshes the page data as it does today.
+- `successMessage = labels.ui.savedSuccessfully`, `submitButtonLabel = labels.buttons.saveChanges`, `navigateOnSuccess = false`. The submit icon and the trigger button stay per page (decision 2).
+- After a successful save, and on cancel, the module calls `onClose` when given, and otherwise leaves edit mode.
 
-**Error modes:**
-- A missing template makes `action` undefined, so `form()` returns null and `start()` does nothing.
-- Prefill and submission errors are shown by `HalFormDisplay` unchanged. How server field errors map is review-ar03's concern.
+No `refineTemplate` option: the only user, the event page's required fields, moves to the server (decision 3).
+
+#### 1b. `useInlineCreate`
+
+```ts
+export interface InlineCreateOptions {
+    /** The form layout (event form, member registration form). */
+    layout: InlineFormLayout;
+    fieldsFactory?: HalFormFieldFactory;
+    submitButtonLabel?: string;
+}
+
+export interface InlineCreateRequest {
+    /** Replaces the default layout for this opening (takeover: registration form for a given guardian). */
+    layout?: InlineFormLayout;
+    /** Runs after cancel, after the form closes (takeover: back to the guardian page). */
+    onCancel?: () => void;
+}
+
+export interface InlineCreate {
+    /** undefined = the server offers no create → render no trigger. */
+    action: HalTemplateAction | undefined;
+    isOpen: boolean;
+    open(request?: InlineCreateRequest): void;   // no-op when action is undefined
+    close(): void;
+    /** The page heading (action.dialogTitle) and the form while open, null otherwise. */
+    form(): ReactElement | null;
+}
+
+export function useInlineCreate(resource: HalResponse, templateName: string, options: InlineCreateOptions): InlineCreate;
+```
+
+**Invariants owned by the module:** submits to `action.href` (today `HalFormsPageLayout` reads the template from the page resource without the fallback); the form starts empty; after success it navigates to `Location` as `HalFormDisplay` does today, otherwise closes; the heading is `action.dialogTitle`, as today; state is page-local, so leaving the route drops an open form by unmounting (what `HalFormProvider`'s pathname binding does today).
+
+`InlineFormLayout` is today's `HalFormPanelChildren`: a render callback receiving `FormRenderHelpers` plus `hasField` / `hasType`. The type moves to `hooks/inlineForm.tsx`; `EventsPage` and `RegistrationForm` change one import.
 
 **Callers after the change** (sketch):
 ```tsx
 // TrainingGroupDetailPage
-const edit = useInlineEdit(resourceData, 'updateTrainingGroup', {formData: editResourceData});
+const edit = useInlineEditing(resourceData, 'updateTrainingGroup', {formData: editResourceData});
 {edit.action && !edit.isEditing && <Button onClick={edit.start} …>{labels.templates.updateTrainingGroup}</Button>}
 {edit.isEditing && <Card className="p-6">{edit.form()}</Card>}
 
 // MemberDetailPage — read view doubles as the form layout
-const edit = useInlineEdit(member, 'updateMember', {initialEditing, submitIcon: <Check/>, onClose: initialEditing ? () => navigate(-1) : undefined});
+const edit = useInlineEditing(member, 'updateMember', {initialEditing, submitIcon: <Check/>, onClose: initialEditing ? () => navigate(-1) : undefined});
 return edit.form(renderContent) ?? renderContent();
 
-// EventDetailPage
-const edit = useInlineEdit(event, 'updateEvent', {initialEditing, formData, refineTemplate: requireEditFields, fieldsFactory: eventFormFieldsFactory, submitIcon: <Check/>});
-return edit.form(renderEditForm) ?? renderView();   // renderEditForm = today's EventDetailEditForm layout, using edit.hasField
+// EventsPage — inline create
+const create = useInlineCreate(resourceData, 'createEvent', {layout: renderEventForm, fieldsFactory: eventFormFieldsFactory, submitButtonLabel: labels.eventForm.createSubmit});
+if (create.isOpen) return <div className="space-y-6">{create.form()}</div>;
+… {create.action && <Button onClick={() => create.open()}>{create.action.label}</Button>}
+
+// MembersPage + takeover
+const create = useInlineCreate(resourceData, 'registerMember', {layout: renderRegistrationForm()});
+useTakeOverRegistration(create);   // calls create.open({layout: renderRegistrationForm(guardianId), onCancel})
 ```
 
-**What moves behind the seam:** the editing state, the template lookup and href resolution, enrichment, editable-field sets, payload filtering and composition, and the five repeated `HalFormDisplay` props.
-
 **Deletion test:**
-- `hooks/useInlineEditing.ts` goes. Its logic moves into the module.
-- `components/groups/GroupEditCard.tsx` goes. It is shallow: a `Card` plus `HalFormDisplay` plus 2 constant props. Without it, the 2 group pages render `<Card>{edit.form()}</Card>`.
-- `EventDetailEditForm` loses `template`/`fieldNames`/`postprocessPayload`/`onClose` and becomes a layout function.
+- `hooks/useInlineEditing.ts`'s seven-value interface goes; the hook becomes deep.
+- `components/groups/GroupEditCard.tsx` goes (a `Card` plus `HalFormDisplay` plus 2 constant props).
+- `EventDetailEditForm` loses `template`/`fieldNames`/`postprocessPayload`/`onClose` and becomes a layout function; `REQUIRED_EDIT_FIELDS` and the `editTemplate` memo in `EventDetailPage` go.
 - `EventDetailHeader:25` and `MemberDetailHeader:39` take `canEdit` rather than reading `_templates`.
-- Deleting the new module would scatter its invariants across six pages again. That is the sign it is deep.
+- `contexts/HalFormContext.tsx`, `contexts/halFormContext.ts`, `components/HalNavigator2/HalFormsPageLayout.tsx`, `components/HalNavigator2/HalFormPanel.tsx` go; `pages/Layout.tsx` loses the provider and the wrapper; tests that wrap in `HalFormProvider` (e.g. `CalendarItemDetailPage.test.tsx`) drop it.
+- `HalFormButton` loses `modal`, `children`, `submitButtonLabel` and its `useHalForm` call; `HalFormsSection` loses `modal`.
+- Deleting either new module would scatter its invariants across the pages again: both are deep.
 
-**Dependency category:** in-process. HTTP goes through the existing `useAuthorizedMutation`, which page tests already substitute with `stubFetch` (`__mocks__/halDialogTest.tsx`). The module test uses the same adapter, so no new seam is needed.
+**Dependency category:** in-process. HTTP goes through the existing `useAuthorizedMutation`, which page tests already substitute with `stubFetch` (`__mocks__/halDialogTest.tsx`). The module tests use the same adapter.
 
-**ADRs:** none apply. The frontend has no ADR. The change follows the skill's "server decides" rule: the fee group status gate is removed.
+### 2. Submit icon and trigger stay per page
 
-### 2. Alternative: keep `useInlineEditing` as a data-only hook and make every page use it
+`submitIcon` stays an option; trigger buttons and their labels stay in page code. No visible change.
 
-Make the four hand-rolled pages call the existing hook and keep rendering `HalFormDisplay` themselves. **Rejected.** Each page still wires 7 return values into ~8 `HalFormDisplay` props, so the hook stays shallow. The href still resolves inside `HalFormDisplay` from a raw template. It moves the duplication without removing it.
+### 3. The event form's required fields come from the server
 
-### 3. Alternative: route edit-in-place through `HalFormButton modal={false}` / `HalFormsPageLayout`
+The `updateEvent` affordance (`EventController.java:535-542`) is built with review-ar02's `HalFormsCustomization` and declares `required(name, eventDate, organizer, siUsage)`. The PATCH semantics on the server do not change: the backend still accepts a payload without them; the template only tells the client what the form requires, which is what `REQUIRED_EDIT_FIELDS` does today. The events OpenAPI spec (`docs/openapi/spec/events.yaml`) notes the four as required in the form. This makes ar07 depend on ar02 Phase 0.
 
-Reuse the existing inline mechanism and teach it "edit". **Rejected.**
-- `HalFormsPageLayout` replaces the *whole route content* and renders its own `PageHeader`. Four of the six pages edit inside a section card while the rest of the page stays visible (members table, rules table).
-- The member page uses its read view *as* the form layout.
-- It would also pull the HalFormButton → HalFormContext → HalFormPanel option chain into scope (missing `postprocessPayload`, `refineTemplate`, `submitIcon`).
+### 4. No `_templates` read outside `src/api/`, enforced by lint
 
-Folding inline create *into* `useInlineEdit` later is a possible follow-up (see Open questions).
+- `halResource()` gains `templates(): HalTemplateAction[]` (every template of the resource, in server order). `HalFormsSection` and `GenericHalPage` list through it; `SyncStatusIndicator` asks `templates().length > 0`.
+- The `halforms/utils.ts` type guard and `GenericHalPage`'s envelope stripping (`delete cleaned._templates`) move into `src/api/` helpers (`isHalFormsResponse`, `withoutHalEnvelope`).
+- `usePermissionsEditor` reads `halResource(resource).template('updatePermissions')?.template.properties`; `HalNavigatorPage` (demo) reads its template the same way.
+- All presence checks become `halResource(x).template('name') !== undefined` (or use the action they already need).
+- `eslint.config.js` gets a `no-restricted-syntax` rule for `MemberExpression[property.name='_templates']` and `MemberExpression[property.value='_templates']` ("Read templates through halResource()"), off for `src/api/**`, tests and `__mocks__`. Object literals with a `_templates` key (fixtures, the demo) are not member expressions and stay allowed.
+- The rule turns on in the last slice, after review-ar02 has routed the registration reads through `halResource()`.
 
-### 4. Target-only submissions
+### 5. Target-only submissions
 
-`MembersPage`, `EventsPage` (bulk sync) and `FinanceTransactionDialog` switch to `halResource(resource).template(name)?.href`. This is a line-level change and needs no new interface. In `FinanceTransactionDialog`, only the URL line changes. Its custom error mapping is left to review-ar03.
+`MembersPage`, `EventsPage` (bulk sync) and `FinanceTransactionDialog` switch to `halResource(resource).template(name)?.href`. In `FinanceTransactionDialog`, only the URL line changes; its error mapping is left to review-ar03.
+
+## Alternatives considered
+
+### A. Keep `useInlineEditing` as a data-only hook and make every page use it
+
+Rejected. Each page still wires 7 return values into ~8 `HalFormDisplay` props, so the hook stays shallow, and the href still resolves inside `HalFormDisplay` from a raw template.
+
+### B. Route edit-in-place through `HalFormButton modal={false}` / `HalFormsPageLayout`
+
+Rejected. `HalFormsPageLayout` replaces the whole route content; four of six pages edit inside a section card, and the member page uses its read view as the form layout. The decision goes the other way: inline create leaves that mechanism too.
+
+### C. One hook for edit and create (`kind: 'edit' | 'create'`)
+
+Rejected (user decision): options such as `formData`, `postprocessPayload`, `initialEditing` apply to edit only, and `open(request)` to create only.
+
+### D. Leave presence checks allowed, or allowlist the generic pages
+
+Rejected (user decision): extending `halResource()` with `templates()` makes `src/api/` the only reader of `_templates`, so the lint rule needs no allowlist of pages.
 
 ## Testing
 
-- **Replace** `hooks/useInlineEditing.test.ts` (3 unit tests) with `components/HalNavigator2/useInlineEdit.test.tsx`. It renders a tiny host with `stubFetch` and covers:
-  - no action → no form;
-  - `start` shows the form;
-  - the submit goes to `action.href`, including the self-link fallback when there is no target;
-  - the payload drops read-only and non-template fields, then applies `postprocessPayload`;
-  - enrichment happens only with a layout;
-  - after save → toast "Uloženo" + read view (or `onClose`);
-  - cancel → read view (or `onClose`);
-  - a POST edit with `Location` does not navigate.
-- **Shrink** the page tests to page-specific assertions:
-  - The trigger shows and the form opens: keep one test per page. `GroupDetailPage.test.tsx` "clicking edit name shows inline form", `TrainingGroupDetailPage.trainers.test.tsx` "shows single edit button", `MembershipFeeTypeDetailPage.test.tsx` "renders save button inside basic info card", `MembershipFeeGroupDetailPage.test.tsx` "renders edit snapshot button".
-  - Keep the page-specific prefill and payload tests: trainers as ids (`TrainingGroupDetailPage.trainers.test.tsx` "edit form keeps the current trainers"), the rules snapshot (`MembershipFeeGroupDetailPage.test.tsx` "edit form" block), required event fields and ORIS markers (`EventDetailPage.test.tsx`, `EventEditForm.test.tsx`), and member self-edit read-only fields (`MemberDetailPage.test.tsx`).
-  - Delete page-level assertions on the generic toast, the submit label and close-after-save where they duplicate the module test.
-- **Change** `MembershipFeeGroupDetailPage.test.tsx` "does not render edit button when status is FROZEN". The fixture must omit `editSnapshot`, as the server does, instead of relying on `status`.
-- **Add** one assertion per target-only site: the submission goes to `halResource().href`. Extend the existing `MembersPage`/`EventsPage`/`FinanceTransactionDialog` tests; do not write new suites.
-- E2E is unchanged. No scenario depends on how a form is wired.
+- **Replace** `hooks/useInlineEditing.test.ts` with `hooks/useInlineEditing.test.tsx`: no action → no form; `start` shows the form; the submit goes to `action.href`, including the self-link fallback; the payload drops read-only and non-template fields, then applies `postprocessPayload`; enrichment only with a layout; after save → toast + read view (or `onClose`); cancel → read view (or `onClose`); a POST edit with `Location` does not navigate.
+- **Add** `hooks/useInlineCreate.test.tsx`: no action → `open` does nothing; open shows the heading and the layout; submit to `action.href` (fallback included); success with `Location` navigates; cancel closes and calls the request's `onCancel`; a request `layout` replaces the default; unmount drops the open form.
+- **Add** `api/halResource.test.ts` cases for `templates()`.
+- **Shrink** the page tests to page-specific assertions (one "trigger shows and the form opens" per page; the page-specific prefill and payload tests stay: trainers as ids, rules snapshot, event ORIS markers, member self-edit read-only fields). Delete page-level assertions on the generic toast, submit label and close-after-save.
+- **Change** `MembershipFeeGroupDetailPage.test.tsx` "does not render edit button when status is FROZEN": the fixture omits `editSnapshot`.
+- **Event required fields:** the `EventDetailPage.test.tsx` fixture's `updateEvent` template marks the four fields required (as the server now sends); a backend `EventController` test asserts the four are `required` in `updateEvent`.
+- **Inline create:** `EventsPage.test.tsx` and `MembersPage.test.tsx` keep their create-inline tests; the takeover test of `useTakeOverRegistration` runs against the create handle; `Layout`/`GenericHalPage` tests drop the provider mocks.
+- **Lint:** `npm run lint` is part of the verification of the last slice.
+- **E2E:** run the `events` and `members` features (create event, register member, guardian takeover) once at the end; no scenario changes.
 
 ## Migration / slicing
 
 Each phase is committable on its own, with green tests.
 
-1. **Add the module.** Add `useInlineEdit` and its test, and move `MembershipFeeTypeDetailPage`, the simplest page, onto it.
-2. **Move the group pages.** Move `GroupDetailPage` and `TrainingGroupDetailPage`, then delete `GroupEditCard`.
-3. **Move the fee group page.** Move `MembershipFeeGroupDetailPage` with `useGroupSnapshotForm` as `formData`/`postprocessPayload`, drop the status gate, and adjust its test.
-4. **Move the event page.** Move `EventDetailPage` and shrink `EventDetailEditForm`. `EventDetailHeader` takes `canEdit`.
-5. **Move the member page.** Move `MemberDetailPage`; `MemberDetailHeader` takes `canEdit`. Delete `useInlineEditing` and its test.
-6. **Fix the target-only submissions.** `MembersPage`, `EventsPage` bulk sync, `FinanceTransactionDialog`.
-7. **Update the skill.** In `hal-navigator-patterns`: the Actions section, a "Detail page with inline edit" row in the canonical-pages table, and the `HalFormDisplay` guidance ("rendered directly only for inline editing" becomes "use `useInlineEdit`").
-
-Each phase can be rolled back with `git revert` of its commit.
+1. **Edit core.** Rewrite `useInlineEditing` (with the private core) and its test; move `MembershipFeeTypeDetailPage` onto it.
+2. **Group pages.** Move `GroupDetailPage` and `TrainingGroupDetailPage`; delete `GroupEditCard`.
+3. **Fee group page.** Move it with `useGroupSnapshotForm` as `formData`/`postprocessPayload`; drop the status gate.
+4. **Event required fields on the server** (needs ar02 Phase 0). `updateEvent` declares the four required fields; delete `REQUIRED_EDIT_FIELDS`.
+5. **Event page.** Move `EventDetailPage`, shrink `EventDetailEditForm`, `EventDetailHeader` takes `canEdit`.
+6. **Member page.** Move `MemberDetailPage`; `MemberDetailHeader` takes `canEdit`.
+7. **Inline create.** Add `useInlineCreate` and its test; move `EventsPage` and `MembersPage` (with `useTakeOverRegistration`); delete `HalFormContext`, `HalFormsPageLayout`, `HalFormPanel`, the provider in `Layout.tsx`, and the inline props of `HalFormButton` / `HalFormsSection`.
+8. **Target-only submissions.** `MembersPage` ORIS import, `EventsPage` bulk sync, `FinanceTransactionDialog`.
+9. **No raw `_templates`** (after ar02 lands). `halResource().templates()`, the `src/api/` helpers, the sweep of the remaining reads, the lint rule.
+10. **Skill and docs.** `hal-navigator-patterns`: inline edit = `useInlineEditing`, inline create = `useInlineCreate`, every template read and submission through `halResource()` (presence checks included); `components/HalNavigator2/COMPONENTS.md` loses the deleted components.
 
 ## Risks / Trade-offs
 
-- **`refineTemplate` identity.** A non-stable function would re-create the template on every render and reset Formik. → Document "must be stable", as for `refineValidationSchema`, and memoize on `[template, refineTemplate]`.
-- **Member page re-renders its whole read view inside the form.** The module must pass the same `isEditable`/`hasField` that `renderContent` uses today. → This is covered by the existing self-edit tests in `MemberDetailPage.test.tsx`.
-- **One more name next to `useTemplateDialog`.** Readers could confuse inline create (`HalFormButton modal={false}`) with inline edit. → The skill gets one sentence: "create inline = HalFormButton modal={false}; edit inline = useInlineEdit".
+- **Member page re-renders its whole read view inside the form.** The module passes the same `isEditable`/`hasField` that `renderContent` uses today → covered by the self-edit tests in `MemberDetailPage.test.tsx`.
+- **Takeover timing.** Today the takeover requests the form in a mount effect and the provider keeps it across the `navigate(replace, state: null)`. With page-local state the page stays mounted on that same-path navigation, so the open form survives → covered by the takeover test.
+- **Depends on review-ar02** for Phase 0 (`HalFormsCustomization.required`) and for converting the registration reads before the lint rule. Slices 1–3 and 5–8 do not depend on it; slice 4 needs Phase 0, slice 9 needs all of ar02. If ar02 slips, slice 5 can temporarily keep `REQUIRED_EDIT_FIELDS` as a local memo.
+- **Two names (`useInlineEditing`, `useInlineCreate`) next to `useTemplateDialog`.** → The skill gets one table: modal = `useTemplateDialog` / `HalFormButton`, edit inline = `useInlineEditing`, create inline = `useInlineCreate`.
+- **Lint rule false positives** on unrelated `_templates` properties → none exist today; the rule message names `halResource()`.
+
+## Decisions taken with the user (2026-12-30)
+
+1. **Cancel/save target when opened from a list row:** keep today's asymmetry (member returns to the list, event stays on its read view); `onClose` covers the member case. Spec-free.
+2. **Submit icon and trigger label:** per page, no change.
+3. **Event required fields:** declared by the server through ar02's `HalFormsCustomization.required`; the `refineTemplate` option is not needed.
+4. **Raw `_templates` reads:** forbidden everywhere outside `src/api/` by a lint rule; `halResource()` gets `templates()` so the generic pages comply too.
+5. **Registration reads:** ar02 converts them; ar07 lands after ar02 (a task is added to ar02).
+6. **Inline create:** in scope, as a sibling hook `useInlineCreate`; the global context mechanism is deleted.
+7. **Shape:** two hooks over one private core.
+8. **Location and name:** `hooks/useInlineEditing.tsx` (name kept, `.ts` → `.tsx`), `hooks/useInlineCreate.tsx`.
 
 ## Open Questions
 
-1. **Cancel/save target when opened from a list row "Upravit".** Today the member detail goes back to the list, and the event detail stays on its read view. Keep the asymmetry (this proposal), or unify on one behaviour? Unifying would change visible behaviour and make this spec-driven. The events spec "Leaving the form without saving" allows both readings.
-2. **Submit icon and trigger label.** Today: `Check` on event/member, `Save` on fee type, none on the group pages; "Upravit" on fee pages, template label on group pages. Should the module fix one icon and one label (a small visible change), or keep them as options?
-3. **Raw `_templates` presence checks.** Leave them allowed, as the skill says (recommended)? Or forbid every `_templates` read outside `halResource()` with a lint rule, which would also sweep the ~15 presence checks?
-4. **Inline create.** Should a later change fold `HalFormButton modal={false}` / `HalFormContext` / `HalFormsPageLayout` / `HalFormPanel` into the same module family? That would remove the `HalFormContext` provider in `Layout.tsx` and the option chain. It is out of scope here.
-5. **Module location.** `components/HalNavigator2/useInlineEdit.tsx`, next to `useTemplateDialog` (recommended, because it renders JSX)? Or keep the name and path `hooks/useInlineEditing.ts`, which means fewer import changes?
+None open.
 
 ## Proposed glossary terms
 
-None. "Edit in place" is a UI mechanism, not a domain concept, and `GLOSSARY.md` holds domain language only. If the user wants UI vocabulary recorded, a candidate entry is:
-- **Edit in place**: the detail page swaps its read view (or one section) for the form of the record's update template; saving or cancelling returns to the read view. _Avoid_: inline form, edit mode page.
+None. "Edit in place" and "create in place" are UI mechanisms, not domain concepts, and `GLOSSARY.md` holds domain language only.
 
 ## Relationships
 
-- **review-ar03-server-field-errors-single-path:** touches `HalFormDisplay`/`HalFormsForm` error handling. No overlap in the code paths changed here, because the module uses `HalFormDisplay` as is. Whichever change lands second rebases trivially. `FinanceTransactionDialog` is touched by both, but this change touches only its submit URL line.
-- **review-ar02-registration-write-and-transport-mode:** owns the registration `_templates` reads (`useRegistrationDialogData`, `EventRegistrationDialog`, `useMyUpcomingRegistrations`, `EventsPage` `editRegistration`). This change leaves them alone. Both edit `EventsPage.tsx` (different lines) and `EventDetailPage.tsx` (here the edit wiring, there the registration dialog).
-- **review-ar08-filter-schema-table-query:** both edit `MembersPage.tsx`/`EventsPage.tsx` (here the ORIS submit lines, there the filters). Expect a textual merge only.
-- No dependency on the backend changes (ar01, ar04, ar05, ar06, ar09).
+- **review-ar02-registration-write-and-transport-mode:** ar07 depends on it. Slice 4 needs ar02 Phase 0 (`HalFormsCustomization.required`); slice 9 needs ar02's routing of the registration `_templates` reads through `halResource()` (`EventRegistrationDialog`, `useRegistrationDialogData`, `useMyUpcomingRegistrations`, `EventsPage` `editRegistration`), added to ar02's integration tasks. Both edit `EventsPage.tsx` and `EventDetailPage.tsx` on different lines.
+- **review-ar03-server-field-errors-single-path:** ar03's `ServerFieldErrorsScope` sits inside `HalFormDisplay`/`HalFormsForm`, which both new modules use unchanged, so they get it for free. `FinanceTransactionDialog` is touched by both; this change touches only its submit URL line.
+- **review-ar08-filter-schema-table-query:** both edit `MembersPage.tsx`/`EventsPage.tsx` (here the inline create and ORIS submit lines, there the filters). Expect a textual merge only.
+- **review-ar10-group-templates-from-backend:** deletes `withReasonProperty` and the `template` option of `useTemplateDialog` on the modal path; no overlap with the inline modules.
+- No dependency on the other backend changes (ar01, ar04, ar05, ar06, ar09).
