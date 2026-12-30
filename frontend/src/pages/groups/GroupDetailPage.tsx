@@ -3,10 +3,8 @@ import {type ReactElement, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Button, SectionCard} from '../../components/UI';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
-import {createMemberFilteredFactory} from '../../components/KlabisFieldsFactory.tsx';
 import type {
     GetGroupResource,
-    HalFormsTemplate,
 } from '../../api';
 import {halResource, type HalTemplateAction} from '../../api/halResource';
 import {labels} from '../../localization';
@@ -15,7 +13,6 @@ import {GroupDetailHeader} from '../../components/groups/GroupDetailHeader.tsx';
 import {GroupEditCard} from '../../components/groups/GroupEditCard.tsx';
 import {GroupLeadersCard} from '../../components/groups/GroupLeadersCard.tsx';
 import {GroupMembersSection} from '../../components/groups/GroupMembersSection.tsx';
-import {memberIdsOf} from '../../components/groups/memberIds.ts';
 import {
     DelegatedAuthoritiesNotice,
     DelegatedAuthoritiesReadOnly,
@@ -26,18 +23,6 @@ import {usePageTitle} from '../../hooks/usePageTitle.ts';
 import {FulltextSearchInput} from '../../components/UI/FulltextSearchInput.tsx';
 import {formatPersonName, hasPersonName} from '../../components/members/formatPersonName.ts';
 import {matchesNameSearch} from '../../utils/nameSearch.ts';
-
-// Spring HATEOAS does not emit properties for DELETE affordances. The backend does
-// accept a reason body — inject the property client-side so the form renders the field.
-const withReasonProperty = (template: HalFormsTemplate, prompt: string = labels.fields.reason): HalFormsTemplate => {
-    const hasReason = template.properties.some(p => p.name === 'reason');
-    return {
-        ...template,
-        properties: hasReason
-            ? template.properties.map(p => p.name === 'reason' ? {...p, prompt} : p)
-            : [...template.properties, {name: 'reason', prompt, type: 'textarea', required: false}],
-    };
-};
 
 const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): ReactElement => {
     usePageTitle(resourceData.name);
@@ -55,29 +40,12 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
 
     const group = resourceData;
     const groupActions = halResource(group);
-    const addMemberAction = groupActions.template('addGroupMember');
     const inviteMemberAction = groupActions.template('inviteMember');
     const addOwnerAction = groupActions.template('addGroupOwner');
     const deleteGroupAction = groupActions.template('deleteGroup');
     const leaveGroupAction = groupActions.template('removeGroupMember');
 
     const actionDialog = useTemplateDialog();
-
-    const openAddMember = (action: HalTemplateAction) => {
-        actionDialog.open(action, {
-            successMessage: labels.ui.savedSuccessfully,
-            fieldsFactory: createMemberFilteredFactory(memberIdsOf(resourceData.members)),
-        });
-    };
-
-    const openInviteMember = (action: HalTemplateAction) => {
-        const unavailableIds = [
-            ...memberIdsOf(resourceData.members),
-            ...memberIdsOf(resourceData.owners),
-            ...memberIdsOf(pendingInvitations),
-        ];
-        actionDialog.open(action, {fieldsFactory: createMemberFilteredFactory(unavailableIds)});
-    };
 
     const openDeleteGroup = (action: HalTemplateAction) => {
         actionDialog.open(action, {
@@ -96,7 +64,6 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
     const openRemoveMember = (action: HalTemplateAction) => {
         actionDialog.open(action, {
             title: (template) => template.title ?? labels.templates.removeGroupMember,
-            template: withReasonProperty(action.template, labels.fields.removalReason),
         });
     };
 
@@ -107,7 +74,6 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
         actionDialog.open(leaveGroupAction, {
             title: labels.templates.leaveGroup,
             submitLabel: labels.templates.leaveGroup,
-            template: withReasonProperty(leaveGroupAction.template, labels.fields.leaveReason),
             note: <span className="text-sm text-text-muted">{labels.templates.leaveGroupConfirm}</span>,
             navigateOnSuccess: false,
             onSubmitSuccess: () => navigate('/groups', {replace: true}),
@@ -119,7 +85,6 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
             navigateOnSuccess: false,
             title: (current) => current.title ?? labels.templates.cancelInvitation,
             successMessage: labels.ui.savedSuccessfully,
-            template: withReasonProperty(action.template),
         });
     };
 
@@ -182,27 +147,14 @@ const GroupDetailContent = ({resourceData}: {resourceData: GetGroupResource}): R
                         title={labels.sections.groupMembers}
                         searchPlaceholder={labels.groupSearch.placeholder}
                         searchAriaLabel={labels.groupSearch.searchMembers}
-                        actions={(
-                            <div className="flex gap-2">
-                                {inviteMemberAction && (
-                                    <Button
-                                        variant="secondary"
-                                        onClick={() => openInviteMember(inviteMemberAction)}
-                                        startIcon={<UserPlus className="w-4 h-4"/>}
-                                    >
-                                        {labels.templates.inviteMember}
-                                    </Button>
-                                )}
-                                {addMemberAction && (
-                                    <Button
-                                        variant="primary"
-                                        onClick={() => openAddMember(addMemberAction)}
-                                        startIcon={<UserPlus className="w-4 h-4"/>}
-                                    >
-                                        {labels.templates.addGroupMember}
-                                    </Button>
-                                )}
-                            </div>
+                        actions={inviteMemberAction && (
+                            <Button
+                                variant="secondary"
+                                onClick={() => actionDialog.open(inviteMemberAction)}
+                                startIcon={<UserPlus className="w-4 h-4"/>}
+                            >
+                                {labels.templates.inviteMember}
+                            </Button>
                         )}
                         members={resourceData.members ?? []}
                         toRow={(member) => {

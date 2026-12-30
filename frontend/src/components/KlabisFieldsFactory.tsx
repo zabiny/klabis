@@ -1,7 +1,6 @@
 import {
     type CustomFieldFactory,
     expandHalFormsFieldFactory,
-    type HalFormFieldFactory,
     type HalFormsInputProps
 } from "./HalNavigator2/halforms";
 import {isMultipleProperty} from "./HalNavigator2/halforms/utils";
@@ -183,18 +182,10 @@ const changeTypeOfProperty = (prop: HalFormsInputProps, newType: string): HalFor
 }
 
 /**
- * Field types whose value identifies a person and therefore renders as the member picker.
- * "MemberId" is a club member; "UserId" is any user of the system (a family group parent need not
- * have a member profile) — both get their options from listMemberOptions today, since user and
- * member identities share one UUID.
- */
-const MEMBER_PICKER_FIELD_TYPES = ['MemberId', 'UserId'];
-
-const isMemberPickerFieldType = (fieldType: string): boolean => MEMBER_PICKER_FIELD_TYPES.includes(fieldType);
-
-/**
  * Renders a single member/user picker field — read/write dropdown or, when readOnly, the resolved
- * member name. Used both for a standalone field and as the per-row renderer when the
+ * member name. "MemberId" is a club member; "UserId" is any user of the system (a family group parent
+ * need not have a member profile) — both get their options from the template, since user and member
+ * identities share one UUID. Used both for a standalone field and as the per-row renderer when the
  * property is multi: the base factory's `multi` branch detects that this widget exists for
  * the field type and routes the array through HalFormsCollectionField (D7), which recurses back
  * here per row with multiple:false — so this never needs to special-case collections itself.
@@ -204,13 +195,13 @@ const isMemberPickerFieldType = (fieldType: string): boolean => MEMBER_PICKER_FI
  * instead), since that assumption is exactly what caused multi UUID fields with link options
  * (coordinators, disciplineIds) to silently render as a single select.
  */
-const memberIdFieldRenderer = (conf: HalFormsInputProps, extraProps?: {excludeIds?: string[]}): ReactElement => {
+const memberIdFieldRenderer = (conf: HalFormsInputProps): ReactElement => {
     // If backend already provides inline options, respect them instead of the member picker
     if (conf.prop.options?.inline) {
         return <HalFormsSelect {...conf} />;
     }
     // Backend always provides options.link for member-picker fields; trust it as-is.
-    return <HalFormsMemberId {...conf} {...extraProps}/>;
+    return <HalFormsMemberId {...conf}/>;
 };
 
 export const klabisCustomFieldFactory: CustomFieldFactory = (fieldType: string, conf: HalFormsInputProps): ReactElement | null => {
@@ -257,25 +248,3 @@ export const klabisCustomFieldFactory: CustomFieldFactory = (fieldType: string, 
 };
 
 export const klabisFieldsFactory = expandHalFormsFieldFactory(klabisCustomFieldFactory);
-
-/**
- * Creates a variant of klabisFieldsFactory that applies member-ID filtering.
- * Use when the caller already holds the group's current member/owner list and wants
- * to prevent the user from picking someone already in the group. Both picker field types
- * are filtered — a parent is identified by user id, a child by member id, and the two
- * share one UUID, so the same already-in-group list covers both.
- *
- * @param excludeIds - IDs to hide from the picker (already-in-group members)
- */
-export const createMemberFilteredFactory = (
-    excludeIds?: string[]
-): HalFormFieldFactory => {
-    if (!excludeIds || excludeIds.length === 0) return klabisFieldsFactory;
-
-    return expandHalFormsFieldFactory((fieldType: string, conf: HalFormsInputProps): ReactElement | null => {
-        if (isMemberPickerFieldType(fieldType)) {
-            return memberIdFieldRenderer(conf, {excludeIds});
-        }
-        return null;
-    });
-};

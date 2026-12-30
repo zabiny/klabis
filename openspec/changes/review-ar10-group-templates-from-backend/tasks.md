@@ -2,8 +2,8 @@
 
 - [ ] 1.1 Add failing `FreeGroupControllerTest` cases: the `removeGroupMember` template on a member row and on the self link ("leave"), and `cancelInvitation` on an invitation row, have `method == DELETE` and an optional `reason` property of type `textarea`.
 - [ ] 1.2 Offer the three with `klabisAfford(invocation, HalFormsCustomization.deleteBody())` (or ar02's spelling of the delete-body flag) in `FreeGroupItemPostprocessors` and `FreeGroupDetailsPostprocessor`; mark `RemoveGroupMemberRequest.reason` and `CancelInvitationRequest.reason` `x-hal-input-type: textarea` in `docs/openapi/spec/groups.yaml`; verify the tests pass and the generated `*Api` interfaces are unchanged.
-- [ ] 1.3 Change the frontend fixtures (`GroupDetailPage.test.tsx:303-329`, `GroupDetailPage.leaveGroup.test.tsx:218-238`, `GroupDetailPage.cancelInvitation.test.tsx:126`) to carry the `reason` property the server now sends and assert the prompt "Důvod (volitelné)"; verify they fail.
-- [ ] 1.4 Add the neutral prompt to `templateFieldPrompts` in `labels.ts` for `removeGroupMember` and `cancelInvitation`; delete `withReasonProperty` and the `template` option of `useTemplateDialog` (and its tests); verify the group page tests pass and `grep -rn "withReasonProperty" frontend/src` finds nothing.
+- [x] 1.3 Change the frontend fixtures (`GroupDetailPage.test.tsx:303-329`, `GroupDetailPage.leaveGroup.test.tsx:218-238`, `GroupDetailPage.cancelInvitation.test.tsx:126`) to carry the `reason` property the server now sends and assert the prompt "Důvod (volitelné)"; verify they fail.
+- [x] 1.4 Add the neutral prompt to `templateFieldPrompts` in `labels.ts` for `removeGroupMember` and `cancelInvitation`; delete `withReasonProperty` and the `template` option of `useTemplateDialog` (and its tests); verify the group page tests pass and `grep -rn "withReasonProperty" frontend/src` finds nothing.
 
 ## 2. Member options port in members
 
@@ -16,7 +16,7 @@
 - [ ] 3.2 Implement `nonInvitable()` next to `assertCanBeInvited`; verify the tests pass.
 - [ ] 3.3 Add failing `FreeGroupControllerTest` cases: `GET /api/groups/{id}/invitation-candidates` returns the options without `nonInvitable()` for an owner; a member with delegated GROUPS:INVITATIONS gets 200 and does not see an owner's invitee; a member without the authority gets 403; an unknown group gives 404; the `inviteMember` template's options link points to the endpoint.
 - [ ] 3.4 Add `listInvitationCandidates` to `groups.yaml` (`x-klabis-authority: GROUPS_INVITATIONS`, response `MemberOptionResponse` list referenced from `members.yaml`); implement it in `FreeGroupController` over an application method that loads the group and calls `Members.activeMemberOptionsExcluding(group.nonInvitable())`; offer `inviteMember` with `HalFormsCustomization.options("memberIds", remote(listInvitationCandidates(id)))`; verify the tests pass.
-- [ ] 3.5 Frontend: delete the invite exclusion list in `GroupDetailPage` and the dead `addGroupMember` branch (button, dialog, label `labels.templates.addGroupMember`, tests `GroupDetailPage.test.tsx:219-260` and `:387`); verify the group page tests pass.
+- [x] 3.5 Frontend: delete the invite exclusion list in `GroupDetailPage` and the dead `addGroupMember` branch (button, dialog, label `labels.templates.addGroupMember`, tests `GroupDetailPage.test.tsx:219-260` and `:387`); verify the group page tests pass.
 
 ## 4. Trainee and trainer candidates (spec change, needs review-ar06 phase 2)
 
@@ -24,7 +24,7 @@
 - [ ] 4.2 Implement `nonTraineeCandidates` in `TrainingGroups`; verify the tests pass.
 - [ ] 4.3 Add failing `TrainingGroupControllerTest` cases: `GET /api/training-groups/{id}/trainee-candidates` does not list a trainee of another group or a trainer of this group; `GET /api/training-groups/{id}/trainer-candidates` does not list current trainers but lists this group's trainees; both need GROUPS:TRAINING (403 otherwise); the `addTrainingGroupMember` and `addTrainer` options links point to the endpoints (`TrainingGroupControllerTest.java:432-452`).
 - [ ] 4.4 Add `listTraineeCandidates` and `listTrainerCandidates` to `groups.yaml` (`x-klabis-authority: GROUPS_TRAINING`); implement them in `TrainingGroupController` over application methods using `loadAll().nonTraineeCandidates(id)` and `getTrainers()`; offer the two templates with the new remote options; verify the tests pass.
-- [ ] 4.5 Frontend: delete the two exclusion lists in `TrainingGroupDetailPage`, then `createMemberFilteredFactory` (and its `KlabisFieldsFactory.test.tsx` block) and the `excludeIds` prop of `HalFormsMemberId` (and `HalFormsMemberId.test.tsx:182`); shrink `TrainingGroupDetailPage.trainers.test.tsx:96`, `:209` to "uses the template's options link"; verify the frontend suite passes and `grep -rn "excludeIds\|createMemberFilteredFactory" frontend/src` finds nothing.
+- [x] 4.5 Frontend: delete the two exclusion lists in `TrainingGroupDetailPage`, then `createMemberFilteredFactory` (and its `KlabisFieldsFactory.test.tsx` block) and the `excludeIds` prop of `HalFormsMemberId` (and `HalFormsMemberId.test.tsx:182`); shrink `TrainingGroupDetailPage.trainers.test.tsx:96`, `:209` to "uses the template's options link"; verify the frontend suite passes and `grep -rn "excludeIds\|createMemberFilteredFactory" frontend/src` finds nothing.
 - [ ] 4.6 Add a scenario to `frontend/e2e/features/training-groups.feature`: the add-trainee picker does not offer a trainee of another training group (use the `gherkin-bdd` skill); update the header comment of `free-groups.feature:3` (exclusions are asserted by backend tests); verify both features pass against a local run.
 
 ## 5. Docs and integration

@@ -5,7 +5,7 @@ import {GroupDetailPage} from './GroupDetailPage';
 import {vi} from 'vitest';
 import type {HalResponse} from '../../api';
 import {stubFetch} from '../../__mocks__/halDialogTest';
-import {confirmTemplate, renderDetailPage} from '../../__mocks__/halGroupPageTest';
+import {confirmTemplate, reasonConfirmTemplate, renderDetailPage} from '../../__mocks__/halGroupPageTest';
 
 const {MEMBER_DATA, currentMemberId} = vi.hoisted(() => ({
     MEMBER_DATA: {
@@ -65,7 +65,7 @@ const buildGroupDetail = (overrides?: Record<string, unknown>): HalResponse => (
     ...overrides,
 });
 
-const leaveTemplate = () => confirmTemplate({
+const leaveTemplate = () => reasonConfirmTemplate({
     title: 'removeGroupMember',
     target: '/api/groups/group-1/members/member-1',
 });
@@ -219,7 +219,7 @@ describe('GroupDetailPage — member leaves the free group', () => {
         const user = userEvent.setup();
         renderPage(buildGroupDetail({_templates: {removeGroupMember: leaveTemplate()}}));
         await user.click(screen.getByRole('button', {name: /opustit skupinu/i}));
-        await user.type(await screen.findByRole('textbox', {name: 'Důvod odchodu (volitelné)'}), 'Stěhuji se');
+        await user.type(await screen.findByRole('textbox', {name: 'Důvod (volitelné)'}), 'Stěhuji se');
         await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Opustit skupinu'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
@@ -230,7 +230,7 @@ describe('GroupDetailPage — member leaves the free group', () => {
         const user = userEvent.setup();
         renderPage(buildGroupDetail({_templates: {removeGroupMember: leaveTemplate()}}));
         await user.click(screen.getByRole('button', {name: /opustit skupinu/i}));
-        await screen.findByRole('textbox', {name: 'Důvod odchodu (volitelné)'});
+        await screen.findByRole('textbox', {name: 'Důvod (volitelné)'});
         await user.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Opustit skupinu'}));
 
         await waitFor(() => expect(writeCalls()).toHaveLength(1));
