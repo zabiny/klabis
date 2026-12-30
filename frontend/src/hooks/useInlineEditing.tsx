@@ -5,6 +5,8 @@ import {labels} from '../localization';
 import {enrichTemplateWithReadOnlyFields} from '../utils/halFormsUtils.ts';
 import {InlineForm, type InlineFormLayout} from './inlineForm.tsx';
 
+export type {InlineFormHelpers, InlineFormLayout} from './inlineForm.tsx';
+
 export interface InlineEditOptions {
     /** What the form prefills from. Default: the resource itself. Keeps `_links` for the prefill probe. */
     formData?: object;
@@ -26,8 +28,6 @@ export interface InlineEdit {
     cancel: () => void;
     /** While editing: the field is an input (not readOnly in the server's template). False otherwise. */
     isEditable: (fieldName: string) => boolean;
-    /** While editing: the field is in the template or, for custom layouts, a read-only resource field. */
-    hasField: (fieldName: string) => boolean;
     /** The form while editing, null otherwise. With `layout` the template is enriched with read-only resource fields. */
     form: (layout?: InlineFormLayout) => ReactElement | null;
 }
@@ -48,8 +48,6 @@ export function useInlineEditing(resource: object, templateName: string, options
 
     const isEditable = (fieldName: string) => isEditing
         && !!template?.properties.some(property => property.name === fieldName && property.readOnly !== true);
-
-    const hasField = (fieldName: string) => !!enrichedTemplate?.properties.some(property => property.name === fieldName);
 
     const cancel = onClose ?? (() => setEditingRequested(false));
 
@@ -77,10 +75,11 @@ export function useInlineEditing(resource: object, templateName: string, options
     return {
         action,
         isEditing,
-        start: () => setEditingRequested(true),
+        start: () => {
+            if (action) setEditingRequested(true);
+        },
         cancel,
         isEditable,
-        hasField,
         form,
     };
 }

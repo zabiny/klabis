@@ -4,8 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
-import {useInlineEditing, type InlineEditOptions} from './useInlineEditing.tsx';
-import type {InlineFormLayout} from './inlineForm.tsx';
+import {useInlineEditing, type InlineEditOptions, type InlineFormLayout} from './useInlineEditing.tsx';
 import {ToastProvider} from '../contexts/ToastContext.tsx';
 import {createTestQueryClient, LocationProbe, stubFetch, ToastProbe} from '../__mocks__/halDialogTest.tsx';
 import {createMockResponse} from '../__mocks__/mockFetch.ts';
@@ -48,8 +47,8 @@ const Host = ({resource, options, layout}: HostProps) => {
         <div>
             <span data-testid="state">
                 {[edit.action ? 'action' : 'none', edit.isEditing ? 'editing' : 'reading',
-                    edit.isEditable('email') && 'email-editable', edit.isEditable('firstName') && 'firstName-editable',
-                    edit.hasField('registrationNumber') && 'has-registrationNumber'].filter(Boolean).join(' ')}
+                    edit.isEditable('email') && 'email-editable', edit.isEditable('firstName') && 'firstName-editable']
+                    .filter(Boolean).join(' ')}
             </span>
             <button type="button" onClick={edit.start}>start</button>
             <button type="button" onClick={edit.cancel}>stop</button>
@@ -109,6 +108,26 @@ describe('useInlineEditing', () => {
         expect(screen.getByText('read view')).toBeInTheDocument();
     });
 
+    it('does not open by itself when the edit is offered after an ignored start', async () => {
+        const user = userEvent.setup();
+        const queryClient = createTestQueryClient();
+        const page = (resource: HalResponse) => (
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter>
+                    <ToastProvider>
+                        <Host resource={resource}/>
+                    </ToastProvider>
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+        const {rerender} = render(page(item()));
+        await startEditing(user);
+
+        rerender(page(item({updateItem: template()})));
+
+        expect(screen.getByTestId('state')).toHaveTextContent(/^action reading$/);
+    });
+
     it('shows the form after start', async () => {
         const user = userEvent.setup();
         renderHost({resource: item({updateItem: template()})});
@@ -161,7 +180,6 @@ describe('useInlineEditing', () => {
         renderHost({resource: item({updateItem: template()}), options: {initialEditing: true}, layout: customLayout});
 
         expect(await screen.findByText('layout has registrationNumber')).toBeInTheDocument();
-        expect(screen.getByTestId('state')).toHaveTextContent('has-registrationNumber');
     });
 
     it('does not add read-only resource fields to the default layout', async () => {

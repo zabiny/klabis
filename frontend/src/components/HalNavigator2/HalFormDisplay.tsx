@@ -32,6 +32,8 @@ export interface HalFormDisplayProps {
     resourceData: object;
     /** Callback when form should be closed */
     onClose: () => void;
+    /** Called when the user cancels, instead of onClose. Defaults to onClose. */
+    onCancel?: () => void;
     /** Optional callback when submission succeeds — receives response data */
     onSubmitSuccess?: (responseData?: unknown) => void;
     /** Optional callback when submission fails — receives the error and the submitted request, return true to suppress default error display */
@@ -84,6 +86,7 @@ export const HalFormDisplay = ({
                                    templateName,
                                    resourceData,
                                    onClose,
+                                   onCancel = onClose,
                                    onSubmitSuccess,
                                    onSubmitError,
                                    customLayout,
@@ -173,7 +176,7 @@ export const HalFormDisplay = ({
                     error={targetFetchError}
                     title={UI_MESSAGES.FORM_DATA_LOAD_ERROR}
                     onRetry={refetchTargetData}
-                    onCancel={onClose}
+                    onCancel={onCancel}
                     retryText={UI_MESSAGES.RETRY}
                     cancelText={UI_MESSAGES.CANCEL}
                 />
@@ -184,7 +187,7 @@ export const HalFormDisplay = ({
                     data={formData}
                     template={template}
                     onSubmit={handleSubmit}
-                    onCancel={onClose}
+                    onCancel={onCancel}
                     isSubmitting={isSubmitting}
                     fieldsFactory={effectiveFieldsFactory}
                     serverError={rawError}

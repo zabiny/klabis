@@ -38,12 +38,6 @@ export interface HalCollectionResponse extends HalResponse {
     page: PageMetadata
 }
 
-export interface HalFormsResponse extends HalResponse {
-    _templates: {
-        [name: string]: HalFormsTemplate;
-    };
-}
-
 /**
  * Strukturální pohled na HAL-obálku (_links / _embedded / _templates / page), který navigační
  * hooky čtou. Slouží jen k typování interních čtení hooku — nikdy v `extends` pozici, aby ho

@@ -244,7 +244,7 @@ expandHref(href, params);     // odstraní URI template a doplní query parametr
     initialEditing?: boolean;     // otevřít rovnou v editaci
     onClose?: () =&gt; void;         // místo „zpět na read view“
 }
-// → {action, isEditing, start, cancel, isEditable(name), hasField(name), form(layout?)}</code></pre>
+// → {action, isEditing, start, cancel, isEditable(name), form(layout?)}</code></pre>
 
 <pre class="signature"><code>const edit = useInlineEditing(resourceData, 'editFeeType');
 
@@ -270,7 +270,7 @@ expandHref(href, params);     // odstraní URI template a doplní query parametr
     submitButtonLabel: labels.eventForm.createSubmit,
 });
 
-if (create.isOpen) return &lt;div className="space-y-6"&gt;{create.form()}&lt;/div&gt;;
+if (create.isOpen) return create.form();
 {create.action &amp;&amp; &lt;Button onClick={() =&gt; create.open()}&gt;{create.action.label}&lt;/Button&gt;}</code></pre>
 
 <p>

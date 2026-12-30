@@ -196,14 +196,14 @@ const edit = useInlineEditing(resource, templateName, {
     initialEditing,      // otevřít rovnou v editaci (např. "Upravit" z řádku seznamu)
     onClose,             // nahradí "zpět na read view" po zrušení i po uložení
 });
-// edit: {action, isEditing, start, cancel, isEditable(name), hasField(name), form(layout?)}
+// edit: {action, isEditing, start, cancel, isEditable(name), form(layout?)}
 ```
 
 - `action === undefined` → server úpravu nenabízí, tlačítko "Upravit" nevykresluj.
 - `form()` vrací formulář jen během editace, jinak `null`.
 - `form(layout)` přijme vlastní rozložení (`InlineFormLayout`); šablona se pak obohatí o ostatní skalární pole
-  resource jako read-only, takže layout může zobrazit i pole, která uživatel vidí, ale nemění. `hasField` pak
-  odpovídá i pro ně.
+  resource jako read-only, takže layout může zobrazit i pole, která uživatel vidí, ale nemění. `hasField` předaný
+  layoutu pak odpovídá i pro ně.
 - `isEditable(name)` - pole je v šabloně serveru a není `readOnly`.
 
 ```tsx
@@ -227,7 +227,7 @@ Vzor: `pages/membership-fees/MembershipFeeTypeDetailPage.tsx`; s vlastním layou
 
 ```typescript
 const create = useInlineCreate(resource, templateName, {layout, fieldsFactory?, submitButtonLabel?});
-// create: {action, isOpen, open(request?), close, form()}
+// create: {action, isOpen, open(request?), form()}
 ```
 
 - `open({layout, onCancel})` - `layout` nahradí výchozí rozložení pro toto otevření, `onCancel` se zavolá jen po
@@ -243,7 +243,7 @@ const create = useInlineCreate(resourceData, 'createEvent', {
 });
 
 if (create.isOpen) {
-    return <div className="space-y-6">{create.form()}</div>;
+    return create.form();
 }
 // …v zobrazení seznamu:
 {create.action && <Button onClick={() => create.open()}>{create.action.label}</Button>}
@@ -626,7 +626,7 @@ const EventsPageContent = ({resourceData}: {resourceData: ListEventsResource}) =
     const create = useInlineCreate(resourceData, 'createEvent', {layout: renderEventForm});
 
     if (create.isOpen) {
-        return <div className="space-y-6">{create.form()}</div>;
+        return create.form();
     }
 
     return (

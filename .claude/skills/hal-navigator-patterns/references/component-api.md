@@ -158,7 +158,6 @@ interface InlineEdit {
   start(): void
   cancel(): void
   isEditable(fieldName): boolean    // while editing: field is in the template and not readOnly
-  hasField(fieldName): boolean      // while editing: in the template or, with a layout, a read-only resource field
   form(layout?: InlineFormLayout): ReactElement | null   // null unless editing
 }
 ```
@@ -186,7 +185,6 @@ interface InlineCreate {
   action: HalTemplateAction | undefined
   isOpen: boolean
   open(request?: {layout?: InlineFormLayout, onCancel?: () => void}): void   // no-op without action
-  close(): void
   form(): ReactElement | null       // heading + form while open
 }
 ```
@@ -252,7 +250,7 @@ const inviteAction = halResource(group).template('inviteMember');
 
 Location: `frontend/src/components/HalNavigator2/HalFormDisplay.tsx`
 
-Loads prefill data, submits and shows errors; no modal around it. Required: `template`, `templateName`, `resourceData: object` (pass the typed resource as is, no cast), `onClose`. Optional: `href`, `resourceUrl`, `onSubmitSuccess`, `onSubmitError`, `customLayout`, `fieldsFactory`, `postprocessPayload`, `successMessage`, `submitButtonLabel`, `submitIcon`, `navigateOnSuccess`, `refineValidationSchema`, `reportSuccessAfterClose` (toast and `onSubmitSuccess` even when the form is closed before the response arrives).
+Loads prefill data, submits and shows errors; no modal around it. Required: `template`, `templateName`, `resourceData: object` (pass the typed resource as is, no cast), `onClose`. Optional: `onCancel` (user cancel; defaults to `onClose`), `href`, `resourceUrl`, `onSubmitSuccess`, `onSubmitError`, `customLayout`, `fieldsFactory`, `postprocessPayload`, `successMessage`, `submitButtonLabel`, `submitIcon`, `navigateOnSuccess`, `refineValidationSchema`, `reportSuccessAfterClose` (toast and `onSubmitSuccess` even when the form is closed before the response arrives).
 
 ## HalFormsForm
 

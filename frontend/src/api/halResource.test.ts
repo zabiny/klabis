@@ -1,4 +1,4 @@
-import {getLinkLabel, halResource, isHalFormsResponse, withoutHalEnvelope} from './halResource';
+import {getLinkLabel, halResource, withoutHalEnvelope} from './halResource';
 
 describe('halResource', () => {
     describe('presence', () => {
@@ -185,23 +185,6 @@ describe('getLinkLabel', () => {
 
     it('answers undefined for an unknown relation', () => {
         expect(getLinkLabel('someRel')).toBeUndefined();
-    });
-});
-
-describe('isHalFormsResponse', () => {
-    it('accepts a HAL resource with at least one form template', () => {
-        expect(isHalFormsResponse({_links: {}, _templates: {default: {properties: []}}})).toBe(true);
-    });
-
-    it.each([
-        ['nothing', null],
-        ['a plain object', {name: 'x'}],
-        ['a HAL resource without templates', {_links: {}}],
-        ['a HAL resource with empty templates', {_links: {}, _templates: {}}],
-        ['a template without properties', {_links: {}, _templates: {default: {}}}],
-        ['an object with templates but no HAL envelope', {_templates: {default: {properties: []}}}],
-    ])('rejects %s', (_, item) => {
-        expect(isHalFormsResponse(item)).toBe(false);
     });
 });
 

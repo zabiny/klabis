@@ -114,7 +114,7 @@ Pick the mechanism by where the form appears:
 |---|---|---|
 | In a modal, template of the current resource | `<HalFormButton name="…"/>` | the trigger button and its dialog; nothing when the template is absent |
 | In a modal, template of any other resource (rows, embedded items) | `useTemplateDialog()` + `halResource(item).template(name)` | `{open(action, overrides?), dialog}` |
-| In place of the record's read view (edit) | `useInlineEditing(resource, templateName, options?)` | `{action, isEditing, start, cancel, isEditable, hasField, form(layout?)}` |
+| In place of the record's read view (edit) | `useInlineEditing(resource, templateName, options?)` | `{action, isEditing, start, cancel, isEditable, form(layout?)}` |
 | In place of the list page content (create) | `useInlineCreate(resource, templateName, {layout, …})` | `{action, isOpen, open(request?), close, form()}` |
 
 In every row an `undefined` action means the server did not offer it: render the trigger only when
@@ -164,8 +164,8 @@ Options: `formData` (what the form prefills from when it differs from the resour
 `submitIcon`, `initialEditing` (open in edit mode, e.g. from a list row "Upravit"), `onClose`
 (replaces "back to read view" after cancel and save). `form(layout)` takes a custom layout; with one
 the template is enriched with the resource's other scalar fields as read-only properties (a layout
-can show fields the user may see but not edit), and `hasField` also answers for them. `isEditable(name)` tells whether a field is an input in the
-server's template.
+can show fields the user may see but not edit), and the layout's `hasField` also answers for them.
+`isEditable(name)` tells whether a field is an input in the server's template.
 
 **Create in place** — `useInlineCreate` (`hooks/useInlineCreate.tsx`) renders the template's dialog
 title as the page heading above the form and navigates to the created resource as usual:
@@ -178,7 +178,7 @@ const create = useInlineCreate(resourceData, 'createEvent', {
 });
 
 if (create.isOpen) {
-    return <div className="space-y-6">{create.form()}</div>;
+    return create.form();
 }
 // …in the list view:
 {create.action && <Button onClick={() => create.open()}>{create.action.label}</Button>}

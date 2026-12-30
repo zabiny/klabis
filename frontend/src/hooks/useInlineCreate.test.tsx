@@ -4,8 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClientProvider} from '@tanstack/react-query';
 import {vi} from 'vitest';
-import {useInlineCreate, type InlineCreateRequest} from './useInlineCreate.tsx';
-import type {InlineFormLayout} from './inlineForm.tsx';
+import {useInlineCreate, type InlineCreateRequest, type InlineFormLayout} from './useInlineCreate.tsx';
 import {ToastProvider} from '../contexts/ToastContext.tsx';
 import {createTestQueryClient, LocationProbe, stubFetch} from '../__mocks__/halDialogTest.tsx';
 import {createMockResponse} from '../__mocks__/mockFetch.ts';
@@ -47,7 +46,7 @@ const Host = ({resource, request}: { resource: HalResponse; request?: InlineCrea
         <div>
             <span data-testid="state">{create.action ? 'action' : 'none'} {create.isOpen ? 'open' : 'closed'}</span>
             <button type="button" onClick={() => create.open(request)}>open</button>
-            {create.form() ?? <p>list view</p>}
+            <div data-testid="slot">{create.form() ?? <p>list view</p>}</div>
         </div>
     );
 };
@@ -101,6 +100,16 @@ describe('useInlineCreate', () => {
         expect(screen.getByText('default layout')).toBeInTheDocument();
         expect(await screen.findByLabelText(/název/i)).toHaveValue('');
         expect(screen.getByTestId('state')).toHaveTextContent('action open');
+    });
+
+    it('wraps the heading and the form in one spaced container', async () => {
+        await open();
+
+        const container = screen.getByTestId('slot').firstElementChild!;
+        expect(screen.getByTestId('slot').children).toHaveLength(1);
+        expect(container).toHaveClass('space-y-6');
+        expect(container).toContainElement(screen.getByRole('heading', {level: 1}));
+        expect(container).toContainElement(await screen.findByLabelText(/název/i));
     });
 
     it.each([

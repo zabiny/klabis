@@ -59,14 +59,14 @@ const FeeTypeDetailContent = ({resourceData}: {resourceData: FeeTypeDetail}): Re
             />
 
             <SectionCard title={labels.sections.basicInfo}>
-                {!edit.isEditing ? (
+                {edit.form() ?? (
                     <dl className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
                         <DetailRow label={labels.membershipFees.feeTypeName}>{resourceData.name}</DetailRow>
                         <DetailRow label={labels.fields.yearlyFee}>
                             <span className="num">{formatMoney(resourceData.yearlyFee)}</span>
                         </DetailRow>
                     </dl>
-                ) : edit.form()}
+                )}
             </SectionCard>
 
             <HalSubresourceProvider subresourceLinkName="rules">

@@ -1,4 +1,4 @@
-import type {HalFormsResponse, HalFormsTemplate, HalResponse, Link} from './types';
+import type {HalFormsTemplate, HalResponse, Link} from './types';
 import {asLinkArray, selfHref} from './hateoas';
 import {getLinkLabel, savedMessage, templateDialogTitle, templateLabel} from '../localization';
 
@@ -89,15 +89,6 @@ export function halResource(resource: object | null | undefined): HalResource {
         },
     };
 }
-
-/** A HAL response carrying at least one HAL-FORMS template. */
-export const isHalFormsResponse = (item: unknown): item is HalFormsResponse => {
-    if (typeof item !== 'object' || item === null || !('_links' in item || '_embedded' in item)) {
-        return false;
-    }
-    const [first] = Object.values((item as HalResponse)._templates ?? {}) as unknown[];
-    return typeof first === 'object' && first !== null && 'properties' in first;
-};
 
 /** The resource's own attributes, without the HAL links, templates and embedded resources. */
 export const withoutHalEnvelope = (resource: object): Record<string, unknown> => {

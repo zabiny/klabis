@@ -20,8 +20,7 @@ import {eventFormFieldsFactory} from "../../components/events/eventFormFieldsFac
 import {Badge, Button, PageHeader, Tooltip, RowActionButton} from "../../components/UI";
 import {EVENT_STATUS_VARIANT} from "./eventStatusVariant.ts";
 import {HalFormTemplateButton} from "../../components/HalNavigator2/HalFormTemplateButton.tsx";
-import {useInlineCreate} from "../../hooks/useInlineCreate.tsx";
-import type {InlineFormLayout} from "../../hooks/inlineForm.tsx";
+import {type InlineFormLayout, useInlineCreate} from "../../hooks/useInlineCreate.tsx";
 import {MemberDisplay} from "../../components/members/MemberDisplay.tsx";
 import {ExternalLink, Globe, Pencil, UserMinus, UserPen, UserPlus, XCircle} from "lucide-react";
 import {type CoordinatorOption, EventsFilterBar, type TagOption} from "../../components/events/EventsFilterBar.tsx";
@@ -67,7 +66,7 @@ const renderEventForm: InlineFormLayout = (helpers) => (
     </div>
 );
 
-const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
+const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement | null => {
     usePageTitle(labels.sections.events);
     const today = useTodayIso();
     const {navigateToResource, refetch} = useHalPageData();
@@ -253,7 +252,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
     };
 
     if (create.isOpen) {
-        return <div className="space-y-6">{create.form()}</div>;
+        return create.form();
     }
 
     return <div className="flex flex-col gap-4">

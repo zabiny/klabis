@@ -3,7 +3,7 @@ import {Badge, PageHeader} from '../../components/UI';
 import {BackLink} from '../../components/navigation/BackLink.tsx';
 import {EventFormLayout} from '../../components/events/EventFormLayout.tsx';
 import {EventCategoryRemovalWarning} from '../../components/events/EventCategoryRemovalWarning.tsx';
-import type {InlineFormHelpers} from '../../hooks/inlineForm.tsx';
+import type {InlineFormHelpers} from '../../hooks/useInlineEditing.tsx';
 import type {GetEventResource} from '../../api';
 import {labels, getEnumLabel} from '../../localization';
 

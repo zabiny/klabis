@@ -38,7 +38,7 @@ interface MemberPermissionsDialogState {
     permissionsUrl: string;
 }
 
-const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement => {
+const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactElement | null => {
     usePageTitle(labels.sections.members);
     const {navigateToResource, refetch} = useHalPageData();
     const [permissionsDialog, setPermissionsDialog] = useState<MemberPermissionsDialogState | null>(null);
@@ -157,7 +157,7 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     );
 
     if (create.isOpen) {
-        return <div className="space-y-6">{create.form()}</div>;
+        return create.form();
     }
 
     return (

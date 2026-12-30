@@ -6,12 +6,11 @@ import {useHalPageData} from '../../hooks/useHalPageData.ts';
 import {usePageTitle} from '../../hooks/usePageTitle.ts';
 import {Alert, Button} from '../../components/UI';
 import {HalPageGate} from '../HalPageGate.tsx';
-import {type FormRenderHelpers} from '../../components/HalNavigator2/halforms';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {labels, getEnumLabel} from '../../localization';
 import {useMembershipSuspension} from './useMembershipSuspension.tsx';
 import {halResource} from '../../api/halResource';
-import {useInlineEditing} from '../../hooks/useInlineEditing.tsx';
+import {type InlineFormHelpers, useInlineEditing} from '../../hooks/useInlineEditing.tsx';
 import {ChangePasswordDialog} from '../../components/auth/ChangePasswordDialog.tsx';
 import {LegalGuardiansSection} from '../../components/legal-guardians/LegalGuardiansSection.tsx';
 import {formatPersonName} from '../../components/members/formatPersonName.ts';
@@ -68,7 +67,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
     const {isEditing} = edit;
     const canEdit = edit.action !== undefined;
 
-    const renderContent = (helpers?: FormRenderHelpers) => {
+    const renderContent = (helpers?: InlineFormHelpers) => {
         // Only fields editable in the original template render as inputs; fields synthesised
         // as read-only (e.g. gender for a self-editing member without MEMBERS:MANAGE) fall
         // through to the formatted read-only value.
@@ -84,7 +83,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                         member={member}
                         isEditing={isEditing}
                         field={field}
-                        hasBirthNumberField={edit.hasField('birthNumber')}
+                        hasBirthNumberField={helpers?.hasField('birthNumber') ?? false}
                     />
                 )}
                 <MemberContactSection member={member} isEditing={isEditing} field={field}/>
@@ -143,6 +142,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                 {isEditing && (
                     <div className="flex justify-end gap-3 pt-4 border-t border-border">
                         <Button
+                            type="button"
                             variant="secondary"
                             onClick={edit.cancel}
                         >

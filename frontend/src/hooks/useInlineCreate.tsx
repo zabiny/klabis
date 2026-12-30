@@ -1,8 +1,10 @@
-import {type ReactElement, useRef, useState} from 'react';
+import {type ReactElement, useState} from 'react';
 import {halResource, type HalTemplateAction} from '../api/halResource.ts';
 import type {HalFormFieldFactory} from '../components/HalNavigator2/halforms';
 import {PageHeader} from '../components/UI';
 import {InlineForm, type InlineFormLayout} from './inlineForm.tsx';
+
+export type {InlineFormHelpers, InlineFormLayout} from './inlineForm.tsx';
 
 export interface InlineCreateOptions {
     layout: InlineFormLayout;
@@ -22,7 +24,6 @@ export interface InlineCreate {
     action: HalTemplateAction | undefined;
     isOpen: boolean;
     open: (request?: InlineCreateRequest) => void;
-    close: () => void;
     /** The page heading and the form while open, null otherwise. */
     form: () => ReactElement | null;
 }
@@ -32,45 +33,35 @@ const EMPTY_VALUES = {};
 export function useInlineCreate(resource: object, templateName: string, options: InlineCreateOptions): InlineCreate {
     const {layout, fieldsFactory, submitButtonLabel} = options;
     const [request, setRequest] = useState<InlineCreateRequest | null>(null);
-    // HalFormDisplay calls onClose also after a success it does not navigate from.
-    const succeeded = useRef(false);
 
     const action = halResource(resource).template(templateName);
     const isOpen = request !== null && action !== undefined;
 
     const open = (nextRequest: InlineCreateRequest = {}) => {
-        if (!action) return;
-        succeeded.current = false;
-        setRequest(nextRequest);
+        if (action) setRequest(nextRequest);
     };
 
     const close = () => setRequest(null);
 
-    const handleSuccess = () => {
-        succeeded.current = true;
-        close();
-    };
-
-    const handleClose = () => {
-        if (succeeded.current) return;
+    const cancel = () => {
         close();
         request?.onCancel?.();
     };
 
     const form = (): ReactElement | null => isOpen ? (
-        <>
+        <div className="space-y-6">
             {action.dialogTitle && <PageHeader title={action.dialogTitle}/>}
             <InlineForm
                 action={action}
                 layout={request.layout ?? layout}
                 resourceData={EMPTY_VALUES}
-                onClose={handleClose}
-                onSubmitSuccess={handleSuccess}
+                onClose={close}
+                onCancel={cancel}
                 fieldsFactory={fieldsFactory}
                 submitButtonLabel={submitButtonLabel}
             />
-        </>
+        </div>
     ) : null;
 
-    return {action, isOpen, open, close, form};
+    return {action, isOpen, open, form};
 }

@@ -1,5 +1,5 @@
 import {DetailRow} from '../../components/UI';
-import type {InlineFormHelpers} from '../../hooks/inlineForm.tsx';
+import type {InlineFormHelpers} from '../../hooks/useInlineCreate.tsx';
 import {labels} from '../../localization';
 import {Section} from './MemberSection.tsx';
 import {RegistrationContactSection, RegistrationGuardianSections} from './RegistrationGuardianSections.tsx';

@@ -90,7 +90,7 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
             />
 
             <SectionCard title={labels.sections.basicInfo}>
-                {edit.isEditing ? edit.form() : (
+                {edit.form() ?? (
                     <dl className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
                         <DetailRow label={labels.fields.yearlyFee}>
                             <span className="num">{formatMoney(resourceData.yearlyFee)}</span>

@@ -27,6 +27,7 @@ export default tseslint.config([
             'no-restricted-syntax': ['error', ...[
                 "MemberExpression[property.name='_templates']",
                 "MemberExpression[property.value='_templates']",
+                "ObjectPattern > Property[key.name='_templates']",
             ].map(selector => ({selector, message: 'Read templates through halResource().'}))],
         },
     },
