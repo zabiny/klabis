@@ -2751,6 +2751,24 @@ class EventControllerTest {
         }
 
         @Test
+        @DisplayName("the detail's registerForEvent template is tailored to the member themself")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = "00000000-0000-0000-0000-000000000099", authorities = {Authority.EVENTS_READ})
+        void detailRegisterTemplateIsTailored() throws Exception {
+            Event carpoolEvent = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
+                    .buildPublished();
+            when(eventManagementService.getEvent(any(), anyBoolean())).thenReturn(carpoolEvent);
+            when(eventRegistrationService.listRegistrations(any())).thenReturn(List.of());
+
+            mockMvc.perform(get("/api/events/{id}", UUID.randomUUID()).accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._templates.registerForEvent.properties[?(@.name=='transportChoice')].options.inline")
+                            .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.hasItem("OFFERS_CAR"))))
+                    .andExpect(jsonPath("$._templates.registerForEvent.properties[?(@.name=='accommodationChoice')]").isEmpty());
+        }
+
+        @Test
         @DisplayName("ACTIVE event detail should NOT contain finishEvent affordance")
         @WithKlabisMockUser(username = ADMIN_USERNAME, authorities = {Authority.EVENTS_READ, Authority.EVENTS_MANAGE})
         void activeEventDetailShouldNotContainFinishEventAffordance() throws Exception {
@@ -3490,6 +3508,28 @@ class EventControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent.method")
                             .value("POST"));
+        }
+
+        @Test
+        @DisplayName("the list item's registerForEvent template is tailored to the member themself")
+        @WithKlabisMockUser(selfGrants = SelfGrants.MEMBER, memberId = "00000000-0000-0000-0000-000000000099",
+                authorities = {Authority.EVENTS_READ})
+        void listItemRegisterTemplateIsTailored() throws Exception {
+            Event event = EventTestDataBuilder.anEvent()
+                    .withDate(LocalDate.now().plusDays(30))
+                    .withTransportMode(com.klabis.events.domain.TransportMode.CARPOOL)
+                    .buildPublished();
+
+            when(eventManagementService.listEvents(any(EventFilter.class), anyBoolean(), anyBoolean(), any(), any()))
+                    .thenReturn(new PageImpl<>(List.of(event), PageRequest.of(0, 10), 1));
+
+            mockMvc.perform(get("/api/events").accept(MediaTypes.HAL_FORMS_JSON_VALUE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent"
+                            + ".properties[?(@.name=='transportChoice')].options.inline")
+                            .value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.hasItem("OFFERS_CAR"))))
+                    .andExpect(jsonPath("$._embedded.eventSummaryDtoList[0]._templates.registerForEvent"
+                            + ".properties[?(@.name=='accommodationChoice')]").isEmpty());
         }
 
         @Test

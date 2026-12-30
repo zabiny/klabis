@@ -90,6 +90,34 @@ class EventTransportChoiceTest {
     }
 
     @Nested
+    @DisplayName("car offer")
+    class CarOfferChangeable {
+
+        @ParameterizedTest
+        @EnumSource(value = TransportMode.class, names = {"CARPOOL", "COMBINED"})
+        @DisplayName("is changeable by the member themself in a mode with cars")
+        void changeableByMember(TransportMode mode) {
+            assertThat(transport(mode).isCarOfferChangeable(memberUser, memberUser)).isTrue();
+        }
+
+        @Test
+        @DisplayName("is not changeable by anybody else or by an unknown actor")
+        void notChangeableByOthers() {
+            EventTransport transport = transport(TransportMode.CARPOOL);
+
+            assertThat(transport.isCarOfferChangeable(memberUser, someoneElse)).isFalse();
+            assertThat(transport.isCarOfferChangeable(memberUser, null)).isFalse();
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = TransportMode.class, names = {"NONE", "CLUB_BUS"})
+        @DisplayName("is not changeable in a mode without cars")
+        void notChangeableWithoutCars(TransportMode mode) {
+            assertThat(transport(mode).isCarOfferChangeable(memberUser, memberUser)).isFalse();
+        }
+    }
+
+    @Nested
     @FixedApplicationClock(TODAY)
     @DisplayName("in a new registration")
     class NewRegistration {
