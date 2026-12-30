@@ -65,7 +65,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
         onClose: initialEditing ? () => navigate(-1) : undefined,
     });
     const {isEditing} = edit;
-    const hasEditTemplate = edit.action !== undefined;
+    const canEdit = edit.action !== undefined;
 
     const renderContent = (helpers?: FormRenderHelpers) => {
         // Only fields editable in the original template render as inputs; fields synthesised
@@ -78,7 +78,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
 
         const leftColumn = (
             <div className="flex min-w-0 flex-col gap-4">
-                {hasEditTemplate && (
+                {canEdit && (
                     <MemberPersonalInfoSection
                         member={member}
                         isEditing={isEditing}
@@ -98,7 +98,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
             </div>
         );
 
-        const rightColumn = hasEditTemplate ? (
+        const rightColumn = canEdit ? (
             <div className="flex min-w-0 flex-col gap-4">
                 <MemberSupplementarySection member={member} isEditing={isEditing} field={field}/>
                 <MemberDocumentsSection member={member} isEditing={isEditing} field={field}/>
@@ -109,6 +109,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
             <div className="flex flex-col gap-4">
                 <MemberDetailHeader
                     member={member}
+                    canEdit={canEdit}
                     isEditing={isEditing}
                     editsAllFields={edit.isEditable('firstName')}
                     onEdit={edit.start}
@@ -129,7 +130,7 @@ const MemberDetailContent = ({resourceData, initialEditing = false}: MemberDetai
                     </Alert>
                 )}
 
-                {hasEditTemplate ? (
+                {canEdit ? (
                     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                         {leftColumn}
                         {rightColumn}

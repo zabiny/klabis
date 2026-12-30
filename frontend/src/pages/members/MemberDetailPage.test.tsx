@@ -9,6 +9,7 @@ import {HalFormsPageLayout} from '../../components/HalNavigator2/HalFormsPageLay
 import {useHalPageData} from '../../hooks/useHalPageData';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
+import {createTestQueryClient, LocationProbe} from '../../__mocks__/halDialogTest.tsx';
 import {MemberDetailPage} from './MemberDetailPage';
 import {vi} from 'vitest';
 import type {HalFormsTemplate, HalResponse} from '../../api';
@@ -187,6 +188,49 @@ const renderPage = (pageData: ReturnType<typeof createMockPageData>) => {
 describe('MemberDetailPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    describe('opened from the list in edit mode', () => {
+        const defaultMutation = vi.mocked(useAuthorizedMutation).getMockImplementation()!;
+
+        beforeEach(() => {
+            vi.mocked(useAuthorizedMutation).mockImplementation(() => ({
+                mutate: vi.fn((_, options) => options?.onSuccess?.({data: null}, undefined, undefined)),
+                isPending: false,
+                error: null,
+            }) as unknown as ReturnType<typeof useAuthorizedMutation>);
+        });
+
+        afterEach(() => {
+            vi.mocked(useAuthorizedMutation).mockImplementation(defaultMutation);
+        });
+
+        const renderFromList = () => {
+            vi.mocked(useHalPageData).mockReturnValue(createMockPageData(
+                mockMemberDetailData({_templates: {updateMember: adminEditTemplate}})));
+            return render(
+                <QueryClientProvider client={createTestQueryClient()}>
+                    <MemoryRouter initialIndex={1} initialEntries={[
+                        '/members',
+                        {pathname: '/members/123e4567-e89b-12d3-a456-426614174000', state: {editing: true}},
+                    ]}>
+                        <HalFormProvider>
+                            <MemberDetailPage/>
+                        </HalFormProvider>
+                        <LocationProbe/>
+                    </MemoryRouter>
+                </QueryClientProvider>
+            );
+        };
+
+        it.each(['Zrušit', 'Uložit změny'])('returns to the list after "%s"', async (buttonName) => {
+            const user = userEvent.setup();
+            renderFromList();
+
+            await user.click(await screen.findByRole('button', {name: buttonName}));
+
+            await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/members$/));
+        });
     });
 
     it('renders back link to members list', () => {

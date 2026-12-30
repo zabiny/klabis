@@ -11,6 +11,7 @@ import {type MemberDetail, type MemberLinks, memberRel} from './memberDetailFiel
 
 interface MemberDetailHeaderProps {
     member: MemberDetail;
+    canEdit: boolean;
     isEditing: boolean;
     editsAllFields: boolean;
     onEdit: () => void;
@@ -23,6 +24,7 @@ interface MemberDetailHeaderProps {
 
 export const MemberDetailHeader = ({
     member,
+    canEdit,
     isEditing,
     editsAllFields,
     onEdit,
@@ -36,7 +38,6 @@ export const MemberDetailHeader = ({
     const accountActivationAction = memberActions.template('sendMemberAccountActivation');
     const suspendAction = memberActions.template('suspendMember');
     const canChangePassword = !!member._links?.[memberRel('changePassword')];
-    const hasEditTemplate = !!member._templates?.updateMember;
 
     return (
         <PageHeader
@@ -57,7 +58,7 @@ export const MemberDetailHeader = ({
             meta={<span className="num text-sm text-text-muted">{member.registrationNumber}</span>}
             actions={!isEditing && (
                 <>
-                    {hasEditTemplate && (
+                    {canEdit && (
                         <Button
                             variant="primary"
                             onClick={onEdit}
@@ -111,7 +112,7 @@ export const MemberDetailHeader = ({
                             {labels.links.legalGuardians}
                         </Button>
                     )}
-                    {hasEditTemplate && member._links?.[memberRel('permissions')] && (
+                    {canEdit && member._links?.[memberRel('permissions')] && (
                         <Button
                             variant="secondary"
                             onClick={onOpenPermissions}
@@ -120,7 +121,7 @@ export const MemberDetailHeader = ({
                             {labels.permissions['MEMBERS:PERMISSIONS'].label}
                         </Button>
                     )}
-                    {hasEditTemplate && suspendAction && (
+                    {canEdit && suspendAction && (
                         <Button
                             variant="danger-ghost"
                             onClick={() => onSuspend(suspendAction)}
@@ -129,7 +130,7 @@ export const MemberDetailHeader = ({
                             {labels.templates.suspendMember}
                         </Button>
                     )}
-                    {hasEditTemplate && <HalFormButton name="resumeMember" modal={true}/>}
+                    {canEdit && <HalFormButton name="resumeMember" modal={true}/>}
                     {accountActivationAction && (
                         <Button
                             variant="secondary"
