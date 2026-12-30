@@ -1,6 +1,5 @@
-import {type ReactElement, useState} from 'react';
+import type {ReactElement} from 'react';
 import {embeddedItems} from '../../hooks/useHalCollection.ts';
-import {HalFormDisplay} from '../../components/HalNavigator2/HalFormDisplay.tsx';
 import {useTemplateDialog} from '../../components/HalNavigator2/useTemplateDialog.tsx';
 import {halResource} from '../../api/halResource';
 import type {GetFeeGroupResource} from '../../api';
@@ -20,6 +19,7 @@ import {toHref} from '../../api/hateoas.ts';
 import {toRoutePath} from '../../api/apiPath.ts';
 import {MemberDisplay} from '../../components/members/MemberDisplay.tsx';
 import {useGroupSnapshotForm} from './useGroupSnapshotForm.ts';
+import {useInlineEditing} from '../../hooks/useInlineEditing.tsx';
 
 type MembershipFeeGroupDetail = GetFeeGroupResource;
 type MembershipFeeGroupMember = components['schemas']['MemberInGroupResponse'];
@@ -38,16 +38,18 @@ const StatusBadge = ({status}: {status: 'EDITABLE' | 'FROZEN'}): ReactElement =>
 
 const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: MembershipFeeGroupDetail}): ReactElement => {
     usePageTitle(resourceData.name);
-    const [isEditing, setIsEditing] = useState(false);
     const snapshotForm = useGroupSnapshotForm(resourceData);
+    const edit = useInlineEditing(resourceData, 'editSnapshot', {
+        formData: snapshotForm.initialData,
+        postprocessPayload: snapshotForm.postprocessPayload,
+    });
     const assignMemberAction = halResource(resourceData).template('assignMember');
     const assignMemberDialog = useTemplateDialog({
         navigateOnSuccess: false,
     });
 
-    const editTemplate = resourceData._templates?.editSnapshot ?? null;
     const members = embeddedItems<MembershipFeeGroupMember>(resourceData);
-    const canEdit = resourceData.status === 'EDITABLE' && !!editTemplate;
+    const showEditButton = edit.action && !edit.isEditing;
     const sourceTypeLink = resourceData._links?.sourceType;
     const parent = sourceTypeLink
         ? {path: toRoutePath(toHref(sourceTypeLink)), title: labels.sections.membershipFeeType}
@@ -60,13 +62,13 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
             <PageHeader
                 breadcrumbs={<BackLink parent={parent}/>}
                 title={resourceData.name}
-                actions={((canEdit && !isEditing) || assignMemberAction) && (
+                actions={(showEditButton || assignMemberAction) && (
                     <>
-                        {canEdit && !isEditing && (
+                        {showEditButton && (
                             <Button
                                 type="button"
                                 variant="secondary"
-                                onClick={() => setIsEditing(true)}
+                                onClick={edit.start}
                                 startIcon={<Pencil className="w-4 h-4"/>}
                             >
                                 {labels.buttons.edit}
@@ -88,17 +90,7 @@ const MembershipFeeGroupDetailContent = ({resourceData}: {resourceData: Membersh
             />
 
             <SectionCard title={labels.sections.basicInfo}>
-                {isEditing && editTemplate ? (
-                    <HalFormDisplay
-                        template={editTemplate}
-                        templateName="editSnapshot"
-                        resourceData={snapshotForm.initialData}
-                        postprocessPayload={snapshotForm.postprocessPayload}
-                        onClose={() => setIsEditing(false)}
-                        successMessage={labels.ui.savedSuccessfully}
-                        submitButtonLabel={labels.buttons.saveChanges}
-                    />
-                ) : (
+                {edit.isEditing ? edit.form() : (
                     <dl className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
                         <DetailRow label={labels.fields.yearlyFee}>
                             <span className="num">{formatMoney(resourceData.yearlyFee)}</span>
