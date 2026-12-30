@@ -24,7 +24,7 @@
 - [x] 4.2 Implement the SI rules in `RegistrationTemplates`; verify the backend tests pass.
 - [x] 4.3 Write failing frontend tests: the table has no SI card number column for an event without SI cards and sends no SI card number; the dialog derives `siRequirement` as `required` (from `prop.required`), `unlessRenting` (SI required and `hasField('wantsToRentSi')`) or `none`, and "required unless renting" still blocks submit without a number or a ticked rental.
 - [x] 4.4 Delete `showSiField`, `showRentCheckbox`, `filteredTemplate` and the rent column check; `eventContext` drops `siRentalAllowed`; verify the frontend suite passes.
-- [ ] 4.5 Add an E2E scenario (via the e2e-tester agent) for the delta-spec scenario "SI card number column is not shown when the event does not use SI cards"; verify it passes against a local run.
+- [x] 4.5 Add an E2E scenario (via the e2e-tester agent) for the delta-spec scenario "SI card number column is not shown when the event does not use SI cards"; verify it passes against a local run.
 
 ## 5. Phase A3 — category (dialog and table)
 
@@ -32,7 +32,7 @@
 - [x] 5.2 Implement the category rule; verify the backend tests pass.
 - [x] 5.3 Write failing frontend tests: no category column in the table and no category field in the dialog for an event without categories; registering from the table still works.
 - [x] 5.4 Delete `showCategoryField` and its options probe; verify the frontend suite passes.
-- [ ] 5.5 Add an E2E scenario (via the e2e-tester agent) for "Category column is not shown when the event has no categories"; verify it passes against a local run.
+- [x] 5.5 Add an E2E scenario (via the e2e-tester agent) for "Category column is not shown when the event has no categories"; verify it passes against a local run.
 
 ## 6. Phase A4 — unregister reason (includes the table fix)
 

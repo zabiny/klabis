@@ -97,3 +97,20 @@ Feature: Event registrations
         | member | transport                     |
         | Tomáš  | v autobuse                    |
         | Jan    | náhradník                     |
+
+  Rule: The registration management table shows the SI card number and the category only where the event has them
+
+    Scenario: Category column is not shown when the event has no categories
+      Given event "Forest walk" is open for registration without categories
+      And member "Walker" is registered
+      When Jan registers member "Walker" for event "Forest walk" through the registration management
+      Then the registration management of Jan has no "Kategorie" column
+      And member "Walker" is on the list of registered members of event "Forest walk" as seen by Jan
+
+    Scenario: SI card number column is not shown when the event does not use SI cards
+      Given event "City walk" is open for registration without SI cards
+      And member "Holder" is registered
+      And the profile of member "Holder" has the SI card number "8001234"
+      When Jan registers member "Holder" for event "City walk" in category "M21" through the registration management
+      Then the registration management of Jan has no "SI čip" column
+      And the registration of member "Holder" for event "City walk" has no SI card number as seen by Jan
