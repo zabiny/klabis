@@ -148,7 +148,9 @@ Hypermedia, on **response objects** (not on schemas — links belong to the repr
 Both `x-hal-links` and `x-hal-templates` describe the **maximal variant**. `klabisLinkTo` returns
 `Optional` and `klabisAfford` returns an empty list when the user lacks authorization, so any link or
 template may be absent at runtime, and the same endpoint returns different `_links`/`_templates` per
-user. Conditions are not expressible here — put them in `description`.
+user. Properties of a template may also be absent per instance and user: the backend tailors a
+template and leaves out the properties the actor may not or need not write (ADR-024), so the request
+schema describes the maximal variant. Conditions are not expressible here — put them in `description`.
 
 ### Row relations: `x-hal-item-links` / `x-hal-item-templates`
 

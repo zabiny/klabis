@@ -48,7 +48,7 @@
 
 ## 8. Integration
 
-- [ ] 8.1 Reword the `events.yaml` property descriptions ("Always part of the template; the dialog hides it") and add the README sentence on tailored templates; verify `openspec`/OpenAPI validation (`docs/openapi` validate script) passes and the generated `*Api` interfaces are unchanged.
+- [x] 8.1 Reword the `events.yaml` property descriptions ("Always part of the template; the dialog hides it") and add the README sentence on tailored templates; verify `openspec`/OpenAPI validation (`docs/openapi` validate script) passes and the generated `*Api` interfaces are unchanged.
 - [x] 8.2 Route the remaining registration `_templates` reads through `halResource()` (`EventRegistrationDialog` unregister/excuse/withdraw-excuse, `useRegistrationDialogData` register/edit, `useMyUpcomingRegistrations` `editRegistrationTarget` → `.href`, `EventsPage` `editRegistration`), so review-ar07's lint rule can turn on; verify the registration tests pass and `grep -rn "_templates" frontend/src/components/events frontend/src/hooks/use*Registration*` finds nothing outside tests.
 - [ ] 8.3 Run the full backend and frontend test suites and the registration E2E features (`registration-management`, `events`) against a local run; verify all pass.
 - [ ] 8.4 Run code review over the whole branch and put its fixes into a follow-up commit.
