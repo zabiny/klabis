@@ -26,9 +26,6 @@ export const EventDetailPage = (): ReactElement => (
     </HalPageGate>
 );
 
-// The update is a PATCH, so its template marks nothing required, but the event cannot be saved without these.
-const REQUIRED_EDIT_FIELDS = new Set(['name', 'eventDate', 'organizer', 'siUsage']);
-
 interface EventDetailContentProps {
     resourceData: EventDetail;
 }
@@ -46,19 +43,10 @@ const EventDetailContent = ({resourceData}: EventDetailContentProps): ReactEleme
     const event = resourceData;
     usePageTitle(event.name);
     const ownRegistrationLink = event._links?.ownRegistration;
-    // Temporary until the server declares the required fields on the updateEvent template.
-    const editableEvent = useMemo(() => {
-        const template = event._templates?.updateEvent;
-        if (!template) return event;
-        const properties = template.properties.map(
-            (property) => REQUIRED_EDIT_FIELDS.has(property.name) ? {...property, required: true} : property);
-        return {...event, _templates: {...event._templates, updateEvent: {...template, properties}}};
-    }, [event]);
-
     // The ranking choice takes the short name, the resource carries the whole ranking.
     const editFormData = useMemo(() => ({...event, ranking: event.ranking?.shortName}), [event]);
 
-    const edit = useInlineEditing(editableEvent, 'updateEvent', {
+    const edit = useInlineEditing(event, 'updateEvent', {
         initialEditing,
         formData: editFormData,
         fieldsFactory: eventFormFieldsFactory,

@@ -20,11 +20,11 @@ vi.mock('../../contexts/halRouteContext', async (importOriginal) => ({
     useHalRoute: () => ({resourceData: {_links: {categoryPresets: {href: '/api/category-presets'}}}}),
 }));
 
-// Like the real PATCH template, it marks nothing as required.
+// Like the real template, it marks the form-required fields although the update is a PATCH.
 const updateProperties = [
-    {name: 'name', type: 'text'},
-    {name: 'eventDate', type: 'date'},
-    {name: 'organizer', type: 'text'},
+    {name: 'name', type: 'text', required: true},
+    {name: 'eventDate', type: 'date', required: true},
+    {name: 'organizer', type: 'text', required: true},
     {name: 'location', type: 'text'},
     {name: 'websiteUrl', type: 'url'},
     {name: 'eventTypeId', type: 'text'},
@@ -34,7 +34,7 @@ const updateProperties = [
     {name: 'deadlines', type: 'date', multi: true},
     {name: 'categories', type: 'CategoryRequest', multi: true},
     {name: 'transportMode', type: 'TransportMode', options: inline(['NONE', 'CLUB_BUS'])},
-    {name: 'siUsage', type: 'SiUsage', options: inline(['NOT_USED', 'OPTIONAL'])},
+    {name: 'siUsage', type: 'SiUsage', options: inline(['NOT_USED', 'OPTIONAL']), required: true},
     {name: 'memberInfo', type: 'textarea'},
 ];
 

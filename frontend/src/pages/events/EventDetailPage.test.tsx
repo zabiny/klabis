@@ -667,7 +667,7 @@ describe('EventDetailPage', () => {
                 {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
                 {name: 'eventDate', prompt: 'Datum konání', type: 'date', required: true, value: '2025-04-15'},
                 {name: 'location', prompt: 'Místo', type: 'text', value: 'Brno - Bystrc'},
-                {name: 'organizer', prompt: 'Pořadatel', type: 'text', value: 'OB Brno'},
+                {name: 'organizer', prompt: 'Pořadatel', type: 'text', required: true, value: 'OB Brno'},
                 {name: 'websiteUrl', prompt: 'Webová stránka', type: 'url', value: 'https://obbrno.cz/zavody/jaro2025'},
                 {name: 'coordinators', prompt: 'Vedoucí', type: 'UUID', multiple: true, options: {inline: []}},
             ],
@@ -1384,7 +1384,7 @@ describe('EventDetailPage', () => {
                 title: 'Upravit závod',
                 properties: [
                     {name: 'name', prompt: 'Název', type: 'text', required: true, value: 'Jarní závod 2025'},
-                    {name: 'siUsage', type: 'SiUsage', options: {inline: ['NOT_USED', 'OPTIONAL', 'REQUIRED']}, value: 'REQUIRED'},
+                    {name: 'siUsage', type: 'SiUsage', required: true, options: {inline: ['NOT_USED', 'OPTIONAL', 'REQUIRED']}, value: 'REQUIRED'},
                     {name: 'siRentalAllowed', type: 'Boolean', value: 'true'},
                 ],
             });
