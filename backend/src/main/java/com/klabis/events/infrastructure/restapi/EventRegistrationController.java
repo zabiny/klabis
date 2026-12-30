@@ -27,6 +27,7 @@ import com.klabis.events.domain.RegistrationNote;
 import com.klabis.events.domain.RegistrationSyncId;
 import com.klabis.events.domain.SharedServices;
 import com.klabis.events.domain.SiCardNumber;
+import com.klabis.events.domain.TransportChoice;
 import org.springframework.util.StringUtils;
 import com.klabis.members.CurrentUserData;
 import com.klabis.members.MemberDto;
@@ -94,13 +95,11 @@ class EventRegistrationController implements EventRegistrationsApi {
         Event.RegisterCommand command = new Event.RegisterCommand(
                 request.siCardNumber(),
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
-                request.transportChoice() == RegisterEventRequestTransportChoice.WANTS_TRANSPORT,
+                transportChoice(request.transportChoice(), request.offeredCarSeats()),
                 request.accommodationChoice() == RegisterEventRequestAccommodationChoice.WANTS_ACCOMMODATION,
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
-                Boolean.TRUE.equals(request.wantsToRentSi()),
-                request.transportChoice() == RegisterEventRequestTransportChoice.OFFERS_CAR
-                        ? offeredCarSeats(request.offeredCarSeats()) : null);
+                Boolean.TRUE.equals(request.wantsToRentSi()));
         registrationService.registerMember(new EventId(eventId), new MemberId(memberId), command,
                 currentUser.userId());
 
@@ -133,18 +132,36 @@ class EventRegistrationController implements EventRegistrationsApi {
         Event.EditRegistrationCommand command = new Event.EditRegistrationCommand(
                 StringUtils.hasText(request.siCardNumber()) ? SiCardNumber.of(request.siCardNumber()) : null,
                 request.categoryId() != null ? new EventCategoryId(request.categoryId()) : null,
-                request.transportChoice() == EditRegistrationRequestTransportChoice.WANTS_TRANSPORT,
+                transportChoice(request.transportChoice(), request.offeredCarSeats()),
                 request.accommodationChoice() == EditRegistrationRequestAccommodationChoice.WANTS_ACCOMMODATION,
                 RegistrationNote.ofNullable(request.internalNote()),
                 RegistrationNote.ofNullable(request.orisNote()),
-                Boolean.TRUE.equals(request.wantsToRentSi()),
-                request.transportChoice() == EditRegistrationRequestTransportChoice.OFFERS_CAR
-                        ? offeredCarSeats(request.offeredCarSeats()) : null
+                Boolean.TRUE.equals(request.wantsToRentSi())
         );
         registrationService.editRegistration(new EventId(eventId), new MemberId(memberId), command,
                 currentUser.userId());
 
         return ResponseEntity.noContent().build();
+    }
+
+    private static TransportChoice transportChoice(@Nullable RegisterEventRequestTransportChoice choice,
+                                                  @Nullable Integer seats) {
+        return switch (choice) {
+            case null -> new TransportChoice.NoTransport();
+            case NONE -> new TransportChoice.NoTransport();
+            case WANTS_TRANSPORT -> new TransportChoice.WantsTransport();
+            case OFFERS_CAR -> new TransportChoice.OffersCar(offeredCarSeats(seats));
+        };
+    }
+
+    private static TransportChoice transportChoice(@Nullable EditRegistrationRequestTransportChoice choice,
+                                                  @Nullable Integer seats) {
+        return switch (choice) {
+            case null -> new TransportChoice.NoTransport();
+            case NONE -> new TransportChoice.NoTransport();
+            case WANTS_TRANSPORT -> new TransportChoice.WantsTransport();
+            case OFFERS_CAR -> new TransportChoice.OffersCar(offeredCarSeats(seats));
+        };
     }
 
     private static CarSeats offeredCarSeats(@Nullable Integer seats) {

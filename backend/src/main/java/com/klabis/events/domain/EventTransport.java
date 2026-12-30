@@ -93,10 +93,73 @@ class EventTransport {
     }
 
     /**
-     * Drops the driver's car, also while the mode hides the cars.
+     * Applies the member's requested choice and returns {@code subject} carrying the resulting transport request.
+     * All checks run before any change to cars or other registrations, so a refused choice leaves them untouched.
+     * <p>
+     * A car is offered, changed or cancelled only by the member themself; an edit by another user, or in a mode that
+     * hides the car, keeps the car and the current choice. While the event offers no transport the current choice is
+     * kept.
+     *
+     * @param registrations registrations of the event; {@code subject} is a new one when none of them belongs to
+     *                      its member, and a new registration never cancels a car offered before it
+     * @throws CarpoolNotAllowedException       when a car is offered by another user, in a mode without cars or by an
+     *                                          excused member
+     * @throws CarSeatsBelowPassengersException when the seats are lowered below the seated passengers
      */
-    void releaseCarOf(UserId driver, List<EventRegistration> registrations) {
-        carOf(driver).ifPresent(car -> removeCar(car, registrations));
+    EventRegistration choose(EventRegistration subject, TransportChoice requested, @Nullable UserId actor,
+                             List<EventRegistration> registrations) {
+        UserId member = subject.memberId().toUserId();
+        boolean own = member.equals(actor);
+        boolean newRegistration = registrationOf(member, registrations).isEmpty();
+        Optional<Car> car = carOf(member);
+        boolean keepsCar = car.isPresent() && (!own || !offer.allowsCars());
+
+        if (requested instanceof TransportChoice.OffersCar offered) {
+            if (!own && (newRegistration || car.isEmpty())) {
+                throw CarpoolNotAllowedException.onlyOwnRegistration();
+            }
+            if (newRegistration && car.isPresent() && !offer.allowsCars()) {
+                throw CarpoolNotAllowedException.modeWithoutCars();
+            }
+            if (!keepsCar) {
+                offerOrChangeCar(member, car, offered.seats(), registrations);
+                return subject.withTransportRequest(null);
+            }
+        }
+
+        boolean wantsTransport = requested instanceof TransportChoice.WantsTransport;
+        if (newRegistration) {
+            boolean requests = wantsTransport && offer.offersTransport() && car.isEmpty();
+            return subject.withTransportRequest(requests ? new TransportRequest(subject.registeredAt()) : null);
+        }
+        if (keepsCar) {
+            return subject;
+        }
+        car.ifPresent(cancelled -> removeCar(cancelled, registrations));
+        if (!offer.offersTransport()) {
+            return subject;
+        }
+        return subject.withTransportRequest(
+                wantsTransport ? subject.transportRequest().orElseGet(TransportRequest::now) : null);
+    }
+
+    private void offerOrChangeCar(UserId driver, Optional<Car> car, CarSeats seats,
+                                  List<EventRegistration> registrations) {
+        if (car.isPresent()) {
+            changeCar(car.get().id(), seats, car.get().note(), registrations);
+            return;
+        }
+        offerViolation(driver, registrations).ifPresent(violation -> {
+            throw violation;
+        });
+        cars.add(new Car(CarId.newId(), driver, seats, null));
+    }
+
+    /**
+     * Drops the member's car, also while the mode hides the cars, and unseats its passengers.
+     */
+    void release(MemberId member, List<EventRegistration> registrations) {
+        carOf(member.toUserId()).ifPresent(car -> removeCar(car, registrations));
     }
 
     private void removeCar(Car car, List<EventRegistration> registrations) {

@@ -101,7 +101,9 @@ class CarpoolRegistrationChangesIntegrationTest {
 
     private void register(Member member, boolean wantsTransport) {
         eventRegistration.registerMember(event.getId(), member.getId(),
-                EventRegisterCommandBuilder.builder().siCardNumber("111111").wantsSharedTransport(wantsTransport)
+                EventRegisterCommandBuilder.builder().siCardNumber("111111").transport(wantsTransport
+                        ? new com.klabis.events.domain.TransportChoice.WantsTransport()
+                        : new com.klabis.events.domain.TransportChoice.NoTransport())
                         .build(), member.getId().toUserId());
     }
 

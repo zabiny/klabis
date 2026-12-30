@@ -300,7 +300,8 @@ class EventRegistrationControllerTest {
 
             ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
             verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture(), any());
-            assertThat(captor.getValue().wantsSharedTransport()).isTrue();
+            assertThat(captor.getValue().transport())
+                    .isEqualTo(new com.klabis.events.domain.TransportChoice.WantsTransport());
             assertThat(captor.getValue().wantsSharedAccommodation()).isTrue();
         }
 
@@ -323,7 +324,8 @@ class EventRegistrationControllerTest {
 
             ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
             verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), any(MemberId.class), captor.capture(), any());
-            assertThat(captor.getValue().wantsSharedTransport()).isFalse();
+            assertThat(captor.getValue().transport())
+                    .isEqualTo(new com.klabis.events.domain.TransportChoice.NoTransport());
             assertThat(captor.getValue().wantsSharedAccommodation()).isFalse();
         }
 
@@ -962,7 +964,8 @@ class EventRegistrationControllerTest {
                     ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)),
                     eq(new MemberId(UUID.fromString(MEMBER_1_ID))), captor.capture(), any());
-            assertThat(captor.getValue().wantsSharedTransport()).isTrue();
+            assertThat(captor.getValue().transport())
+                    .isEqualTo(new com.klabis.events.domain.TransportChoice.WantsTransport());
             assertThat(captor.getValue().wantsSharedAccommodation()).isFalse();
         }
 
@@ -2944,8 +2947,8 @@ class EventRegistrationControllerTest {
                     ArgumentCaptor.forClass(Event.EditRegistrationCommand.class);
             verify(registrationServiceMock).editRegistration(eq(new EventId(eventId)), eq(caller), captor.capture(),
                     argThat(user -> user != null));
-            assertThat(captor.getValue().offeredCarSeats()).isEqualTo(new com.klabis.events.domain.CarSeats(3));
-            assertThat(captor.getValue().wantsSharedTransport()).isFalse();
+            assertThat(captor.getValue().transport()).isEqualTo(
+                    new com.klabis.events.domain.TransportChoice.OffersCar(new com.klabis.events.domain.CarSeats(3)));
         }
 
         @Test
@@ -2987,7 +2990,8 @@ class EventRegistrationControllerTest {
 
             ArgumentCaptor<Event.RegisterCommand> captor = ArgumentCaptor.forClass(Event.RegisterCommand.class);
             verify(registrationServiceMock).registerMember(eq(new EventId(eventId)), eq(caller), captor.capture(), any());
-            assertThat(captor.getValue().offeredCarSeats()).isEqualTo(new com.klabis.events.domain.CarSeats(2));
+            assertThat(captor.getValue().transport()).isEqualTo(
+                    new com.klabis.events.domain.TransportChoice.OffersCar(new com.klabis.events.domain.CarSeats(2)));
         }
     }
 }

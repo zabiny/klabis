@@ -196,7 +196,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
                 .siCardNumber("654321")
                 .categoryId(categoryIdOf(event, "M21"))
                 .internalNote(RegistrationNote.ofNullable("internal"))
-                .wantsSharedTransport(true)
+                .transport(new com.klabis.events.domain.TransportChoice.WantsTransport())
                 .build());
         eventRepository.save(event);
         Instant klabisTime = eventRepository.findById(eventId).orElseThrow()
@@ -290,7 +290,10 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         Event event = eventRepository.findById(eventId).orElseThrow();
         EventRegistration registration = event.findRegistration(memberId).orElseThrow();
         Event.EditRegistrationCommand current = new Event.EditRegistrationCommand(registration.siCardNumber(),
-                registration.categoryId(), registration.wantsSharedTransport(), registration.wantsSharedAccommodation(),
+                registration.categoryId(),
+                registration.wantsSharedTransport() ? new com.klabis.events.domain.TransportChoice.WantsTransport()
+                        : new com.klabis.events.domain.TransportChoice.NoTransport(),
+                registration.wantsSharedAccommodation(),
                 registration.internalNote(), registration.orisNote(), registration.wantsToRentSi());
         eventRegistrationPort.editRegistration(eventId, memberId, change.apply(current),
                 new com.klabis.common.users.UserId(memberId.uuid()));
@@ -352,7 +355,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         Event event = eventRepository.findById(eventId).orElseThrow();
 
         editInKlabis(c -> new Event.EditRegistrationCommand(c.siCardNumber(), categoryIdOf(event, "M21"),
-                c.wantsSharedTransport(), c.wantsSharedAccommodation(), c.internalNote(), c.orisNote(), c.wantsToRentSi()));
+                c.transport(), c.wantsSharedAccommodation(), c.internalNote(), c.orisNote(), c.wantsToRentSi()));
         SyncRecord after = synchronizationPort.synchronizeNow(record.getId(), "test-user");
 
         assertThat(after.getStatus()).isEqualTo(SyncStatus.CONFLICT);
@@ -365,7 +368,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         SyncRecord record = broughtIn();
 
         editInKlabis(c -> new Event.EditRegistrationCommand(c.siCardNumber(), c.categoryId(),
-                c.wantsSharedTransport(), c.wantsSharedAccommodation(), c.internalNote(),
+                c.transport(), c.wantsSharedAccommodation(), c.internalNote(),
                 RegistrationNote.ofNullable("changed in Klabis"), c.wantsToRentSi()));
         SyncRecord after = synchronizationPort.synchronizeNow(record.getId(), "test-user");
 
@@ -377,7 +380,8 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
     void internalNoteAndSharedChoicesCauseNothing() {
         SyncRecord record = broughtIn();
 
-        editInKlabis(c -> new Event.EditRegistrationCommand(c.siCardNumber(), c.categoryId(), true, true,
+        editInKlabis(c -> new Event.EditRegistrationCommand(c.siCardNumber(), c.categoryId(),
+                new com.klabis.events.domain.TransportChoice.WantsTransport(), true,
                 RegistrationNote.ofNullable("internal"), c.orisNote(), c.wantsToRentSi()));
         SyncRecord after = synchronizationPort.synchronizeNow(record.getId(), "test-user");
 
@@ -438,7 +442,7 @@ class OrisEventRegistrationSyncScenarioIntegrationTest {
         SyncRecord record = broughtIn();
         Event event = eventRepository.findById(eventId).orElseThrow();
         editInKlabis(c -> new Event.EditRegistrationCommand(c.siCardNumber(), categoryIdOf(event, "M21"),
-                c.wantsSharedTransport(), c.wantsSharedAccommodation(), c.internalNote(), c.orisNote(), c.wantsToRentSi()));
+                c.transport(), c.wantsSharedAccommodation(), c.internalNote(), c.orisNote(), c.wantsToRentSi()));
         assertThat(synchronizationPort.synchronizeNow(record.getId(), "test-user").getStatus())
                 .isEqualTo(SyncStatus.CONFLICT);
 

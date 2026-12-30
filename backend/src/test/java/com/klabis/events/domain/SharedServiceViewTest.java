@@ -590,6 +590,31 @@ class SharedServiceViewTest {
         }
 
         @Test
+        @DisplayName("names the driver of a passenger and counts the free car seats")
+        void namesDriverAndCountsFreeSeats() {
+            Car car = new Car(CarId.newId(), UserId.newId(), new CarSeats(3), null);
+            EventRegistration passenger = first.withTransportRequest(
+                    new TransportRequest(first.transportRequest().orElseThrow().requestedAt(), car.id()));
+
+            TransportSeating seating = TransportSeating.of(TransportOffer.of(TransportMode.CARPOOL), List.of(car),
+                    List.of(passenger, second));
+
+            assertThat(seating.shownStatusOf(passenger)).contains(AllocationStatus.PLACE);
+            assertThat(seating.shownStatusOf(second)).contains(AllocationStatus.NONE);
+            assertThat(seating.driverOf(passenger.id())).contains(car.driver());
+            assertThat(seating.driverOf(second.id())).isEmpty();
+            assertThat(seating.carFreeSeats()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("a mode without cars and without a bus capacity shows no status")
+        void noStatusWithoutCars() {
+            TransportSeating seating = seating(TransportOffer.of(TransportMode.CLUB_BUS), List.of());
+
+            assertThat(seating.shownStatusOf(first)).isEmpty();
+        }
+
+        @Test
         @DisplayName("a mode without cars hides the cars of the event")
         void hiddenCars() {
             Car car = new Car(CarId.newId(), UserId.newId(), new CarSeats(3), null);
