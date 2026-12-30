@@ -42,6 +42,15 @@ Feature: Members
       When Eva changes the phone number in the profile to "+420 777 123 456"
       Then Eva's profile shows the phone number "+420 777 123 456"
 
+  Rule: A member's data changes only when the edit is saved
+
+    Scenario: Cancelling a member edit opened from the member list keeps the previous data
+      Given member "Rozmyslil" is registered
+      And the phone number of member "Rozmyslil" is "+420 600 111 222"
+      When Jan cancels changing the phone number of member "Rozmyslil" to "+420 777 999 888" from the member list
+      Then Jan is back on the member list
+      And the detail of member "Rozmyslil" shows the phone number "+420 600 111 222"
+
   Rule: Membership is suspended with a reason and the suspension stays visible on the member
 
     Scenario: Admin suspends an active member
