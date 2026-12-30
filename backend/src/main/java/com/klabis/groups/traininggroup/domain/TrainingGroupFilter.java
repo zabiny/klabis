@@ -12,23 +12,18 @@ import org.jmolecules.ddd.annotation.ValueObject;
 @ValueObject
 public record TrainingGroupFilter(
         MemberId memberIs,
-        MemberId trainerIs,
-        AgeRangeOverlap overlap
+        MemberId trainerIs
 ) implements GroupFilter {
 
     public static TrainingGroupFilter all() {
-        return new TrainingGroupFilter(null, null, null);
+        return new TrainingGroupFilter(null, null);
     }
 
     public TrainingGroupFilter withMemberIs(MemberId memberId) {
-        return new TrainingGroupFilter(memberId, this.trainerIs, this.overlap);
+        return new TrainingGroupFilter(memberId, this.trainerIs);
     }
 
     public TrainingGroupFilter withTrainerIs(MemberId trainerId) {
-        return new TrainingGroupFilter(this.memberIs, trainerId, this.overlap);
-    }
-
-    public TrainingGroupFilter withOverlap(AgeRangeOverlap overlap) {
-        return new TrainingGroupFilter(this.memberIs, this.trainerIs, overlap);
+        return new TrainingGroupFilter(this.memberIs, trainerId);
     }
 }

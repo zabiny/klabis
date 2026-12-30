@@ -131,7 +131,7 @@ class GroupsCoexistenceTest {
     private TrainingGroup saveTrainingGroupWithMember() {
         TrainingGroup group = TrainingGroup.create(
                 new TrainingGroup.CreateTrainingGroup("Training Group", OWNER, new AgeRange(5, 18)));
-        group.assignEligibleMember(SHARED_MEMBER, PlacementKind.REGISTRATION);
+        group.addTrainee(SHARED_MEMBER, PlacementKind.REGISTRATION, null);
         group.clearDomainEvents();
         return trainingGroupRepository.save(group);
     }

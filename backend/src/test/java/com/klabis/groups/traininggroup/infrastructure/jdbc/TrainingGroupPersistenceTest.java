@@ -70,7 +70,7 @@ class TrainingGroupPersistenceTest {
         void shouldSaveAndRetrieveTrainingGroupWithMember() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Junior Sprint", TRAINER, new AgeRange(10, 18)));
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group.clearDomainEvents();
 
             TrainingGroup saved = trainingGroupRepository.save(group);
@@ -179,7 +179,7 @@ class TrainingGroupPersistenceTest {
         void shouldReturnGroupForMember() {
             TrainingGroup group = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(8, 14)));
-            group.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group.clearDomainEvents();
             trainingGroupRepository.save(group);
 
@@ -212,13 +212,13 @@ class TrainingGroupPersistenceTest {
         void shouldThrowWhenMemberAppearsInTwoGroups() {
             TrainingGroup group1 = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Group A", TRAINER, new AgeRange(8, 14)));
-            group1.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group1.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group1.clearDomainEvents();
             trainingGroupRepository.save(group1);
 
             TrainingGroup group2 = TrainingGroup.create(
                     new TrainingGroup.CreateTrainingGroup("Group B", TRAINER, new AgeRange(15, 25)));
-            group2.assignEligibleMember(REGULAR_MEMBER, PlacementKind.REGISTRATION);
+            group2.addTrainee(REGULAR_MEMBER, PlacementKind.REGISTRATION, null);
             group2.clearDomainEvents();
             trainingGroupRepository.save(group2);
 
@@ -226,44 +226,6 @@ class TrainingGroupPersistenceTest {
                     trainingGroupRepository.findOne(TrainingGroupFilter.all().withMemberIs(REGULAR_MEMBER)))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("findOne expected at most 1 result");
-        }
-    }
-
-    @Nested
-    @DisplayName("exists(TrainingGroupFilter) — overlap check")
-    class ExistsOverlap {
-
-        @Test
-        @DisplayName("should detect overlap when another group covers the same age range")
-        void shouldDetectOverlappingAgeRange() {
-            trainingGroupRepository.save(TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(8, 14))));
-
-            boolean result = trainingGroupRepository.exists(
-                    TrainingGroupFilter.all().withOverlap(new AgeRangeOverlap(new AgeRange(10, 18), null)));
-
-            assertThat(result).isTrue();
-        }
-
-        @Test
-        @DisplayName("should not detect overlap when excludeId is the only matching group")
-        void shouldNotDetectOverlapWhenExcluded() {
-            TrainingGroup saved = trainingGroupRepository.save(TrainingGroup.create(
-                    new TrainingGroup.CreateTrainingGroup("Juniors", TRAINER, new AgeRange(8, 14))));
-
-            boolean result = trainingGroupRepository.exists(
-                    TrainingGroupFilter.all().withOverlap(new AgeRangeOverlap(new AgeRange(8, 14), saved.getId())));
-
-            assertThat(result).isFalse();
-        }
-
-        @Test
-        @DisplayName("should return false when no groups exist")
-        void shouldReturnFalseWhenNoGroups() {
-            boolean result = trainingGroupRepository.exists(
-                    TrainingGroupFilter.all().withOverlap(new AgeRangeOverlap(new AgeRange(10, 18), null)));
-
-            assertThat(result).isFalse();
         }
     }
 

@@ -188,7 +188,7 @@ components:
         - /errors/member-already-in-training-group      # 409, field memberId, parameters groupName (the group the member already trains in), memberName (string, left out when unknown)
         - /errors/trainer-required                      # 400 (was 422 as the unmigrated last-owner error; intended), field trainers, parameter groupName (string, only when raised by the group itself)
         - /errors/invalid-age-range                     # 400, parameters minAge, maxAge (integers, maxAge below minAge)
-        - /errors/overlapping-age-range                 # 400, parameters minAge, maxAge (integers, the refused range)
+        - /errors/overlapping-age-range                 # 400, parameters minAge, maxAge (integers, the refused range), conflictingGroup (string, name of the first training group whose range overlaps)
         # common/users
         - /errors/user-not-found                        # 404, no parameters
         - /errors/cannot-remove-last-permission-manager # 409, no parameters
