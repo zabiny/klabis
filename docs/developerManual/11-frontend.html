@@ -251,7 +251,7 @@ expandHref(href, params);     // odstraní URI template a doplní query parametr
     renderInput: (fieldName: string) =&gt; ReactElement;   // jen input (bez labelu)
     renderField: (fieldName: string) =&gt; ReactElement;   // celé pole vč. labelu/erroru
     renderLabel: (fieldName: string) =&gt; string | undefined;
-    hasField: (fieldName: string) =&gt; boolean;            // existuje pole v template?
+    hasField: (fieldName: string) =&gt; boolean;            // je property v šabloně? (viz kontrakt níže)
     hasType:  (typeName: string) =&gt; boolean;             // existuje property tohoto type?
 }</code></pre>
 
@@ -279,6 +279,28 @@ expandHref(href, params);     // odstraní URI template a doplní query parametr
     <code>closeForm()</code> z <code>HalFormContext</code> — vrátí zobrazení původního obsahu
     stránky (seznam). Žádná navigace, žádné <code>useNavigate</code>.
 </aside>
+
+<h3>Kontrakt: co v šabloně chybí, se nevykreslí ani neodešle</h3>
+
+<p>
+    Backend šablonu přizpůsobí instanci a přihlášenému uživateli (<code>HalFormsCustomization</code>,
+    viz <a href="05-rest-api.html">05 · REST API</a>, ADR-024). Frontend proto pravidla „kdo smí
+    co vyplnit“ neodvozuje znovu z dat resource:
+</p>
+
+<ul>
+    <li>Property, která v <code>template.properties</code> chybí, se <strong>nevykreslí ani
+        neodešle</strong>. <code>HalFormsForm</code> při submitu posílá jen klíče property šablony,
+        takže vlastní pole nemůže do body propašovat hodnotu navíc.</li>
+    <li>Property s <code>readOnly=true</code> se zobrazí a odešle zpět beze změny.</li>
+    <li>Vlastní layout testuje přítomnost přes <code>helpers.hasField(name)</code>
+        (<code>hasField('x') &amp;&amp; renderField('x')</code>); <code>renderField</code> na chybějící
+        jméno vykreslí chybový <code>Alert</code>, aby se překlep neztratil.</li>
+    <li>Ručně psané tabulky (např. hromadná správa přihlášek) zobrazí sloupec, jen pokud property
+        má šablona některého řádku, a do payloadu dají jen property, které šablona řádku má.</li>
+    <li>Na klientu zůstává jen pravidlo závislé na jiné hodnotě ve stejném formuláři (např.
+        „SI čip povinný, pokud si člen nepůjčuje“).</li>
+</ul>
 
 <h3>Akce mimo aktuální resource: useTemplateDialog</h3>
 

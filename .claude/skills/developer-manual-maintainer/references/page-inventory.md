@@ -50,7 +50,8 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 
 ### `05-rest-api.html` — REST API a HAL+FORMS
 - HAL+FORMS principy
-- `klabisLinkTo`, `klabisAfford`, `klabisAffordWithOptions`, `entityModelWithDomain`
+- `klabisLinkTo`, `klabisAfford`, `entityModelWithDomain`
+- `HalFormsCustomization` (hide/readOnly/require/options/delete body, precedence, fail-fast jména)
 - `@HalForms` annotation + `Access` enum
 - `RootController` a navigace
 - `EntityModelWithDomain` + `ModelWithDomainPostprocessor`
@@ -130,6 +131,7 @@ Onboarding pro vývojáře bez Spring/DDD znalostí. Žádný projektový kód �
 - Formuláře — `HalFormButton`, `HalFormsSection`, `HalFormsPageLayout`, `HalFormPanel`, `HalFormDisplay`, `HalFormTemplateButton`
 - Modal vs inline formulář (oba ephemeral state v `HalFormContext`, žádný URL param)
 - Custom layout přes `children` render-props (`renderInput`, `renderField`, `renderLabel`, `hasField`, `hasType`)
+- Kontrakt „property chybějící v šabloně se nevykreslí ani neodešle“ (submit jen klíčů šablony, readOnly zpět beze změny, presence check v custom layoutech a tabulkách; ADR-024)
 - `KlabisTable` / `HalEmbeddedTable` + `<TableCell>`
 - Customizace stránky (GenericHalPage vs custom)
 - Lokalizace (`labels.ts`, `getFieldLabel`, `getTemplateLabel`, `getEnumLabel`)
