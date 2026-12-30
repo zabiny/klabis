@@ -50,7 +50,7 @@ Corrections to the review's evidence:
 - Declaratively guarded operations (`registerForEvent`, `editRegistration`, `unregisterFromEvent`, `getRegistration`) keep their `@HasAuthority`/`@TargetId` guard; the module does not duplicate method security.
 - The driver rules (`Car.isDrivenBy`, the "own registration offers a car" domain rule) stay in `EventTransportService` / `Event`.
 - `UnregisterReasonPolicy` (reason required unless self or guardian) is a business rule, not authorization; untouched.
-- Draft visibility (`DraftVisibility`) and `AttendanceOverviewAccess` stay unless the user decides otherwise (open questions 2, 3).
+- `DraftVisibility` and `AttendanceOverviewAccess` stay as they are; only `getRegistration` stops serving DRAFT events (fix).
 
 ## Decisions
 
@@ -79,11 +79,6 @@ public class EventActingCapacity {
     public boolean actsForMemberAt(EventId event, MemberId member);
         // = has(EVENTS_REGISTER_MEMBER, member) || has(EVENTS_MANAGE_REGISTRATIONS, event)
 
-    /** Manages the member's registrations wherever; a coordinator does not qualify, because it exposes the
-     *  member's personal data independent of the event (ADR-013 consequence). */
-    public boolean actsForMember(MemberId member);
-        // = has(EVENTS_REGISTER_MEMBER, member)
-
     /** The members acted for at the event: everyone (actsForEveryoneAt) or the members held over through
      *  specific grants, the user's own member included when self-granted. */
     public ActedFor actedForAt(EventId event);
@@ -97,7 +92,7 @@ public class EventActingCapacity {
 }
 ```
 
-- **Invariants:** pure function of the request snapshot; no I/O, no exceptions (the snapshot is memoized, ADR-010). Without an authenticated user every answer is `false` / `Only(∅)`. `actsForEveryoneAt(e) ⇒ actsForMemberAt(e, m)` for every `m`; `actsForMember(m) ⇒ actsForMemberAt(e, m)`.
+- **Invariants:** pure function of the request snapshot; no I/O, no exceptions (the snapshot is memoized, ADR-010). Without an authenticated user every answer is `false` / `Only(∅)`. `actsForEveryoneAt(e) ⇒ actsForMemberAt(e, m)` for every `m`
 - **Error modes:** none; callers keep throwing `AccessDeniedException` / `AccommodationListAccessDeniedException` themselves, so status codes and error types stay.
 - **Shape follows `DraftVisibility`** (`All` / `Only(ids)`), an existing precedent in the same package.
 - **Callers after the change:**
@@ -109,11 +104,12 @@ public class EventActingCapacity {
 | `RegistrationManagementQuery.managedMembers` / `mayChangeRegistrationOfOthers` | switch over `capacity.actedForAt(event)`; `managesAllMembers`, `grantedMembers`, `grantedOthers` deleted |
 | `RegistrationEligibility.windowFor` | `capacity.actsForEveryoneAt(event)`; the `AuthorizationEvaluator` dependency goes |
 | `EventRegistrationService.listRegistrations` | sorting flag `capacity.actsForEveryoneAt(event)` |
-| `EventRegistrationService.registrationDefaults` | `capacity.actsForMember(member)`; the explanatory comment moves to the method's Javadoc |
+| `EventRegistrationService.registrationDefaults` | unchanged: keeps `has(EVENTS_REGISTER_MEMBER, member)` and its comment (one caller, no spec name; decided with the user) |
+| `EventRegistrationService.getRegistration` | never serves a DRAFT event (`getEvent(eventId, false)`) — the fix |
 | `EventManagementService.sharedServicesSummary` | `capacity.actsForEveryoneAt(event)` |
 | `EventAffordanceSupport.canOverviewRegistrations` | deleted; the four controller call sites ask `capacity.actsForEveryoneAt(eventId)` |
 
-- **Deletion test:** deleting `EventActingCapacity` would scatter the same three expressions back into eight places — the module earns its keep. Deleted by this change: `RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES`, `RegistrationManagementQuery.managesAllMembers`/`grantedMembers`/`grantedOthers`, `EventAffordanceSupport.canOverviewRegistrations`, the `AuthorizationEvaluator` field of `RegistrationEligibility` and `EventTransportService` (the latter keeps only the capacity), the inline comment in `registrationDefaults`.
+- **Deletion test:** deleting `EventActingCapacity` would scatter the same expressions back into seven places — the module earns its keep. Deleted by this change: `RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES`, `RegistrationManagementQuery.managesAllMembers`/`grantedMembers`/`grantedOthers`, `EventAffordanceSupport.canOverviewRegistrations`, the `AuthorizationEvaluator` field of `RegistrationEligibility` and `EventTransportService` (the latter keeps only the capacity).
 - **Dependency category:** in-process. The only collaborator is `AuthorizationEvaluator`, itself in-process over the snapshot in the `SecurityContext`. Tests use the real thing: `SecurityContextAuthorizationEvaluator.create()` plus an authentication built from `TestSnapshots.of(overAll, overTargets)` (pattern already used in `ViewableAccountsServiceTest`). No mock, no new adapter.
 - **Controllers** may call it directly: ADR-017 keeps "HAL link visibility decided by a domain predicate or a primary-port query" in infrastructure, and `EventRegistrationController` already depends on the application component `UnregisterReasonPolicy`. If the user prefers a port, see open question 4.
 
@@ -134,7 +130,7 @@ Replace, don't layer:
 - **New `EventActingCapacityTest`** (plain unit test, real evaluator, `TestSnapshots`): a table over actors — registrations manager, coordinator of this event, coordinator of another event, legal guardian (grant over the child), self-granted member, member without grants, unauthenticated — × the four questions. This is the only place that asserts which grant opens which question.
 - **`EventTransportServiceTest`**: the 6 evaluator stubs go; the authorization cases ("the registrations manager and the event coordinator manage any car", member-scoped seating) shrink to one case per branch (driver / capacity yes / capacity no) using the real capacity over a test snapshot.
 - **`RegistrationEligibilityTest`**: the two `isAllowed(anyCollection(), any())` stubs become a real capacity with/without the registrations-manager grant; window logic tests stay.
-- **`RegistrationManagementQueryTest`**, **`EventRegistrationServiceTest`** (stubs at ~725, 868, 881, 910-936, 1010), **`EventManagementServiceTest`** (summary stub at ~96): stubs replaced by a test snapshot; draft-visibility tests stay as they are (open question 2).
+- **`RegistrationManagementQueryTest`**, **`EventRegistrationServiceTest`** (stubs at ~725, 868, 881, 910-936, 1010), **`EventManagementServiceTest`** (summary stub at ~96): stubs replaced by a test snapshot; the `EventRegistrationServiceTest` case "lets a caller with EVENTS:REGISTER_MEMBER see a draft event" is inverted to "does not serve a registration of a draft event, also not to the registrations manager".
 - **Unchanged** regression net: `@WebMvcTest` controller tests with `@WithKlabisMockUser(targetGrants=…)` and E2E carpooling/registration scenarios — they must pass without edits, which is the behaviour-preservation check.
 
 ## Migration Plan
@@ -145,7 +141,7 @@ Vertical, each phase committable with green tests:
 2. Event-wide reads: `listRegistrations` sorting, `sharedServicesSummary`, `canOverviewRegistrations` call sites; delete `REGISTRATION_ACCESS_AUTHORITIES` and `canOverviewRegistrations`.
 3. "Správa přihlášek": `RegistrationManagementQuery` on `actedForAt`; delete the three private methods.
 4. Carpooling: `EventTransportService.maySeat`/`mayManage`; rewrite `EventTransportServiceTest` authorization cases.
-5. `registrationDefaults` on `actsForMember`; move the comment.
+5. Fix: `getRegistration` never serves a DRAFT event; invert the service test first (failing), then change the call.
 
 Rollback: each phase is a plain revert; nothing persisted or exposed changes.
 
@@ -157,11 +153,16 @@ Rollback: each phase is a plain revert; nothing persisted or exposed changes.
 
 ## Open Questions
 
-1. **Name.** `EventActingCapacity` with `actsForEveryoneAt` / `actsForMemberAt` / `actsForMember` / `actedForAt` — or spec wording, e.g. `RegistrationManagement` with `managesEveryoneAt` / `managesMemberAt` ("Správa přihlášek člena")? The latter collides with the existing `RegistrationManagement` view record of the management page.
-2. **Draft visibility in `getRegistration`.** It lets the registrations manager (not coordinators, not `EVENTS_MANAGE`) see a registration of a DRAFT event, while `getEvent` uses `DraftVisibility`. Keep as is (out of scope), or align it with `DraftVisibility` (`EVENTS_MANAGE` or coordinator) — a small authorization change that would move this change to spec-driven or into a separate fix?
-3. **`AttendanceOverviewAccess`** (`FINANCE_MANAGE ‖ has(REGISTER_MEMBER)`). Add `isRegistrationsManager()` to the module so "registrations manager" has one definition, or leave the attendance overview (not event-scoped) outside?
-4. **Controllers calling an application component.** Direct use (as with `UnregisterReasonPolicy`) or expose `actsForEveryoneAt` through `EventManagementPort`/`EventRegistrationPort` as a primary-port query?
-5. **Car rules behind the seam?** Should `mayChangeCar(event, car, actor)` and `maySeat(event, car, member, actor)` move into the module too (the driver identity is a domain fact, not a grant), or stay in `EventTransportService` / ar01's `EventTransport` as recommended?
+None open; see the decisions below.
+
+## Decisions taken with the user (2026-12-30)
+
+1. **Name:** `EventActingCapacity` with `actsForEveryoneAt` / `actsForMemberAt` / `actedForAt`.
+2. **"Acts for this member" is dropped.** It had one caller (`registrationDefaults`) and no spec name; the one-line check and its comment stay there.
+3. **Draft visibility in `getRegistration` is folded in as a fix:** it never serves a DRAFT event, in line with "Registrations List Not Accessible for DRAFT Events". The change stays spec-free, because no registration can exist on a DRAFT event (registering needs ACTIVE, and an event never returns to DRAFT).
+4. **`AttendanceOverviewAccess` stays outside** the module, which stays event-scoped.
+5. **Controllers** call the module directly, as they already do with `UnregisterReasonPolicy` (ADR-017).
+6. **Car rules** that check the driver stay in `EventTransportService` / ar01's `EventTransport`.
 
 ## Proposed glossary terms
 

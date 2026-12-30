@@ -4,16 +4,18 @@ The `events` module asks "may the current user act for other members at this eve
 
 ## What Changes
 
-- Add one deep module in `events.application`, `EventActingCapacity`, whose interface names the three questions the specifications already use:
+- Add one deep module in `events.application`, `EventActingCapacity`, whose interface names the two questions the specifications already use, plus one list:
   - **acts for everyone at the event** — the registrations manager or a coordinator of the event (late registration window, registration-time sorting, event-wide lists and roll-call, shared services summary, changing anyone's car, all members on "Správa přihlášek");
   - **acts for this member at the event** — whoever manages the member's registrations, or a coordinator of the event (seating and unseating);
-  - **acts for this member** — whoever manages the member's registrations, no coordinator (registration defaults, ADR-013 consequence);
   - plus **the members acted for at the event** (`Everyone` / `Only(ids)`) for "Správa přihlášek".
-- Move every hand composition behind it: `EventTransportService.maySeat`/`mayManage`, `RegistrationManagementQuery.managesAllMembers`/`grantedMembers`/`grantedOthers`, `RegistrationEligibility.windowFor`, `EventRegistrationService` (sorting flag, defaults check), `EventManagementService.sharedServicesSummary`, `EventAffordanceSupport.canOverviewRegistrations`.
+- Move every hand composition behind it: `EventTransportService.maySeat`/`mayManage`, `RegistrationManagementQuery.managesAllMembers`/`grantedMembers`/`grantedOthers`, `RegistrationEligibility.windowFor`, `EventRegistrationService` (sorting flag), `EventManagementService.sharedServicesSummary`, `EventAffordanceSupport.canOverviewRegistrations`.
 - Delete `RegistrationEligibility.REGISTRATION_ACCESS_AUTHORITIES`; `RegistrationEligibility` loses its `AuthorizationEvaluator` dependency.
-- Replace evaluator mocks in the events application tests with the real evaluator over a test snapshot (`TestSnapshots`, `SecurityContextAuthorizationEvaluator`), and test the three questions once at the new interface.
+- Replace evaluator mocks in the events application tests with the real evaluator over a test snapshot (`TestSnapshots`, `SecurityContextAuthorizationEvaluator`), and test the questions once at the new interface. `registrationDefaults` keeps its one-line `has(EVENTS_REGISTER_MEMBER, member)` check with its comment (a single caller, no spec name).
 
-**Fixes included:** none. The scope differences (member-scoped for seating, over-everyone for car management and event-wide data) were checked against the specifications and the `auta-02` design and are intentional; each becomes a named question instead of an accident of call shape. One doubtful rule (draft visibility in `getRegistration`) is raised as an open question in design.md, not changed.
+**Fixes included:**
+- `getRegistration` serves a registration of a DRAFT event to the registrations manager (it passes `has(EVENTS_REGISTER_MEMBER)` as "may view draft"), while `getEvent` hides the draft from them. After the change `getRegistration` never serves a DRAFT event, as "Registrations List Not Accessible for DRAFT Events" in `event-registrations` requires. Members cannot register for a DRAFT event and an event never returns to DRAFT, so no registration becomes unreachable; only the kind of "not found" changes for the registrations manager.
+
+The scope differences (member-scoped for seating, over-everyone for car management and event-wide data) were checked against the specifications and the `auta-02` design and are intentional; each becomes a named question instead of an accident of call shape.
 
 ## No Behavior Change Justification
 
