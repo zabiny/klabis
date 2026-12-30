@@ -128,6 +128,20 @@ public final class TransportSeating implements SharedServiceView<TransportHint> 
         return allowsCars;
     }
 
+    /**
+     * The choice as it currently stands; empty while the event offers no transport. A car the mode does not allow
+     * is not part of it.
+     */
+    public Optional<TransportChoice> choiceOf(EventRegistration registration) {
+        if (!offered) {
+            return Optional.empty();
+        }
+        return Optional.of(carDrivenBy(registration.memberId().toUserId())
+                .<TransportChoice>map(car -> new TransportChoice.OffersCar(car.seats()))
+                .orElseGet(() -> registration.wantsSharedTransport()
+                        ? new TransportChoice.WantsTransport() : new TransportChoice.NoTransport()));
+    }
+
     public Optional<Car> carDrivenBy(UserId driver) {
         return cars.stream().filter(car -> car.isDrivenBy(driver)).findFirst();
     }

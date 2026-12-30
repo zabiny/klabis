@@ -10,7 +10,6 @@ import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.events.domain.EventRepository;
 import com.klabis.events.domain.SharedServiceView;
-import com.klabis.events.domain.TransportMode;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.members.MemberDto;
 import com.klabis.members.MemberId;
@@ -48,7 +47,7 @@ class EventTransportService implements EventTransportPort {
     @Override
     public TransportOverview getTransportOverview(@NonNull EventId eventId, @NonNull UserId viewer) {
         Event event = eventManagement.getEvent(eventId, false);
-        if (event.getTransportOffer().mode() == TransportMode.NONE) {
+        if (!event.getTransportOffer().offersTransport()) {
             throw new EventNotFoundException(eventId);
         }
 

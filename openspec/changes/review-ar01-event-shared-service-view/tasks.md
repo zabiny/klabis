@@ -54,10 +54,10 @@
 
 ## 8. Phase B.3 — read side of the choice and cleanup
 
-- [ ] 8.1 Write failing tests for `TransportSeating.choiceOf(registration)` (empty without transport offer; no transport / wants transport / offers car)
-- [ ] 8.2 Implement `choiceOf`; replace `RegistrationDtoMapper.transportChoice` with it
-- [ ] 8.3 Replace the six `new UserId(memberId.uuid())` calls with `MemberId.toUserId()` and `mode() == NONE` comparisons with `offersTransport()`
-- [ ] 8.4 Run the events test suite
+- [x] 8.1 Write failing tests for `TransportSeating.choiceOf(registration)` (empty without transport offer; no transport / wants transport / offers car)
+- [x] 8.2 Implement `choiceOf`; replace `RegistrationDtoMapper.transportChoice` with it
+- [x] 8.3 Replace the `new UserId(memberId.uuid())` calls with `MemberId.toUserId()` (two left after group 7; `EventCarMemento` builds from a stored column and keeps its own) and `mode() == NONE` comparisons with `offersTransport()`
+- [x] 8.4 Run the events test suite
 
 ## 9. Wrap-up
 
