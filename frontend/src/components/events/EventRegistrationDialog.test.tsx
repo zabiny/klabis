@@ -986,6 +986,46 @@ describe('EventRegistrationDialog', () => {
         await waitFor(() => expect(screen.getAllByText(/Hodnotu server odmítl/)).toHaveLength(1));
     });
 
+    it('names the fields by label in the summary when the templates send no prompt', async () => {
+        const user = userEvent.setup();
+        // the backend registration templates carry property names only
+        const template = mockHalFormsTemplate({
+            method: 'PUT',
+            target: EDIT_URL,
+            properties: [
+                'siCardNumber', 'wantsToRentSi', 'categoryId', 'transportChoice', 'offeredCarSeats',
+                'accommodationChoice', 'internalNote', 'orisNote',
+            ].map(name => ({name, type: 'text', ...(name === 'categoryId' ? {options: CATEGORY_OPTIONS} : {})})),
+        });
+        mockRoutes((url, options) => {
+            if (options?.method === 'PUT') {
+                return Promise.reject(new ApiError(400, {
+                    type: '/errors/validation-failed',
+                    fieldErrors: Object.fromEntries(template.properties.map(p => [p.name, 'chyba'])),
+                }));
+            }
+            if (options?.method) return writeOk();
+            if (url === EVENT_URL) return jsonOk(eventData({siRentalAllowed: true}));
+            if (url === EDIT_URL) return jsonOk(editInitialData({_templates: {editRegistration: template}}));
+            return jsonOk({});
+        });
+        renderDialog({registration: {href: EDIT_URL}});
+
+        await screen.findByLabelText(/SI čip/);
+        await user.click(screen.getByRole('button', {name: labels.events.registrationModal.confirmEdit}));
+
+        await waitFor(() => expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
+            'SI čip: chyba',
+            'Chci si půjčit čip: chyba',
+            'Kategorie: chyba',
+            'Chci využít společnou dopravu: chyba',
+            'Počet nabízených míst v autě: chyba',
+            'Chci využít společné ubytování: chyba',
+            'Interní poznámka: chyba',
+            'Poznámka do ORIS: chyba',
+        ]));
+    });
+
     it('shows the Czech text of a typed error bound to the SI chip field at that field', async () => {
         const user = userEvent.setup();
         mockRoutes((url, options) => {

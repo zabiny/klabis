@@ -1834,6 +1834,18 @@ export function getFieldLabel(fieldName: string, formOverrides?: Record<string, 
     return fieldLabels[fieldName] ?? fieldName;
 }
 
+// The registration templates send no prompts, and their fields have no generic label for all properties
+const registrationFieldPrompts: Record<string, string> = {
+    siCardNumber: labels.events.registrationModal.siChip,
+    wantsToRentSi: labels.events.registrationModal.rentSi,
+    categoryId: labels.events.registrationModal.category,
+    transportChoice: labels.fields.transportChoice,
+    offeredCarSeats: labels.fields.offeredCarSeats,
+    accommodationChoice: labels.fields.accommodationChoice,
+    internalNote: labels.fields.internalNote,
+    orisNote: labels.fields.orisNote,
+};
+
 const templateFieldPrompts: Record<string, Record<string, string>> = {
     createEvent: labels.eventForm.fields,
     updateEvent: labels.eventForm.fields,
@@ -1841,6 +1853,8 @@ const templateFieldPrompts: Record<string, Record<string, string>> = {
     rejectInvitation: {reason: 'Důvod odmítnutí (volitelné)'},
     excuseRegistration: {reason: 'Důvod omluvy'},
     unregisterFromEvent: {reason: 'Důvod odhlášení'},
+    registerForEvent: registrationFieldPrompts,
+    editRegistration: registrationFieldPrompts,
 };
 
 export function withTemplateFieldPrompts<T extends {properties: Array<{name: string; prompt?: string}>}>(
