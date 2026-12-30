@@ -387,13 +387,13 @@ class EventCarpoolTest {
             Event event = eventWith(TransportMode.CARPOOL, List.of(first, second),
                     registrations.toArray(EventRegistration[]::new));
 
-            SeatTotals totals = event.transportSeating().totals();
+            ServiceTotals totals = event.transportSeating().totals();
 
-            assertThat(totals.seats()).isEqualTo(5);
+            assertThat(totals.capacity()).isEqualTo(5);
             assertThat(totals.taken()).isEqualTo(1);
             assertThat(totals.free()).isEqualTo(4);
             assertThat(totals.missing()).isEqualTo(2);
-            assertThat(totals.unlimited()).isFalse();
+            assertThat(totals.interested()).isEqualTo(7);
         }
 
         @Test
@@ -403,9 +403,9 @@ class EventCarpoolTest {
             Event event = eventWith(TransportMode.COMBINED, List.of(car),
                     registration(new MemberId(UUID.randomUUID()), true, null, REQUESTED, null));
 
-            SeatTotals totals = event.transportSeating().totals();
+            ServiceTotals totals = event.transportSeating().totals();
 
-            assertThat(totals.unlimited()).isTrue();
+            assertThat(totals.capacity()).isNull();
             assertThat(totals.missing()).isZero();
         }
 

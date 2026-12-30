@@ -1,7 +1,7 @@
 package com.klabis.events.application;
 
 import com.klabis.events.EventId;
-import com.klabis.events.domain.CapacityAllocation;
+import com.klabis.events.domain.AccommodationAllocation;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import org.jmolecules.ddd.annotation.Service;
@@ -30,7 +30,7 @@ class EventAccommodationService implements EventAccommodationPort {
         if (!event.isSharedAccommodationEnabled()) {
             throw new EventNotFoundException(eventId);
         }
-        CapacityAllocation allocation = event.accommodationAllocation();
+        AccommodationAllocation allocation = event.accommodationAllocation();
         Map<UUID, EventRegistration> byId = event.getRegistrations().stream()
                 .collect(Collectors.toMap(EventRegistration::id, Function.identity()));
         List<EventRegistration> members = allocation.order().stream().map(byId::get).toList();

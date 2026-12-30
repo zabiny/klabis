@@ -1,8 +1,8 @@
 package com.klabis.events.application;
 
 import com.klabis.events.EventId;
+import com.klabis.events.domain.AccommodationAllocation;
 import com.klabis.events.domain.AllocationStatus;
-import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
 import com.klabis.members.MemberAccommodationDto;
@@ -38,7 +38,7 @@ class AccommodationListService implements AccommodationListPort {
             throw AccommodationListAccessDeniedException.sharedAccommodationNotOffered();
         }
 
-        CapacityAllocation allocation = event.accommodationAllocation();
+        AccommodationAllocation allocation = event.accommodationAllocation();
         Map<UUID, EventRegistration> byId = event.getRegistrations().stream()
                 .collect(Collectors.toMap(EventRegistration::id, Function.identity()));
         List<EventRegistration> beds = registrationsWith(allocation, byId, AllocationStatus.PLACE);
@@ -55,7 +55,7 @@ class AccommodationListService implements AccommodationListPort {
         return new AccommodationList(eventId.value(), event.getName(), rows);
     }
 
-    private static List<EventRegistration> registrationsWith(CapacityAllocation allocation,
+    private static List<EventRegistration> registrationsWith(AccommodationAllocation allocation,
                                                              Map<UUID, EventRegistration> byId,
                                                              AllocationStatus status) {
         return allocation.order().stream()

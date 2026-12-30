@@ -112,7 +112,7 @@ class EventTransportServiceTest {
 
         TransportOverview overview = service.getTransportOverview(event.getId(), viewer);
 
-        assertThat(overview.seating().totals().seats()).isEqualTo(1);
+        assertThat(overview.seating().totals().capacity()).isEqualTo(1);
         assertThat(overview.event()).isSameAs(event);
     }
 

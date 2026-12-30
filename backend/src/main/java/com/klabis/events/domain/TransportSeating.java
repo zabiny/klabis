@@ -176,12 +176,13 @@ public final class TransportSeating {
         return hasBus ? bus.substitutesWaiting() : 0;
     }
 
-    public SeatTotals totals() {
+    public ServiceTotals totals() {
         boolean unlimited = hasBus && !capacity().isLimited();
         int busSeats = hasBus && capacity().placesOrNull() != null ? capacity().placesOrNull() : 0;
         int seats = busSeats + cars.stream().mapToInt(car -> car.seats().value()).sum();
         int taken = placesTaken() + seated.size();
-        int missing = unlimited ? 0 : Math.max(0, allOrder.size() - seats);
-        return new SeatTotals(seats, taken, Math.max(0, seats - taken), missing, substitutesWaiting(), unlimited);
+        int interested = allOrder.size();
+        return new ServiceTotals(taken, unlimited ? null : seats, substitutesWaiting(), interested,
+                unlimited ? null : Math.max(0, seats - taken), unlimited ? 0 : Math.max(0, interested - seats));
     }
 }

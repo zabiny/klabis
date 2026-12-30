@@ -7,11 +7,11 @@
 
 ## 2. Phase A.1 — one totals record for both services
 
-- [ ] 2.1 Write failing domain tests for `ServiceTotals` from both views: bus only, unlimited (capacity/free null, missing 0), cars counted, offer off (all zero/null), substitutes waiting, interested
-- [ ] 2.2 Add `ServiceTotals` and `totals()` on `TransportSeating` and on the new `AccommodationAllocation` (returned by `AccommodationOffer.allocate`)
-- [ ] 2.3 Switch `EventManagementService.sharedServicesSummary`, `EventTransportController.toTotalsDto` and `EventAccommodationController.toTotalsDto` to copy `totals()` field by field
-- [ ] 2.4 Delete `SeatTotals`, `EventDetail.ServiceSummary` and the four totals calculations; shrink the `EventManagementServiceTest` summary math cases to presence/absence per offer and viewer; controller totals assertions keep passing
-- [ ] 2.5 Run the events test suite
+- [x] 2.1 Write failing domain tests for `ServiceTotals` from both views (in `SharedServiceViewTest`, which task 4.1 extends): bus only, unlimited (capacity/free null, missing 0), cars counted, offer off (transport 0/0, accommodation null/null, as before; neither reaches the wire), substitutes waiting, interested
+- [x] 2.2 Add `ServiceTotals` and `totals()` on `TransportSeating` and on the new `AccommodationAllocation` (returned by `AccommodationOffer.allocate`; `AccommodationOverview.allocation` switches to it here, its registrations come with A.2)
+- [x] 2.3 Switch `EventManagementService.sharedServicesSummary`, `EventTransportController.toTotalsDto` and `EventAccommodationController.toTotalsDto` to copy `totals()` field by field
+- [x] 2.4 Delete `SeatTotals`, `EventDetail.ServiceSummary` and the four totals calculations; shrink the `EventManagementServiceTest` summary math cases to presence/absence per offer and viewer; controller totals assertions keep passing
+- [x] 2.5 Run the events test suite
 
 ## 3. Phase A.2 — requesters in order, no caller-side index
 

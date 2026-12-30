@@ -26,16 +26,16 @@ public record AccommodationOffer(boolean enabled, Capacity capacity) {
     /**
      * Beds of the registrations that asked for accommodation, not excused ones only. Empty while the offer is off.
      */
-    CapacityAllocation allocate(Collection<EventRegistration> registrations) {
+    AccommodationAllocation allocate(Collection<EventRegistration> registrations) {
         if (!enabled) {
-            return CapacityAllocation.empty();
+            return new AccommodationAllocation(CapacityAllocation.empty());
         }
-        return CapacityAllocation.of(capacity, registrations.stream()
+        return new AccommodationAllocation(CapacityAllocation.of(capacity, registrations.stream()
                 .filter(registration -> !registration.isExcused())
                 .flatMap(registration -> registration.accommodationRequest()
                         .map(request -> new CapacityAllocation.Entry(registration.id(), registration.registeredAt(), request))
                         .stream())
-                .toList());
+                .toList()));
     }
 
     /**

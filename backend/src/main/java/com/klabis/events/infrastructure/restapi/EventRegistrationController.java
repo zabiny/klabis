@@ -19,10 +19,10 @@ import com.klabis.events.application.RegistrationManagementQuery;
 import com.klabis.events.application.RegistrationManagementQuery.RegistrationManagement;
 import com.klabis.events.application.RegistrationManagementQuery.Row;
 import com.klabis.events.application.UnregisterReasonPolicy;
+import com.klabis.events.domain.AccommodationAllocation;
 import com.klabis.events.domain.CarSeats;
 import com.klabis.events.domain.Event;
 import com.klabis.events.domain.EventRegistration;
-import com.klabis.events.domain.CapacityAllocation;
 import com.klabis.events.domain.TransportSeating;
 import com.klabis.events.domain.ExcuseReason;
 import com.klabis.events.domain.RegistrationNote;
@@ -225,7 +225,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         List<EventRegistration> sorted = list.registrations();
 
         TransportSeating seating = event.transportSeating();
-        CapacityAllocation beds = event.accommodationAllocation();
+        AccommodationAllocation beds = event.accommodationAllocation();
         List<RegistrationSummaryDto> payload = sorted.stream()
                 .map(registration -> RegistrationDtoMapper.toDto(registration, memberIndex, members, event, seating, beds))
                 .toList();
@@ -277,7 +277,7 @@ class EventRegistrationController implements EventRegistrationsApi {
 
         RegistrationManagement management = registrationManagementQuery.forEvent(new EventId(eventId), currentUser.userId());
         TransportSeating seating = management.event().transportSeating();
-        CapacityAllocation beds = management.event().accommodationAllocation();
+        AccommodationAllocation beds = management.event().accommodationAllocation();
 
         RegistrationManagementDto payload = RegistrationManagementDtoBuilder.builder()
                 .allowedRegistrationWindow(RegistrationManagementDtoAllowedRegistrationWindow.valueOf(management.window().name()))
@@ -298,7 +298,7 @@ class EventRegistrationController implements EventRegistrationsApi {
         return ResponseEntity.ok(payload);
     }
 
-    private static RegistrationManagementRowDto toRowDto(Row row, Event event, TransportSeating seating, CapacityAllocation beds) {
+    private static RegistrationManagementRowDto toRowDto(Row row, Event event, TransportSeating seating, AccommodationAllocation beds) {
         return RegistrationManagementRowDtoBuilder.builder()
                 .memberId(row.member().memberId())
                 .firstName(row.member().firstName())
@@ -310,7 +310,7 @@ class EventRegistrationController implements EventRegistrationsApi {
                 .build();
     }
 
-    private static RegistrationManagementRegistrationDto toManagementRegistrationDto(EventRegistration registration, Event event, TransportSeating seating, CapacityAllocation beds) {
+    private static RegistrationManagementRegistrationDto toManagementRegistrationDto(EventRegistration registration, Event event, TransportSeating seating, AccommodationAllocation beds) {
         return RegistrationManagementRegistrationDtoBuilder.builder()
                 .siCardNumber(registration.siCardNumber() != null ? registration.siCardNumber().value() : null)
                 .categoryId(registration.categoryId() != null ? registration.categoryId().value() : null)
@@ -328,7 +328,7 @@ class EventRegistrationController implements EventRegistrationsApi {
 
     private RegistrationDto toRegistrationDto(EventRegistration registration, Event event, MemberDto member) {
         TransportSeating seating = event.transportSeating();
-        CapacityAllocation beds = event.accommodationAllocation();
+        AccommodationAllocation beds = event.accommodationAllocation();
         return RegistrationDtoBuilder.builder()
                 .firstName(member.firstName())
                 .lastName(member.lastName())
