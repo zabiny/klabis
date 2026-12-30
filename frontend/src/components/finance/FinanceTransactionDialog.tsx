@@ -6,6 +6,7 @@ import {Alert, Button, Modal, Skeleton, TabButton} from '../UI';
 import {useAuthorizedMutation, useAuthorizedQuery, type UseAuthorizedQueryOptions} from '../../hooks/useAuthorizedFetch';
 import type {HalFormsTemplate, Link} from '../../api/types';
 import {toHref} from '../../api/hateoas';
+import {halResource} from '../../api/halResource';
 import type {GetAccountResource} from '../../api';
 import type {components} from '../../api/klabisApi';
 import {formatMoney} from '../../utils/money';
@@ -97,8 +98,8 @@ export const FinanceTransactionDialog = ({
         {amount, occurredAt, note}: TransactionValues,
         {setStatus}: {setStatus: (errors: ServerErrors) => void},
     ) => {
-        const template = activeTab === 'deposit' ? depositTemplate : chargeTemplate;
-        if (!template?.target) return;
+        const url = halResource(accountData).template(activeTab)?.href;
+        if (!url) return;
 
         setStatus({});
         const data: Record<string, unknown> = {amount};
@@ -106,7 +107,7 @@ export const FinanceTransactionDialog = ({
         if (note.trim()) data.note = note.trim();
 
         submitTransaction(
-            {url: template.target, data},
+            {url, data},
             {
                 onSuccess: () => {
                     onClose();

@@ -47,13 +47,13 @@ const MembersPageContent = ({resourceData}: {resourceData: HalResponse}): ReactE
     const orisSync = useAuthorizedMutation({method: 'POST'});
 
     const importFromOrisTemplate = resourceData._templates?.importFromOris;
-    const importFromOrisTarget = importFromOrisTemplate?.target;
+    const importFromOrisHref = halResource(resourceData).template('importFromOris')?.href;
     const hasImportFromOris = !!importFromOrisTemplate;
 
     const startOrisSync = () => {
         setIsSyncDialogOpen(true);
-        if (importFromOrisTarget) {
-            orisSync.mutate({url: importFromOrisTarget}, {onSuccess: () => refetch()});
+        if (importFromOrisHref) {
+            orisSync.mutate({url: importFromOrisHref}, {onSuccess: () => refetch()});
         }
     };
 

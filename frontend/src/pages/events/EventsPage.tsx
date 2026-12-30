@@ -102,7 +102,7 @@ const EventsPageContent = ({resourceData}: {resourceData: HalResponse}): ReactEl
 
     const startBulkSync = () => {
         setIsBulkSyncDialogOpen(true);
-        const url = bulkSyncTemplate?.target;
+        const url = halResource(resourceData).template('syncAllUpcomingFromOris')?.href;
         if (url) {
             bulkSync.mutate({url}, {onSuccess: () => refetch()});
         }

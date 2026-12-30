@@ -41,8 +41,8 @@ const refetch = vi.fn();
 const respondWith = (result: unknown) =>
     vi.mocked(authorizedFetch).mockResolvedValue(createMockResponse(result));
 
-const renderPage = () => {
-    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData, refetch}));
+const renderPage = (resource: HalResponse = resourceData) => {
+    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resource, refetch}));
     const queryClient = new QueryClient();
     return render(
         <StrictMode>
@@ -86,6 +86,19 @@ describe('EventsPage — bulk synchronisation from ORIS', () => {
         expect(authorizedFetch).toHaveBeenCalledTimes(1);
         expect(authorizedFetch).toHaveBeenCalledWith(SYNC_URL, expect.objectContaining({method: 'POST'}), true);
         expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends the request to the self link when the template has no target', async () => {
+        respondWith(emptyResult);
+        renderPage({
+            _links: {self: {href: '/api/events'}},
+            _templates: {syncAllUpcomingFromOris: mockHalFormsTemplate({method: 'POST', target: undefined})},
+        });
+
+        await startSync();
+
+        await within(dialog()).findByRole('button', {name: labels.buttons.close});
+        expect(authorizedFetch).toHaveBeenCalledWith('/api/events', expect.objectContaining({method: 'POST'}), true);
     });
 
     it('shows progress without a close button while the request runs', async () => {

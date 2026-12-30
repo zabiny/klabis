@@ -13,7 +13,7 @@ import {ToastProvider} from '../../contexts/ToastContext.tsx';
 import {createMockResponse} from '../../__mocks__/mockFetch';
 import {mockHalFormsTemplate} from '../../__mocks__/halData';
 import {makePageData} from '../../__mocks__/pageData';
-import {plainMembersResource} from '../../__mocks__/membersPageTest';
+import {MEMBERS_URL, plainMembersResource} from '../../__mocks__/membersPageTest';
 import {describeError, labels} from '../../localization';
 import type {HalResponse} from '../../api';
 
@@ -38,8 +38,8 @@ const resourceData: HalResponse = {
 
 const refetch = vi.fn();
 
-const renderPage = () => {
-    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData, refetch}));
+const renderPage = (resource: HalResponse = resourceData) => {
+    vi.mocked(useHalPageData).mockReturnValue(makePageData({resourceData: resource, refetch}));
     return render(
         <StrictMode>
             <QueryClientProvider client={new QueryClient()}>
@@ -76,6 +76,19 @@ describe('MembersPage — synchronisation from ORIS', () => {
         expect(authorizedFetch).toHaveBeenCalledTimes(1);
         expect(authorizedFetch).toHaveBeenCalledWith(SYNC_URL, expect.objectContaining({method: 'POST'}), true);
         expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends the request to the self link when the template has no target', async () => {
+        vi.mocked(authorizedFetch).mockResolvedValue(createMockResponse(null));
+        renderPage({
+            ...plainMembersResource,
+            _templates: {importFromOris: mockHalFormsTemplate({method: 'POST', target: undefined, properties: []})},
+        });
+
+        await startSync();
+
+        await within(dialog()).findByText('Synchronizace členů z ORIS byla dokončena.');
+        expect(authorizedFetch).toHaveBeenCalledWith(MEMBERS_URL, expect.objectContaining({method: 'POST'}), true);
     });
 
     it('shows the described error and a close button when the request fails', async () => {
